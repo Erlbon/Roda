@@ -67,7 +67,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ButtonBase">
                         <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource MenuHeaderButtonCornerRadius}" Padding="{TemplateBinding Padding}">
                             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -108,9 +108,11 @@
             </Setter>
         </Style>
 
-        <!-- One entry: icon, title over file name, close X. The box colour and text follow the window's state. -->
+        <!-- One entry: icon, title over file name, close X. The box colour and text follow the window's state.
+             Corners (and the bar buttons' above): the theme's MenuHeaderButtonCornerRadius, so one value rounds the top
+             bar and the taskbar alike (Ianitor 227A, 2 Dec 2026: 8 in the Ianitor theme). -->
         <DataTemplate x:Key="RodaBarEntryTemplate" DataType="{x:Type self:RodaBarEntry}">
-            <Border x:Name="box" Width="{Binding Width}" Height="36" Margin="2,0" CornerRadius="4"
+            <Border x:Name="box" Width="{Binding Width}" Height="36" Margin="2,0" CornerRadius="{DynamicResource MenuHeaderButtonCornerRadius}"
                     Background="{StaticResource RodaBarRise}" BorderBrush="{StaticResource RodaBarLine}" BorderThickness="1"
                     Cursor="Hand" ToolTip="{Binding ToolTipText}" ToolTipService.Placement="Top"
                     MouseLeftButtonUp="Entry_MouseLeftButtonUp" MouseRightButtonUp="Entry_MouseRightButtonUp">
