@@ -54,8 +54,27 @@ namespace CairoDesktop
 
             AppVersion = ProductVersion.ToString();
 
+            // RodaPE change (1 Dec 2026): a crash that ends the process (the keyboard list took the whole shell down in
+            // the PE with nothing in the log) leaves a note written at once, next to Cairo's own logs.
+            AppDomain.CurrentDomain.UnhandledException += (s, a) => WriteCrashNote("AppDomain.UnhandledException", a.ExceptionObject as Exception);
+
             InitializeComponent();
             _settings = settings;
+        }
+
+        /// <summary>RodaPE: appends the exception to rodape-crash.txt in Cairo's log folder, synchronously, never throws.</summary>
+        internal static void WriteCrashNote(string where, Exception ex)
+        {
+            try
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cairo Desktop", "Logs");
+                Directory.CreateDirectory(dir);
+                string text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + where + "\r\n" + (ex == null ? "(no exception object)" : ex.ToString()) + "\r\n\r\n";
+                File.AppendAllText(Path.Combine(dir, "rodape-crash.txt"), text);
+            }
+            catch
+            {
+            }
         }
 
         protected override void OnStartup(StartupEventArgs e)
@@ -138,6 +157,7 @@ namespace CairoDesktop
 
         private void Application_DispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
+            WriteCrashNote("DispatcherUnhandledException", e.Exception);   // RodaPE change: before anything that can FailFast
             Assembly assembly = Assembly.GetExecutingAssembly();
             FileVersionInfo fvi = FileVersionInfo.GetVersionInfo(assembly.Location);
             string version = fvi.FileVersion;

@@ -1,4 +1,5 @@
-﻿using CairoDesktop.AppGrabber;
+﻿// RodaPE: changed file (Cairo Shell v0.4.434, Apache-2.0); changes marked "RodaPE change".
+using CairoDesktop.AppGrabber;
 using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Common;
 using CairoDesktop.Infrastructure.ObjectModel;
@@ -69,14 +70,15 @@ namespace CairoDesktop.Taskbar.Services
         {
             if (EnableService && _settings.TaskbarMode == 2)
             {
-                if (sender is Taskbar)
+                if (sender is Taskbar || sender is RodaBar) // RodaPE change: RodaBar added
                 {
                     return;
                 }
 
                 if (sender is CairoAppBarWindow otherBar)
                 {
-                    var taskbar = (Taskbar)_windowManager.GetScreenWindow(Windows, otherBar.Screen);
+                    // RodaPE change: "as" instead of a cast, since the window may now be a RodaBar (which never auto-hides).
+                    var taskbar = _windowManager.GetScreenWindow(Windows, otherBar.Screen) as Taskbar;
 
                     if (taskbar == null)
                     {
@@ -102,7 +104,10 @@ namespace CairoDesktop.Taskbar.Services
 
         protected override void OpenWindow(AppBarScreen screen)
         {
-            Taskbar newTaskbar = new Taskbar(_cairoApplication, _shellManager, _windowManager, _desktopManager, _appGrabber, _commandService, _settings, screen, _settings.TaskbarEdge, _settings.TaskbarMode);
+            // RodaPE change: the RodaPE window bar (RodaBar) in place of Cairo's dock (Erlend, 1 Dec 2026, question 110B).
+            // Cairo's Taskbar class stays in the tree; to go back to it, swap this line for the commented one below.
+            CairoAppBarWindow newTaskbar = new RodaBar(_cairoApplication, _shellManager, _windowManager, _settings, screen, _settings.TaskbarMode);
+            // Taskbar newTaskbar = new Taskbar(_cairoApplication, _shellManager, _windowManager, _desktopManager, _appGrabber, _commandService, _settings, screen, _settings.TaskbarEdge, _settings.TaskbarMode);
             Windows.Add(newTaskbar);
             newTaskbar.Show();
         }

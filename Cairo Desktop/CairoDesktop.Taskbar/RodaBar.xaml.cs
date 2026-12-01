@@ -1,0 +1,547 @@
+// RodaPE addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
+// The RodaPE window bar (see RodaBar.xaml). Its list of windows is ManagedShell's list PLUS our own sweep of every
+// top-level window twice a second, so a window ManagedShell skipped still gets an entry (each such window is named
+// once in Cairo's log). The bar never takes the focus (like Cairo's dock), so "the window in front" stays the
+// user's window while they click on the bar.
+
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using CairoDesktop.Application.Interfaces;
+using CairoDesktop.Common;
+using CairoDesktop.Infrastructure.ObjectModel;
+using ManagedShell;
+using ManagedShell.AppBar;
+using ManagedShell.Common.Logging;
+using ManagedShell.Interop;
+using ManagedShell.WindowsTasks;
+
+namespace CairoDesktop.Taskbar
+{
+    public partial class RodaBar : CairoAppBarWindow
+    {
+        public const double BarHeight = 44;          // question 120B: the height the Ianitor panel already reserves
+        private const double EntryMaxWidth = 220;
+        private const double EntryMinWidth = 26;     // icon only (see RodaBarEntry.ShowText); keeps ~35 windows on 1024 px
+        private const double EntryMargin = 4;        // 2 left + 2 right in the template
+        private static readonly TimeSpan NewRingTime = TimeSpan.FromSeconds(3);
+        private static readonly TimeSpan StartupGrace = TimeSpan.FromSeconds(3);
+
+        private readonly ShellManager _shellManager;
+        private readonly Settings _settings;
+        private readonly ObservableCollection<RodaBarEntry> _entries = new ObservableCollection<RodaBarEntry>();
+        private readonly HashSet<IntPtr> _loggedSweepAdds = new HashSet<IntPtr>();
+        private readonly HashSet<ApplicationWindow> _watched = new HashSet<ApplicationWindow>();
+        private readonly List<IntPtr> _hiddenByShowDesktop = new List<IntPtr>();
+        private readonly DispatcherTimer _timer;
+        private readonly DateTime _startedAt = DateTime.Now;
+        private static readonly uint OwnPid = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+        private IntPtr _lastActive = IntPtr.Zero;
+        private IntPtr _frontBeforeShowDesktop = IntPtr.Zero;
+        private DateTime _popupClosedAt = DateTime.MinValue;
+        private DateTime _switchClosedAt = DateTime.MinValue;
+        private bool _refreshQueued;
+        private int _tick;
+
+        [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+        private const uint GA_ROOTOWNER = 3;
+
+        public RodaBar(ICairoApplication cairoApplication,
+            ShellManager shellManager,
+            IWindowManager windowManager,
+            Settings settings,
+            AppBarScreen screen,
+            int modeSetting)
+            : base(cairoApplication, shellManager, windowManager, screen, AppBarEdge.Bottom, modeSetting, BarHeight)
+        {
+            InitializeComponent();
+            IsVisibleChanged += (s, e) => ShellLogger.Info($"RodaBar: visible = {e.NewValue}");   // RodaPE (1 Dec): hidden vs hung
+            _shellManager = shellManager;
+            _settings = settings;
+
+            DesiredHeight = BarHeight;
+            ProcessScreenChanges = !Screen.Primary && !_settings.EnableMenuBarMultiMon;
+
+            barItems.ItemsSource = _entries;
+            listItems.ItemsSource = _entries;
+            switchItems.ItemsSource = _entries;
+            _entries.CollectionChanged += (s, e) => { UpdateCount(); UpdateEntryWidths(); };
+
+            if (MsWindows is INotifyCollectionChanged ncc)
+            {
+                ncc.CollectionChanged += TasksWindows_CollectionChanged;
+            }
+
+            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
+            _timer.Tick += (s, e) => Refresh();
+            _timer.Start();
+
+            Loaded += RodaBar_Loaded;
+            ShellLogger.Info("RodaBar: the RodaPE window bar started (in place of Cairo's dock).");
+        }
+
+        /// <summary>Preview only (the laptop test harness, never Cairo): no ShellManager, no app bar, no Settings.
+        /// The window is never shown; the harness hosts its content in an ordinary window. With a live sweep, the
+        /// entries are this PC's real windows; without, the harness fills PreviewEntries itself.</summary>
+        public RodaBar(bool liveSweep) : base()
+        {
+            InitializeComponent();
+            barItems.ItemsSource = _entries;
+            listItems.ItemsSource = _entries;
+            switchItems.ItemsSource = _entries;
+            _entries.CollectionChanged += (s, e) => { UpdateCount(); UpdateEntryWidths(); };
+            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
+            _timer.Tick += (s, e) => Refresh();
+            if (liveSweep) _timer.Start();
+        }
+
+        /// <summary>Preview only: the Switch overlay popup.</summary>
+        public Popup PreviewSwitchPopup => switchPopup;
+
+        /// <summary>Preview only: the entries, for a harness that fills them by hand.</summary>
+        public ObservableCollection<RodaBarEntry> PreviewEntries => _entries;
+
+        /// <summary>Preview only: the popup's border, so a harness can render the window list.</summary>
+        public Popup PreviewListPopup => listPopup;
+
+        #region Window setup
+        private void RodaBar_Loaded(object sender, RoutedEventArgs e)
+        {
+            // Never take the focus, like Cairo's dock: the window in front stays the user's window.
+            NativeMethods.SetWindowLong(Handle, NativeMethods.GWL_EXSTYLE,
+                NativeMethods.GetWindowLong(Handle, NativeMethods.GWL_EXSTYLE) | (int)NativeMethods.ExtendedWindowStyles.WS_EX_NOACTIVATE);
+            Refresh();
+        }
+
+        protected override void OnSourceInitialized(object sender, EventArgs e)
+        {
+            base.OnSourceInitialized(sender, e);
+            SetFullWidth();
+        }
+
+        private void SetFullWidth()
+        {
+            Left = Screen.Bounds.Left / DpiScale;
+            Width = Screen.Bounds.Width / DpiScale;
+        }
+
+        public override bool UpdatePosition()
+        {
+            SetFullWidth();
+            bool changed = base.UpdatePosition();
+            UpdateEntryWidths();
+            return changed;
+        }
+
+        protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == (int)NativeMethods.WM.MOUSEACTIVATE)
+            {
+                handled = true;
+                return new IntPtr(NativeMethods.MA_NOACTIVATE);
+            }
+            return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
+        }
+
+        protected override void CustomClosing()
+        {
+            if (_windowManager?.IsSettingDisplays == true || AllowClose)
+            {
+                _timer.Stop();
+                if (MsWindows is INotifyCollectionChanged ncc)
+                {
+                    ncc.CollectionChanged -= TasksWindows_CollectionChanged;
+                }
+                foreach (var w in _watched) w.PropertyChanged -= TaskWindow_PropertyChanged;
+                _watched.Clear();
+            }
+        }
+
+        /// <summary>Popups and menus of a no-activate window only close on an outside click if it has the focus.</summary>
+        private void TakeFocus() => NativeMethods.SetForegroundWindow(Handle);
+        #endregion
+
+        #region The list of windows
+        /// <summary>ManagedShell's window collection (the source behind Tasks.GroupedWindows).</summary>
+        private System.Collections.IEnumerable MsWindows => _shellManager?.Tasks?.GroupedWindows?.SourceCollection;
+
+        private void TasksWindows_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e) => QueueRefresh();
+        private void TaskWindow_PropertyChanged(object sender, PropertyChangedEventArgs e) => QueueRefresh();
+
+        private void QueueRefresh()
+        {
+            if (_refreshQueued) return;
+            _refreshQueued = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Refresh));
+        }
+
+        private void Refresh()
+        {
+            _refreshQueued = false;
+            _tick++;
+            try
+            {
+                // ManagedShell's windows (they carry the "asking for attention" state from the shell hook).
+                var msByHandle = new Dictionary<IntPtr, ApplicationWindow>();
+                var msWindows = MsWindows?.OfType<ApplicationWindow>().ToList();
+                if (msWindows != null)
+                {
+                    foreach (var w in msWindows)
+                    {
+                        if (w == null) continue;
+                        if (_watched.Add(w)) w.PropertyChanged += TaskWindow_PropertyChanged;
+                        if (w.ShowInTaskbar && RodaBarNative.IsWindow(w.Handle)) msByHandle[w.Handle] = w;
+                    }
+                    foreach (var gone in _watched.Where(w => !msWindows.Contains(w)).ToList())
+                    {
+                        gone.PropertyChanged -= TaskWindow_PropertyChanged;
+                        _watched.Remove(gone);
+                    }
+                }
+
+                // Our own sweep: every window a classic Windows taskbar would show.
+                var wanted = new List<IntPtr>(msByHandle.Keys);
+                foreach (IntPtr h in RodaBarNative.FindTaskbarWindows())
+                {
+                    if (!msByHandle.ContainsKey(h)) wanted.Add(h);
+                }
+                var wantedSet = new HashSet<IntPtr>(wanted);
+
+                for (int i = _entries.Count - 1; i >= 0; i--)
+                {
+                    if (!wantedSet.Contains(_entries[i].Handle)) _entries.RemoveAt(i);
+                }
+
+                var have = new HashSet<IntPtr>(_entries.Select(x => x.Handle));
+                foreach (IntPtr h in wanted)
+                {
+                    if (have.Contains(h)) continue;
+                    var entry = new RodaBarEntry(h)
+                    {
+                        FileName = SafeFileName(h),
+                        IsNew = DateTime.Now - _startedAt > StartupGrace
+                    };
+                    _entries.Add(entry);
+                    have.Add(h);
+                }
+
+                IntPtr fg = RodaBarNative.GetForegroundWindow();
+                IntPtr fgRoot = fg == IntPtr.Zero ? IntPtr.Zero : GetAncestor(fg, GA_ROOTOWNER);
+                bool fgIsOurs = fg == Handle || (fg != IntPtr.Zero && RodaBarNative.GetProcessId(fg) == OwnPid);
+                if (!fgIsOurs) _lastActive = fg;
+
+                foreach (var entry in _entries)
+                {
+                    msByHandle.TryGetValue(entry.Handle, out var mw);
+                    entry.Window = mw;
+                    if (mw == null && !entry.FoundBySweep)
+                    {
+                        entry.FoundBySweep = true;
+                    }
+                    else if (mw != null)
+                    {
+                        entry.FoundBySweep = false;
+                    }
+                    if (entry.FoundBySweep && _loggedSweepAdds.Add(entry.Handle))
+                    {
+                        ShellLogger.Info($"RodaBar: added a window that ManagedShell did not list: \"{RodaBarNative.GetTitle(entry.Handle)}\" ({entry.FileName})");
+                    }
+
+                    string title = RodaBarNative.GetTitle(entry.Handle);
+                    if (string.IsNullOrEmpty(title) && mw != null) title = mw.Title ?? "";
+                    entry.Title = title;
+
+                    if (entry.Icon == null && (_tick % 4 == 1 || entry.FirstSeen > DateTime.Now.AddSeconds(-2)))
+                    {
+                        entry.Icon = (mw?.Icon) ?? RodaBarNative.GetWindowIcon(entry.Handle) ?? RodaBarNative.GetFileIcon(SafeExePath(entry.Handle));
+                    }
+
+                    entry.State = ComputeState(entry, mw, fgIsOurs ? _lastActive : fg, fgIsOurs ? RootOf(_lastActive) : fgRoot);
+
+                    if (entry.IsNew && DateTime.Now - entry.FirstSeen > NewRingTime) entry.IsNew = false;
+                }
+
+                if (btnDesktop.IsChecked == true && _hiddenByShowDesktop.Count > 0 &&
+                    _hiddenByShowDesktop.All(h => !RodaBarNative.IsWindow(h)))
+                {
+                    _hiddenByShowDesktop.Clear();
+                    btnDesktop.IsChecked = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"RodaBar: refresh failed: {ex.Message}");
+            }
+        }
+
+        private static IntPtr RootOf(IntPtr h) => h == IntPtr.Zero ? IntPtr.Zero : GetAncestor(h, GA_ROOTOWNER);
+
+        private static RodaBarState ComputeState(RodaBarEntry entry, ApplicationWindow mw, IntPtr fg, IntPtr fgRoot)
+        {
+            IntPtr h = entry.Handle;
+            if (RodaBarNative.IsHungAppWindow(h)) return RodaBarState.NotResponding;
+            bool iconic = RodaBarNative.IsIconic(h);
+            if (!iconic && (fg == h || fgRoot == h))
+            {
+                entry.AttentionLatched = false;
+                return RodaBarState.Active;
+            }
+            if (mw != null && mw.State == ApplicationWindow.WindowState.Flashing) entry.AttentionLatched = true;
+            if (entry.AttentionLatched) return RodaBarState.Attention;
+            return iconic ? RodaBarState.Minimized : RodaBarState.Normal;
+        }
+
+        private static string SafeExePath(IntPtr h)
+        {
+            try { return RodaBarNative.GetExePath(h); } catch { return ""; }
+        }
+
+        private static string SafeFileName(IntPtr h)
+        {
+            string path = SafeExePath(h);
+            return string.IsNullOrEmpty(path) ? "" : System.IO.Path.GetFileName(path);
+        }
+
+        private void UpdateCount()
+        {
+            txtCount.Text = "(" + _entries.Count + ")";
+            txtListHead.Text = _entries.Count == 1 ? "Open windows: 1" : "Open windows: " + _entries.Count;
+            txtListEmpty.Visibility = _entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            txtSwitchEmpty.Visibility = txtListEmpty.Visibility;
+        }
+
+        private void BarItems_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateEntryWidths();
+
+        /// <summary>Equal widths (question 112): as wide as 220 px, all shrinking together when there are many.</summary>
+        private void UpdateEntryWidths()
+        {
+            if (_entries.Count == 0) return;
+            double avail = barItems.ActualWidth;
+            if (avail <= 0) return;
+            double w = Math.Floor(avail / _entries.Count) - EntryMargin;
+            w = Math.Max(EntryMinWidth, Math.Min(EntryMaxWidth, w));
+            foreach (var entry in _entries) entry.Width = w;
+        }
+        #endregion
+
+        #region Clicks
+        private static RodaBarEntry EntryOf(object sender) => (sender as FrameworkElement)?.DataContext as RodaBarEntry;
+
+        private void Entry_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            var entry = EntryOf(sender);
+            if (entry == null) return;
+            e.Handled = true;
+            // As in Windows: a click on the window in front minimises it; any other click brings it to the front.
+            if (entry.State == RodaBarState.Active)
+            {
+                RodaBarNative.Minimize(entry.Handle);
+            }
+            else
+            {
+                Activate(entry);
+            }
+            QueueRefresh();
+        }
+
+        private void ListRow_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            var entry = EntryOf(sender);
+            if (entry == null) return;
+            e.Handled = true;
+            listPopup.IsOpen = false;
+            Activate(entry);
+            QueueRefresh();
+        }
+
+        private void Activate(RodaBarEntry entry)
+        {
+            entry.AttentionLatched = false;
+            if (entry.Window != null)
+            {
+                try
+                {
+                    entry.Window.BringToFront();
+                    if (RodaBarNative.GetForegroundWindow() == entry.Handle) return;
+                }
+                catch { }
+            }
+            RodaBarNative.BringToFront(entry.Handle);
+        }
+
+        private void EntryClose_Click(object sender, RoutedEventArgs e)
+        {
+            var entry = EntryOf(sender);
+            if (entry == null) return;
+            e.Handled = true;
+            RodaBarNative.Close(entry.Handle);
+            QueueRefresh();
+        }
+
+        private void Entry_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            var entry = EntryOf(sender);
+            if (entry == null) return;
+            e.Handled = true;
+
+            bool iconic = RodaBarNative.IsIconic(entry.Handle);
+            bool zoomed = RodaBarNative.IsZoomed(entry.Handle);
+            var menu = new ContextMenu();
+            menu.Items.Add(MenuEntry("Bring to front", "IconFront", true, () => Activate(entry)));
+            menu.Items.Add(MenuEntry("Minimise", "IconMinimize", !iconic, () => RodaBarNative.Minimize(entry.Handle)));
+            menu.Items.Add(MenuEntry("Maximise", "IconMaximize", !zoomed || iconic, () => RodaBarNative.Maximize(entry.Handle)));
+            menu.Items.Add(MenuEntry("Restore", "IconRestore", iconic || zoomed, () => RodaBarNative.Restore(entry.Handle)));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(MenuEntry("Close", "IconClose", true, () => RodaBarNative.Close(entry.Handle)));
+            menu.Placement = PlacementMode.MousePoint;
+            TakeFocus();
+            menu.IsOpen = true;
+        }
+
+        private MenuItem MenuEntry(string text, string iconKey, bool enabled, Action action)
+        {
+            var item = new MenuItem
+            {
+                Header = text,
+                IsEnabled = enabled,
+                Icon = new System.Windows.Shapes.Path
+                {
+                    Data = (Geometry)FindResource(iconKey),
+                    Style = (Style)FindResource("RodaBarGlyph"),
+                    Stroke = Brushes.Black
+                }
+            };
+            // The icon follows the menu's own text colour, so it reads in a light or a dark menu theme.
+            ((System.Windows.Shapes.Path)item.Icon).SetBinding(Shape.StrokeProperty,
+                new System.Windows.Data.Binding("Foreground") { Source = item });
+            item.Click += (s, e) => { action(); QueueRefresh(); };
+            return item;
+        }
+
+        private void ListToggle_Click(object sender, RoutedEventArgs e)
+        {
+            // The click that closed the popup (StaysOpen=False) must not open it again at once.
+            bool justClosed = DateTime.Now - _popupClosedAt < TimeSpan.FromMilliseconds(300);
+            if (listPopup.IsOpen || justClosed)
+            {
+                listPopup.IsOpen = false;
+            }
+            else
+            {
+                switchPopup.IsOpen = false;
+                TakeFocus();
+                Refresh();
+                listPopup.IsOpen = true;
+            }
+            btnList.IsChecked = listPopup.IsOpen;
+        }
+
+        private void ListPopup_Closed(object sender, EventArgs e)
+        {
+            _popupClosedAt = DateTime.Now;
+            btnList.IsChecked = false;
+        }
+
+        /// <summary>Question 118 (Erlend, 1 Dec: "a"): the Switch overlay, opened by its button only. Alt+Tab is left
+        /// to Windows; taking it over would need a keyboard hook in the shell ("later, when we do a fullscale Roda").</summary>
+        private void SwitchToggle_Click(object sender, RoutedEventArgs e)
+        {
+            bool justClosed = DateTime.Now - _switchClosedAt < TimeSpan.FromMilliseconds(300);
+            if (switchPopup.IsOpen || justClosed)
+            {
+                switchPopup.IsOpen = false;
+            }
+            else
+            {
+                listPopup.IsOpen = false;
+                TakeFocus();
+                Refresh();
+                switchPopup.IsOpen = true;
+            }
+            btnSwitch.IsChecked = switchPopup.IsOpen;
+        }
+
+        private void SwitchPopup_Opened(object sender, EventArgs e)
+        {
+            // Centre on the work area (the screen between the menu bar and this bar).
+            switchPanel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Rect area = SystemParameters.WorkArea;
+            Size size = switchPanel.DesiredSize;
+            switchPopup.HorizontalOffset = area.Left + Math.Max(0, (area.Width - size.Width) / 2);
+            switchPopup.VerticalOffset = area.Top + Math.Max(0, (area.Height - size.Height) / 2);
+            switchPanel.Focus();
+            Keyboard.Focus(switchPanel);
+        }
+
+        private void SwitchPopup_Closed(object sender, EventArgs e)
+        {
+            _switchClosedAt = DateTime.Now;
+            btnSwitch.IsChecked = false;
+        }
+
+        private void SwitchPanel_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                switchPopup.IsOpen = false;
+                e.Handled = true;
+            }
+        }
+
+        private void SwitchClose_Click(object sender, RoutedEventArgs e) => switchPopup.IsOpen = false;
+
+        private void Tile_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            var entry = EntryOf(sender);
+            if (entry == null) return;
+            e.Handled = true;
+            switchPopup.IsOpen = false;
+            Activate(entry);
+            QueueRefresh();
+        }
+
+        /// <summary>Question 119A: minimise every window; a second click brings back the same ones.</summary>
+        private void ShowDesktop_Click(object sender, RoutedEventArgs e)
+        {
+            if (_hiddenByShowDesktop.Count == 0)
+            {
+                _frontBeforeShowDesktop = _lastActive;
+                foreach (var entry in _entries)
+                {
+                    if (!RodaBarNative.IsIconic(entry.Handle))
+                    {
+                        _hiddenByShowDesktop.Add(entry.Handle);
+                        RodaBarNative.Minimize(entry.Handle);
+                    }
+                }
+                btnDesktop.IsChecked = _hiddenByShowDesktop.Count > 0;
+            }
+            else
+            {
+                // Restore in reverse, so the window that was in front comes back on top.
+                IntPtr front = _frontBeforeShowDesktop;
+                foreach (IntPtr h in Enumerable.Reverse(_hiddenByShowDesktop))
+                {
+                    if (RodaBarNative.IsWindow(h) && RodaBarNative.IsIconic(h)) RodaBarNative.Restore(h);
+                }
+                if (_hiddenByShowDesktop.Contains(front) && RodaBarNative.IsWindow(front)) RodaBarNative.BringToFront(front);
+                _hiddenByShowDesktop.Clear();
+                btnDesktop.IsChecked = false;
+            }
+            QueueRefresh();
+        }
+        #endregion
+    }
+}

@@ -30,6 +30,8 @@ namespace CairoDesktop.MenuBarExtensions
             MenuExtras.AddRange(new SystemTrayMenuBarExtension(_shellManager.NotificationArea, _settings),
                                 new VolumeMenuBarExtension(_settings),
                                 new ActionCenterMenuBarExtension(_settings),
+                                // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
+                                new KeyboardLayoutMenuBarExtension(),
                                 new ClockMenuBarExtension(_commandService, _settings),
                                 new SearchMenuBarExtension(_cairoApplication, _settings));
 
