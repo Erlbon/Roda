@@ -93,8 +93,8 @@ namespace CairoDesktop
                     services.AddSingleton<IShellExtension, MenuBarExtensionsShellExtension>();
 
                     // Inbox commands below
-                    services.AddSingleton<ICairoCommand, AboutCairoCommand>();
-                    services.AddSingleton<ICairoCommand, CheckForUpdatesCommand>();
+                    // RodaPE change: AboutCairoCommand and CheckForUpdatesCommand are not registered.
+                    // "About Cairo" crashed the shell under WinPE, and both are Cairo-branded / online-updater items.
                     services.AddSingleton<ICairoCommand, ExitCairoCommand>();
                     services.AddSingleton<ICairoCommand, HibernateCommand>();
                     services.AddSingleton<ICairoCommand, LockCommand>();

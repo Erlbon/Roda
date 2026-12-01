@@ -55,7 +55,24 @@ namespace CairoDesktop.MenuBar
                 AllowsTransparency = resourceValue;
 
             InitializeComponent();
-            
+
+            // RodaPE change (1 Dec 2026): log when the bar hides or shows, to tell a hidden bar (full-screen detection)
+            // from a hung one (the keyboard list "brought the whole bar down" in the PE, with the process still alive).
+            IsVisibleChanged += (s, e) => ShellLogger.Info($"MenuBar: visible = {e.NewValue}");
+            try
+            {
+                // full-screen detection hides/lowers the bars: log every change, with the window's title
+                shellManager.FullScreenHelper.FullScreenApps.CollectionChanged += (s, e) =>
+                {
+                    string titles = string.Join(" | ", shellManager.FullScreenHelper.FullScreenApps.Select(a => a?.ToString() ?? "?"));
+                    ShellLogger.Info($"MenuBar: full-screen apps now {shellManager.FullScreenHelper.FullScreenApps.Count}: {titles}");
+                };
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"MenuBar: cannot watch full-screen apps: {ex.Message}");
+            }
+
             AutoHideShowDelayMs = _settings.AutoHideShowDelayMs;
             RequiresScreenEdge = true;
 
@@ -76,9 +93,62 @@ namespace CairoDesktop.MenuBar
             setupProgramsMenu();
         }
 
+        // RodaPE change: Places is replaced by the About menu. The EnablePlacesMenu setting now shows/hides About, and
+        // About is also hidden when about-menu.txt has no entries.
         private void setupPlacesMenu()
         {
-            PlacesMenu.Visibility = _settings.EnablePlacesMenu ? Visibility.Visible : Visibility.Collapsed;
+            AboutMenu.Visibility = _settings.EnablePlacesMenu && ReadAboutMenuEntries().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private static string AboutMenuFile => System.IO.Path.Combine(AppContext.BaseDirectory, "about-menu.txt");
+
+        // about-menu.txt: one entry per line, "Label|Target|Arguments" (Arguments optional); a line "-" is a separator;
+        // blank lines and lines starting with # are ignored. A null entry in the result is a separator.
+        private static List<string[]> ReadAboutMenuEntries() => ReadMenuFile(AboutMenuFile);
+
+        // RodaPE change (1 Dec 2026, 173B): system-menu.txt (same format) puts entries at the TOP of the system menu (the
+        // left-most button, Cairo's logo menu); Ianitor puts "Ianitor panel" there.
+        private static string SystemMenuFile => System.IO.Path.Combine(AppContext.BaseDirectory, "system-menu.txt");
+
+        private static List<string[]> ReadMenuFile(string file)
+        {
+            var entries = new List<string[]>();
+            try
+            {
+                if (!System.IO.File.Exists(file))
+                {
+                    return entries;
+                }
+
+                foreach (var raw in System.IO.File.ReadAllLines(file))
+                {
+                    var line = raw.Trim();
+                    if (line.Length == 0 || line.StartsWith("#"))
+                    {
+                        continue;
+                    }
+
+                    if (line == "-")
+                    {
+                        entries.Add(null);
+                        continue;
+                    }
+
+                    var parts = line.Split('|');
+                    if (parts.Length < 2 || string.IsNullOrWhiteSpace(parts[0]) || string.IsNullOrWhiteSpace(parts[1]))
+                    {
+                        continue;
+                    }
+
+                    entries.Add(new[] { parts[0].Trim(), parts[1].Trim(), parts.Length > 2 ? parts[2].Trim() : string.Empty });
+                }
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Error($"Unable to read {file}: {ex.Message}");
+            }
+
+            return entries;
         }
 
         private void SetupMenuBarExtensions()
@@ -140,29 +210,50 @@ namespace CairoDesktop.MenuBar
 
             CairoMenu.Items.Clear();
 
+            // RodaPE change (1 Dec 2026, 173B): entries from system-menu.txt first, then a separator.
+            foreach (var entry in ReadMenuFile(SystemMenuFile))
+            {
+                if (entry == null)
+                {
+                    CairoMenu.Items.Add(new Separator());
+                    continue;
+                }
+
+                var target = entry[1];
+                var arguments = entry[2];
+                var fileItem = new MenuItem { Header = entry[0].Replace("_", "__") };
+                fileItem.Click += (_sender, _e) =>
+                {
+                    try
+                    {
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target, arguments) { UseShellExecute = true });
+                    }
+                    catch (Exception ex)
+                    {
+                        ShellLogger.Error($"System menu: unable to start {target}: {ex.Message}");
+                    }
+                };
+                CairoMenu.Items.Add(fileItem);
+            }
+
+            if (CairoMenu.Items.Count > 0)
+            {
+                CairoMenu.Items.Add(new Separator());
+            }
+
             // TODO: Make configurable
             var cairoMenuItems = new string[]
             {
-                "AboutCairo",
-                "CheckForUpdates",
-                "",
-                "OpenAppGrabber",
-                "OpenCairoSettings",
-                "OpenControlPanel",
-                "OpenWindowsSettings",
-                "",
+                // RodaPE change: "AboutCairo", "CheckForUpdates" and their separator removed (not registered in RodaPE).
+                // RodaPE change (1 Dec 2026, 173B): only what works in a WinPE. Dropped: OpenAppGrabber,
+                // OpenCairoSettings, OpenControlPanel, OpenWindowsSettings, Sleep, Hibernate, Lock, LogOff.
+                // RodaPE change (1 Dec 2026, 175A): ExitCairo dropped too - in a PE it only empties the screen (the
+                // panel restarts the shell; there is no Explorer to fall back to).
                 "ShowRunDialog",
                 "StartTaskManager",
                 "",
-                "ExitCairo",
-                "",
-                "Sleep",
-                "Hibernate",
                 "Restart",
-                "ShutDown",
-                "",
-                "Lock",
-                "LogOff"
+                "ShutDown"
             };
 
             foreach (var identifier in cairoMenuItems)
@@ -208,7 +299,8 @@ namespace CairoDesktop.MenuBar
             // TODO: Extensions should instead define Commands, and the user can add them to the Cairo menu
             if (_cairoApplication.CairoMenu.Count > 0)
             {
-                var insertIndex = Array.IndexOf(cairoMenuItems, "OpenWindowsSettings") + 1;
+                // RodaPE change: the anchor (OpenWindowsSettings) is gone; extension items go at the end.
+                var insertIndex = CairoMenu.Items.Count;
                 CairoMenu.Items.Insert(insertIndex, new Separator());
                 foreach (var cairoMenuItem in _cairoApplication.CairoMenu)
                 {
@@ -246,75 +338,41 @@ namespace CairoDesktop.MenuBar
             }
         }
 
-        private void PlacesMenu_Opened(object sender, RoutedEventArgs e)
+        // RodaPE change: replaces PlacesMenu_Opened. Builds the About menu from about-menu.txt; each entry is started with
+        // the shell (so a .lnk target works), and a failure is logged rather than taking the shell down.
+        private void AboutMenu_Opened(object sender, RoutedEventArgs e)
         {
             if (isPlacesMenuInitialized)
             {
                 return;
             }
 
-            PlacesMenu.Items.Clear();
+            AboutMenu.Items.Clear();
 
-            // TODO: Make configurable
-            var placesMenuItems = new string[]
+            foreach (var entry in ReadAboutMenuEntries())
             {
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify),
-                KnownFolders.GetPath(KnownFolder.Downloads),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyMusic, Environment.SpecialFolderOption.DoNotVerify),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures, Environment.SpecialFolderOption.DoNotVerify),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyVideos, Environment.SpecialFolderOption.DoNotVerify),
-                "",
-                ShellFolderPath.ComputerFolder.Value,
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolderOption.DoNotVerify),
-                "",
-                ShellFolderPath.RecycleBinFolder.Value
-            };
-
-            var boldItems = new string[]
-            {
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
-                ShellFolderPath.ComputerFolder.Value
-            };
-
-            var openInWindowItems = new string[]
-            {
-                ShellFolderPath.RecycleBinFolder.Value
-            };
-
-            foreach (var path in placesMenuItems)
-            {
-                if (string.IsNullOrEmpty(path))
+                if (entry == null)
                 {
-                    PlacesMenu.Items.Add(new Separator());
+                    AboutMenu.Items.Add(new Separator());
                     continue;
                 }
 
-                var folder = new ShellFolder(path, IntPtr.Zero, true, false);
-                if (!folder.Loaded)
+                var label = entry[0];
+                var target = entry[1];
+                var arguments = entry[2];
+                var menuItem = new MenuItem { Header = label.Replace("_", "__") };
+                menuItem.Click += (_sender, _e) =>
                 {
-                    continue;
-                }
-
-                var menuItem = new MenuItem
-                {
-                    Header = folder.DisplayName.Replace("_", "__"),
-                    FontWeight = boldItems.Contains(path) ? FontWeights.Bold : FontWeights.Normal
+                    try
+                    {
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target, arguments) { UseShellExecute = true });
+                    }
+                    catch (Exception ex)
+                    {
+                        ShellLogger.Error($"About menu: unable to start {target}: {ex.Message}");
+                    }
                 };
-                menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(!_settings.FoldersOpenDesktopOverlay || openInWindowItems.Contains(path) ? "OpenLocationInWindow" : "OpenLocation", ("Path", path));
-                PlacesMenu.Items.Add(menuItem);
-            }
-
-            // Add PlacesMenu MenuItems
-            if (_cairoApplication.Places.Count > 0)
-            {
-                PlacesMenu.Items.Add(new Separator());
-                foreach (var placesMenuItem in _cairoApplication.Places)
-                {
-                    var menuItem = new MenuItem { Header = placesMenuItem.Header };
-                    menuItem.Click += placesMenuItem.MenuItem_Click;
-                    PlacesMenu.Items.Add(menuItem);
-                }
+                AboutMenu.Items.Add(menuItem);
             }
 
             isPlacesMenuInitialized = true;

@@ -13,6 +13,25 @@
     <system:Double x:Key="MediumFontSize">12</system:Double>
     <system:Double x:Key="SmallFontSize">10</system:Double>
 
+    <!-- RodaPE change (1 Dec 2026): the top-level menu-bar items (Programs, About, the keyboard item, the clock) can be
+         drawn as boxed buttons like the RodaBar's. These defaults keep Cairo's flat look; a theme (Ianitor.xaml) sets
+         the frame, the fill and the amber hover/open border. -->
+    <SolidColorBrush x:Key="MenuHeaderButtonBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="MenuHeaderButtonBorder" Color="Transparent" />
+    <SolidColorBrush x:Key="MenuHeaderButtonHoverBorder" Color="Transparent" />
+    <SolidColorBrush x:Key="MenuHeaderButtonOpenBorder" Color="Transparent" />
+    <Thickness x:Key="MenuHeaderButtonBorderThickness">0</Thickness>
+    <CornerRadius x:Key="MenuHeaderButtonCornerRadius">0</CornerRadius>
+    <Thickness x:Key="MenuHeaderButtonMargin">0,-2,0,0</Thickness>
+    <Thickness x:Key="MenuHeaderButtonPadding">13,1,13,0</Thickness>
+    <system:Double x:Key="MenuHeaderButtonHeight">22</system:Double>
+    <Visibility x:Key="MenuHeaderIconVisibility">Collapsed</Visibility>
+    <!-- RodaPE change (173B): the left-most (system menu) button shows Cairo's logo unless a theme sets a brand -->
+    <Visibility x:Key="MenuLogoVisibility">Visible</Visibility>
+    <Visibility x:Key="MenuBrandVisibility">Collapsed</Visibility>
+    <system:String x:Key="MenuBrandText">RodaPE</system:String>
+    <Thickness x:Key="MenuBrandPadding">0</Thickness>
+
     <!-- Theme configuration resources -->
     <system:Boolean x:Key="EnableDarkMode">True</system:Boolean>
     <system:Boolean x:Key="EnableInvertSystemNotifyIcons">False</system:Boolean>
@@ -838,10 +857,23 @@
                         <!-- Role = TopLevelHeader : this is the root menu item in a menu; the Popup expands down -->
                         <Trigger Property="Role"
                                  Value="TopLevelHeader">
+                            <!-- RodaPE change: padding, margin, height and the button frame come from resources -->
                             <Setter Property="Padding"
-                                    Value="13,1,13,0" />
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonPadding}" />
                             <Setter Property="Margin"
-                                    Value="0,-2,0,0" />
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonMargin}" />
+                            <Setter Property="Background"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonBackground}" />
+                            <Setter Property="BorderBrush"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonBorder}" />
+                            <Setter Property="BorderThickness"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonBorderThickness}" />
+                            <Setter Property="CornerRadius"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonCornerRadius}" />
                             <Setter Property="Placement"
                                     Value="Bottom"
                                     TargetName="SubMenuPopup" />
@@ -852,7 +884,7 @@
                                     Value="Auto"
                                     TargetName="Col3" />
                             <Setter Property="Height"
-                                    Value="22" />
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonHeight}" />
                             <Setter Property="FontSize"
                                     Value="{DynamicResource ResourceKey=LargeFontSize}" />
                             <Setter Property="Visibility"
@@ -884,6 +916,9 @@
                             <Setter Property="Background"
                                     TargetName="Border"
                                     Value="{DynamicResource ResourceKey=MenuHeaderHoverBackground}" />
+                            <Setter Property="BorderBrush"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonHoverBorder}" />
                         </MultiTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
@@ -895,6 +930,9 @@
                             <Setter Property="Background"
                                     TargetName="Border"
                                     Value="{DynamicResource ResourceKey=MenuHeaderPressedGradient}" />
+                            <Setter Property="BorderBrush"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonOpenBorder}" />
                             <Setter Property="Foreground"
                                     Value="{DynamicResource ResourceKey=MenuItemForeground}" />
                         </MultiTrigger>
@@ -1031,7 +1069,13 @@
                             Background="Transparent"
                             BorderBrush="Transparent"
                             Padding="13,0,0,0">
-						<Border x:Name="Border">
+						<!-- RodaPE change (173B): the frame comes from the top-bar button resources (Cairo: none) -->
+						<Border x:Name="Border"
+                                Background="{DynamicResource ResourceKey=MenuHeaderButtonBackground}"
+                                BorderBrush="{DynamicResource ResourceKey=MenuHeaderButtonBorder}"
+                                BorderThickness="{DynamicResource ResourceKey=MenuHeaderButtonBorderThickness}"
+                                CornerRadius="{DynamicResource ResourceKey=MenuHeaderButtonCornerRadius}"
+                                Padding="{DynamicResource ResourceKey=MenuBrandPadding}">
 							<Grid>
 								<Grid.ColumnDefinitions>
 									<ColumnDefinition Width="Auto"
@@ -1112,6 +1156,20 @@
 							<Setter Property="Background"
                                     TargetName="Border"
                                     Value="{DynamicResource ResourceKey=MenuHeaderPressedGradient}" />
+							<Setter Property="BorderBrush"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonOpenBorder}" />
+						</MultiTrigger>
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="Role"
+                                           Value="TopLevelHeader" />
+								<Condition Property="IsMouseOver"
+                                           Value="True" />
+							</MultiTrigger.Conditions>
+							<Setter Property="BorderBrush"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonHoverBorder}" />
 						</MultiTrigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>

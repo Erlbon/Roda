@@ -1,9 +1,12 @@
 ﻿using CairoDesktop.AppGrabber;
 using CairoDesktop.Common;
 using CairoDesktop.Common.Localization;
+using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace CairoDesktop.MenuBar
 {
@@ -21,46 +24,115 @@ namespace CairoDesktop.MenuBar
             InitializeComponent();
         }
 
+        // RodaPE change (1 Dec 2026, Programs menu B): the menu is one grouped list, rebuilt from the category list
+        // every time it opens and whenever a category is added, removed or moved. See ProgramsMenu.xaml.
         private void UserControl_Loaded(object sender, RoutedEventArgs e)
-        {
-            if (!hasLoaded)
-            {
-                // Set Programs Menu to use appGrabber's ProgramList as its source
-                categorizedProgramsList.ItemsSource = MenuBar._appGrabber.CategoryList;
-
-                // set tab based on user preference
-                int i = categorizedProgramsList.Items.IndexOf(MenuBar._appGrabber.CategoryList.GetCategory(Settings.Instance.DefaultProgramsCategory));
-                categorizedProgramsList.SelectedIndex = i;
-
-                hasLoaded = true;
-            }
-        }
-
-        #region Sidebar items
-        private void btnAppGrabber_Click(object sender, RoutedEventArgs e)
         {
             if (MenuBar == null)
             {
                 return;
             }
-            
-            MenuBar.ProgramsMenu.IsSubmenuOpen = false;
 
-            // Buttons capture the mouse; need to release so that mouse events go to the intended recipient after closing
-            Mouse.Capture(null);
+            if (!hasLoaded)
+            {
+                MenuBar._appGrabber.CategoryList.CollectionChanged += (s, args) => RebuildGroups();
+                hasLoaded = true;
+            }
 
-            MenuBar._appGrabber.ShowDialog();
+            RebuildGroups();
         }
 
-        private void btnUninstallApps_Click(object sender, RoutedEventArgs e)
+        public sealed class ProgramsMenuGroup
         {
-            // Buttons capture the mouse; need to release so that mouse events go to the intended recipient after closing
-            Mouse.Capture(null);
-
-            if (!MenuBar._commandService.InvokeCommand("OpenProgramsControlPanel"))
-                CairoMessage.Show(DisplayString.sError_CantOpenAppWiz, DisplayString.sError_OhNo, MessageBoxButton.OK, CairoMessageImage.Error);
+            public string Title { get; set; }
+            public Geometry Icon { get; set; }
+            public Category Category { get; set; }
+            public Visibility TitleVisibility { get; set; }
         }
-        #endregion
+
+        public sealed class ProgramsMenuSection
+        {
+            public string Heading { get; set; }
+            public Geometry Icon { get; set; }
+            public Thickness Divider { get; set; }
+            public List<ProgramsMenuGroup> Groups { get; } = new List<ProgramsMenuGroup>();
+        }
+
+        // Drawn icons (16 x 16, stroke only, the RodaBar style), chosen by the heading's words.
+        private static readonly Dictionary<string, string> IconPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            // sections
+            { "rescue", "M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 z M8,5 v6 M5,8 h6" },
+            { "temp work", "M1.5,5.5 h13 v8 h-13 z M5.5,5.5 v-2.5 h5 v2.5 M1.5,9 h13" },
+            { "install", "M8,1.5 v8 M4.5,6.5 L8,10 L11.5,6.5 M1.5,11 v3 h13 v-3" },
+            // groups
+            { "component and os testing", "M1,8.5 h3 l2,-5 l3,9 l2,-4 h4" },
+            { "data retrieval", "M2.5,3.5 h11 v9 h-11 z M2.5,9.5 h11 M11,11 h0.5" },
+            { "repair", "M10.5,1.5 a3.5,3.5 0 0 0 -3,5 L2,12 l2,2 l5.5,-5.5 a3.5,3.5 0 0 0 5,-3 l-2,2 l-2,-0.5 l-0.5,-2 z" },
+            { "files", "M1.5,3.5 h5 l1.5,1.5 h6.5 v8.5 h-13 z" },
+            { "remote", "M1.5,2.5 h13 v8 h-13 z M5,14 h6 M8,10.5 v3.5 M5.5,7 l2.5,-2.5 l2.5,2.5" },
+            { "internet", "M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 z M1.5,8 h13 M8,1.5 c-3,3.5 -3,9.5 0,13 M8,1.5 c3,3.5 3,9.5 0,13" },
+            { "", "M1.5,2.5 h13 v11 h-13 z M1.5,5.5 h13" }
+        };
+
+        private static Geometry IconFor(string words)
+        {
+            if (!IconPaths.TryGetValue(words ?? "", out string data))
+            {
+                data = IconPaths[""];
+            }
+
+            Geometry g = Geometry.Parse(data);
+            g.Freeze();
+            return g;
+        }
+
+        private void RebuildGroups()
+        {
+            var sections = new List<ProgramsMenuSection>();
+
+            foreach (Category cat in MenuBar._appGrabber.CategoryList)
+            {
+                if (cat.Type != AppCategoryType.Standard || !cat.ShowInMenu || cat.Count == 0)
+                {
+                    continue;
+                }
+
+                string name = cat.Name ?? "";
+                string heading = name;
+                string title = "";
+                int split = name.IndexOf(": ", StringComparison.Ordinal);
+                if (split > 0)
+                {
+                    heading = name.Substring(0, split).Trim();
+                    title = name.Substring(split + 2).Trim();
+                }
+
+                ProgramsMenuSection section = sections.Find(x => x.Heading == heading);
+                if (section == null)
+                {
+                    section = new ProgramsMenuSection
+                    {
+                        Heading = heading,
+                        Icon = IconFor(heading),
+                        Divider = new Thickness(sections.Count == 0 ? 0 : 1, 0, 0, 0)
+                    };
+                    sections.Add(section);
+                }
+
+                section.Groups.Add(new ProgramsMenuGroup
+                {
+                    Title = title,
+                    Icon = IconFor(title),
+                    Category = cat,
+                    TitleVisibility = title.Length > 0 ? Visibility.Visible : Visibility.Collapsed
+                });
+            }
+
+            groupedProgramsList.ItemsSource = sections;
+            txtNoPrograms.Visibility = sections.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            programsScroller.Visibility = sections.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
 
         #region Context menu
         private void ctxProgramsItem_Opened(object sender, RoutedEventArgs e)
