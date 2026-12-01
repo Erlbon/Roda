@@ -34,7 +34,7 @@
     <!-- The left-most button (Erlend, 1 Dec, 173B): the amber doorway and "Ianitor" in place of Cairo's logo -->
     <Visibility x:Key="MenuLogoVisibility">Collapsed</Visibility>
     <Visibility x:Key="MenuBrandVisibility">Visible</Visibility>
-    <sys:String x:Key="MenuBrandText">Ianitor</sys:String>
+    <sys:String x:Key="MenuBrandText">IanitorPE</sys:String>
     <Thickness x:Key="MenuBrandPadding">6,0,7,0</Thickness>
 
     <!-- Menu bar and its menus (Programs, About, the keyboard item) -->
