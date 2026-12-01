@@ -24,7 +24,8 @@
     <SolidColorBrush Color="#FFE8A33D" x:Key="MenuHeaderButtonHoverBorder" />
     <SolidColorBrush Color="#FFE8A33D" x:Key="MenuHeaderButtonOpenBorder" />
     <Thickness x:Key="MenuHeaderButtonBorderThickness">1</Thickness>
-    <CornerRadius x:Key="MenuHeaderButtonCornerRadius">4</CornerRadius>
+    <!-- 226A (Erlend, 1 Dec 2026: the top buttons "look like they come from 1996"): 8, like the panel's tiles -->
+    <CornerRadius x:Key="MenuHeaderButtonCornerRadius">8</CornerRadius>
     <Thickness x:Key="MenuHeaderButtonMargin">3,1,0,2</Thickness>
     <Thickness x:Key="MenuHeaderButtonPadding">8,0,9,0</Thickness>
     <sys:Double x:Key="MenuHeaderButtonHeight">20</sys:Double>
