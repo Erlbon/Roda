@@ -274,7 +274,12 @@ namespace CairoDesktop.MenuBarExtensions
         {
             IntPtr fg = GetForegroundWindow();
             uint tid = fg == IntPtr.Zero ? 0 : GetWindowThreadProcessId(fg, out _);
-            return GetKeyboardLayout(tid);
+            IntPtr hkl = GetKeyboardLayout(tid);
+            // RodaPE change (1 Dec 2026, VM: "0000" at boot and while a Command Prompt is in front): a console window
+            // (and "no foreground window") reports HKL 0. Then show this process's own layout instead - Roda starts
+            // after the stick's layout is set, so that is the layout new windows get.
+            if (hkl == IntPtr.Zero) hkl = GetKeyboardLayout(0);
+            return hkl;
         }
 
         /// <summary>Maps an HKL back to the layout list. Low word = language; high word = device: a KLID's low word,
