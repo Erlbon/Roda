@@ -14,9 +14,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="6.0.1" />
   </ItemGroup>
 
-	<ItemGroup>
-        <PackageReference Include="System.ComponentModel.Composition" Version="6.0.0" />
-	</ItemGroup>
+	<!-- RodaPE change (2 Dec 2026, card 417): System.ComponentModel.Composition (MEF) removed with the plug-in loader -->
 
   <ItemGroup>
     <ProjectReference Include="..\CairoDesktop.Application\CairoDesktop.Application.csproj" />

@@ -81,13 +81,9 @@ namespace CairoDesktop
 
                     services.AddInfrastructureServices(context.Configuration);
 
-                    var extensionPaths = new[]
-                    {
-                        Path.Combine(CairoApplication.StartupPath, "Extensions"),
-                        Path.Combine(CairoApplication.CairoApplicationDataFolder, "Extensions")
-                    };
-
-                    services.AddDependencyLoadingServices(context.Configuration, extensionPaths); // TODO: this should not be a property of CairoApplication... Possible solution, use Configuration?
+                    // RodaPE change (2 Dec 2026, card 417): no plug-in loader. Cairo loaded every DLL in <exe>\Extensions and
+                    // %LOCALAPPDATA%\Cairo Desktop\Extensions into the shell (MEF); nothing in Roda uses it, and in the PE
+                    // the shell runs as SYSTEM. Only the inbox extensions below are registered.
 
                     // Inbox extensions below
                     services.AddSingleton<IShellExtension, MenuBarExtensionsShellExtension>();
