@@ -575,7 +575,8 @@ namespace CairoDesktop
 
                 if (rKeyValueNames != null)
                 {
-                    if (rKeyValueNames.Contains("CairoShell"))
+                    // RodaPE change (2 Dec 2026, card 439A): Roda's Run value is "Roda"; the old "CairoShell" one still counts
+                    if (rKeyValueNames.Contains("Roda") || rKeyValueNames.Contains("CairoShell"))
                     {
                         chkRunAtLogOn.IsChecked = true;
                     }
@@ -885,13 +886,16 @@ namespace CairoDesktop
                 if (chkBox.IsChecked.Equals(false))
                 {
                     //Delete SubKey
-                    rKey.DeleteValue("CairoShell");
+                    // RodaPE change (2 Dec 2026, card 439A): removes the new "Roda" value and the old "CairoShell" one
+                    rKey.DeleteValue("Roda", false);
+                    rKey.DeleteValue("CairoShell", false);
                 }
                 else
                 {
                     string exePath = ExePath.GetExecutablePath();
                     //Write SubKey
-                    rKey.SetValue("CairoShell", exePath);
+                    rKey.SetValue("Roda", exePath);
+                    rKey.DeleteValue("CairoShell", false);   // the old value pointed at CairoDesktop.exe
                 }
             }
             catch (Exception exception)

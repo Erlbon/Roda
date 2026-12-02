@@ -119,7 +119,7 @@ Section "$(SECT_cairo)" cairo
   File /r "..\Cairo Desktop\Cairo Desktop\bin\Release\${NETTARGET}\publish-${ARCNAME}\"
 
   ; Start menu shortcuts
-  CreateShortcut "$SMPROGRAMS\Cairo Desktop.lnk" "$INSTDIR\CairoDesktop.exe"
+  CreateShortcut "$SMPROGRAMS\Cairo Desktop.lnk" "$INSTDIR\Roda.exe"
   
   ; Write the installation path into the registry
   WriteRegStr HKLM SOFTWARE\CairoShell "Install_Dir" "$INSTDIR"
@@ -140,14 +140,16 @@ SectionEnd
 ; Run at startup
 Section /o "$(SECT_startupCU)" startupCU
   
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "CairoShell" "$INSTDIR\CairoDesktop.exe"
+  ; RodaPE change (2 Dec 2026, card 439A): Roda.exe, Run value "Roda", mutex "Roda" (were CairoDesktop.exe / CairoShell)
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Roda" "$INSTDIR\Roda.exe"
   
 SectionEnd
 
 ; Replace Explorer
 Section /o "$(SECT_shellCU)" shellCU
   
-  WriteRegStr HKCU "Software\Microsoft\Windows NT\CurrentVersion\Winlogon" "Shell" "$INSTDIR\CairoDesktop.exe"
+  WriteRegStr HKCU "Software\Microsoft\Windows NT\CurrentVersion\Winlogon" "Shell" "$INSTDIR\Roda.exe"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Roda"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "CairoShell"
   
 SectionEnd
@@ -223,7 +225,7 @@ LangString DESC_shellCU ${LANG_NORWEGIAN} "Kjører Cairo i stedet for Windows Ut
 
 Section "Uninstall"
 
-  System::Call 'kernel32::OpenMutex(i 0x100000, i 0, t "CairoShell")p.R1'
+  System::Call 'kernel32::OpenMutex(i 0x100000, i 0, t "Roda")p.R1'
   IntPtrCmp $R1 0 notRunning
     System::Call 'kernel32::CloseHandle(p $R1)'
     MessageBox MB_OK|MB_ICONEXCLAMATION "$(DLOG_RunningText)" /SD IDOK
@@ -234,6 +236,7 @@ Section "Uninstall"
   ; Remove registry keys
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\CairoShell"
   DeleteRegKey HKLM SOFTWARE\CairoShell
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Roda"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "CairoShell"
   DeleteRegValue HKCU "Software\Microsoft\Windows NT\CurrentVersion\Winlogon" "Shell"
 
@@ -250,10 +253,10 @@ SectionEnd
 
 Function LaunchCairo
   IfFileExists "$WINDIR\explorer.exe" 0 std_exec
-    Exec '"$WINDIR\explorer.exe" "$INSTDIR\CairoDesktop.exe"' ; use the shell to launch as current user (otherwise notification area breaks)
+    Exec '"$WINDIR\explorer.exe" "$INSTDIR\Roda.exe"' ; use the shell to launch as current user (otherwise notification area breaks)
     goto end_launch
   std_exec:
-    Exec '$INSTDIR\CairoDesktop.exe /restart=true'
+    Exec '$INSTDIR\Roda.exe /restart=true'
   end_launch:
 FunctionEnd
 
@@ -277,7 +280,7 @@ Function AbortIfRunning
   StrCpy $R2 "2" ; 2 retries when running normally
 
   check:
-    System::Call 'kernel32::OpenMutex(i 0x100000, i 0, t "CairoShell")p.R1'
+    System::Call 'kernel32::OpenMutex(i 0x100000, i 0, t "Roda")p.R1'
     IntPtrCmp $R1 0 notRunning running running
 
   retry:
