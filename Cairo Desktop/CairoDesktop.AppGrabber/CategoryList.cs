@@ -196,7 +196,8 @@ namespace CairoDesktop.AppGrabber {
                     }
                 }
             }
-            doc.Save(ConfigFile);
+            // RodaPE change (2 Dec 2026, card 425): written to .tmp, then swapped in (one .bak kept), never in place
+            CairoDesktop.Common.Helpers.AtomicFile.Write(ConfigFile, tmp => doc.Save(tmp));
         }
 
         public static CategoryList Deserialize(string ConfigFile) {
