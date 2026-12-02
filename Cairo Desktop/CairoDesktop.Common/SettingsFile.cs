@@ -56,8 +56,24 @@ namespace CairoDesktop.Common
             catch (Exception ex)
             {
                 ShellLogger.Error($"SettingsFile: Error loading settings file: {ex.Message}");
-                return false;
             }
+
+            // RodaPE change (2 Dec 2026, card 425): fall back to the backup the last save kept
+            string bak = _fileName + ".bak";
+            if (File.Exists(bak))
+            {
+                try
+                {
+                    _settings = JsonSerializer.Deserialize<T>(File.ReadAllText(bak));
+                    ShellLogger.Warning($"SettingsFile: using the backup {bak}");
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    ShellLogger.Error($"SettingsFile: Error loading the backup settings file: {ex.Message}");
+                }
+            }
+            return false;
         }
 
         private void SaveToFile()
@@ -67,7 +83,8 @@ namespace CairoDesktop.Common
                 Directory.CreateDirectory(Path.GetDirectoryName(_fileName));
 
                 string jsonString = JsonSerializer.Serialize(Settings, options);
-                File.WriteAllText(_fileName, jsonString);
+                // RodaPE change (2 Dec 2026, card 425): written to .tmp, then swapped in (one .bak kept), never in place
+                CairoDesktop.Common.Helpers.AtomicFile.WriteAllText(_fileName, jsonString);
             }
             catch (Exception ex)
             {

@@ -355,9 +355,12 @@ namespace CairoDesktop.Common
                 Indent = true,
                 IndentChars = "    "
             };
-            System.Xml.XmlWriter writer = System.Xml.XmlWriter.Create(stackConfigFile, settings);
-            serializer.Serialize(writer, locationPaths);
-            writer.Close();
+            // RodaPE change (2 Dec 2026, card 425): written to .tmp, then swapped in (one .bak kept), never in place
+            Helpers.AtomicFile.Write(stackConfigFile, tmp =>
+            {
+                using (System.Xml.XmlWriter writer = System.Xml.XmlWriter.Create(tmp, settings))
+                    serializer.Serialize(writer, locationPaths);
+            });
         }
 
         private void deserializeStacks()
