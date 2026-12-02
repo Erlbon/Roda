@@ -1,6 +1,9 @@
 // Roda addition (2 Dec 2026)
 // Card 407: start-time measurement. Program.Main starts the clock first thing; the start-up steps take laps;
-// CairoApplication.OnStartup writes one Info line: "Roda started in N ms (host N, theme N, bars N, desktop N)".
+// CairoApplication.OnStartup writes one Info line: "Roda started in N ms (host N, theme N, services N, desktop N, bars N)".
+// Card 449 (2 Dec 2026): the laps are taken where the work happens. The bar windows open in the screen setup
+// (WindowManager.InitialSetup), after the desktop; before, they were counted under "desktop" and "bars" held only
+// the window services.
 using System.Diagnostics;
 
 namespace CairoDesktop
@@ -16,11 +19,14 @@ namespace CairoDesktop
         /// <summary>Loading the theme.</summary>
         public static long ThemeMs { get; set; }
 
-        /// <summary>Opening the menu bar and the window bar (the window services).</summary>
-        public static long BarsMs { get; set; }
+        /// <summary>Making the window services: ManagedShell's window list starts and the Programs list is read.</summary>
+        public static long ServicesMs { get; set; }
 
-        /// <summary>Setting up the desktop and the window manager.</summary>
+        /// <summary>The desktop: shell window, desktop icons, desktop window and wallpaper.</summary>
         public static long DesktopMs { get; set; }
+
+        /// <summary>The screen setup: the menu bar and the window bar opened on each screen.</summary>
+        public static long BarsMs { get; set; }
 
         public static long TotalMs => _watch.ElapsedMilliseconds;
 

@@ -96,11 +96,13 @@ namespace CairoDesktop
             {
                 service.Register();
             }
-            StartupTimer.BarsMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, card 407)
+            StartupTimer.ServicesMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, cards 407, 449)
 
             _host.Services.GetService<IDesktopManager>()?.Initialize();
-            _host.Services.GetService<IWindowManager>()?.InitialSetup();
-            StartupTimer.DesktopMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, card 407)
+            StartupTimer.DesktopMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, cards 407, 449)
+
+            _host.Services.GetService<IWindowManager>()?.InitialSetup(); // opens the bars on each screen
+            StartupTimer.BarsMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, card 449)
         }
     }
 }
