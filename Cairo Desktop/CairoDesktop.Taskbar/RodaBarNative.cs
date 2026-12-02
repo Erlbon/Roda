@@ -49,7 +49,7 @@ namespace CairoDesktop.Taskbar
         private const long WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000, WS_EX_NOACTIVATE = 0x08000000;
         private const long WS_CHILD = 0x40000000;
         private const uint GW_OWNER = 4;
-        private const int SW_MINIMIZE = 6, SW_RESTORE = 9, SW_MAXIMIZE = 3, SW_SHOW = 5;
+        private const int SW_MINIMIZE = 6, SW_RESTORE = 9, SW_MAXIMIZE = 3;
         private const uint WM_SYSCOMMAND = 0x0112, WM_GETICON = 0x007F;
         private const int SC_CLOSE = 0xF060;
         private const uint SMTO_ABORTIFHUNG = 0x2;
@@ -213,7 +213,7 @@ namespace CairoDesktop.Taskbar
         internal static void Minimize(IntPtr h) => ShowWindow(h, SW_MINIMIZE);
         internal static void Maximize(IntPtr h) { ShowWindow(h, SW_MAXIMIZE); SetForegroundWindow(h); }
         internal static void Restore(IntPtr h) { ShowWindow(h, SW_RESTORE); SetForegroundWindow(h); }
-        internal static void Show(IntPtr h) => ShowWindow(h, SW_SHOW);
+        // RodaPE change (2 Dec 2026, card 441): the unused Show(IntPtr) is removed
 
         /// <summary>Asks the window to close, as its own X button would (it may still ask "save changes?").</summary>
         internal static void Close(IntPtr h) => PostMessage(h, WM_SYSCOMMAND, (IntPtr)SC_CLOSE, IntPtr.Zero);

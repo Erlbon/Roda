@@ -55,7 +55,13 @@ namespace CairoDesktop.Common
 
         public void UnHookKeyboard()
         {
-            UnhookWindowsHookEx(_hookID);
+            // RodaPE change (2 Dec 2026, card 441): the hook id is reset, so a second unhook does nothing and a new hook
+            // can be set
+            if (_hookID != IntPtr.Zero)
+            {
+                UnhookWindowsHookEx(_hookID);
+                _hookID = IntPtr.Zero;
+            }
         }
 
         private IntPtr SetHook(LowLevelKeyboardProc proc)

@@ -181,7 +181,16 @@ namespace CairoDesktop.Infrastructure.Services
         private void ResetScreenCache()
         {
             // use reflection to empty screens cache
-            typeof(Screen).GetField("screens", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).SetValue(null, null);
+            // RodaPE change (2 Dec 2026, card 441): null check (the private field may not exist in a later .NET)
+            var screensField = typeof(Screen).GetField("screens", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            if (screensField != null)
+            {
+                screensField.SetValue(null, null);
+            }
+            else
+            {
+                _logger.LogDebug("Screen.screens cache field not found; screen cache not reset");
+            }
         }
 
         /// <summary>
