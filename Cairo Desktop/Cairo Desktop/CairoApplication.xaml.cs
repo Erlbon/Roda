@@ -155,14 +155,20 @@ namespace CairoDesktop
 #endif
         }
 
-        protected override async void OnSessionEnding(SessionEndingCancelEventArgs e)
+        // RodaPE change (2 Dec 2026, card 430): OnSessionEnding and OnExit both ran the exit routine as async void, so it
+        // ran twice, the process could end before it finished, and an error there was reported as a crash. Now it runs
+        // once (guarded), synchronously, with a time limit, and an error is logged.
+        private int _exitStarted;
+        private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(10);
+
+        protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
         {
             base.OnSessionEnding(e);
 
-            await GracefullyExit();
+            GracefullyExit();
         }
 
-        protected override async void OnExit(ExitEventArgs e)
+        protected override void OnExit(ExitEventArgs e)
         {
             if (EnvironmentHelper.IsAppRunningAsShell)
             {
@@ -173,15 +179,27 @@ namespace CairoDesktop
 
             base.OnExit(e);
 
-            await GracefullyExit();
+            GracefullyExit();
         }
 
-        private async Task GracefullyExit()
+        private void GracefullyExit()
         {
-            if (Host != null)
+            if (Host == null || System.Threading.Interlocked.Exchange(ref _exitStarted, 1) != 0)
+                return;
+
+            try
             {
-                await Host.StopAsync();
+                // StopAsync runs on the thread pool, so nothing in it can wait for this (UI) thread.
+                using (var cts = new System.Threading.CancellationTokenSource(ExitTimeout))
+                {
+                    if (!Task.Run(() => Host.StopAsync(cts.Token)).Wait(ExitTimeout + TimeSpan.FromSeconds(2)))
+                        _logger?.LogWarning("Exit: the host did not stop within {Seconds} s; going on.", (int)ExitTimeout.TotalSeconds);
+                }
                 Host.Dispose();
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "Exit: error while stopping the host.");
             }
         }
 
