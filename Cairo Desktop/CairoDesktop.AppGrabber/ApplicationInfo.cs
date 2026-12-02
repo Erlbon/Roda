@@ -8,6 +8,7 @@ using CairoDesktop.Common;
 using CairoDesktop.Common.Localization;
 using ManagedShell.Common.Enums;
 using ManagedShell.Common.Helpers;
+using ManagedShell.Common.Logging;
 
 namespace CairoDesktop.AppGrabber
 {
@@ -42,6 +43,12 @@ namespace CairoDesktop.AppGrabber
 
         #region Properties
         private bool _iconLoading;
+        // RodaPE change (2 Dec 2026, card 432): retry state for an icon that failed
+        private const int MaxIconTries = 3;
+        private static readonly TimeSpan IconRetryAfter = TimeSpan.FromSeconds(30);
+        private bool _iconIsFallback;
+        private int _iconTries;
+        private DateTime _iconFailedAt = DateTime.MinValue;
 
         private string name;
         /// <summary>
@@ -175,14 +182,46 @@ namespace CairoDesktop.AppGrabber
         {
             get
             {
-                if (icon == null && !_iconLoading)
+                // RodaPE change (2 Dec 2026, card 432): the icon task has error handling. A failure (a COM class missing in
+                // the PE) gives the default icon and is logged; the real icon is tried again later (after 30 s, at most
+                // 3 tries in all) instead of never. The icon is frozen before it is assigned (it is made off the UI thread).
+                bool retry = _iconIsFallback && _iconTries < MaxIconTries && DateTime.UtcNow - _iconFailedAt > IconRetryAfter;
+                if ((icon == null || retry) && !_iconLoading)
                 {
                     _iconLoading = true;
+                    _iconTries++;
 
                     Task.Factory.StartNew(() =>
                     {
-                        Icon = GetAssociatedIcon();
-                        Icon.Freeze();
+                        ImageSource result = null;
+                        bool fallback = false;
+                        try
+                        {
+                            result = GetAssociatedIcon();
+                        }
+                        catch (Exception ex)
+                        {
+                            ShellLogger.Warning($"ApplicationInfo: no icon for {Name} ({Path}): {ex.Message}");
+                        }
+
+                        if (result == null)
+                        {
+                            fallback = true;
+                            try { result = IconImageConverter.GetDefaultIcon(); } catch { result = null; }
+                        }
+
+                        try
+                        {
+                            if (result != null && !result.IsFrozen && result.CanFreeze) result.Freeze();
+                        }
+                        catch (Exception ex)
+                        {
+                            ShellLogger.Debug($"ApplicationInfo: could not freeze the icon for {Name}: {ex.Message}");
+                        }
+
+                        _iconIsFallback = fallback;
+                        if (fallback) _iconFailedAt = DateTime.UtcNow;
+                        if (result != null && (icon == null || !fallback)) Icon = result;
                         _iconLoading = false;
                     }, CancellationToken.None, TaskCreationOptions.None, IconHelper.IconScheduler);
                 }
