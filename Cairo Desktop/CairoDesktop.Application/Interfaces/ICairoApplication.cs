@@ -19,7 +19,8 @@ namespace CairoDesktop.Application.Interfaces
 
         void ExitCairo();
 
-        void RestartCairo();
+        // RodaPE change (2 Dec 2026, card 421): false when the new copy could not be started (this copy keeps running)
+        bool RestartCairo();
 
         int Run();
 

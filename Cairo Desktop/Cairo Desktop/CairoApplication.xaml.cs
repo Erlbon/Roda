@@ -189,19 +189,28 @@ namespace CairoDesktop
                 {
                     _errorVisible = true;
 
+                    // RodaPE change (2 Dec 2026, card 421): this copy is only ended (FailFast) when the new copy really
+                    // started, and automatic restarts stop after 3 in 60 seconds (a bad display driver restarted every
+                    // ~10 s for ever); then the error box is shown instead.
+                    bool autoRestart = e.Exception.Message.StartsWith("UCEERR_RENDERTHREADFAILURE");
+                    if (autoRestart && !RestartGuard.Allow(_logger))
+                        autoRestart = false;
+
                     // Automatically restart for known render thread failure messages.
-                    if (e.Exception.Message.StartsWith("UCEERR_RENDERTHREADFAILURE"))
+                    if (autoRestart)
                     {
-                        RestartCairo();
-                        Environment.FailFast("Automatically restarted Cairo due to a render thread failure.");
+                        if (RestartCairo())
+                            Environment.FailFast("Automatically restarted Cairo due to a render thread failure.");
+                        _logger.LogError("Automatic restart after a render thread failure did not start a new copy; this copy keeps running.");
                     }
                     else
                     {
                         if (MessageBox.Show(dMsg, "Cairo Desktop Error", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
                         {
                             // it's like getting a morning coffee.
-                            RestartCairo();
-                            Environment.FailFast("User restarted Cairo due to an exception.");
+                            if (RestartCairo())
+                                Environment.FailFast("User restarted Cairo due to an exception.");
+                            _logger.LogError("Restart after an error did not start a new copy; this copy keeps running.");
                         }
                     }
 
@@ -235,21 +244,40 @@ namespace CairoDesktop
             return null;
         }
 
-        public void RestartCairo()
+        /// <summary>Starts a new copy and closes this one. Returns false (and this copy keeps running) when the new copy
+        /// could not be started.</summary>
+        public bool RestartCairo()
         {
+            // RodaPE change (2 Dec 2026, card 421): the real exe path (Environment.ProcessPath) instead of the hard-coded
+            // "CairoDesktop.exe"; this copy is closed only when the new one started; a failure is logged, not swallowed.
+            string exe = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
+                exe = Path.Combine(AppContext.BaseDirectory, Path.GetFileName(exe ?? "CairoDesktop.exe"));
+
             try
             {
                 // run the program again
                 Process current = new Process();
-                current.StartInfo.FileName = AppDomain.CurrentDomain.BaseDirectory + "CairoDesktop.exe";
+                current.StartInfo.FileName = exe;
                 current.StartInfo.Arguments = "/restart=true";
-                current.Start();
-
-                // close this instance
-                ExitCairo();
+                current.StartInfo.UseShellExecute = false;
+                if (!current.Start())
+                {
+                    _logger?.LogError("Restart: {Exe} did not start; not closing this copy.", exe);
+                    return false;
+                }
             }
-            catch
-            { }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "Restart: could not start {Exe}; not closing this copy.", exe);
+                return false;
+            }
+
+            _logger?.LogInformation("Restart: started {Exe} /restart=true; closing this copy.", exe);
+
+            // close this instance
+            ExitCairo();
+            return true;
         }
 
         public void ExitCairo()
