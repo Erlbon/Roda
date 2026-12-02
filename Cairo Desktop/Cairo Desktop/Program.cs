@@ -44,6 +44,19 @@ namespace CairoDesktop
             CairoApplication.HookCrashNotes();
             StartupTimer.Start(); // RodaPE change (2 Dec 2026, card 407): start-time line in the log
 
+#if !RODAPE
+            // Roda change (2 Dec 2026, card 482, question 455C): the watchdog copy never becomes a shell; a logon start
+            // with Shift held starts Explorer instead; otherwise a logon start starts the watchdog first.
+            if (Watchdog.TryRunAsWatchdog(args, out int watchdogExit))
+            {
+                return watchdogExit;
+            }
+            if (Watchdog.BeforeShellStart(args))
+            {
+                return 1;   // 1: an intentional end, so Windows does not start its own shell as well
+            }
+#endif
+
             if (!SingleInstanceCheck())
             {
                 return 1;
