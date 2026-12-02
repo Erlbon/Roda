@@ -6,4 +6,13 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>
+
+  <!-- RodaPE change (2 Dec 2026, card 410): build switch. "dotnet publish ... -p:RodaPE=true" makes the PE build
+       (symbol RODAPE: desktop-only parts are left out); without it the desktop build for normal Windows. -->
+  <PropertyGroup>
+    <RodaPE Condition="'$(RodaPE)'==''">false</RodaPE>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RodaPE)'=='true'">
+    <DefineConstants>$(DefineConstants);RODAPE</DefineConstants>
+  </PropertyGroup>
 </Project>
