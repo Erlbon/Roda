@@ -86,6 +86,13 @@ namespace CairoDesktop.AppGrabber {
         }
 
         /// <summary>
+        /// RodaPE change (2 Dec 2026, card 424): entries whose program was missing when the file was read (a tool on a
+        /// stick that arrives late). They are not shown in the menu, but they are kept and written back on Save, so they
+        /// are never deleted; they show again at the next start once the program is there.
+        /// </summary>
+        public List<ApplicationInfo> MissingApps { get; } = new List<ApplicationInfo>();
+
+        /// <summary>
         /// Returns category display name. If special category, use localized name
         /// </summary>
         public string DisplayName

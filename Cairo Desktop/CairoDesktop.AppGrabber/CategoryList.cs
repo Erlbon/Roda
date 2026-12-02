@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Xml;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
@@ -98,6 +99,9 @@ namespace CairoDesktop.AppGrabber {
                 category.RemoveAt(i);
                 uncategorized.Add(app);
             }
+            // RodaPE change (2 Dec 2026, card 424): the hidden missing entries move along, so they are not lost
+            uncategorized.MissingApps.AddRange(category.MissingApps);
+            category.MissingApps.Clear();
 
             category.CollectionChanged -= Category_CollectionChanged;
             base.Remove(category);
@@ -159,7 +163,9 @@ namespace CairoDesktop.AppGrabber {
                     catElement.Attributes.Append(catTypeAttribute);
 
                     root.AppendChild(catElement);
-                    foreach (ApplicationInfo app in cat)
+                    // RodaPE change (2 Dec 2026, card 424): the entries hidden because their program was missing at
+                    // start are written back too, so a save never deletes them.
+                    foreach (ApplicationInfo app in cat.Concat(cat.MissingApps))
                     {
                         XmlElement appElement = doc.CreateElement("Application");
                         catElement.AppendChild(appElement);
@@ -185,7 +191,7 @@ namespace CairoDesktop.AppGrabber {
                         appElement.AppendChild(pathElement);
 
                         XmlElement targetElement = doc.CreateElement("Target");
-                        targetElement.InnerText = app.Target;
+                        targetElement.InnerText = app.Target ?? "";
                         appElement.AppendChild(targetElement);
                     }
                 }
@@ -196,12 +202,17 @@ namespace CairoDesktop.AppGrabber {
         public static CategoryList Deserialize(string ConfigFile) {
             XmlDocument doc = new XmlDocument();
             doc.Load(ConfigFile);
-            XmlElement root = doc.ChildNodes[0] as XmlElement;
+            // RodaPE change (2 Dec 2026, card 424): the root and the children are found as elements (an XML declaration or
+            // comment no longer breaks the read); one bad entry is skipped and logged instead of failing the whole file;
+            // a missing <Target> reads as "". A file that cannot be read at all throws, and AppGrabberService.Load
+            // renames it to .bad.
+            XmlElement root = doc.DocumentElement;
+            if (root == null) throw new XmlException("no root element");
             CategoryList catList = new CategoryList();
-            foreach (XmlElement catElement in root.ChildNodes) {
+            foreach (XmlElement catElement in root.ChildNodes.OfType<XmlElement>()) {
                 // get category
                 Category cat = new Category();
-                cat.Name = catElement.Attributes["Name"].Value;
+                cat.Name = catElement.Attributes["Name"]?.Value ?? "Unknown";
                 if (catElement.Attributes["Type"] != null)
                     cat.Type = (AppCategoryType)Convert.ToInt32(catElement.Attributes["Type"].Value);
                 else
@@ -223,12 +234,18 @@ namespace CairoDesktop.AppGrabber {
 
                 catList.Add(cat);
 
-                foreach (XmlElement appElement in catElement.ChildNodes) {
+                foreach (XmlElement appElement in catElement.ChildNodes.OfType<XmlElement>()) {
+                  try {
                     // get application
+                    XmlElement[] parts = appElement.ChildNodes.OfType<XmlElement>().ToArray();
+                    string Part(string name, int index) =>
+                        (appElement[name] ?? (index < parts.Length ? parts[index] : null))?.InnerText;
+
                     ApplicationInfo app = new ApplicationInfo
                     {
-                        Name = appElement.ChildNodes[0].InnerText,
-                        Path = appElement.ChildNodes[1].InnerText
+                        Name = Part("Name", 0) ?? "",
+                        Path = Part("Path", 1) ?? "",
+                        Target = Part("Target", 2) ?? ""
                     };
 
                     if (appElement.Attributes["AskAlwaysAdmin"] != null)
@@ -237,14 +254,7 @@ namespace CairoDesktop.AppGrabber {
                     if (appElement.Attributes["AlwaysAdmin"] != null)
                         app.AlwaysAdmin = Convert.ToBoolean(appElement.Attributes["AlwaysAdmin"].Value);
 
-                    if (appElement.ChildNodes.Count > 2)
-                        app.Target = appElement.ChildNodes[2].InnerText;
-
-                    if (!app.IsStoreApp && !ShellHelper.Exists(app.Path) && (!app.Path.EndsWith(".lnk") || string.IsNullOrEmpty(app.Target) || !ShellHelper.Exists(app.Target)))
-                    {
-                        ShellLogger.Debug($"[AppGrabber] {app.Path} does not exist");
-                        continue;
-                    }
+                    bool missing = !app.IsStoreApp && !ShellHelper.Exists(app.Path) && (!app.Path.EndsWith(".lnk") || string.IsNullOrEmpty(app.Target) || !ShellHelper.Exists(app.Target));
 
                     if (appElement.Attributes["AllowRunAsAdmin"] != null)
                         app.AllowRunAsAdmin = Convert.ToBoolean(appElement.Attributes["AllowRunAsAdmin"].Value);
@@ -270,7 +280,18 @@ namespace CairoDesktop.AppGrabber {
                         }
                     }
 
+                    if (missing)
+                    {
+                        // RodaPE change (2 Dec 2026, card 424): kept (hidden), not dropped, so the next save keeps it
+                        ShellLogger.Debug($"[AppGrabber] {app.Path} does not exist; kept in the file, not shown");
+                        cat.MissingApps.Add(app);
+                        continue;
+                    }
+
                     cat.Add(app);
+                  } catch (Exception ex) {
+                    ShellLogger.Warning($"[AppGrabber] skipped a damaged entry in category {cat.Name}: {ex.Message}");
+                  }
                 }
             }
             return catList;

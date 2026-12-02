@@ -100,11 +100,29 @@ namespace CairoDesktop.AppGrabber
 
         public void Load()
         {
+            // RodaPE change (2 Dec 2026, card 424): a damaged file no longer stops the shell from starting. It is
+            // renamed to <name>.bad (replacing an older one) and the defaults are used.
             if (ShellHelper.Exists(ConfigFile))
             {
-                CategoryList = CategoryList.Deserialize(ConfigFile);
+                try
+                {
+                    CategoryList = CategoryList.Deserialize(ConfigFile);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    ShellLogger.Error($"AppGrabberService: {ConfigFile} could not be read ({ex.GetType().Name}: {ex.Message}); renaming it to .bad and using the defaults.");
+                    try
+                    {
+                        System.IO.File.Move(ConfigFile, ConfigFile + ".bad", true);
+                    }
+                    catch (Exception moveEx)
+                    {
+                        ShellLogger.Error($"AppGrabberService: could not rename {ConfigFile}: {moveEx.Message}");
+                    }
+                }
             }
-            else
+
             {
                 // config file not initialized, run first start logic
                 CategoryList = new CategoryList(true);
@@ -383,7 +401,8 @@ namespace CairoDesktop.AppGrabber
             {
                 LaunchProgramVerb(app, "runas");
             }
-            else if (EnvironmentHelper.IsAppRunningAsShell && app.Target.ToLower().EndsWith("explorer.exe"))
+            // RodaPE change (2 Dec 2026, card 424): null-safe (an entry without <Target> crashed every launch in shell mode)
+            else if (EnvironmentHelper.IsAppRunningAsShell && (app.Target ?? "").EndsWith("explorer.exe", StringComparison.OrdinalIgnoreCase))
             {
                 // special case: if we are shell and launching explorer, give it a parameter so that it doesn't do shell things.
                 if (!ShellHelper.StartProcess(app.Path, ShellFolderPath.ComputerFolder.Value))
