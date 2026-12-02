@@ -331,8 +331,17 @@ namespace CairoDesktop.MenuBarExtensions
                     };
                     using (Process p = Process.Start(psi))
                     {
-                        string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
-                        if (!p.WaitForExit(15000)) return "wpeutil did not finish in 15 seconds.";
+                        // RodaPE change (2 Dec 2026, card 420): the output is read asynchronously and the 15-second
+                        // wait comes first. Reading to the end before the wait blocked for ever when wpeutil stalled.
+                        Task<string> stdout = p.StandardOutput.ReadToEndAsync();
+                        Task<string> stderr = p.StandardError.ReadToEndAsync();
+                        if (!p.WaitForExit(15000))
+                        {
+                            try { p.Kill(true); } catch (Exception killEx) { ShellLogger.Warning($"Keyboard: could not stop wpeutil: {killEx.Message}"); }
+                            return "wpeutil did not finish in 15 seconds (stopped).";
+                        }
+                        p.WaitForExit(); // lets the redirected streams finish
+                        string output = (Task.WaitAll(new Task[] { stdout, stderr }, 2000) ? stdout.Result + stderr.Result : "");
                         if (p.ExitCode != 0) return $"wpeutil SetKeyboardLayout {layout.WpeutilCode} failed (exit {p.ExitCode}): {output.Trim()}";
                         ShellLogger.Info($"Keyboard: wpeutil SetKeyboardLayout {layout.WpeutilCode} OK");
                         return (string)null;
