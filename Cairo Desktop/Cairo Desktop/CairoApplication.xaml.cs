@@ -56,10 +56,28 @@ namespace CairoDesktop
 
             // RodaPE change (1 Dec 2026): a crash that ends the process (the keyboard list took the whole shell down in
             // the PE with nothing in the log) leaves a note written at once, next to Cairo's own logs.
-            AppDomain.CurrentDomain.UnhandledException += (s, a) => WriteCrashNote("AppDomain.UnhandledException", a.ExceptionObject as Exception);
+            // RodaPE change (2 Dec 2026, card 423): the hooks are now set first thing in Program.Main (HookCrashNotes),
+            // so crashes while the host is built leave a note too.
 
             InitializeComponent();
             _settings = settings;
+        }
+
+        // RodaPE change (2 Dec 2026, card 423): rodape-crash.txt is capped at 256 KB (it lives on the PE's RAM disk, and a
+        // repeating error appended for ever). When a note would take it past the cap, the file is moved to
+        // rodape-crash.old.txt (replacing an older one) and a new file is started; one note is cut at 64 KB.
+        private const long CrashNoteMaxBytes = 256 * 1024;
+        private const int CrashNoteMaxChars = 64 * 1024;
+        private static bool _crashHooksSet;
+
+        /// <summary>RodaPE: hooks AppDomain.UnhandledException and TaskScheduler.UnobservedTaskException to the crash
+        /// note. Called first thing in Program.Main; safe to call twice.</summary>
+        internal static void HookCrashNotes()
+        {
+            if (_crashHooksSet) return;
+            _crashHooksSet = true;
+            AppDomain.CurrentDomain.UnhandledException += (s, a) => WriteCrashNote("AppDomain.UnhandledException", a.ExceptionObject as Exception);
+            TaskScheduler.UnobservedTaskException += (s, a) => WriteCrashNote("TaskScheduler.UnobservedTaskException", a.Exception);
         }
 
         /// <summary>RodaPE: appends the exception to rodape-crash.txt in Cairo's log folder, synchronously, never throws.</summary>
@@ -69,8 +87,16 @@ namespace CairoDesktop
             {
                 string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cairo Desktop", "Logs");
                 Directory.CreateDirectory(dir);
-                string text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + where + "\r\n" + (ex == null ? "(no exception object)" : ex.ToString()) + "\r\n\r\n";
-                File.AppendAllText(Path.Combine(dir, "rodape-crash.txt"), text);
+                string body = ex == null ? "(no exception object)" : ex.ToString();
+                if (body.Length > CrashNoteMaxChars) body = body.Substring(0, CrashNoteMaxChars) + " ...(cut)";
+                string text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + where + Environment.NewLine + body + Environment.NewLine + Environment.NewLine;
+
+                string path = Path.Combine(dir, "rodape-crash.txt");
+                var existing = new FileInfo(path);
+                if (existing.Exists && existing.Length + text.Length * 2 > CrashNoteMaxBytes)
+                    File.Move(path, Path.Combine(dir, "rodape-crash.old.txt"), true);
+
+                File.AppendAllText(path, text);
             }
             catch
             {
@@ -118,7 +144,7 @@ namespace CairoDesktop
             }
             catch (Exception ex)
             {
-                _logger.LogError($"Unable to read restart command line option: {ex.Message}");
+                _logger.LogError("Unable to read restart command line option: {Message}", ex.Message); // RodaPE change (card 423): no format-string use of the message
             }
 
             if (EnvironmentHelper.IsAppRunningAsShell && !isRestart)
@@ -174,7 +200,9 @@ namespace CairoDesktop
 
             string msg = "Would you like to restart Cairo?\r\n\r\nPlease submit a bug report with a screenshot of this error. Thanks! \r\nMessage: " + e.Exception.Message + "\r\nTarget Site: " + e.Exception.TargetSite + "\r\nVersion: " + version + "\r\n\r\n" + e.Exception.StackTrace + inner;
 
-            _logger.LogError(msg, e.Exception);
+            // RodaPE change (2 Dec 2026, card 423): the exception overload (the line gets the stack), and the message is
+            // never used as a format string (braces in it broke the line).
+            _logger.LogError(e.Exception, "Unhandled exception on the UI thread (version {Version}): {Message}", version, e.Exception.Message);
 
             string dMsg;
 
