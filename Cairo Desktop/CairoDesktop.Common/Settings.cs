@@ -221,6 +221,16 @@ namespace CairoDesktop.Common
             get => _cairoBackgroundVideoPath;
             set => Set(ref _cairoBackgroundVideoPath, value);
         }
+
+        // RodaPE change (2 Dec 2026, card 442): whether the desktop and the folder stacks load folders on a background
+        // thread (ManagedShell's loadAsync; Cairo's behaviour, the default). False loads them on the UI thread, which
+        // may make the PE's extra COM proxy DLL unnecessary (open VM test 4, 1 Dec). Set in settings.json; no UI.
+        private bool _shellFolderLoadAsync = true;
+        public bool ShellFolderLoadAsync
+        {
+            get => _shellFolderLoadAsync;
+            set => Set(ref _shellFolderLoadAsync, value);
+        }
         #endregion
 
         #region Taskbar
