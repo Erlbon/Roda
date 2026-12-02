@@ -86,14 +86,15 @@ namespace CairoDesktop.MenuBarExtensions
         {
             if (!ReferenceEquals(e.OriginalSource, KeyboardMenu)) return;
             // step logging (1 Dec 2026): opening the list took the bars away in the PE; the last step logged shows where
-            ShellLogger.Info("Keyboard: list opening");
+            // RodaPE change (2 Dec 2026, card 434A): these step lines are at Debug level now (off unless the log level is Debug)
+            ShellLogger.Debug("Keyboard: list opening");
             statusText.Visibility = Visibility.Collapsed;
             searchStr.Text = "";
             ApplyFilter();
-            ShellLogger.Info($"Keyboard: list filled ({lstLayouts.Items.Count} rows)");
+            ShellLogger.Debug($"Keyboard: list filled ({lstLayouts.Items.Count} rows)");
             UpdateCurrent(true);
             if (_current != null) lstLayouts.SelectedItem = _current;
-            ShellLogger.Info("Keyboard: current layout selected: " + (_current?.Klid ?? "(none)"));
+            ShellLogger.Debug("Keyboard: current layout selected: " + (_current?.Klid ?? "(none)"));
             // The PE crash (1 Dec 2026) was the theme font, not the focus: WPF FailFast in FontFamily.get_FirstFontFamily
             // when the search box measured itself with Calibri missing and no Arial (fixed in Themes\Ianitor.xaml + the
             // build's 3g). Once the list is drawn: scroll to the current layout and put the cursor in the search box.
@@ -104,13 +105,13 @@ namespace CairoDesktop.MenuBarExtensions
                 searchStr.Focusable = true;
                 searchStr.Focus();
                 Keyboard.Focus(searchStr);
-                ShellLogger.Info("Keyboard: list drawn");
+                ShellLogger.Debug("Keyboard: list drawn");
             }), DispatcherPriority.Background);
         }
 
         private void searchStr_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
-            ShellLogger.Info("Keyboard: search box focused");
+            ShellLogger.Debug("Keyboard: search box focused");
         }
 
         private void ApplyFilter()
