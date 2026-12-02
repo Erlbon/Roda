@@ -375,6 +375,12 @@ namespace CairoDesktop
             {
                 chkEnableMenuExtraActionCenter.Visibility = Visibility.Collapsed;
             }
+
+#if RODAPE
+            // RodaPE change (2 Dec 2026, card 418): the Volume and Search items are not in the PE build
+            chkEnableMenuExtraVolume.Visibility = Visibility.Collapsed;
+            chkEnableMenuExtraSearch.Visibility = Visibility.Collapsed;
+#endif
         }
 
         private void loadShellDependentSettings()

@@ -27,6 +27,15 @@ namespace CairoDesktop.MenuBarExtensions
 
         public void Start()
         {
+            // RodaPE change (2 Dec 2026, card 418): Volume and Search are desktop-build only (the PE has no audio
+            // service and no Windows Search; its settings turned them off already).
+#if RODAPE
+            MenuExtras.AddRange(new SystemTrayMenuBarExtension(_shellManager.NotificationArea, _settings),
+                                new ActionCenterMenuBarExtension(_settings),
+                                // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
+                                new KeyboardLayoutMenuBarExtension(),
+                                new ClockMenuBarExtension(_commandService, _settings));
+#else
             MenuExtras.AddRange(new SystemTrayMenuBarExtension(_shellManager.NotificationArea, _settings),
                                 new VolumeMenuBarExtension(_settings),
                                 new ActionCenterMenuBarExtension(_settings),
@@ -34,6 +43,7 @@ namespace CairoDesktop.MenuBarExtensions
                                 new KeyboardLayoutMenuBarExtension(),
                                 new ClockMenuBarExtension(_commandService, _settings),
                                 new SearchMenuBarExtension(_cairoApplication, _settings));
+#endif
 
             MenuExtras.AddTo(_cairoApplication.MenuBarExtensions);
         }
