@@ -1,4 +1,5 @@
 ﻿using ManagedShell.Common.Helpers;
+using ManagedShell.Common.Logging;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -17,7 +18,32 @@ namespace CairoDesktop.MenuBarExtensions
             InitializeComponent();
         }
 
+        // RodaPE change (2 Dec 2026, card 418): the audio query had no error handling (it crashed the PE on 28 Nov).
+        // On the first failure the timer stops, the item hides itself and one line is logged.
+        private bool _failed;
+
         private void VolumeIcon_Tick()
+        {
+            if (_failed)
+            {
+                return;
+            }
+
+            try
+            {
+                UpdateVolumeIcon();
+            }
+            catch (Exception e)
+            {
+                _failed = true;
+                _volumeIconTimer?.Stop();
+                _volumeIconTimer = null;
+                Visibility = Visibility.Collapsed;
+                ShellLogger.Warning($"Volume: hiding the volume item, the audio service could not be read: {e.Message}");
+            }
+        }
+
+        private void UpdateVolumeIcon()
         {
             if (VolumeHelper.IsVolumeMuted())
             {
@@ -60,6 +86,11 @@ namespace CairoDesktop.MenuBarExtensions
             }
 
             VolumeIcon_Tick();
+
+            if (_failed)
+            {
+                return;
+            }
 
             _volumeIconTimer = new DispatcherTimer(new TimeSpan(0, 0, 0, 2), DispatcherPriority.Background, delegate
             {

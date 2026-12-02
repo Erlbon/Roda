@@ -70,23 +70,36 @@ namespace CairoDesktop.MenuBarExtensions
             {
                 SetSearchProvider();
             }
-            else
+            else if (_searchCheck == null)
             {
+                // RodaPE change (2 Dec 2026, card 418): back off instead of asking every 5 s for ever:
+                // the first check after 5 s, the second after 30 s, then every 5 minutes.
+                _searchChecks = 0;
                 _searchCheck = new DispatcherTimer(DispatcherPriority.Background, Dispatcher.CurrentDispatcher)
                 {
-                    Interval = new TimeSpan(0, 0, 5)
+                    Interval = TimeSpan.FromSeconds(5)
                 };
                 _searchCheck.Tick += searchCheck_Tick;
                 _searchCheck.Start();
             }
         }
 
+        private int _searchChecks;
+
         private void searchCheck_Tick(object sender, EventArgs e)
         {
             if (WindowsServices.QueryStatus("WSearch") == ServiceStatus.Running)
             {
                 SetSearchProvider();
-                (sender as DispatcherTimer)?.Stop();
+                _searchCheck?.Stop();
+                _searchCheck = null;
+                return;
+            }
+
+            _searchChecks++;
+            if (_searchCheck != null)
+            {
+                _searchCheck.Interval = _searchChecks == 1 ? TimeSpan.FromSeconds(30) : TimeSpan.FromMinutes(5);
             }
         }
 
