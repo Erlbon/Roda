@@ -216,7 +216,8 @@ namespace CairoDesktop
             if (e.Exception.InnerException != null)
                 inner = "\r\n\r\nInner exception:\r\nMessage: " + e.Exception.InnerException.Message + "\r\nTarget Site: " + e.Exception.InnerException.TargetSite + "\r\n\r\n" + e.Exception.InnerException.StackTrace;
 
-            string msg = "Would you like to restart Cairo?\r\n\r\nPlease submit a bug report with a screenshot of this error. Thanks! \r\nMessage: " + e.Exception.Message + "\r\nTarget Site: " + e.Exception.TargetSite + "\r\nVersion: " + version + "\r\n\r\n" + e.Exception.StackTrace + inner;
+            // RodaPE change (2 Dec 2026, card 440): Roda's name; no "submit a bug report" (there is no Cairo tracker for Roda)
+            string msg = "Restart Roda?\r\n\r\nMessage: " + e.Exception.Message + "\r\nTarget Site: " + e.Exception.TargetSite + "\r\nVersion: " + version + "\r\n\r\n" + e.Exception.StackTrace + inner;
 
             // RodaPE change (2 Dec 2026, card 423): the exception overload (the line gets the stack), and the message is
             // never used as a format string (braces in it broke the line).
@@ -246,16 +247,16 @@ namespace CairoDesktop
                     if (autoRestart)
                     {
                         if (RestartCairo())
-                            Environment.FailFast("Automatically restarted Cairo due to a render thread failure.");
+                            Environment.FailFast("Automatically restarted Roda due to a render thread failure.");
                         _logger.LogError("Automatic restart after a render thread failure did not start a new copy; this copy keeps running.");
                     }
                     else
                     {
-                        if (MessageBox.Show(dMsg, "Cairo Desktop Error", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                        if (MessageBox.Show(dMsg, "Roda error",MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
                         {
                             // it's like getting a morning coffee.
                             if (RestartCairo())
-                                Environment.FailFast("User restarted Cairo due to an exception.");
+                                Environment.FailFast("User restarted Roda due to an exception.");
                             _logger.LogError("Restart after an error did not start a new copy; this copy keeps running.");
                         }
                     }
