@@ -2,7 +2,12 @@
 
 Roda is a fork of the [Cairo Desktop Environment](https://github.com/cairoshell/cairoshell) v0.4.434, licensed like
 Cairo under the Apache License 2.0 (see `LICENSE`). **RodaPE** is the Roda build that runs as the desktop of the
-Ianitor rescue WinPE.
+Ianitor rescue WinPE. Credit for the shell itself goes to Cairo and its development team and community contributors.
+
+The program is `Roda.exe`. It keeps its settings and logs in `%LOCALAPPDATA%\Roda`, and the Programs menu and stacks in
+`%APPDATA%\Roda\AppConfig.xml` and `StacksConfig.xml`. Cairo's old places (`%LOCALAPPDATA%\Cairo Desktop`,
+`CairoAppConfig.xml`, `CairoStacksConfig.xml`) are read once if the new ones are missing. Build the PE version with
+`-p:RodaPE=true`.
 
 What Roda adds or changes so far (every changed file says so in a "RodaPE change" comment, every new file in a
 "RodaPE addition" header):

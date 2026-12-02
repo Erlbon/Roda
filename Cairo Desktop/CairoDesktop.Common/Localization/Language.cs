@@ -15,7 +15,12 @@ namespace CairoDesktop.Common.Localization
             { "sCairoMenu_WindowsSettings", "Windows Settings" },
             { "sCairoMenu_Run", "Run..." },
             { "sCairoMenu_TaskManager", "Task Manager" },
-            { "sCairoMenu_ExitCairo", "Exit Cairo..." },
+            // RodaPE change (2 Dec 2026, card 440): Exit label "Exit RodaPE" in the PE build, "Exit Roda" in the desktop build
+#if RODAPE
+            { "sCairoMenu_ExitCairo", "Exit RodaPE..." },
+#else
+            { "sCairoMenu_ExitCairo", "Exit Roda..." },
+#endif
             { "sCairoMenu_Hibernate", "Hibernate" },
             { "sCairoMenu_Sleep", "Sleep" },
             { "sCairoMenu_Restart", "Restart..." },
@@ -24,7 +29,8 @@ namespace CairoDesktop.Common.Localization
             { "sCairoMenu_LogOff", "Log Off..." },
             { "sAbout_Version", "Version" },
             { "sAbout_PreRelease", "Pre-release" },
-            { "sAbout_Copyright", "Copyright © 2007-{0} Cairo Development Team and community contributors.  All rights reserved." },
+            // RodaPE change (2 Dec 2026, card 440): Roda's line, keeping the credit to Cairo
+            { "sAbout_Copyright", "Roda contributors. Based on Cairo Desktop, copyright © 2007-{0} Cairo Development Team and community contributors." },
             { "sInterface_OK", "OK" },
             { "sInterface_Cancel", "Cancel" },
             { "sInterface_Continue", "Continue" },
@@ -79,9 +85,16 @@ namespace CairoDesktop.Common.Localization
             { "sAppGrabber_Category_Games", "Games" },
             { "sRun_Title", "Run" },
             { "sRun_Info", "Type the name of a program, folder, document, or Internet resource, and Cairo will open it for you." },
-            { "sExitCairo_Title", "Are you sure you want to exit Cairo?" },
-            { "sExitCairo_Info", "You will need to reboot or use the start menu shortcut in order to run Cairo again." },
-            { "sExitCairo_ExitCairo", "Exit Cairo" },
+            // RodaPE change (2 Dec 2026, card 440): the exit box names Roda (RodaPE in the PE build)
+#if RODAPE
+            { "sExitCairo_Title", "Are you sure you want to exit RodaPE?" },
+            { "sExitCairo_Info", "You will need to reboot or start Roda.exe again to get the desktop back." },
+            { "sExitCairo_ExitCairo", "Exit RodaPE" },
+#else
+            { "sExitCairo_Title", "Are you sure you want to exit Roda?" },
+            { "sExitCairo_Info", "You will need to reboot or use the start menu shortcut in order to run Roda again." },
+            { "sExitCairo_ExitCairo", "Exit Roda" },
+#endif
             { "sLogoff_Title", "Are you sure you want to log off now?" },
             { "sLogoff_Info", "You will lose all unsaved documents and be logged off." },
             { "sLogoff_Logoff", "Log Off" },

@@ -17,11 +17,12 @@
     <RootNamespace>CairoDesktop</RootNamespace>
     <!-- RodaPE change (2 Dec 2026, card 439A): the exe is Roda.exe (was CairoDesktop.exe) -->
     <AssemblyName>Roda</AssemblyName>
-    <AssemblyTitle>Cairo Desktop Environment</AssemblyTitle>
-    <Company>Cairo Development Team</Company>
-    <Authors>Cairo Development Team</Authors>
-    <Product>Cairo Desktop Environment</Product>
-    <Copyright>Copyright © 2022 Cairo Development Team</Copyright>
+    <!-- RodaPE change (2 Dec 2026, card 440): Roda's names in the file details; the copyright keeps the credit to Cairo -->
+    <AssemblyTitle>Roda</AssemblyTitle>
+    <Company>Roda contributors</Company>
+    <Authors>Roda contributors</Authors>
+    <Product>Roda</Product>
+    <Copyright>Roda contributors; based on Cairo Desktop, Copyright © 2022 Cairo Development Team</Copyright>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Platform)'=='AnyCPU'">
