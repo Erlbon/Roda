@@ -28,14 +28,14 @@ namespace CairoDesktop.Taskbar.Services
             Settings settings) 
             : base(cairoApplication, appBarEventService, shellManagerService, windowManager, settings)
         {
+            // RodaPE change (2 Dec 2026, card 413): Cairo's old Taskbar is deleted. desktopManager and commandService
+            // are kept in the constructor so the DI container resolves services in the same order as before.
             _appGrabber = appGrabber;
             _desktopManager = desktopManager;
             _commandService = commandService;
 
             EnableMultiMon = _settings.EnableTaskbarMultiMon;
             EnableService = _settings.EnableTaskbar;
-
-            _appBarEventService.AppBarEvent += AppBarEvent;
 
             if (EnableService)
             {
@@ -66,48 +66,12 @@ namespace CairoDesktop.Taskbar.Services
             }
         }
 
-        private void AppBarEvent(object sender, AppBarEventArgs e)
-        {
-            if (EnableService && _settings.TaskbarMode == 2)
-            {
-                if (sender is Taskbar || sender is RodaBar) // RodaPE change: RodaBar added
-                {
-                    return;
-                }
-
-                if (sender is CairoAppBarWindow otherBar)
-                {
-                    // RodaPE change: "as" instead of a cast, since the window may now be a RodaBar (which never auto-hides).
-                    var taskbar = _windowManager.GetScreenWindow(Windows, otherBar.Screen) as Taskbar;
-
-                    if (taskbar == null)
-                    {
-                        return;
-                    }
-
-                    if (taskbar.AppBarEdge != otherBar.AppBarEdge)
-                    {
-                        return;
-                    }
-
-                    if (e.Reason == AppBarEventReason.MouseEnter)
-                    {
-                        taskbar.DisableAutoHide = true;
-                    }
-                    else if (e.Reason == AppBarEventReason.MouseLeave)
-                    {
-                        taskbar.DisableAutoHide = false;
-                    }
-                }
-            }
-        }
-
         protected override void OpenWindow(AppBarScreen screen)
         {
             // RodaPE change: the RodaPE window bar (RodaBar) in place of Cairo's dock (Erlend, 1 Dec 2026, question 110B).
-            // Cairo's Taskbar class stays in the tree; to go back to it, swap this line for the commented one below.
+            // RodaPE change (2 Dec 2026, card 413): Cairo's Taskbar class and its dock parts are deleted (git history keeps them),
+            // as is the auto-hide hand-off between bars (only Cairo's Taskbar auto-hid).
             CairoAppBarWindow newTaskbar = new RodaBar(_cairoApplication, _shellManager, _windowManager, _settings, screen, _settings.TaskbarMode);
-            // Taskbar newTaskbar = new Taskbar(_cairoApplication, _shellManager, _windowManager, _desktopManager, _appGrabber, _commandService, _settings, screen, _settings.TaskbarEdge, _settings.TaskbarMode);
             Windows.Add(newTaskbar);
             newTaskbar.Show();
         }
@@ -115,8 +79,6 @@ namespace CairoDesktop.Taskbar.Services
         public override void Dispose()
         {
             base.Dispose();
-
-            _appBarEventService.AppBarEvent -= AppBarEvent;
 
             if (EnableService)
             {
