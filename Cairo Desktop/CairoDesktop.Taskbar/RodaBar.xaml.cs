@@ -230,6 +230,9 @@ namespace CairoDesktop.Taskbar
                 {
                     if (!msByHandle.ContainsKey(h)) wanted.Add(h);
                 }
+                // Roda change (2 Dec 2026, card 491): with a bar on every screen, each bar keeps the windows of its own
+                // screen (Cairo's "Taskbar multi-monitor mode" setting, which Cairo's old taskbar used and RodaBar ignored).
+                wanted.RemoveAll(h => !ShowsWindow(h));
                 var wantedSet = new HashSet<IntPtr>(wanted);
 
                 for (int i = _entries.Count - 1; i >= 0; i--)
@@ -306,6 +309,22 @@ namespace CairoDesktop.Taskbar
             {
                 ShellLogger.Warning($"RodaBar: refresh failed: {ex.Message}");
             }
+        }
+
+        [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+        private const uint MONITOR_DEFAULTTONEAREST = 2;
+
+        /// <summary>Card 491: does this bar list window h? The setting TaskbarMultiMonMode as in Cairo's old taskbar:
+        /// 0 = every bar lists every window; 1 = each bar its own screen's windows (the default); 2 = the main screen's
+        /// bar lists every window, the others their own. A window on a screen without a bar goes to the main bar.</summary>
+        private bool ShowsWindow(IntPtr h)
+        {
+            if (_settings == null || Screen == null) return true;   // preview harness
+            if (!_settings.EnableTaskbarMultiMon || _settings.TaskbarMultiMonMode == 0) return true;
+            if (_settings.TaskbarMultiMonMode == 2 && Screen.Primary) return true;
+            IntPtr monitor = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST);
+            if (monitor == Screen.HMonitor) return true;
+            return Screen.Primary && !Bars.Any(b => b != this && b.Screen != null && b.Screen.HMonitor == monitor);
         }
 
         private static IntPtr RootOf(IntPtr h) => h == IntPtr.Zero ? IntPtr.Zero : GetAncestor(h, GA_ROOTOWNER);
@@ -499,7 +518,11 @@ namespace CairoDesktop.Taskbar
         {
             // Centre on the work area (the screen between the menu bar and this bar).
             switchPanel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            Rect area = SystemParameters.WorkArea;
+            // Roda change (2 Dec 2026, card 491): on this bar's screen (was always the main screen's work area)
+            Rect area = Screen != null
+                ? new Rect(Screen.WorkingArea.Left / DpiScale, Screen.WorkingArea.Top / DpiScale,
+                           Screen.WorkingArea.Width / DpiScale, Screen.WorkingArea.Height / DpiScale)
+                : SystemParameters.WorkArea;
             Size size = switchPanel.DesiredSize;
             switchPopup.HorizontalOffset = area.Left + Math.Max(0, (area.Width - size.Width) / 2);
             switchPopup.VerticalOffset = area.Top + Math.Max(0, (area.Height - size.Height) / 2);
