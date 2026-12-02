@@ -35,6 +35,10 @@ namespace CairoDesktop.MenuBarExtensions
         {
             UpdateTextAndToolTip();
 
+            // RodaPE change (2 Dec 2026, card 427): the old timer is stopped first (every Loaded made a new one and the
+            // old ones kept ticking)
+            _clock?.Stop();
+
             // Create our timer for clock
             _clock = new DispatcherTimer(new TimeSpan(0, 0, 0, 0, 500), DispatcherPriority.Background, Clock_Tick, Dispatcher);
         }
@@ -77,7 +81,8 @@ namespace CairoDesktop.MenuBarExtensions
 
         private void UserControl_Unloaded(object sender, RoutedEventArgs e)
         {
-            _clock.Stop();
+            _clock?.Stop(); // RodaPE change (2 Dec 2026, card 427): null-safe
+            _clock = null;
         }
     }
 }

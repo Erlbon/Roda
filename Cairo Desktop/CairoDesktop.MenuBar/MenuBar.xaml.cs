@@ -39,6 +39,8 @@ namespace CairoDesktop.MenuBar
         private bool isCairoMenuInitialized;
         private bool isPlacesMenuInitialized;
         private MenuBarShadow shadow;
+        private System.Collections.ObjectModel.ObservableCollection<FullScreenApp> _fullScreenApps;              // card 427
+        private System.Collections.Specialized.NotifyCollectionChangedEventHandler _fullScreenAppsChanged; // card 427
 
         public MenuBar(ICairoApplication cairoApplication, AppBarEventService appBarEventService, ShellManager shellManager, IWindowManager windowManager, IHost host, IAppGrabber appGrabber, IApplicationUpdateService applicationUpdateService, ISettingsUIService settingsUiService, ICommandService commandService, Settings settings, AppBarScreen screen, AppBarEdge edge, AppBarMode mode) : base(cairoApplication, shellManager, windowManager, screen, edge, mode, 23)
         {
@@ -62,11 +64,15 @@ namespace CairoDesktop.MenuBar
             try
             {
                 // full-screen detection hides/lowers the bars: log every change, with the window's title
-                shellManager.FullScreenHelper.FullScreenApps.CollectionChanged += (s, e) =>
+                // RodaPE change (2 Dec 2026, card 427): the handler is kept and removed in CustomClosing; before, every
+                // display change left the old bar hooked to the shared list (kept alive, and logging).
+                _fullScreenApps = shellManager.FullScreenHelper.FullScreenApps;
+                _fullScreenAppsChanged = (s, e) =>
                 {
-                    string titles = string.Join(" | ", shellManager.FullScreenHelper.FullScreenApps.Select(a => a?.ToString() ?? "?"));
-                    ShellLogger.Info($"MenuBar: full-screen apps now {shellManager.FullScreenHelper.FullScreenApps.Count}: {titles}");
+                    string titles = string.Join(" | ", _fullScreenApps.Select(a => a?.ToString() ?? "?"));
+                    ShellLogger.Info($"MenuBar: full-screen apps now {_fullScreenApps.Count}: {titles}");
                 };
+                _fullScreenApps.CollectionChanged += _fullScreenAppsChanged;
             }
             catch (Exception ex)
             {
@@ -497,6 +503,11 @@ namespace CairoDesktop.MenuBar
 
             closeShadow();
             _settings.PropertyChanged -= Settings_PropertyChanged;
+            if (_fullScreenApps != null && _fullScreenAppsChanged != null)
+            {
+                _fullScreenApps.CollectionChanged -= _fullScreenAppsChanged; // RodaPE change (2 Dec 2026, card 427)
+                _fullScreenAppsChanged = null;
+            }
             StopMenuBarExtensions();
             ClearCommandHandlers();
         }
