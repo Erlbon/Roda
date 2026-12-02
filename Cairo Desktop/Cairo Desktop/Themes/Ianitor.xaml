@@ -95,4 +95,12 @@
     <SolidColorBrush Color="#FF5C667A" x:Key="DialogButtonDisabledForeground" />
     <SolidColorBrush Color="#FFE8A33D" x:Key="DialogButtonDefaultBorder" />
     <SolidColorBrush Color="#FF5C667A" x:Key="DisabledColor" />
+
+    <!-- RodaPE change (2 Dec 2026, card 445A): no menu shadows. Cairo.xaml puts a blurred drop shadow on every menu
+         border (MenuShadow, MenuShadowBottom) and a sharp one on the bar's menu headers (MenuHeaderShadow), all as
+         DynamicResource, so these empty values remove them. In the PE WPF draws on the CPU, and an effect makes it
+         redraw and blur the whole menu at every hover move. The menus keep their border. -->
+    <x:Null x:Key="MenuShadow" />
+    <x:Null x:Key="MenuShadowBottom" />
+    <x:Null x:Key="MenuHeaderShadow" />
 </ResourceDictionary>
