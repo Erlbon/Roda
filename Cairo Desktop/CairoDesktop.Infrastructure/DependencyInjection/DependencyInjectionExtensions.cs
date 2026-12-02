@@ -15,7 +15,8 @@ namespace CairoDesktop.Infrastructure.DependencyInjection
         public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
         {
             services.AddSingleton<IExtensionService, ExtensionService>();
-            services.AddSingleton<IApplicationUpdateService, WinSparkleApplicationUpdateService>();
+            // RodaPE change (2 Dec 2026, card 411): no online updater (WinSparkle removed)
+            services.AddSingleton<IApplicationUpdateService, NoUpdateService>();
             services.AddSingleton<AppBarEventService>();
             services.AddSingleton<ShellManagerService>();
             services.AddSingleton<ICommandService, CommandService>();

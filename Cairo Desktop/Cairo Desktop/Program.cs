@@ -93,7 +93,8 @@ namespace CairoDesktop
                     services.AddSingleton<IShellExtension, MenuBarExtensionsShellExtension>();
 
                     // Inbox commands below
-                    // RodaPE change: AboutCairoCommand and CheckForUpdatesCommand are not registered.
+                    // RodaPE change: AboutCairoCommand and CheckForUpdatesCommand are not registered
+                    // (RodaPE change, 2 Dec 2026, card 411: both files are now deleted).
                     // "About Cairo" crashed the shell under WinPE, and both are Cairo-branded / online-updater items.
                     services.AddSingleton<ICairoCommand, ExitCairoCommand>();
                     services.AddSingleton<ICairoCommand, HibernateCommand>();
