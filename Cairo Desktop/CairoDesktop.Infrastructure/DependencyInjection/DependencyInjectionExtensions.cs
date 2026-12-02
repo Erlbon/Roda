@@ -25,22 +25,7 @@ namespace CairoDesktop.Infrastructure.DependencyInjection
             return services;
         }
 
-        public static IServiceCollection AddDependencyLoadingServices(this IServiceCollection services, IConfiguration configuration, string path, string pattern = null)
-        {
-            services.LoadDependencies(path, pattern);
-
-            return services;
-        }
-
-        public static IServiceCollection AddDependencyLoadingServices(this IServiceCollection services, IConfiguration configuration, string[] paths, string pattern = null)
-        {
-            foreach (string path in paths)
-            {
-                services.AddDependencyLoadingServices(configuration, path, pattern);
-            }
-
-            return services;
-        }
+        // RodaPE change (2 Dec 2026, card 417): AddDependencyLoadingServices (the MEF plug-in loader) removed
 
         public static ILoggingBuilder AddManagedShellLogging(this ILoggingBuilder builder, Action<ManagedShellFileLoggerOptions> configure = null)
         {
