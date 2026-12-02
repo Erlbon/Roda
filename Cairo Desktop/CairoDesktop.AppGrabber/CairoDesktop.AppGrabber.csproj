@@ -19,4 +19,12 @@
     <Resource Include="Resources\nullIcon.png" />
   </ItemGroup>
 
+  <!-- RodaPE change (2 Dec 2026, card 414): the App Grabber dialog is desktop-build only. The PE's menu file is
+       written by the image builder; the category model (AppGrabberService, Category, CategoryList) stays. -->
+  <ItemGroup Condition="'$(RodaPE)'=='true'">
+    <Compile Remove="AppGrabberUI.xaml.cs;AppGrabberUIResources.xaml.cs;Commands\OpenAppGrabberCommand.cs" />
+    <Page Remove="AppGrabberUI.xaml;AppGrabberUIResources.xaml" />
+    <Resource Remove="Resources\cairoIcon.png;Resources\nullIcon.png" />
+  </ItemGroup>
+
 </Project>
