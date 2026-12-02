@@ -314,7 +314,6 @@ namespace CairoDesktop.Common.Localization
 
         public static string sProgramsMenu_UWPInfo => getString();
 
-        public static string sProgramsMenu_AddToQuickLaunch => getString();
 
         public static string sProgramsMenu_ChangeCategory => getString();
 
@@ -729,7 +728,6 @@ namespace CairoDesktop.Common.Localization
 
         public static string sCommand_AddToPrograms => getString();
 
-        public static string sCommand_AddToQuickLaunch => getString();
 
         public static string sCommand_ToggleCairoMenu => getString();
 
