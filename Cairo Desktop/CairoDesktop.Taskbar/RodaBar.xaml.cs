@@ -75,7 +75,7 @@ namespace CairoDesktop.Taskbar
             : base(cairoApplication, shellManager, windowManager, screen, AppBarEdge.Bottom, 0, BarHeight)
         {
             InitializeComponent();
-            IsVisibleChanged += (s, e) => ShellLogger.Info($"RodaBar: visible = {e.NewValue}");   // RodaPE (1 Dec): hidden vs hung
+            IsVisibleChanged += (s, e) => ShellLogger.Debug($"RodaBar: visible = {e.NewValue}");   // RodaPE (1 Dec): hidden vs hung; Debug level (card 434A)
             _shellManager = shellManager;
             _settings = settings;
 
@@ -266,7 +266,8 @@ namespace CairoDesktop.Taskbar
                     }
                     if (entry.FoundBySweep && _loggedSweepAdds.Add(entry.Handle))
                     {
-                        ShellLogger.Info($"RodaBar: added a window that ManagedShell did not list: \"{RodaBarNative.GetTitle(entry.Handle)}\" ({entry.FileName})");
+                        // RodaPE change (2 Dec 2026, card 434A): Debug level (was Info, one line per swept window)
+                        ShellLogger.Debug($"RodaBar: added a window that ManagedShell did not list: \"{RodaBarNative.GetTitle(entry.Handle)}\" ({entry.FileName})");
                     }
 
                     string title = RodaBarNative.GetTitle(entry.Handle);

@@ -60,7 +60,8 @@ namespace CairoDesktop.MenuBar
 
             // RodaPE change (1 Dec 2026): log when the bar hides or shows, to tell a hidden bar (full-screen detection)
             // from a hung one (the keyboard list "brought the whole bar down" in the PE, with the process still alive).
-            IsVisibleChanged += (s, e) => ShellLogger.Info($"MenuBar: visible = {e.NewValue}");
+            // RodaPE change (2 Dec 2026, card 434A): this line and the full-screen line below are at Debug level now.
+            IsVisibleChanged += (s, e) => ShellLogger.Debug($"MenuBar: visible = {e.NewValue}");
             try
             {
                 // full-screen detection hides/lowers the bars: log every change, with the window's title
@@ -70,7 +71,7 @@ namespace CairoDesktop.MenuBar
                 _fullScreenAppsChanged = (s, e) =>
                 {
                     string titles = string.Join(" | ", _fullScreenApps.Select(a => a?.ToString() ?? "?"));
-                    ShellLogger.Info($"MenuBar: full-screen apps now {_fullScreenApps.Count}: {titles}");
+                    ShellLogger.Debug($"MenuBar: full-screen apps now {_fullScreenApps.Count}: {titles}");
                 };
                 _fullScreenApps.CollectionChanged += _fullScreenAppsChanged;
             }
