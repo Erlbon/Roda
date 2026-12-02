@@ -282,6 +282,48 @@ namespace CairoDesktop.MenuBarExtensions
             return hkl;
         }
 
+        /// <summary>RodaPE change (2 Dec 2026, card 435): the current layout only, without building the list (one
+        /// registry key instead of ~215 keys, 215 file checks and a font scan), for the bar label at load. A variant
+        /// layout (HKL high word 0xFnnn) is described by its language's base layout. Null if nothing is found.</summary>
+        public static KeyboardLayoutInfo DescribeHkl(IntPtr hkl)
+        {
+            long v = hkl.ToInt64();
+            ushort lang = (ushort)(v & 0xFFFF);
+            ushort device = (ushort)((v >> 16) & 0xFFFF);
+            var candidates = new List<string>();
+            if ((device & 0xF000) != 0xF000) candidates.Add(device.ToString("x8"));
+            candidates.Add(lang.ToString("x8"));
+
+            try
+            {
+                using (RegistryKey root = Registry.LocalMachine.OpenSubKey(LayoutsKey))
+                {
+                    if (root == null) return null;
+                    foreach (string klid in candidates)
+                    {
+                        using (RegistryKey k = root.OpenSubKey(klid))
+                        {
+                            if (k == null) continue;
+                            var info = new KeyboardLayoutInfo
+                            {
+                                Klid = klid,
+                                File = (k.GetValue("Layout File") as string) ?? "",
+                                Name = (k.GetValue("Layout Text") as string) ?? klid,
+                                LangId = ushort.Parse(klid.Substring(4), NumberStyles.HexNumber)
+                            };
+                            FillCulture(info);
+                            return info;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"Keyboard: could not describe layout {v:X8}: {ex.Message}");
+            }
+            return null;
+        }
+
         /// <summary>Maps an HKL back to the layout list. Low word = language; high word = device: a KLID's low word,
         /// or 0xFnnn for a variant layout whose "Layout Id" is nnn.</summary>
         public static KeyboardLayoutInfo FindByHkl(IEnumerable<KeyboardLayoutInfo> layouts, IntPtr hkl)
