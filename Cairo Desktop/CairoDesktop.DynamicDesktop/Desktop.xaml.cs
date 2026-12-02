@@ -16,7 +16,9 @@ using System.Windows.Media.Imaging;
 using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Infrastructure.ObjectModel;
 using CairoDesktop.DynamicDesktop.Services;
-using CairoDesktop.DynamicDesktop.SupportingClasses;
+#if !RODAPE
+using CairoDesktop.DynamicDesktop.SupportingClasses; // RodaPE change (2 Dec 2026, card 412): only the Bing client lives here
+#endif
 using ManagedShell.AppBar;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
@@ -350,9 +352,12 @@ namespace CairoDesktop.DynamicDesktop
                     return GetCairoBackgroundBrush_Image();
                 case "cairoVideoWallpaper":
                     return GetCairoBackgroundBrush_Video();
+#if !RODAPE
+                // RodaPE change (2 Dec 2026, card 412): Bing is desktop-build only; in the PE build the setting
+                // falls through to the Windows background. PicSum is deleted.
                 case "bingWallpaper":
-                    // return GetCairoBackgroundBrush_Picsum();
                     return GetCairoBackgroundBrush_BingImageOfTheDay();
+#endif
                 case "colorWallpaper":
                     return GetCairoBackgroundBrush_Color();
                 case "windowsDefaultBackground":
@@ -533,6 +538,39 @@ namespace CairoDesktop.DynamicDesktop
             return backgroundImageBrush;
         }
 
+#if !RODAPE
+        // RodaPE change (2 Dec 2026, card 412): the download runs on a worker thread. Until today's picture is
+        // cached the Windows background shows; when the download finishes the background is reloaded once.
+        private bool _bingDownloadRunning;
+
+        private void StartBingDownload(SupportingClasses.BingPhotoOfDayClient.BingWallPaperClient client)
+        {
+            if (_bingDownloadRunning)
+            {
+                return;
+            }
+
+            _bingDownloadRunning = true;
+            client.DownloadAsync().ContinueWith(task =>
+            {
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _bingDownloadRunning = false;
+
+                    if (task.IsFaulted)
+                    {
+                        ShellLogger.Warning($"Desktop: Bing picture of the day could not be downloaded: {task.Exception?.GetBaseException().Message}");
+                        return;
+                    }
+
+                    if (_settings.DesktopBackgroundType == "bingWallpaper")
+                    {
+                        ReloadBackground();
+                    }
+                }));
+            });
+        }
+
         private Brush GetCairoBackgroundBrush_BingImageOfTheDay()
         {
             ImageBrush backgroundImageBrush = null;
@@ -540,7 +578,13 @@ namespace CairoDesktop.DynamicDesktop
             {
 
                 SupportingClasses.BingPhotoOfDayClient.BingWallPaperClient client = new SupportingClasses.BingPhotoOfDayClient.BingWallPaperClient();
-                client.DownLoad();
+                if (!client.IsCached)
+                {
+                    StartBingDownload(client);
+                    return GetCairoBackgroundBrush_Windows();
+                }
+
+                client.DownLoad(); // cached: reads the copyright text only, no network
 
                 BitmapImage backgroundBitmapImage = client.WPFPhotoOfTheDay as BitmapImage;
                 backgroundBitmapImage.Freeze();
@@ -598,71 +642,7 @@ namespace CairoDesktop.DynamicDesktop
 
             return backgroundImageBrush;
         }
-
-        private Brush GetCairoBackgroundBrush_Picsum()
-        {
-            ImageBrush backgroundImageBrush = null;
-            try
-            {
-
-                PicSumWallpaperClient client = new PicSumWallpaperClient(1920, 1080, true, 8);
-
-                BitmapImage backgroundBitmapImage = client.Wallpaper as BitmapImage;
-                backgroundBitmapImage.Freeze();
-                backgroundImageBrush = new ImageBrush(backgroundBitmapImage);
-
-                CairoWallpaperStyle wallpaperStyle = CairoWallpaperStyle.Stretch;
-                if (Enum.IsDefined(typeof(CairoWallpaperStyle), _settings.BingWallpaperStyle))
-                    wallpaperStyle = (CairoWallpaperStyle)_settings.BingWallpaperStyle;
-
-                switch (wallpaperStyle)
-                {
-                    case CairoWallpaperStyle.Tile:
-                        backgroundImageBrush.AlignmentX = AlignmentX.Left;
-                        backgroundImageBrush.AlignmentY = AlignmentY.Top;
-                        backgroundImageBrush.TileMode = TileMode.Tile;
-                        backgroundImageBrush.Stretch = Stretch.Fill; // stretch to fill viewport, which is pixel size of image, as WPF is DPI-aware
-                        backgroundImageBrush.Viewport = new Rect(0, 0, (backgroundImageBrush.ImageSource as BitmapSource).PixelWidth, (backgroundImageBrush.ImageSource as BitmapSource).PixelHeight);
-                        backgroundImageBrush.ViewportUnits = BrushMappingMode.Absolute;
-                        break;
-                    case CairoWallpaperStyle.Center:
-                        // need to find a way to ignore image DPI for this case
-                        backgroundImageBrush.AlignmentX = AlignmentX.Center;
-                        backgroundImageBrush.AlignmentY = AlignmentY.Center;
-                        backgroundImageBrush.TileMode = TileMode.None;
-                        backgroundImageBrush.Stretch = Stretch.None;
-                        break;
-                    case CairoWallpaperStyle.Fit:
-                        backgroundImageBrush.AlignmentX = AlignmentX.Center;
-                        backgroundImageBrush.AlignmentY = AlignmentY.Center;
-                        backgroundImageBrush.TileMode = TileMode.None;
-                        backgroundImageBrush.Stretch = Stretch.Uniform;
-                        break;
-                    case CairoWallpaperStyle.Fill:
-                    case CairoWallpaperStyle.Span: // TODO: Implement multiple monitor backgrounds
-                        backgroundImageBrush.AlignmentX = AlignmentX.Center;
-                        backgroundImageBrush.AlignmentY = AlignmentY.Center;
-                        backgroundImageBrush.TileMode = TileMode.None;
-                        backgroundImageBrush.Stretch = Stretch.UniformToFill;
-                        break;
-                    case CairoWallpaperStyle.Stretch:
-                    default:
-                        backgroundImageBrush.AlignmentX = AlignmentX.Center;
-                        backgroundImageBrush.AlignmentY = AlignmentY.Center;
-                        backgroundImageBrush.TileMode = TileMode.None;
-                        backgroundImageBrush.Stretch = Stretch.Fill;
-                        break;
-                }
-
-                backgroundImageBrush.Freeze();
-            }
-            catch
-            {
-                return GetCairoBackgroundBrush_Windows();
-            }
-
-            return backgroundImageBrush;
-        }
+#endif
 
         internal void ReloadBackground()
         {

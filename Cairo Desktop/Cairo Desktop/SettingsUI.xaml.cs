@@ -1034,6 +1034,8 @@ namespace CairoDesktop
                 txtCairoVideoBackgroundPath.Text = _settings.CairoBackgroundVideoPath;
                 #endregion
 
+#if !RODAPE
+                // RodaPE change (2 Dec 2026, card 412): the Bing option is desktop-build only
                 #region  bingWallpaper
                 ComboBoxItem bingWallpaperItem = new ComboBoxItem()
                 {
@@ -1043,6 +1045,7 @@ namespace CairoDesktop
                 };
                 cboDesktopBackgroundType.Items.Add(bingWallpaperItem);
                 #endregion
+#endif
 
                 var listBoxItems = cboDesktopBackgroundType.Items.Cast<ComboBoxItem>().ToList();
                 var listBoxItem = listBoxItems.FirstOrDefault(l => l.Name == _settings.DesktopBackgroundType);
