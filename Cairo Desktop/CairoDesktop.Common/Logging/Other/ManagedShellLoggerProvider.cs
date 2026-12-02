@@ -134,10 +134,25 @@ namespace CairoDesktop.Common.Logging.Other
                 string currentFilename = Path.Combine(logsFolder, _settings.LogFileName);
                 if (File.Exists(currentFilename))
                 {
+                    // RodaPE change (2 Dec 2026, card 422): three numbered backups instead of one, so a second crash the
+                    // same day does not wipe the first crash's log. <date>-Backup.log is the newest, then -Backup-2,
+                    // then -Backup-3 (the oldest, dropped at the next start).
                     string backupFilename = Path.Combine(logsFolder, _settings.BackupLogFileName);
-                    if (File.Exists(backupFilename))
+                    string NumberedBackup(int n) => n == 1
+                        ? backupFilename
+                        : Path.Combine(logsFolder, Path.GetFileNameWithoutExtension(_settings.BackupLogFileName) + "-" + n + Path.GetExtension(_settings.BackupLogFileName));
+
+                    const int keep = 3;
+                    if (File.Exists(NumberedBackup(keep)))
                     {
-                        File.Delete(backupFilename);
+                        File.Delete(NumberedBackup(keep));
+                    }
+                    for (int n = keep - 1; n >= 1; n--)
+                    {
+                        if (File.Exists(NumberedBackup(n)))
+                        {
+                            File.Move(NumberedBackup(n), NumberedBackup(n + 1));
+                        }
                     }
 
                     File.Move(currentFilename, backupFilename);
@@ -163,7 +178,7 @@ namespace CairoDesktop.Common.Logging.Other
 
                 // delete any files that are more than a week old
                 DateTime now = DateTime.Now;
-                TimeSpan allowedDelta = new TimeSpan(7, 0, 0);
+                TimeSpan allowedDelta = TimeSpan.FromDays(7); // RodaPE change (2 Dec 2026, card 422): was new TimeSpan(7, 0, 0), 7 hours
 
                 foreach (FileInfo file in files)
                 {
