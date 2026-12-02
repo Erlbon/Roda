@@ -40,6 +40,8 @@ namespace CairoDesktop
         [STAThread]
         public static int Main(string[] args)
         {
+            StartupTimer.Start(); // RodaPE change (2 Dec 2026, card 407): start-time line in the log
+
             if (!SingleInstanceCheck())
             {
                 return 1;
