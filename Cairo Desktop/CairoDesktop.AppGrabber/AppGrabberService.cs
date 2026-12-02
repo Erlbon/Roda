@@ -151,6 +151,11 @@ namespace CairoDesktop.AppGrabber
                 QuickLaunch.AddRange(generateAppList(pinnedPath));
         }
 
+        /// <summary>Roda addition (2 Dec 2026, card 485): every installed program (both Start Menu folders and the Store
+        /// apps), read fresh. Unlike ProgramList it touches no dependency property, so it can run on a worker thread
+        /// (an STA thread: the Start Menu is read through shell folders).</summary>
+        public List<ApplicationInfo> GetInstalledApps() => GetApps();
+
         private List<ApplicationInfo> GetApps()
         {
             List<List<ApplicationInfo>> listsToMerge = new List<List<ApplicationInfo>>();
@@ -692,6 +697,7 @@ namespace CairoDesktop.AppGrabber
         CategoryList CategoryList { get; set; }
         Category QuickLaunch { get; }
         List<ApplicationInfo> ProgramList { get; }
+        List<ApplicationInfo> GetInstalledApps();   // Roda addition (card 485)
 
         void AddByPath(string[] fileNames, AppCategoryType categoryType);
         void AddByPath(string fileName, AppCategoryType categoryType);
