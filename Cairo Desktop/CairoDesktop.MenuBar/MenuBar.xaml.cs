@@ -116,6 +116,42 @@ namespace CairoDesktop.MenuBar
         // left-most button, Cairo's logo menu); Ianitor puts "Ianitor panel" there.
         private static string SystemMenuFile => System.IO.Path.Combine(AppContext.BaseDirectory, "system-menu.txt");
 
+        /// <summary>RodaPE change (2 Dec 2026, card 431): one launch for system-menu.txt and about-menu.txt entries. A
+        /// relative target ("tool.exe", "Tools\x.cmd") is looked for beside Roda first, so it is not whatever the search
+        /// path finds first; otherwise it is passed on as written (a program on the path, a URL, a shell: link).
+        /// The command run is logged.</summary>
+        internal static void LaunchMenuFileEntry(string menu, string target, string arguments)
+        {
+            string resolved = ResolveMenuTarget(target);
+            try
+            {
+                ShellLogger.Info($"{menu}: starting \"{resolved}\"" + (string.IsNullOrEmpty(arguments) ? "" : $" {arguments}"));
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(resolved, arguments) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Error($"{menu}: unable to start {resolved}: {ex.Message}");
+            }
+        }
+
+        private static string ResolveMenuTarget(string target)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(target) || System.IO.Path.IsPathRooted(target) || target.Contains("://") || target.Contains(":"))
+                {
+                    return target;
+                }
+
+                string beside = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, target));
+                return System.IO.File.Exists(beside) || System.IO.Directory.Exists(beside) ? beside : target;
+            }
+            catch
+            {
+                return target;
+            }
+        }
+
         private static List<string[]> ReadMenuFile(string file)
         {
             var entries = new List<string[]>();
@@ -228,17 +264,7 @@ namespace CairoDesktop.MenuBar
                 var target = entry[1];
                 var arguments = entry[2];
                 var fileItem = new MenuItem { Header = entry[0].Replace("_", "__") };
-                fileItem.Click += (_sender, _e) =>
-                {
-                    try
-                    {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target, arguments) { UseShellExecute = true });
-                    }
-                    catch (Exception ex)
-                    {
-                        ShellLogger.Error($"System menu: unable to start {target}: {ex.Message}");
-                    }
-                };
+                fileItem.Click += (_sender, _e) => LaunchMenuFileEntry("System menu", target, arguments);
                 CairoMenu.Items.Add(fileItem);
             }
 
@@ -367,17 +393,7 @@ namespace CairoDesktop.MenuBar
                 var target = entry[1];
                 var arguments = entry[2];
                 var menuItem = new MenuItem { Header = label.Replace("_", "__") };
-                menuItem.Click += (_sender, _e) =>
-                {
-                    try
-                    {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target, arguments) { UseShellExecute = true });
-                    }
-                    catch (Exception ex)
-                    {
-                        ShellLogger.Error($"About menu: unable to start {target}: {ex.Message}");
-                    }
-                };
+                menuItem.Click += (_sender, _e) => LaunchMenuFileEntry("About menu", target, arguments);
                 AboutMenu.Items.Add(menuItem);
             }
 
