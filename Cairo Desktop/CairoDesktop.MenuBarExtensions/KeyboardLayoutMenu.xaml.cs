@@ -66,7 +66,9 @@ namespace CairoDesktop.MenuBarExtensions
             if (!force && hkl == _lastHkl) return;
             _lastHkl = hkl;
 
-            _current = KeyboardLayoutService.FindByHkl(Layouts, hkl);
+            // RodaPE change (2 Dec 2026, card 435): until the list is first opened, only the current layout is read
+            // (one registry key); the full list (registry, DLL checks, font scan) is built on first open.
+            _current = _layouts == null ? KeyboardLayoutService.DescribeHkl(hkl) : KeyboardLayoutService.FindByHkl(Layouts, hkl);
             if (_current != null)
             {
                 layoutText.Text = _current.ShortLabel;
