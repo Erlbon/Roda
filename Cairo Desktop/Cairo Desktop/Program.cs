@@ -40,6 +40,8 @@ namespace CairoDesktop
         [STAThread]
         public static int Main(string[] args)
         {
+            // RodaPE change (2 Dec 2026, card 423): crash-note hooks first, so a crash while the host is built leaves a note
+            CairoApplication.HookCrashNotes();
             StartupTimer.Start(); // RodaPE change (2 Dec 2026, card 407): start-time line in the log
 
             if (!SingleInstanceCheck())
