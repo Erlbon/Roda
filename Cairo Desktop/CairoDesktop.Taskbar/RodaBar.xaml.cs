@@ -1,6 +1,6 @@
 // RodaPE addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
 // The RodaPE window bar (see RodaBar.xaml). Its list of windows is ManagedShell's list PLUS our own sweep of every
-// top-level window twice a second, so a window ManagedShell skipped still gets an entry (each such window is named
+// top-level window once a second (card 426; was twice), so a window ManagedShell skipped still gets an entry (each such window is named
 // once in Cairo's log). The bar never takes the focus (like Cairo's dock), so "the window in front" stays the
 // user's window while they click on the bar.
 
@@ -38,6 +38,12 @@ namespace CairoDesktop.Taskbar
         private const double EntryMargin = 4;        // 2 left + 2 right in the template
         private static readonly TimeSpan NewRingTime = TimeSpan.FromSeconds(3);
         private static readonly TimeSpan StartupGrace = TimeSpan.FromSeconds(3);
+        // RodaPE change (2 Dec 2026, card 426): the sweep runs every second (was 500 ms) on the UI thread; a window
+        // without an icon gets at most 3 native icon tries (each up to three 100 ms WM_GETICON calls), not for ever.
+        private static readonly TimeSpan SweepInterval = TimeSpan.FromMilliseconds(1000);
+        private const int MaxIconTries = 3;
+        // when each try may run, counted from the window's first sighting (a window often sets its icon a moment late)
+        private static readonly TimeSpan[] IconTryAfter = { TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10) };
 
         private readonly ShellManager _shellManager;
         private readonly Settings _settings;
@@ -64,7 +70,9 @@ namespace CairoDesktop.Taskbar
             Settings settings,
             AppBarScreen screen,
             int modeSetting)
-            : base(cairoApplication, shellManager, windowManager, screen, AppBarEdge.Bottom, modeSetting, BarHeight)
+            // RodaPE change (2 Dec 2026, card 426): always the normal (reserved, non-auto-hide) app bar mode, setting 0.
+            // RodaBar never auto-hides; the taskbar-mode setting (modeSetting) was Cairo's dock's and is ignored here.
+            : base(cairoApplication, shellManager, windowManager, screen, AppBarEdge.Bottom, 0, BarHeight)
         {
             InitializeComponent();
             IsVisibleChanged += (s, e) => ShellLogger.Info($"RodaBar: visible = {e.NewValue}");   // RodaPE (1 Dec): hidden vs hung
@@ -84,7 +92,7 @@ namespace CairoDesktop.Taskbar
                 ncc.CollectionChanged += TasksWindows_CollectionChanged;
             }
 
-            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
+            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = SweepInterval };
             _timer.Tick += (s, e) => Refresh();
             _timer.Start();
 
@@ -102,7 +110,7 @@ namespace CairoDesktop.Taskbar
             listItems.ItemsSource = _entries;
             switchItems.ItemsSource = _entries;
             _entries.CollectionChanged += (s, e) => { UpdateCount(); UpdateEntryWidths(); };
-            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
+            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = SweepInterval };
             _timer.Tick += (s, e) => Refresh();
             if (liveSweep) _timer.Start();
         }
@@ -223,6 +231,8 @@ namespace CairoDesktop.Taskbar
                 {
                     if (!wantedSet.Contains(_entries[i].Handle)) _entries.RemoveAt(i);
                 }
+                // RodaPE change (2 Dec 2026, card 426): the "already logged" list is trimmed when windows go (it only grew)
+                _loggedSweepAdds.RemoveWhere(h => !wantedSet.Contains(h));
 
                 var have = new HashSet<IntPtr>(_entries.Select(x => x.Handle));
                 foreach (IntPtr h in wanted)
@@ -263,9 +273,15 @@ namespace CairoDesktop.Taskbar
                     if (string.IsNullOrEmpty(title) && mw != null) title = mw.Title ?? "";
                     entry.Title = title;
 
-                    if (entry.Icon == null && (_tick % 4 == 1 || entry.FirstSeen > DateTime.Now.AddSeconds(-2)))
+                    if (entry.Icon == null && mw?.Icon != null)
                     {
-                        entry.Icon = (mw?.Icon) ?? RodaBarNative.GetWindowIcon(entry.Handle) ?? RodaBarNative.GetFileIcon(SafeExePath(entry.Handle));
+                        entry.Icon = mw.Icon; // ManagedShell's icon costs nothing here: always taken when it comes
+                    }
+                    else if (entry.Icon == null && entry.IconTries < MaxIconTries
+                             && DateTime.Now - entry.FirstSeen >= IconTryAfter[entry.IconTries])
+                    {
+                        entry.IconTries++; // RodaPE change (2 Dec 2026, card 426): gives up after 3 tries
+                        entry.Icon = RodaBarNative.GetWindowIcon(entry.Handle) ?? RodaBarNative.GetFileIcon(SafeExePath(entry.Handle));
                     }
 
                     entry.State = ComputeState(entry, mw, fgIsOurs ? _lastActive : fg, fgIsOurs ? RootOf(_lastActive) : fgRoot);
