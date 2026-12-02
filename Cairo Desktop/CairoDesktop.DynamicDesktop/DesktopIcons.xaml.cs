@@ -332,16 +332,17 @@ namespace CairoDesktop.DynamicDesktop
                     break;
 
                 // [Ctrl] + [X] => Cut
+                // Roda change (2 Dec 2026, card 493): Cut puts the file on the clipboard the way Explorer does (the file
+                // list plus "Preferred DropEffect" = move), so Explorer windows can paste it too.
                 case Key.X when Keyboard.Modifiers.HasFlag(ModifierKeys.Control):
-                    // TODO: Not yet implemented
+                    CutToClipboard(icon.File.Path);
                     break;
 
                 // [Ctrl] + [V] => Paste
+                // Roda change (2 Dec 2026, card 493): pastes into the folder the desktop shows, as Explorer pastes into
+                // the open folder (not into a selected subfolder); a cut is moved, a copy is copied.
                 case Key.V when Keyboard.Modifiers.HasFlag(ModifierKeys.Control):
-                    if (icon.File.IsFolder)
-                    {
-                        // TODO: Paste item into folder?
-                    }
+                    PasteFromClipboard(_desktopManager.DesktopLocation?.Path);
                     break;
 
                 // [Delete] => Delete an item and place it into the Recycle Bin
@@ -361,12 +362,62 @@ namespace CairoDesktop.DynamicDesktop
                     _commandService.InvokeCommand(icon.File.IsFolder ? "OpenLocation" : "OpenFile", ("Path", icon.File.Path), ("NoOverlay", true));
                     break;
 
-                // TODO: [F2] => Rename Item. Select name excluding file extension
+                // [F2] => Rename Item (Roda change, 2 Dec 2026, card 493: the rename the right-click menu already has;
+                // Icon.BeginRename selects the name without its extension)
                 case Key.F2:
-                    // TODO: Not yet implemented
+                    icon.BeginRename();
                     break;
             }
         }
+
+        #region Clipboard (card 493)
+        private const string PreferredDropEffect = "Preferred DropEffect";
+        private const int DropEffectCopy = 1;
+        private const int DropEffectMove = 2;
+        private readonly FileOperationWorker _fileWorker = new FileOperationWorker();
+
+        private static void CutToClipboard(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return;
+            try
+            {
+                var data = new DataObject();
+                data.SetFileDropList(new System.Collections.Specialized.StringCollection { path });
+                data.SetData(PreferredDropEffect, new System.IO.MemoryStream(BitConverter.GetBytes(DropEffectMove)));
+                Clipboard.SetDataObject(data, true);
+            }
+            catch (Exception ex)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning($"DesktopIcons: cut to the clipboard failed: {ex.Message}");
+            }
+        }
+
+        private void PasteFromClipboard(string targetFolder)
+        {
+            if (string.IsNullOrEmpty(targetFolder)) return;
+            try
+            {
+                if (!Clipboard.ContainsFileDropList()) return;
+                var files = Clipboard.GetFileDropList().Cast<string>().ToArray();
+                if (files.Length == 0) return;
+
+                int effect = DropEffectCopy;
+                if (Clipboard.GetData(PreferredDropEffect) is System.IO.Stream stream)
+                {
+                    var bytes = new byte[4];
+                    if (stream.Read(bytes, 0, 4) == 4) effect = BitConverter.ToInt32(bytes, 0);
+                }
+
+                bool move = (effect & DropEffectMove) != 0;
+                _fileWorker.PerformOperation(move ? FileOperation.Move : FileOperation.Copy, files, targetFolder);
+                if (move) Clipboard.Clear(); // as Explorer: a cut is pasted once
+            }
+            catch (Exception ex)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning($"DesktopIcons: paste from the clipboard failed: {ex.Message}");
+            }
+        }
+        #endregion
 
         private void UserControl_Unloaded(object sender, RoutedEventArgs e)
         {
