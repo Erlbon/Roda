@@ -38,6 +38,12 @@ namespace CairoDesktop.Common
 
         public static HotKey RegisterHotKey(IList<string> keys, Action<HotKey> action)
         {
+            // RodaPE change (2 Dec 2026, card 441): an empty hotkey list in settings threw at start; now no hotkey
+            if (keys == null || keys.Count == 0)
+            {
+                return null;
+            }
+
             Key key = Key.None;
 
             Enum.TryParse(keys[0], out HotKeyModifier mod1);
@@ -68,7 +74,7 @@ namespace CairoDesktop.Common
 
         public static void UnregisterHotKey(HotKey hotKey)
         {
-            hotKey.Unregister();
+            hotKey?.Unregister(); // RodaPE change (card 441): null-safe (RegisterHotKey can return null)
         }
     }
 }

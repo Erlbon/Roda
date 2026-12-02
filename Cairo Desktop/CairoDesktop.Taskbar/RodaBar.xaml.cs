@@ -334,7 +334,7 @@ namespace CairoDesktop.Taskbar
         private void UpdateCount()
         {
             txtCount.Text = "(" + _entries.Count + ")";
-            txtListHead.Text = _entries.Count == 1 ? "Open windows: 1" : "Open windows: " + _entries.Count;
+            txtListHead.Text = "Open windows: " + _entries.Count; // RodaPE change (2 Dec 2026, card 441): the ternary had two equal branches
             txtListEmpty.Visibility = _entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             txtSwitchEmpty.Visibility = txtListEmpty.Visibility;
         }
