@@ -23,7 +23,9 @@ namespace CairoDesktop.AppGrabber
 
         private static DependencyProperty programsListProperty = DependencyProperty.Register("ProgramsList", typeof(List<ApplicationInfo>), typeof(AppGrabberService), new PropertyMetadata(new List<ApplicationInfo>()));
 
-        public static AppGrabberUI uiInstance;
+#if !RODAPE
+        public static AppGrabberUI uiInstance; // RodaPE change (2 Dec 2026, card 414): the dialog is desktop-build only
+#endif
 
         private static readonly string[] excludedNames = { "documentation", "help", "install", "more info", "read me", "read first", "readme", "remove", "setup", "what's new", "support", "on the web", "safe mode" };
 
@@ -342,6 +344,10 @@ namespace CairoDesktop.AppGrabber
 
         public void ShowDialog()
         {
+#if RODAPE
+            // RodaPE change (2 Dec 2026, card 414): no App Grabber dialog in the PE build
+            ShellLogger.Info("AppGrabberService: the App Grabber dialog is not part of the RodaPE build");
+#else
             try
             {
                 if (uiInstance == null)
@@ -356,6 +362,7 @@ namespace CairoDesktop.AppGrabber
             {
                 ShellLogger.Error($"AppGrabberService: Error creating AppGrabberUI: {e.Message}", e);
             }
+#endif
         }
 
         public void LaunchProgram(ApplicationInfo app)

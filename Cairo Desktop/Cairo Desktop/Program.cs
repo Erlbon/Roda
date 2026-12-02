@@ -100,7 +100,9 @@ namespace CairoDesktop
                     services.AddSingleton<ICairoCommand, HibernateCommand>();
                     services.AddSingleton<ICairoCommand, LockCommand>();
                     services.AddSingleton<ICairoCommand, LogOffCommand>();
-                    services.AddSingleton<ICairoCommand, OpenAppGrabberCommand>();
+#if !RODAPE
+                    services.AddSingleton<ICairoCommand, OpenAppGrabberCommand>(); // RodaPE change (2 Dec 2026, card 414): desktop build only
+#endif
                     services.AddSingleton<ICairoCommand, OpenCairoSettingsCommand>();
                     services.AddSingleton<ICairoCommand, OpenControlPanelCommand>();
                     services.AddSingleton<ICairoCommand, OpenWindowsSettingsCommand>();
