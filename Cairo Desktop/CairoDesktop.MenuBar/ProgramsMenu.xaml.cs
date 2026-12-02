@@ -87,12 +87,44 @@ namespace CairoDesktop.MenuBar
             return g;
         }
 
+        private const double WorkAreaMargin = 40; // room below the menu inside the work area
+
+        private void SetMaxHeight()
+        {
+            try
+            {
+                double workHeight = SystemParameters.WorkArea.Height;
+                if (MenuBar?.Screen != null && MenuBar.DpiScale > 0)
+                {
+                    workHeight = MenuBar.Screen.WorkingArea.Height / MenuBar.DpiScale;
+                }
+                programsScroller.MaxHeight = Math.Max(200, workHeight - WorkAreaMargin);
+            }
+            catch
+            {
+                programsScroller.MaxHeight = 700;
+            }
+        }
+
         private void RebuildGroups()
         {
             var sections = new List<ProgramsMenuSection>();
 
+            // RodaPE change (2 Dec 2026, card 429): the menu's height follows the screen's work area (was a fixed 700 px,
+            // taller than the room on a 768 px screen)
+            SetMaxHeight();
+
+            Category uncategorized = null;
             foreach (Category cat in MenuBar._appGrabber.CategoryList)
             {
+                // RodaPE change (2 Dec 2026, card 429): a program dropped on Programs goes to Uncategorized, which the
+                // grouped menu never showed; it is now its own section (last) whenever it has entries.
+                if (cat.Type == AppCategoryType.Uncategorized && cat.Count > 0)
+                {
+                    uncategorized = cat;
+                    continue;
+                }
+
                 if (cat.Type != AppCategoryType.Standard || !cat.ShowInMenu || cat.Count == 0)
                 {
                     continue;
@@ -127,6 +159,24 @@ namespace CairoDesktop.MenuBar
                     Category = cat,
                     TitleVisibility = title.Length > 0 ? Visibility.Visible : Visibility.Collapsed
                 });
+            }
+
+            if (uncategorized != null)
+            {
+                var section = new ProgramsMenuSection
+                {
+                    Heading = uncategorized.DisplayName,
+                    Icon = IconFor(""),
+                    Divider = new Thickness(sections.Count == 0 ? 0 : 1, 0, 0, 0)
+                };
+                section.Groups.Add(new ProgramsMenuGroup
+                {
+                    Title = "",
+                    Icon = IconFor(""),
+                    Category = uncategorized,
+                    TitleVisibility = Visibility.Collapsed
+                });
+                sections.Add(section);
             }
 
             groupedProgramsList.ItemsSource = sections;

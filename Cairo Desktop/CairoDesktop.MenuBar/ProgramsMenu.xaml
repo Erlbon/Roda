@@ -75,6 +75,7 @@
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid>
+        <!-- RodaPE change (2 Dec 2026, card 429): MaxHeight is set in code from the work area (700 is only the start value) -->
         <ScrollViewer x:Name="programsScroller" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl x:Name="groupedProgramsList" ItemTemplate="{StaticResource ProgramsSectionTemplate}">
                 <ItemsControl.ItemsPanel>
