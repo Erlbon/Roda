@@ -36,16 +36,28 @@
   </PropertyGroup>
 
   <!-- RodaPE change (2 Dec 2026, card 410): keep $(DefineConstants), so RODAPE from Directory.Build.props is not lost -->
+  <!-- RodaPE change (2 Dec 2026, card 416): ENABLEFIRSTRUN (the welcome wizard) only in the desktop build -->
   <PropertyGroup Condition="'$(Configuration)'=='Debug'">
-    <DefineConstants>$(DefineConstants);TRACE;DEBUG;ENABLEFIRSTRUN</DefineConstants>
+    <DefineConstants>$(DefineConstants);TRACE;DEBUG</DefineConstants>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)'=='Release'">
-    <DefineConstants>$(DefineConstants);TRACE;ENABLEFIRSTRUN</DefineConstants>
+    <DefineConstants>$(DefineConstants);TRACE</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(RodaPE)'!='true'">
+    <DefineConstants>$(DefineConstants);ENABLEFIRSTRUN</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
     <Page Remove="Themes\Flat Accent.xaml" />
+  </ItemGroup>
+
+  <!-- RodaPE change (2 Dec 2026, card 416): no welcome wizard in the PE build (window, its service and its images) -->
+  <ItemGroup Condition="'$(RodaPE)'=='true'">
+    <Compile Remove="Welcome.xaml.cs;Services\FirstRunService.cs" />
+    <Page Remove="Welcome.xaml" />
+    <Resource Remove="Resources\Welcome\cairoIcon.png;Resources\Welcome\desktop.jpg;Resources\Welcome\menuBar.png;Resources\Welcome\taskbar.png" />
   </ItemGroup>
 
   <ItemGroup>

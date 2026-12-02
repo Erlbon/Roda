@@ -34,7 +34,20 @@ namespace CairoDesktop
             SetSizeAndLocation();
 
             LoadLanguages();
+
+            // RodaPE change (2 Dec 2026, card 416): closing the wizard any way (X, Alt+F4) also ends the first run,
+            // so it does not come back at every start. A restart for a language change keeps the flag, so the
+            // wizard comes back in the new language as before.
+            Closed += (sender, e) =>
+            {
+                if (!_restartingForLanguage)
+                {
+                    _settings.IsFirstRun = false;
+                }
+            };
         }
+
+        private bool _restartingForLanguage;
 
         private void SetSizeAndLocation()
         {
@@ -116,6 +129,7 @@ namespace CairoDesktop
                     {
                         if (result == true)
                         {
+                            _restartingForLanguage = true; // RodaPE change (2 Dec 2026, card 416)
                             _cairoApplication?.RestartCairo();
                         }
                     });
