@@ -51,6 +51,11 @@ namespace CairoDesktop
             {
                 return watchdogExit;
             }
+            // card 490: /makeshell=true and /explorershell=true (the installer's Start-menu items) only switch the shell
+            if (ShellSwitch.TryRunFromCommandLine(args))
+            {
+                return 1;
+            }
             if (Watchdog.BeforeShellStart(args))
             {
                 return 1;   // 1: an intentional end, so Windows does not start its own shell as well

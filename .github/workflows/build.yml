@@ -3,10 +3,10 @@ name: Build
 on:
   push:
     branches:
-    - master
+    - main
   pull_request:
     branches:
-    - master
+    - main
 
 jobs:
   build:
@@ -33,7 +33,7 @@ jobs:
     runs-on: windows-2022
 
     env:
-      installer: "Installer\\CairoShell.nsi"
+      installer: "Installer\\Roda.nsi"
 
     steps:
     - name: Checkout repository
@@ -57,7 +57,7 @@ jobs:
         [System.IO.File]::WriteAllText("${{ env.installer }}", $fileContent)
 
     - name: Generate installer
-      run: makensis Installer\CairoShell_${{ matrix.profile }}.nsi
+      run: makensis Installer\Roda_${{ matrix.profile }}.nsi
 
     - name: Upload build artifacts
       uses: actions/upload-artifact@v5

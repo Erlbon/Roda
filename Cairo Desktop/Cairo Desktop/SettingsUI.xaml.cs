@@ -76,6 +76,7 @@ namespace CairoDesktop
 
             checkUpdateConfig();
             checkRunAtLogOn();
+            showShellSwitch();   // Roda change (card 490)
             checkIfCanHibernate();
 
             _settings.PropertyChanged += Settings_PropertyChanged;
@@ -590,6 +591,36 @@ namespace CairoDesktop
             {
                 ShellLogger.Error($"SettingsWindow: Unable to load autorun setting from registry: {e.Message}");
             }
+        }
+
+        // Roda change (2 Dec 2026, card 490): "Roda is your shell [Go back to Explorer]" or the other way round.
+        private void showShellSwitch()
+        {
+#if !RODAPE
+            bool roda = ShellSwitch.IsRodaTheShell();
+            txtShellState.Text = roda ? "Roda is your logon shell." : "Explorer is your logon shell.";
+            btnShellSwitch.Content = roda ? "Go back to Explorer" : "Make Roda my shell";
+            pnlShellSwitch.Visibility = Visibility.Visible;
+#endif
+        }
+
+        private void btnShellSwitch_Click(object sender, RoutedEventArgs e)
+        {
+#if !RODAPE
+            if (ShellSwitch.IsRodaTheShell())
+            {
+                if (ShellSwitch.MakeExplorerTheShell()) ShellSwitch.OfferSignOut("Explorer is your shell again.");
+            }
+            else
+            {
+                if (ShellSwitch.MakeRodaTheShell())
+                {
+                    chkRunAtLogOn.IsChecked = false;   // a shell starts by itself; the Run value is gone
+                    ShellSwitch.OfferSignOut("Roda is now your shell (in place of Explorer).");
+                }
+            }
+            showShellSwitch();
+#endif
         }
 
         private void checkIfCanHibernate()
