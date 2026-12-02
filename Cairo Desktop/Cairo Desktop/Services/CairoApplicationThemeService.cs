@@ -69,18 +69,23 @@ namespace CairoDesktop.Services
             }
             else
             {
+                // RodaPE change (2 Dec 2026, card 428): the "not found" check could never be true (the path of the last
+                // location was left in themeFilePath); now a theme found nowhere is logged and skipped.
+                bool found = false;
                 foreach (var location in THEME_LOCATIONS)
                 {
                     themeFilePath = Path.ChangeExtension(Path.Combine(location, THEME_FOLDER, theme), THEME_EXT);
 
                     if (File.Exists(themeFilePath))
                     {
+                        found = true;
                         break;
                     }
                 }
 
-                if (string.IsNullOrEmpty(themeFilePath))
+                if (!found)
                 {
+                    ShellLogger.Warning($"ThemeService: theme {theme} not found in {string.Join(" or ", THEME_LOCATIONS)}");
                     return;
                 }
             }
@@ -117,6 +122,7 @@ namespace CairoDesktop.Services
             else
             {
                 if(_watcher != null ) _watcher.Dispose();
+                _watcher = null; // RodaPE change (2 Dec 2026, card 428): a disposed watcher is not reused later
             }
         }
 
@@ -128,7 +134,20 @@ namespace CairoDesktop.Services
         /// <param name="e">Additional arguments passed by the event</param>
         private void RegistryChangedEvent(object sender, EventArrivedEventArgs e)
         {
-            this.SetThemeFromSettings();
+            // RodaPE change (2 Dec 2026, card 428): WMI raises this on a worker thread; the theme is changed on the UI thread
+            var app = CairoApplication.Current;
+            if (app == null) return;
+            app.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    this.SetThemeFromSettings();
+                }
+                catch (Exception ex)
+                {
+                    ShellLogger.Error($"ThemeService: reloading the theme after an accent colour change failed: {ex.Message}");
+                }
+            }));
         }
 
         public List<string> GetThemes()

@@ -57,6 +57,8 @@ namespace CairoDesktop.SupportingClasses
         /// </summary>
         public void Dispose()
         {
+            // RodaPE change (2 Dec 2026, card 428): Dispose() never called Dispose(true), so the WMI watcher kept running
+            Dispose(true);
             GC.SuppressFinalize(this);
         }
 
@@ -66,7 +68,14 @@ namespace CairoDesktop.SupportingClasses
             {
                 if (disposing)
                 {
-                    this.StopWatcher();
+                    try
+                    {
+                        this.StopWatcher();
+                    }
+                    catch (Exception ex)
+                    {
+                        ShellLogger.Warning($"RegistryEventWatcher: could not stop the watcher: {ex.Message}");
+                    }
                     this._watcher.Dispose();
                 }
                 disposed = true;
@@ -94,10 +103,12 @@ namespace CairoDesktop.SupportingClasses
         private void SetWatchRegistry(bool subscribe)
         {
             _watcher.Stop();
-            _watcher.EventArrived -= new EventArrivedEventHandler(this._handler);
+            // RodaPE change (2 Dec 2026, card 428): no handler, nothing to (un)hook; new EventArrivedEventHandler(null) threw
+            if (this._handler == null) return;
+            _watcher.EventArrived -= this._handler;
             if (subscribe)
             {
-                _watcher.EventArrived += new EventArrivedEventHandler(this._handler);
+                _watcher.EventArrived += this._handler;
                 _watcher.Start();
             }
         }
