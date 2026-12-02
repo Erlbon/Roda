@@ -277,6 +277,7 @@ namespace CairoDesktop.MenuBar
             // TODO: Make configurable
             var cairoMenuItems = new string[]
             {
+#if RODAPE
                 // RodaPE change: "AboutCairo", "CheckForUpdates" and their separator removed (not registered in RodaPE).
                 // RodaPE change (1 Dec 2026, 173B): only what works in a WinPE. Dropped: OpenAppGrabber,
                 // OpenCairoSettings, OpenControlPanel, OpenWindowsSettings, Sleep, Hibernate, Lock, LogOff.
@@ -287,6 +288,28 @@ namespace CairoDesktop.MenuBar
                 "",
                 "Restart",
                 "ShutDown"
+#else
+                // Roda change (2 Dec 2026, card 483): the desktop build keeps the full menu (the short list above was
+                // the PE's, and the desktop build had lost Sleep, Lock, Sign out and the settings with it). An item
+                // whose command says it is not available (for example Windows Settings while Roda is the shell,
+                // card 484, or Exit while Roda is the shell) stays hidden as before.
+                "OpenCairoSettings",
+                "OpenWindowsSettings",
+                "OpenControlPanel",
+                "OpenAppGrabber",
+                "",
+                "ShowRunDialog",
+                "StartTaskManager",
+                "",
+                "Sleep",
+                "Hibernate",
+                "Lock",
+                "LogOff",
+                "Restart",
+                "ShutDown",
+                "",
+                "ExitCairo"
+#endif
             };
 
             foreach (var identifier in cairoMenuItems)
