@@ -5,6 +5,8 @@
     <Platforms>x64;AnyCPU;ARM64</Platforms>
     <UseWPF>True</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
+    <!-- RodaPE change (2 Dec 2026, card 400): English only; drops the 13 framework translation folders (about 19 MB) -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <PropertyGroup>
