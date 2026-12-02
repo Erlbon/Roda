@@ -82,7 +82,8 @@ namespace CairoDesktop.AppGrabber
 
         public string ConfigFile { get; set; }
 
-        public QuickLaunchManager QuickLaunchManager { get; set; }
+        // RodaPE change (2 Dec 2026, card 413): QuickLaunchManager removed (only Cairo's deleted dock and the
+        // Programs menu's "Add to Quick Launch" used it). The Quick Launch category itself stays in the model.
 
         public AppGrabberService()
             : this(null) { }
@@ -93,7 +94,6 @@ namespace CairoDesktop.AppGrabber
 
             Load();
             NewApps = new List<ApplicationInfo>();
-            QuickLaunchManager = new QuickLaunchManager(this);
         }
 
         public void Load()
@@ -660,7 +660,6 @@ namespace CairoDesktop.AppGrabber
         CategoryList CategoryList { get; set; }
         Category QuickLaunch { get; }
         List<ApplicationInfo> ProgramList { get; }
-        QuickLaunchManager QuickLaunchManager { get; set; }
 
         void AddByPath(string[] fileNames, AppCategoryType categoryType);
         void AddByPath(string fileName, AppCategoryType categoryType);

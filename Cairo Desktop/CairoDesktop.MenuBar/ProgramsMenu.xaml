@@ -27,8 +27,7 @@
                             <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_Open)}" Click="programsMenu_Open" />
                             <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_OpenAsAdministrator)}" Click="programsMenu_OpenAsAdmin" Name="miProgramsItemAdmin" />
                             <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_RunAsUser)}" Click="programsMenu_OpenRunAs" Visibility="Collapsed" Name="miProgramsItemRunAs" />
-                            <Separator />
-                            <MenuItem Header="{Binding Path=(l10n:DisplayString.sProgramsMenu_AddToQuickLaunch)}" Click="programsMenu_AddToQuickLaunch" />
+                            <!-- RodaPE change (2 Dec 2026, card 413): "Add to Quick Launch" removed (nothing shows Quick Launch) -->
                             <Separator />
                             <MenuItem Header="{Binding Path=(l10n:DisplayString.sProgramsMenu_ChangeCategory)}" Name="miProgramsChangeCategory" SubmenuOpened="miProgramsChangeCategory_SubmenuOpened">
                                 <MenuItem Header="" />

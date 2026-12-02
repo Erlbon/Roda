@@ -181,13 +181,7 @@ namespace CairoDesktop.MenuBar
             MenuBar._appGrabber.LaunchProgramVerb(app, "runasuser");
         }
 
-        private void programsMenu_AddToQuickLaunch(object sender, RoutedEventArgs e)
-        {
-            MenuItem item = (MenuItem)sender;
-            ApplicationInfo app = item.DataContext as ApplicationInfo;
-
-            MenuBar._appGrabber.QuickLaunchManager.AddToQuickLaunch(app);
-        }
+        // RodaPE change (2 Dec 2026, card 413): programsMenu_AddToQuickLaunch removed with its menu item
 
         private void programsMenu_Rename(object sender, RoutedEventArgs e)
         {
