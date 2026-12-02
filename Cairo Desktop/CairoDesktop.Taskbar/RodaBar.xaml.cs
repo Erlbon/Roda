@@ -50,12 +50,15 @@ namespace CairoDesktop.Taskbar
         private readonly ObservableCollection<RodaBarEntry> _entries = new ObservableCollection<RodaBarEntry>();
         private readonly HashSet<IntPtr> _loggedSweepAdds = new HashSet<IntPtr>();
         private readonly HashSet<ApplicationWindow> _watched = new HashSet<ApplicationWindow>();
-        private readonly List<IntPtr> _hiddenByShowDesktop = new List<IntPtr>();
+        // Roda change (2 Dec 2026, card 499): Show desktop is shared by every bar (one per screen, card 491) and by Win+D,
+        // so the windows it minimised and the one that was in front are kept once, not per bar.
+        private static readonly List<IntPtr> _hiddenByShowDesktop = new List<IntPtr>();
+        private static readonly List<RodaBar> Bars = new List<RodaBar>();
         private readonly DispatcherTimer _timer;
         private readonly DateTime _startedAt = DateTime.Now;
         private static readonly uint OwnPid = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
         private IntPtr _lastActive = IntPtr.Zero;
-        private IntPtr _frontBeforeShowDesktop = IntPtr.Zero;
+        private static IntPtr _frontBeforeShowDesktop = IntPtr.Zero;
         private DateTime _popupClosedAt = DateTime.MinValue;
         private DateTime _switchClosedAt = DateTime.MinValue;
         private bool _refreshQueued;
@@ -97,6 +100,7 @@ namespace CairoDesktop.Taskbar
             _timer.Start();
 
             Loaded += RodaBar_Loaded;
+            Bars.Add(this);
             ShellLogger.Info("RodaBar: the RodaPE window bar started (in place of Cairo's dock).");
         }
 
@@ -174,6 +178,7 @@ namespace CairoDesktop.Taskbar
                 }
                 foreach (var w in _watched) w.PropertyChanged -= TaskWindow_PropertyChanged;
                 _watched.Clear();
+                Bars.Remove(this);
             }
         }
 
@@ -290,12 +295,12 @@ namespace CairoDesktop.Taskbar
                     if (entry.IsNew && DateTime.Now - entry.FirstSeen > NewRingTime) entry.IsNew = false;
                 }
 
-                if (btnDesktop.IsChecked == true && _hiddenByShowDesktop.Count > 0 &&
-                    _hiddenByShowDesktop.All(h => !RodaBarNative.IsWindow(h)))
+                if (_hiddenByShowDesktop.Count > 0 && _hiddenByShowDesktop.All(h => !RodaBarNative.IsWindow(h)))
                 {
                     _hiddenByShowDesktop.Clear();
-                    btnDesktop.IsChecked = false;
                 }
+                // card 499: every bar shows the shared Show-desktop state
+                if (btnDesktop.IsChecked == true && _hiddenByShowDesktop.Count == 0) btnDesktop.IsChecked = false;
             }
             catch (Exception ex)
             {
@@ -530,20 +535,35 @@ namespace CairoDesktop.Taskbar
         }
 
         /// <summary>Question 119A: minimise every window; a second click brings back the same ones.</summary>
-        private void ShowDesktop_Click(object sender, RoutedEventArgs e)
+        private void ShowDesktop_Click(object sender, RoutedEventArgs e) => ToggleShowDesktop(this);
+
+        /// <summary>Roda change (2 Dec 2026, card 499, question 452A): Win+D does what the Show-desktop button does.
+        /// Called on the UI thread. Returns false when no bar is open (the taskbar is switched off).</summary>
+        public static bool HasBars => Bars.Count > 0;
+
+        public static bool ToggleShowDesktop()
+        {
+            var bar = Bars.FirstOrDefault(b => b.Screen.Primary) ?? Bars.FirstOrDefault();
+            if (bar == null) return false;
+            ToggleShowDesktop(bar);
+            return true;
+        }
+
+        /// <summary>Card 499: one Show-desktop state for every bar. The windows are those of every bar (each bar lists
+        /// only its own screen's windows since card 491), each window once.</summary>
+        private static void ToggleShowDesktop(RodaBar caller)
         {
             if (_hiddenByShowDesktop.Count == 0)
             {
-                _frontBeforeShowDesktop = _lastActive;
-                foreach (var entry in _entries)
+                _frontBeforeShowDesktop = caller._lastActive;
+                foreach (IntPtr h in Bars.SelectMany(b => b._entries).Select(x => x.Handle).Distinct().ToList())
                 {
-                    if (!RodaBarNative.IsIconic(entry.Handle))
+                    if (!RodaBarNative.IsIconic(h))
                     {
-                        _hiddenByShowDesktop.Add(entry.Handle);
-                        RodaBarNative.Minimize(entry.Handle);
+                        _hiddenByShowDesktop.Add(h);
+                        RodaBarNative.Minimize(h);
                     }
                 }
-                btnDesktop.IsChecked = _hiddenByShowDesktop.Count > 0;
             }
             else
             {
@@ -555,9 +575,12 @@ namespace CairoDesktop.Taskbar
                 }
                 if (_hiddenByShowDesktop.Contains(front) && RodaBarNative.IsWindow(front)) RodaBarNative.BringToFront(front);
                 _hiddenByShowDesktop.Clear();
-                btnDesktop.IsChecked = false;
             }
-            QueueRefresh();
+            foreach (var b in Bars)
+            {
+                b.btnDesktop.IsChecked = _hiddenByShowDesktop.Count > 0;
+                b.QueueRefresh();
+            }
         }
         #endregion
     }
