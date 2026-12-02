@@ -1645,64 +1645,7 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!-- Quick Launch -->
-    <Style x:Key="QuickLaunchListStyle"
-           BasedOn="{StaticResource TaskbarListView}"
-           TargetType="{x:Type ListView}">
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding ElementName=quickLaunchList, Path=Items.Count}"
-                         Value="0">
-                <Setter Property="Visibility"
-                        Value="Collapsed" />
-            </DataTrigger>
-        </Style.Triggers>
-    </Style>
-    <Style x:Key="CairoQuickLaunchButtonStyle"
-           TargetType="{x:Type Button}">
-        <Setter Property="OverridesDefaultStyle"
-                Value="true" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="Border"
-                            BorderThickness="0"
-                            Margin="0"
-                            Background="Transparent"
-                            BorderBrush="Transparent">
-                        <ContentPresenter Margin="5,1,5,0"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver"
-                                 Value="true">
-                            <Setter TargetName="Border"
-                                    Property="Effect">
-                                <Setter.Value>
-                                    <DropShadowEffect Color="White"
-                                                      ShadowDepth="0"
-                                                      Opacity="0.5"
-                                                      BlurRadius="7" />
-                                </Setter.Value>
-                            </Setter>
-                        </Trigger>
-                        <Trigger Property="IsPressed"
-                                 Value="true">
-                            <Setter TargetName="Border"
-                                    Property="Effect">
-                                <Setter.Value>
-                                    <DropShadowEffect Color="White"
-                                                      ShadowDepth="0"
-                                                      Opacity="1"
-                                                      BlurRadius="7" />
-                                </Setter.Value>
-                            </Setter>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
+    <!-- RodaPE change (2 Dec 2026, card 413b): the Quick Launch styles (QuickLaunchListStyle, CairoQuickLaunchButtonStyle) removed; only the deleted dock used them -->
     <!-- Taskbar window groups -->
     <Style x:Key="TaskbarGroup"
            TargetType="{x:Type ContentControl}">

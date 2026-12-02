@@ -126,7 +126,7 @@ namespace CairoDesktop
                     services.AddSingleton<ICairoCommand, OpenProgramsControlPanelCommand>();
                     services.AddSingleton<ICairoCommand, TaskViewCommand>();
                     services.AddSingleton<ICairoCommand, AddToProgramsCommand>();
-                    services.AddSingleton<ICairoCommand, AddToQuickLaunchCommand>();
+                    // RodaPE change (2 Dec 2026, card 413b): AddToQuickLaunchCommand deleted (it added to a category nothing shows)
                     services.AddSingleton<ICairoCommand, ToggleCairoMenuCommand>();
                     services.AddSingleton<ICairoCommand, ToggleProgramsMenuCommand>();
                     services.AddSingleton<ICairoCommand, ToggleCalendarCommand>();
