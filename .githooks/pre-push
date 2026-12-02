@@ -1,0 +1,13 @@
+#!/bin/sh
+# Roda addition (2 Dec 2026): publish gate. The RodaPE publish must succeed before anything is pushed.
+# The output goes to a scratch folder of its own, never to a folder a real build uses.
+root="$(git rev-parse --show-toplevel)" || exit 1
+cd "$root" || exit 1
+out="C:/Temp/Claude/roda-compact/publish-hook"
+dotnet publish "Cairo Desktop/Cairo Desktop/Cairo Desktop.csproj" -c Release -f net6.0-windows -r win-x64 --self-contained -p:RodaPE=true -o "$out" -v q -nologo > /dev/null 2>&1
+code=$?
+if [ $code -ne 0 ]; then
+  echo "pre-push: the RodaPE publish fails (dotnet publish exit $code); not pushing." >&2
+  exit 1
+fi
+exit 0
