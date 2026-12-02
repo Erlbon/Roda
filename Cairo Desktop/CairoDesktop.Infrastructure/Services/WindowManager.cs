@@ -62,17 +62,18 @@ namespace CairoDesktop.Infrastructure.Services
             _appBarManager = shellManagerService.ShellManager.AppBarManager;
             _logger = logger;
 
-            // start a timer to handle orphaned display events
-            DispatcherTimer notificationCheckTimer = new DispatcherTimer();
-
-            notificationCheckTimer = new DispatcherTimer(DispatcherPriority.Background, System.Windows.Application.Current.Dispatcher)
+            // a timer to handle orphaned display events
+            // RodaPE change (2 Dec 2026, card 447): the timer runs only while a display event is left waiting (it was
+            // started here and ticked every 100 ms for the life of the program), and the unused second timer is gone.
+            _notificationCheckTimer = new DispatcherTimer(DispatcherPriority.Background, System.Windows.Application.Current.Dispatcher)
             {
                 Interval = new TimeSpan(0, 0, 0, 0, 100)
             };
 
-            notificationCheckTimer.Tick += NotificationCheck_Tick;
-            notificationCheckTimer.Start();
+            _notificationCheckTimer.Tick += NotificationCheck_Tick;
         }
+
+        private readonly DispatcherTimer _notificationCheckTimer;
 
         private void NotificationCheck_Tick(object sender, EventArgs e)
         {
@@ -80,6 +81,26 @@ namespace CairoDesktop.Infrastructure.Services
             {
                 _logger.LogDebug("Processing additional display events");
                 ProcessDisplayChanges(WindowManagerEventReason.Reconciliation);
+            }
+
+            // RodaPE change (2 Dec 2026, card 447): nothing left waiting, so the timer stops until the next one
+            if (pendingDisplayEvents <= 0)
+            {
+                _notificationCheckTimer.Stop();
+            }
+        }
+
+        /// <summary>RodaPE change (2 Dec 2026, card 447): starts the check timer for an event that arrived while the
+        /// displays were being set up (it is handled once that is done).</summary>
+        private void StartNotificationCheck()
+        {
+            if (_notificationCheckTimer.Dispatcher.CheckAccess())
+            {
+                _notificationCheckTimer.Start();
+            }
+            else
+            {
+                _notificationCheckTimer.Dispatcher.BeginInvoke(new Action(_notificationCheckTimer.Start));
             }
         }
         
@@ -117,6 +138,10 @@ namespace CairoDesktop.Infrastructure.Services
                 if (!IsSettingDisplays)
                 {
                     ProcessDisplayChanges(reason);
+                }
+                else
+                {
+                    StartNotificationCheck(); // RodaPE change (2 Dec 2026, card 447)
                 }
             }
         }
