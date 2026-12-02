@@ -85,7 +85,7 @@ namespace CairoDesktop
         {
             try
             {
-                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cairo Desktop", "Logs");
+                string dir = RodaPaths.LogsFolder;   // RodaPE change (2 Dec 2026, card 439A): Roda's data folder
                 Directory.CreateDirectory(dir);
                 string body = ex == null ? "(no exception object)" : ex.ToString();
                 if (body.Length > CrashNoteMaxChars) body = body.Substring(0, CrashNoteMaxChars) + " ...(cut)";
@@ -298,7 +298,7 @@ namespace CairoDesktop
             // "CairoDesktop.exe"; this copy is closed only when the new one started; a failure is logged, not swallowed.
             string exe = Environment.ProcessPath;
             if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
-                exe = Path.Combine(AppContext.BaseDirectory, Path.GetFileName(exe ?? "CairoDesktop.exe"));
+                exe = Path.Combine(AppContext.BaseDirectory, Path.GetFileName(exe ?? "Roda.exe"));   // card 439A: Roda.exe
 
             try
             {
@@ -345,9 +345,10 @@ namespace CairoDesktop
 
         public static Version ProductVersion => (Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly()).GetName().Version;
 
-        public static string CairoApplicationDataFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cairo Desktop");
+        // RodaPE change (2 Dec 2026, card 439A): %LOCALAPPDATA%\Roda instead of %LOCALAPPDATA%\Cairo Desktop
+        public static string CairoApplicationDataFolder => RodaPaths.DataFolder;
 
-        public static string LogsFolder => Path.Combine(CairoApplicationDataFolder, "Logs");
+        public static string LogsFolder => RodaPaths.LogsFolder;
 
         public string AppVersion { get; }
 

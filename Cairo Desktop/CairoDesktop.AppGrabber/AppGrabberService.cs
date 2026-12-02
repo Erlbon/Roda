@@ -84,6 +84,8 @@ namespace CairoDesktop.AppGrabber
 
         public string ConfigFile { get; set; }
 
+        private readonly string _oldConfigFile;   // card 439A: CairoAppConfig.xml, read only while ConfigFile is missing
+
         // RodaPE change (2 Dec 2026, card 413): QuickLaunchManager removed (only Cairo's deleted dock and the
         // Programs menu's "Add to Quick Launch" used it). The Quick Launch category itself stays in the model.
 
@@ -92,7 +94,10 @@ namespace CairoDesktop.AppGrabber
 
         public AppGrabberService(string configFile)
         {
-            ConfigFile = configFile ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + @"\CairoAppConfig.xml";
+            // RodaPE change (2 Dec 2026, card 439A): %APPDATA%\Roda\AppConfig.xml (was %APPDATA%\CairoAppConfig.xml,
+            // which Load still reads while the new file does not exist; Save always writes the new one).
+            ConfigFile = configFile ?? RodaPaths.AppConfigFile;
+            _oldConfigFile = configFile == null ? RodaPaths.OldAppConfigFile : null;
 
             Load();
             NewApps = new List<ApplicationInfo>();
@@ -102,23 +107,24 @@ namespace CairoDesktop.AppGrabber
         {
             // RodaPE change (2 Dec 2026, card 424): a damaged file no longer stops the shell from starting. It is
             // renamed to <name>.bad (replacing an older one) and the defaults are used.
-            if (ShellHelper.Exists(ConfigFile))
+            string readFile = RodaPaths.ReadPath(ConfigFile, _oldConfigFile);   // card 439A: old name as fallback
+            if (ShellHelper.Exists(readFile))
             {
                 try
                 {
-                    CategoryList = CategoryList.Deserialize(ConfigFile);
+                    CategoryList = CategoryList.Deserialize(readFile);
                     return;
                 }
                 catch (Exception ex)
                 {
-                    ShellLogger.Error($"AppGrabberService: {ConfigFile} could not be read ({ex.GetType().Name}: {ex.Message}); renaming it to .bad and using the defaults.");
+                    ShellLogger.Error($"AppGrabberService: {readFile} could not be read ({ex.GetType().Name}: {ex.Message}); renaming it to .bad and using the defaults.");
                     try
                     {
-                        System.IO.File.Move(ConfigFile, ConfigFile + ".bad", true);
+                        System.IO.File.Move(readFile, readFile + ".bad", true);
                     }
                     catch (Exception moveEx)
                     {
-                        ShellLogger.Error($"AppGrabberService: could not rename {ConfigFile}: {moveEx.Message}");
+                        ShellLogger.Error($"AppGrabberService: could not rename {readFile}: {moveEx.Message}");
                     }
                 }
             }

@@ -15,7 +15,8 @@
     <OutputType>WinExe</OutputType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RootNamespace>CairoDesktop</RootNamespace>
-    <AssemblyName>CairoDesktop</AssemblyName>
+    <!-- RodaPE change (2 Dec 2026, card 439A): the exe is Roda.exe (was CairoDesktop.exe) -->
+    <AssemblyName>Roda</AssemblyName>
     <AssemblyTitle>Cairo Desktop Environment</AssemblyTitle>
     <Company>Cairo Development Team</Company>
     <Authors>Cairo Development Team</Authors>

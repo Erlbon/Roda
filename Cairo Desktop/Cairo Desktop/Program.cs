@@ -27,7 +27,7 @@ namespace CairoDesktop
 {
     internal sealed class Program
     {
-        private const string MutexName = "CairoShell";
+        private const string MutexName = "Roda";   // RodaPE change (2 Dec 2026, card 439A): was "CairoShell"
         private const int MutexAttempts = 10;
         private const int MutexWaitMs = 1000;
 

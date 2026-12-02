@@ -16,7 +16,9 @@ namespace CairoDesktop.Common
 {
     public class StacksManager : DependencyObject
     {
-        private readonly string stackConfigFile = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + @"\CairoStacksConfig.xml";
+        // RodaPE change (2 Dec 2026, card 439A): %APPDATA%\Roda\StacksConfig.xml (was %APPDATA%\CairoStacksConfig.xml,
+        // still read while the new file does not exist; saves write the new one).
+        private readonly string stackConfigFile = RodaPaths.StacksConfigFile;
         private System.Xml.Serialization.XmlSerializer serializer;
         private NativeWindowEx _messageWindow;
         private Dictionary<string, IntPtr> _notificationHandles = new Dictionary<string, IntPtr>();
@@ -366,9 +368,10 @@ namespace CairoDesktop.Common
 
         private void deserializeStacks()
         {
-            if (ShellHelper.Exists(stackConfigFile))
+            string readFile = RodaPaths.ReadPath(stackConfigFile, RodaPaths.OldStacksConfigFile);   // card 439A
+            if (ShellHelper.Exists(readFile))
             {
-                System.Xml.XmlReader reader = System.Xml.XmlReader.Create(stackConfigFile);
+                System.Xml.XmlReader reader = System.Xml.XmlReader.Create(readFile);
 
                 if (serializer.Deserialize(reader) is List<string> locationPaths)
                 {

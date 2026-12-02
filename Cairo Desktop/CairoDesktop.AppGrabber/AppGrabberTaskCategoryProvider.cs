@@ -47,7 +47,8 @@ namespace CairoDesktop.AppGrabber
 
             switch (category)
             {
-                case null when window.WinFileName.ToLower().Contains("cairodesktop.exe"):
+                // RodaPE change (2 Dec 2026, card 439A): the shell's own windows now come from roda.exe
+                case null when window.WinFileName.ToLower().EndsWith("\\roda.exe") || window.WinFileName.ToLower().Contains("cairodesktop.exe"):
                     category = "Cairo";
                     break;
                 case null when window.WinFileName.ToLower().Contains("\\windows\\") && !window.IsUWP:

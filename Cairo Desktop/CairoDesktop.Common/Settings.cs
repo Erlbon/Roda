@@ -28,7 +28,9 @@ namespace CairoDesktop.Common
             }
         }
 
-        private static string _settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cairo Desktop", "settings.json");
+        // RodaPE change (2 Dec 2026, card 439A): %LOCALAPPDATA%\Roda\settings.json; the old Cairo Desktop folder's
+        // settings.json is copied over once when the Roda folder does not exist yet.
+        private static string _settingsPath = RodaPaths.SettingsFile;
         private static bool _isInitializing = true;
         private static SettingsFile<Settings> _settingsFile = new SettingsFile<Settings>(_settingsPath, new Settings());
         
