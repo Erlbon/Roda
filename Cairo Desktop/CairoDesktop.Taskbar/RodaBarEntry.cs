@@ -40,6 +40,9 @@ namespace CairoDesktop.Taskbar
 
         public DateTime FirstSeen { get; set; } = DateTime.Now;
 
+        /// <summary>RodaPE change (2 Dec 2026, card 426): native icon fetches tried so far (the bar stops after 3).</summary>
+        public int IconTries { get; set; }
+
         private string _title = "";
         public string Title { get => _title; set => Set(ref _title, value, nameof(Title), nameof(DisplayTitle), nameof(ToolTipText)); }
 

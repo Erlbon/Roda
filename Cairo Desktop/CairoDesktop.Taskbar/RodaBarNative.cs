@@ -91,7 +91,21 @@ namespace CairoDesktop.Taskbar
             if (IsCloaked(h)) return false;
             GetWindowThreadProcessId(h, out uint pid);
             if (pid == OwnPid) return false;
+            if (IsShellClass(h)) return false;
             return true;
+        }
+
+        // RodaPE change (2 Dec 2026, card 426): Explorer's desktop and taskbar windows ("Program Manager" and friends)
+        // are never listed, on a normal Windows where Explorer runs beside Roda.
+        private static readonly HashSet<string> ShellClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "Progman", "WorkerW", "Shell_TrayWnd" };
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+
+        private static bool IsShellClass(IntPtr h)
+        {
+            var sb = new StringBuilder(64);
+            return GetClassName(h, sb, sb.Capacity) > 0 && ShellClasses.Contains(sb.ToString());
         }
 
         private static bool IsCloaked(IntPtr h)
