@@ -23,16 +23,7 @@ jobs:
           framework: net6.0-windows
           platform: AnyCPU
           installer: 32-bit
-        -
-          profile: x64_net471
-          framework: net471
-          platform: x64
-          installer: "64-bit .NET 4.7.1"
-        -
-          profile: x86_net471
-          framework: net471
-          platform: AnyCPU
-          installer: "32-bit .NET 4.7.1"
+        # RodaPE change (2 Dec 2026, card 406): the .NET Framework 4.7.1 builds are gone
         -
           profile: arm64
           framework: net6.0-windows
