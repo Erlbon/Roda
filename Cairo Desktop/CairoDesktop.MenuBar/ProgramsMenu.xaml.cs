@@ -193,6 +193,16 @@ namespace CairoDesktop.MenuBar
             {
                 ApplicationInfo app = item.DataContext as ApplicationInfo;
 
+#if RODAPE
+                // RodaPE change (2 Dec 2026, card 443): "Open as administrator", "Run as different user" and "Properties"
+                // need UAC and shell dialogs a PE does not have (everything already runs as SYSTEM): hidden in the PE build.
+                if (item.Name == "miProgramsItemAdmin" || item.Name == "miProgramsItemRunAs" ||
+                    item.Name == "miProgramsItemProperties" || item.Name == "sepProgramsItemProperties")
+                {
+                    item.Visibility = Visibility.Collapsed;
+                    continue;
+                }
+#endif
                 switch (item.Name)
                 {
                     case "miProgramsItemAdmin":

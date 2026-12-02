@@ -34,8 +34,9 @@
                             </MenuItem>
                             <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_Rename)}" Click="programsMenu_Rename" />
                             <MenuItem Header="{Binding Path=(l10n:DisplayString.sProgramsMenu_RemoveFromMenu)}" Click="programsMenu_Remove" />
-                            <Separator />
-                            <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_Properties)}" Click="programsMenu_Properties" />
+                            <!-- RodaPE change (2 Dec 2026, card 443): named so the PE build can hide them (ProgramsMenu.xaml.cs) -->
+                            <Separator Name="sepProgramsItemProperties" />
+                            <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_Properties)}" Click="programsMenu_Properties" Name="miProgramsItemProperties" />
                         </ContextMenu>
                     </MenuItem.ContextMenu>
                     <MenuItem.Header>
