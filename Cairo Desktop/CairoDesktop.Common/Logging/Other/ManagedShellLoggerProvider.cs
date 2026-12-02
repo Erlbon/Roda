@@ -41,13 +41,15 @@ namespace CairoDesktop.Common.Logging.Other
                 ShellLogger.Error($"Unable to initialize file logger: {ex}");
             }
 
+            // RodaPE change (2 Dec 2026, card 433): one filter in front of the outputs: ManagedShell's repeated
+            // "ShellItem: Unable to get icon from ShellItemImageFactory" error is a Warning once, then Debug level.
             if (_fileLog == null)
             {
-                ShellLogger.Attach(new ConsoleLog(), true);
+                ShellLogger.Attach(new RepeatedErrorLogFilter(new ConsoleLog()), true);
             }
             else
             {
-                ShellLogger.Attach(new ILog[] { _fileLog, new ConsoleLog() }, true);
+                ShellLogger.Attach(new RepeatedErrorLogFilter(_fileLog, new ConsoleLog()), true);
             }
         }
 
