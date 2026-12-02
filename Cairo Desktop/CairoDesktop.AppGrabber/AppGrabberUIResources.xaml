@@ -337,7 +337,7 @@
                         </Border>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding Path=Name}"
                             Margin="4,0,0,0"
-                            FontFamily="Corbel"
+                            FontFamily="Corbel, Segoe UI, Tahoma"
                             FontSize="14"
                             TextTrimming="CharacterEllipsis" />
                     </DockPanel>
@@ -387,12 +387,12 @@
                         </Border>
                         <TextBlock DockPanel.Dock="Left" Text="{Binding Path=Name}"
                             Margin="4,0,0,0"
-                            FontFamily="Corbel"
+                            FontFamily="Corbel, Segoe UI, Tahoma"
                             FontSize="14"
                             TextTrimming="CharacterEllipsis" />
                         <TextBlock DockPanel.Dock="Right" Text="{Binding Path=PathDirectory}"
                             Margin="10,0,0,0"
-                            FontFamily="Corbel"
+                            FontFamily="Corbel, Segoe UI, Tahoma"
                             FontSize="10"
                             Foreground="#FF999999"
                             TextTrimming="CharacterEllipsis" TextAlignment="Right" VerticalAlignment="Center" />

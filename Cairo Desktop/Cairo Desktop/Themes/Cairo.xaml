@@ -4,7 +4,9 @@
                     xmlns:l10n="clr-namespace:CairoDesktop.Common.Localization;assembly=CairoDesktop.Common"
                     xmlns:system="clr-namespace:System;assembly=mscorlib">
     <!-- Font resources -->
-    <FontFamily x:Key="DialogFontFamily">Corbel</FontFamily>
+    <!-- RodaPE change (2 Dec 2026): fallbacks. WinPE has no Corbel; a TextBox whose fonts are all missing makes WPF
+         call FailFast (the Restart... / Shut down... confirm box crashed Roda). Segoe UI and Tahoma are in every WinPE. -->
+    <FontFamily x:Key="DialogFontFamily">Corbel, Segoe UI, Tahoma</FontFamily>
     <FontFamily x:Key="GlobalFontFamily">Segoe UI</FontFamily>
 
     <system:Double x:Key="LargeTitleFontSize">33</system:Double>
