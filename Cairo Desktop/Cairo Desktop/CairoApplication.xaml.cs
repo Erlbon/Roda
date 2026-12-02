@@ -126,13 +126,14 @@ namespace CairoDesktop
 
             base.OnStartup(e);
 
-            _initializationService.SetupWindowServices(); // takes the bars and desktop laps (card 407)
+            _initializationService.SetupWindowServices(); // takes the services, desktop and bars laps (cards 407, 449)
 
             ShellHelper.SetShellReadyEvent();
 
             // RodaPE change (2 Dec 2026, card 407): one start-time line, before Windows' login items are run
-            _logger.LogInformation("Roda started in {Total} ms (host {Host}, theme {Theme}, bars {Bars}, desktop {Desktop})",
-                StartupTimer.TotalMs, StartupTimer.HostMs, StartupTimer.ThemeMs, StartupTimer.BarsMs, StartupTimer.DesktopMs);
+            // RodaPE change (2 Dec 2026, card 449): laps in the order they run, the bars after the desktop
+            _logger.LogInformation("Roda started in {Total} ms (host {Host}, theme {Theme}, services {Services}, desktop {Desktop}, bars {Bars})",
+                StartupTimer.TotalMs, StartupTimer.HostMs, StartupTimer.ThemeMs, StartupTimer.ServicesMs, StartupTimer.DesktopMs, StartupTimer.BarsMs);
 
 #if !DEBUG
             // login items only necessary if Explorer didn't start them
