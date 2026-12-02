@@ -38,7 +38,14 @@ namespace CairoDesktop.Services
 
         private void OnWinDCommand(HotKey obj)
         {
+#if RODAPE
             _commandService.InvokeCommand("ToggleDesktopOverlay");
+#else
+            // Roda change (2 Dec 2026, card 499, question 452A): Win+D shows the desktop as in Windows (RodaBar's
+            // Show-desktop button); the overlay keeps its own button. Without a RodaBar the overlay as before.
+            if (!_commandService.InvokeCommand("ShowDesktop"))
+                _commandService.InvokeCommand("ToggleDesktopOverlay");
+#endif
         }
         
         private void OnWinRCommand(HotKey cmd)
@@ -48,7 +55,13 @@ namespace CairoDesktop.Services
 
         private void OnWinECommand(HotKey cmd)
         {
+#if RODAPE
             _commandService.InvokeCommand("OpenLocation", ("Path", "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"));
+#else
+            // Roda change (2 Dec 2026, card 499, question 452A): Win+E opens This PC in a file window (the file manager
+            // set in Roda's settings), not in the desktop overlay.
+            _commandService.InvokeCommand("OpenLocationInWindow", ("Path", "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"));
+#endif
         }
 
         private void OnWinICommand(HotKey cmd)

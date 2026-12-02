@@ -131,6 +131,7 @@ namespace CairoDesktop
                     services.AddSingleton<ICairoCommand, ToggleProgramsMenuCommand>();
                     services.AddSingleton<ICairoCommand, ToggleCalendarCommand>();
                     services.AddSingleton<ICairoCommand, ToggleSearchCommand>();
+                    services.AddSingleton<ICairoCommand, CairoDesktop.Taskbar.ShowDesktopCommand>(); // Roda change (card 499)
                 })
                 .ConfigureLogging((context, logging) =>
                 {
