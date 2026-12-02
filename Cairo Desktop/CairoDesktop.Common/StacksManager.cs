@@ -280,7 +280,8 @@ namespace CairoDesktop.Common
 
                 foreach (DriveInfo drive in drivesToAdd)
                 {
-                    RemovableDrives.Add(new ShellFolder(drive.Name, IntPtr.Zero, true));
+                    // RodaPE change (2 Dec 2026, card 442): loadAsync from the ShellFolderLoadAsync setting (default true)
+                    RemovableDrives.Add(new ShellFolder(drive.Name, IntPtr.Zero, Settings.Instance.ShellFolderLoadAsync));
                     registerRemovableDriveNotification(drive.Name);
                 }
 
@@ -306,7 +307,7 @@ namespace CairoDesktop.Common
         {
             if (CanAdd(path))
             {
-                ShellFolder dir = new ShellFolder(path, IntPtr.Zero, true);
+                ShellFolder dir = new ShellFolder(path, IntPtr.Zero, Settings.Instance.ShellFolderLoadAsync); // card 442
 
                 if (dir.IsNavigableFolder)
                 {

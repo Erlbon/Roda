@@ -96,7 +96,8 @@ namespace CairoDesktop.DynamicDesktop
                 desktopPtr = _desktopManager.DesktopWindow.Handle;
             }
             
-            Location = new ShellFolder(_desktopManager.NavigationManager.CurrentItem.Path, desktopPtr, true);
+            // RodaPE change (2 Dec 2026, card 442): loadAsync from the ShellFolderLoadAsync setting (default true, as before)
+            Location = new ShellFolder(_desktopManager.NavigationManager.CurrentItem.Path, desktopPtr, _settings.ShellFolderLoadAsync);
             
             // set the display name for navigation history
             _desktopManager.NavigationManager.CurrentItem.DisplayName = Location.DisplayName;
