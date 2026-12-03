@@ -21,6 +21,10 @@ namespace CairoDesktop.Common
 
         private string _fileName;
 
+        // RodaPE change (3 Dec 2026): a second copy in a place that survives a reboot (the Ianitor stick). It is read
+        // first when it exists and written after every save. Returns null when there is no such place right now.
+        private readonly Func<string> _copyPath;
+
         private T _settings;
         public T Settings
         {
@@ -33,15 +37,57 @@ namespace CairoDesktop.Common
             }
         }
 
-        public SettingsFile(string fileName, T defaultSettings)
+        public SettingsFile(string fileName, T defaultSettings) : this(fileName, defaultSettings, null)
+        {
+        }
+
+        public SettingsFile(string fileName, T defaultSettings, Func<string> copyPath)
         {
             _fileName = fileName;
             _settings = defaultSettings;
+            _copyPath = copyPath;
 
-            if (!LoadFromFile())
+            if (!LoadFromCopy() && !LoadFromFile())
             {
                 ShellLogger.Info("SettingsFile: Using default settings");
             }
+        }
+
+        private string CopyPath()
+        {
+            try
+            {
+                return _copyPath?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"SettingsFile: could not find the place for the settings copy: {ex.Message}");
+                return null;
+            }
+        }
+
+        // RodaPE change (3 Dec 2026): the stick copy holds the user's own choices, so it wins over the copy baked into
+        // the PE. A copy that does not read falls through to the normal file and its backup.
+        private bool LoadFromCopy()
+        {
+            string copy = CopyPath();
+            if (string.IsNullOrEmpty(copy)) return false;
+
+            foreach (string f in new[] { copy, copy + ".bak" })
+            {
+                if (!File.Exists(f)) continue;
+                try
+                {
+                    _settings = JsonSerializer.Deserialize<T>(File.ReadAllText(f));
+                    ShellLogger.Info($"SettingsFile: settings read from {f}");
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    ShellLogger.Error($"SettingsFile: Error loading the settings copy {f}: {ex.Message}");
+                }
+            }
+            return false;
         }
 
         private bool LoadFromFile()
@@ -89,6 +135,18 @@ namespace CairoDesktop.Common
             catch (Exception ex)
             {
                 ShellLogger.Error($"SettingsFile: Error saving settings file: {ex.Message}");
+            }
+
+            // RodaPE change (3 Dec 2026): then the copy that survives a reboot, written the same safe way
+            string copy = CopyPath();
+            if (string.IsNullOrEmpty(copy)) return;
+            try
+            {
+                CairoDesktop.Common.Helpers.AtomicFile.WriteAllText(copy, JsonSerializer.Serialize(Settings, options));
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Error($"SettingsFile: Error saving the settings copy {copy}: {ex.Message}");
             }
         }
 
