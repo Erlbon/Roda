@@ -4,6 +4,8 @@ using ManagedShell;
 using System.Collections.Generic;
 using CairoDesktop.Infrastructure.Services;
 using CairoDesktop.Common;
+using Roda.Search.Shell;
+using CairoDesktop.AppGrabber;
 
 namespace CairoDesktop.MenuBarExtensions
 {
@@ -13,11 +15,14 @@ namespace CairoDesktop.MenuBarExtensions
         private readonly ICommandService _commandService;
         private readonly Settings _settings;
         private readonly ShellManager _shellManager;
+        private readonly IAppGrabber _appGrabber;
 
         public List<IMenuBarExtension> MenuExtras { get; private set; }
 
-        public MenuBarExtensionsShellExtension(ICairoApplication cairoApplication, ShellManagerService shellManagerService, ICommandService commandService, Settings settings)
+        // Roda change (3 Dec 2026, 825B): IAppGrabber added, for the Programs part of the file search box.
+        public MenuBarExtensionsShellExtension(ICairoApplication cairoApplication, ShellManagerService shellManagerService, ICommandService commandService, Settings settings, IAppGrabber appGrabber)
         {
+            _appGrabber = appGrabber;
             _cairoApplication = cairoApplication;
             _commandService = commandService;
             _settings = settings;
@@ -42,14 +47,28 @@ namespace CairoDesktop.MenuBarExtensions
                                 // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
                                 new KeyboardLayoutMenuBarExtension(),
                                 new ClockMenuBarExtension(_commandService, _settings),
-                                new SearchMenuBarExtension(_cairoApplication, _settings));
+                                // Roda change (3 Dec 2026, 825B): Roda's file search box (NTFS file table, via
+                                // RodaSearchHost) instead of the Windows Search box (SearchMenuBarExtension).
+                                new FileSearchMenuBarExtension(_appGrabber, _settings));
 #endif
 
             MenuExtras.AddTo(_cairoApplication.MenuBarExtensions);
+
+            // Roda change (3 Dec 2026, 821A): "Find files..." in the Roda menu, both builds (opens RodaFind.exe).
+            _findFilesMenuItem = new FindFilesMenuItem();
+            _cairoApplication.CairoMenu.Add(_findFilesMenuItem);
         }
+
+        private FindFilesMenuItem _findFilesMenuItem;
 
         public void Stop()
         {
+            if (_findFilesMenuItem != null)
+            {
+                _cairoApplication.CairoMenu.Remove(_findFilesMenuItem);
+                _findFilesMenuItem = null;
+            }
+
             MenuExtras.RemoveFrom(_cairoApplication.MenuBarExtensions);
             MenuExtras.Clear();
             MenuExtras = null;

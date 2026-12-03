@@ -12,6 +12,8 @@
     <ProjectReference Include="..\CairoDesktop.Common\CairoDesktop.Common.csproj" />
     <ProjectReference Include="..\CairoDesktop.Infrastructure\CairoDesktop.Infrastructure.csproj" />
     <ProjectReference Include="..\CairoDesktop.Interop\CairoDesktop.Interop.csproj" />
+    <!-- Roda change (3 Dec 2026, 4c): "Find files..." menu item and the desktop file search box -->
+    <ProjectReference Include="..\Roda.Search.Shell\Roda.Search.Shell.csproj" />
   </ItemGroup>
 
 </Project>
