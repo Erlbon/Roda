@@ -32,11 +32,43 @@ namespace CairoDesktop.Common.Localization
 
         }
 
+        // RodaPE change (2 Dec 2026, card 448): the chosen table is kept and picked again only when the Language setting
+        // changes (each text lowered the language name and ran up to 17 StartsWith tests). Same fallback to English.
+        private sealed class TableChoice
+        {
+            public string Key;
+            public Dictionary<string, string> Table;
+            public bool IsDefault;
+        }
+
+        private static TableChoice _choice;
+
         private static string getString([CallerMemberName]string stringName = null)
         {
+            string key = Settings.Instance.Language;
+            TableChoice choice = _choice;
+            if (choice == null || !string.Equals(choice.Key, key, System.StringComparison.Ordinal))
+            {
+                Dictionary<string, string> table = pickTable(key, out bool isDefault);
+                choice = new TableChoice { Key = key, Table = table, IsDefault = isDefault };
+                _choice = choice;
+            }
+
+            if (choice.Table.TryGetValue(stringName, out string text))
+                return text;
+
+            // default is en_US - return string from there if not found in set language
+            if (!choice.IsDefault && Language.en_US.TryGetValue(stringName, out text))
+                return text;
+
+            return stringName;
+        }
+
+        private static Dictionary<string, string> pickTable(string language, out bool isDefault)
+        {
             Dictionary<string, string> lang;
-            bool isDefault = false;
-            string useLang = Settings.Instance.Language.ToLower();
+            isDefault = false;
+            string useLang = language.ToLower();
 
             if (useLang.StartsWith("fr_"))
             {
@@ -110,20 +142,7 @@ namespace CairoDesktop.Common.Localization
                 isDefault = true;
             }
 
-            if (lang.ContainsKey(stringName))
-                return lang[stringName];
-            else
-            {
-                // default is en_US - return string from there if not found in set language
-                if (!isDefault)
-                {
-                    lang = Language.en_US;
-                    if (lang.ContainsKey(stringName))
-                        return lang[stringName];
-                }
-            }
-
-            return stringName;
+            return lang;
         }
 
         public static string sProgramsMenu => getString();

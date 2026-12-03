@@ -43,6 +43,9 @@ namespace CairoDesktop.Taskbar
         /// <summary>RodaPE change (2 Dec 2026, card 426): native icon fetches tried so far (the bar stops after 3).</summary>
         public int IconTries { get; set; }
 
+        /// <summary>RodaPE change (2 Dec 2026, card 446): true while an icon fetch runs in the background.</summary>
+        public bool IconLoading { get; set; }
+
         private string _title = "";
         public string Title { get => _title; set => Set(ref _title, value, nameof(Title), nameof(DisplayTitle), nameof(ToolTipText)); }
 

@@ -278,11 +278,11 @@ namespace CairoDesktop.Taskbar
                     {
                         entry.Icon = mw.Icon; // ManagedShell's icon costs nothing here: always taken when it comes
                     }
-                    else if (entry.Icon == null && entry.IconTries < MaxIconTries
+                    else if (entry.Icon == null && !entry.IconLoading && entry.IconTries < MaxIconTries
                              && DateTime.Now - entry.FirstSeen >= IconTryAfter[entry.IconTries])
                     {
                         entry.IconTries++; // RodaPE change (2 Dec 2026, card 426): gives up after 3 tries
-                        entry.Icon = RodaBarNative.GetWindowIcon(entry.Handle) ?? RodaBarNative.GetFileIcon(SafeExePath(entry.Handle));
+                        FetchIconInBackground(entry); // RodaPE change (2 Dec 2026, card 446): no longer on the UI thread
                     }
 
                     entry.State = ComputeState(entry, mw, fgIsOurs ? _lastActive : fg, fgIsOurs ? RootOf(_lastActive) : fgRoot);
@@ -304,6 +304,35 @@ namespace CairoDesktop.Taskbar
             {
                 ShellLogger.Warning($"RodaBar: refresh failed: {ex.Message}");
             }
+        }
+
+        /// <summary>RodaPE change (2 Dec 2026, card 446): the window's own icon (WM_GETICON, up to 3 x 100 ms when the
+        /// program is busy) or its program file's icon (a disk read) is fetched on ManagedShell's icon thread, not on
+        /// the UI thread, so the bars and menus never stand still waiting on another program. One fetch per entry at a
+        /// time; the icon is frozen by RodaBarNative and set back on the UI thread.</summary>
+        private void FetchIconInBackground(RodaBarEntry entry)
+        {
+            entry.IconLoading = true;
+            IntPtr h = entry.Handle;
+            System.Threading.Tasks.Task.Factory.StartNew(() =>
+            {
+                ImageSource icon = null;
+                try
+                {
+                    icon = RodaBarNative.GetWindowIcon(h) ?? RodaBarNative.GetFileIcon(SafeExePath(h));
+                }
+                catch (Exception ex)
+                {
+                    ShellLogger.Debug($"RodaBar: icon fetch failed: {ex.Message}");
+                }
+
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+                {
+                    entry.IconLoading = false;
+                    if (icon != null && entry.Icon == null) entry.Icon = icon;
+                }));
+            }, System.Threading.CancellationToken.None, System.Threading.Tasks.TaskCreationOptions.None,
+               ManagedShell.Common.Helpers.IconHelper.IconScheduler);
         }
 
         private static IntPtr RootOf(IntPtr h) => h == IntPtr.Zero ? IntPtr.Zero : GetAncestor(h, GA_ROOTOWNER);

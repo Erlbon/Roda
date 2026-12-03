@@ -2,9 +2,11 @@ using System.Collections.Generic;
 
 namespace CairoDesktop.Common.Localization
 {
+    // RodaPE change (2 Dec 2026, card 448): each table is built the first time it is read (System.Lazy), not all 18
+    // (about 4,500 entries) in one static constructor at the first menu text. Same names, same contents.
     static class Language
     {
-        public static Dictionary<string, string> en_US = new Dictionary<string, string>
+        public static Dictionary<string, string> en_US => _en_US.Value; private static readonly System.Lazy<Dictionary<string, string>> _en_US = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programs" },
             { "sPlacesMenu", "Places" },
@@ -323,9 +325,9 @@ namespace CairoDesktop.Common.Localization
             { "sCommand_ToggleProgramsMenu", "Toggle Programs Menu" },
             { "sCommand_ToggleCalendar", "Toggle Calendar" },
             { "sCommand_ToggleSearch", "Toggle Search" },
-        };
+        });
 
-        public static Dictionary<string, string> pt_BR = new Dictionary<string, string>
+        public static Dictionary<string, string> pt_BR => _pt_BR.Value; private static readonly System.Lazy<Dictionary<string, string>> _pt_BR = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programas"},
             { "sPlacesMenu", "Lugares"},
@@ -588,9 +590,9 @@ namespace CairoDesktop.Common.Localization
             { "sWelcome_TaskbarSec2Text", "As janelas abertas na barra de tarefas estão agora organizadas da mesma forma que você escolhe para categorizar o menu Programas. Agora, todas as suas tarefas relacionadas são agrupadas para uso rápido e fácil." },
             { "sWelcome_TaskbarSec3Heading", "Lista de tarefas"},
             { "sWelcome_TaskbarSec3Text", "Muitas janelas abertas? A lista de tarefas mostra suas janelas em um menu para que você possa facilmente alternar para aquela que você está procurando. Você também pode abrir o Modo de Exibição do Windows 10 a partir deste menu." }
-        };
+        });
 
-        public static Dictionary<string, string> sv_SE = new Dictionary<string, string>
+        public static Dictionary<string, string> sv_SE => _sv_SE.Value; private static readonly System.Lazy<Dictionary<string, string>> _sv_SE = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Program" },
             { "sPlacesMenu", "Platser" },
@@ -807,9 +809,9 @@ namespace CairoDesktop.Common.Localization
             { "sWelcome_TaskbarSec2Text", "Öppna fönster i aktivitetsfältet är nu organiserade i samma kategorier som återfinns i Programmenyn." },
             { "sWelcome_TaskbarSec3Heading", "Aktivitetslista" },
             { "sWelcome_TaskbarSec3Text", "Många öppna fönster? Aktivitetslistan visar dina fönster i en lista som gör det enkelt att se och byta till de du söker. Du kan också öppna Windows 10 aktivitetsvy från denna meny." }
-        };
+        });
 
-        public static Dictionary<string, string> fr_FR = new Dictionary<string, string>
+        public static Dictionary<string, string> fr_FR => _fr_FR.Value; private static readonly System.Lazy<Dictionary<string, string>> _fr_FR = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Applications" },
             { "sPlacesMenu", "Dossiers" },
@@ -1026,9 +1028,9 @@ namespace CairoDesktop.Common.Localization
             { "sWelcome_TaskbarSec2Text", "Les fenêtres ouvertes dans votre barre des tâches sont maintenant organisées de la même façon que celle que vous avez choisie pour classer votre menu Applications. Maintenant, toutes vos tâches connexes sont regroupées ensemble pour une utilisation rapide et facile." },
             { "sWelcome_TaskbarSec3Heading", "Liste des tâches" },
             { "sWelcome_TaskbarSec3Text", "Beaucoup de fenêtres ouvertes ? La liste des tâches montre vos fenêtres dans un menu afin de vous permettre de basculer facilement vers celle que vous recherchez. Vous pouvez aussi ouvrir l'affichage des tâches de Windows 10 depuis ce menu." }
-        };
+        });
 
-        public static Dictionary<string, string> it_IT = new Dictionary<string, string>
+        public static Dictionary<string, string> it_IT => _it_IT.Value; private static readonly System.Lazy<Dictionary<string, string>> _it_IT = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programmi" },
             { "sPlacesMenu", "Cartelle" },
@@ -1320,9 +1322,9 @@ namespace CairoDesktop.Common.Localization
             { "sWelcome_TaskbarSec2Text", "Le finestre aperte nella tua barra delle applicazioni ora sono organizzate esattamente come avete organizzato i programmi. Tutti i tuoi lavori simili sono raggruppati per un uso semplificato." },
             { "sWelcome_TaskbarSec3Heading", "Lista attività" },
             { "sWelcome_TaskbarSec3Text", "Troppe finestre aperte? La Lista attività mostra le tue finestre in un menù in modo da facilitarne lo spostamento a quella desiderata. Puoi anche aprire il Task View di Windows da questo menù." }
-        };
+        });
 
-        public static Dictionary<string, string> zh_CN = new Dictionary<string, string>
+        public static Dictionary<string, string> zh_CN => _zh_CN.Value; private static readonly System.Lazy<Dictionary<string, string>> _zh_CN = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "程序" },
             { "sPlacesMenu", "位置" },
@@ -1621,9 +1623,9 @@ namespace CairoDesktop.Common.Localization
             { "sCommand_OpenLocation", "打开位置" },
             { "sCommand_OpenDesktopOverlay", "打开桌面叠层" },
             { "sCommand_CloseDesktopOverlay", "关闭桌面叠层" },
-        };
+        });
 
-        public static Dictionary<string, string> zh_TW = new Dictionary<string, string>
+        public static Dictionary<string, string> zh_TW => _zh_TW.Value; private static readonly System.Lazy<Dictionary<string, string>> _zh_TW = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "應用程式" },
             { "sPlacesMenu", "釘選位置" },
@@ -1923,9 +1925,9 @@ namespace CairoDesktop.Common.Localization
             { "sCommand_OpenLocation", "開啟位置" },
             { "sCommand_OpenDesktopOverlay", "開啟桌面覆蓋介面" },
             { "sCommand_CloseDesktopOverlay", "關閉桌面覆蓋介面" },
-        };
+        });
 
-        public static Dictionary<string, string> cs_CZ = new Dictionary<string, string>
+        public static Dictionary<string, string> cs_CZ => _cs_CZ.Value; private static readonly System.Lazy<Dictionary<string, string>> _cs_CZ = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programy" },
             { "sPlacesMenu", "Místa" },
@@ -2142,9 +2144,9 @@ namespace CairoDesktop.Common.Localization
             { "sWelcome_TaskbarSec2Text", "Otevřené úlohy jsou nyní organizovány stejným způsobem, jako v nabídce programů. Nyní jsou všechny vaše související úkoly seskupeny pro rychlé a snadné použití.." },
             { "sWelcome_TaskbarSec3Heading", "Seznam úloh" },
             { "sWelcome_TaskbarSec3Text", "Spousta otevřených oken? Seznam úkolů zobrazuje okna v nabídce, takže můžete snadno přepínat na požadované okno." }
-        };
+        });
 
-        public static Dictionary<string, string> de_DE = new Dictionary<string, string>
+        public static Dictionary<string, string> de_DE => _de_DE.Value; private static readonly System.Lazy<Dictionary<string, string>> _de_DE = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programme" },
             { "sPlacesMenu", "Orte" },
@@ -2445,9 +2447,9 @@ namespace CairoDesktop.Common.Localization
             { "sCommand_OpenDesktopOverlay", "Desktop-Overlay öffnen" },
             { "sCommand_CloseDesktopOverlay", "Desktop-Overlay schließen" },
             { "sCommand_AddToPrograms", "Zum Programmmenü hinzufügen" },
-        };
+        });
 
-        public static Dictionary<string, string> es_ES = new Dictionary<string, string>
+        public static Dictionary<string, string> es_ES => _es_ES.Value; private static readonly System.Lazy<Dictionary<string, string>> _es_ES = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programas" },
             { "sPlacesMenu", "Lugares" },
@@ -2742,9 +2744,9 @@ namespace CairoDesktop.Common.Localization
             { "sWelcome_TaskbarSec2Text", "Las ventanas abiertas de la barra de tareas ahora están organizadas de la misma forma que el menú de Programas. Ahora, todas sus tareas relacionadas están agrupadas juntas para su acceso rápido y sencillo." },
             { "sWelcome_TaskbarSec3Heading", "Lista de tareas" },
             { "sWelcome_TaskbarSec3Text", "¿Tiene muchas ventanas abiertas? La lista de tareas muestra sus ventanas en un menú para que usted pueda cambiar a la que está buscando. También puede activar la vista de tareas de Windows 10 desde este menú." }
-        };
+        });
 
-        public static Dictionary<string, string> nl_NL = new Dictionary<string, string>
+        public static Dictionary<string, string> nl_NL => _nl_NL.Value; private static readonly System.Lazy<Dictionary<string, string>> _nl_NL = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programma's" },
             { "sPlacesMenu", "Locaties" },
@@ -2962,9 +2964,9 @@ namespace CairoDesktop.Common.Localization
             { "sWelcome_TaskbarSec2Text", "Vensters openen in uw taakbalk zijn nu op dezelfde manier georganiseerd als de categorisatie van uw menu Programma's. Al uw vergelijkbare taken zijn nu samen gegroepeerd voor snel en makkelijk gebruik." },
             { "sWelcome_TaskbarSec3Heading", "Takenlijst" },
             { "sWelcome_TaskbarSec3Text", "Veel open vensters? De takenlijst toont uw vensters in een menu, zodat u makkelijk kan wisselen naar het venster waar u naar op zoek bent. U kan eveneens de taakweergave van Windows 10 openen vanuit dit menu." }
-        };
+        });
 
-        public static Dictionary<string, string> ru_RU = new Dictionary<string, string>
+        public static Dictionary<string, string> ru_RU => _ru_RU.Value; private static readonly System.Lazy<Dictionary<string, string>> _ru_RU = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Программы" },
             { "sPlacesMenu", "Места" },
@@ -3260,9 +3262,9 @@ namespace CairoDesktop.Common.Localization
             { "sWelcome_TaskbarSec2Text", "Открытые окна на панели задач теперь организованы таким же образом, как выбранные вами категории в меню «Программы». Теперь все ваши связанные задачи сгруппированы вместе для быстрого и удобного использования." },
             { "sWelcome_TaskbarSec3Heading", "Список задач" },
             { "sWelcome_TaskbarSec3Text", "Много открытых окон? В списке задач окна отображаются в виде меню, так что вы можете легко переключиться на то, что вам нужно. Из этого меню также можно открыть окно просмотра задач Windows 10." }
-        };
+        });
 
-        public static Dictionary<string, string> pl_PL = new Dictionary<string, string>
+        public static Dictionary<string, string> pl_PL => _pl_PL.Value; private static readonly System.Lazy<Dictionary<string, string>> _pl_PL = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programy" },
             { "sPlacesMenu", "Miejsca" },
@@ -3528,9 +3530,9 @@ namespace CairoDesktop.Common.Localization
             { "sWelcome_TaskbarSec2Text", "Otwarte okna na twoim pasku zadań są teraz pogrupowane w ten sam sposób, co wybrane przez ciebie kategorie programów. Teraz wszystkie twoje powiązane zadania są ze sobą pogrupowane dla łatwego i szybkiego dostępu." },
             { "sWelcome_TaskbarSec3Heading", "Lista zadań" },
             { "sWelcome_TaskbarSec3Text", "Wiele otwartych okien? Lista zadań pokaże twoje okna w menu, abyś szybko mógł przełączyć się do poszukiwanego okna. Możesz także otworzyć widok zadań Windowsa 10 z tego menu." }
-        };
+        });
 
-        public static Dictionary<string, string> tr_TR = new Dictionary<string, string>
+        public static Dictionary<string, string> tr_TR => _tr_TR.Value; private static readonly System.Lazy<Dictionary<string, string>> _tr_TR = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programlar" },
             { "sPlacesMenu", "Yerler" },
@@ -3812,9 +3814,9 @@ namespace CairoDesktop.Common.Localization
             { "sWelcome_TaskbarSec2Text", "Görev çubuğunuzdaki açık pencereler, Programlar menünüzde yaptığınız gibi aynı şekilde kategorize edildi. Artık, tüm ilgili görevler daha kolay ve hızlı bir şekilde erişmek için bir araya gruplaştırıldı." },
             { "sWelcome_TaskbarSec3Heading", "Görev Listesi" },
             { "sWelcome_TaskbarSec3Text", "Çok fazla açık pencereniz mi var? Görev listesi, açtığınız pencereleri bir menü halinde gösterir. Bu sayede aradığınız pencereye kolaylıkla geçiş yapabilirsiniz. Ayrıca bu menüden Windows 10'un Görev Görünümü'nü de açabilirsiniz." }
-        };
+        });
 
-        public static Dictionary<string, string> ko_KR = new Dictionary<string, string>
+        public static Dictionary<string, string> ko_KR => _ko_KR.Value; private static readonly System.Lazy<Dictionary<string, string>> _ko_KR = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "프로그램" },
             { "sPlacesMenu", "이동" },
@@ -4097,9 +4099,9 @@ namespace CairoDesktop.Common.Localization
             { "sWelcome_TaskbarSec2Text", "작업 표시줄의 열린 창은 이제 프로그램 메뉴를 분류하기 위해 선택한 것과 동일한 방식으로 구성됩니다. 이제 모든 관련 작업이 그룹화되어 빠르고 쉽게 사용할 수 있습니다." },
             { "sWelcome_TaskbarSec3Heading", "작업 목록" },
             { "sWelcome_TaskbarSec3Text", "열린 창이 많습니까? 작업 목록은 원하는 창으로 쉽게 전환할 수 있도록 메뉴에 창을 표시합니다. 이 메뉴에서 Windows 10 작업 보기를 열 수도 있습니다." }
-        };
+        });
 
-        public static Dictionary<string, string> hu_HU = new Dictionary<string, string>
+        public static Dictionary<string, string> hu_HU => _hu_HU.Value; private static readonly System.Lazy<Dictionary<string, string>> _hu_HU = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programok" },
             { "sPlacesMenu", "Helyek" },
@@ -4386,9 +4388,9 @@ namespace CairoDesktop.Common.Localization
             { "sWelcome_TaskbarSec2Text", "A megnyitott ablakok csoportosítása hasonló a Programok menü kategorizálásához. Az összes kapcsolódó ablak csoportosítva van a könnyebb hozzáférés érdekében." },
             { "sWelcome_TaskbarSec3Heading", "Feladat lista" },
             { "sWelcome_TaskbarSec3Text", "Túl sok a megnyitott ablak? A feladatlista menübe foglalja a megnyitott ablakokat, hogy könnyebben találja meg, amit keres. A Windows saját feladatlistáját is elérheti ebből a menüből." }
-        };
+        });
 		
-		public static Dictionary<string, string> sl_SI = new Dictionary<string, string>
+		public static Dictionary<string, string> sl_SI => _sl_SI.Value; private static readonly System.Lazy<Dictionary<string, string>> _sl_SI = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programi" },
             { "sPlacesMenu", "Kraji" },
@@ -4690,9 +4692,9 @@ namespace CairoDesktop.Common.Localization
             { "sCommand_OpenDesktopOverlay", "Odpri prekrivno okno za namizje" },
             { "sCommand_CloseDesktopOverlay", "Zapri prekrivno okno za namizje" },
             { "sCommand_AddToPrograms", "Dodaj v meni programov" },
-        };
+        });
 
-        public static Dictionary<string, string> nb_NO = new Dictionary<string, string>
+        public static Dictionary<string, string> nb_NO => _nb_NO.Value; private static readonly System.Lazy<Dictionary<string, string>> _nb_NO = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programmer" },
             { "sPlacesMenu", "Steder" },
@@ -4994,7 +4996,7 @@ namespace CairoDesktop.Common.Localization
             { "sCommand_OpenDesktopOverlay", "Åpne skrivebordsoverlegg" },
             { "sCommand_CloseDesktopOverlay", "Lukk skrivebordsoverlegg" },
             { "sCommand_AddToPrograms", "Legg til i Programmer-meny" },
-        };
+        });
 
 
     }
