@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Roda.Search\Roda.Search.csproj" />
+    <ProjectReference Include="..\Roda.Search.Host\Roda.Search.Host.csproj" />
   </ItemGroup>
 
 </Project>
