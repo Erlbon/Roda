@@ -417,6 +417,26 @@
                 </Border>
             </Popup>
 
+            <!-- Roda change (2 Dec 2026, card 489, question 451A): left, the pinned programs (the Programs list's Quick Launch
+                 category). A click starts the program; right-click to move or unpin it. Desktop build only (the code
+                 hides it in the PE build). Pins and windows stay apart: the window entries are unchanged. -->
+            <ItemsControl x:Name="pinItems" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,4,0" Visibility="Collapsed">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource RodaBarButton}" Width="36" Height="36" Margin="1,0" Padding="0"
+                                ToolTip="{Binding Name}" ToolTipService.Placement="Top"
+                                Click="Pin_Click" MouseRightButtonUp="Pin_MouseRightButtonUp">
+                            <Image Source="{Binding Icon}" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
             <!-- Middle: the entries, equal width, shrinking together when there are many. -->
             <ItemsControl x:Name="barItems" ItemTemplate="{StaticResource RodaBarEntryTemplate}" VerticalAlignment="Center"
                           Margin="4,0" ClipToBounds="True" SizeChanged="BarItems_SizeChanged">

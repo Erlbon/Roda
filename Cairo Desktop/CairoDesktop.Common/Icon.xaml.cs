@@ -198,7 +198,8 @@ namespace CairoDesktop.Common
             bdrFilename.Visibility = Visibility.Collapsed;
 
             int selectionLength = txtFilename.Text.Length;
-            if (txtFilename.Text.Contains("."))
+            // Roda change (2 Dec 2026, card 493): a folder's whole name is selected (a dot in it is no extension)
+            if (File?.IsFolder != true && txtFilename.Text.Contains("."))
             {
                 selectionLength = txtFilename.Text.LastIndexOf('.');
             }
