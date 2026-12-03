@@ -12,6 +12,10 @@
         <SolidColorBrush x:Key="Amber" Color="#E8A33D" />
         <SolidColorBrush x:Key="Text" Color="#E6E9EF" />
         <SolidColorBrush x:Key="TextOff" Color="#A5ACBA" />
+        <SolidColorBrush x:Key="RowSelected" Color="#2A3346" />
+        <SolidColorBrush x:Key="DeletedBack" Color="#4A3512" />
+        <!-- 858B/859A (3 Dec 2026): these are Ianitor's colours. At start FindTheme.cs replaces them with the colours of
+             the theme picked in Roda Settings (Themes\<name>.xaml), so every use is a DynamicResource. -->
         <FontFamily x:Key="UiFont">Calibri, Segoe UI, Arial</FontFamily>
 
         <!-- Icons, drawn (no icon font: WinPE has none) -->
@@ -29,7 +33,7 @@
             <Setter Property="Width" Value="16" />
             <Setter Property="Height" Value="16" />
             <Setter Property="Stretch" Value="Uniform" />
-            <Setter Property="Stroke" Value="{StaticResource Amber}" />
+            <Setter Property="Stroke" Value="{DynamicResource Amber}" />
             <Setter Property="StrokeThickness" Value="1.6" />
             <Setter Property="StrokeLineJoin" Value="Round" />
             <Setter Property="StrokeStartLineCap" Value="Round" />
@@ -38,9 +42,9 @@
         </Style>
 
         <Style TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource Text}" />
-            <Setter Property="Background" Value="{StaticResource SlateRise}" />
-            <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+            <Setter Property="Background" Value="{DynamicResource SlateRise}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
             <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
             <Setter Property="FontSize" Value="15" />
             <Setter Property="Padding" Value="12,6" />
@@ -55,7 +59,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Amber}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />
@@ -67,17 +71,17 @@
         </Style>
 
         <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="{StaticResource Amber}" />
-            <Setter Property="BorderBrush" Value="{StaticResource Amber}" />
-            <Setter Property="Foreground" Value="{StaticResource Slate}" />
+            <Setter Property="Background" Value="{DynamicResource Amber}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Amber}" />
+            <Setter Property="Foreground" Value="{DynamicResource Slate}" />
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
 
         <Style TargetType="TextBox">
-            <Setter Property="Foreground" Value="{StaticResource Text}" />
-            <Setter Property="Background" Value="{StaticResource SlateDark}" />
-            <Setter Property="BorderBrush" Value="{StaticResource Line}" />
-            <Setter Property="CaretBrush" Value="{StaticResource Amber}" />
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+            <Setter Property="Background" Value="{DynamicResource SlateDark}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource Amber}" />
             <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
             <Setter Property="FontSize" Value="16" />
             <Setter Property="Padding" Value="6,4" />
@@ -90,7 +94,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Amber}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -99,7 +103,7 @@
         </Style>
 
         <Style TargetType="ComboBoxItem">
-            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
             <Setter Property="Padding" Value="8,4" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -109,7 +113,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Line}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Line}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -118,7 +122,7 @@
         </Style>
 
         <Style TargetType="ComboBox">
-            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
             <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
             <Setter Property="FontSize" Value="15" />
             <Setter Property="Margin" Value="6,0,0,0" />
@@ -131,14 +135,14 @@
                                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
-                                        <Border x:Name="Bd" Background="{StaticResource SlateRise}" BorderBrush="{StaticResource Line}"
+                                        <Border x:Name="Bd" Background="{DynamicResource SlateRise}" BorderBrush="{DynamicResource Line}"
                                                 BorderThickness="1" CornerRadius="8">
-                                            <Path Data="M0,0 L4,4 L8,0" Stroke="{StaticResource Amber}" StrokeThickness="1.5"
+                                            <Path Data="M0,0 L4,4 L8,0" Stroke="{DynamicResource Amber}" StrokeThickness="1.5"
                                                   HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Amber}" />
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Amber}" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -147,7 +151,7 @@
                             <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" IsHitTestVisible="False"
                                               Margin="10,5,28,5" VerticalAlignment="Center" />
                             <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
-                                <Border Background="{StaticResource SlateRise}" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                                <Border Background="{DynamicResource SlateRise}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
                                         CornerRadius="8" Padding="2" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
                                     <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto">
                                         <ItemsPresenter />
@@ -161,44 +165,72 @@
         </Style>
 
         <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
             <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
             <Setter Property="FontSize" Value="15" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
         <Style TargetType="GridViewColumnHeader">
-            <Setter Property="Foreground" Value="{StaticResource TextOff}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextOff}" />
             <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="Template">
                 <Setter.Value>
+                    <!-- Roda change (3 Dec 2026, Erlend): the grip (PART_HeaderGripper) makes the columns resizable again; the
+                         arrow shows the sorted column (Tag = "asc" / "desc", set in Header_Click). Dragging a header moves
+                         the column (GridView's own AllowsColumnReorder). -->
                     <ControlTemplate TargetType="GridViewColumnHeader">
-                        <Border Background="{StaticResource SlateDark}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,1" Padding="8,5">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
-                        </Border>
+                        <Grid>
+                            <Border x:Name="HeaderBd" Background="{DynamicResource SlateDark}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,1" Padding="8,5">
+                                <DockPanel>
+                                    <Path x:Name="SortArrow" DockPanel.Dock="Right" Width="9" Height="5" Margin="6,0,2,0" Stretch="Fill"
+                                          VerticalAlignment="Center" Fill="{DynamicResource Amber}" Visibility="Collapsed" Data="M0,5 L4.5,0 L9,5 Z" />
+                                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <Thumb x:Name="PART_HeaderGripper" HorizontalAlignment="Right" Width="9" Margin="0,0,-5,0" Cursor="SizeWE">
+                                <Thumb.Template>
+                                    <ControlTemplate TargetType="Thumb">
+                                        <Border Background="Transparent" />
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="HeaderBd" Property="Background" Value="{DynamicResource SlateRise}" />
+                            </Trigger>
+                            <Trigger Property="Tag" Value="asc">
+                                <Setter TargetName="SortArrow" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="Tag" Value="desc">
+                                <Setter TargetName="SortArrow" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="SortArrow" Property="Data" Value="M0,0 L9,0 L4.5,5 Z" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
 
         <Style TargetType="ListViewItem">
-            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
             <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
             <Setter Property="FontSize" Value="15" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListViewItem">
-                        <Border x:Name="Bd" Background="Transparent" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,3">
+                        <Border x:Name="Bd" Background="Transparent" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,3">
                             <GridViewRowPresenter />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SlateRise}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SlateRise}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#2A3346" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowSelected}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

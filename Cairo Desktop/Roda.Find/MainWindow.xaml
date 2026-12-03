@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Find files" Width="1100" Height="680" MinWidth="720" MinHeight="420"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource Slate}" Foreground="{StaticResource Text}"
+        Background="{DynamicResource Slate}" Foreground="{DynamicResource Text}"
         FontFamily="{StaticResource UiFont}" FontSize="15">
     <DockPanel Margin="14">
         <!-- Search line: drive, words, size, date, deleted -->
@@ -32,11 +32,11 @@
 
         <!-- Desktop only: the helper is off -->
         <Border x:Name="OffPanel" DockPanel.Dock="Top" Margin="0,12,0,0" Padding="12,8" CornerRadius="8" Visibility="Collapsed"
-                Background="{StaticResource SlateRise}" BorderBrush="{StaticResource Amber}" BorderThickness="1">
+                Background="{DynamicResource SlateRise}" BorderBrush="{DynamicResource Amber}" BorderThickness="1">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="TurnOn_Click">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconPower}" Stroke="{StaticResource Slate}" Margin="0,0,6,0" />
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconPower}" Stroke="{DynamicResource Slate}" Margin="0,0,6,0" />
                         <TextBlock Text="Turn on" />
                     </StackPanel>
                 </Button>
@@ -45,7 +45,7 @@
             </DockPanel>
         </Border>
 
-        <TextBlock x:Name="DriveLine" DockPanel.Dock="Top" Margin="2,10,0,6" Foreground="{StaticResource TextOff}" TextWrapping="Wrap" />
+        <TextBlock x:Name="DriveLine" DockPanel.Dock="Top" Margin="2,10,0,6" Foreground="{DynamicResource TextOff}" TextWrapping="Wrap" />
 
         <!-- Bottom line: count and buttons -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="True">
@@ -70,22 +70,22 @@
                 </Button>
                 <Button x:Name="CopyButton" Style="{StaticResource PrimaryButton}" Click="Copy_Click" IsEnabled="False">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconCopy}" Stroke="{StaticResource Slate}" Margin="0,0,6,0" />
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconCopy}" Stroke="{DynamicResource Slate}" Margin="0,0,6,0" />
                         <TextBlock x:Name="CopyText" Text="Copy to stick" />
                     </StackPanel>
                 </Button>
             </StackPanel>
-            <TextBlock x:Name="CountLine" VerticalAlignment="Center" Foreground="{StaticResource TextOff}" />
+            <TextBlock x:Name="CountLine" VerticalAlignment="Center" Foreground="{DynamicResource TextOff}" />
         </DockPanel>
 
-        <Border BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Background="{StaticResource SlateDark}">
-            <ListView x:Name="List" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Text}"
+        <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Background="{DynamicResource SlateDark}">
+            <ListView x:Name="List" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Text}"
                       SelectionMode="Extended" SelectionChanged="List_SelectionChanged" MouseDoubleClick="List_MouseDoubleClick"
                       KeyDown="List_KeyDown"
                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                       GridViewColumnHeader.Click="Header_Click">
                 <ListView.View>
-                    <GridView>
+                    <GridView AllowsColumnReorder="True">
                         <GridViewColumn Width="36">
                             <GridViewColumn.Header>
                                 <CheckBox x:Name="AllBox" Click="AllBox_Click" ToolTip="Choose all rows" />
@@ -103,8 +103,8 @@
                                         <Path x:Name="Ic" Style="{StaticResource Icon}" Data="{StaticResource IconFile}" Margin="0,0,6,0" />
                                         <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
                                         <Border x:Name="Del" Visibility="Collapsed" Margin="8,0,0,0" Padding="6,0" CornerRadius="6"
-                                                Background="#4A3512" VerticalAlignment="Center">
-                                            <TextBlock Text="deleted" Foreground="{StaticResource Amber}" FontSize="13" />
+                                                Background="{DynamicResource DeletedBack}" VerticalAlignment="Center">
+                                            <TextBlock Text="deleted" Foreground="{DynamicResource Amber}" FontSize="13" />
                                         </Border>
                                     </StackPanel>
                                     <DataTemplate.Triggers>
@@ -113,7 +113,7 @@
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding IsDeleted}" Value="True">
                                             <Setter TargetName="Del" Property="Visibility" Value="Visible" />
-                                            <Setter TargetName="Ic" Property="Stroke" Value="{StaticResource TextOff}" />
+                                            <Setter TargetName="Ic" Property="Stroke" Value="{DynamicResource TextOff}" />
                                         </DataTrigger>
                                     </DataTemplate.Triggers>
                                 </DataTemplate>
