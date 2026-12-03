@@ -34,6 +34,7 @@ namespace Roda.Find
         private bool _wasSettled;
         private string _sortColumn;
         private bool _sortDescending;
+        private GridViewColumnHeader _sortHeader;
         private SearchResult _lastResult;
 
         public MainWindow(string query)
@@ -232,12 +233,17 @@ namespace Roda.Find
         private void Header_Click(object sender, RoutedEventArgs e)
         {
             if (!(e.OriginalSource is GridViewColumnHeader header) || !(header.Column?.Header is string name)) return;
+            if (header.Role == GridViewColumnHeaderRole.Padding) return;
             if (_sortColumn == name) _sortDescending = !_sortDescending;
             else
             {
                 _sortColumn = name;
                 _sortDescending = name == "Size" || name == "Changed"; // biggest and newest first
             }
+            // the arrow on the sorted column only (App.xaml's header template reads Tag)
+            if (_sortHeader != null && _sortHeader != header) _sortHeader.Tag = null;
+            _sortHeader = header;
+            header.Tag = _sortDescending ? "desc" : "asc";
             ApplySort();
         }
 
