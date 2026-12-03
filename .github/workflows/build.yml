@@ -60,7 +60,7 @@ jobs:
       run: makensis Installer\Roda_${{ matrix.profile }}.nsi
 
     - name: Upload build artifacts
-      uses: actions/upload-artifact@v5
+      uses: actions/upload-artifact@v7
       with:
         name: "Installer ${{ matrix.installer }}"
         path: "Installer\\*.exe"
