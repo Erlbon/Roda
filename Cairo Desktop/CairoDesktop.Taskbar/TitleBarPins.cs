@@ -1,0 +1,346 @@
+// Roda addition (new file, 3 Dec 2026). Licensed under the Apache License 2.0.
+// Keep on top from the window's own title bar (Erlend, 3 Dec 2026: 854A, "the pins should live on the window title bars,
+// not the taskbar", then A, "for now": only on the window in front). Roda cannot draw inside another program's title
+// bar, so each pin is a small window of Roda's own, kept just left of the window's minimise button and moved with it.
+// The pin shows on the window in front, and on every window kept on top (those are in front of the rest anyway).
+// Hollow and grey: not kept on top. Filled in the accent colour: kept on top. One click toggles it. The pin never takes
+// the focus, so the window stays the one in front.
+// Where the buttons are: the title bar's own report of each button (WM_GETTITLEBARINFOEX), which needs no DWM, so it
+// works in WinPE too; if a program does not answer, the title bar rectangle and the system's button width.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using ManagedShell.Common.Logging;
+
+namespace CairoDesktop.Taskbar
+{
+    public static class TitleBarPins
+    {
+        private static readonly Dictionary<IntPtr, TitleBarPin> Pins = new Dictionary<IntPtr, TitleBarPin>();
+        private static readonly Dictionary<uint, IntPtr> ProcessHooks = new Dictionary<uint, IntPtr>();
+        private static WinEventProc _proc;   // kept, so the delegate is not collected while Windows holds it
+        private static IntPtr _systemHook = IntPtr.Zero;
+        private static DispatcherTimer _timer;
+        private static Dispatcher _dispatcher;
+        private static bool _updateQueued;
+        private static int _starts;
+
+        /// <summary>Starts the pins (once, however many bars call it). On the UI thread.</summary>
+        public static void Start()
+        {
+            if (_starts++ > 0) return;
+            _dispatcher = Dispatcher.CurrentDispatcher;
+            _proc = OnWinEvent;
+            // foreground changes, move and size, minimise and restore: rare, so one hook for the whole system
+            _systemHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, IntPtr.Zero, _proc, 0, 0,
+                                          WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+            // a slow sweep as well, for windows that change "on top" by themselves
+            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
+            _timer.Tick += (s, e) => Update();
+            _timer.Start();
+            Update();
+            ShellLogger.Info("TitleBarPins: started (keep-on-top pins on title bars).");
+        }
+
+        public static void Stop()
+        {
+            if (_starts == 0 || --_starts > 0) return;
+            _timer?.Stop();
+            if (_systemHook != IntPtr.Zero) UnhookWinEvent(_systemHook);
+            _systemHook = IntPtr.Zero;
+            foreach (var h in ProcessHooks.Values) UnhookWinEvent(h);
+            ProcessHooks.Clear();
+            foreach (var pin in Pins.Values) pin.Close();
+            Pins.Clear();
+        }
+
+        /// <summary>For a test harness: the pin window on a given window, or null.</summary>
+        public static Window PinOf(IntPtr target) => Pins.TryGetValue(target, out var p) ? p : null;
+
+        private static void QueueUpdate()
+        {
+            if (_updateQueued || _dispatcher == null) return;
+            _updateQueued = true;
+            _dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(Update));
+        }
+
+        /// <summary>Which windows have a pin: the one in front and every one kept on top.</summary>
+        public static void Update()
+        {
+            _updateQueued = false;
+            try
+            {
+                var wanted = new HashSet<IntPtr>();
+                IntPtr fg = RodaBarNative.GetForegroundWindow();
+                if (fg != IntPtr.Zero && RodaBarNative.IsTaskbarWindow(fg)) wanted.Add(fg);
+                foreach (IntPtr h in RodaBarNative.FindTaskbarWindows())
+                {
+                    if (RodaBarNative.IsTopmost(h)) wanted.Add(h);
+                }
+
+                foreach (var gone in Pins.Keys.Where(h => !wanted.Contains(h)).ToList())
+                {
+                    Pins[gone].Close();
+                    Pins.Remove(gone);
+                }
+                foreach (IntPtr h in wanted)
+                {
+                    if (!Pins.ContainsKey(h)) Pins[h] = new TitleBarPin(h);
+                }
+                foreach (var pin in Pins.Values) pin.Follow();
+                UpdateProcessHooks();
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"TitleBarPins: update failed: {ex.Message}");
+            }
+        }
+
+        /// <summary>A location hook per program that has a pinned window, so a pin moves with its window while it is
+        /// dragged (not for the whole system: mouse moves alone would call it all the time).</summary>
+        private static void UpdateProcessHooks()
+        {
+            var pids = new HashSet<uint>(Pins.Keys.Select(RodaBarNative.GetProcessId).Where(p => p != 0));
+            foreach (var pid in ProcessHooks.Keys.Where(p => !pids.Contains(p)).ToList())
+            {
+                UnhookWinEvent(ProcessHooks[pid]);
+                ProcessHooks.Remove(pid);
+            }
+            foreach (uint pid in pids)
+            {
+                if (ProcessHooks.ContainsKey(pid)) continue;
+                IntPtr hook = SetWinEventHook(EVENT_OBJECT_DESTROY, EVENT_OBJECT_LOCATIONCHANGE, IntPtr.Zero, _proc, pid, 0,
+                                              WINEVENT_OUTOFCONTEXT);
+                if (hook != IntPtr.Zero) ProcessHooks[pid] = hook;
+            }
+        }
+
+        private static void OnWinEvent(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
+        {
+            if (ev >= EVENT_OBJECT_DESTROY && ev <= EVENT_OBJECT_LOCATIONCHANGE)
+            {
+                // only the window itself, never its controls or the caret
+                if (idObject != OBJID_WINDOW || idChild != 0 || !Pins.TryGetValue(hwnd, out var pin)) return;
+                if (ev == EVENT_OBJECT_LOCATIONCHANGE) pin.Follow(); else QueueUpdate();
+                return;
+            }
+            QueueUpdate();
+        }
+
+        #region Win32
+        private delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
+        [DllImport("user32.dll")] private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc proc, uint pid, uint thread, uint flags);
+        [DllImport("user32.dll")] private static extern bool UnhookWinEvent(IntPtr hook);
+        private const uint EVENT_SYSTEM_FOREGROUND = 0x0003, EVENT_SYSTEM_MINIMIZEEND = 0x0017;
+        private const uint EVENT_OBJECT_DESTROY = 0x8001, EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
+        private const uint WINEVENT_OUTOFCONTEXT = 0x0, WINEVENT_SKIPOWNPROCESS = 0x2;
+        private const int OBJID_WINDOW = 0;
+        #endregion
+    }
+
+    /// <summary>One pin: a small no-activate window that sits on its target's title bar.</summary>
+    internal sealed class TitleBarPin : Window
+    {
+        // a push pin: the head (closed, so it can be filled), the bar across its top, the needle
+        private static readonly Geometry Head = Geometry.Parse("M6,1.5 h4 v5 L12.5,9.5 h-9 L6,6.5 z");
+        private static readonly Geometry BarAndNeedle = Geometry.Parse("M4.5,1.5 h7 M8,9.5 v5");
+
+        private readonly IntPtr _target;
+        private readonly Border _box;
+        private readonly Path _head, _rest;
+        private IntPtr _hwnd;
+        private bool _shown;
+        private bool? _lastOnTop;
+
+        public TitleBarPin(IntPtr target)
+        {
+            _target = target;
+            WindowStyle = WindowStyle.None;
+            AllowsTransparency = true;
+            Background = Brushes.Transparent;
+            ResizeMode = ResizeMode.NoResize;
+            ShowInTaskbar = false;
+            ShowActivated = false;
+            Topmost = true;
+            Focusable = false;
+            Title = "Roda pin";
+            Width = 20;
+            Height = 20;
+            Cursor = Cursors.Hand;
+
+            _head = new Path { Data = Head, StrokeThickness = 1.3, StrokeLineJoin = PenLineJoin.Round };
+            _rest = new Path { Data = BarAndNeedle, StrokeThickness = 1.3, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+            var glyph = new Grid { Width = 16, Height = 16 };
+            glyph.Children.Add(_head);
+            glyph.Children.Add(_rest);
+            _box = new Border
+            {
+                CornerRadius = new CornerRadius(4),
+                BorderThickness = new Thickness(1),
+                Child = new Viewbox { Child = glyph, Margin = new Thickness(2) }
+            };
+            _box.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+            Content = _box;
+
+            MouseLeftButtonUp += (s, e) => { e.Handled = true; Toggle(); };
+            MouseEnter += (s, e) => _box.SetResourceReference(Border.BorderBrushProperty, "RodaBarAmber");
+            MouseLeave += (s, e) => ApplyLook(true);
+            SourceInitialized += OnSourceInitialized;
+            ApplyLook(true);
+        }
+
+        private void OnSourceInitialized(object sender, EventArgs e)
+        {
+            _hwnd = new WindowInteropHelper(this).Handle;
+            long ex = GetWindowLongPtr(_hwnd, GWL_EXSTYLE).ToInt64();
+            SetWindowLongPtr(_hwnd, GWL_EXSTYLE, new IntPtr(ex | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW));
+            HwndSource.FromHwnd(_hwnd)?.AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) =>
+            {
+                if (msg == WM_MOUSEACTIVATE) { handled = true; return new IntPtr(MA_NOACTIVATE); }
+                return IntPtr.Zero;
+            });
+        }
+
+        private void Toggle()
+        {
+            bool onTop = !RodaBarNative.IsTopmost(_target);
+            if (!RodaBarNative.SetTopmost(_target, onTop))
+            {
+                ShellLogger.Warning($"TitleBarPins: Windows refused to {(onTop ? "keep" : "stop keeping")} " +
+                                    $"\"{RodaBarNative.GetTitle(_target)}\" on top (error {Marshal.GetLastWin32Error()}; " +
+                                    "a program run as administrator, while Roda is not?)");
+            }
+            Follow();
+        }
+
+        /// <summary>The look follows the window's state: hollow and grey, or filled in the accent colour.</summary>
+        private void ApplyLook(bool force)
+        {
+            bool onTop = RodaBarNative.IsTopmost(_target);
+            if (!force && _lastOnTop == onTop) return;
+            _lastOnTop = onTop;
+            string ink = onTop ? "RodaBarAmber" : "RodaBarMuted";
+            _head.SetResourceReference(Shape.StrokeProperty, ink);
+            _rest.SetResourceReference(Shape.StrokeProperty, ink);
+            if (onTop) _head.SetResourceReference(Shape.FillProperty, "RodaBarAmber"); else _head.Fill = Brushes.Transparent;
+            _box.SetResourceReference(Border.BorderBrushProperty, IsMouseOver ? "RodaBarAmber" : (onTop ? "RodaBarAmber" : "RodaBarLine"));
+            ToolTip = onTop
+                ? "Kept on top of other windows. Click to let it go behind them again."
+                : "Keep this window on top of other windows.";
+        }
+
+        /// <summary>Moves the pin to its window's title bar, or hides it while the window has none to show.</summary>
+        public void Follow()
+        {
+            if (!TryPlace(out int x, out int y, out int size))
+            {
+                if (_shown) { Hide(); _shown = false; }
+                return;
+            }
+            if (!_shown) { Show(); _shown = true; }
+            ApplyLook(false);
+            // topmost again each time: a window brought to the front, or newly kept on top, would otherwise cover it
+            SetWindowPos(_hwnd, HWND_TOPMOST, x, y, size, size, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        }
+
+        // Where the buttons were, measured from the window's top-right corner, for the window size they were measured at.
+        // While the window only moves (dragged), the pin follows from these without asking the program again.
+        private int _cachedW = -1, _cachedH = -1, _fromRight, _fromTop, _buttonsHeight, _barLeftFromLeft;
+
+        private bool TryPlace(out int x, out int y, out int size)
+        {
+            x = y = size = 0;
+            if (!RodaBarNative.IsWindow(_target) || !RodaBarNative.IsWindowVisible(_target) || RodaBarNative.IsIconic(_target)) return false;
+            if (!GetWindowRect(_target, out RECT wr)) return false;
+            int w = wr.Right - wr.Left, h = wr.Bottom - wr.Top;
+            if (w != _cachedW || h != _cachedH)
+            {
+                if (!Measure(wr)) { _cachedW = -1; return false; }
+                _cachedW = w; _cachedH = h;
+            }
+            int buttonsLeft = wr.Right - _fromRight, capTop = wr.Top + _fromTop, capHeight = _buttonsHeight;
+            size = Math.Max(14, Math.Min(capHeight - 6, 24));
+            x = buttonsLeft - size - 6;
+            y = capTop + (capHeight - size) / 2;
+            return x > wr.Left + _barLeftFromLeft + 60;   // a title bar too narrow for the pin: none
+        }
+
+        /// <summary>Finds the title bar's buttons. First the title bar's own report (WM_GETTITLEBARINFOEX: every button's
+        /// place on the screen; it works across programs, and it is right for programs Windows scales for high DPI,
+        /// where DWM's caption-button box is not). If the program does not answer, GetTitleBarInfo and the system's
+        /// button width. No visible title bar (full screen, or a program that draws its own frame without one): no pin.</summary>
+        private bool Measure(RECT wr)
+        {
+            var tbi = new TITLEBARINFO { cbSize = Marshal.SizeOf<TITLEBARINFO>(), rgstate = new int[6] };
+            if (!GetTitleBarInfo(_target, ref tbi)) return false;
+            if ((tbi.rgstate[0] & (STATE_SYSTEM_INVISIBLE | STATE_SYSTEM_OFFSCREEN)) != 0) return false;
+            if (tbi.rcTitleBar.Bottom - tbi.rcTitleBar.Top < 12) return false;
+            _barLeftFromLeft = tbi.rcTitleBar.Left - wr.Left;
+
+            var ex = new TITLEBARINFOEX { cbSize = Marshal.SizeOf<TITLEBARINFOEX>(), rgstate = new int[6], rgrect = new RECT[6] };
+            int left = int.MaxValue, top = 0, bottom = 0;
+            if (SendMessageTimeout(_target, WM_GETTITLEBARINFOEX, IntPtr.Zero, ref ex, SMTO_ABORTIFHUNG, 200, out _) != IntPtr.Zero)
+            {
+                for (int i = 2; i <= 5; i++)   // minimise, maximise, help, close
+                {
+                    RECT r = ex.rgrect[i];
+                    if ((ex.rgstate[i] & STATE_SYSTEM_INVISIBLE) != 0 || r.Right <= r.Left) continue;
+                    if (r.Left < left) { left = r.Left; top = r.Top; bottom = r.Bottom; }
+                }
+            }
+            if (left == int.MaxValue)
+            {
+                int buttons = 0;
+                for (int i = 2; i <= 5; i++) if ((tbi.rgstate[i] & STATE_SYSTEM_INVISIBLE) == 0) buttons++;
+                left = tbi.rcTitleBar.Right - buttons * GetSystemMetrics(SM_CXSIZE);
+                top = tbi.rcTitleBar.Top;
+                bottom = tbi.rcTitleBar.Bottom;
+            }
+            _fromRight = wr.Right - left;
+            _fromTop = top - wr.Top;
+            _buttonsHeight = Math.Max(12, bottom - top);
+            return true;
+        }
+
+        #region Win32
+        [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)]
+        private struct TITLEBARINFO
+        {
+            public int cbSize;
+            public RECT rcTitleBar;
+            [MarshalAs(UnmanagedType.ByValArray, SizeConst = 6)] public int[] rgstate;
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        private struct TITLEBARINFOEX
+        {
+            public int cbSize;
+            public RECT rcTitleBar;
+            [MarshalAs(UnmanagedType.ByValArray, SizeConst = 6)] public int[] rgstate;
+            [MarshalAs(UnmanagedType.ByValArray, SizeConst = 6)] public RECT[] rgrect;
+        }
+        [DllImport("user32.dll")] private static extern bool GetTitleBarInfo(IntPtr hwnd, ref TITLEBARINFO pti);
+        [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam, ref TITLEBARINFOEX lParam, uint flags, uint timeout, out IntPtr result);
+        private const uint WM_GETTITLEBARINFOEX = 0x033F, SMTO_ABORTIFHUNG = 0x2;
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+        [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr value);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        private const uint SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40;
+        private const int GWL_EXSTYLE = -20, WM_MOUSEACTIVATE = 0x21, MA_NOACTIVATE = 3, SM_CXSIZE = 30;
+        private const long WS_EX_NOACTIVATE = 0x08000000, WS_EX_TOOLWINDOW = 0x80;
+        private const int STATE_SYSTEM_INVISIBLE = 0x8000, STATE_SYSTEM_OFFSCREEN = 0x10000;
+        #endregion
+    }
+}

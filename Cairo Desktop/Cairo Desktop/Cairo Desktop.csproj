@@ -87,6 +87,10 @@
     <None Include="Themes\Ianitor.xaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <!-- Roda change (3 Dec 2026, 849B): the light theme in Dossier's colours ships alongside it -->
+    <None Include="Themes\Ianitor Light.xaml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>

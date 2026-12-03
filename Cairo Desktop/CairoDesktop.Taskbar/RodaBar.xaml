@@ -15,21 +15,13 @@
     x:Name="RodaBarWindow"
     Title="RodaPE window bar"
     ShowActivated="False"
-    Background="#12171F"
+    Background="{DynamicResource RodaBarBack}"
     FontFamily="Calibri, Segoe UI, Tahoma"
     FontSize="13.5"
-    Foreground="#D8DDE6">
+    Foreground="{DynamicResource RodaBarText}">
     <Window.Resources>
-        <SolidColorBrush x:Key="RodaBarBack" Color="#12171F" />
-        <SolidColorBrush x:Key="RodaBarLine" Color="#313B4F" />
-        <SolidColorBrush x:Key="RodaBarRise" Color="#1E2535" />
-        <SolidColorBrush x:Key="RodaBarActive" Color="#2A3448" />
-        <SolidColorBrush x:Key="RodaBarAmber" Color="#E8A33D" />
-        <SolidColorBrush x:Key="RodaBarText" Color="#D8DDE6" />
-        <SolidColorBrush x:Key="RodaBarMuted" Color="#8A93A5" />
-        <SolidColorBrush x:Key="RodaBarHung" Color="#4A1F22" />
-        <SolidColorBrush x:Key="RodaBarHungLine" Color="#8A3A3F" />
-        <SolidColorBrush x:Key="RodaBarAttention" Color="#5A4220" />
+        <!-- Roda change (3 Dec 2026): the palette moved to the theme (Themes/Cairo.xaml has the Ianitor values as
+             defaults, Ianitor Light.xaml its own), so every colour below is a DynamicResource. -->
 
         <!-- Icons: drawn here, so they work offline and look the same on every PC. Same icon for the same thing. -->
         <Geometry x:Key="IconWindows">M1,2 h9 v7 h-9 z M5,6 h9 v7 h-9 z</Geometry>
@@ -46,7 +38,7 @@
         <Geometry x:Key="IconPin">M5,1.5 h6 M6,1.5 v5 L3.5,9.5 h9 L10,6.5 v-5 M8,9.5 v5</Geometry>
 
         <Style x:Key="RodaBarGlyph" TargetType="Path">
-            <Setter Property="Stroke" Value="{StaticResource RodaBarText}" />
+            <Setter Property="Stroke" Value="{DynamicResource RodaBarText}" />
             <Setter Property="StrokeThickness" Value="1.4" />
             <Setter Property="Width" Value="16" />
             <Setter Property="Height" Value="16" />
@@ -56,9 +48,9 @@
 
         <!-- Flat buttons in the palette (the label, Window list, Show desktop, the close X). -->
         <Style x:Key="RodaBarButton" TargetType="ButtonBase">
-            <Setter Property="Foreground" Value="{StaticResource RodaBarText}" />
-            <Setter Property="Background" Value="{StaticResource RodaBarRise}" />
-            <Setter Property="BorderBrush" Value="{StaticResource RodaBarLine}" />
+            <Setter Property="Foreground" Value="{DynamicResource RodaBarText}" />
+            <Setter Property="Background" Value="{DynamicResource RodaBarRise}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource RodaBarLine}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="10,0" />
             <Setter Property="Height" Value="32" />
@@ -74,11 +66,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource RodaBarAmber}" />
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                             </Trigger>
                             <Trigger Property="ToggleButton.IsChecked" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{StaticResource RodaBarActive}" />
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource RodaBarAmber}" />
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarActive}" />
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="bd" Property="Opacity" Value="0.45" />
@@ -99,12 +91,12 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="bd" Background="Transparent" CornerRadius="3">
-                            <Path x:Name="glyph" Data="{StaticResource IconClose}" Stroke="#9AA3B5" StrokeThickness="1.6"
+                            <Path x:Name="glyph" Data="{StaticResource IconClose}" Stroke="{DynamicResource RodaBarCloseGlyph}" StrokeThickness="1.6"
                                   Width="16" Height="16" Stretch="None" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#7A2E33" />
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarCloseHover}" />
                                 <Setter TargetName="glyph" Property="Stroke" Value="White" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -118,9 +110,14 @@
              bar and the taskbar alike (Ianitor 227A, 2 Dec 2026: 8 in the Ianitor theme). -->
         <DataTemplate x:Key="RodaBarEntryTemplate" DataType="{x:Type self:RodaBarEntry}">
             <Border x:Name="box" Width="{Binding Width}" Height="36" Margin="2,0" CornerRadius="{DynamicResource MenuHeaderButtonCornerRadius}"
-                    Background="{StaticResource RodaBarRise}" BorderBrush="{StaticResource RodaBarLine}" BorderThickness="1"
+                    Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                     Cursor="Hand" ToolTip="{Binding ToolTipText}" ToolTipService.Placement="Top"
                     MouseLeftButtonUp="Entry_MouseLeftButtonUp" MouseRightButtonUp="Entry_MouseRightButtonUp">
+                <!-- Roda change (3 Dec 2026): the attention blink fades this layer in and out, so its colour comes from
+                     the theme (a colour animation needs fixed colours). -->
+                <Grid>
+                <Border x:Name="flash" Background="{DynamicResource RodaBarAttention}" Opacity="0" IsHitTestVisible="False"
+                        CornerRadius="{DynamicResource MenuHeaderButtonCornerRadius}" Margin="-1" />
                 <Grid x:Name="inner" Margin="7,0,3,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -135,15 +132,16 @@
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" FontSize="13.5" />
                         <!-- Roda change (3 Dec 2026, 842B): nothing, the file name or the full path (Settings.RodaBarProgramText). -->
                         <TextBlock x:Name="file" Text="{Binding ProgramText}" TextTrimming="CharacterEllipsis" FontSize="11"
-                                   Foreground="{StaticResource RodaBarMuted}" Margin="0,-1,0,0" />
+                                   Foreground="{DynamicResource RodaBarMuted}" Margin="0,-1,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <!-- RodaPE addition (3 Dec 2026): the pin mark, shown while the window is kept on top. -->
-                        <Path x:Name="pin" Data="{StaticResource IconPin}" Style="{StaticResource RodaBarGlyph}" Stroke="{StaticResource RodaBarAmber}"
+                        <Path x:Name="pin" Data="{StaticResource IconPin}" Style="{StaticResource RodaBarGlyph}" Stroke="{DynamicResource RodaBarAmber}"
                               Margin="3,0,0,0" Visibility="Collapsed" ToolTip="Kept on top of other windows" />
                         <Button x:Name="close" Style="{StaticResource RodaBarCloseButton}" Margin="4,0,0,0" VerticalAlignment="Center"
                                 Click="EntryClose_Click" />
                     </StackPanel>
+                </Grid>
                 </Grid>
             </Border>
             <DataTemplate.Triggers>
@@ -173,36 +171,36 @@
                     <Setter TargetName="inner" Property="Margin" Value="0" />
                 </DataTrigger>
                 <Trigger SourceName="box" Property="IsMouseOver" Value="True">
-                    <Setter TargetName="box" Property="BorderBrush" Value="#56627C" />
+                    <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource RodaBarHoverLine}" />
                 </Trigger>
                 <DataTrigger Binding="{Binding State}" Value="Active">
-                    <Setter TargetName="box" Property="Background" Value="{StaticResource RodaBarActive}" />
-                    <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource RodaBarAmber}" />
+                    <Setter TargetName="box" Property="Background" Value="{DynamicResource RodaBarActive}" />
+                    <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                     <Setter TargetName="box" Property="BorderThickness" Value="1,3,1,1" />
                     <Setter TargetName="title" Property="FontWeight" Value="Bold" />
-                    <Setter TargetName="title" Property="Foreground" Value="White" />
+                    <Setter TargetName="title" Property="Foreground" Value="{DynamicResource RodaBarActiveText}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Minimized">
-                    <Setter TargetName="title" Property="Foreground" Value="{StaticResource RodaBarMuted}" />
+                    <Setter TargetName="title" Property="Foreground" Value="{DynamicResource RodaBarMuted}" />
                     <Setter TargetName="title" Property="FontStyle" Value="Italic" />
                     <Setter TargetName="icon" Property="Opacity" Value="0.5" />
                     <Setter TargetName="fallback" Property="Opacity" Value="0.5" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="NotResponding">
-                    <Setter TargetName="box" Property="Background" Value="{StaticResource RodaBarHung}" />
-                    <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource RodaBarHungLine}" />
-                    <Setter TargetName="title" Property="Foreground" Value="#F0C8C8" />
+                    <Setter TargetName="box" Property="Background" Value="{DynamicResource RodaBarHung}" />
+                    <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource RodaBarHungLine}" />
+                    <Setter TargetName="title" Property="Foreground" Value="{DynamicResource RodaBarHungText}" />
                     <Setter TargetName="icon" Property="Opacity" Value="0.7" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Attention">
-                    <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource RodaBarAmber}" />
+                    <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                     <Setter TargetName="box" Property="BorderThickness" Value="2" />
                     <DataTrigger.EnterActions>
                         <BeginStoryboard>
                             <Storyboard>
-                                <ColorAnimation Storyboard.TargetName="box" Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                                From="#1E2535" To="#5A4220" Duration="0:0:0.5" AutoReverse="True" RepeatBehavior="3x"
-                                                FillBehavior="HoldEnd" />
+                                <DoubleAnimation Storyboard.TargetName="flash" Storyboard.TargetProperty="Opacity"
+                                                 From="0" To="1" Duration="0:0:0.5" AutoReverse="True" RepeatBehavior="3x"
+                                                 FillBehavior="HoldEnd" />
                             </Storyboard>
                         </BeginStoryboard>
                     </DataTrigger.EnterActions>
@@ -210,7 +208,7 @@
                 <DataTrigger Binding="{Binding IsNew}" Value="True">
                     <Setter TargetName="box" Property="Effect">
                         <Setter.Value>
-                            <DropShadowEffect Color="#E8A33D" ShadowDepth="0" BlurRadius="8" Opacity="1" />
+                            <DropShadowEffect Color="{DynamicResource RodaBarAccentColor}" ShadowDepth="0" BlurRadius="8" Opacity="1" />
                         </Setter.Value>
                     </Setter>
                 </DataTrigger>
@@ -234,7 +232,7 @@
                     </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextWrapping="Wrap" FontSize="13.5" />
-                        <TextBlock FontSize="11" Foreground="{StaticResource RodaBarMuted}">
+                        <TextBlock FontSize="11" Foreground="{DynamicResource RodaBarMuted}">
                             <Run Text="{Binding ListProgramText, Mode=OneWay}" /><Run Text="  -  " /><Run Text="{Binding StateText, Mode=OneWay}" />
                         </TextBlock>
                     </StackPanel>
@@ -247,23 +245,23 @@
                     <Setter TargetName="fallback" Property="Visibility" Value="Visible" />
                 </DataTrigger>
                 <Trigger SourceName="row" Property="IsMouseOver" Value="True">
-                    <Setter TargetName="row" Property="Background" Value="#26304A" />
+                    <Setter TargetName="row" Property="Background" Value="{DynamicResource RodaBarHover}" />
                 </Trigger>
                 <DataTrigger Binding="{Binding State}" Value="Active">
-                    <Setter TargetName="row" Property="Background" Value="{StaticResource RodaBarActive}" />
-                    <Setter TargetName="row" Property="BorderBrush" Value="{StaticResource RodaBarAmber}" />
+                    <Setter TargetName="row" Property="Background" Value="{DynamicResource RodaBarActive}" />
+                    <Setter TargetName="row" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                     <Setter TargetName="title" Property="FontWeight" Value="Bold" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Minimized">
-                    <Setter TargetName="title" Property="Foreground" Value="{StaticResource RodaBarMuted}" />
+                    <Setter TargetName="title" Property="Foreground" Value="{DynamicResource RodaBarMuted}" />
                     <Setter TargetName="title" Property="FontStyle" Value="Italic" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="NotResponding">
-                    <Setter TargetName="row" Property="BorderBrush" Value="{StaticResource RodaBarHungLine}" />
-                    <Setter TargetName="title" Property="Foreground" Value="#F0C8C8" />
+                    <Setter TargetName="row" Property="BorderBrush" Value="{DynamicResource RodaBarHungLine}" />
+                    <Setter TargetName="title" Property="Foreground" Value="{DynamicResource RodaBarHungText}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Attention">
-                    <Setter TargetName="row" Property="BorderBrush" Value="{StaticResource RodaBarAmber}" />
+                    <Setter TargetName="row" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -271,7 +269,7 @@
         <!-- One tile in the Switch overlay (question 118, Erlend 1 Dec: "a"): big icon, title, file name, state, X. -->
         <DataTemplate x:Key="RodaBarTileTemplate" DataType="{x:Type self:RodaBarEntry}">
             <Border x:Name="tile" Width="150" Height="130" Margin="6" CornerRadius="6" Cursor="Hand"
-                    Background="{StaticResource RodaBarRise}" BorderBrush="{StaticResource RodaBarLine}" BorderThickness="1"
+                    Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                     ToolTip="{Binding ToolTipText}" MouseLeftButtonUp="Tile_MouseLeftButtonUp"
                     MouseRightButtonUp="Entry_MouseRightButtonUp">
                 <Grid>
@@ -288,9 +286,9 @@
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                    MaxHeight="34" TextAlignment="Center" Margin="0,8,0,0" FontSize="13.5" />
                         <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="11"
-                                   Foreground="{StaticResource RodaBarMuted}" />
+                                   Foreground="{DynamicResource RodaBarMuted}" />
                         <TextBlock Text="{Binding StateText}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="11"
-                                   Foreground="{StaticResource RodaBarMuted}" FontStyle="Italic" />
+                                   Foreground="{DynamicResource RodaBarMuted}" FontStyle="Italic" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -299,35 +297,35 @@
                     <Setter TargetName="fallback" Property="Visibility" Value="Visible" />
                 </DataTrigger>
                 <Trigger SourceName="tile" Property="IsMouseOver" Value="True">
-                    <Setter TargetName="tile" Property="BorderBrush" Value="#56627C" />
-                    <Setter TargetName="tile" Property="Background" Value="#26304A" />
+                    <Setter TargetName="tile" Property="BorderBrush" Value="{DynamicResource RodaBarHoverLine}" />
+                    <Setter TargetName="tile" Property="Background" Value="{DynamicResource RodaBarHover}" />
                 </Trigger>
                 <DataTrigger Binding="{Binding State}" Value="Active">
-                    <Setter TargetName="tile" Property="BorderBrush" Value="{StaticResource RodaBarAmber}" />
+                    <Setter TargetName="tile" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                     <Setter TargetName="tile" Property="BorderThickness" Value="2" />
-                    <Setter TargetName="tile" Property="Background" Value="{StaticResource RodaBarActive}" />
+                    <Setter TargetName="tile" Property="Background" Value="{DynamicResource RodaBarActive}" />
                     <Setter TargetName="title" Property="FontWeight" Value="Bold" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Minimized">
-                    <Setter TargetName="title" Property="Foreground" Value="{StaticResource RodaBarMuted}" />
+                    <Setter TargetName="title" Property="Foreground" Value="{DynamicResource RodaBarMuted}" />
                     <Setter TargetName="title" Property="FontStyle" Value="Italic" />
                     <Setter TargetName="icon" Property="Opacity" Value="0.5" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="NotResponding">
-                    <Setter TargetName="tile" Property="Background" Value="{StaticResource RodaBarHung}" />
-                    <Setter TargetName="tile" Property="BorderBrush" Value="{StaticResource RodaBarHungLine}" />
-                    <Setter TargetName="title" Property="Foreground" Value="#F0C8C8" />
+                    <Setter TargetName="tile" Property="Background" Value="{DynamicResource RodaBarHung}" />
+                    <Setter TargetName="tile" Property="BorderBrush" Value="{DynamicResource RodaBarHungLine}" />
+                    <Setter TargetName="title" Property="Foreground" Value="{DynamicResource RodaBarHungText}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Attention">
-                    <Setter TargetName="tile" Property="BorderBrush" Value="{StaticResource RodaBarAmber}" />
-                    <Setter TargetName="tile" Property="Background" Value="{StaticResource RodaBarAttention}" />
+                    <Setter TargetName="tile" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                    <Setter TargetName="tile" Property="Background" Value="{DynamicResource RodaBarAttention}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
     </Window.Resources>
 
-    <Border BorderBrush="{StaticResource RodaBarLine}" BorderThickness="0,1,0,0" Background="{StaticResource RodaBarBack}"
-            TextElement.Foreground="{StaticResource RodaBarText}" TextElement.FontFamily="Calibri, Segoe UI, Tahoma" TextElement.FontSize="13.5">
+    <Border BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0" Background="{DynamicResource RodaBarBack}"
+            TextElement.Foreground="{DynamicResource RodaBarText}" TextElement.FontFamily="Calibri, Segoe UI, Tahoma" TextElement.FontSize="13.5">
         <DockPanel x:Name="barRoot" LastChildFill="True" Margin="4,0">
             <!-- RodaPE change (1 Dec 2026, 170A): the left "(N)" count button is gone; the count sits in "Window list (N)". -->
             <!-- Right: Show desktop, then Window list (Window list sits nearer the entries). -->
@@ -343,7 +341,7 @@
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconList}" Style="{StaticResource RodaBarGlyph}" />
                     <TextBlock x:Name="nameList" Text="Window list" Margin="6,0,0,0" VerticalAlignment="Center" />
-                    <TextBlock x:Name="txtCount" Text="(0)" Margin="5,0,0,0" FontWeight="Bold" Foreground="{StaticResource RodaBarAmber}"
+                    <TextBlock x:Name="txtCount" Text="(0)" Margin="5,0,0,0" FontWeight="Bold" Foreground="{DynamicResource RodaBarAmber}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </ToggleButton>
@@ -356,21 +354,14 @@
                 </StackPanel>
             </ToggleButton>
 
-            <!-- RodaPE addition (3 Dec 2026): keep the window in front on top of the others; click again to let it go.
-                 Lit (amber) while that window is kept on top; greyed when no window is in front. -->
-            <ToggleButton x:Name="btnTop" DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}"
-                          Click="KeepOnTop_Click" IsEnabled="False" ToolTip="Keep the window in front on top of other windows.">
-                <StackPanel Orientation="Horizontal">
-                    <Path x:Name="topGlyph" Data="{StaticResource IconPin}" Style="{StaticResource RodaBarGlyph}" />
-                    <TextBlock x:Name="nameTop" Text="On top" Margin="6,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
-            </ToggleButton>
+            <!-- Roda change (3 Dec 2026, 854A): the "On top" button is gone. Keep on top is now a pin on the window's own
+                 title bar (TitleBarPins.cs); the entry's right-click menu still has it. -->
 
             <!-- The Switch overlay: big tiles in the middle of the screen. Closes on a tile click, Close, Esc or a click outside. -->
             <Popup x:Name="switchPopup" Placement="Absolute" StaysOpen="False" AllowsTransparency="True"
                    Opened="SwitchPopup_Opened" Closed="SwitchPopup_Closed">
-                <Border x:Name="switchPanel" Background="#F212171F" BorderBrush="{StaticResource RodaBarLine}" BorderThickness="1"
-                        CornerRadius="8" Padding="12,10,12,12" MaxWidth="836" TextElement.Foreground="{StaticResource RodaBarText}"
+                <Border x:Name="switchPanel" Background="{DynamicResource RodaBarPanel}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
+                        CornerRadius="8" Padding="12,10,12,12" MaxWidth="836" TextElement.Foreground="{DynamicResource RodaBarText}"
                         TextElement.FontFamily="Calibri, Segoe UI, Tahoma" KeyDown="SwitchPanel_KeyDown" Focusable="True">
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="6,0,6,6">
@@ -382,13 +373,13 @@
                                 </StackPanel>
                             </Button>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconSwitch}" Style="{StaticResource RodaBarGlyph}" Stroke="{StaticResource RodaBarAmber}" />
+                                <Path Data="{StaticResource IconSwitch}" Style="{StaticResource RodaBarGlyph}" Stroke="{DynamicResource RodaBarAmber}" />
                                 <TextBlock x:Name="txtSwitchHead" Text="Switch to a window" Margin="7,0,0,0" FontWeight="Bold" FontSize="14"
-                                           Foreground="{StaticResource RodaBarAmber}" VerticalAlignment="Center" />
+                                           Foreground="{DynamicResource RodaBarAmber}" VerticalAlignment="Center" />
                             </StackPanel>
                         </DockPanel>
                         <TextBlock x:Name="txtSwitchEmpty" DockPanel.Dock="Top" Text="No windows are open." Margin="8,4"
-                                   Foreground="{StaticResource RodaBarMuted}" Visibility="Collapsed" />
+                                   Foreground="{DynamicResource RodaBarMuted}" Visibility="Collapsed" />
                         <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto">
                             <ItemsControl x:Name="switchItems" ItemTemplate="{StaticResource RodaBarTileTemplate}">
                                 <ItemsControl.ItemsPanel>
@@ -404,16 +395,16 @@
 
             <Popup x:Name="listPopup" PlacementTarget="{Binding ElementName=btnList}" Placement="Top" StaysOpen="False"
                    AllowsTransparency="True" Closed="ListPopup_Closed" VerticalOffset="-4">
-                <Border Background="{StaticResource RodaBarRise}" BorderBrush="{StaticResource RodaBarLine}" BorderThickness="1"
-                        CornerRadius="6" Padding="6" Width="460" TextElement.Foreground="{StaticResource RodaBarText}"
+                <Border Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
+                        CornerRadius="6" Padding="6" Width="460" TextElement.Foreground="{DynamicResource RodaBarText}"
                         TextElement.FontFamily="Calibri, Segoe UI, Tahoma">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="4,2,4,6">
-                            <Path Data="{StaticResource IconWindows}" Style="{StaticResource RodaBarGlyph}" Stroke="{StaticResource RodaBarAmber}" />
+                            <Path Data="{StaticResource IconWindows}" Style="{StaticResource RodaBarGlyph}" Stroke="{DynamicResource RodaBarAmber}" />
                             <TextBlock x:Name="txtListHead" Text="Open windows" Margin="7,0,0,0" FontWeight="Bold" FontSize="14"
-                                       Foreground="{StaticResource RodaBarAmber}" VerticalAlignment="Center" />
+                                       Foreground="{DynamicResource RodaBarAmber}" VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock x:Name="txtListEmpty" Text="No windows are open." Margin="8,4" Foreground="{StaticResource RodaBarMuted}"
+                        <TextBlock x:Name="txtListEmpty" Text="No windows are open." Margin="8,4" Foreground="{DynamicResource RodaBarMuted}"
                                    Visibility="Collapsed" />
                         <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto">
                             <ItemsControl x:Name="listItems" ItemTemplate="{StaticResource RodaBarListRowTemplate}" />

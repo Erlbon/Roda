@@ -80,11 +80,11 @@
                                       Panel.ZIndex="1"
                                       IsItemsHost="True"
                                       Margin="5,5,0,5"
-                                      Background="#ff2e3034" />
+                                      Background="{DynamicResource SettingsWindowBackground}" />
                             <Border x:Name="Border"
                                     Grid.Column="1"
                                     BorderThickness="0"
-                                    Background="#ff191a1e">
+                                    Background="{DynamicResource SettingsContentBackground}">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                                               Padding="16,8">
                                     <ContentPresenter ContentSource="SelectedContent" />
@@ -110,32 +110,45 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
+                        <!-- Roda change (3 Dec 2026): colours from the theme, and a marker bar on the open page
+                             (transparent in Cairo, amber in Ianitor) -->
                         <Border Name="Tab"
                                 Background="Transparent"
                                 CornerRadius="5,0,0,5">
-                            <ContentPresenter x:Name="ContentSite"
-                                              VerticalAlignment="Center"
-                                              HorizontalAlignment="Left"
-                                              ContentSource="Header"
-                                              Margin="10,0" />
+                            <Grid>
+                                <Border Name="Marker"
+                                        Width="3"
+                                        Margin="0,9"
+                                        HorizontalAlignment="Left"
+                                        CornerRadius="1.5"
+                                        Background="Transparent" />
+                                <ContentPresenter x:Name="ContentSite"
+                                                  VerticalAlignment="Center"
+                                                  HorizontalAlignment="Left"
+                                                  ContentSource="Header"
+                                                  Margin="10,0" />
+                            </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger SourceName="Tab"
                                      Property="IsMouseOver"
                                      Value="True">
                                 <Setter Property="Foreground"
-                                        Value="#ffe9ecf4" />
+                                        Value="{DynamicResource SettingsTabSelectedForeground}" />
                                 <Setter TargetName="Tab"
                                         Property="Background"
-                                        Value="#11ffffff" />
+                                        Value="{DynamicResource SettingsTabHoverBackground}" />
                             </Trigger>
                             <Trigger Property="IsSelected"
                                      Value="True">
                                 <Setter Property="Foreground"
-                                        Value="#ffe9ecf4" />
+                                        Value="{DynamicResource SettingsTabSelectedForeground}" />
                                 <Setter TargetName="Tab"
                                         Property="Background"
-                                        Value="#ff191a1e" />
+                                        Value="{DynamicResource SettingsTabSelectedBackground}" />
+                                <Setter TargetName="Marker"
+                                        Property="Background"
+                                        Value="{DynamicResource SettingsTabSelectedMarker}" />
                             </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
@@ -146,7 +159,7 @@
                                                Value="False" />
                                 </MultiTrigger.Conditions>
                                 <Setter Property="Foreground"
-                                        Value="#55FFFFFF" />
+                                        Value="{DynamicResource SettingsTabForeground}" />
                             </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -161,7 +174,7 @@
         <Style x:Key="SettingGroupHeader"
                TargetType="{x:Type TextBlock}">
             <Setter Property="Foreground"
-                    Value="#55ffffff" />
+                    Value="{DynamicResource SettingsMutedText}" />
             <Setter Property="FontWeight"
                     Value="Bold" />
             <Setter Property="Margin"
@@ -169,11 +182,14 @@
             <Setter Property="VerticalAlignment"
                     Value="Center" />
         </Style>
+        <!-- Roda change (3 Dec 2026): a gap between the box and its words (Padding was 0, so the text touched the tick) -->
         <Style TargetType="{x:Type CheckBox}">
             <Setter Property="Margin"
                     Value="5,8" />
             <Setter Property="Padding"
-                    Value="0" />
+                    Value="6,0,0,0" />
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center" />
         </Style>
         <Style TargetType="{x:Type RadioButton}">
             <Setter Property="Margin"
@@ -183,7 +199,7 @@
         </Style>
         <Style TargetType="{x:Type TextBlock}">
             <Setter Property="Foreground"
-                    Value="#ffe9ecf4" />
+                    Value="{DynamicResource SettingsText}" />
             <Setter Property="Margin"
                     Value="5,4" />
             <Setter Property="VerticalAlignment"
@@ -193,33 +209,104 @@
         </Style>
         <Style TargetType="{x:Type Label}">
             <Setter Property="Foreground"
-                    Value="#ffe9ecf4" />
+                    Value="{DynamicResource SettingsText}" />
             <Setter Property="Padding"
                     Value="0" />
         </Style>
         <Style TargetType="{x:Type TextBox}">
             <Setter Property="Foreground"
-                    Value="#ffe9ecf4" />
+                    Value="{DynamicResource SettingsText}" />
             <Setter Property="Background"
-                    Value="#ff111111" />
+                    Value="{DynamicResource SettingsTextBoxBackground}" />
             <Setter Property="Margin"
                     Value="0,8" />
             <Setter Property="Padding"
                     Value="3" />
             <Setter Property="Width"
                     Value="200" />
-            <Setter Property="Height"
+            <!-- Roda change (3 Dec 2026): MinHeight, same reason as the ComboBox below -->
+            <Setter Property="MinHeight"
                     Value="24" />
         </Style>
+        <!-- Roda change (3 Dec 2026): MinHeight in place of a fixed Height, and less vertical padding. In the PE the
+             fixed 23 px left too little room for the text, so the selected item was cut off at the bottom on every
+             settings page (Erlend, VM, 3 Dec 16:01). -->
         <Style TargetType="{x:Type ComboBox}">
             <Setter Property="Margin"
                     Value="0,8" />
             <Setter Property="Padding"
-                    Value="3" />
+                    Value="5,2,3,2" />
             <Setter Property="Width"
                     Value="200" />
-            <Setter Property="Height"
+            <Setter Property="MinHeight"
                     Value="23" />
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center" />
+        </Style>
+        <!-- Roda change (3 Dec 2026): rounded buttons in the theme's colours (Erlend, VM 16:03: "buttons here should be
+             rounded"). They were Windows' square default. -->
+        <Style TargetType="{x:Type Button}">
+            <Setter Property="Foreground"
+                    Value="{DynamicResource SettingsButtonForeground}" />
+            <Setter Property="Background"
+                    Value="{DynamicResource SettingsButtonBackground}" />
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource SettingsButtonBorder}" />
+            <Setter Property="BorderThickness"
+                    Value="1" />
+            <Setter Property="Padding"
+                    Value="10,2" />
+            <Setter Property="MinHeight"
+                    Value="24" />
+            <Setter Property="Cursor"
+                    Value="Hand" />
+            <Setter Property="FocusVisualStyle"
+                    Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              RecognizesAccessKey="True" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver"
+                                     Value="True">
+                                <Setter TargetName="Chrome"
+                                        Property="Background"
+                                        Value="{DynamicResource SettingsButtonHoverBackground}" />
+                                <Setter TargetName="Chrome"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource SettingsButtonHoverBorder}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused"
+                                     Value="True">
+                                <Setter TargetName="Chrome"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource SettingsButtonHoverBorder}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed"
+                                     Value="True">
+                                <Setter TargetName="Chrome"
+                                        Property="Background"
+                                        Value="{DynamicResource SettingsButtonPressedBackground}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled"
+                                     Value="False">
+                                <Setter Property="Opacity"
+                                        Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="ItemsControl">
             <Setter Property="Width"
@@ -235,7 +322,7 @@
                                 <VisualBrush>
                                     <VisualBrush.Visual>
                                         <Rectangle StrokeDashArray="4 2"
-                                                   Stroke="#55ffffff"
+                                                   Stroke="{DynamicResource SettingsMutedText}"
                                                    StrokeThickness="1"
                                                    Width="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=ActualWidth}"
                                                    Height="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=ActualHeight}"/>
@@ -274,7 +361,7 @@
             </Setter>
         </Style>
     </Window.Resources>
-    <Grid Background="#ff2e3034">
+    <Grid Background="{DynamicResource SettingsWindowBackground}">
         <TabControl TabStripPlacement="Left"
                     Style="{StaticResource SettingsTabControl}">
             <TabControl.Resources>
@@ -507,7 +594,7 @@
                             </StackPanel>
                         </StackPanel>
                         <TextBlock Width="300"
-                                   Foreground="#55ffffff"
+                                   Foreground="{DynamicResource SettingsMutedText}"
                                    TextWrapping="Wrap"
                                    TextAlignment="Center"
                                    Text="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_NotificationAreaPinHelp)}" />
@@ -977,7 +1064,7 @@
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Foreground"
-                                            Value="#ffe9ecf4" />
+                                            Value="{DynamicResource SettingsText}" />
                                     <Setter Property="Margin"
                                             Value="5,4" />
                                     <Setter Property="VerticalAlignment"
@@ -1001,7 +1088,8 @@
                                 Name="btnChangeShell"
                                 Click="btnChangeShell_Click">
                             <Button.Style>
-                                <Style TargetType="Button">
+                                <Style TargetType="Button"
+                                       BasedOn="{StaticResource {x:Type Button}}">
                                     <Setter Property="Content"
                                             Value="{Binding Path=(l10n:DisplayString.sSettings_Advanced_SetCairoAsShell)}" />
                                     <Style.Triggers>
@@ -1029,7 +1117,7 @@
                                    Text="{Binding Path=(l10n:DisplayString.sSettings_RestartCairo)}" />
                     </StackPanel>
                 </TabItem.Header>
-                <TextBlock Foreground="#55FFFFFF"
+                <TextBlock Foreground="{DynamicResource SettingsMutedText}"
                            FontSize="14"
                            Text="{Binding Path=(l10n:DisplayString.sSettings_Restarting)}"
                            MinWidth="300"

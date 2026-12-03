@@ -15,6 +15,49 @@
     <system:Double x:Key="MediumFontSize">12</system:Double>
     <system:Double x:Key="SmallFontSize">10</system:Double>
 
+    <!-- Roda change (3 Dec 2026): the Settings window's colours as theme keys. These are the greys SettingsUI.xaml had
+         hard-coded, so Cairo looks the same; Ianitor.xaml sets its slate palette and an amber marker. -->
+    <SolidColorBrush Color="#FF2E3034" x:Key="SettingsWindowBackground" />
+    <SolidColorBrush Color="#FF191A1E" x:Key="SettingsContentBackground" />
+    <SolidColorBrush Color="#11FFFFFF" x:Key="SettingsTabHoverBackground" />
+    <SolidColorBrush Color="#FF191A1E" x:Key="SettingsTabSelectedBackground" />
+    <SolidColorBrush Color="Transparent" x:Key="SettingsTabSelectedMarker" />
+    <SolidColorBrush Color="#55FFFFFF" x:Key="SettingsTabForeground" />
+    <SolidColorBrush Color="#FFE9ECF4" x:Key="SettingsTabSelectedForeground" />
+    <SolidColorBrush Color="#FF111111" x:Key="SettingsTextBoxBackground" />
+    <SolidColorBrush Color="#FFE9ECF4" x:Key="SettingsText" />
+    <SolidColorBrush Color="#55FFFFFF" x:Key="SettingsMutedText" />
+    <SolidColorBrush Color="#FF3A3C42" x:Key="SettingsButtonBackground" />
+    <SolidColorBrush Color="#FF55585F" x:Key="SettingsButtonBorder" />
+    <SolidColorBrush Color="#FF46494F" x:Key="SettingsButtonHoverBackground" />
+    <SolidColorBrush Color="#FF8A8D94" x:Key="SettingsButtonHoverBorder" />
+    <SolidColorBrush Color="#FF2E3034" x:Key="SettingsButtonPressedBackground" />
+    <SolidColorBrush Color="#FFE9ECF4" x:Key="SettingsButtonForeground" />
+
+    <!-- Roda change (3 Dec 2026): RodaBar's palette, moved here from RodaBar.xaml so a theme can change it. These are the
+         Ianitor colours it always had, so RodaBar looks the same in every theme that does not set them. -->
+    <SolidColorBrush Color="#FF12171F" x:Key="RodaBarBack" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="RodaBarLine" />
+    <SolidColorBrush Color="#FF1E2535" x:Key="RodaBarRise" />
+    <SolidColorBrush Color="#FF2A3448" x:Key="RodaBarActive" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="RodaBarAmber" />
+    <SolidColorBrush Color="#FFD8DDE6" x:Key="RodaBarText" />
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="RodaBarActiveText" />
+    <SolidColorBrush Color="#FF8A93A5" x:Key="RodaBarMuted" />
+    <SolidColorBrush Color="#FF4A1F22" x:Key="RodaBarHung" />
+    <SolidColorBrush Color="#FF8A3A3F" x:Key="RodaBarHungLine" />
+    <SolidColorBrush Color="#FFF0C8C8" x:Key="RodaBarHungText" />
+    <SolidColorBrush Color="#FF5A4220" x:Key="RodaBarAttention" />
+    <SolidColorBrush Color="#FF26304A" x:Key="RodaBarHover" />
+    <SolidColorBrush Color="#FF56627C" x:Key="RodaBarHoverLine" />
+    <SolidColorBrush Color="#FF9AA3B5" x:Key="RodaBarCloseGlyph" />
+    <SolidColorBrush Color="#FF7A2E33" x:Key="RodaBarCloseHover" />
+    <SolidColorBrush Color="#F212171F" x:Key="RodaBarPanel" />
+    <Color x:Key="RodaBarAccentColor">#FFE8A33D</Color>
+    <!-- The amber in the top bar's IanitorPE mark and in the Programs menu's headings, and the menu's grey text -->
+    <SolidColorBrush Color="#FFE8A33D" x:Key="RodaAccent" />
+    <SolidColorBrush Color="#FF9AA4B5" x:Key="RodaMuted" />
+
     <!-- RodaPE change (1 Dec 2026): the top-level menu-bar items (Programs, About, the keyboard item, the clock) can be
          drawn as boxed buttons like the RodaBar's. These defaults keep Cairo's flat look; a theme (Ianitor.xaml) sets
          the frame, the fill and the amber hover/open border. -->

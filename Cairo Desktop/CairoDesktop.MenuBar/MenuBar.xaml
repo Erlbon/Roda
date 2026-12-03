@@ -44,13 +44,13 @@
                                         Visibility="{DynamicResource ResourceKey=MenuBrandVisibility}">
                                 <Grid Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0">
                                     <Path Data="M3,14.5 v-8 a5,5 0 0 1 10,0 v8 M1.5,14.5 h13"
-                                          Stroke="#E8A33D" StrokeThickness="1.4" Stretch="None" SnapsToDevicePixels="True" />
+                                          Stroke="{DynamicResource RodaAccent}" StrokeThickness="1.4" Stretch="None" SnapsToDevicePixels="True" />
                                     <Path Data="M6,14.5 v-6 a2,2 0 0 1 4,0 v6 z"
-                                          Fill="#E8A33D" Opacity="0.75" Stretch="None" SnapsToDevicePixels="True" />
+                                          Fill="{DynamicResource RodaAccent}" Opacity="0.75" Stretch="None" SnapsToDevicePixels="True" />
                                 </Grid>
                                 <TextBlock Text="{DynamicResource ResourceKey=MenuBrandText}"
                                            FontWeight="Bold"
-                                           Foreground="#E8A33D"
+                                           Foreground="{DynamicResource RodaAccent}"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </Grid>
