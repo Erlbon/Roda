@@ -49,8 +49,39 @@ namespace CairoDesktop.Taskbar
         private string _title = "";
         public string Title { get => _title; set => Set(ref _title, value, nameof(Title), nameof(DisplayTitle), nameof(ToolTipText)); }
 
-        private string _fileName = "";
-        public string FileName { get => _fileName; set => Set(ref _fileName, value, nameof(FileName), nameof(ToolTipText)); }
+        // Roda change (3 Dec 2026, 842B): the full path is kept; the file name comes from it.
+        private string _exePath = "";
+        public string ExePath
+        {
+            get => _exePath;
+            set => Set(ref _exePath, value ?? "", nameof(ExePath), nameof(FileName), nameof(ProgramText), nameof(ListProgramText),
+                       nameof(ShowProgramLine), nameof(ToolTipText));
+        }
+
+        public string FileName
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(_exePath)) return "";
+                try { return System.IO.Path.GetFileName(_exePath); } catch { return _exePath; }
+            }
+        }
+
+        private int _programTextMode = 1;
+        /// <summary>Roda addition (3 Dec 2026, 842B): what the bar entry shows under the title. Settings.RodaBarProgramText:
+        /// 0 = nothing, 1 = the file name, 2 = the full path.</summary>
+        public int ProgramTextMode
+        {
+            get => _programTextMode;
+            set => Set(ref _programTextMode, value, nameof(ProgramTextMode), nameof(ProgramText), nameof(ShowProgramLine));
+        }
+
+        /// <summary>The bar entry's second line.</summary>
+        public string ProgramText => _programTextMode == 2 ? _exePath : _programTextMode == 1 ? FileName : "";
+        public bool ShowProgramLine => !string.IsNullOrEmpty(ProgramText);
+
+        /// <summary>The Window list and the tooltip: always the full path (empty when it could not be read).</summary>
+        public string ListProgramText => _exePath;
 
         private ImageSource _icon;
         public ImageSource Icon { get => _icon; set => Set(ref _icon, value, nameof(Icon), nameof(HasIcon)); }
@@ -98,7 +129,7 @@ namespace CairoDesktop.Taskbar
             }
         }
 
-        public string ToolTipText => _title + (string.IsNullOrEmpty(_fileName) ? "" : "\n" + _fileName) + "\n" + StateText;
+        public string ToolTipText => _title + (string.IsNullOrEmpty(_exePath) ? "" : "\n" + _exePath) + "\n" + StateText;
 
         private void Set<T>(ref T field, T value, params string[] names)
         {
