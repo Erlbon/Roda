@@ -56,6 +56,13 @@ namespace CairoDesktop.MenuBarExtensions.Commands
                     searchMenuExtra.OnShowSearch();
                     return true;
                 }
+
+                // Roda change (3 Dec 2026, 825B): Win+S also opens Roda's file search box.
+                if (menuExtra is Roda.Search.Shell.ISearchToggle searchToggle)
+                {
+                    searchToggle.OnShowSearch();
+                    return true;
+                }
             }
 
             return false;

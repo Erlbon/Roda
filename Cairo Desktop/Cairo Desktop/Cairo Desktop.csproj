@@ -7,6 +7,10 @@
     <UseWindowsForms>True</UseWindowsForms>
     <!-- RodaPE change (2 Dec 2026, card 400): English only; drops the 13 framework translation folders (about 19 MB) -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Roda change (3 Dec 2026, 4c): Roda references RodaFind.exe and RodaSearchHost.exe (below). "dotnet publish -r
+         win-x64 -self-contained" hands the runtime to them too, so they publish self-contained beside Roda.exe; a plain
+         solution build (no -r) builds them framework-dependent, which the SDK would otherwise refuse (NETSDK1150). -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -110,6 +114,11 @@
     <ProjectReference Include="..\CairoDesktop.MenuBar\CairoDesktop.MenuBar.csproj" />
     <ProjectReference Include="..\CairoDesktop.MenuBarExtensions\CairoDesktop.MenuBarExtensions.csproj" />
     <ProjectReference Include="..\CairoDesktop.Taskbar\CairoDesktop.Taskbar.csproj" />
+    <!-- Roda change (3 Dec 2026, 4c): the file search programs land beside Roda.exe in the publish folder.
+         RodaFind.exe is the "Find files" window (both builds); RodaSearchHost.exe is the desktop build's elevated
+         helper (harmless in the PE, which never starts it). -->
+    <ProjectReference Include="..\Roda.Find\Roda.Find.csproj" />
+    <ProjectReference Include="..\Roda.Search.Host\Roda.Search.Host.csproj" />
   </ItemGroup>
 
   <ItemGroup>

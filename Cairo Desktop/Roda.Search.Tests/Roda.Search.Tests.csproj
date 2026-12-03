@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests for the Roda file search engine. They need no administrator rights: the NTFS tests read a small file table
+       made up in memory (FakeNtfs), the folder-walk and copy tests use a fresh folder under the system temp path. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU;ARM64</Platforms>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Roda.Search\Roda.Search.csproj" />
+    <ProjectReference Include="..\Roda.Search.Host\Roda.Search.Host.csproj" />
+  </ItemGroup>
+
+</Project>
