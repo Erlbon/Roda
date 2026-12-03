@@ -31,7 +31,7 @@ namespace CairoDesktop.MenuBarExtensions.Commands
 
         private void SetAvailable()
         {
-            _info.IsAvailable = _settings.EnableMenuExtraSearch;
+            _info.IsAvailable = RodaShellRole.FileSearchOn(_settings);   // Roda change (3 Dec 2026, 861A): always in the PE
         }
 
         private void Settings_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -44,7 +44,7 @@ namespace CairoDesktop.MenuBarExtensions.Commands
 
         public bool Execute(params (string name, object value)[] parameters)
         {
-            if (_menuExtrasExtension == null || !_settings.EnableMenuExtraSearch)
+            if (_menuExtrasExtension == null || !RodaShellRole.FileSearchOn(_settings))
             {
                 return false;
             }

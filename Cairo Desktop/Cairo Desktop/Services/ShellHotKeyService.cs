@@ -22,10 +22,13 @@ namespace CairoDesktop.Services
 
         private void RegisterSystemHotkeys()
         {
-            if (EnvironmentHelper.IsAppRunningAsShell)
+            // Roda change (3 Dec 2026): RodaShellRole, so these also work in RodaPE (they were all off there)
+            if (RodaShellRole.OwnsWinKeys)
             {
                 _cairoApplication.Dispatch(() =>
                 {
+                    // Roda change (3 Dec 2026, 861A): Win+S opens Roda's file search box (the ToggleSearch command)
+                    new HotKey(Key.S, HotKeyModifier.Win | HotKeyModifier.NoRepeat, _ => _commandService.InvokeCommand("ToggleSearch"));
                     new HotKey(Key.R, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinRCommand);
                     new HotKey(Key.D, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinDCommand);
                     new HotKey(Key.OemComma, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinDCommand);

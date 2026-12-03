@@ -32,7 +32,7 @@ namespace Roda.Search.Shell
 
         public override UserControl StartControl(IMenuBar host)
         {
-            if (!_settings.EnableMenuExtraSearch)
+            if (!RodaShellRole.FileSearchOn(_settings))   // 861A: always in the PE
                 return null;
 
             var box = new FileSearchBox(host, _appGrabber);

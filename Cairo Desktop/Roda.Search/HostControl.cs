@@ -43,6 +43,17 @@ namespace Roda.Search
             return SearchPipe.HostRunning();
         }
 
+        /// <summary>
+        /// RodaPE (861A, 3 Dec 2026): starts the helper in this session, with no logon task. Everything in the PE runs as
+        /// SYSTEM, which may read the volumes, and the helper and Roda meet on the same pipe name. A separate process,
+        /// so a crash in the helper cannot take the desktop down. Does nothing when one already answers.
+        /// </summary>
+        public static void StartLocal()
+        {
+            if (!File.Exists(HostExePath) || SearchPipe.HostRunning()) return;
+            Process.Start(new ProcessStartInfo(HostExePath) { UseShellExecute = false, CreateNoWindow = true })?.Dispose();
+        }
+
         /// <summary>Stops the helper and removes the logon task.</summary>
         public static bool TurnOff() => RunElevated("--uninstall");
 

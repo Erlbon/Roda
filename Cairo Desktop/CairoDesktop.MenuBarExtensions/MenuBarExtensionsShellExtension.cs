@@ -39,7 +39,15 @@ namespace CairoDesktop.MenuBarExtensions
                                 new ActionCenterMenuBarExtension(_settings),
                                 // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
                                 new KeyboardLayoutMenuBarExtension(),
-                                new ClockMenuBarExtension(_commandService, _settings));
+                                new ClockMenuBarExtension(_commandService, _settings),
+                                // Roda change (3 Dec 2026, 861A): the file search box in the PE too, fed by the search
+                                // helper that Roda starts here (no logon task in the PE)
+                                new FileSearchMenuBarExtension(_appGrabber, _settings));
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try { Roda.Search.HostControl.StartLocal(); }
+                catch (System.Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning($"Search helper: could not start: {ex.Message}"); }
+            });
 #else
             MenuExtras.AddRange(new SystemTrayMenuBarExtension(_shellManager.NotificationArea, _settings),
                                 new VolumeMenuBarExtension(_settings),
