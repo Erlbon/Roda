@@ -236,6 +236,28 @@ namespace Roda.Search
             return result;
         }
 
+        /// <summary>Walks one folder into memory as if it were its drive (trials without administrator rights).</summary>
+        public void AddFolder(string folder)
+        {
+            string full = System.IO.Path.GetFullPath(folder);
+            var sw = Stopwatch.StartNew();
+            var index = FolderWalker.Walk(full, full[0], _dispose.Token, null, fullPaths: true);
+            lock (_gate)
+            {
+                _slots.Add(new DriveSlot
+                {
+                    Index = index,
+                    Status = new DriveStatus
+                    {
+                        Letter = char.ToUpperInvariant(full[0]), Format = "folder", State = DriveState.Ready, Entries = index.Count,
+                        Method = "walk", LoadMs = sw.Elapsed.TotalMilliseconds, MemoryBytes = index.MemoryBytes,
+                        Message = "trial: only " + full
+                    }
+                });
+            }
+            Raise();
+        }
+
         /// <summary>Puts an index built elsewhere (tests) in as a ready drive.</summary>
         internal void AddReady(FileIndex index, string format = "NTFS")
         {
