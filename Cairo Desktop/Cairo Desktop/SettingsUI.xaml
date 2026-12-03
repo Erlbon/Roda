@@ -968,9 +968,11 @@
                             </TextBox.Text>
                         </TextBox>
                     </StackPanel>
-                    <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Advanced_Shell)}"
+                    <!-- Roda change (3 Dec 2026): named so the PE build can hide Cairo's shell change (and its sign-out). -->
+                    <TextBlock Name="txtAdvancedShellHeader"
+                               Text="{Binding Path=(l10n:DisplayString.sSettings_Advanced_Shell)}"
                                Style="{StaticResource SettingGroupHeader}" />
-                    <StackPanel Orientation="Vertical">
+                    <StackPanel Name="pnlAdvancedShell" Orientation="Vertical">
                         <TextBlock>
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">

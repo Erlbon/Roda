@@ -283,6 +283,11 @@ namespace CairoDesktop.MenuBar
                 // OpenCairoSettings, OpenControlPanel, OpenWindowsSettings, Sleep, Hibernate, Lock, LogOff.
                 // RodaPE change (1 Dec 2026, 175A): ExitCairo dropped too - in a PE it only empties the screen (the
                 // panel restarts the shell; there is no Explorer to fall back to).
+                // Roda change (3 Dec 2026): Roda's own Settings is back (Erlend), so the RodaBar switches (841A, 842B)
+                // and the other look settings can be changed in the PE. Its shell-change part is hidden in the PE build
+                // (SettingsUI). Changes live in X:'s RAM and are gone after a reboot.
+                "OpenCairoSettings",
+                "",
                 "ShowRunDialog",
                 "StartTaskManager",
                 "",

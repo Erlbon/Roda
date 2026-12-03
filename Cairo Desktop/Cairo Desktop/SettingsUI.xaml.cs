@@ -601,6 +601,12 @@ namespace CairoDesktop
             txtShellState.Text = roda ? "Roda is your logon shell." : "Explorer is your logon shell.";
             btnShellSwitch.Content = roda ? "Go back to Explorer" : "Make Roda my shell";
             pnlShellSwitch.Visibility = Visibility.Visible;
+#else
+            // Roda change (3 Dec 2026): Settings is back in the PE menu. In a PE, Roda is always the shell: Cairo's
+            // "change shell" (which offers a sign-out) and "run at log on" have nothing to do there, so they are hidden.
+            txtAdvancedShellHeader.Visibility = Visibility.Collapsed;
+            pnlAdvancedShell.Visibility = Visibility.Collapsed;
+            chkRunAtLogOn.Visibility = Visibility.Collapsed;
 #endif
         }
 
