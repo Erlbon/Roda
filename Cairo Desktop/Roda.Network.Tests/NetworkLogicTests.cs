@@ -14,7 +14,8 @@ namespace Roda.Network.Tests
         [InlineData(NetworkLogic.AuthRsnaPsk, NetworkLogic.CipherCcmp, true, WifiKind.Personal)]
         [InlineData(NetworkLogic.AuthRsnaPsk, NetworkLogic.CipherTkip, true, WifiKind.Old)]
         [InlineData(NetworkLogic.AuthWpaPsk, NetworkLogic.CipherTkip, true, WifiKind.Old)]
-        [InlineData(NetworkLogic.AuthWpa3Sae, NetworkLogic.CipherCcmp, true, WifiKind.Wpa3)]
+        [InlineData(NetworkLogic.AuthWpa3Sae, NetworkLogic.CipherCcmp, true, WifiKind.Wpa3Personal)]
+        [InlineData(NetworkLogic.AuthOwe, NetworkLogic.CipherCcmp, true, WifiKind.EnhancedOpen)]
         [InlineData(NetworkLogic.AuthRsna, NetworkLogic.CipherCcmp, true, WifiKind.Enterprise)]
         [InlineData(NetworkLogic.AuthWpa3Ent, NetworkLogic.CipherCcmp, true, WifiKind.Enterprise)]
         public void Classify_sorts_networks(int auth, int cipher, bool security, WifiKind expected)
@@ -23,15 +24,136 @@ namespace Roda.Network.Tests
         }
 
         [Fact]
-        public void Only_open_and_wpa2_personal_can_be_joined()
+        public void Open_wpa2_and_wpa3_personal_can_be_joined()
         {
             Assert.True(NetworkLogic.CanJoin(WifiKind.Open));
             Assert.True(NetworkLogic.CanJoin(WifiKind.Personal));
-            Assert.False(NetworkLogic.CanJoin(WifiKind.Wpa3));
+            Assert.True(NetworkLogic.CanJoin(WifiKind.Wpa3Personal)); // 1202A
+            Assert.False(NetworkLogic.CanJoin(WifiKind.EnhancedOpen));
             Assert.False(NetworkLogic.CanJoin(WifiKind.Enterprise));
             Assert.False(NetworkLogic.CanJoin(WifiKind.Old));
             Assert.Null(NetworkLogic.CannotJoinReason(WifiKind.Personal));
-            Assert.NotNull(NetworkLogic.CannotJoinReason(WifiKind.Wpa3));
+            Assert.Null(NetworkLogic.CannotJoinReason(WifiKind.Wpa3Personal));
+            Assert.NotNull(NetworkLogic.CannotJoinReason(WifiKind.Enterprise));
+            Assert.True(NetworkLogic.NeedsKey(WifiKind.Wpa3Personal));
+            Assert.False(NetworkLogic.NeedsKey(WifiKind.Open));
+        }
+
+        [Fact]
+        public void Wpa3_profile_uses_sae()
+        {
+            string xml = NetworkLogic.BuildProfileXml("X", new byte[] { 0x58 }, WifiKind.Wpa3Personal, "longenoughkey");
+            Assert.Contains("<authentication>WPA3SAE</authentication>", xml);
+            Assert.Contains("<encryption>AES</encryption>", xml);
+        }
+
+        [Fact]
+        public void Remembered_and_hidden_profiles()
+        {
+            string xml = NetworkLogic.BuildProfileXml("Skjult", Encoding.UTF8.GetBytes("Skjult"), WifiKind.Personal, "longenoughkey", auto: true, hidden: true);
+            XmlDocument doc = new XmlDocument();
+            doc.LoadXml(xml);
+            Assert.Contains("<connectionMode>auto</connectionMode>", xml);
+            Assert.Contains("<nonBroadcast>true</nonBroadcast>", xml);
+            string plain = NetworkLogic.BuildProfileXml("X", new byte[] { 0x58 }, WifiKind.Open, null);
+            Assert.DoesNotContain("nonBroadcast", plain);
+        }
+
+        [Theory]
+        [InlineData(2412000L, WifiBand.Ghz24)]
+        [InlineData(2484000L, WifiBand.Ghz24)]
+        [InlineData(5180000L, WifiBand.Ghz5)]
+        [InlineData(5825000L, WifiBand.Ghz5)]
+        [InlineData(5955000L, WifiBand.Ghz6)]
+        [InlineData(7115000L, WifiBand.Ghz6)]
+        [InlineData(0L, WifiBand.None)]
+        public void Band_of_frequency(long khz, WifiBand band)
+        {
+            Assert.Equal(band, NetworkLogic.BandOf(khz));
+        }
+
+        [Fact]
+        public void Band_text()
+        {
+            Assert.Equal("", NetworkLogic.BandText(WifiBand.None));
+            Assert.Equal("5 GHz", NetworkLogic.BandText(WifiBand.Ghz5));
+            Assert.Equal("2.4 + 5 GHz", NetworkLogic.BandText(WifiBand.Ghz24 | WifiBand.Ghz5));
+        }
+
+        [Theory]
+        [InlineData("Intel(R) Ethernet I219-LM", "192.168.1.20", "192.168.1.1", true)]
+        [InlineData("Intel(R) Ethernet I219-LM", "169.254.3.4", null, true)]
+        [InlineData("Intel(R) Ethernet I219-LM", null, null, true)]
+        [InlineData("Hyper-V Virtual Ethernet Adapter", "172.20.0.1", null, false)]
+        [InlineData("Hyper-V Virtual Ethernet Adapter", "169.254.3.4", null, false)]
+        [InlineData("Tailscale Tunnel", "169.254.9.9", null, false)]
+        [InlineData("Microsoft Hyper-V Network Adapter", "169.254.3.4", null, true)]
+        [InlineData("Microsoft Hyper-V Network Adapter", "172.20.4.17", "172.20.0.1", true)]
+        public void Which_adapters_show_as_wired(string description, string address, string gateway, bool shown)
+        {
+            Assert.Equal(shown, NetworkLogic.ShowAsWired(description, address, gateway));
+        }
+
+        [Fact]
+        public void Diagnosis_line()
+        {
+            Assert.Null(NetworkLogic.DiagnosisLine(true, true, NetworkLogic.WebResult.Ok));
+            Assert.Equal("Router answers yes  ·  Names resolve no  ·  Web: no answer",
+                NetworkLogic.DiagnosisLine(true, false, NetworkLogic.WebResult.NoAnswer));
+            Assert.Contains("a sign-in page answered", NetworkLogic.DiagnosisLine(true, true, NetworkLogic.WebResult.SignInPage));
+            Assert.Contains("Router answers ?", NetworkLogic.DiagnosisLine(null, true, NetworkLogic.WebResult.NoAnswer));
+        }
+
+        [Fact]
+        public void Public_dns_is_recognised()
+        {
+            Assert.True(NetworkLogic.IsPublicDnsSet(new[] { "1.1.1.1", "8.8.8.8" }));
+            Assert.False(NetworkLogic.IsPublicDnsSet(new[] { "192.168.1.1" }));
+            Assert.False(NetworkLogic.IsPublicDnsSet(null));
+        }
+
+        [Theory]
+        [InlineData(0u, true)]
+        [InlineData(0x4801Au, true)]
+        [InlineData(0x48000u, true)]
+        [InlineData(0x30000u, false)]
+        [InlineData(0x50000u, false)]
+        public void Key_problem_reasons(uint reason, bool keyProblem)
+        {
+            Assert.Equal(keyProblem, NetworkLogic.IsKeyProblem(reason));
+        }
+
+        [Theory]
+        [InlineData(1000000000L, "1 Gbit/s")]
+        [InlineData(2500000000L, "2.5 Gbit/s")]
+        [InlineData(100000000L, "100 Mbit/s")]
+        [InlineData(866700000L, "866.7 Mbit/s")]
+        [InlineData(54000000L, "54 Mbit/s")]
+        [InlineData(0L, "")]
+        public void Speed_text(long bps, string text)
+        {
+            Assert.Equal(text, NetworkLogic.SpeedText(bps));
+        }
+
+        [Fact]
+        public void Mac_and_stick_file_names()
+        {
+            Assert.Equal("3C-52-82-0A-1B-2C", NetworkLogic.MacText(new byte[] { 0x3C, 0x52, 0x82, 0x0A, 0x1B, 0x2C }));
+            Assert.Equal("", NetworkLogic.MacText(null));
+            Assert.Equal("wifi-486A656D6D65.xml", NetworkLogic.StickFileName(Encoding.UTF8.GetBytes("Hjemme")));
+        }
+
+        [Fact]
+        public void Inf_matching_wants_a_net_class_and_a_whole_id()
+        {
+            string inf = "[Version]\r\nSignature=\"$WINDOWS NT$\"\r\nClass=Net\r\n[Intel.NTamd64]\r\n%Dev% = Inst, PCI\\VEN_8086&DEV_2723&SUBSYS_00848086\r\n";
+            Assert.True(NetworkLogic.InfServes(inf, new[] { @"PCI\VEN_8086&DEV_2723&SUBSYS_00848086" }));
+            Assert.True(NetworkLogic.InfServes(inf, new[] { @"pci\ven_8086&dev_2723&subsys_00848086" }));
+            Assert.False(NetworkLogic.InfServes(inf, new[] { @"PCI\VEN_8086&DEV_2723" })); // a shorter ID is not the same ID
+            Assert.False(NetworkLogic.InfServes(inf, new[] { @"PCI\VEN_8086&DEV_27" }));
+            string display = inf.Replace("Class=Net", "Class=Display");
+            Assert.False(NetworkLogic.InfServes(display, new[] { @"PCI\VEN_8086&DEV_2723&SUBSYS_00848086" }));
+            Assert.True(NetworkLogic.InfServes(inf.Replace("Class=Net", "Class = \"Net\" ; wireless"), new[] { @"PCI\VEN_8086&DEV_2723&SUBSYS_00848086" }));
         }
 
         [Theory]

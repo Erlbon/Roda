@@ -2,7 +2,8 @@
      The network item in the menu bar (Erlend, 4 Dec 2026: 1177A, 1178B, 1179B, 1180A, 1181C). The bar shows an icon
      only: Wi-Fi bars, an Ethernet plug, or a crossed-out Wi-Fi. A click opens a dropdown: the link, its address and
      gateway, whether the internet answers, the wired links, and the Wi-Fi networks to join. Built on the pattern of
-     KeyboardLayoutMenu.xaml. -->
+     KeyboardLayoutMenu.xaml. Additions 1190A-1202A: Renew address, Repair, the step line and sign-in page, Details,
+     public DNS, Forget, hidden networks, Remember on this stick, radio on, find a driver, bands. -->
 <UserControl x:Class="CairoDesktop.MenuBarExtensions.NetworkMenu"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -13,8 +14,9 @@
         <Style x:Key="NetButton" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource ResourceKey=SearchResultText}" />
             <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ResourceKey=SearchResultSubtext}" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Margin" Value="0,0,6,4" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -22,7 +24,7 @@
                                 CornerRadius="8"
                                 Padding="10,3,10,3"
                                 BorderThickness="1"
-                                BorderBrush="{DynamicResource ResourceKey=SearchResultSubtext}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
                                 Background="{DynamicResource ResourceKey=SearchResultBackground0}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
@@ -38,10 +40,39 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- the same in amber: the button to press now (a 169.254 address, a sign-in page, Wi-Fi switched off) -->
+        <Style x:Key="NetButtonHot" TargetType="Button" BasedOn="{StaticResource NetButton}">
+            <Setter Property="BorderBrush" Value="#E8A33D" />
+            <Setter Property="Foreground" Value="#E8A33D" />
+        </Style>
+        <!-- a full-width flat row button (the hidden-network row) -->
+        <Style x:Key="RowButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Name="Bd" Padding="15,6,15,6" Background="{DynamicResource ResourceKey=SearchResultBackground0}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ResourceKey=SearchResultHover}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="SectionHeader" TargetType="TextBlock">
             <Setter Property="Margin" Value="15,8,15,2" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="Foreground" Value="{DynamicResource ResourceKey=SearchResultSubtext}" />
+            <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
+        </Style>
+        <Style x:Key="TitleSmall" TargetType="TextBlock">
+            <Setter Property="Margin" Value="15,0,15,4" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ResourceKey=SearchTitleText}" />
             <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
         </Style>
     </UserControl.Resources>
@@ -74,7 +105,8 @@
                           Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" />
                 </Grid>
             </MenuItem.Header>
-            <DockPanel Width="400">
+            <DockPanel Width="420">
+                <!-- the top: the main link, its address line, the step line (1192A), details (1193A), and its buttons -->
                 <StackPanel DockPanel.Dock="Top"
                             Background="{DynamicResource ResourceKey=SearchTitleBackground}">
                     <TextBlock Name="titleText"
@@ -83,14 +115,22 @@
                                FontSize="{DynamicResource ResourceKey=LargeFontSize}"
                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                Text="Network" />
-                    <TextBlock Name="detailText"
-                               Margin="15,0,15,10"
-                               TextWrapping="Wrap"
-                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
-                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
+                    <TextBlock Name="detailText" Style="{StaticResource TitleSmall}" />
+                    <TextBlock Name="diagText" Style="{StaticResource TitleSmall}" Visibility="Collapsed" />
+                    <TextBlock Name="moreText" Style="{StaticResource TitleSmall}" Visibility="Collapsed" Opacity="0.85" />
+                    <WrapPanel Margin="15,2,15,8">
+                        <Button Name="btnDetails" Style="{StaticResource NetButton}" Content="Details"
+                                ToolTip="DNS servers, MAC address and link speed" Click="btnDetails_Click" />
+                        <Button Name="btnSignIn" Style="{StaticResource NetButtonHot}" Content="Open the sign-in page"
+                                ToolTip="A hotel or cafe sign-in page is catching the traffic: open it to sign in" Click="btnSignIn_Click" Visibility="Collapsed" />
+                        <Button Name="btnPublicDns" Style="{StaticResource NetButtonHot}" Content="Use public DNS"
+                                ToolTip="Ask Cloudflare (1.1.1.1) and Google (8.8.8.8) for names instead of the router" Click="btnPublicDns_Click" Visibility="Collapsed" />
+                        <Button Name="btnRouterDns" Style="{StaticResource NetButton}" Content="Back to the router's DNS"
+                                ToolTip="Undo Use public DNS" Click="btnRouterDns_Click" Visibility="Collapsed" />
+                    </WrapPanel>
                 </StackPanel>
 
-                <!-- buttons at the bottom: Disconnect, Rescan / Look again, More... (stick), Network settings (desktop) -->
+                <!-- buttons at the bottom -->
                 <StackPanel DockPanel.Dock="Bottom"
                             Background="{DynamicResource ResourceKey=SearchTitleBackground}">
                     <TextBlock Name="statusText"
@@ -99,126 +139,168 @@
                                Margin="15,8,15,0"
                                Foreground="{DynamicResource ResourceKey=SearchTitleText}"
                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
-                    <WrapPanel Margin="15,8,15,10">
+                    <WrapPanel Margin="15,8,15,6">
+                        <Button Name="btnRepair" Style="{StaticResource NetButton}" Content="Repair"
+                                ToolTip="Empty the DNS cache, renew the address, rejoin Wi-Fi, then check the internet again" Click="btnRepair_Click" />
                         <Button Name="btnDisconnect" Style="{StaticResource NetButton}" Content="Disconnect"
                                 ToolTip="Leave this Wi-Fi network" Click="btnDisconnect_Click" Visibility="Collapsed" />
                         <Button Name="btnRescan" Style="{StaticResource NetButton}" Content="Rescan"
                                 ToolTip="Look for Wi-Fi networks again" Click="btnRescan_Click" />
                         <Button Name="btnMore" Style="{StaticResource NetButton}" Content="More..."
-                                ToolTip="Open Ianitor's Wi-Fi window (Forget a network, details)" Click="btnMore_Click" Visibility="Collapsed" />
+                                ToolTip="Open Ianitor's Wi-Fi window" Click="btnMore_Click" Visibility="Collapsed" />
                         <Button Name="btnSettings" Style="{StaticResource NetButton}" Content="Network settings"
                                 ToolTip="Open Windows' network settings" Click="btnSettings_Click" Visibility="Collapsed" />
                     </WrapPanel>
                 </StackPanel>
 
-                <StackPanel Background="{DynamicResource ResourceKey=SearchResultBackground1}">
-                    <!-- wired links, a USB-tethered phone among them -->
-                    <StackPanel Name="wiredSection" Visibility="Collapsed">
-                        <TextBlock Style="{StaticResource SectionHeader}" Text="WIRED" />
-                        <StackPanel Name="wiredList" Margin="15,0,15,4" />
-                    </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="560"
+                              Background="{DynamicResource ResourceKey=SearchResultBackground1}">
+                    <StackPanel>
+                        <!-- wired links, a USB-tethered phone among them; each with Renew address (1190A) -->
+                        <StackPanel Name="wiredSection" Visibility="Collapsed">
+                            <TextBlock Style="{StaticResource SectionHeader}" Text="WIRED" />
+                            <StackPanel Name="wiredList" Margin="15,0,15,4" />
+                        </StackPanel>
 
-                    <TextBlock Style="{StaticResource SectionHeader}" Text="WI-FI" />
-                    <TextBlock Name="wifiMessage"
-                               Margin="15,2,15,8"
-                               TextWrapping="Wrap"
-                               Visibility="Collapsed"
-                               Foreground="{DynamicResource ResourceKey=SearchResultText}"
-                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
-
-                    <ListView Name="lstNetworks"
-                              BorderThickness="0"
-                              Background="{DynamicResource ResourceKey=SearchResultBackground1}"
-                              MaxHeight="320"
-                              AlternationCount="2"
-                              Focusable="False"
-                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListView.ItemContainerStyle>
-                            <Style TargetType="ListViewItem">
-                                <Setter Property="Focusable" Value="False" />
-                                <Setter Property="Cursor" Value="Hand" />
-                                <Setter Property="ToolTip" Value="Click to connect" />
-                                <EventSetter Event="PreviewMouseLeftButtonUp" Handler="NetworkItem_Click" />
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="{x:Type ListViewItem}">
-                                            <Border Name="Bd"
-                                                    Background="{TemplateBinding Background}"
-                                                    Padding="15,5,15,5">
-                                                <ContentPresenter />
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ResourceKey=SearchResultHover}" />
-                                                </Trigger>
-                                                <Trigger Property="IsSelected" Value="True">
-                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ResourceKey=SearchResultHover}" />
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
-                                <Style.Triggers>
-                                    <Trigger Property="ItemsControl.AlternationIndex" Value="0">
-                                        <Setter Property="Background" Value="{DynamicResource ResourceKey=SearchResultBackground0}" />
-                                    </Trigger>
-                                    <Trigger Property="ItemsControl.AlternationIndex" Value="1">
-                                        <Setter Property="Background" Value="{DynamicResource ResourceKey=SearchResultBackground1}" />
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ListView.ItemContainerStyle>
-                        <ListView.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Opacity="{Binding RowOpacity}">
-                                    <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right"
-                                                   Margin="8,0,0,0"
-                                                   Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
-                                                   FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                                   Text="{Binding Details}" />
-                                        <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultText}"
-                                                   FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                                   FontSize="{DynamicResource ResourceKey=LargeFontSize}"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   Text="{Binding Name}" />
-                                    </DockPanel>
-                                    <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
-                                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                               FontStyle="Italic"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding Note}">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding HasNote}" Value="False">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
-
-                    <!-- the key box, opened under the list when a WPA2 network is picked -->
-                    <Border Name="keyPanel"
-                            Visibility="Collapsed"
-                            Background="{DynamicResource ResourceKey=SearchTitleBackground}"
-                            Padding="15,8,15,10">
-                        <StackPanel>
-                            <TextBlock Name="keyLabel"
-                                       Margin="0,0,0,4"
-                                       TextWrapping="Wrap"
-                                       Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="WI-FI" />
+                        <!-- the connected Wi-Fi's own row: its address and Renew address (1190A) -->
+                        <DockPanel Name="wifiLinkRow" Margin="15,2,15,4" Visibility="Collapsed">
+                            <Button Name="btnRenewWifi" DockPanel.Dock="Right" Style="{StaticResource NetButton}" Margin="6,0,0,0"
+                                    Content="Renew address" ToolTip="ipconfig /release and /renew for the Wi-Fi adapter" Click="btnRenewWifi_Click" />
+                            <TextBlock Name="wifiLinkText" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ResourceKey=SearchResultText}"
                                        FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
-                            <Border Background="{DynamicResource ResourceKey=SearchResultBackground1}"
-                                    CornerRadius="8"
-                                    Padding="7,3,7,3">
-                                <Grid>
-                                    <PasswordBox Name="keyBox"
+                        </DockPanel>
+                        <TextBlock Name="wifiMessage"
+                                   Margin="15,2,15,6"
+                                   TextWrapping="Wrap"
+                                   Visibility="Collapsed"
+                                   Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                                   FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
+                        <WrapPanel Name="wifiActions" Margin="15,0,15,6" Visibility="Collapsed">
+                            <Button Name="btnRadioOn" Style="{StaticResource NetButtonHot}" Content="Turn Wi-Fi on"
+                                    ToolTip="Wi-Fi is switched off in software" Click="btnRadioOn_Click" Visibility="Collapsed" />
+                            <Button Name="btnFindDriver" Style="{StaticResource NetButtonHot}" Content="Find a driver on this PC's Windows"
+                                    ToolTip="Look in the Windows on this PC's disk for a driver for a device that has none, and load it" Click="btnFindDriver_Click" Visibility="Collapsed" />
+                        </WrapPanel>
+
+                        <ListView Name="lstNetworks"
+                                  BorderThickness="0"
+                                  Background="{DynamicResource ResourceKey=SearchResultBackground1}"
+                                  AlternationCount="2"
+                                  Focusable="False"
+                                  ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="Focusable" Value="False" />
+                                    <Setter Property="Cursor" Value="Hand" />
+                                    <Setter Property="ToolTip" Value="Click to connect" />
+                                    <EventSetter Event="PreviewMouseLeftButtonUp" Handler="NetworkItem_Click" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="{x:Type ListViewItem}">
+                                                <Border Name="Bd"
+                                                        Background="{TemplateBinding Background}"
+                                                        Padding="15,5,15,5">
+                                                    <ContentPresenter />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ResourceKey=SearchResultHover}" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ResourceKey=SearchResultHover}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <Trigger Property="ItemsControl.AlternationIndex" Value="0">
+                                            <Setter Property="Background" Value="{DynamicResource ResourceKey=SearchResultBackground0}" />
+                                        </Trigger>
+                                        <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                                            <Setter Property="Background" Value="{DynamicResource ResourceKey=SearchResultBackground1}" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <!-- 1194B: Forget on each saved network -->
+                                        <Button DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                Style="{StaticResource NetButton}" Content="Forget"
+                                                ToolTip="Forget this network and its key" Click="ForgetButton_Click">
+                                            <Button.Visibility>
+                                                <Binding Path="CanForget">
+                                                    <Binding.Converter>
+                                                        <BooleanToVisibilityConverter />
+                                                    </Binding.Converter>
+                                                </Binding>
+                                            </Button.Visibility>
+                                        </Button>
+                                        <StackPanel Opacity="{Binding RowOpacity}">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right"
+                                                           Margin="8,0,0,0"
+                                                           Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
+                                                           FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                                           Text="{Binding Details}" />
+                                                <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                                                           FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                                           FontSize="{DynamicResource ResourceKey=LargeFontSize}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Text="{Binding Name}" />
+                                            </DockPanel>
+                                            <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
+                                                       FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                                       FontStyle="Italic"
+                                                       TextWrapping="Wrap"
+                                                       Text="{Binding Note}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasNote}" Value="False">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+                        <!-- 1195A: a network that does not broadcast its name -->
+                        <Button Name="btnHidden" Style="{StaticResource RowButton}" Click="btnHidden_Click" Visibility="Collapsed"
+                                ToolTip="Join a network whose name is not broadcast">
+                            <TextBlock Text="Other network (hidden name)..."
+                                       Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                                       FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                       FontSize="{DynamicResource ResourceKey=LargeFontSize}" />
+                        </Button>
+
+                        <!-- the key box, opened under the list when a WPA2/WPA3 network or the hidden row is picked -->
+                        <Border Name="keyPanel"
+                                Visibility="Collapsed"
+                                Background="{DynamicResource ResourceKey=SearchTitleBackground}"
+                                Padding="15,8,15,10">
+                            <StackPanel>
+                                <TextBlock Name="keyLabel"
+                                           Margin="0,0,0,4"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                                           FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
+                                <StackPanel Name="namePanel" Visibility="Collapsed" Margin="0,0,0,6">
+                                    <TextBlock Text="Network name:" Margin="0,0,0,2"
+                                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
+                                    <Border Background="{DynamicResource ResourceKey=SearchResultBackground1}" CornerRadius="8" Padding="7,3,7,3">
+                                        <TextBox Name="nameBox"
                                                  BorderThickness="0"
                                                  Background="Transparent"
                                                  Foreground="{DynamicResource ResourceKey=SearchResultText}"
@@ -226,36 +308,57 @@
                                                  FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                                  FontSize="{DynamicResource ResourceKey=LargeFontSize}"
                                                  PreviewKeyDown="keyBox_PreviewKeyDown" />
-                                    <TextBox Name="keyPlain"
-                                             BorderThickness="0"
-                                             Background="Transparent"
-                                             Visibility="Collapsed"
-                                             Foreground="{DynamicResource ResourceKey=SearchResultText}"
-                                             CaretBrush="{DynamicResource ResourceKey=SearchResultText}"
-                                             FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                             FontSize="{DynamicResource ResourceKey=LargeFontSize}"
-                                             PreviewKeyDown="keyBox_PreviewKeyDown" />
-                                </Grid>
-                            </Border>
-                            <DockPanel Margin="0,8,0,0">
+                                    </Border>
+                                    <TextBlock Text="Key (leave empty for an open network):" Margin="0,6,0,2"
+                                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
+                                </StackPanel>
+                                <Border Background="{DynamicResource ResourceKey=SearchResultBackground1}"
+                                        CornerRadius="8"
+                                        Padding="7,3,7,3">
+                                    <Grid>
+                                        <PasswordBox Name="keyBox"
+                                                     BorderThickness="0"
+                                                     Background="Transparent"
+                                                     Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                                                     CaretBrush="{DynamicResource ResourceKey=SearchResultText}"
+                                                     FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                                     FontSize="{DynamicResource ResourceKey=LargeFontSize}"
+                                                     PreviewKeyDown="keyBox_PreviewKeyDown" />
+                                        <TextBox Name="keyPlain"
+                                                 BorderThickness="0"
+                                                 Background="Transparent"
+                                                 Visibility="Collapsed"
+                                                 Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                                                 CaretBrush="{DynamicResource ResourceKey=SearchResultText}"
+                                                 FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                                 FontSize="{DynamicResource ResourceKey=LargeFontSize}"
+                                                 PreviewKeyDown="keyBox_PreviewKeyDown" />
+                                    </Grid>
+                                </Border>
                                 <CheckBox Name="chkShowKey"
-                                          DockPanel.Dock="Left"
-                                          VerticalAlignment="Center"
-                                          Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                                          Margin="0,8,0,0"
                                           Checked="chkShowKey_Changed"
                                           Unchecked="chkShowKey_Changed">
                                     <TextBlock Text="Show the key"
                                                Foreground="{DynamicResource ResourceKey=SearchTitleText}"
                                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
                                 </CheckBox>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <!-- 1196A: off by default; only in RodaPE with the stick found -->
+                                <CheckBox Name="chkRemember" Margin="0,4,0,0" Visibility="Collapsed">
+                                    <TextBlock TextWrapping="Wrap"
+                                               Text="Remember on this stick (the key is stored on the stick, readable by anyone who has it)"
+                                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
+                                </CheckBox>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                                     <Button Name="btnConnect" Style="{StaticResource NetButton}" Content="Connect" Click="btnConnect_Click" />
-                                    <Button Name="btnCancelKey" Style="{StaticResource NetButton}" Content="Cancel" Margin="0" Click="btnCancelKey_Click" />
+                                    <Button Name="btnCancelKey" Style="{StaticResource NetButton}" Content="Cancel" Margin="0,0,0,4" Click="btnCancelKey_Click" />
                                 </StackPanel>
-                            </DockPanel>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </MenuItem>
     </Menu>
