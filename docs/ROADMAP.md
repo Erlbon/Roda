@@ -13,7 +13,9 @@ Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec),
 ## 2. Decided Yes, depends on the VM test first
 
 - 484 Windows Settings, Task View and the notification centre when Roda is the shell.
-- 486 network, volume and battery: something to click.
+- 486 network, volume and battery: something to click. Network part built 4 Dec 2026 (1177A-1181C, commit f0b190f):
+  the menu-bar network item in both builds, with a "Network" tick in Roda Settings on the desktop. Volume and battery
+  still open.
 - 487 app notifications (toasts) and their history.
 - 488 Windows-key shortcuts: which ones Windows still handles.
 - 498 speed on a real desktop, measured.
