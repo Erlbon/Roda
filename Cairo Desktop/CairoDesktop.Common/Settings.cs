@@ -32,7 +32,13 @@ namespace CairoDesktop.Common
         // settings.json is copied over once when the Roda folder does not exist yet.
         private static string _settingsPath = RodaPaths.SettingsFile;
         private static bool _isInitializing = true;
+#if RODAPE
+        // RodaPE change (3 Dec 2026): X: is a RAM disk, so the PE build also keeps settings.json on the Ianitor stick
+        // (<stick>\ianitorpe\roda\settings.json) and reads that copy first; without it every change was lost at reboot.
+        private static SettingsFile<Settings> _settingsFile = new SettingsFile<Settings>(_settingsPath, new Settings(), RodaStick.SettingsCopyPath);
+#else
         private static SettingsFile<Settings> _settingsFile = new SettingsFile<Settings>(_settingsPath, new Settings());
+#endif
         
         public event PropertyChangedEventHandler PropertyChanged;
 
