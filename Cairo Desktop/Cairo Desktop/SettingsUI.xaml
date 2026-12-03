@@ -539,6 +539,11 @@
                                       Name="chkEnableMenuExtraSearch">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuExtraSearch)}" />
                             </CheckBox>
+                            <!-- Roda change (4 Dec 2026, 1179B): the network item; hidden in RodaPE, where it is always on -->
+                            <CheckBox IsChecked="{Binding Path=EnableMenuExtraNetwork, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableMenuExtraNetwork">
+                                <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuExtraNetwork)}" />
+                            </CheckBox>
                         </StackPanel>
                         <StackPanel Orientation="Vertical" Margin="10,0,0,0">
                             <CheckBox IsChecked="{Binding Path=EnableProgramsMenu, UpdateSourceTrigger=PropertyChanged}"
