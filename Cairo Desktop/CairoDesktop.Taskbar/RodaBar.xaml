@@ -133,7 +133,8 @@
                     </Grid>
                     <StackPanel x:Name="texts" Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" FontSize="13.5" />
-                        <TextBlock x:Name="file" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" FontSize="11"
+                        <!-- Roda change (3 Dec 2026, 842B): nothing, the file name or the full path (Settings.RodaBarProgramText). -->
+                        <TextBlock x:Name="file" Text="{Binding ProgramText}" TextTrimming="CharacterEllipsis" FontSize="11"
                                    Foreground="{StaticResource RodaBarMuted}" Margin="0,-1,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -148,6 +149,10 @@
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasIcon}" Value="False">
                     <Setter TargetName="fallback" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <!-- Roda (3 Dec 2026, 842B): with nothing under the title, the title sits alone in the middle. -->
+                <DataTrigger Binding="{Binding ShowProgramLine}" Value="False">
+                    <Setter TargetName="file" Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
                 <!-- The pin shows on entries wide enough for the X; narrower ones drop it (the list and tooltip still say it). -->
                 <MultiDataTrigger>
@@ -230,7 +235,7 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextWrapping="Wrap" FontSize="13.5" />
                         <TextBlock FontSize="11" Foreground="{StaticResource RodaBarMuted}">
-                            <Run Text="{Binding FileName, Mode=OneWay}" /><Run Text="  -  " /><Run Text="{Binding StateText, Mode=OneWay}" />
+                            <Run Text="{Binding ListProgramText, Mode=OneWay}" /><Run Text="  -  " /><Run Text="{Binding StateText, Mode=OneWay}" />
                         </TextBlock>
                     </StackPanel>
                     <Button Grid.Column="2" Style="{StaticResource RodaBarCloseButton}" Margin="6,0,0,0" VerticalAlignment="Center"
@@ -330,14 +335,14 @@
                           Click="ShowDesktop_Click" ToolTip="Minimise every window; click again to bring them back.">
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconDesktop}" Style="{StaticResource RodaBarGlyph}" />
-                    <TextBlock Text="Show desktop" Margin="6,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="nameDesktop" Text="Show desktop" Margin="6,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </ToggleButton>
             <ToggleButton x:Name="btnList" DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}"
                           Click="ListToggle_Click" ToolTip="Every open window, with full titles.">
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconList}" Style="{StaticResource RodaBarGlyph}" />
-                    <TextBlock Text="Window list" Margin="6,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="nameList" Text="Window list" Margin="6,0,0,0" VerticalAlignment="Center" />
                     <TextBlock x:Name="txtCount" Text="(0)" Margin="5,0,0,0" FontWeight="Bold" Foreground="{StaticResource RodaBarAmber}"
                                VerticalAlignment="Center" />
                 </StackPanel>
@@ -347,7 +352,7 @@
                           Click="SwitchToggle_Click" ToolTip="Every open window as a big tile; click one to switch to it.">
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconSwitch}" Style="{StaticResource RodaBarGlyph}" />
-                    <TextBlock Text="Switch" Margin="6,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="nameSwitch" Text="Switch" Margin="6,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </ToggleButton>
 
@@ -357,7 +362,7 @@
                           Click="KeepOnTop_Click" IsEnabled="False" ToolTip="Keep the window in front on top of other windows.">
                 <StackPanel Orientation="Horizontal">
                     <Path x:Name="topGlyph" Data="{StaticResource IconPin}" Style="{StaticResource RodaBarGlyph}" />
-                    <TextBlock Text="On top" Margin="6,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="nameTop" Text="On top" Margin="6,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </ToggleButton>
 

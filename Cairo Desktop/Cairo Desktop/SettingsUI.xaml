@@ -778,6 +778,27 @@
                               Name="chkHideTaskbarLabels">
                         <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_ShowLabels)}" />
                     </CheckBox>
+                    <!-- Roda addition (3 Dec 2026, 841A and 842B): RodaBar's own switches. -->
+                    <CheckBox IsChecked="{Binding Path=ShowRodaBarButtonNames, UpdateSourceTrigger=PropertyChanged}"
+                              Name="chkShowRodaBarButtonNames">
+                        <Label Content="Show button names on RodaBar (Show desktop, Window list, Switch, On top)" />
+                    </CheckBox>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Under each window title on RodaBar"
+                                   MinWidth="160"
+                                   VerticalAlignment="Center"
+                                   Margin="5,3,10,4" />
+                        <ComboBox Name="cboRodaBarProgramText"
+                                  IsDropDownOpen="False"
+                                  IsEditable="False"
+                                  SelectedIndex="{Binding Path=RodaBarProgramText, UpdateSourceTrigger=PropertyChanged}"
+                                  Width="200"
+                                  ToolTip="The tooltip and the Window list always show the program's full path.">
+                            <ComboBoxItem Content="Nothing" />
+                            <ComboBoxItem Content="The program's file name" />
+                            <ComboBoxItem Content="The program's full path" />
+                        </ComboBox>
+                    </StackPanel>
                     <CheckBox IsChecked="{Binding Path=EnableTaskbarThumbnails, UpdateSourceTrigger=PropertyChanged}"
                               Name="chkEnableTaskbarThumbnails">
                         <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_EnableThumbnails)}" />
