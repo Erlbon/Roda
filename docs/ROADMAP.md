@@ -14,7 +14,10 @@ Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec),
 
 - 484 Windows Settings, Task View and the notification centre when Roda is the shell.
 - 486 network, volume and battery: something to click. Network part built 4 Dec 2026 (1177A-1181C, commit f0b190f):
-  the menu-bar network item in both builds, with a "Network" tick in Roda Settings on the desktop. Volume and battery
+  the menu-bar network item in both builds, with a "Network" tick in Roda Settings on the desktop. Additions built the
+  same day (1190A-1202A, commit 36d70e5): Renew address, Repair, the step-by-step internet check and sign-in page,
+  Details, Forget, hidden networks, public DNS, Wi-Fi radio on, bands, Windows' failure reasons, WPA3-Personal; in
+  RodaPE also networks remembered on the stick and a driver search in the PC's own Windows. Volume and battery
   still open.
 - 487 app notifications (toasts) and their history.
 - 488 Windows-key shortcuts: which ones Windows still handles.
