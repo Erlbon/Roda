@@ -60,6 +60,10 @@ namespace CairoDesktop.Taskbar
             set => Set(ref _state, value, nameof(State), nameof(DisplayTitle), nameof(StateText), nameof(ToolTipText));
         }
 
+        private bool _isTopmost;
+        /// <summary>RodaPE addition (3 Dec 2026): the window is kept on top of the others (the pin mark).</summary>
+        public bool IsTopmost { get => _isTopmost; set => Set(ref _isTopmost, value, nameof(IsTopmost), nameof(StateText), nameof(ToolTipText)); }
+
         private bool _isNew;
         /// <summary>True for a few seconds after the window first appears (the amber ring).</summary>
         public bool IsNew { get => _isNew; set => Set(ref _isNew, value, nameof(IsNew)); }
@@ -74,7 +78,9 @@ namespace CairoDesktop.Taskbar
 
         public string DisplayTitle => _state == RodaBarState.NotResponding ? _title + " (not responding)" : _title;
 
-        public string StateText
+        public string StateText => BaseStateText + (_isTopmost ? ", kept on top" : "");
+
+        private string BaseStateText
         {
             get
             {

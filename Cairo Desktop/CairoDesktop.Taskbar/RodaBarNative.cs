@@ -215,6 +215,20 @@ namespace CairoDesktop.Taskbar
         internal static void Restore(IntPtr h) { ShowWindow(h, SW_RESTORE); SetForegroundWindow(h); }
         // RodaPE change (2 Dec 2026, card 441): the unused Show(IntPtr) is removed
 
+        // RodaPE addition (3 Dec 2026): keep a window on top of the others (Windows' "always on top", WS_EX_TOPMOST).
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
+        private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1), HWND_NOTOPMOST = new IntPtr(-2);
+        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10;
+        private const long WS_EX_TOPMOST = 0x8;
+
+        internal static bool IsTopmost(IntPtr h) => (GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64() & WS_EX_TOPMOST) != 0;
+
+        /// <summary>Turns "kept on top" on or off. False when Windows refuses, for example for a window of a program
+        /// run as administrator while Roda is not.</summary>
+        internal static bool SetTopmost(IntPtr h, bool onTop) =>
+            SetWindowPos(h, onTop ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+
         /// <summary>Asks the window to close, as its own X button would (it may still ask "save changes?").</summary>
         internal static void Close(IntPtr h) => PostMessage(h, WM_SYSCOMMAND, (IntPtr)SC_CLOSE, IntPtr.Zero);
     }

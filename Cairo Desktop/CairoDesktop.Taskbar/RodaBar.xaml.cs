@@ -286,9 +286,12 @@ namespace CairoDesktop.Taskbar
                     }
 
                     entry.State = ComputeState(entry, mw, fgIsOurs ? _lastActive : fg, fgIsOurs ? RootOf(_lastActive) : fgRoot);
+                    entry.IsTopmost = RodaBarNative.IsTopmost(entry.Handle);
 
                     if (entry.IsNew && DateTime.Now - entry.FirstSeen > NewRingTime) entry.IsNew = false;
                 }
+
+                UpdateTopButton();
 
                 if (btnDesktop.IsChecked == true && _hiddenByShowDesktop.Count > 0 &&
                     _hiddenByShowDesktop.All(h => !RodaBarNative.IsWindow(h)))
@@ -420,12 +423,52 @@ namespace CairoDesktop.Taskbar
             menu.Items.Add(MenuEntry("Minimise", "IconMinimize", !iconic, () => RodaBarNative.Minimize(entry.Handle)));
             menu.Items.Add(MenuEntry("Maximise", "IconMaximize", !zoomed || iconic, () => RodaBarNative.Maximize(entry.Handle)));
             menu.Items.Add(MenuEntry("Restore", "IconRestore", iconic || zoomed, () => RodaBarNative.Restore(entry.Handle)));
+            bool onTop = RodaBarNative.IsTopmost(entry.Handle);
+            menu.Items.Add(MenuEntry(onTop ? "Stop keeping on top" : "Keep on top", "IconPin", true, () => SetKeepOnTop(entry, !onTop)));
             menu.Items.Add(new Separator());
             menu.Items.Add(MenuEntry("Close", "IconClose", true, () => RodaBarNative.Close(entry.Handle)));
             menu.Placement = PlacementMode.MousePoint;
             TakeFocus();
             menu.IsOpen = true;
         }
+
+        #region Keep on top (RodaPE addition, 3 Dec 2026)
+        /// <summary>The entry of the window in front, or null (the bar never takes the focus, so this stays the
+        /// user's window while they click the button).</summary>
+        private RodaBarEntry FrontEntry() => _entries.FirstOrDefault(x => x.State == RodaBarState.Active);
+
+        private void KeepOnTop_Click(object sender, RoutedEventArgs e)
+        {
+            var entry = FrontEntry();
+            if (entry != null) SetKeepOnTop(entry, !RodaBarNative.IsTopmost(entry.Handle));
+            Refresh();
+        }
+
+        private void SetKeepOnTop(RodaBarEntry entry, bool onTop)
+        {
+            if (!RodaBarNative.SetTopmost(entry.Handle, onTop))
+            {
+                ShellLogger.Warning($"RodaBar: Windows refused to {(onTop ? "keep" : "stop keeping")} \"{entry.Title}\" on top " +
+                                    $"(error {Marshal.GetLastWin32Error()}; a program run as administrator, while Roda is not?)");
+            }
+            entry.IsTopmost = RodaBarNative.IsTopmost(entry.Handle);
+            UpdateTopButton();
+        }
+
+        /// <summary>The On top button follows the window in front: lit while it is kept on top, greyed when none is in front.</summary>
+        private void UpdateTopButton()
+        {
+            var entry = FrontEntry();
+            btnTop.IsEnabled = entry != null;
+            btnTop.IsChecked = entry?.IsTopmost == true;
+            topGlyph.Stroke = (Brush)FindResource(btnTop.IsChecked == true ? "RodaBarAmber" : "RodaBarText");
+            btnTop.ToolTip = entry == null
+                ? "Keep the window in front on top of other windows. Click a window first."
+                : entry.IsTopmost
+                    ? $"\"{entry.Title}\" is kept on top. Click to let it go behind other windows again."
+                    : $"Keep \"{entry.Title}\" on top of other windows.";
+        }
+        #endregion
 
         private MenuItem MenuEntry(string text, string iconKey, bool enabled, Action action)
         {

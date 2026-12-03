@@ -42,6 +42,8 @@
         <Geometry x:Key="IconFront">M2,6 h8 v8 h-8 z M6,2 h8 v8 h-4</Geometry>
         <Geometry x:Key="IconApp">M1.5,2.5 h13 v11 h-13 z M1.5,5.5 h13</Geometry>
         <Geometry x:Key="IconSwitch">M1.5,3.5 h5.5 v9 h-5.5 z M9,3.5 h5.5 v9 h-5.5 z</Geometry>
+        <!-- RodaPE addition (3 Dec 2026): a push pin, for "keep this window on top". -->
+        <Geometry x:Key="IconPin">M5,1.5 h6 M6,1.5 v5 L3.5,9.5 h9 L10,6.5 v-5 M8,9.5 v5</Geometry>
 
         <Style x:Key="RodaBarGlyph" TargetType="Path">
             <Setter Property="Stroke" Value="{StaticResource RodaBarText}" />
@@ -77,6 +79,9 @@
                             <Trigger Property="ToggleButton.IsChecked" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{StaticResource RodaBarActive}" />
                                 <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource RodaBarAmber}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.45" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -131,14 +136,27 @@
                         <TextBlock x:Name="file" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" FontSize="11"
                                    Foreground="{StaticResource RodaBarMuted}" Margin="0,-1,0,0" />
                     </StackPanel>
-                    <Button x:Name="close" Grid.Column="2" Style="{StaticResource RodaBarCloseButton}" Margin="4,0,0,0" VerticalAlignment="Center"
-                            Click="EntryClose_Click" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- RodaPE addition (3 Dec 2026): the pin mark, shown while the window is kept on top. -->
+                        <Path x:Name="pin" Data="{StaticResource IconPin}" Style="{StaticResource RodaBarGlyph}" Stroke="{StaticResource RodaBarAmber}"
+                              Margin="3,0,0,0" Visibility="Collapsed" ToolTip="Kept on top of other windows" />
+                        <Button x:Name="close" Style="{StaticResource RodaBarCloseButton}" Margin="4,0,0,0" VerticalAlignment="Center"
+                                Click="EntryClose_Click" />
+                    </StackPanel>
                 </Grid>
             </Border>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasIcon}" Value="False">
                     <Setter TargetName="fallback" Property="Visibility" Value="Visible" />
                 </DataTrigger>
+                <!-- The pin shows on entries wide enough for the X; narrower ones drop it (the list and tooltip still say it). -->
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsTopmost}" Value="True" />
+                        <Condition Binding="{Binding ShowClose}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="pin" Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
                 <DataTrigger Binding="{Binding ShowClose}" Value="False">
                     <Setter TargetName="close" Property="Visibility" Value="Collapsed" />
                     <Setter TargetName="inner" Property="Margin" Value="7,0,5,0" />
@@ -330,6 +348,16 @@
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconSwitch}" Style="{StaticResource RodaBarGlyph}" />
                     <TextBlock Text="Switch" Margin="6,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </ToggleButton>
+
+            <!-- RodaPE addition (3 Dec 2026): keep the window in front on top of the others; click again to let it go.
+                 Lit (amber) while that window is kept on top; greyed when no window is in front. -->
+            <ToggleButton x:Name="btnTop" DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}"
+                          Click="KeepOnTop_Click" IsEnabled="False" ToolTip="Keep the window in front on top of other windows.">
+                <StackPanel Orientation="Horizontal">
+                    <Path x:Name="topGlyph" Data="{StaticResource IconPin}" Style="{StaticResource RodaBarGlyph}" />
+                    <TextBlock Text="On top" Margin="6,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </ToggleButton>
 
