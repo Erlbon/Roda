@@ -11,7 +11,9 @@ namespace Roda.Search
     /// </summary>
     public static class FolderWalker
     {
-        public static FileIndex Walk(string root, char drive, CancellationToken cancel = default, Action<int> progress = null)
+        /// <param name="fullPaths">True when <paramref name="root"/> is a folder below the drive root and its own path
+        /// should show in the results (the window's trial switch); false: <paramref name="root"/> counts as the drive root.</param>
+        public static FileIndex Walk(string root, char drive, CancellationToken cancel = default, Action<int> progress = null, bool fullPaths = false)
         {
             var index = new FileIndex(drive, keepDeleted: false);
             index.InitWalk();
@@ -22,8 +24,15 @@ namespace Roda.Search
                 AttributesToSkip = 0,
                 ReturnSpecialDirectories = false
             };
+            int start = FileIndex.RootRecord;
+            if (fullPaths)
+            {
+                string rest = root.Substring(Path.GetPathRoot(root).Length);
+                foreach (var part in rest.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries))
+                    start = index.AddWalked(start, part, true, 0, 0);
+            }
             var stack = new Stack<(string Path, int Number)>();
-            stack.Push((root, FileIndex.RootRecord));
+            stack.Push((root, start));
             int seen = 0;
             while (stack.Count > 0)
             {

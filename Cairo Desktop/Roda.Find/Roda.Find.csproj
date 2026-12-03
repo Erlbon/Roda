@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- RodaFind.exe: the "Find files" window (821A, 826A, 829B-832A). One program for both builds:
+       RodaPE (symbol RODAPE) runs the engine inside the window (SYSTEM can read the volumes), shows deleted files on a
+       tick and copies to the stick; the desktop build asks RodaSearchHost over the pipe and copies to a chosen folder. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU;ARM64</Platforms>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>RodaFind</AssemblyName>
+    <RootNamespace>Roda.Find</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Roda.Search\Roda.Search.csproj" />
+  </ItemGroup>
+
+</Project>
