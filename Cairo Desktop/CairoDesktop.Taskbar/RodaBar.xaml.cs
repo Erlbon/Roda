@@ -105,6 +105,7 @@ namespace CairoDesktop.Taskbar
 
             Loaded += RodaBar_Loaded;
             Bars.Add(this);
+            TitleBarPins.Start();   // Roda (3 Dec 2026, 854A): keep-on-top pins on title bars; started once for all bars
 #if !RODAPE
             // card 489: the pinned programs, straight from the Programs list's Quick Launch category (it tells the
             // bar itself when a pin is added, moved or removed)
@@ -193,6 +194,7 @@ namespace CairoDesktop.Taskbar
                 foreach (var w in _watched) w.PropertyChanged -= TaskWindow_PropertyChanged;
                 _watched.Clear();
                 Bars.Remove(this);
+                TitleBarPins.Stop();    // the last bar to close takes the pins away
                 if (_settings != null) _settings.PropertyChanged -= Settings_PropertyChanged;
             }
         }
@@ -315,8 +317,6 @@ namespace CairoDesktop.Taskbar
                     if (entry.IsNew && DateTime.Now - entry.FirstSeen > NewRingTime) entry.IsNew = false;
                 }
 
-                UpdateTopButton();
-
                 if (_hiddenByShowDesktop.Count > 0 && _hiddenByShowDesktop.All(h => !RodaBarNative.IsWindow(h)))
                 {
                     _hiddenByShowDesktop.Clear();
@@ -429,7 +429,6 @@ namespace CairoDesktop.Taskbar
             nameDesktop.Visibility = v;
             nameList.Visibility = v;
             nameSwitch.Visibility = v;
-            nameTop.Visibility = v;
             // The window count stays beside the list icon; without the name it needs less room on its left.
             txtCount.Margin = show ? new Thickness(5, 0, 0, 0) : new Thickness(4, 0, 0, 0);
         }
@@ -546,17 +545,8 @@ namespace CairoDesktop.Taskbar
         }
 
         #region Keep on top (RodaPE addition, 3 Dec 2026)
-        /// <summary>The entry of the window in front, or null (the bar never takes the focus, so this stays the
-        /// user's window while they click the button).</summary>
-        private RodaBarEntry FrontEntry() => _entries.FirstOrDefault(x => x.State == RodaBarState.Active);
-
-        private void KeepOnTop_Click(object sender, RoutedEventArgs e)
-        {
-            var entry = FrontEntry();
-            if (entry != null) SetKeepOnTop(entry, !RodaBarNative.IsTopmost(entry.Handle));
-            Refresh();
-        }
-
+        // Roda change (3 Dec 2026, 854A): the "On top" bar button is gone; the pin is on the window's own title bar
+        // (TitleBarPins.cs). This is the right-click menu's "Keep on top".
         private void SetKeepOnTop(RodaBarEntry entry, bool onTop)
         {
             if (!RodaBarNative.SetTopmost(entry.Handle, onTop))
@@ -565,21 +555,7 @@ namespace CairoDesktop.Taskbar
                                     $"(error {Marshal.GetLastWin32Error()}; a program run as administrator, while Roda is not?)");
             }
             entry.IsTopmost = RodaBarNative.IsTopmost(entry.Handle);
-            UpdateTopButton();
-        }
-
-        /// <summary>The On top button follows the window in front: lit while it is kept on top, greyed when none is in front.</summary>
-        private void UpdateTopButton()
-        {
-            var entry = FrontEntry();
-            btnTop.IsEnabled = entry != null;
-            btnTop.IsChecked = entry?.IsTopmost == true;
-            topGlyph.Stroke = (Brush)FindResource(btnTop.IsChecked == true ? "RodaBarAmber" : "RodaBarText");
-            btnTop.ToolTip = entry == null
-                ? "Keep the window in front on top of other windows. Click a window first."
-                : entry.IsTopmost
-                    ? $"\"{entry.Title}\" is kept on top. Click to let it go behind other windows again."
-                    : $"Keep \"{entry.Title}\" on top of other windows.";
+            TitleBarPins.Update();   // the window's title-bar pin shows the new state at once
         }
         #endregion
 

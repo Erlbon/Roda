@@ -11,8 +11,7 @@
          The App Grabber and "Uninstall a Program" buttons are gone (WinPE has neither). Icons beside every heading. -->
     <UserControl.Resources>
         <ResourceDictionary>
-            <SolidColorBrush x:Key="RodaAmber" Color="#E8A33D" />
-            <SolidColorBrush x:Key="RodaMuted" Color="#9AA4B5" />
+            <!-- Roda change (3 Dec 2026): the accent and muted colours come from the theme (RodaAccent, RodaMuted). -->
 
             <!-- One program: Cairo's own item (icon, name, right-click menu), unchanged. -->
             <DataTemplate x:Key="ProgramItemTemplate">
@@ -49,10 +48,10 @@
             <DataTemplate x:Key="ProgramsGroupTemplate">
                 <StackPanel Margin="0,0,0,4">
                     <StackPanel Orientation="Horizontal" Margin="12,6,8,2" Visibility="{Binding TitleVisibility}">
-                        <Path Data="{Binding Icon}" Stroke="{StaticResource RodaMuted}" StrokeThickness="1.3" Width="16" Height="16"
+                        <Path Data="{Binding Icon}" Stroke="{DynamicResource RodaMuted}" StrokeThickness="1.3" Width="16" Height="16"
                               Stretch="None" SnapsToDevicePixels="True" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Title}" Margin="6,0,0,0" FontWeight="SemiBold" FontSize="12.5"
-                                   Foreground="{StaticResource RodaMuted}" VerticalAlignment="Center" />
+                                   Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center" />
                     </StackPanel>
                     <ItemsControl ItemsSource="{Binding Category}" ItemTemplate="{StaticResource ProgramItemTemplate}" />
                 </StackPanel>
@@ -64,10 +63,10 @@
                         Padding="0,4,0,4">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="10,2,8,2">
-                            <Path Data="{Binding Icon}" Stroke="{StaticResource RodaAmber}" StrokeThickness="1.5" Width="16" Height="16"
+                            <Path Data="{Binding Icon}" Stroke="{DynamicResource RodaAccent}" StrokeThickness="1.5" Width="16" Height="16"
                                   Stretch="None" SnapsToDevicePixels="True" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding Heading}" Margin="7,0,0,0" FontWeight="Bold" FontSize="14"
-                                       Foreground="{StaticResource RodaAmber}" VerticalAlignment="Center" />
+                                       Foreground="{DynamicResource RodaAccent}" VerticalAlignment="Center" />
                         </StackPanel>
                         <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource ProgramsGroupTemplate}" />
                     </StackPanel>
@@ -83,20 +82,20 @@
         <!-- Roda change (2 Dec 2026, card 485, question 450C): type to find a program. Desktop build only (the code shows it).
              Enter starts the first result; Esc clears the box. -->
         <DockPanel x:Name="searchRow" Grid.Row="0" Margin="8,6,8,4" Visibility="Collapsed">
-            <Path DockPanel.Dock="Left" Data="M6.5,1.5 a5,5 0 1 1 -0.01,0 z M10.2,10.2 L14.5,14.5" Stroke="{StaticResource RodaMuted}"
+            <Path DockPanel.Dock="Left" Data="M6.5,1.5 a5,5 0 1 1 -0.01,0 z M10.2,10.2 L14.5,14.5" Stroke="{DynamicResource RodaMuted}"
                   StrokeThickness="1.4" Width="16" Height="16" Stretch="None" VerticalAlignment="Center" Margin="0,0,6,0" />
             <Grid>
                 <TextBox x:Name="txtSearch" MinWidth="234" Padding="4,3" TextChanged="txtSearch_TextChanged" PreviewKeyDown="txtSearch_PreviewKeyDown"
                          AutomationProperties.Name="Find a program" />
                 <TextBlock x:Name="txtSearchHint" Text="Type to find a program" IsHitTestVisible="False" Margin="8,4,0,0"
-                           Foreground="{StaticResource RodaMuted}" />
+                           Foreground="{DynamicResource RodaMuted}" />
             </Grid>
         </DockPanel>
         <ScrollViewer x:Name="resultsScroller" Grid.Row="1" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       Visibility="Collapsed">
             <StackPanel Width="250">
                 <ItemsControl x:Name="resultsList" ItemTemplate="{StaticResource ProgramItemTemplate}" />
-                <TextBlock x:Name="txtNoResults" Text="No program matches." Margin="12,6,8,8" Foreground="{StaticResource RodaMuted}"
+                <TextBlock x:Name="txtNoResults" Text="No program matches." Margin="12,6,8,8" Foreground="{DynamicResource RodaMuted}"
                            Visibility="Collapsed" />
             </StackPanel>
         </ScrollViewer>
