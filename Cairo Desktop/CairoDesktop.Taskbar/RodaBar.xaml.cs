@@ -78,6 +78,8 @@ namespace CairoDesktop.Taskbar
             IsVisibleChanged += (s, e) => ShellLogger.Debug($"RodaBar: visible = {e.NewValue}");   // RodaPE (1 Dec): hidden vs hung; Debug level (card 434A)
             _shellManager = shellManager;
             _settings = settings;
+            _settings.PropertyChanged += Settings_PropertyChanged;   // Roda (3 Dec 2026, 841A, 842B): switches apply at once
+            ApplyButtonNames();
 
             DesiredHeight = BarHeight;
             ProcessScreenChanges = !Screen.Primary && !_settings.EnableMenuBarMultiMon;
@@ -174,6 +176,7 @@ namespace CairoDesktop.Taskbar
                 }
                 foreach (var w in _watched) w.PropertyChanged -= TaskWindow_PropertyChanged;
                 _watched.Clear();
+                if (_settings != null) _settings.PropertyChanged -= Settings_PropertyChanged;
             }
         }
 
@@ -240,7 +243,8 @@ namespace CairoDesktop.Taskbar
                     if (have.Contains(h)) continue;
                     var entry = new RodaBarEntry(h)
                     {
-                        FileName = SafeFileName(h),
+                        ExePath = SafeExePath(h),
+                        ProgramTextMode = ProgramTextMode,
                         IsNew = DateTime.Now - _startedAt > StartupGrace
                     };
                     _entries.Add(entry);
@@ -357,11 +361,43 @@ namespace CairoDesktop.Taskbar
             try { return RodaBarNative.GetExePath(h); } catch { return ""; }
         }
 
-        private static string SafeFileName(IntPtr h)
+        #region Roda switches (3 Dec 2026, 841A and 842B)
+        /// <summary>Settings.RodaBarProgramText, kept to 0-2 (1, the file name, when there are no Settings).</summary>
+        private int ProgramTextMode
         {
-            string path = SafeExePath(h);
-            return string.IsNullOrEmpty(path) ? "" : System.IO.Path.GetFileName(path);
+            get
+            {
+                int mode = _settings?.RodaBarProgramText ?? 1;
+                return mode < 0 || mode > 2 ? 1 : mode;
+            }
         }
+
+        private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(Settings.ShowRodaBarButtonNames))
+            {
+                ApplyButtonNames();
+            }
+            else if (e.PropertyName == nameof(Settings.RodaBarProgramText))
+            {
+                int mode = ProgramTextMode;
+                foreach (var entry in _entries) entry.ProgramTextMode = mode;
+            }
+        }
+
+        /// <summary>The names beside the icons on the four buttons; off, the buttons are icons only (tooltips stay).</summary>
+        private void ApplyButtonNames()
+        {
+            bool show = _settings?.ShowRodaBarButtonNames ?? true;
+            var v = show ? Visibility.Visible : Visibility.Collapsed;
+            nameDesktop.Visibility = v;
+            nameList.Visibility = v;
+            nameSwitch.Visibility = v;
+            nameTop.Visibility = v;
+            // The window count stays beside the list icon; without the name it needs less room on its left.
+            txtCount.Margin = show ? new Thickness(5, 0, 0, 0) : new Thickness(4, 0, 0, 0);
+        }
+        #endregion
 
         private void UpdateCount()
         {

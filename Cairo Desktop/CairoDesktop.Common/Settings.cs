@@ -315,6 +315,25 @@ namespace CairoDesktop.Common
             set => Set(ref _showTaskbarLabels, value);
         }
 
+        // Roda addition (3 Dec 2026, 841A): the names beside the icons on RodaBar's buttons (Show desktop, Window list,
+        // Switch, On top). Off: icons only; the tooltips keep the names. Settings > Taskbar.
+        private bool _showRodaBarButtonNames = true;
+        public bool ShowRodaBarButtonNames
+        {
+            get => _showRodaBarButtonNames;
+            set => Set(ref _showRodaBarButtonNames, value);
+        }
+
+        // Roda addition (3 Dec 2026, 842B): the line under each window title on RodaBar.
+        // 0 = nothing, 1 = the program's file name (dossier.exe, the old behaviour), 2 = its full path.
+        // The tooltip and the Window list always show the full path. Settings > Taskbar.
+        private int _rodaBarProgramText = 1;
+        public int RodaBarProgramText
+        {
+            get => _rodaBarProgramText;
+            set => Set(ref _rodaBarProgramText, value);
+        }
+
         private int _taskbarButtonWidth = 140;
         public int TaskbarButtonWidth
         {
