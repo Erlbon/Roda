@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+
+  <!-- Roda's own parts for the file search (3 Dec 2026, item 4c): the "Find files..." item in the Roda menu (821A, both
+       builds) and the desktop build's search box in the menu bar (825B, 826A), which asks RodaSearchHost over the pipe. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU;ARM64</Platforms>
+    <UseWPF>True</UseWPF>
+    <UseWindowsForms>True</UseWindowsForms>
+    <RootNamespace>Roda.Search.Shell</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CairoDesktop.Application\CairoDesktop.Application.csproj" />
+    <ProjectReference Include="..\CairoDesktop.Common\CairoDesktop.Common.csproj" />
+    <ProjectReference Include="..\CairoDesktop.Infrastructure\CairoDesktop.Infrastructure.csproj" />
+    <ProjectReference Include="..\Roda.Search\Roda.Search.csproj" />
+  </ItemGroup>
+
+</Project>

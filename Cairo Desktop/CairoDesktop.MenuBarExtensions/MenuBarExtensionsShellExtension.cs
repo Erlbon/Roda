@@ -4,6 +4,7 @@ using ManagedShell;
 using System.Collections.Generic;
 using CairoDesktop.Infrastructure.Services;
 using CairoDesktop.Common;
+using Roda.Search.Shell;
 
 namespace CairoDesktop.MenuBarExtensions
 {
@@ -46,10 +47,22 @@ namespace CairoDesktop.MenuBarExtensions
 #endif
 
             MenuExtras.AddTo(_cairoApplication.MenuBarExtensions);
+
+            // Roda change (3 Dec 2026, 821A): "Find files..." in the Roda menu, both builds (opens RodaFind.exe).
+            _findFilesMenuItem = new FindFilesMenuItem();
+            _cairoApplication.CairoMenu.Add(_findFilesMenuItem);
         }
+
+        private FindFilesMenuItem _findFilesMenuItem;
 
         public void Stop()
         {
+            if (_findFilesMenuItem != null)
+            {
+                _cairoApplication.CairoMenu.Remove(_findFilesMenuItem);
+                _findFilesMenuItem = null;
+            }
+
             MenuExtras.RemoveFrom(_cairoApplication.MenuBarExtensions);
             MenuExtras.Clear();
             MenuExtras = null;
