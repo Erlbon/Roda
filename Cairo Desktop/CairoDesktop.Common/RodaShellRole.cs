@@ -25,5 +25,11 @@ namespace CairoDesktop.Common
         /// for the Windows Search box, and a stick's saved settings would keep that "off" for the new box.
         /// </summary>
         public static bool FileSearchOn(Settings settings) => IsPE || (settings != null && settings.EnableMenuExtraSearch);
+
+        /// <summary>
+        /// Roda change (4 Dec 2026, 1179B): true when the menu bar shows the network item. In the PE always (the rescue
+        /// stick needs it, and a stick's saved settings must not turn it off); on the desktop by the Settings tick.
+        /// </summary>
+        public static bool NetworkItemOn(Settings settings) => IsPE || (settings != null && settings.EnableMenuExtraNetwork);
     }
 }

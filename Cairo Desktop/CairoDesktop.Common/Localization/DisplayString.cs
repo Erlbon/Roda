@@ -544,6 +544,8 @@ namespace CairoDesktop.Common.Localization
 
         public static string sSettings_MenuBar_EnableMenuExtraSearch => getString();
 
+        public static string sSettings_MenuBar_EnableMenuExtraNetwork => getString();
+
         public static string sSettings_Desktop_EnableDesktop => getString();
 
         public static string sSettings_Desktop_DesktopHome => getString();

@@ -522,6 +522,14 @@ namespace CairoDesktop.Common
             set => Set(ref _enableMenuExtraSearch, value);
         }
 
+        // Roda change (4 Dec 2026, 1179B): the network item in the menu bar (desktop build; always on in RodaPE)
+        private bool _enableMenuExtraNetwork = true;
+        public bool EnableMenuExtraNetwork
+        {
+            get => _enableMenuExtraNetwork;
+            set => Set(ref _enableMenuExtraNetwork, value);
+        }
+
         private bool _enableMenuBarAutoHide;
         public bool EnableMenuBarAutoHide
         {

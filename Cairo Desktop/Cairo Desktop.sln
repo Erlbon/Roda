@@ -37,6 +37,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Roda.Search.Shell", "Roda.S
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Roda.Settings.Tests", "Roda.Settings.Tests\Roda.Settings.Tests.csproj", "{1DBC0F09-7EE8-4C6C-A8AF-3882E46412E5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Roda.Network.Tests", "Roda.Network.Tests\Roda.Network.Tests.csproj", "{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|ARM64 = Debug|ARM64
@@ -305,6 +307,22 @@ Global
 		{1DBC0F09-7EE8-4C6C-A8AF-3882E46412E5}.Release|x86.Build.0 = Release|x64
 		{1DBC0F09-7EE8-4C6C-A8AF-3882E46412E5}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1DBC0F09-7EE8-4C6C-A8AF-3882E46412E5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Debug|ARM64.ActiveCfg = Debug|ARM64
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Debug|ARM64.Build.0 = Debug|ARM64
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Debug|x64.ActiveCfg = Debug|x64
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Debug|x64.Build.0 = Debug|x64
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Debug|x86.ActiveCfg = Debug|x64
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Debug|x86.Build.0 = Debug|x64
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Release|ARM64.ActiveCfg = Release|ARM64
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Release|ARM64.Build.0 = Release|ARM64
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Release|x64.ActiveCfg = Release|x64
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Release|x64.Build.0 = Release|x64
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Release|x86.ActiveCfg = Release|x64
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Release|x86.Build.0 = Release|x64
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
