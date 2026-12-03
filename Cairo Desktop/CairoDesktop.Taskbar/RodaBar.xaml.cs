@@ -46,16 +46,20 @@ namespace CairoDesktop.Taskbar
         private static readonly TimeSpan[] IconTryAfter = { TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10) };
 
         private readonly ShellManager _shellManager;
+        private readonly CairoDesktop.AppGrabber.IAppGrabber _appGrabber;   // card 489 (null in the PE build)
         private readonly Settings _settings;
         private readonly ObservableCollection<RodaBarEntry> _entries = new ObservableCollection<RodaBarEntry>();
         private readonly HashSet<IntPtr> _loggedSweepAdds = new HashSet<IntPtr>();
         private readonly HashSet<ApplicationWindow> _watched = new HashSet<ApplicationWindow>();
-        private readonly List<IntPtr> _hiddenByShowDesktop = new List<IntPtr>();
+        // Roda change (2 Dec 2026, card 499): Show desktop is shared by every bar (one per screen, card 491) and by Win+D,
+        // so the windows it minimised and the one that was in front are kept once, not per bar.
+        private static readonly List<IntPtr> _hiddenByShowDesktop = new List<IntPtr>();
+        private static readonly List<RodaBar> Bars = new List<RodaBar>();
         private readonly DispatcherTimer _timer;
         private readonly DateTime _startedAt = DateTime.Now;
         private static readonly uint OwnPid = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
         private IntPtr _lastActive = IntPtr.Zero;
-        private IntPtr _frontBeforeShowDesktop = IntPtr.Zero;
+        private static IntPtr _frontBeforeShowDesktop = IntPtr.Zero;
         private DateTime _popupClosedAt = DateTime.MinValue;
         private DateTime _switchClosedAt = DateTime.MinValue;
         private bool _refreshQueued;
@@ -69,7 +73,8 @@ namespace CairoDesktop.Taskbar
             IWindowManager windowManager,
             Settings settings,
             AppBarScreen screen,
-            int modeSetting)
+            int modeSetting,
+            CairoDesktop.AppGrabber.IAppGrabber appGrabber = null)
             // RodaPE change (2 Dec 2026, card 426): always the normal (reserved, non-auto-hide) app bar mode, setting 0.
             // RodaBar never auto-hides; the taskbar-mode setting (modeSetting) was Cairo's dock's and is ignored here.
             : base(cairoApplication, shellManager, windowManager, screen, AppBarEdge.Bottom, 0, BarHeight)
@@ -97,6 +102,17 @@ namespace CairoDesktop.Taskbar
             _timer.Start();
 
             Loaded += RodaBar_Loaded;
+            Bars.Add(this);
+#if !RODAPE
+            // card 489: the pinned programs, straight from the Programs list's Quick Launch category (it tells the
+            // bar itself when a pin is added, moved or removed)
+            _appGrabber = appGrabber;
+            if (_appGrabber?.QuickLaunch != null)
+            {
+                pinItems.ItemsSource = _appGrabber.QuickLaunch;
+                pinItems.Visibility = Visibility.Visible;
+            }
+#endif
             ShellLogger.Info("RodaBar: the RodaPE window bar started (in place of Cairo's dock).");
         }
 
@@ -174,6 +190,7 @@ namespace CairoDesktop.Taskbar
                 }
                 foreach (var w in _watched) w.PropertyChanged -= TaskWindow_PropertyChanged;
                 _watched.Clear();
+                Bars.Remove(this);
             }
         }
 
@@ -225,6 +242,9 @@ namespace CairoDesktop.Taskbar
                 {
                     if (!msByHandle.ContainsKey(h)) wanted.Add(h);
                 }
+                // Roda change (2 Dec 2026, card 491): with a bar on every screen, each bar keeps the windows of its own
+                // screen (Cairo's "Taskbar multi-monitor mode" setting, which Cairo's old taskbar used and RodaBar ignored).
+                wanted.RemoveAll(h => !ShowsWindow(h));
                 var wantedSet = new HashSet<IntPtr>(wanted);
 
                 for (int i = _entries.Count - 1; i >= 0; i--)
@@ -293,12 +313,12 @@ namespace CairoDesktop.Taskbar
 
                 UpdateTopButton();
 
-                if (btnDesktop.IsChecked == true && _hiddenByShowDesktop.Count > 0 &&
-                    _hiddenByShowDesktop.All(h => !RodaBarNative.IsWindow(h)))
+                if (_hiddenByShowDesktop.Count > 0 && _hiddenByShowDesktop.All(h => !RodaBarNative.IsWindow(h)))
                 {
                     _hiddenByShowDesktop.Clear();
-                    btnDesktop.IsChecked = false;
                 }
+                // card 499: every bar shows the shared Show-desktop state
+                if (btnDesktop.IsChecked == true && _hiddenByShowDesktop.Count == 0) btnDesktop.IsChecked = false;
             }
             catch (Exception ex)
             {
@@ -333,6 +353,22 @@ namespace CairoDesktop.Taskbar
                 }));
             }, System.Threading.CancellationToken.None, System.Threading.Tasks.TaskCreationOptions.None,
                ManagedShell.Common.Helpers.IconHelper.IconScheduler);
+        }
+
+        [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+        private const uint MONITOR_DEFAULTTONEAREST = 2;
+
+        /// <summary>Card 491: does this bar list window h? The setting TaskbarMultiMonMode as in Cairo's old taskbar:
+        /// 0 = every bar lists every window; 1 = each bar its own screen's windows (the default); 2 = the main screen's
+        /// bar lists every window, the others their own. A window on a screen without a bar goes to the main bar.</summary>
+        private bool ShowsWindow(IntPtr h)
+        {
+            if (_settings == null || Screen == null) return true;   // preview harness
+            if (!_settings.EnableTaskbarMultiMon || _settings.TaskbarMultiMonMode == 0) return true;
+            if (_settings.TaskbarMultiMonMode == 2 && Screen.Primary) return true;
+            IntPtr monitor = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST);
+            if (monitor == Screen.HMonitor) return true;
+            return Screen.Primary && !Bars.Any(b => b != this && b.Screen != null && b.Screen.HMonitor == monitor);
         }
 
         private static IntPtr RootOf(IntPtr h) => h == IntPtr.Zero ? IntPtr.Zero : GetAncestor(h, GA_ROOTOWNER);
@@ -454,6 +490,18 @@ namespace CairoDesktop.Taskbar
             menu.Items.Add(MenuEntry("Restore", "IconRestore", iconic || zoomed, () => RodaBarNative.Restore(entry.Handle)));
             bool onTop = RodaBarNative.IsTopmost(entry.Handle);
             menu.Items.Add(MenuEntry(onTop ? "Stop keeping on top" : "Keep on top", "IconPin", true, () => SetKeepOnTop(entry, !onTop)));
+#if !RODAPE
+            // card 489: pin this window's program (Store apps by their app id, others by their .exe)
+            if (_appGrabber?.QuickLaunch != null)
+            {
+                menu.Items.Add(new Separator());
+                var pinned = PinOf(entry);
+                if (pinned != null)
+                    menu.Items.Add(MenuEntry("Unpin from the bar", "IconClose", true, () => Unpin(pinned)));
+                else
+                    menu.Items.Add(MenuEntry("Pin to the bar", "IconFront", CanPin(entry), () => Pin(entry)));
+            }
+#endif
             menu.Items.Add(new Separator());
             menu.Items.Add(MenuEntry("Close", "IconClose", true, () => RodaBarNative.Close(entry.Handle)));
             menu.Placement = PlacementMode.MousePoint;
@@ -496,6 +544,96 @@ namespace CairoDesktop.Taskbar
                 : entry.IsTopmost
                     ? $"\"{entry.Title}\" is kept on top. Click to let it go behind other windows again."
                     : $"Keep \"{entry.Title}\" on top of other windows.";
+        }
+        #endregion
+
+        #region Pinned programs (card 489, question 451A)
+        private static CairoDesktop.AppGrabber.ApplicationInfo PinOf(object sender) =>
+            (sender as FrameworkElement)?.DataContext as CairoDesktop.AppGrabber.ApplicationInfo;
+
+        private void Pin_Click(object sender, RoutedEventArgs e)
+        {
+            var app = PinOf(sender);
+            if (app == null || _appGrabber == null) return;
+            e.Handled = true;
+            try { _appGrabber.LaunchProgram(app); }
+            catch (Exception ex) { ShellLogger.Warning($"RodaBar: could not start the pinned program {app.Name}: {ex.Message}"); }
+        }
+
+        private void Pin_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            var app = PinOf(sender);
+            var pins = _appGrabber?.QuickLaunch;
+            if (app == null || pins == null) return;
+            e.Handled = true;
+            int i = pins.IndexOf(app);
+            var menu = new ContextMenu();
+            menu.Items.Add(MenuEntry("Start", "IconFront", true, () => _appGrabber.LaunchProgram(app)));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(MenuEntry("Move left", "IconRestore", i > 0, () => MovePin(app, -1)));
+            menu.Items.Add(MenuEntry("Move right", "IconRestore", i >= 0 && i < pins.Count - 1, () => MovePin(app, +1)));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(MenuEntry("Unpin from the bar", "IconClose", true, () => Unpin(app)));
+            menu.Placement = PlacementMode.MousePoint;
+            TakeFocus();
+            menu.IsOpen = true;
+        }
+
+        private void MovePin(CairoDesktop.AppGrabber.ApplicationInfo app, int step)
+        {
+            var pins = _appGrabber.QuickLaunch;
+            int i = pins.IndexOf(app);
+            int j = i + step;
+            if (i < 0 || j < 0 || j >= pins.Count) return;
+            pins.Move(i, j);
+            _appGrabber.Save();
+        }
+
+        private void Unpin(CairoDesktop.AppGrabber.ApplicationInfo app)
+        {
+            if (_appGrabber.QuickLaunch.Remove(app)) _appGrabber.Save();
+        }
+
+        /// <summary>The pin of this window's program, or null.</summary>
+        private CairoDesktop.AppGrabber.ApplicationInfo PinOf(RodaBarEntry entry)
+        {
+            var pins = _appGrabber?.QuickLaunch;
+            if (pins == null) return null;
+            string aumid = StoreAppId(entry);
+            if (!string.IsNullOrEmpty(aumid))
+                return pins.FirstOrDefault(p => p.IsStoreApp && string.Equals(p.Target, aumid, StringComparison.OrdinalIgnoreCase));
+            string exe = SafeExePath(entry.Handle);
+            if (string.IsNullOrEmpty(exe)) return null;
+            // a shortcut's target is kept raw (it can hold %ProgramFiles% and the like)
+            return pins.FirstOrDefault(p => !p.IsStoreApp && p.Target != null &&
+                string.Equals(Environment.ExpandEnvironmentVariables(p.Target), exe, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private bool CanPin(RodaBarEntry entry) =>
+            !string.IsNullOrEmpty(StoreAppId(entry)) || File.Exists(SafeExePath(entry.Handle));
+
+        private void Pin(RodaBarEntry entry)
+        {
+            try
+            {
+                string aumid = StoreAppId(entry);
+                if (!string.IsNullOrEmpty(aumid))
+                    _appGrabber.AddStoreApp(aumid, CairoDesktop.AppGrabber.AppCategoryType.QuickLaunch);
+                else
+                    _appGrabber.AddByPath(SafeExePath(entry.Handle), CairoDesktop.AppGrabber.AppCategoryType.QuickLaunch);
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"RodaBar: could not pin \"{entry.Title}\": {ex.Message}");
+            }
+        }
+
+        /// <summary>A Store app's id, from ManagedShell's window (a Store app's window belongs to ApplicationFrameHost,
+        /// so its .exe would be the wrong thing to pin).</summary>
+        private static string StoreAppId(RodaBarEntry entry)
+        {
+            try { return entry.Window != null && entry.Window.IsUWP ? entry.Window.AppUserModelID : null; }
+            catch { return null; }
         }
         #endregion
 
@@ -566,7 +704,11 @@ namespace CairoDesktop.Taskbar
         {
             // Centre on the work area (the screen between the menu bar and this bar).
             switchPanel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            Rect area = SystemParameters.WorkArea;
+            // Roda change (2 Dec 2026, card 491): on this bar's screen (was always the main screen's work area)
+            Rect area = Screen != null
+                ? new Rect(Screen.WorkingArea.Left / DpiScale, Screen.WorkingArea.Top / DpiScale,
+                           Screen.WorkingArea.Width / DpiScale, Screen.WorkingArea.Height / DpiScale)
+                : SystemParameters.WorkArea;
             Size size = switchPanel.DesiredSize;
             switchPopup.HorizontalOffset = area.Left + Math.Max(0, (area.Width - size.Width) / 2);
             switchPopup.VerticalOffset = area.Top + Math.Max(0, (area.Height - size.Height) / 2);
@@ -602,20 +744,35 @@ namespace CairoDesktop.Taskbar
         }
 
         /// <summary>Question 119A: minimise every window; a second click brings back the same ones.</summary>
-        private void ShowDesktop_Click(object sender, RoutedEventArgs e)
+        private void ShowDesktop_Click(object sender, RoutedEventArgs e) => ToggleShowDesktop(this);
+
+        /// <summary>Roda change (2 Dec 2026, card 499, question 452A): Win+D does what the Show-desktop button does.
+        /// Called on the UI thread. Returns false when no bar is open (the taskbar is switched off).</summary>
+        public static bool HasBars => Bars.Count > 0;
+
+        public static bool ToggleShowDesktop()
+        {
+            var bar = Bars.FirstOrDefault(b => b.Screen.Primary) ?? Bars.FirstOrDefault();
+            if (bar == null) return false;
+            ToggleShowDesktop(bar);
+            return true;
+        }
+
+        /// <summary>Card 499: one Show-desktop state for every bar. The windows are those of every bar (each bar lists
+        /// only its own screen's windows since card 491), each window once.</summary>
+        private static void ToggleShowDesktop(RodaBar caller)
         {
             if (_hiddenByShowDesktop.Count == 0)
             {
-                _frontBeforeShowDesktop = _lastActive;
-                foreach (var entry in _entries)
+                _frontBeforeShowDesktop = caller._lastActive;
+                foreach (IntPtr h in Bars.SelectMany(b => b._entries).Select(x => x.Handle).Distinct().ToList())
                 {
-                    if (!RodaBarNative.IsIconic(entry.Handle))
+                    if (!RodaBarNative.IsIconic(h))
                     {
-                        _hiddenByShowDesktop.Add(entry.Handle);
-                        RodaBarNative.Minimize(entry.Handle);
+                        _hiddenByShowDesktop.Add(h);
+                        RodaBarNative.Minimize(h);
                     }
                 }
-                btnDesktop.IsChecked = _hiddenByShowDesktop.Count > 0;
             }
             else
             {
@@ -627,9 +784,12 @@ namespace CairoDesktop.Taskbar
                 }
                 if (_hiddenByShowDesktop.Contains(front) && RodaBarNative.IsWindow(front)) RodaBarNative.BringToFront(front);
                 _hiddenByShowDesktop.Clear();
-                btnDesktop.IsChecked = false;
             }
-            QueueRefresh();
+            foreach (var b in Bars)
+            {
+                b.btnDesktop.IsChecked = _hiddenByShowDesktop.Count > 0;
+                b.QueueRefresh();
+            }
         }
         #endregion
     }

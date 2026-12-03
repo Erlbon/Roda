@@ -329,7 +329,12 @@ namespace CairoDesktop.Common
             set => Set(ref _taskbarButtonHeight, value);
         }
 
+#if RODAPE
         private bool _enableTaskbarMultiMon;
+#else
+        // Roda change (2 Dec 2026, card 491): the desktop build puts a RodaBar on every screen by default
+        private bool _enableTaskbarMultiMon = true;
+#endif
         public bool EnableTaskbarMultiMon
         {
             get => _enableTaskbarMultiMon;

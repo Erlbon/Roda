@@ -44,6 +44,24 @@ namespace CairoDesktop
             CairoApplication.HookCrashNotes();
             StartupTimer.Start(); // RodaPE change (2 Dec 2026, card 407): start-time line in the log
 
+#if !RODAPE
+            // Roda change (2 Dec 2026, card 482, question 455C): the watchdog copy never becomes a shell; a logon start
+            // with Shift held starts Explorer instead; otherwise a logon start starts the watchdog first.
+            if (Watchdog.TryRunAsWatchdog(args, out int watchdogExit))
+            {
+                return watchdogExit;
+            }
+            // card 490: /makeshell=true and /explorershell=true (the installer's Start-menu items) only switch the shell
+            if (ShellSwitch.TryRunFromCommandLine(args))
+            {
+                return 1;
+            }
+            if (Watchdog.BeforeShellStart(args))
+            {
+                return 1;   // 1: an intentional end, so Windows does not start its own shell as well
+            }
+#endif
+
             if (!SingleInstanceCheck())
             {
                 return 1;
@@ -131,6 +149,7 @@ namespace CairoDesktop
                     services.AddSingleton<ICairoCommand, ToggleProgramsMenuCommand>();
                     services.AddSingleton<ICairoCommand, ToggleCalendarCommand>();
                     services.AddSingleton<ICairoCommand, ToggleSearchCommand>();
+                    services.AddSingleton<ICairoCommand, CairoDesktop.Taskbar.ShowDesktopCommand>(); // Roda change (card 499)
                 })
                 .ConfigureLogging((context, logging) =>
                 {

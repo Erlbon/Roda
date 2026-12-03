@@ -3,6 +3,7 @@ using CairoDesktop.Common;
 using CairoDesktop.Common.Localization;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -37,6 +38,13 @@ namespace CairoDesktop.MenuBar
             {
                 MenuBar._appGrabber.CategoryList.CollectionChanged += (s, args) => RebuildGroups();
                 hasLoaded = true;
+#if !RODAPE
+                // card 485: the search box, and the installed programs read in the background (first now, then each
+                // time the menu opens, at most every 30 s)
+                searchRow.Visibility = Visibility.Visible;
+                IsVisibleChanged += ProgramsMenu_IsVisibleChanged;
+                RefreshInstalled();
+#endif
             }
 
             RebuildGroups();
@@ -46,9 +54,143 @@ namespace CairoDesktop.MenuBar
         {
             public string Title { get; set; }
             public Geometry Icon { get; set; }
-            public Category Category { get; set; }
+            // Roda change (card 485): any list of programs (a category, or the installed programs of "All programs")
+            public System.Collections.IEnumerable Category { get; set; }
             public Visibility TitleVisibility { get; set; }
         }
+
+        #region All programs and search (Roda, card 485, question 450C)
+        private static readonly TimeSpan InstalledRefreshAfter = TimeSpan.FromSeconds(30);
+        private static readonly TimeSpan RecentlyInstalledFor = TimeSpan.FromDays(7);
+        private const int MaxResults = 30;
+        private List<ApplicationInfo> _installed = new List<ApplicationInfo>();
+        private List<ApplicationInfo> _recent = new List<ApplicationInfo>();
+        private DateTime _installedAt = DateTime.MinValue;
+        private bool _refreshing;
+
+        /// <summary>Reads every installed program on an STA thread of its own (the Start Menu is read through shell
+        /// folders) and rebuilds the menu when done. New installs therefore appear the next time the menu opens.</summary>
+        private void RefreshInstalled()
+        {
+            if (_refreshing || DateTime.UtcNow - _installedAt < InstalledRefreshAfter || MenuBar?._appGrabber == null) return;
+            _refreshing = true;
+            var grabber = MenuBar._appGrabber;
+            var thread = new System.Threading.Thread(() =>
+            {
+                List<ApplicationInfo> all = null;
+                var recent = new List<ApplicationInfo>();
+                try
+                {
+                    all = grabber.GetInstalledApps()
+                        .Where(a => a != null && !string.IsNullOrEmpty(a.Name))
+                        .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
+                        .ToList();
+                    DateTime since = DateTime.UtcNow - RecentlyInstalledFor;
+                    foreach (var app in all)
+                    {
+                        if (app.IsStoreApp || string.IsNullOrEmpty(app.Path)) continue;
+                        try
+                        {
+                            if (System.IO.File.Exists(app.Path) && System.IO.File.GetCreationTimeUtc(app.Path) > since) recent.Add(app);
+                        }
+                        catch { }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    ManagedShell.Common.Logging.ShellLogger.Warning($"ProgramsMenu: reading the installed programs failed: {ex.Message}");
+                }
+
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _refreshing = false;
+                    _installedAt = DateTime.UtcNow;
+                    if (all == null) return;
+                    _installed = all;
+                    _recent = recent;
+                    RebuildGroups();
+                    if (!string.IsNullOrEmpty(txtSearch.Text)) UpdateResults();
+                }));
+            })
+            { IsBackground = true, Name = "Roda installed programs" };
+            thread.SetApartmentState(System.Threading.ApartmentState.STA);
+            thread.Start();
+        }
+
+        private void ProgramsMenu_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!(e.NewValue is bool visible) || !visible) return;
+            txtSearch.Text = "";
+            RefreshInstalled();
+            // after the menu has taken the keyboard, so typing right after the Windows key lands in the box
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+            {
+                txtSearch.Focus();
+                Keyboard.Focus(txtSearch);
+            }));
+        }
+
+        private void txtSearch_TextChanged(object sender, TextChangedEventArgs e) => UpdateResults();
+
+        private void UpdateResults()
+        {
+            string query = (txtSearch.Text ?? "").Trim();
+            txtSearchHint.Visibility = txtSearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (query.Length == 0)
+            {
+                resultsList.ItemsSource = null;
+                resultsScroller.Visibility = Visibility.Collapsed;
+                RebuildGroups();
+                return;
+            }
+
+            var favourites = MenuBar._appGrabber.CategoryList
+                .Where(c => c.Type == AppCategoryType.Standard || c.Type == AppCategoryType.Uncategorized)
+                .SelectMany(c => c);
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var results = favourites.Concat(_installed)
+                .Where(a => a?.Name != null && a.Name.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0)
+                .Where(a => seen.Add(a.Name + "|" + (a.Target ?? a.Path)))
+                .OrderBy(a => a.Name.StartsWith(query, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)
+                .ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Take(MaxResults)
+                .ToList();
+
+            resultsList.ItemsSource = results;
+            txtNoResults.Visibility = results.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            SetMaxHeight();
+            resultsScroller.MaxHeight = programsScroller.MaxHeight;
+            resultsScroller.Visibility = Visibility.Visible;
+            programsScroller.Visibility = Visibility.Collapsed;
+            txtNoPrograms.Visibility = Visibility.Collapsed;
+        }
+
+        private void txtSearch_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            switch (e.Key)
+            {
+                case Key.Enter:
+                    if (resultsList.ItemsSource is List<ApplicationInfo> results && results.Count > 0)
+                    {
+                        e.Handled = true;
+                        MenuBar.ProgramsMenu.IsSubmenuOpen = false;
+                        MenuBar._appGrabber.LaunchProgram(results[0]);
+                    }
+                    break;
+                case Key.Escape:
+                    if (txtSearch.Text.Length > 0)
+                    {
+                        e.Handled = true;
+                        txtSearch.Text = "";
+                    }
+                    break;
+                case Key.Down:
+                    e.Handled = true;
+                    txtSearch.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+                    break;
+            }
+        }
+        #endregion
 
         public sealed class ProgramsMenuSection
         {
@@ -179,9 +321,43 @@ namespace CairoDesktop.MenuBar
                 sections.Add(section);
             }
 
+#if !RODAPE
+            // Roda change (2 Dec 2026, card 485, question 450C): after your own categories (the Favourites part), a last
+            // column with every installed program, kept up to date by itself, "Recently installed" (7 days) on top.
+            if (_installed.Count > 0)
+            {
+                var all = new ProgramsMenuSection
+                {
+                    Heading = "All programs",
+                    Icon = IconFor(""),
+                    Divider = new Thickness(sections.Count == 0 ? 0 : 1, 0, 0, 0)
+                };
+                if (_recent.Count > 0)
+                {
+                    all.Groups.Add(new ProgramsMenuGroup
+                    {
+                        Title = "Recently installed",
+                        Icon = IconFor("install"),
+                        Category = _recent,
+                        TitleVisibility = Visibility.Visible
+                    });
+                }
+                all.Groups.Add(new ProgramsMenuGroup
+                {
+                    Title = _recent.Count > 0 ? "A to Z" : "",
+                    Icon = IconFor(""),
+                    Category = _installed,
+                    TitleVisibility = _recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed
+                });
+                sections.Add(all);
+            }
+#endif
+
             groupedProgramsList.ItemsSource = sections;
-            txtNoPrograms.Visibility = sections.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            programsScroller.Visibility = sections.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            // Roda change (card 485): while a search is shown, the grouped list stays hidden
+            bool searching = !string.IsNullOrEmpty(txtSearch.Text);
+            txtNoPrograms.Visibility = sections.Count == 0 && !searching ? Visibility.Visible : Visibility.Collapsed;
+            programsScroller.Visibility = sections.Count == 0 || searching ? Visibility.Collapsed : Visibility.Visible;
         }
 
         #region Context menu
@@ -203,6 +379,23 @@ namespace CairoDesktop.MenuBar
                     continue;
                 }
 #endif
+                // Roda change (2 Dec 2026, card 485): a program from "All programs" or a search is in no category of
+                // yours. It can be added to one (the "Change category" submenu, renamed), not renamed or removed.
+                bool inCategory = app?.Category != null;
+                if (item is MenuItem mItem && item.Name == "miProgramsChangeCategory")
+                    mItem.Header = inCategory ? DisplayString.sProgramsMenu_ChangeCategory : "Add to a category";
+                if (!inCategory && item is MenuItem rItem &&
+                    (Equals(rItem.Header, DisplayString.sInterface_Rename) || Equals(rItem.Header, DisplayString.sProgramsMenu_RemoveFromMenu)))
+                {
+                    item.Visibility = Visibility.Collapsed;
+                    continue;
+                }
+                if (inCategory && item is MenuItem sItem &&
+                    (Equals(sItem.Header, DisplayString.sInterface_Rename) || Equals(sItem.Header, DisplayString.sProgramsMenu_RemoveFromMenu)))
+                {
+                    item.Visibility = Visibility.Visible;
+                }
+
                 switch (item.Name)
                 {
                     case "miProgramsItemAdmin":
@@ -316,7 +509,7 @@ namespace CairoDesktop.MenuBar
             ApplicationInfo ai = appNewCat[0] as ApplicationInfo;
             Category newCat = appNewCat[1] as Category;
 
-            ai.Category.Remove(ai);
+            ai.Category?.Remove(ai);   // Roda (card 485): a program from All programs is in no category yet
             newCat.Add(ai);
 
             MenuBar._appGrabber.Save();
@@ -342,7 +535,7 @@ namespace CairoDesktop.MenuBar
                         Category newCat = new Category(inputControl.Text);
                         MenuBar._appGrabber.CategoryList.Add(newCat);
 
-                        ai.Category.Remove(ai);
+                        ai.Category?.Remove(ai);   // Roda (card 485)
                         newCat.Add(ai);
 
                         MenuBar._appGrabber.Save();

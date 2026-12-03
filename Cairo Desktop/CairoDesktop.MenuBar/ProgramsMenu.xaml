@@ -76,8 +76,32 @@
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <!-- Roda change (2 Dec 2026, card 485, question 450C): type to find a program. Desktop build only (the code shows it).
+             Enter starts the first result; Esc clears the box. -->
+        <DockPanel x:Name="searchRow" Grid.Row="0" Margin="8,6,8,4" Visibility="Collapsed">
+            <Path DockPanel.Dock="Left" Data="M6.5,1.5 a5,5 0 1 1 -0.01,0 z M10.2,10.2 L14.5,14.5" Stroke="{StaticResource RodaMuted}"
+                  StrokeThickness="1.4" Width="16" Height="16" Stretch="None" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <Grid>
+                <TextBox x:Name="txtSearch" MinWidth="234" Padding="4,3" TextChanged="txtSearch_TextChanged" PreviewKeyDown="txtSearch_PreviewKeyDown"
+                         AutomationProperties.Name="Find a program" />
+                <TextBlock x:Name="txtSearchHint" Text="Type to find a program" IsHitTestVisible="False" Margin="8,4,0,0"
+                           Foreground="{StaticResource RodaMuted}" />
+            </Grid>
+        </DockPanel>
+        <ScrollViewer x:Name="resultsScroller" Grid.Row="1" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Visibility="Collapsed">
+            <StackPanel Width="250">
+                <ItemsControl x:Name="resultsList" ItemTemplate="{StaticResource ProgramItemTemplate}" />
+                <TextBlock x:Name="txtNoResults" Text="No program matches." Margin="12,6,8,8" Foreground="{StaticResource RodaMuted}"
+                           Visibility="Collapsed" />
+            </StackPanel>
+        </ScrollViewer>
         <!-- RodaPE change (2 Dec 2026, card 429): MaxHeight is set in code from the work area (700 is only the start value) -->
-        <ScrollViewer x:Name="programsScroller" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="programsScroller" Grid.Row="1" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl x:Name="groupedProgramsList" ItemTemplate="{StaticResource ProgramsSectionTemplate}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -86,7 +110,7 @@
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
         </ScrollViewer>
-        <TextBlock x:Name="txtNoPrograms" Style="{StaticResource NoItemsTextBlock}" TextAlignment="Center" Padding="20,17,20,20" Width="240"
+        <TextBlock x:Name="txtNoPrograms" Grid.Row="1" Style="{StaticResource NoItemsTextBlock}" TextAlignment="Center" Padding="20,17,20,20" Width="240"
                    Text="{Binding Path=(l10n:DisplayString.sProgramsMenu_Empty)}" Visibility="Collapsed" />
     </Grid>
 </UserControl>
