@@ -1,5 +1,5 @@
 // Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
-// Code for the menu-bar network item. The Windows calls are in NetworkService, the rules in NetworkLogic.
+// Code for the menu-bar network item. The Windows calls are in NetworkService and DriverFinder, the rules in NetworkLogic.
 
 using CairoDesktop.Common;
 using ManagedShell.Common.Logging;
@@ -7,10 +7,12 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace CairoDesktop.MenuBarExtensions
@@ -23,10 +25,11 @@ namespace CairoDesktop.MenuBarExtensions
         private DispatcherTimer _coalesce;
         private WifiState _wifi = new WifiState { Availability = WifiAvailability.Error };
         private List<WiredLink> _wired = new List<WiredLink>();
+        private InternetCheck _check;
         private WifiNetwork _pending;
-        private bool? _internet;
+        private bool _pendingHidden;
         private bool _checkingInternet;
-        private bool _refreshing, _refreshAgain, _connecting;
+        private bool _refreshing, _refreshAgain, _busy, _detailsOpen;
 
         public NetworkMenu()
         {
@@ -75,6 +78,8 @@ namespace CairoDesktop.MenuBarExtensions
             Refresh(NetworkMenuItem.IsSubmenuOpen);
         }
 
+        #region Reading and showing
+
         /// <summary>Reads wired links and the Wi-Fi state off the UI thread, then shows them; with the list when the dropdown is open.</summary>
         private async void Refresh(bool withList)
         {
@@ -88,7 +93,7 @@ namespace CairoDesktop.MenuBarExtensions
                 {
                     List<WiredLink> wired = NetworkService.GetWiredLinks();
                     WifiState wifi = svc.GetWifiState();
-                    List<WifiNetwork> nets = withList && wifi.Availability == WifiAvailability.Ok ? svc.GetNetworks(wifi.InterfaceGuid) : null;
+                    List<WifiNetwork> nets = withList && wifi.Availability == WifiAvailability.Ok && !wifi.RadioOff ? svc.GetNetworks(wifi.InterfaceGuid) : null;
                     return (wired, wifi, nets);
                 });
                 _wired = r.wired;
@@ -112,14 +117,27 @@ namespace CairoDesktop.MenuBarExtensions
             }
         }
 
-        /// <summary>1177A / 1180A: wired wins (the Ethernet icon), then Wi-Fi with its bars, else the crossed-out Wi-Fi.</summary>
+        private WiredLink WorkingWired => _wired.Count > 0 && _wired[0].Working ? _wired[0] : null;
+
+        /// <summary>The link the top of the dropdown is about: a working wired link, else the Wi-Fi, else a failed wired link.</summary>
+        private LinkInfo PrimaryLink
+        {
+            get
+            {
+                if (WorkingWired != null) return WorkingWired;
+                if (_wifi.Connected && _wifi.Link != null) return _wifi.Link;
+                return _wired.Count > 0 ? _wired[0] : null;
+            }
+        }
+
+        /// <summary>1177A / 1180A: a working wired link wins (the Ethernet icon), then Wi-Fi with its bars, else the crossed-out Wi-Fi.</summary>
         private void ShowIcon()
         {
-            if (_wired.Count > 0)
+            WiredLink w = WorkingWired;
+            if (w != null)
             {
                 wiredIcon.Visibility = Visibility.Visible;
                 wifiIcon.Visibility = Visibility.Collapsed;
-                WiredLink w = _wired[0];
                 NetworkMenuItem.ToolTip = w.Label + ": " + w.Address + (_wifi.Connected ? "\nWi-Fi: " + _wifi.Ssid : "") + "\nClick for networks.";
                 return;
             }
@@ -134,7 +152,7 @@ namespace CairoDesktop.MenuBarExtensions
                 arc3.Opacity = bars >= 3 ? 1 : Unlit;
                 crossLine.Visibility = Visibility.Collapsed;
                 NetworkMenuItem.ToolTip = "Wi-Fi: " + _wifi.Ssid + " (" + _wifi.Signal + "%)" +
-                                          (_wifi.Address != null ? "\n" + _wifi.Address : "") + "\nClick for networks.";
+                                          (_wifi.Link?.Address != null ? "\n" + _wifi.Link.Address : "") + "\nClick for networks.";
             }
             else
             {
@@ -147,9 +165,13 @@ namespace CairoDesktop.MenuBarExtensions
         private string InternetText()
         {
             if (_checkingInternet) return "internet: checking...";
-            if (_internet == true) return "internet: yes";
-            if (_internet == false) return "internet: no";
-            return null;
+            if (_check == null) return null;
+            switch (_check.Web)
+            {
+                case NetworkLogic.WebResult.Ok: return "internet: yes";
+                case NetworkLogic.WebResult.SignInPage: return "internet: sign-in page";
+                default: return "internet: no";
+            }
         }
 
         private static string Join(params string[] parts)
@@ -159,20 +181,27 @@ namespace CairoDesktop.MenuBarExtensions
             return string.Join("  \u00B7  ", keep);
         }
 
-        /// <summary>The top of the dropdown (1181C: link, address, gateway, internet) and the wired list.</summary>
+        /// <summary>The top of the dropdown and the wired list.</summary>
         private void ShowTexts()
         {
-            if (_wired.Count > 0)
+            WiredLink ww = WorkingWired;
+            if (ww != null)
             {
-                WiredLink w = _wired[0];
-                titleText.Text = w.Label + ": connected";
-                detailText.Text = Join(w.Address, "gateway " + w.Gateway, InternetText());
+                titleText.Text = ww.Label + ": connected";
+                detailText.Text = Join(ww.Address, "gateway " + ww.Gateway, InternetText());
             }
             else if (_wifi.Connected)
             {
+                LinkInfo l = _wifi.Link;
                 titleText.Text = "Wi-Fi: " + _wifi.Ssid;
-                detailText.Text = Join(_wifi.Address ?? "no address yet", _wifi.Gateway != null ? "gateway " + _wifi.Gateway : null,
-                                       "signal " + _wifi.Signal + "%", InternetText());
+                detailText.Text = Join(l?.Address ?? "no address yet", l?.SelfAssigned == true ? "the router did not answer" : null,
+                                       l?.Gateway != null ? "gateway " + l.Gateway : null, "signal " + _wifi.Signal + "%", InternetText());
+            }
+            else if (_wired.Count > 0)
+            {
+                WiredLink f = _wired[0];
+                titleText.Text = f.Label + ": no address";
+                detailText.Text = Join(f.Address ?? "none", "the router did not answer", InternetText());
             }
             else
             {
@@ -180,44 +209,111 @@ namespace CairoDesktop.MenuBarExtensions
                 detailText.Text = Join("No wired link and no Wi-Fi network", InternetText());
             }
 
+            // 1192A: where it stops, and the buttons for it
+            string diag = _checkingInternet ? null : _check?.Line;
+            diagText.Text = diag ?? "";
+            diagText.Visibility = string.IsNullOrEmpty(diag) ? Visibility.Collapsed : Visibility.Visible;
+
+            LinkInfo primary = PrimaryLink;
+            btnSignIn.Visibility = !_checkingInternet && _check?.Web == NetworkLogic.WebResult.SignInPage ? Visibility.Visible : Visibility.Collapsed;
+            btnPublicDns.Visibility = primary != null && !_checkingInternet && _check?.NamesResolve == false && !primary.PublicDnsSet
+                ? Visibility.Visible : Visibility.Collapsed;
+            btnRouterDns.Visibility = primary != null && primary.PublicDnsSet ? Visibility.Visible : Visibility.Collapsed;
+
+            // 1193A: details, closed by default
+            btnDetails.Visibility = primary != null ? Visibility.Visible : Visibility.Collapsed;
+            btnDetails.Content = _detailsOpen ? "Hide details" : "Details";
+            string more = primary?.DetailsLine();
+            moreText.Text = more ?? "";
+            moreText.Visibility = _detailsOpen && !string.IsNullOrEmpty(more) ? Visibility.Visible : Visibility.Collapsed;
+
+            // 1190A: each wired link with Renew address, amber when the address failed
             wiredList.Children.Clear();
             foreach (WiredLink w in _wired)
             {
-                wiredList.Children.Add(new TextBlock
+                DockPanel row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+                Button renew = new Button
                 {
-                    Text = w.Line,
-                    TextWrapping = TextWrapping.Wrap,
-                    Margin = new Thickness(0, 1, 0, 1)
-                });
-            }
-            foreach (TextBlock t in wiredList.Children)
-            {
+                    Content = "Renew address",
+                    Tag = w,
+                    Margin = new Thickness(6, 0, 0, 0),
+                    ToolTip = "ipconfig /release and /renew for " + w.ConnectionName,
+                    Style = (Style)FindResource(w.NoAddress ? "NetButtonHot" : "NetButton")
+                };
+                renew.Click += RenewWired_Click;
+                DockPanel.SetDock(renew, Dock.Right);
+                row.Children.Add(renew);
+                TextBlock t = new TextBlock { Text = w.Line, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
                 t.SetResourceReference(TextBlock.ForegroundProperty, "SearchResultText");
                 t.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
+                row.Children.Add(t);
+                wiredList.Children.Add(row);
             }
             wiredSection.Visibility = _wired.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        /// <summary>1180A: when there is no Wi-Fi to show, the dropdown says which case it is.</summary>
+        /// <summary>1180A, 1197A, 1198A: when there is no Wi-Fi to show, the dropdown says which case it is and what to press.</summary>
         private void ShowWifiSection(List<WifiNetwork> nets)
         {
             bool ok = _wifi.Availability == WifiAvailability.Ok;
-            btnRescan.Content = ok ? "Rescan" : "Look again";
+            btnRescan.Content = ok && !_wifi.RadioOff ? "Rescan" : "Look again";
             btnRescan.ToolTip = ok ? "Look for Wi-Fi networks again" : "Check for a Wi-Fi adapter and the Wi-Fi service again";
             btnDisconnect.Visibility = ok && _wifi.Connected ? Visibility.Visible : Visibility.Collapsed;
+            btnRadioOn.Visibility = Visibility.Collapsed;
+            btnFindDriver.Visibility = Visibility.Collapsed;
 
+            // the connected Wi-Fi's own row (1190A)
+            if (ok && _wifi.Connected && _wifi.Link != null)
+            {
+                wifiLinkText.Text = _wifi.Ssid + ": " + (_wifi.Link.Address ?? "no address") + (_wifi.Link.SelfAssigned ? " (the router did not answer)" : "");
+                btnRenewWifi.Style = (Style)FindResource(_wifi.Link.NoAddress ? "NetButtonHot" : "NetButton");
+                wifiLinkRow.Visibility = Visibility.Visible;
+            }
+            else wifiLinkRow.Visibility = Visibility.Collapsed;
+
+            string message = null;
             if (!ok)
             {
-                wifiMessage.Text = _wifi.Message ?? "Wi-Fi is not available.";
+                message = _wifi.Message ?? "Wi-Fi is not available.";
+                if (_wifi.Availability == WifiAvailability.NoAdapter && RodaShellRole.IsPE)
+                {
+                    message += " It may only be missing its driver.";
+                    btnFindDriver.Visibility = Visibility.Visible;
+                }
+            }
+            else if (_wifi.RadioOffHardware)
+            {
+                message = "Wi-Fi is switched off by the laptop's Wi-Fi key, switch or airplane-mode key. Press the key or slide the switch, then Look again.";
+            }
+            else if (_wifi.RadioOffSoftware)
+            {
+                message = "Wi-Fi is switched off in software.";
+                btnRadioOn.Visibility = Visibility.Visible;
+            }
+
+            if (message != null)
+            {
+                wifiMessage.Text = message;
                 wifiMessage.Visibility = Visibility.Visible;
+                wifiActions.Visibility = btnRadioOn.Visibility == Visibility.Visible || btnFindDriver.Visibility == Visibility.Visible
+                    ? Visibility.Visible : Visibility.Collapsed;
                 lstNetworks.ItemsSource = null;
                 lstNetworks.Visibility = Visibility.Collapsed;
-                HideKeyPanel();
+                btnHidden.Visibility = Visibility.Collapsed;
+                if (!_pendingHidden) HideKeyPanel();
                 return;
             }
 
+            wifiActions.Visibility = Visibility.Collapsed;
             lstNetworks.Visibility = Visibility.Visible;
-            if (nets == null) return; // header-only refresh: the list stays as it is
+            btnHidden.Visibility = Visibility.Visible;
+            if (nets == null)
+            {
+                // header-only refresh: the list stays as it is; a message from an earlier state (Wi-Fi off) goes
+                if (lstNetworks.Items.Count > 0) wifiMessage.Visibility = Visibility.Collapsed;
+                else { wifiMessage.Text = "Looking for networks..."; wifiMessage.Visibility = Visibility.Visible; }
+                return;
+            }
             lstNetworks.ItemsSource = nets;
             if (nets.Count == 0)
             {
@@ -227,12 +323,16 @@ namespace CairoDesktop.MenuBarExtensions
             else wifiMessage.Visibility = Visibility.Collapsed;
         }
 
+        #endregion
+
+        #region Opening, scanning, the internet check
+
         private void NetworkMenu_SubmenuOpened(object sender, RoutedEventArgs e)
         {
             if (!ReferenceEquals(e.OriginalSource, NetworkMenuItem)) return;
             ShellLogger.Debug("Network: dropdown opening");
-            if (!_connecting) statusText.Visibility = Visibility.Collapsed;
-            if (_pending == null) HideKeyPanel();
+            if (!_busy) statusText.Visibility = Visibility.Collapsed;
+            if (_pending == null && !_pendingHidden) HideKeyPanel();
             Refresh(true);
             StartScan();
             CheckInternet();
@@ -245,17 +345,17 @@ namespace CairoDesktop.MenuBarExtensions
             Task.Run(() =>
             {
                 WifiState s = svc.GetWifiState();
-                if (s.Availability == WifiAvailability.Ok) svc.Scan(s.InterfaceGuid);
+                if (s.Availability == WifiAvailability.Ok && !s.RadioOff) svc.Scan(s.InterfaceGuid);
             });
         }
 
-        /// <summary>1181C: once each time the dropdown opens.</summary>
+        /// <summary>1181C / 1192A: once each time the dropdown opens, and after each repair step.</summary>
         private async void CheckInternet()
         {
             if (_checkingInternet) return;
             _checkingInternet = true;
             ShowTexts();
-            try { _internet = await NetworkService.CheckInternetAsync(); }
+            try { _check = await NetworkService.CheckInternetAsync(PrimaryLink?.Gateway); }
             finally
             {
                 _checkingInternet = false;
@@ -263,35 +363,47 @@ namespace CairoDesktop.MenuBarExtensions
             }
         }
 
+        #endregion
+
+        #region Joining, the key box, Forget, hidden networks
+
+        private static bool FromButton(object source, DependencyObject stopAt)
+        {
+            DependencyObject d = source as DependencyObject;
+            while (d != null && !ReferenceEquals(d, stopAt))
+            {
+                if (d is Button) return true;
+                d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return false;
+        }
+
         private void NetworkItem_Click(object sender, MouseButtonEventArgs e)
         {
             if (!(sender is ListViewItem item) || !(item.DataContext is WifiNetwork net)) return;
+            if (FromButton(e.OriginalSource, item)) return; // the row's Forget button handles its own click
             e.Handled = true;
-            if (_connecting) return;
+            if (_busy) return;
             if (net.Connected) { ShowStatus("Connected to " + net.Ssid + " already."); return; }
             if (!net.CanJoin) { ShowStatus(NetworkLogic.CannotJoinReason(net.Kind)); return; }
-            if (net.Kind == WifiKind.Personal && !net.HasProfile) { OpenKeyPanel(net, null); return; }
-            Connect(net, null);
+            if (NetworkLogic.NeedsKey(net.Kind) && !net.HasProfile) { OpenKeyPanel(net, null, false); return; }
+            Connect(net, null, false, false);
         }
 
-        private async void Connect(WifiNetwork net, string key)
+        private async void Connect(WifiNetwork net, string key, bool remember, bool hidden)
         {
             NetworkService svc = _svc;
-            if (svc == null || _connecting) return;
-            _connecting = true;
+            if (svc == null || _busy) return;
+            _busy = true;
             btnConnect.IsEnabled = false;
             ShowStatus("Connecting to " + net.Ssid + " ...");
             try
             {
-                NetworkService.Result r = await svc.ConnectAsync(_wifi.InterfaceGuid, net, key);
+                NetworkService.Result r = await svc.ConnectAsync(_wifi.InterfaceGuid, net, key, remember, hidden);
                 ShowStatus(r.Message);
-                if (r.AskKey) OpenKeyPanel(net, r.Message);
-                else HideKeyPanel();
-                if (r.Ok)
-                {
-                    _internet = null;
-                    CheckInternet();
-                }
+                if (r.AskKey) OpenKeyPanel(net, r.Message, hidden);
+                else if (r.Ok) HideKeyPanel();
+                if (r.Ok) CheckInternet();
             }
             catch (Exception ex)
             {
@@ -300,34 +412,44 @@ namespace CairoDesktop.MenuBarExtensions
             }
             finally
             {
-                _connecting = false;
+                _busy = false;
                 btnConnect.IsEnabled = true;
                 Refresh(NetworkMenuItem.IsSubmenuOpen);
             }
         }
 
-        private void OpenKeyPanel(WifiNetwork net, string message)
+        private void OpenKeyPanel(WifiNetwork net, string message, bool hidden)
         {
             _pending = net;
-            keyLabel.Text = message ?? ("Key for " + net.Ssid + ":");
+            _pendingHidden = hidden;
+            namePanel.Visibility = hidden ? Visibility.Visible : Visibility.Collapsed;
+            if (hidden && net != null) nameBox.Text = net.Ssid;
+            else if (hidden) nameBox.Text = "";
+            keyLabel.Text = message ?? (hidden ? "A network that does not broadcast its name:" : "Key for " + net.Ssid + ":");
             keyBox.Password = "";
             keyPlain.Text = "";
+            chkRemember.IsChecked = false; // 1196A: off by default
+            chkRemember.Visibility = RodaShellRole.IsPE && NetworkService.CanRememberOnStick() ? Visibility.Visible : Visibility.Collapsed;
             keyPanel.Visibility = Visibility.Visible;
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (!NetworkMenuItem.IsSubmenuOpen) return;
-                Control box = chkShowKey.IsChecked == true ? (Control)keyPlain : keyBox;
+                Control box = hidden && string.IsNullOrEmpty(nameBox.Text) ? nameBox
+                            : chkShowKey.IsChecked == true ? (Control)keyPlain : keyBox;
                 box.Focusable = true;
                 box.Focus();
                 Keyboard.Focus(box);
+                keyPanel.BringIntoView();
             }), DispatcherPriority.Background);
         }
 
         private void HideKeyPanel()
         {
             _pending = null;
+            _pendingHidden = false;
             keyBox.Password = "";
             keyPlain.Text = "";
+            nameBox.Text = "";
             keyPanel.Visibility = Visibility.Collapsed;
         }
 
@@ -335,8 +457,26 @@ namespace CairoDesktop.MenuBarExtensions
 
         private void btnConnect_Click(object sender, RoutedEventArgs e)
         {
+            bool remember = chkRemember.Visibility == Visibility.Visible && chkRemember.IsChecked == true;
+            if (_pendingHidden)
+            {
+                // 1195A: name and key typed; no key = an open network
+                string name = nameBox.Text.Trim();
+                if (name.Length == 0) { ShowStatus("Type the network's name."); return; }
+                byte[] bytes = Encoding.UTF8.GetBytes(name);
+                if (bytes.Length > 32) { ShowStatus("A Wi-Fi network name is at most 32 bytes long."); return; }
+                string key = TypedKey();
+                WifiNetwork net = new WifiNetwork
+                {
+                    Ssid = name,
+                    SsidBytes = bytes,
+                    Kind = string.IsNullOrEmpty(key) ? WifiKind.Open : WifiKind.Personal
+                };
+                Connect(net, string.IsNullOrEmpty(key) ? null : key, remember, true);
+                return;
+            }
             if (_pending == null) return;
-            Connect(_pending, TypedKey());
+            Connect(_pending, TypedKey(), remember, false);
         }
 
         private void btnCancelKey_Click(object sender, RoutedEventArgs e)
@@ -369,25 +509,194 @@ namespace CairoDesktop.MenuBarExtensions
             keyBox.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         }
 
+        private void btnHidden_Click(object sender, RoutedEventArgs e)
+        {
+            if (_busy) return;
+            OpenKeyPanel(null, null, true);
+        }
+
+        private void ForgetButton_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            if (!((sender as FrameworkElement)?.DataContext is WifiNetwork net) || _svc == null || _busy) return;
+            ShowStatus(_svc.Forget(_wifi.InterfaceGuid, net));
+            if (ReferenceEquals(_pending, net)) HideKeyPanel();
+            Refresh(true);
+        }
+
         private void btnDisconnect_Click(object sender, RoutedEventArgs e)
         {
             NetworkService svc = _svc;
-            if (svc == null) return;
+            if (svc == null || _busy) return;
             ShowStatus(svc.Disconnect(_wifi.InterfaceGuid));
-            _internet = null;
+            _check = null;
             Refresh(true);
         }
 
         private void btnRescan_Click(object sender, RoutedEventArgs e)
         {
             // "Look again" too: GetWifiState opens the Wi-Fi service again when it was not there before
-            statusText.Visibility = Visibility.Collapsed;
+            if (!_busy) statusText.Visibility = Visibility.Collapsed;
             Refresh(true);
             StartScan();
             CheckInternet();
         }
 
-        /// <summary>Ianitor's Wi-Fi window on the stick (X:\Windows\Web\Ianitor), for Forget and the details (1178B).</summary>
+        #endregion
+
+        #region Repairs: renew, Repair, DNS, sign-in page, radio, driver
+
+        /// <summary>Runs one slow job off the UI thread with a status line, then reads everything again.</summary>
+        private async void RunJob(string startText, Func<string> job, bool recheck = true)
+        {
+            if (_busy) return;
+            _busy = true;
+            ShowStatus(startText);
+            try
+            {
+                string result = await Task.Run(job);
+                ShowStatus(result);
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Error($"Network: {startText} failed: {ex.Message}");
+                ShowStatus(ex.Message);
+            }
+            finally
+            {
+                _busy = false;
+                Refresh(NetworkMenuItem.IsSubmenuOpen);
+                if (recheck) CheckInternet();
+            }
+        }
+
+        private void RenewWired_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as Button)?.Tag is WiredLink w)
+                RunJob("Renewing the address of " + w.ConnectionName + " ...", () => NetworkService.RenewAddress(w));
+        }
+
+        private void btnRenewWifi_Click(object sender, RoutedEventArgs e)
+        {
+            LinkInfo l = _wifi.Link;
+            if (l != null) RunJob("Renewing the Wi-Fi address ...", () => NetworkService.RenewAddress(l));
+        }
+
+        /// <summary>1191A: flush DNS, renew, rejoin Wi-Fi, check the internet; one line per step.</summary>
+        private async void btnRepair_Click(object sender, RoutedEventArgs e)
+        {
+            NetworkService svc = _svc;
+            if (svc == null || _busy) return;
+            _busy = true;
+            List<string> lines = new List<string>();
+            void Step(string s) { lines.Add(s); ShowStatus(string.Join("\n", lines)); }
+            try
+            {
+                LinkInfo primary = PrimaryLink;
+                bool wifiPrimary = primary != null && WorkingWired == null && _wifi.Connected;
+                WifiState wifi = _wifi;
+
+                Step("Emptying the DNS cache ...");
+                lines[lines.Count - 1] = await Task.Run(() => NetworkService.FlushDns());
+                ShowStatus(string.Join("\n", lines));
+
+                if (primary != null)
+                {
+                    Step("Renewing the address of " + primary.ConnectionName + " ...");
+                    lines[lines.Count - 1] = await Task.Run(() => NetworkService.RenewAddress(primary));
+                    ShowStatus(string.Join("\n", lines));
+                }
+                if (wifiPrimary)
+                {
+                    Step("Rejoining " + wifi.Ssid + " ...");
+                    NetworkService.Result r = await Task.Run(() => svc.Rejoin(wifi.InterfaceGuid, wifi.ProfileName, wifi.Ssid));
+                    lines[lines.Count - 1] = r.Message;
+                    ShowStatus(string.Join("\n", lines));
+                }
+
+                Step("Checking the internet ...");
+                _checkingInternet = true;
+                ShowTexts();
+                InternetCheck c = await NetworkService.CheckInternetAsync(PrimaryLink?.Gateway);
+                _check = c;
+                _checkingInternet = false;
+                lines[lines.Count - 1] = c.Ok ? "Internet: yes." : "Internet: still no. " + c.Line;
+                ShowStatus(string.Join("\n", lines));
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Error($"Network: repair failed: {ex.Message}");
+                Step("Repair stopped: " + ex.Message);
+            }
+            finally
+            {
+                _checkingInternet = false;
+                _busy = false;
+                Refresh(NetworkMenuItem.IsSubmenuOpen);
+                ShowTexts();
+            }
+        }
+
+        private void btnPublicDns_Click(object sender, RoutedEventArgs e)
+        {
+            LinkInfo l = PrimaryLink;
+            if (l != null) RunJob("Setting public DNS on " + l.ConnectionName + " ...", () => NetworkService.SetPublicDns(l, true));
+        }
+
+        private void btnRouterDns_Click(object sender, RoutedEventArgs e)
+        {
+            LinkInfo l = PrimaryLink;
+            if (l != null) RunJob("Going back to the router's DNS on " + l.ConnectionName + " ...", () => NetworkService.SetPublicDns(l, false));
+        }
+
+        private void btnDetails_Click(object sender, RoutedEventArgs e)
+        {
+            _detailsOpen = !_detailsOpen;
+            ShowTexts();
+        }
+
+        /// <summary>1192A: Microsoft's address that a sign-in page catches; the browser shows the sign-in page.</summary>
+        private void btnSignIn_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(NetworkLogic.SignInUrl) { UseShellExecute = true });
+                NetworkMenuItem.IsSubmenuOpen = false;
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Info($"Network: no browser for the sign-in page: {ex.Message}");
+                ShowStatus("There is no web browser to open it with. Open " + NetworkLogic.SignInUrl + " in a browser to sign in.");
+            }
+        }
+
+        private void btnRadioOn_Click(object sender, RoutedEventArgs e)
+        {
+            NetworkService svc = _svc;
+            Guid g = _wifi.InterfaceGuid;
+            if (svc != null) RunJob("Turning Wi-Fi on ...", () => svc.TurnRadioOn(g), false);
+        }
+
+        /// <summary>1198A: find a driver for the adapter in the PC's own Windows and load it (RodaPE).</summary>
+        private void btnFindDriver_Click(object sender, RoutedEventArgs e)
+        {
+            RunJob("Looking for a driver in this PC's Windows (this can take a little while) ...", () =>
+            {
+                DriverFinder.Outcome o = DriverFinder.FindAndLoad();
+                if (o.Loaded)
+                {
+                    System.Threading.Thread.Sleep(3000); // give the adapter a moment to appear
+                    o.Lines.Add("Looking again for the Wi-Fi adapter.");
+                }
+                return o.Text;
+            }, false);
+        }
+
+        #endregion
+
+        #region Other windows
+
+        /// <summary>Ianitor's Wi-Fi window on the stick (X:\Windows\Web\Ianitor).</summary>
         private static string WifiWindowScript =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Web", "Ianitor", "ianitor-wifi.ps1");
 
@@ -430,6 +739,8 @@ namespace CairoDesktop.MenuBarExtensions
                 ShowStatus("Could not open Windows' network settings: " + ex.Message);
             }
         }
+
+        #endregion
 
         private void ShowStatus(string text)
         {
