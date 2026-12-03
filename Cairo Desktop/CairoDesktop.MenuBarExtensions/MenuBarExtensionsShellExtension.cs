@@ -37,6 +37,8 @@ namespace CairoDesktop.MenuBarExtensions
 #if RODAPE
             MenuExtras.AddRange(new SystemTrayMenuBarExtension(_shellManager.NotificationArea, _settings),
                                 new ActionCenterMenuBarExtension(_settings),
+                                // Roda change (4 Dec 2026, 1178B/1179B): the network item, left of the keyboard item
+                                new NetworkMenuBarExtension(_settings),
                                 // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
                                 new KeyboardLayoutMenuBarExtension(),
                                 new ClockMenuBarExtension(_commandService, _settings),
@@ -52,6 +54,8 @@ namespace CairoDesktop.MenuBarExtensions
             MenuExtras.AddRange(new SystemTrayMenuBarExtension(_shellManager.NotificationArea, _settings),
                                 new VolumeMenuBarExtension(_settings),
                                 new ActionCenterMenuBarExtension(_settings),
+                                // Roda change (4 Dec 2026, 1179B): the network item, left of the keyboard item (Settings tick)
+                                new NetworkMenuBarExtension(_settings),
                                 // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
                                 new KeyboardLayoutMenuBarExtension(),
                                 new ClockMenuBarExtension(_commandService, _settings),

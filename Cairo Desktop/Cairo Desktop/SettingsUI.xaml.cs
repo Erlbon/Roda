@@ -381,6 +381,8 @@ namespace CairoDesktop
             // RodaPE change (2 Dec 2026, card 418): the Volume and Search items are not in the PE build
             chkEnableMenuExtraVolume.Visibility = Visibility.Collapsed;
             chkEnableMenuExtraSearch.Visibility = Visibility.Collapsed;
+            // Roda change (4 Dec 2026, 1179B): the network item is always on in the PE
+            chkEnableMenuExtraNetwork.Visibility = Visibility.Collapsed;
 #endif
         }
 
