@@ -89,7 +89,8 @@ namespace CairoDesktop.MenuBar.Services
 
         private void registerWinKey()
         {
-            if (!EnvironmentHelper.IsAppRunningAsShell || !_settings.EnableWinKey || !_settings.EnableProgramsMenu)
+            // Roda change (3 Dec 2026): RodaShellRole, so the Win key also works in RodaPE
+            if (!RodaShellRole.OwnsWinKeys || !_settings.EnableWinKey || !_settings.EnableProgramsMenu)
             {
                 return;
             }

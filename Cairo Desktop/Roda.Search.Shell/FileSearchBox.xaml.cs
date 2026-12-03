@@ -131,6 +131,14 @@ namespace Roda.Search.Shell
 
             if (response == null)
             {
+#if RODAPE
+                // 861A: in the PE Roda starts the helper itself; until it has read the disks it does not answer. No
+                // "Turn on" (there is no logon task in the PE): start it again in case it stopped, and say so.
+                _rows.Add(SearchRow.Message("File search is starting (reading the disks)... type again in a moment"));
+                Task.Run(() => { try { HostControl.StartLocal(); } catch (Exception ex) { ShellLogger.Warning($"Search box: helper start: {ex.Message}"); } });
+                SelectFirst();
+                return;
+#endif
                 if (_turningOn)
                 {
                     _rows.Add(SearchRow.Message("Turning on fast file search..."));
