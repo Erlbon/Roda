@@ -98,6 +98,8 @@ Erlend uses a screen grabber all the time and is not happy with Windows' Snippin
 
 ShareX and Greenshot are GPL: ideas only. ScreenToGif (MS-PL) is left out. Captura's and PowerToys' MIT notices go into Roda's notices.
 
+**Built 4 Dec 2026** (commit cf15ed6, merged 1939241), desktop build: project `Roda.ScreenGrab` (+ 25 tests), the camera item, the Print Screen keys, Settings > Menu Bar > Screenshots, `THIRD-PARTY-NOTICES.md`. Look per Erlend: a rounded, soft, thin frame; 70 % dim outside, a faint blue wash inside. Tried on a laptop through a test harness; still to test inside Roda and in the VM round (does Roda get Print Screen while Windows' own Print Screen setting is on; does the delay catch an open menu).
+
 ## 4. Later (ask again when this list is planned)
 
 - 932 pins grouped into one icon (Muelle idea).
