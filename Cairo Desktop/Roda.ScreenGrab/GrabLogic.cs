@@ -1,0 +1,171 @@
+// Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
+// The screen grabber's rules, kept free of windows and screens so they can be tested (Roda.ScreenGrab.Tests).
+// Erlend's answers of 4 Dec 2026: 922C after-grab setting, 923 "it asks before saving", 924 JPG by default and the
+// name "YYYY-MM-DD hhmmss - program/window name", 925B delay and mouse pointer.
+
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace Roda.ScreenGrab
+{
+    /// <summary>What a grab takes (920A): a cropped area, the window in front, or the whole screen the mouse is on.</summary>
+    public enum GrabKind
+    {
+        Crop,
+        Window,
+        Screen
+    }
+
+    /// <summary>What happens after a grab (922C). "Save" always means a Save As box (923).</summary>
+    public enum AfterGrab
+    {
+        SaveAndCopy = 0,
+        SaveOnly = 1,
+        CopyOnly = 2
+    }
+
+    /// <summary>A top-level window as the grabber saw it: its bounds in screen pixels, its title and program.</summary>
+    public sealed class WindowInfo
+    {
+        public IntPtr Handle { get; set; }
+        public Rectangle Bounds { get; set; }
+        public string Title { get; set; }
+        public string Program { get; set; }
+        public uint ProcessId { get; set; }
+        public bool IsToolWindow { get; set; }
+    }
+
+    public static class GrabLogic
+    {
+        /// <summary>The delays offered in Settings (925B), in seconds.</summary>
+        public static readonly int[] Delays = { 0, 3, 5, 10 };
+
+        public const int MaxNameLength = 80;
+
+        public static bool Saves(AfterGrab after) => after != AfterGrab.CopyOnly;
+
+        public static bool Copies(AfterGrab after) => after != AfterGrab.SaveOnly;
+
+        /// <summary>A stored setting turned into one of the three choices; anything unknown is the default.</summary>
+        public static AfterGrab AfterFromSetting(int value) =>
+            Enum.IsDefined(typeof(AfterGrab), value) ? (AfterGrab)value : AfterGrab.SaveAndCopy;
+
+        /// <summary>A stored delay turned into one the grabber offers; anything else is no delay.</summary>
+        public static int DelayFromSetting(int seconds) => Delays.Contains(seconds) ? seconds : 0;
+
+        /// <summary>"png" or "jpg"; anything else is JPG, the default (924).</summary>
+        public static string FormatFromSetting(string format) =>
+            string.Equals(format?.Trim(), "png", StringComparison.OrdinalIgnoreCase) ? "png" : "jpg";
+
+        /// <summary>
+        /// The file name the Save As box suggests (924): "2026-12-04 141503 - Name.jpg". With no usable name, only the
+        /// date and time.
+        /// </summary>
+        public static string FileName(DateTime when, string name, string format)
+        {
+            string stamp = when.ToString("yyyy-MM-dd HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+            string clean = CleanName(name);
+            string ext = FormatFromSetting(format);
+            return clean.Length == 0 ? $"{stamp}.{ext}" : $"{stamp} - {clean}.{ext}";
+        }
+
+        /// <summary>
+        /// A window title or program name made safe for a file name: characters Windows forbids become spaces, runs of
+        /// spaces become one, the length is capped, and dots and spaces at the end are removed.
+        /// </summary>
+        public static string CleanName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return "";
+
+            var bad = new HashSet<char>(Path.GetInvalidFileNameChars());
+            var sb = new StringBuilder(name.Length);
+            bool lastSpace = false;
+            foreach (char c in name)
+            {
+                // A forbidden character counts as a space, so "C:\Temp\a.txt" stays readable as "C Temp a.txt".
+                if (char.IsWhiteSpace(c) || char.IsControl(c) || bad.Contains(c))
+                {
+                    if (!lastSpace && sb.Length > 0) sb.Append(' ');
+                    lastSpace = true;
+                    continue;
+                }
+                sb.Append(c);
+                lastSpace = false;
+            }
+
+            string s = sb.ToString();
+            if (s.Length > MaxNameLength) s = s.Substring(0, MaxNameLength);
+            return s.TrimEnd(' ', '.');
+        }
+
+        /// <summary>The name for a window: its title, or the program's name when it has none.</summary>
+        public static string NameFor(WindowInfo window)
+        {
+            if (window == null) return "";
+            if (!string.IsNullOrWhiteSpace(window.Title)) return window.Title.Trim();
+            return window.Program?.Trim() ?? "";
+        }
+
+        /// <summary>The top-most window (the list is in Z order, top first) that contains the point, or null.</summary>
+        public static WindowInfo WindowAt(IEnumerable<WindowInfo> zOrder, Point p) =>
+            zOrder?.FirstOrDefault(w => w != null && w.Bounds.Contains(p));
+
+        /// <summary>The name for a cropped area: the window under its centre.</summary>
+        public static string NameForArea(IEnumerable<WindowInfo> zOrder, Rectangle area)
+        {
+            var centre = new Point(area.X + area.Width / 2, area.Y + area.Height / 2);
+            return NameFor(WindowAt(zOrder, centre));
+        }
+
+        /// <summary>The rectangle two drag points span, whichever way the mouse went.</summary>
+        public static Rectangle Span(Point a, Point b)
+        {
+            int x = Math.Min(a.X, b.X), y = Math.Min(a.Y, b.Y);
+            return new Rectangle(x, y, Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+        }
+
+        /// <summary>The part of an area that lies on the screens' bounding box (the frozen picture); may be empty.</summary>
+        public static Rectangle Clip(Rectangle area, Rectangle screens)
+        {
+            var r = Rectangle.Intersect(area, screens);
+            return r.Width > 0 && r.Height > 0 ? r : Rectangle.Empty;
+        }
+
+        /// <summary>The screen that contains the point, else the one nearest to it; null for an empty list.</summary>
+        public static Rectangle? ScreenAt(IList<Rectangle> screens, Point p)
+        {
+            if (screens == null || screens.Count == 0) return null;
+            foreach (var s in screens)
+                if (s.Contains(p)) return s;
+
+            return screens.OrderBy(s => DistanceSquared(s, p)).First();
+        }
+
+        private static long DistanceSquared(Rectangle r, Point p)
+        {
+            long dx = p.X < r.Left ? r.Left - p.X : p.X >= r.Right ? p.X - r.Right + 1 : 0;
+            long dy = p.Y < r.Top ? r.Top - p.Y : p.Y >= r.Bottom ? p.Y - r.Bottom + 1 : 0;
+            return dx * dx + dy * dy;
+        }
+
+        /// <summary>
+        /// Where the Save As box opens: the folder used last if it still exists, else Pictures\Screenshots, else
+        /// Pictures (923: there is no fixed save folder; it asks every time).
+        /// </summary>
+        public static string StartFolder(string lastFolder, string pictures, Func<string, bool> exists)
+        {
+            if (!string.IsNullOrWhiteSpace(lastFolder) && exists(lastFolder)) return lastFolder;
+            if (!string.IsNullOrWhiteSpace(pictures))
+            {
+                string shots = Path.Combine(pictures, "Screenshots");
+                if (exists(shots)) return shots;
+                return pictures;
+            }
+            return "";
+        }
+    }
+}

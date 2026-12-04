@@ -560,6 +560,68 @@
                             </CheckBox>
                         </StackPanel>
                     </StackPanel>
+                    <!-- Roda addition (4 Dec 2026, cards 919A-925B): the screen grabber; hidden in RodaPE for now -->
+                    <StackPanel Orientation="Vertical" Name="pnlScreenGrabber">
+                        <TextBlock Text="Screenshots"
+                                   Style="{StaticResource SettingGroupHeader}" />
+                        <CheckBox IsChecked="{Binding Path=EnableScreenGrabber, UpdateSourceTrigger=PropertyChanged}"
+                                  Name="chkEnableScreenGrabber"
+                                  ToolTip="The camera item in the menu bar shows or hides after Roda restarts; the keys change at once.">
+                            <Label Content="Screen grabber: Print Screen keys and the camera item in the menu bar" />
+                        </CheckBox>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="After a grab"
+                                       MinWidth="160"
+                                       VerticalAlignment="Center"
+                                       Margin="5,3,10,4" />
+                            <ComboBox Name="cboScreenGrabAfter"
+                                      IsDropDownOpen="False"
+                                      IsEditable="False"
+                                      SelectedIndex="{Binding Path=ScreenGrabAfter, UpdateSourceTrigger=PropertyChanged}"
+                                      Width="260"
+                                      ToolTip="Saving always asks where, with a Save As box that opens in the folder used last.">
+                                <ComboBoxItem Content="Save (asks where) and copy" />
+                                <ComboBoxItem Content="Save (asks where) only" />
+                                <ComboBoxItem Content="Copy to the clipboard only" />
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Save as"
+                                       MinWidth="160"
+                                       VerticalAlignment="Center"
+                                       Margin="5,3,10,4" />
+                            <ComboBox Name="cboScreenGrabFormat"
+                                      IsDropDownOpen="False"
+                                      IsEditable="False"
+                                      SelectionChanged="cboScreenGrabFormat_SelectionChanged"
+                                      Width="260"
+                                      ToolTip="The type the Save As box starts with; the other can be picked there.">
+                                <ComboBoxItem Content="JPG" />
+                                <ComboBoxItem Content="PNG" />
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Delay before a grab"
+                                       MinWidth="160"
+                                       VerticalAlignment="Center"
+                                       Margin="5,3,10,4" />
+                            <ComboBox Name="cboScreenGrabDelay"
+                                      IsDropDownOpen="False"
+                                      IsEditable="False"
+                                      SelectionChanged="cboScreenGrabDelay_SelectionChanged"
+                                      Width="260"
+                                      ToolTip="Time to open a menu before the screen is taken. A countdown shows by the mouse.">
+                                <ComboBoxItem Content="None" />
+                                <ComboBoxItem Content="3 seconds" />
+                                <ComboBoxItem Content="5 seconds" />
+                                <ComboBoxItem Content="10 seconds" />
+                            </ComboBox>
+                        </StackPanel>
+                        <CheckBox IsChecked="{Binding Path=ScreenGrabIncludePointer, UpdateSourceTrigger=PropertyChanged}"
+                                  Name="chkScreenGrabIncludePointer">
+                            <Label Content="Include the mouse pointer" />
+                        </CheckBox>
+                    </StackPanel>
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_NotificationArea)}"
                                Style="{StaticResource SettingGroupHeader}" />
                     <CheckBox IsChecked="{Binding Path=EnableSysTray, UpdateSourceTrigger=PropertyChanged}"

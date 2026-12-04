@@ -1,0 +1,226 @@
+// Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
+// Roda's screen grabber (Erlend's answers of 4 Dec 2026, cards 919A-925B). One grab:
+//   1. the delay, if set (925B), with a countdown that never takes focus;
+//   2. one frozen picture of all screens (ScreenSnapshot), with the mouse pointer if set;
+//   3. the area: crop picker (921A), the window in front, or the whole screen the mouse is on (920A);
+//   4. copied to the clipboard, every time the setting says so (922C; Snipping Tool "only sometimes" copies);
+//   5. a Save As box (923: "It asks before saving, like a good tool should"), JPG by default, named
+//      "YYYY-MM-DD hhmmss - program/window name" (924), opening in the folder used last.
+
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+
+namespace Roda.ScreenGrab
+{
+    /// <summary>The settings one grab uses, read from Roda's Settings when the grab starts.</summary>
+    public sealed class GrabOptions
+    {
+        public AfterGrab After { get; set; } = AfterGrab.SaveAndCopy;
+        public int DelaySeconds { get; set; }
+        public bool IncludePointer { get; set; }
+        /// <summary>"jpg" or "png": the type the Save As box starts with.</summary>
+        public string Format { get; set; } = "jpg";
+        public string LastFolder { get; set; } = "";
+    }
+
+    public sealed class ScreenGrabber
+    {
+        public const int JpegQuality = 90;
+
+        private readonly Func<GrabOptions> _options;
+        private readonly Action<string> _rememberFolder;
+        private readonly Action<string> _log;
+        private bool _busy;
+
+        /// <param name="options">Reads the current settings.</param>
+        /// <param name="rememberFolder">Stores the folder a grab was saved in (opened first next time).</param>
+        /// <param name="log">Writes a line to Roda's log.</param>
+        public ScreenGrabber(Func<GrabOptions> options, Action<string> rememberFolder, Action<string> log)
+        {
+            _options = options;
+            _rememberFolder = rememberFolder ?? (_ => { });
+            _log = log ?? (_ => { });
+        }
+
+        /// <summary>
+        /// Takes one grab. <paramref name="fromMenu"/> is true when the camera item started it: then Roda's own menu is
+        /// in front, and "the window in front" means the first window of another program. Must run on the UI thread.
+        /// </summary>
+        public async void Grab(GrabKind kind, bool fromMenu)
+        {
+            if (_busy) return;
+            _busy = true;
+            try
+            {
+                var o = _options() ?? new GrabOptions();
+                int delay = GrabLogic.DelayFromSetting(o.DelaySeconds);
+
+                if (fromMenu && delay == 0)
+                {
+                    // Let the camera item's menu close and the screen repaint before the picture is taken.
+                    await Task.Delay(250);
+                }
+                if (delay > 0) await Countdown(delay);
+
+                using var snap = ScreenSnapshot.Take(o.IncludePointer, skipOwnWindowsForFront: fromMenu);
+
+                Rectangle? area;
+                string name;
+                switch (kind)
+                {
+                    case GrabKind.Window:
+                        area = snap.Front == null ? (Rectangle?)null : GrabLogic.Clip(snap.Front.Bounds, snap.Virtual);
+                        name = GrabLogic.NameFor(snap.Front);
+                        break;
+                    case GrabKind.Screen:
+                        area = GrabLogic.ScreenAt(snap.Screens, snap.Mouse);
+                        name = snap.Front == null ? "" : GrabLogic.NameFor(snap.Front);
+                        break;
+                    default:
+                        var picker = new RegionPickerWindow(snap);
+                        picker.ShowDialog();
+                        area = picker.Picked;
+                        name = area == null ? "" : GrabLogic.NameForArea(snap.Windows, area.Value);
+                        break;
+                }
+
+                if (area == null || area.Value.IsEmpty)
+                {
+                    if (kind == GrabKind.Window) Note("No window to grab", snap.Mouse);
+                    return;
+                }
+
+                using var image = snap.Cut(area.Value);
+                if (image == null) return;
+                Point noteAt = snap.Mouse;
+                snap.Dispose();
+
+                bool copied = false;
+                if (GrabLogic.Copies(o.After))
+                {
+                    copied = CopyToClipboard(image);
+                    if (!copied) Note("Could not copy: the clipboard is busy", noteAt);
+                }
+
+                if (!GrabLogic.Saves(o.After))
+                {
+                    if (copied) Note("Copied to the clipboard", noteAt);
+                    return;
+                }
+
+                string saved = AskAndSave(image, name, o);
+                if (saved != null)
+                    Note(copied ? $"Saved and copied: {Path.GetFileName(saved)}" : $"Saved: {Path.GetFileName(saved)}", noteAt);
+                else if (copied)
+                    Note("Copied to the clipboard (not saved)", noteAt);
+            }
+            catch (Exception ex)
+            {
+                _log($"Screen grabber: {ex.GetType().Name}: {ex.Message}");
+                Note("The screen grab failed", null);
+            }
+            finally
+            {
+                _busy = false;
+            }
+        }
+
+        // 925B: the delay counts from the key or click; the countdown sits beside the mouse, never takes focus, and is
+        // gone (and the screen repainted) before the picture is taken.
+        private static async Task Countdown(int seconds)
+        {
+            Native.GetCursorPos(out var p);
+            var bubble = new Bubble(28);
+            try
+            {
+                for (int s = seconds; s > 0; s--)
+                {
+                    bubble.Text = s.ToString();
+                    if (!bubble.IsVisible) bubble.ShowNear(new Point(p.X, p.Y), 24, 24);
+                    await Task.Delay(1000);
+                }
+            }
+            finally
+            {
+                bubble.Close();
+            }
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            await Task.Delay(150);
+        }
+
+        // Clipboard: a bitmap for every program plus a "PNG" copy for those that keep the full quality; the clipboard
+        // is often held for a moment by another program, so it is tried ten times over a second.
+        private bool CopyToClipboard(Bitmap image)
+        {
+            try
+            {
+                var data = new System.Windows.Forms.DataObject();
+                data.SetData(System.Windows.Forms.DataFormats.Bitmap, true, image);
+                var png = new MemoryStream();
+                image.Save(png, ImageFormat.Png);
+                data.SetData("PNG", false, png);
+                System.Windows.Forms.Clipboard.SetDataObject(data, true, 10, 100);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _log($"Screen grabber: copy failed: {ex.Message}");
+                return false;
+            }
+        }
+
+        private string AskAndSave(Bitmap image, string name, GrabOptions o)
+        {
+            string format = GrabLogic.FormatFromSetting(o.Format);
+            string pictures = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = "Save the screen grab",
+                Filter = "JPEG picture (*.jpg)|*.jpg|PNG picture (*.png)|*.png",
+                FilterIndex = format == "png" ? 2 : 1,
+                FileName = GrabLogic.FileName(DateTime.Now, name, format),
+                InitialDirectory = GrabLogic.StartFolder(o.LastFolder, pictures, Directory.Exists),
+                AddExtension = true,
+                OverwritePrompt = true
+            };
+            if (dlg.ShowDialog() != true) return null;
+
+            string path = dlg.FileName;
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            bool png = ext == ".png" || (ext != ".jpg" && ext != ".jpeg" && dlg.FilterIndex == 2);
+            if (png) image.Save(path, ImageFormat.Png);
+            else SaveJpeg(image, path);
+
+            _rememberFolder(Path.GetDirectoryName(path));
+            return path;
+        }
+
+        private static void SaveJpeg(Bitmap image, string path)
+        {
+            var codec = ImageCodecInfo.GetImageEncoders().First(c => c.FormatID == ImageFormat.Jpeg.Guid);
+            using var args = new EncoderParameters(1);
+            args.Param[0] = new EncoderParameter(Encoder.Quality, (long)JpegQuality);
+            image.Save(path, codec, args);
+        }
+
+        // A note at the mouse for a few seconds.
+        private static void Note(string text, Point? at)
+        {
+            if (at == null)
+            {
+                Native.GetCursorPos(out var p);
+                at = new Point(p.X, p.Y);
+            }
+            var bubble = new Bubble(14) { Text = text };
+            bubble.ShowNear(at.Value, 16, 16);
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
+            timer.Tick += (s, e) => { timer.Stop(); bubble.Close(); };
+            timer.Start();
+        }
+    }
+}
