@@ -73,6 +73,7 @@ namespace CairoDesktop
             loadNotificationSettings();
             loadShellDependentSettings();
             loadVersionDependentSettings();
+            loadScreenGrabSettings();   // Roda addition (4 Dec 2026, 919A-925B)
 
             checkUpdateConfig();
             checkRunAtLogOn();
@@ -384,6 +385,33 @@ namespace CairoDesktop
             // Roda change (4 Dec 2026, 1179B): the network item is always on in the PE
             chkEnableMenuExtraNetwork.Visibility = Visibility.Collapsed;
 #endif
+        }
+
+        // Roda addition (4 Dec 2026, 919A-925B): the Screenshots group. Format and delay are stored as "jpg"/"png" and
+        // seconds, so these two lists are filled by hand; the after-grab list binds its index directly.
+        private static readonly int[] ScreenGrabDelays = { 0, 3, 5, 10 };
+
+        private void loadScreenGrabSettings()
+        {
+#if RODAPE
+            pnlScreenGrabber.Visibility = Visibility.Collapsed;
+#else
+            cboScreenGrabFormat.SelectedIndex = string.Equals(_settings.ScreenGrabFormat, "png", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            int d = Array.IndexOf(ScreenGrabDelays, _settings.ScreenGrabDelay);
+            cboScreenGrabDelay.SelectedIndex = d < 0 ? 0 : d;
+#endif
+        }
+
+        private void cboScreenGrabFormat_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_settings == null || cboScreenGrabFormat.SelectedIndex < 0) return;
+            _settings.ScreenGrabFormat = cboScreenGrabFormat.SelectedIndex == 1 ? "png" : "jpg";
+        }
+
+        private void cboScreenGrabDelay_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_settings == null || cboScreenGrabDelay.SelectedIndex < 0) return;
+            _settings.ScreenGrabDelay = ScreenGrabDelays[cboScreenGrabDelay.SelectedIndex];
         }
 
         private void loadShellDependentSettings()
