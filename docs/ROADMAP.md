@@ -2,7 +2,7 @@
 
 What is decided for Roda as an everyday Windows 11 shell, beyond what is built. RodaPE (the Ianitor rescue build) is planned in the Ianitor handover, not here. Card numbers are Erlend's decisions; the letter after a number is the option he picked. Nothing below is scheduled until he says so.
 
-Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec), the file-search decision (item 4c, cards 821-833) the Muelle ideas (cards 930-935, 3 Dec) the shell survey (cards 866-910, 4 Dec) PowerToys (cards 911-918, 4 Dec) and the screen grabber (919-925, 4 Dec).
+Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec), the file-search decision (item 4c, cards 821-833) the Muelle ideas (cards 930-935, 3 Dec) the shell survey (cards 866-910, 4 Dec) PowerToys (cards 911-918, 4 Dec) the screen grabber (919-925, 4 Dec) and the GitHub sweep (1300-1309, 4 Dec).
 
 ## 1. Built, waiting for a test with Roda as the logon shell (Windows 11 VM)
 
@@ -29,7 +29,7 @@ Muelle (github.com/crafter-station/Muelle, MIT) is a macOS-style dock for Window
 
 | Card | What | Effort | Note |
 |---|---|---|---|
-| 930 | Jump lists: right-click a program on RodaBar for its pinned and recent files and its tasks, with icons | large | First on this list. Muelle's reader (over 1,000 lines) is the model. Replaces 495's Later. |
+| 930 | Jump lists: right-click a program on RodaBar for its pinned and recent files and its tasks, with icons | large | First on this list. Replaces 495's Later. Read with Eric Zimmerman's JumpList library instead of a port of Muelle's reader (1302, section 3e). |
 | 931 | Window previews: hover a RodaBar button for live pictures of its windows; hover one for a full-size peek; click to switch | medium | Bring Cairo's own preview code (`TaskThumbWindow`, `TaskThumbnail`) back from the parent of `c968d87` (413), then add the peek. |
 | 933 | "Hide only when needed": the bar hides only while the active window reaches under it | medium | A third mode beside always visible and auto-hide. |
 | 934 | Replace a bar that has stopped responding (hung, not crashed) | medium | Extends the 482 watchdog: a timed check that Roda's windows answer, then the crash rule. |
@@ -100,11 +100,28 @@ ShareX and Greenshot are GPL: ideas only. ScreenToGif (MS-PL) is left out. Captu
 
 **Built 4 Dec 2026** (commit cf15ed6, merged 1939241); in RodaPE too from bd3131d (Erlend: "Publish it to the RodaPE build too"; there the first Save As opens on the Ianitor stick), published to `roda-build\publish-pe` 4 Dec 01:51. Both builds: project `Roda.ScreenGrab` (+ 25 tests), the camera item, the Print Screen keys, Settings > Menu Bar > Screenshots, `THIRD-PARTY-NOTICES.md`. Look per Erlend: a rounded, soft, thin frame; 70 % dim outside, a faint blue wash inside. Tried on a laptop through a test harness; still to test inside Roda and in the VM round (does Roda get Print Screen while Windows' own Print Screen setting is on; does the delay catch an open menu).
 
+## 3e. Decided Yes, from the GitHub sweep (4 Dec 2026)
+
+A wide GitHub search for Windows 11 shells, taskbars, docks and tray tools: `C:\Temp\Claude\roda-github-sweep\projects.md` (about 100 projects, licences and file paths); cards `C:\Temp\Claude\roda-github-sweep\roda-sweep-cards.md`; answers `C:\Temp\Claude\roda-github-sweep\answers-2026-12-04.md`. MIT, BSD and Apache code is ported with its notice in Roda's notices.
+
+| Card | What | Effort | Source |
+|---|---|---|---|
+| 1302 | 930's jump lists are read with Eric Zimmerman's JumpList library (NuGet, netstandard2.0) instead of a port of Muelle's Rust reader; one program's list is read on right-click. Erlend: "see if we can do something about that memory usage" (the library is heavy on big file sets: measure, and read only the one file needed). Pin and unpin from the menu, if wanted, from AppSwitcherBar's `JumpListService2.cs` | medium | EricZimmerman/JumpList (MIT); adamecr/AppSwitcherBar (MIT) |
+| 1303 | 935's mic and camera sign reads Windows' privacy records (`CapabilityAccessManager\ConsentStore`, "in use" = start time with no later stop) and watches the key; audio sessions as a second check for the mic | small | PearUI `src/PearUI/Core/PrivacyUsage.cs` (MIT); silence `src/main_parts/audio.rs` (Apache-2.0) |
+| 1304 | 935's mouse and headset batteries: only the standard routes (Bluetooth battery level 0x180F/0x2A19, and the level Windows itself knows); no vendor protocols. A time limit on the scan; every few minutes, not constantly. Erlend: "Do not scan while the windows screen is off" | medium | battery-hub `src/main/batteries/BleBatteries.cs`, `SystemBatteries.cs` (MIT) |
+| 1305 | 487's notifications come from Windows' documented notification listener (`UserNotificationListener`), not from Windows' notification database file | medium | Atrium Desktop `native/core/shell/notification_listener.cpp` (MIT); GyroShell `NotificationManager.cs` (BSD-3) |
+| 1306 | 894's do not disturb holds back only what Roda shows; Windows' master switch is left alone (a "Windows notification settings" link instead) | small | - |
+| 1308 | A safety journal: before Roda moves or hides another program's window (931's peek, 904, 905), it writes it down; the restarted Roda (482) puts the windows back | small (in each card) | StageManager `StageManager.Core/WindowParker.cs`, `OffScreenRescue.cs` (MIT) |
+| 1309 | VM round: kill Roda and look at a maximised window; if the dead bar's space stays reserved, the watchdog resets the work area before it restarts anything | small | DevShell `Interop/AppBarDock.cs` (MIT, the note) |
+
+New sources for cards already decided (no question needed): 933 PearUI `Dock/DockWindow.xaml.cs:735-760`, Atrium `native/core/bar_stacking.cpp`; 931 WindowScatter `ThumbnailManager.cs`, and DevShell's note that DWM thumbnails draw nothing in a transparent popup (`Interop/WindowPreview.cs`); 900 Files' folder watch on `$RECYCLE.BIN` (`RecycleBinCatalog.cs`, MIT file; Files has two licences, read each file's header); 881 Atrium's Settings-page table (`system_search_scope.cpp`); 888 tb-vol-scroll's step rule; 878-880 SemanticStart's `NameMatcher.cs` for acronyms. Not to be read: ExplorerEx (built from leaked Windows source); Explorip is non-commercial. Nothing open-source found for 899, 870 or 874.
+
 ## 4. Later (ask again when this list is planned)
 
 - 932 pins grouped into one icon (Muelle idea).
 - From the shell survey (4 Dec): 875 mouse wheel on bar buttons; 876 Show desktop per screen; 880 typo-tolerant matching; 882 App Paths and PATH programs; 884 Explorer's right-click menu on Programs entries; 886 Update and restart, Advanced restart; 891 Bluetooth on/off and connect; 892 brightness; 893 now playing and media keys; 895 keep awake; 896 own clipboard history (only if Win+V fails); 899 power mode; 904 window grid; 905 saved layouts; 906 group windows when crowded; 909 RodaBar's words in the language tables; 910 script-driven menu-bar items.
 - From PowerToys (4 Dec): 914 unit converter; 916 hold Win for a shortcut card (its 44 shortcut lists, `ShortcutGuide\...\Manifests`); 917 Space for a quick file preview (Peek's preview-handler hosting). MIT sources for Later cards: 892 PowerDisplay (`powerdisplay\PowerDisplay.Lib\Drivers\DDC`, `WMI`); 895 Awake (`awake\Awake\Core\Manager.cs:141-151`); 896 Windows' own clipboard history API (`cmdpal\ext\Microsoft.CmdPal.Ext.ClipboardHistory`); 904 FancyZones' layout maths (`fancyzones\FancyZonesLib\LayoutConfigurator.cpp:107-192`); 905 Workspaces (`Workspaces\WorkspacesLib\WorkspacesData.h`, `WindowArranger.cpp`); 496 LightSwitch's sunset/sunrise switch (`LightSwitch\LightSwitchService\ThemeScheduler.cpp`).
+- From the GitHub sweep (4 Dec): 1300 = 494 stays Later (sources when it comes up: PearUI `Native/VirtualDesktopApi.cs`, MaximizeToVirtualDesktop's try-then-fall-back `Interop/DesktopManagerAdapter.cs`, WinJump's per-build files; the sources disagree on the interface number for build 26100+, so try it on the VM's build first); 1301 = 893 stays Later (source: MediaFlyout, MIT); 1307 hot corners (PearUI `Shell/HotCorners.cs`). Sources for other Later cards: 884 Files' `ClassicContextMenuBackend.cs` and `ModernContextMenuBackend.cs`; 892 twinkle-tray's DDC/CI code (MIT; its `node-active-window` module is GPL, not taken); 896 PearUI `Core/ClipboardHistory.cs`; 904 Rectangle's layouts (ideas); 910 GyroShell's plug-in loader `PluginManager.cs` (BSD-3); 932 AppGroup `IconHelper.cs:518-575`.
 - 492 wallpaper and icons across screens.
 - 494 virtual desktops.
 - 496 light and dark, and Roda's own themes.
