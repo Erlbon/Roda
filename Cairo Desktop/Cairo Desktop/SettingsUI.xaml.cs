@@ -393,13 +393,9 @@ namespace CairoDesktop
 
         private void loadScreenGrabSettings()
         {
-#if RODAPE
-            pnlScreenGrabber.Visibility = Visibility.Collapsed;
-#else
             cboScreenGrabFormat.SelectedIndex = string.Equals(_settings.ScreenGrabFormat, "png", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
             int d = Array.IndexOf(ScreenGrabDelays, _settings.ScreenGrabDelay);
             cboScreenGrabDelay.SelectedIndex = d < 0 ? 0 : d;
-#endif
         }
 
         private void cboScreenGrabFormat_SelectionChanged(object sender, SelectionChangedEventArgs e)

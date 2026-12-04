@@ -1,6 +1,6 @@
 // Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
 // Registers the camera item (ScreenGrabMenu) in the menu bar when the "Screen grabber" tick in Settings is on (it is
-// by default). Desktop build only for now.
+// by default). Both builds.
 
 using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Common;

@@ -162,12 +162,25 @@ namespace Roda.ScreenGrab.Tests
             string shots = Path.Combine(pictures, "Screenshots");
             var existing = new HashSet<string> { "D:\\Grabs", shots, pictures };
 
-            Assert.Equal("D:\\Grabs", GrabLogic.StartFolder("D:\\Grabs", pictures, existing.Contains));
-            Assert.Equal(shots, GrabLogic.StartFolder("D:\\Gone", pictures, existing.Contains));
-            Assert.Equal(shots, GrabLogic.StartFolder("", pictures, existing.Contains));
+            Assert.Equal("D:\\Grabs", GrabLogic.StartFolder("D:\\Grabs", null, pictures, existing.Contains));
+            Assert.Equal(shots, GrabLogic.StartFolder("D:\\Gone", null, pictures, existing.Contains));
+            Assert.Equal(shots, GrabLogic.StartFolder("", "", pictures, existing.Contains));
 
             existing.Remove(shots);
-            Assert.Equal(pictures, GrabLogic.StartFolder(null, pictures, existing.Contains));
+            Assert.Equal(pictures, GrabLogic.StartFolder(null, null, pictures, existing.Contains));
+        }
+
+        [Fact]
+        public void StartFolder_PE_StickFirstAndNoMissingPictures()
+        {
+            var existing = new HashSet<string> { "E:\\", "D:\\Grabs" };
+            string pictures = "X:\\windows\\system32\\config\\systemprofile\\Pictures";
+
+            // the last folder still wins; with none, the stick; with no stick either, the box's own choice
+            Assert.Equal("D:\\Grabs", GrabLogic.StartFolder("D:\\Grabs", "E:\\", pictures, existing.Contains));
+            Assert.Equal("E:\\", GrabLogic.StartFolder("", "E:\\", pictures, existing.Contains));
+            Assert.Equal("E:\\", GrabLogic.StartFolder("F:\\Gone", "E:\\", pictures, existing.Contains));
+            Assert.Equal("", GrabLogic.StartFolder("", "G:\\", pictures, existing.Contains));
         }
     }
 }

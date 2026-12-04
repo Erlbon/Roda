@@ -153,17 +153,20 @@ namespace Roda.ScreenGrab
         }
 
         /// <summary>
-        /// Where the Save As box opens: the folder used last if it still exists, else Pictures\Screenshots, else
-        /// Pictures (923: there is no fixed save folder; it asks every time).
+        /// Where the Save As box opens: the folder used last if it still exists, else the first-time folder (RodaPE:
+        /// the Ianitor stick), else Pictures\Screenshots, else Pictures, else "" (the box's own choice). 923: there is
+        /// no fixed save folder; it asks every time.
         /// </summary>
-        public static string StartFolder(string lastFolder, string pictures, Func<string, bool> exists)
+        public static string StartFolder(string lastFolder, string firstFolder, string pictures, Func<string, bool> exists)
         {
             if (!string.IsNullOrWhiteSpace(lastFolder) && exists(lastFolder)) return lastFolder;
+            if (!string.IsNullOrWhiteSpace(firstFolder) && exists(firstFolder)) return firstFolder;
             if (!string.IsNullOrWhiteSpace(pictures))
             {
                 string shots = Path.Combine(pictures, "Screenshots");
                 if (exists(shots)) return shots;
-                return pictures;
+                // RodaPE's profile has no Pictures folder; then the box picks its own start
+                if (exists(pictures)) return pictures;
             }
             return "";
         }
