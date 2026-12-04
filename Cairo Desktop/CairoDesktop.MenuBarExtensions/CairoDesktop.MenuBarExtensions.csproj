@@ -14,6 +14,8 @@
     <ProjectReference Include="..\CairoDesktop.Interop\CairoDesktop.Interop.csproj" />
     <!-- Roda change (3 Dec 2026, 4c): "Find files..." menu item and the desktop file search box -->
     <ProjectReference Include="..\Roda.Search.Shell\Roda.Search.Shell.csproj" />
+    <!-- Roda change (4 Dec 2026, 919A-925B): the screen grabber -->
+    <ProjectReference Include="..\Roda.ScreenGrab\Roda.ScreenGrab.csproj" />
   </ItemGroup>
 
 </Project>

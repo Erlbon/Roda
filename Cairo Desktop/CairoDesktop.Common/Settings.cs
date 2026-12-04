@@ -530,6 +530,55 @@ namespace CairoDesktop.Common
             set => Set(ref _enableMenuExtraNetwork, value);
         }
 
+        // Roda addition (4 Dec 2026, cards 919A-925B): the screen grabber. The tick turns on the Print Screen keys and
+        // the camera item in the menu bar (desktop build). Settings > Menu Bar > Screenshots.
+        private bool _enableScreenGrabber = true;
+        public bool EnableScreenGrabber
+        {
+            get => _enableScreenGrabber;
+            set => Set(ref _enableScreenGrabber, value);
+        }
+
+        // 922C: 0 = save and copy (default), 1 = save only, 2 = copy only. "Save" is always a Save As box (923).
+        private int _screenGrabAfter;
+        public int ScreenGrabAfter
+        {
+            get => _screenGrabAfter;
+            set => Set(ref _screenGrabAfter, value);
+        }
+
+        // 925B: the delay before a grab, in seconds: 0, 3, 5 or 10.
+        private int _screenGrabDelay;
+        public int ScreenGrabDelay
+        {
+            get => _screenGrabDelay;
+            set => Set(ref _screenGrabDelay, value);
+        }
+
+        // 925B: draw the mouse pointer into the grab (off by default).
+        private bool _screenGrabIncludePointer;
+        public bool ScreenGrabIncludePointer
+        {
+            get => _screenGrabIncludePointer;
+            set => Set(ref _screenGrabIncludePointer, value);
+        }
+
+        // 924: the type the Save As box starts with, "jpg" (default) or "png".
+        private string _screenGrabFormat = "jpg";
+        public string ScreenGrabFormat
+        {
+            get => _screenGrabFormat;
+            set => Set(ref _screenGrabFormat, value);
+        }
+
+        // 923: the folder the last grab was saved in; the Save As box opens there.
+        private string _screenGrabLastFolder = "";
+        public string ScreenGrabLastFolder
+        {
+            get => _screenGrabLastFolder;
+            set => Set(ref _screenGrabLastFolder, value);
+        }
+
         private bool _enableMenuBarAutoHide;
         public bool EnableMenuBarAutoHide
         {

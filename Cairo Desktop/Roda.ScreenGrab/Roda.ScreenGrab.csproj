@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Roda addition (4 Dec 2026, cards 919A-925B): the screen grabber. Crop picker ported from Captura (MIT),
+       capture as in PowerToys Text Extractor (MIT); both notices are in THIRD-PARTY-NOTICES.md. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU;ARM64</Platforms>
+    <UseWPF>True</UseWPF>
+    <UseWindowsForms>True</UseWindowsForms>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+</Project>
