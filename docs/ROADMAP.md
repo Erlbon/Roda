@@ -2,7 +2,7 @@
 
 What is decided for Roda as an everyday Windows 11 shell, beyond what is built. RodaPE (the Ianitor rescue build) is planned in the Ianitor handover, not here. Card numbers are Erlend's decisions; the letter after a number is the option he picked. Nothing below is scheduled until he says so.
 
-Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec), the file-search decision (item 4c, cards 821-833) the Muelle ideas (cards 930-935, 3 Dec) and the shell survey (cards 866-910, 4 Dec).
+Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec), the file-search decision (item 4c, cards 821-833) the Muelle ideas (cards 930-935, 3 Dec) the shell survey (cards 866-910, 4 Dec) and PowerToys (cards 911-918, 4 Dec).
 
 ## 1. Built, waiting for a test with Roda as the logon shell (Windows 11 VM)
 
@@ -70,10 +70,24 @@ Survey of the Windows 11 shell against Roda and of open-source shells and tools:
 | 907 | ManagedShell 0.0.337 to 0.0.374 (mixed-DPI second screen as shell, DeferWorkArea, separate window list per bar); five `GWL_*` call sites change. Before the VM round | medium | ManagedShell (Apache) |
 | 908 | Screen-list reset looks for `screens` and `s_screens` (needed for .NET 10) | small | Cairo 6306375 (Apache) |
 
+## 3c. Decided Yes, from PowerToys (4 Dec 2026)
+
+PowerToys (microsoft/PowerToys) is MIT; its launcher also carries Wox's MIT notice, and Window Walker was forked from Betsegaw Tadele's windowwalker: all three notices go into Roda's notices. Erlend: "if powertoys are MIT license, we will steal like ravens". Cards: `C:\Temp\Claude\roda-survey\roda-powertoys-cards.md`; notes `C:\Temp\Claude\roda-survey\notes\powertoys.md`. Paths below are in PowerToys' `src\modules`.
+
+| Card | What | Effort | Source |
+|---|---|---|---|
+| 878, 879 | (already Yes) Port PowerToys Run's matcher and launch counter as the code for these two; the same matcher gives 880's loose letters almost for free | - | `launcher\Wox.Infrastructure\StringMatcher.cs`, `Wox.Plugin\UserSelectedRecord.cs:47-55`, `Result.cs:196-203` |
+| 911 | Sums in the Programs search box (decimal comma handled); Enter copies the answer | medium | `launcher\Plugins\Microsoft.PowerToys.Run.Plugin.Calculator` (Mages package, MIT) |
+| 912 | Find an open window by typing: a "Windows" group in type-to-find, Enter brings it forward | medium | `launcher\Plugins\Microsoft.Plugin.WindowWalker\Components\Window.cs`, `FuzzyMatching.cs` |
+| 913 | Commands by typing: lock, sleep, hibernate, sign out, switch user (885), restart, shut down, empty Recycle Bin (900), my IP; "week" and "date" answers | small | `launcher\Plugins\Microsoft.PowerToys.Run.Plugin.System\Components\Commands.cs:43-217`; TimeDate plugin |
+| 915 | VM round: install PowerToys with Roda as the shell; check its tray icon, FancyZones, PowerDisplay, Awake, Keyboard Manager. If they work, 892, 895 and 904 need no Roda code | small | - |
+| 918 | "This file is in use": when a delete or move on the desktop fails, show the program that holds the file, with End task | medium | Windows' Restart Manager (documented); File Locksmith (`FileLocksmith`, C++) as reference |
+
 ## 4. Later (ask again when this list is planned)
 
 - 932 pins grouped into one icon (Muelle idea).
 - From the shell survey (4 Dec): 875 mouse wheel on bar buttons; 876 Show desktop per screen; 880 typo-tolerant matching; 882 App Paths and PATH programs; 884 Explorer's right-click menu on Programs entries; 886 Update and restart, Advanced restart; 891 Bluetooth on/off and connect; 892 brightness; 893 now playing and media keys; 895 keep awake; 896 own clipboard history (only if Win+V fails); 899 power mode; 904 window grid; 905 saved layouts; 906 group windows when crowded; 909 RodaBar's words in the language tables; 910 script-driven menu-bar items.
+- From PowerToys (4 Dec): 914 unit converter; 916 hold Win for a shortcut card (its 44 shortcut lists, `ShortcutGuide\...\Manifests`); 917 Space for a quick file preview (Peek's preview-handler hosting). MIT sources for Later cards: 892 PowerDisplay (`powerdisplay\PowerDisplay.Lib\Drivers\DDC`, `WMI`); 895 Awake (`awake\Awake\Core\Manager.cs:141-151`); 896 Windows' own clipboard history API (`cmdpal\ext\Microsoft.CmdPal.Ext.ClipboardHistory`); 904 FancyZones' layout maths (`fancyzones\FancyZonesLib\LayoutConfigurator.cpp:107-192`); 905 Workspaces (`Workspaces\WorkspacesLib\WorkspacesData.h`, `WindowArranger.cpp`); 496 LightSwitch's sunset/sunrise switch (`LightSwitch\LightSwitchService\ThemeScheduler.cpp`).
 - 492 wallpaper and icons across screens.
 - 494 virtual desktops.
 - 496 light and dark, and Roda's own themes.
