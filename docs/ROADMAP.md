@@ -2,7 +2,7 @@
 
 What is decided for Roda as an everyday Windows 11 shell, beyond what is built. RodaPE (the Ianitor rescue build) is planned in the Ianitor handover, not here. Card numbers are Erlend's decisions; the letter after a number is the option he picked. Nothing below is scheduled until he says so.
 
-Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec), the file-search decision (item 4c, cards 821-833) the Muelle ideas (cards 930-935, 3 Dec) the shell survey (cards 866-910, 4 Dec) and PowerToys (cards 911-918, 4 Dec).
+Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec), the file-search decision (item 4c, cards 821-833) the Muelle ideas (cards 930-935, 3 Dec) the shell survey (cards 866-910, 4 Dec) PowerToys (cards 911-918, 4 Dec) and the screen grabber (919-925, 4 Dec).
 
 ## 1. Built, waiting for a test with Roda as the logon shell (Windows 11 VM)
 
@@ -82,6 +82,21 @@ PowerToys (microsoft/PowerToys) is MIT; its launcher also carries Wox's MIT noti
 | 913 | Commands by typing: lock, sleep, hibernate, sign out, switch user (885), restart, shut down, empty Recycle Bin (900), my IP; "week" and "date" answers | small | `launcher\Plugins\Microsoft.PowerToys.Run.Plugin.System\Components\Commands.cs:43-217`; TimeDate plugin |
 | 915 | VM round: install PowerToys with Roda as the shell; check its tray icon, FancyZones, PowerDisplay, Awake, Keyboard Manager. If they work, 892, 895 and 904 need no Roda code | small | - |
 | 918 | "This file is in use": when a delete or move on the desktop fails, show the program that holds the file, with End task | medium | Windows' Restart Manager (documented); File Locksmith (`FileLocksmith`, C++) as reference |
+
+## 3d. Decided Yes: a screen grabber (4 Dec 2026)
+
+Erlend uses a screen grabber all the time and is not happy with Windows' Snipping Tool: it only sometimes copies to the clipboard, saves only PNG, and saves on its own to one fixed folder. Questions and answers: `C:\Temp\Claude\roda-screengrab\index.html`, `C:\Temp\Claude\roda-screengrab\answers-2026-12-04.md`.
+
+| Card | What | Effort | Source |
+|---|---|---|---|
+| 919A | Roda's own grabber, not Windows' Snipping Tool | large (whole item) | - |
+| 920A | Keys: PrintScreen = crop, Alt+PrintScreen = the window in front, Ctrl+PrintScreen = the whole screen; also a camera button on the menu bar. VM test: does Roda get Print Screen while Windows' "Use the Print screen key to open screen capture" is on | small | - |
+| 921A | Crop while grabbing: the screen freezes, drag a rectangle or click a window, Esc cancels; correct on scaled and mixed-DPI screens | medium | Captura `RegionPickerWindow.xaml.cs` (MIT, WPF); capture with `CopyFromScreen` as in PowerToys `PowerOCR\Services\ScreenCaptureService.cs` (MIT) |
+| 922C + 923 | After a grab, a setting with three choices: save and copy (default) / save only / copy only. "Save" always means a Save As box, never a fixed folder (923, Erlend: "It asks before saving, like a good tool should"); it opens in the folder used last. When the choice includes copying, the copy happens every time | small | - |
+| 924 | JPG by default (PNG offered in the Save As box); name `YYYY-MM-DD hhmmss - program/window name` (characters Windows forbids in names are removed) | small | - |
+| 925B | Settings: a delay (none / 3 / 5 / 10 s) and "include the mouse pointer". Erlend has never seen a delay work right: the delay starts after the key or button, the countdown shows, and the grab happens after it; tested in the VM round | small | - |
+
+ShareX and Greenshot are GPL: ideas only. ScreenToGif (MS-PL) is left out. Captura's and PowerToys' MIT notices go into Roda's notices.
 
 ## 4. Later (ask again when this list is planned)
 
