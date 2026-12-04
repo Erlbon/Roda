@@ -38,7 +38,8 @@ namespace CairoDesktop.MenuBarExtensions
             MenuExtras.AddRange(new SystemTrayMenuBarExtension(_shellManager.NotificationArea, _settings),
                                 // Roda change (4 Dec 2026): the screen grabber's camera item in the PE too
                                 new ScreenGrabMenuBarExtension(_settings),
-                                new ActionCenterMenuBarExtension(_settings),
+                                // Roda change (4 Dec 2026, 3B): no Action Center item in the PE. WinPE has no Windows
+                                // Action Center, so the button opened nothing.
                                 // Roda change (4 Dec 2026, 1178B/1179B): the network item, left of the keyboard item
                                 new NetworkMenuBarExtension(_settings),
                                 // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
