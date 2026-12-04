@@ -67,7 +67,7 @@ Survey of the Windows 11 shell against Roda and of open-source shells and tools:
 | 901 | Alt+F4 on the empty desktop opens Shut down every time; one box only | small | Cairo 5f1b985 (Apache) |
 | 902 | VM round also checks: Win+K, Win+P, safely-remove icon, dead tray icons, Win+V, volume pop-up, Win+arrow snap, permission to read notifications (decides 487), 890's routes | small | - |
 | 903 | Win+1..9 (488): Shift+Win+N starts a new copy; Win+N on the window in front minimises it | small | RetroBar (Apache) |
-| 907 | ManagedShell 0.0.337 to 0.0.374 (mixed-DPI second screen as shell, DeferWorkArea, separate window list per bar); five `GWL_*` call sites change. Before the VM round | medium | ManagedShell (Apache) |
+| 907 | ManagedShell 0.0.337 to 0.0.374 (mixed-DPI second screen as shell, DeferWorkArea, separate window list per bar); five `GWL_*` call sites change. Before the VM round. **Built 4 Dec 2026** (bd34a37, merged dcf9576), in both publishes 11:17; still to test as the shell in the VM round | medium | ManagedShell (Apache) |
 | 908 | Screen-list reset looks for `screens` and `s_screens` (needed for .NET 10) | small | Cairo 6306375 (Apache) |
 
 ## 3c. Decided Yes, from PowerToys (4 Dec 2026)
