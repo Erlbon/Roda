@@ -158,13 +158,30 @@ namespace CairoDesktop.AppGrabber
 
         private List<ApplicationInfo> GetApps()
         {
+            // Roda change (4 Dec 2026, the search-box freeze): each part is timed in the log, so a part that hangs shows
+            // as a "reading" line with no "read" line after it.
             List<List<ApplicationInfo>> listsToMerge = new List<List<ApplicationInfo>>();
             foreach (string location in searchLocations)
             {
-                listsToMerge.Add(generateAppList(location));
+                var clock = Stopwatch.StartNew();
+                ShellLogger.Info($"AppGrabberService: reading the Start menu folder {location}");
+                var found = generateAppList(location);
+                ShellLogger.Info($"AppGrabberService: read {found.Count} programs from {location} in {clock.ElapsedMilliseconds} ms");
+                listsToMerge.Add(found);
             }
 
-            listsToMerge.Add(getStoreApps());
+#if RODAPE
+            // RodaPE change (4 Dec 2026, the search-box freeze): WinPE has no Store apps and no AppX service, so the
+            // Store-app catalog (PackageManager) is not asked at all; asking it there is the likely hang.
+#else
+            {
+                var clock = Stopwatch.StartNew();
+                ShellLogger.Info("AppGrabberService: reading the Store apps");
+                var storeApps = getStoreApps();
+                ShellLogger.Info($"AppGrabberService: read {storeApps.Count} Store apps in {clock.ElapsedMilliseconds} ms");
+                listsToMerge.Add(storeApps);
+            }
+#endif
 
             return mergeLists(listsToMerge);
         }

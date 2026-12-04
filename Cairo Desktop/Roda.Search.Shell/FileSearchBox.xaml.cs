@@ -29,6 +29,7 @@ namespace Roda.Search.Shell
         private readonly IAppGrabber _appGrabber;
         private readonly ObservableCollection<SearchRow> _rows = new ObservableCollection<SearchRow>();
         private readonly DispatcherTimer _debounce;
+        private readonly StaReader<List<ApplicationInfo>> _programReader;
         private List<ApplicationInfo> _programs;
         private int _generation;
         private bool _turningOn;
@@ -40,6 +41,10 @@ namespace Roda.Search.Shell
             InitializeComponent();
             Host = host;
             _appGrabber = appGrabber;
+            if (appGrabber != null)
+            {
+                _programReader = new StaReader<List<ApplicationInfo>>(appGrabber.GetInstalledApps, "Roda search box: Programs list");
+            }
             lstResults.ItemsSource = _rows;
             _debounce = new DispatcherTimer(DispatcherPriority.Input, Dispatcher) { Interval = TimeSpan.FromMilliseconds(120) };
             _debounce.Tick += (s, e) =>
@@ -73,7 +78,8 @@ namespace Roda.Search.Shell
                 return;
             }
 
-            // Programs: quick and on this thread (the list is read once each time the box opens).
+            // Programs: quick and on this thread (matching only; the list itself is read in the background each time
+            // the box opens).
             var programRows = FindPrograms(text);
 
             _rows.Clear();
@@ -380,15 +386,43 @@ namespace Roda.Search.Shell
 
         private void CairoSearchMenu_SubmenuOpened(object sender, RoutedEventArgs e)
         {
-            // The Programs list is read again each time the box opens (reading it scans the Start menu folders).
-            try { _programs = _appGrabber?.ProgramList; }
-            catch (Exception ex)
-            {
-                _programs = null;
-                ShellLogger.Warning($"Search box: could not read the Programs list: {ex.Message}");
-            }
+            // Roda change (4 Dec 2026, the search-box freeze): the Programs list is read again each time the box
+            // opens, but on a background STA thread, never here. It was read here through ProgramList, which scans
+            // both Start menu folders and asks the Store-app catalog (PackageManager); in RodaPE that read never came
+            // back and froze the UI thread, and with it both bars. Until a read is done the box uses the last list.
+            ReadProgramsInBackground();
             searchStr.Dispatcher.BeginInvoke(new Action(FocusSearchBox), DispatcherPriority.Render);
             if (!string.IsNullOrWhiteSpace(searchStr.Text)) RunSearch();
+        }
+
+        private void ReadProgramsInBackground()
+        {
+            if (_programReader == null) return;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            bool started = _programReader.Start(
+                list => Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    ShellLogger.Info($"Search box: Programs list read in {clock.ElapsedMilliseconds} ms ({list?.Count ?? 0} programs)");
+                    _programs = list;
+                    // Show the fresh programs if the box is open with text in it and the user has not chosen a row yet.
+                    if (CairoSearchMenu.IsSubmenuOpen && lstResults.SelectedIndex < 0 && !string.IsNullOrWhiteSpace(searchStr.Text)) RunSearch();
+                })),
+                ex => ShellLogger.Warning($"Search box: could not read the Programs list: {ex.GetType().Name}: {ex.Message}"));
+
+            if (!started)
+            {
+                ShellLogger.Info($"Search box: the Programs list is still being read (started earlier); the box goes on without waiting");
+                return;
+            }
+
+            // A read that takes long is logged once, so a hang shows in the log (the box works without it meanwhile).
+            var slow = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromSeconds(10) };
+            slow.Tick += (s, e) =>
+            {
+                slow.Stop();
+                if (_programReader.IsBusy) ShellLogger.Warning("Search box: the Programs list has taken over 10 s and is still being read (see the AppGrabberService lines)");
+            };
+            slow.Start();
         }
 
         private void FocusSearchBox()
