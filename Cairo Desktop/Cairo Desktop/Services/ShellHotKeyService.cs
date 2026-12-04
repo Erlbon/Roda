@@ -59,7 +59,15 @@ namespace CairoDesktop.Services
         private void OnWinECommand(HotKey cmd)
         {
 #if RODAPE
-            _commandService.InvokeCommand("OpenLocation", ("Path", "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"));
+            // Roda change (4 Dec 2026, 1530A): Win+E opens Dossier, the PE's file manager. WinPE has no This PC shell
+            // folder, so the old OpenLocation with its shell ID did nothing. If Dossier is missing, the drives in the
+            // desktop overlay as a fallback (X:\ is always there).
+            string drive = System.Environment.GetEnvironmentVariable("SystemDrive") ?? "X:";
+            string dossier = drive + @"\Program Files\Dossier\dossier.exe";
+            if (System.IO.File.Exists(dossier) && ShellHelper.StartProcess(dossier))
+                return;
+            ManagedShell.Common.Logging.ShellLogger.Warning($"Win+E: could not start {dossier}; opening the desktop overlay instead");
+            _commandService.InvokeCommand("OpenLocation", ("Path", drive + @"\"));
 #else
             // Roda change (2 Dec 2026, card 499, question 452A): Win+E opens This PC in a file window (the file manager
             // set in Roda's settings), not in the desktop overlay.

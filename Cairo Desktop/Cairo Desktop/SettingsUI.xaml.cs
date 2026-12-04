@@ -384,6 +384,8 @@ namespace CairoDesktop
             chkEnableMenuExtraSearch.Visibility = Visibility.Collapsed;
             // Roda change (4 Dec 2026, 1179B): the network item is always on in the PE
             chkEnableMenuExtraNetwork.Visibility = Visibility.Collapsed;
+            // Roda change (4 Dec 2026, 3B): the PE has no Action Center item, so no tick for it
+            chkEnableMenuExtraActionCenter.Visibility = Visibility.Collapsed;
 #endif
         }
 
