@@ -83,6 +83,16 @@ namespace CairoDesktop.Common
                     btnFile.Style = FindResource("CairoDesktopButtonStyle") as Style;
                     btnFile.ContextMenu = null;
                     txtFilename.Foreground = FindResource("DesktopIconText") as SolidColorBrush;
+#if RODAPE
+                    // Roda change (4 Dec 2026, VM round part 3): on Ianitor Light the PE's wallpaper is pale; the theme
+                    // gives dark label text and no dark halo (PeDesktopIconText, PeDesktopIconShadow)
+                    if (TryFindResource("PeDesktopIconText") is SolidColorBrush peText) txtFilename.Foreground = peText;
+                    if (TryFindResource("PeDesktopIconShadow") is bool peShadow && !peShadow)
+                    {
+                        bdrFilename.Effect = null;
+                        txtFilename.Effect = null;
+                    }
+#endif
 
                     setDesktopIconAppearance();
                 }

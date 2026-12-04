@@ -182,5 +182,21 @@ namespace Roda.ScreenGrab.Tests
             Assert.Equal("E:\\", GrabLogic.StartFolder("F:\\Gone", "E:\\", pictures, existing.Contains));
             Assert.Equal("", GrabLogic.StartFolder("", "G:\\", pictures, existing.Contains));
         }
+
+        [Fact]
+        public void FreePath_TwoGrabsInOneSecondGetTwoNames()
+        {
+            string folder = Path.Combine("E:", "Screen grabs");
+            string first = Path.Combine(folder, "2026-12-04 141503 - Disk General.jpg");
+            var existing = new HashSet<string>();
+
+            Assert.Equal(first, GrabLogic.FreePath(folder, "2026-12-04 141503 - Disk General.jpg", existing.Contains));
+            existing.Add(first);
+            string second = GrabLogic.FreePath(folder, "2026-12-04 141503 - Disk General.jpg", existing.Contains);
+            Assert.Equal(Path.Combine(folder, "2026-12-04 141503 - Disk General (2).jpg"), second);
+            existing.Add(second);
+            Assert.Equal(Path.Combine(folder, "2026-12-04 141503 - Disk General (3).jpg"),
+                         GrabLogic.FreePath(folder, "2026-12-04 141503 - Disk General.jpg", existing.Contains));
+        }
     }
 }

@@ -31,12 +31,16 @@ namespace CairoDesktop.Services
         
         public void Show()
         {
+            // Roda change (4 Dec 2026, VM round boot 1: Settings opened but never drew): every step is logged, so a
+            // window that freezes again names the step it stopped in (Roda's log, copied off the stick by rlog.cmd).
+            ManagedShell.Common.Logging.ShellLogger.Info("Settings: opening");
             if (SettingsUi == null)
             {
                 SettingsUi = new SettingsUI(_cairoApplication, this, _shellManager, _updateService, _appGrabber, _themeService, _commandService, _settings);
             }
-            
+
             SettingsUi.Show();
+            ManagedShell.Common.Logging.ShellLogger.Info("Settings: shown");
             SettingsUi.Activate();
         }
 
