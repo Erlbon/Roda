@@ -74,6 +74,22 @@ namespace Roda.ScreenGrab
         }
 
         /// <summary>
+        /// 1533A: the path for <paramref name="fileName"/> in <paramref name="folder"/> that is not taken yet: two grabs
+        /// in the same second become "name.jpg" and "name (2).jpg".
+        /// </summary>
+        public static string FreePath(string folder, string fileName, Func<string, bool> exists)
+        {
+            string path = Path.Combine(folder, fileName);
+            if (!exists(path)) return path;
+            string stem = Path.GetFileNameWithoutExtension(fileName), ext = Path.GetExtension(fileName);
+            for (int i = 2; ; i++)
+            {
+                path = Path.Combine(folder, $"{stem} ({i}){ext}");
+                if (!exists(path)) return path;
+            }
+        }
+
+        /// <summary>
         /// A window title or program name made safe for a file name: characters Windows forbids become spaces, runs of
         /// spaces become one, the length is capped, and dots and spaces at the end are removed.
         /// </summary>

@@ -63,25 +63,39 @@ namespace CairoDesktop
 
             DataContext = _settings;
 
-            loadThemes();
-            loadLanguages();
-            loadRadioGroups();
-            loadCategories();
-            loadDesktopBackgroundSettings();
-            loadHotKeys();
-            loadLoggingLevels();
-            loadNotificationSettings();
-            loadShellDependentSettings();
-            loadVersionDependentSettings();
-            loadScreenGrabSettings();   // Roda addition (4 Dec 2026, 919A-925B)
+            // Roda change (4 Dec 2026, VM round boot 1: Settings opened but never drew): each start step is timed in
+            // Roda's log, and the first frame on screen is logged, so a window that freezes again names its step.
+            Step("themes", loadThemes);
+            Step("languages", loadLanguages);
+            Step("radio groups", loadRadioGroups);
+            Step("categories", loadCategories);
+            Step("desktop background", loadDesktopBackgroundSettings);
+            Step("hot keys", loadHotKeys);
+            Step("logging levels", loadLoggingLevels);
+            Step("notification area", loadNotificationSettings);
+            Step("shell settings", loadShellDependentSettings);
+            Step("version settings", loadVersionDependentSettings);
+            Step("screen grab", loadScreenGrabSettings);   // Roda addition (4 Dec 2026, 919A-925B)
 
-            checkUpdateConfig();
-            checkRunAtLogOn();
-            showShellSwitch();   // Roda change (card 490)
-            checkIfCanHibernate();
+            Step("update check", checkUpdateConfig);
+            Step("run at log on", checkRunAtLogOn);
+            Step("shell switch", showShellSwitch);   // Roda change (card 490)
+            Step("hibernate", checkIfCanHibernate);
+
+            ContentRendered += (s, e) => ShellLogger.Info("Settings: first frame drawn");
+            Loaded += (s, e) => ShellLogger.Info("Settings: loaded");
 
             _settings.PropertyChanged += Settings_PropertyChanged;
             _commandService = commandService;
+        }
+
+        // Roda addition (4 Dec 2026): one start step, timed; "starting" with no "done" after it is the step that hung
+        private static void Step(string name, Action step)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            ShellLogger.Info($"Settings: starting {name}");
+            step();
+            ShellLogger.Info($"Settings: done {name} in {clock.ElapsedMilliseconds} ms");
         }
 
         private void Settings_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)

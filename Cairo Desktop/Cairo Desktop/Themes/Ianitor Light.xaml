@@ -80,6 +80,20 @@
     <SolidColorBrush Color="#FFE8A33D" x:Key="DesktopPressedBottomBorder" />
     <SolidColorBrush Color="#FFD9DDE7" x:Key="DesktopNavToolbarBorder" />
     <SolidColorBrush Color="#FFF5F6FA" x:Key="DesktopNavToolbarBackground" />
+    <!-- Roda change (4 Dec 2026, VM round part 3): RodaPE's light desktop is Ianitor's pale wallpaper, so the icon
+         labels are dark text without the dark halo (Icon.xaml.cs reads these two keys in RodaPE only; the desktop
+         build keeps white labels on the user's own wallpaper, 850A) -->
+    <SolidColorBrush Color="#FF1D2330" x:Key="PeDesktopIconText" />
+    <sys:Boolean x:Key="PeDesktopIconShadow">False</sys:Boolean>
+
+    <!-- Roda change (4 Dec 2026, VM round part 3): the top bar's picture icons in their dark versions (Cairo's white
+         ones nearly vanished on the light bar: the search magnifier, the Action Center item) -->
+    <BitmapImage x:Key="SearchIcon" UriSource="pack://application:,,,/Roda;component/Resources/searchBlack.png" />
+    <BitmapImage x:Key="ActionCenterIcon" UriSource="pack://application:,,,/Roda;component/Resources/actionCenterBlack.png" />
+    <BitmapImage x:Key="VolumeIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeIconBlack.png" />
+    <BitmapImage x:Key="VolumeLowIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeLowIconBlack.png" />
+    <BitmapImage x:Key="VolumeOffIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeOffIconBlack.png" />
+    <BitmapImage x:Key="VolumeMuteIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeMuteIconBlack.png" />
 
     <!-- Cairo's own dialogs (Run, shutdown, messages) -->
     <SolidColorBrush Color="#FFFFFFFF" x:Key="DialogWindowBackground" />

@@ -31,7 +31,15 @@ namespace CairoDesktop.MenuBarExtensions
         private void OpenFolder_Click(object sender, RoutedEventArgs e)
         {
             string folder = ScreenGrabService.LastFolder;
-            if (Directory.Exists(folder)) ShellHelper.StartProcess(folder);
+            if (!Directory.Exists(folder)) return;
+#if RODAPE
+            // 1533A: WinPE has no Explorer to open a folder; Dossier, the PE's file manager, opens it (a path on its
+            // command line starts its window there)
+            string drive = System.Environment.GetEnvironmentVariable("SystemDrive") ?? "X:";
+            string dossier = drive + @"\Program Files\Dossier\dossier.exe";
+            if (File.Exists(dossier) && ShellHelper.StartProcess(dossier, "\"" + folder + "\"")) return;
+#endif
+            ShellHelper.StartProcess(folder);
         }
     }
 }

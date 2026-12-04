@@ -28,6 +28,10 @@ namespace Roda.ScreenGrab
         public string LastFolder { get; set; } = "";
         /// <summary>Where the first Save As opens when no folder has been used yet (RodaPE: the Ianitor stick).</summary>
         public string FirstFolder { get; set; } = "";
+        /// <summary>
+        /// 1533A (RodaPE): save here at once, with no Save As box (WinPE has none). Empty = ask with the box.
+        /// </summary>
+        public string SaveFolder { get; set; } = "";
     }
 
     public sealed class ScreenGrabber
@@ -179,6 +183,16 @@ namespace Roda.ScreenGrab
         private string AskAndSave(Bitmap image, string name, GrabOptions o)
         {
             string format = GrabLogic.FormatFromSetting(o.Format);
+            if (!string.IsNullOrWhiteSpace(o.SaveFolder))
+            {
+                // 1533A: RodaPE saves straight into its folder (the stick), named by date, time and window (924)
+                Directory.CreateDirectory(o.SaveFolder);
+                string direct = GrabLogic.FreePath(o.SaveFolder, GrabLogic.FileName(DateTime.Now, name, format), File.Exists);
+                if (format == "png") image.Save(direct, ImageFormat.Png);
+                else SaveJpeg(image, direct);
+                _rememberFolder(o.SaveFolder);
+                return direct;
+            }
             string pictures = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
             var dlg = new Microsoft.Win32.SaveFileDialog
             {

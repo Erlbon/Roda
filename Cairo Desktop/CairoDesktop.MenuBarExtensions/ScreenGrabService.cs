@@ -54,8 +54,28 @@ namespace CairoDesktop.MenuBarExtensions
             IncludePointer = _settings.ScreenGrabIncludePointer,
             Format = GrabLogic.FormatFromSetting(_settings.ScreenGrabFormat),
             LastFolder = _settings.ScreenGrabLastFolder,
-            FirstFolder = FirstFolder()
+            FirstFolder = FirstFolder(),
+            SaveFolder = SaveFolder()
         };
+
+        // 1533A (Erlend, 4 Dec 2026): WinPE has no Save As box, so RodaPE saves every grab at once to
+        // <stick>\Screen grabs (the PE's RAM disk is gone at restart); with no stick found, to X:\Screen grabs, and the
+        // bubble names the file either way. The desktop build keeps the Save As box (923).
+        private static string SaveFolder()
+        {
+#if RODAPE
+            try
+            {
+                string copy = RodaStick.SettingsCopyPath();
+                string root = string.IsNullOrEmpty(copy) ? null : System.IO.Path.GetPathRoot(copy);
+                if (string.IsNullOrEmpty(root)) root = (Environment.GetEnvironmentVariable("SystemDrive") ?? "X:") + @"\";
+                return System.IO.Path.Combine(root, "Screen grabs");
+            }
+            catch (Exception) { return System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Screen grabs"); }
+#else
+            return "";
+#endif
+        }
 
         // RodaPE: the first Save As opens on the Ianitor stick (the PE's own profile is on the RAM disk and gone at
         // reboot). The desktop build has no first-time folder: Pictures\Screenshots, else Pictures.
