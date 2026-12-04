@@ -26,6 +26,8 @@ namespace Roda.ScreenGrab
         /// <summary>"jpg" or "png": the type the Save As box starts with.</summary>
         public string Format { get; set; } = "jpg";
         public string LastFolder { get; set; } = "";
+        /// <summary>Where the first Save As opens when no folder has been used yet (RodaPE: the Ianitor stick).</summary>
+        public string FirstFolder { get; set; } = "";
     }
 
     public sealed class ScreenGrabber
@@ -184,7 +186,7 @@ namespace Roda.ScreenGrab
                 Filter = "JPEG picture (*.jpg)|*.jpg|PNG picture (*.png)|*.png",
                 FilterIndex = format == "png" ? 2 : 1,
                 FileName = GrabLogic.FileName(DateTime.Now, name, format),
-                InitialDirectory = GrabLogic.StartFolder(o.LastFolder, pictures, Directory.Exists),
+                InitialDirectory = GrabLogic.StartFolder(o.LastFolder, o.FirstFolder, pictures, Directory.Exists),
                 AddExtension = true,
                 OverwritePrompt = true
             };

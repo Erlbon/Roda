@@ -36,6 +36,8 @@ namespace CairoDesktop.MenuBarExtensions
             // service and no Windows Search; its settings turned them off already).
 #if RODAPE
             MenuExtras.AddRange(new SystemTrayMenuBarExtension(_shellManager.NotificationArea, _settings),
+                                // Roda change (4 Dec 2026): the screen grabber's camera item in the PE too
+                                new ScreenGrabMenuBarExtension(_settings),
                                 new ActionCenterMenuBarExtension(_settings),
                                 // Roda change (4 Dec 2026, 1178B/1179B): the network item, left of the keyboard item
                                 new NetworkMenuBarExtension(_settings),
@@ -64,11 +66,11 @@ namespace CairoDesktop.MenuBarExtensions
                                 // Roda change (3 Dec 2026, 825B): Roda's file search box (NTFS file table, via
                                 // RodaSearchHost) instead of the Windows Search box (SearchMenuBarExtension).
                                 new FileSearchMenuBarExtension(_appGrabber, _settings));
-
-            // Roda change (4 Dec 2026, 920A): the Print Screen keys, registered once on the UI thread (hot keys arrive
-            // on the thread that registered them)
-            _cairoApplication.Dispatch(() => ScreenGrabService.Start(_settings));
 #endif
+
+            // Roda change (4 Dec 2026, 920A): the Print Screen keys, both builds, registered once on the UI thread (hot
+            // keys arrive on the thread that registered them)
+            _cairoApplication.Dispatch(() => ScreenGrabService.Start(_settings));
 
             MenuExtras.AddTo(_cairoApplication.MenuBarExtensions);
 
@@ -87,9 +89,7 @@ namespace CairoDesktop.MenuBarExtensions
                 _findFilesMenuItem = null;
             }
 
-#if !RODAPE
             ScreenGrabService.Stop();
-#endif
             MenuExtras.RemoveFrom(_cairoApplication.MenuBarExtensions);
             MenuExtras.Clear();
             MenuExtras = null;

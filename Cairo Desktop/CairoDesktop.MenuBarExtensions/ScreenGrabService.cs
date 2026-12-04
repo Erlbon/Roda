@@ -1,7 +1,8 @@
 // Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
 // The screen grabber's keys and its one ScreenGrabber (Roda.ScreenGrab), shared by the camera item on every menu bar
 // (920A): Print Screen = crop, Alt+Print Screen = the window in front, Ctrl+Print Screen = the whole screen the mouse
-// is on. Desktop build only; the "Screen grabber" tick in Settings turns the keys on and off at once.
+// is on. Both builds (RodaPE since 4 Dec 2026, Erlend: "Publish it to the RodaPE build too"); the "Screen grabber"
+// tick in Settings turns the keys on and off at once.
 //
 // Not known yet (VM test list): whether Roda gets Print Screen while Windows' own setting "Use the Print screen key to
 // open screen capture" is on. If a key cannot be had, the log says so and the camera item still works.
@@ -52,8 +53,24 @@ namespace CairoDesktop.MenuBarExtensions
             DelaySeconds = GrabLogic.DelayFromSetting(_settings.ScreenGrabDelay),
             IncludePointer = _settings.ScreenGrabIncludePointer,
             Format = GrabLogic.FormatFromSetting(_settings.ScreenGrabFormat),
-            LastFolder = _settings.ScreenGrabLastFolder
+            LastFolder = _settings.ScreenGrabLastFolder,
+            FirstFolder = FirstFolder()
         };
+
+        // RodaPE: the first Save As opens on the Ianitor stick (the PE's own profile is on the RAM disk and gone at
+        // reboot). The desktop build has no first-time folder: Pictures\Screenshots, else Pictures.
+        private static string FirstFolder()
+        {
+#if RODAPE
+            try
+            {
+                string copy = RodaStick.SettingsCopyPath();   // <stick>\ianitorpe\roda\settings.json
+                if (!string.IsNullOrEmpty(copy)) return System.IO.Path.GetPathRoot(copy);
+            }
+            catch (Exception) { }
+#endif
+            return "";
+        }
 
         private static void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {

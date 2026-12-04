@@ -560,7 +560,7 @@
                             </CheckBox>
                         </StackPanel>
                     </StackPanel>
-                    <!-- Roda addition (4 Dec 2026, cards 919A-925B): the screen grabber; hidden in RodaPE for now -->
+                    <!-- Roda addition (4 Dec 2026, cards 919A-925B): the screen grabber, both builds -->
                     <StackPanel Orientation="Vertical" Name="pnlScreenGrabber">
                         <TextBlock Text="Screenshots"
                                    Style="{StaticResource SettingGroupHeader}" />
