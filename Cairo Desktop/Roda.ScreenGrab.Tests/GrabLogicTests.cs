@@ -1,0 +1,173 @@
+// Roda addition (new file). Licensed under the Apache License 2.0.
+// Tests for the screen grabber's rules (GrabLogic): Erlend's answers of 4 Dec 2026, cards 922C-925B.
+
+using Roda.ScreenGrab;
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using Xunit;
+
+namespace Roda.ScreenGrab.Tests
+{
+    public class GrabLogicTests
+    {
+        private static readonly DateTime When = new DateTime(2026, 12, 4, 14, 15, 3);
+
+        [Fact]
+        public void FileName_IsDateTimeDashName_JpgByDefault()
+        {
+            Assert.Equal("2026-12-04 141503 - Notepad.jpg", GrabLogic.FileName(When, "Notepad", null));
+            Assert.Equal("2026-12-04 141503 - Notepad.jpg", GrabLogic.FileName(When, "Notepad", "jpg"));
+            Assert.Equal("2026-12-04 141503 - Notepad.png", GrabLogic.FileName(When, "Notepad", "PNG"));
+            Assert.Equal("2026-12-04 141503 - Notepad.jpg", GrabLogic.FileName(When, "Notepad", "bmp"));
+        }
+
+        [Fact]
+        public void FileName_UsesTwentyFourHourClock()
+        {
+            Assert.Equal("2026-12-04 090502 - X.jpg", GrabLogic.FileName(new DateTime(2026, 12, 4, 9, 5, 2), "X", "jpg"));
+            Assert.Equal("2026-12-04 230000 - X.jpg", GrabLogic.FileName(new DateTime(2026, 12, 4, 23, 0, 0), "X", "jpg"));
+        }
+
+        [Fact]
+        public void FileName_WithoutName_IsDateAndTimeOnly()
+        {
+            Assert.Equal("2026-12-04 141503.jpg", GrabLogic.FileName(When, null, "jpg"));
+            Assert.Equal("2026-12-04 141503.jpg", GrabLogic.FileName(When, "   ", "jpg"));
+            Assert.Equal("2026-12-04 141503.jpg", GrabLogic.FileName(When, "<>:\"/|?*", "jpg"));
+        }
+
+        [Fact]
+        public void CleanName_ForbiddenCharactersBecomeOneSpace()
+        {
+            Assert.Equal("C Temp report.txt - Notepad", GrabLogic.CleanName("C:\\Temp\\report.txt - Notepad"));
+            Assert.Equal("a b", GrabLogic.CleanName("a<>:\"/|?*b"));
+            Assert.Equal("https example.com page - Google Chrome", GrabLogic.CleanName("https://example.com/page - Google Chrome"));
+        }
+
+        [Fact]
+        public void CleanName_CollapsesWhiteSpaceAndTrimsEnd()
+        {
+            Assert.Equal("a b c", GrabLogic.CleanName("  a \t\r\n b   c  "));
+            Assert.Equal("Loading", GrabLogic.CleanName("Loading..."));
+        }
+
+        [Fact]
+        public void CleanName_IsCapped()
+        {
+            string s = GrabLogic.CleanName(new string('x', 300));
+            Assert.Equal(GrabLogic.MaxNameLength, s.Length);
+        }
+
+        [Fact]
+        public void NameFor_TitleFirstThenProgram()
+        {
+            Assert.Equal("Inbox", GrabLogic.NameFor(new WindowInfo { Title = " Inbox ", Program = "Outlook" }));
+            Assert.Equal("Outlook", GrabLogic.NameFor(new WindowInfo { Title = "", Program = "Outlook" }));
+            Assert.Equal("", GrabLogic.NameFor(null));
+        }
+
+        [Fact]
+        public void AfterGrab_SavesAndCopies()
+        {
+            Assert.True(GrabLogic.Saves(AfterGrab.SaveAndCopy));
+            Assert.True(GrabLogic.Copies(AfterGrab.SaveAndCopy));
+            Assert.True(GrabLogic.Saves(AfterGrab.SaveOnly));
+            Assert.False(GrabLogic.Copies(AfterGrab.SaveOnly));
+            Assert.False(GrabLogic.Saves(AfterGrab.CopyOnly));
+            Assert.True(GrabLogic.Copies(AfterGrab.CopyOnly));
+        }
+
+        [Theory]
+        [InlineData(0, AfterGrab.SaveAndCopy)]
+        [InlineData(1, AfterGrab.SaveOnly)]
+        [InlineData(2, AfterGrab.CopyOnly)]
+        [InlineData(3, AfterGrab.SaveAndCopy)]
+        [InlineData(-1, AfterGrab.SaveAndCopy)]
+        public void AfterFromSetting_UnknownIsDefault(int value, AfterGrab expected)
+        {
+            Assert.Equal(expected, GrabLogic.AfterFromSetting(value));
+        }
+
+        [Theory]
+        [InlineData(0, 0)]
+        [InlineData(3, 3)]
+        [InlineData(5, 5)]
+        [InlineData(10, 10)]
+        [InlineData(4, 0)]
+        [InlineData(-3, 0)]
+        public void DelayFromSetting_OnlyOfferedValues(int value, int expected)
+        {
+            Assert.Equal(expected, GrabLogic.DelayFromSetting(value));
+        }
+
+        [Fact]
+        public void WindowAt_TakesTopMost()
+        {
+            var top = new WindowInfo { Title = "top", Bounds = new Rectangle(100, 100, 200, 200) };
+            var under = new WindowInfo { Title = "under", Bounds = new Rectangle(0, 0, 1000, 1000) };
+            var list = new List<WindowInfo> { top, under };
+            Assert.Same(top, GrabLogic.WindowAt(list, new Point(150, 150)));
+            Assert.Same(under, GrabLogic.WindowAt(list, new Point(50, 50)));
+            Assert.Null(GrabLogic.WindowAt(list, new Point(2000, 50)));
+        }
+
+        [Fact]
+        public void NameForArea_IsWindowUnderCentre()
+        {
+            var list = new List<WindowInfo>
+            {
+                new WindowInfo { Title = "small", Bounds = new Rectangle(0, 0, 50, 50) },
+                new WindowInfo { Title = "big", Bounds = new Rectangle(0, 0, 1000, 1000) }
+            };
+            Assert.Equal("big", GrabLogic.NameForArea(list, new Rectangle(0, 0, 400, 400)));
+            Assert.Equal("small", GrabLogic.NameForArea(list, new Rectangle(0, 0, 40, 40)));
+        }
+
+        [Fact]
+        public void Span_AnyDirection()
+        {
+            Assert.Equal(new Rectangle(10, 20, 30, 40), GrabLogic.Span(new Point(10, 20), new Point(40, 60)));
+            Assert.Equal(new Rectangle(10, 20, 30, 40), GrabLogic.Span(new Point(40, 60), new Point(10, 20)));
+            Assert.Equal(new Rectangle(10, 20, 30, 40), GrabLogic.Span(new Point(40, 20), new Point(10, 60)));
+        }
+
+        [Fact]
+        public void Clip_ToScreensIncludingNegativeOrigin()
+        {
+            var screens = new Rectangle(-1920, 0, 3840, 1080);
+            Assert.Equal(new Rectangle(-1920, 0, 100, 100), GrabLogic.Clip(new Rectangle(-2000, -50, 180, 150), screens));
+            Assert.Equal(Rectangle.Empty, GrabLogic.Clip(new Rectangle(5000, 0, 10, 10), screens));
+        }
+
+        [Fact]
+        public void ScreenAt_ContainingElseNearest()
+        {
+            var left = new Rectangle(-1920, 0, 1920, 1080);
+            var main = new Rectangle(0, 0, 2560, 1440);
+            var screens = new List<Rectangle> { main, left };
+            Assert.Equal(left, GrabLogic.ScreenAt(screens, new Point(-5, 500)));
+            Assert.Equal(main, GrabLogic.ScreenAt(screens, new Point(0, 0)));
+            // below the left screen (it is shorter): far left the left screen is nearest, close to 0 the main one
+            Assert.Equal(left, GrabLogic.ScreenAt(screens, new Point(-1000, 1300)));
+            Assert.Equal(main, GrabLogic.ScreenAt(screens, new Point(-100, 1300)));
+            Assert.Null(GrabLogic.ScreenAt(new List<Rectangle>(), new Point(0, 0)));
+        }
+
+        [Fact]
+        public void StartFolder_LastUsedThenScreenshotsThenPictures()
+        {
+            string pictures = Path.Combine("P", "Pictures");
+            string shots = Path.Combine(pictures, "Screenshots");
+            var existing = new HashSet<string> { "D:\\Grabs", shots, pictures };
+
+            Assert.Equal("D:\\Grabs", GrabLogic.StartFolder("D:\\Grabs", pictures, existing.Contains));
+            Assert.Equal(shots, GrabLogic.StartFolder("D:\\Gone", pictures, existing.Contains));
+            Assert.Equal(shots, GrabLogic.StartFolder("", pictures, existing.Contains));
+
+            existing.Remove(shots);
+            Assert.Equal(pictures, GrabLogic.StartFolder(null, pictures, existing.Contains));
+        }
+    }
+}
