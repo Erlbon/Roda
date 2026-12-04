@@ -147,8 +147,8 @@ namespace CairoDesktop.Taskbar
         private void RodaBar_Loaded(object sender, RoutedEventArgs e)
         {
             // Never take the focus, like Cairo's dock: the window in front stays the user's window.
-            NativeMethods.SetWindowLong(Handle, NativeMethods.GWL_EXSTYLE,
-                NativeMethods.GetWindowLong(Handle, NativeMethods.GWL_EXSTYLE) | (int)NativeMethods.ExtendedWindowStyles.WS_EX_NOACTIVATE);
+            NativeMethods.SetWindowLong(Handle, NativeMethods.WindowLongFlags.GWL_EXSTYLE,
+                NativeMethods.GetWindowLong(Handle, NativeMethods.WindowLongFlags.GWL_EXSTYLE) | (int)NativeMethods.ExtendedWindowStyles.WS_EX_NOACTIVATE);
             Refresh();
         }
 
