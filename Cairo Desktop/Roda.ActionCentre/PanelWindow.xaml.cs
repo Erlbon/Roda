@@ -142,6 +142,14 @@ namespace Roda.ActionCentre
             catch (Exception ex) { Debug.WriteLine("Action centre: could not open " + uri + ": " + ex.Message); }
         }
 
+        /// <summary>Raised with a Roda command identifier: "Sleep", "LogOff", "Restart" or "ShutDown" (1780).</summary>
+        public event Action<string> CommandRequested;
+
+        private void Power_Click(object sender, RoutedEventArgs e)
+        {
+            CommandRequested?.Invoke((string)((FrameworkElement)sender).Tag);
+        }
+
         private void Dnd_Click(object sender, RoutedEventArgs e)
         {
             bool on = DndSwitch.IsChecked == true;

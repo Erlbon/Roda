@@ -11,4 +11,9 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- CPU temperature: Windows' thermal zone counter through WMI (MIT) -->
+    <PackageReference Include="System.Management" Version="6.0.2" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+
+namespace Roda.ActionCentre
+{
+    /// <summary>
+    /// Reads disk space, CPU temperature and Windows Update state now and then, and posts alerts when the level changes
+    /// (1769-1771). The readings are in small methods that never throw; a reading that is not available gives no alert.
+    /// Start and Stop on the UI thread.
+    /// </summary>
+    public sealed class AlertSources
+    {
+        private readonly AlertCenter _center;
+        private readonly Dispatcher _ui;
+        private readonly LevelTracker _tracker = new LevelTracker();
+        private readonly DispatcherTimer _fast = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        private readonly DispatcherTimer _updates = new DispatcherTimer { Interval = TimeSpan.FromMinutes(60) };
+        private int _fastTick;
+        private bool _updateCheckRunning;
+
+        public AlertSources(AlertCenter center)
+        {
+            _center = center;
+            _ui = Dispatcher.CurrentDispatcher;
+        }
+
+        public void Start()
+        {
+            _fast.Tick += (s, e) => CheckFast();
+            _updates.Tick += (s, e) => CheckUpdates();
+            _fast.Start();
+            _updates.Start();
+            CheckFast();
+            // the first Windows Update check waits a little: it asks the update service and can take a while
+            var first = new DispatcherTimer { Interval = TimeSpan.FromSeconds(45) };
+            first.Tick += (s, e) => { first.Stop(); CheckUpdates(); };
+            first.Start();
+        }
+
+        public void Stop()
+        {
+            _fast.Stop();
+            _updates.Stop();
+        }
+
+        private void CheckFast()
+        {
+            // disk every 2 minutes (every 4th tick), CPU temperature every tick (30 s)
+            if (_fastTick++ % 4 == 0)
+                foreach (Alert a in ReadDisks())
+                    Offer(a.Key, a);
+            Offer("cpu-temperature", ReadCpu());
+        }
+
+        private void Offer(string key, Alert alert)
+        {
+            if (_tracker.ShouldPost(key, alert))
+                _center.Post(alert);
+        }
+
+        // --- disk -----------------------------------------------------------------------------------------------
+
+        private IEnumerable<Alert> ReadDisks()
+        {
+            var result = new List<Alert>();
+            try
+            {
+                // Fixed drives only: a USB stick that is full on purpose should not nag (flagged to Erlend, 1769 said "all drives").
+                foreach (DriveInfo d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady))
+                {
+                    Alert a = AlertRules.Disk(d.Name, d.AvailableFreeSpace, d.TotalSize);
+                    string key = "disk:" + d.Name.TrimEnd('\\').ToUpperInvariant();
+                    if (a != null) result.Add(a);
+                    else _tracker.ShouldPost(key, null);   // back to fine: forget, so the next drop posts again
+                }
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: disk check failed: " + ex.Message); }
+            return result;
+        }
+
+        // --- CPU temperature --------------------------------------------------------------------------------------
+
+        private static Alert ReadCpu()
+        {
+            double? c = CpuTemperature.TryRead();
+            return c.HasValue ? AlertRules.CpuTemperature(c.Value) : null;
+        }
+
+        // --- Windows Update ---------------------------------------------------------------------------------------
+
+        private void CheckUpdates()
+        {
+            if (_updateCheckRunning) return;
+            _updateCheckRunning = true;
+            Task.Run(() => WindowsUpdateReader.TryRead()).ContinueWith(t =>
+            {
+                _ui.BeginInvoke(new Action(() =>
+                {
+                    _updateCheckRunning = false;
+                    if (t.Status != TaskStatus.RanToCompletion || t.Result == null) return;
+                    Offer("windows-update", AlertRules.WindowsUpdate(t.Result.Value));
+                }));
+            });
+        }
+    }
+}

@@ -108,7 +108,7 @@ namespace CairoDesktop.MenuBarExtensions
             bool running = Roda.ActionCentre.ActionCentreHost.Instance != null;
             if (_settings.EnableMenuExtraActionCenter && !running)
             {
-                var host = Roda.ActionCentre.ActionCentreHost.Start(new ActionCentreSettingsAdapter(_settings));
+                var host = Roda.ActionCentre.ActionCentreHost.Start(new ActionCentreSettingsAdapter(_settings), id => _commandService.InvokeCommand(id));
                 var apps = _shellManager.FullScreenHelper.FullScreenApps;
                 _fullScreenChanged = (s, a) => _cairoApplication.Dispatch(() => host.SetFullscreen(apps.Count > 0));
                 apps.CollectionChanged += _fullScreenChanged;

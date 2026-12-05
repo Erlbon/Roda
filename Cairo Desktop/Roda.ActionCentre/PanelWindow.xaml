@@ -16,6 +16,9 @@
         <Geometry x:Key="IconUpdate">M20 11a8 8 0 0 0-14.5-3.5 M4 5v3.5h3.5 M4 13a8 8 0 0 0 14.5 3.5 M20 19v-3.5h-3.5</Geometry>
         <Geometry x:Key="IconDisplay">M3 5h18v11H3z M8 20h8 M12 16v4</Geometry>
         <Geometry x:Key="IconMoon">M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z</Geometry>
+        <Geometry x:Key="IconLogOff">M14 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2 M9 12h12 M18 9l3 3-3 3</Geometry>
+        <Geometry x:Key="IconRestart">M19.5 12a7.5 7.5 0 1 1-2.2-5.3 M20 4v4h-4</Geometry>
+        <Geometry x:Key="IconPower">M7 6a7.75 7.75 0 1 0 10 0 M12 3v9</Geometry>
         <Geometry x:Key="IconClose">M6 6l12 12 M18 6L6 18</Geometry>
 
         <Style x:Key="StripButton" TargetType="Button">
@@ -178,8 +181,17 @@
             </Grid>
 
             <!-- 5. Footer: History link (1762) -->
-            <Border Grid.Row="4" Padding="14,10" BorderBrush="{DynamicResource MenuSeparator}" BorderThickness="0,1,0,0">
-                <Button x:Name="HistoryLink" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Click="History_Click"/>
+            <Border Grid.Row="4" Padding="14,6,12,6" BorderBrush="{DynamicResource MenuSeparator}" BorderThickness="0,1,0,0">
+                <DockPanel>
+                    <!-- Power strip (1780): the Roda menu keeps its own entries too. Each opens Roda's confirmation dialog. -->
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Style="{StaticResource StripButton}" Width="36" Tag="Sleep" Click="Power_Click" ToolTip="Sleep"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconMoon}" Width="18" Height="18"/></Button>
+                        <Button Style="{StaticResource StripButton}" Width="36" Tag="LogOff" Click="Power_Click" ToolTip="Log off"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconLogOff}" Width="18" Height="18"/></Button>
+                        <Button Style="{StaticResource StripButton}" Width="36" Tag="Restart" Click="Power_Click" ToolTip="Restart"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconRestart}" Width="18" Height="18"/></Button>
+                        <Button Style="{StaticResource StripButton}" Width="36" Tag="ShutDown" Click="Power_Click" ToolTip="Shut down"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconPower}" Width="18" Height="18"/></Button>
+                    </StackPanel>
+                    <Button x:Name="HistoryLink" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" VerticalAlignment="Center" Click="History_Click"/>
+                </DockPanel>
             </Border>
         </Grid>
     </Border>
