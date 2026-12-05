@@ -50,6 +50,6 @@ RodaBar's own settings (Settings > Taskbar, 3 Dec 2026, 841A and 842B), applied 
   full path. The tooltip and the Window list always show the full path.
 
 ## Test harness (scratch, not shipped)
-`C:\Temp\Claude\ianitor-taskbar\harness` hosts the bar's real content in a test window:
+A scratch harness, kept outside the repo, hosts the bar's real content in a test window:
 `RodaBarHarness.exe render <dir>` (PNGs with made-up entries in every state) and
 `RodaBarHarness.exe selftest <dir>` (real test windows and real mouse clicks; writes selftest.txt).
