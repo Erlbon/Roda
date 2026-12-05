@@ -202,13 +202,6 @@ namespace CairoDesktop.Common
             set => Set(ref _desktopBackgroundType, value);
         }
 
-        private int _bingWallpaperStyle = 4;
-        public int BingWallpaperStyle
-        {
-            get => _bingWallpaperStyle;
-            set => Set(ref _bingWallpaperStyle, value);
-        }
-
         private string _cairoBackgroundImagePath;
         public string CairoBackgroundImagePath
         {

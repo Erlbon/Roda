@@ -836,17 +836,6 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <StackPanel Name="bingImageBackgroundStackPanel"
-                                    Orientation="Vertical"
-                                    Visibility="Collapsed">
-                            <StackPanel  Orientation="Horizontal">
-                                <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Desktop_Background_Style)}" />
-                                <ComboBox Name="cboBingBackgroundStyle"
-                                          IsEditable="False"
-                                          SelectionChanged="cboBingBackgroundStyle_SelectionChanged" />
-                            </StackPanel>
-                        </StackPanel>
-
                     </StackPanel>
 
                 </StackPanel>
