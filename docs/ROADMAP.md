@@ -114,8 +114,31 @@ A wide GitHub search for Windows 11 shells, taskbars, docks and tray tools (abou
 
 New sources for cards already decided (no question needed): 933 PearUI `Dock/DockWindow.xaml.cs:735-760`, Atrium `native/core/bar_stacking.cpp`; 931 WindowScatter `ThumbnailManager.cs`, and DevShell's note that DWM thumbnails draw nothing in a transparent popup (`Interop/WindowPreview.cs`); 900 Files' folder watch on `$RECYCLE.BIN` (`RecycleBinCatalog.cs`, MIT file; Files has two licences, read each file's header); 881 Atrium's Settings-page table (`system_search_scope.cpp`); 888 tb-vol-scroll's step rule; 878-880 SemanticStart's `NameMatcher.cs` for acronyms. Not to be read: ExplorerEx (built from leaked Windows source); Explorip is non-commercial. Nothing open-source found for 899, 870 or 874.
 
+## 3f. Decided Yes: Roda's action centre (5 Dec 2026, cards 1760-1768)
+
+Erlend's own design, in his words in `docs/action-centre-design.md`; ideas from other shells in `docs/action-centre-survey.md`. Desktop build; RodaPE keeps hiding the Windows Action Center item (1530A). Nothing built. It replaces the menu-bar item that only opens Windows' own Action Center, and it carries 487, 894, 1305 and 1306 inside it.
+
+| Card | What | Effort | Source |
+|---|---|---|---|
+| 1760A | A panel on the right, full height: opens when the pointer goes near the right edge, closes when it leaves, stays open when pinned. The permanent icons (settings, the movable objects, pin) sit in a strip at the TOP; alerts below; wide enough for a toast | medium | swaync (GPL, idea only) |
+| 1761 | Wi-Fi, volume, battery, Bluetooth and brightness can each sit in the menu bar or in the action centre, never both (no double icons). Bluetooth (891) and brightness (892) are planned for this panel | medium | - |
+| 1762 | Alerts stay until dismissed; a history can be opened; some alerts carry an expiry time. Sources of alerts: low disk space, CPU overheating, Windows Update status, programs, and Windows notifications (1305) | medium | dunst (BSD-3) |
+| 1763 | Do not disturb: a switch in the panel (894, 1306: holds back only what Roda shows) | small | dunst, KDE (idea) |
+| 1764 | Windows' own notifications are shown too, through 1305's `UserNotificationListener`; VM check first (484, 902) | medium | Seelen UI (AGPL, idea only); Atrium Desktop (MIT) |
+| 1765 | An object moves between the bars by dragging, by right-click, and from a Roda settings page | medium | - |
+| 1766 | Sound effects on alerts: Later | small | - |
+| 1767 | Alerts have an urgency; urgent ones (overheating, very low disk) break through do not disturb, the rest wait | small | dunst (BSD-3) |
+| 1768 | Do not disturb also turns on by itself in fullscreen and during screen sharing (a meeting) | small | KDE (idea); Roda's `FullScreenHelper` already tracks fullscreen |
+| 1769 | Disk space on every drive: yellow under 10 % free, red under 5 %; red is urgent | small | - |
+| 1770 | CPU temperature: green to 70 C, yellow 71-84, red from 85 (85 itself is my reading); red is urgent | small | - |
+| 1771 | Windows Update: yellow = updates waiting, blue = restart needed, red = an update failed; not urgent | small | - |
+| 1772-1774 | Urgent (disk red, CPU red) breaks through the do-not-disturb switch. While a fullscreen app runs (automatic do-not-disturb), urgent alerts show as small toasts instead of in the panel (1774, replaces "held"); a per-alert rule decides whether an alert may show as a toast over a fullscreen app. Screen sharing for urgent ones: not confirmed | small | - |
+
+Links to program and hardware settings (Windows system and other settings) sit in their own strip of Windows tools, directly under the strip of Roda's own icons (1777, replaces the "same strip" answer 1776). The strip holds Settings, Windows Update and Display (1778); no Network link: a gap in network settings is fixed in Roda's own network item (486); 881 (Settings pages in search) uses the same list.
+
 ## 4. Later (ask again when this list is planned)
 
+- 1766 sound effects on alerts (action centre).
 - 932 pins grouped into one icon (Muelle idea).
 - From the shell survey (4 Dec): 875 mouse wheel on bar buttons; 876 Show desktop per screen; 880 typo-tolerant matching; 882 App Paths and PATH programs; 884 Explorer's right-click menu on Programs entries; 886 Update and restart, Advanced restart; 891 Bluetooth on/off and connect; 892 brightness; 893 now playing and media keys; 895 keep awake; 896 own clipboard history (only if Win+V fails); 899 power mode; 904 window grid; 905 saved layouts; 906 group windows when crowded; 909 RodaBar's words in the language tables; 910 script-driven menu-bar items.
 - From PowerToys (4 Dec): 914 unit converter; 916 hold Win for a shortcut card (its 44 shortcut lists, `ShortcutGuide\...\Manifests`); 917 Space for a quick file preview (Peek's preview-handler hosting). MIT sources for Later cards: 892 PowerDisplay (`powerdisplay\PowerDisplay.Lib\Drivers\DDC`, `WMI`); 895 Awake (`awake\Awake\Core\Manager.cs:141-151`); 896 Windows' own clipboard history API (`cmdpal\ext\Microsoft.CmdPal.Ext.ClipboardHistory`); 904 FancyZones' layout maths (`fancyzones\FancyZonesLib\LayoutConfigurator.cpp:107-192`); 905 Workspaces (`Workspaces\WorkspacesLib\WorkspacesData.h`, `WindowArranger.cpp`); 496 LightSwitch's sunset/sunrise switch (`LightSwitch\LightSwitchService\ThemeScheduler.cpp`).
