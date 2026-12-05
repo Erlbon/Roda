@@ -46,7 +46,8 @@ namespace CairoDesktop.Taskbar
         private static readonly TimeSpan[] IconTryAfter = { TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10) };
 
         private readonly ShellManager _shellManager;
-        private readonly CairoDesktop.AppGrabber.IAppGrabber _appGrabber;   // card 489 (null in the PE build)
+        // Roda change (5 Dec 2026, 1621B, Erlend): the pinned programs (card 489) are removed from RodaBar, with the
+        // Programs list it read them from; git history keeps the code.
         private readonly Settings _settings;
         private readonly ObservableCollection<RodaBarEntry> _entries = new ObservableCollection<RodaBarEntry>();
         private readonly HashSet<IntPtr> _loggedSweepAdds = new HashSet<IntPtr>();
@@ -73,8 +74,7 @@ namespace CairoDesktop.Taskbar
             IWindowManager windowManager,
             Settings settings,
             AppBarScreen screen,
-            int modeSetting,
-            CairoDesktop.AppGrabber.IAppGrabber appGrabber = null)
+            int modeSetting)
             // RodaPE change (2 Dec 2026, card 426): always the normal (reserved, non-auto-hide) app bar mode, setting 0.
             // RodaBar never auto-hides; the taskbar-mode setting (modeSetting) was Cairo's dock's and is ignored here.
             : base(cairoApplication, shellManager, windowManager, screen, AppBarEdge.Bottom, 0, BarHeight)
@@ -106,16 +106,6 @@ namespace CairoDesktop.Taskbar
             Loaded += RodaBar_Loaded;
             Bars.Add(this);
             TitleBarPins.Start();   // Roda (3 Dec 2026, 854A): keep-on-top pins on title bars; started once for all bars
-#if !RODAPE
-            // card 489: the pinned programs, straight from the Programs list's Quick Launch category (it tells the
-            // bar itself when a pin is added, moved or removed)
-            _appGrabber = appGrabber;
-            if (_appGrabber?.QuickLaunch != null)
-            {
-                pinItems.ItemsSource = _appGrabber.QuickLaunch;
-                pinItems.Visibility = Visibility.Visible;
-            }
-#endif
             ShellLogger.Info("RodaBar: the RodaPE window bar started (in place of Cairo's dock).");
         }
 
@@ -525,18 +515,6 @@ namespace CairoDesktop.Taskbar
             menu.Items.Add(MenuEntry("Restore", "IconRestore", iconic || zoomed, () => RodaBarNative.Restore(entry.Handle)));
             bool onTop = RodaBarNative.IsTopmost(entry.Handle);
             menu.Items.Add(MenuEntry(onTop ? "Stop keeping on top" : "Keep on top", "IconPin", true, () => SetKeepOnTop(entry, !onTop)));
-#if !RODAPE
-            // card 489: pin this window's program (Store apps by their app id, others by their .exe)
-            if (_appGrabber?.QuickLaunch != null)
-            {
-                menu.Items.Add(new Separator());
-                var pinned = PinOf(entry);
-                if (pinned != null)
-                    menu.Items.Add(MenuEntry("Unpin from the bar", "IconClose", true, () => Unpin(pinned)));
-                else
-                    menu.Items.Add(MenuEntry("Pin to the bar", "IconFront", CanPin(entry), () => Pin(entry)));
-            }
-#endif
             menu.Items.Add(new Separator());
             menu.Items.Add(MenuEntry("Close", "IconClose", true, () => RodaBarNative.Close(entry.Handle)));
             menu.Placement = PlacementMode.MousePoint;
@@ -556,96 +534,6 @@ namespace CairoDesktop.Taskbar
             }
             entry.IsTopmost = RodaBarNative.IsTopmost(entry.Handle);
             TitleBarPins.Update();   // the window's title-bar pin shows the new state at once
-        }
-        #endregion
-
-        #region Pinned programs (card 489, question 451A)
-        private static CairoDesktop.AppGrabber.ApplicationInfo PinOf(object sender) =>
-            (sender as FrameworkElement)?.DataContext as CairoDesktop.AppGrabber.ApplicationInfo;
-
-        private void Pin_Click(object sender, RoutedEventArgs e)
-        {
-            var app = PinOf(sender);
-            if (app == null || _appGrabber == null) return;
-            e.Handled = true;
-            try { _appGrabber.LaunchProgram(app); }
-            catch (Exception ex) { ShellLogger.Warning($"RodaBar: could not start the pinned program {app.Name}: {ex.Message}"); }
-        }
-
-        private void Pin_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
-        {
-            var app = PinOf(sender);
-            var pins = _appGrabber?.QuickLaunch;
-            if (app == null || pins == null) return;
-            e.Handled = true;
-            int i = pins.IndexOf(app);
-            var menu = new ContextMenu();
-            menu.Items.Add(MenuEntry("Start", "IconFront", true, () => _appGrabber.LaunchProgram(app)));
-            menu.Items.Add(new Separator());
-            menu.Items.Add(MenuEntry("Move left", "IconRestore", i > 0, () => MovePin(app, -1)));
-            menu.Items.Add(MenuEntry("Move right", "IconRestore", i >= 0 && i < pins.Count - 1, () => MovePin(app, +1)));
-            menu.Items.Add(new Separator());
-            menu.Items.Add(MenuEntry("Unpin from the bar", "IconClose", true, () => Unpin(app)));
-            menu.Placement = PlacementMode.MousePoint;
-            TakeFocus();
-            menu.IsOpen = true;
-        }
-
-        private void MovePin(CairoDesktop.AppGrabber.ApplicationInfo app, int step)
-        {
-            var pins = _appGrabber.QuickLaunch;
-            int i = pins.IndexOf(app);
-            int j = i + step;
-            if (i < 0 || j < 0 || j >= pins.Count) return;
-            pins.Move(i, j);
-            _appGrabber.Save();
-        }
-
-        private void Unpin(CairoDesktop.AppGrabber.ApplicationInfo app)
-        {
-            if (_appGrabber.QuickLaunch.Remove(app)) _appGrabber.Save();
-        }
-
-        /// <summary>The pin of this window's program, or null.</summary>
-        private CairoDesktop.AppGrabber.ApplicationInfo PinOf(RodaBarEntry entry)
-        {
-            var pins = _appGrabber?.QuickLaunch;
-            if (pins == null) return null;
-            string aumid = StoreAppId(entry);
-            if (!string.IsNullOrEmpty(aumid))
-                return pins.FirstOrDefault(p => p.IsStoreApp && string.Equals(p.Target, aumid, StringComparison.OrdinalIgnoreCase));
-            string exe = SafeExePath(entry.Handle);
-            if (string.IsNullOrEmpty(exe)) return null;
-            // a shortcut's target is kept raw (it can hold %ProgramFiles% and the like)
-            return pins.FirstOrDefault(p => !p.IsStoreApp && p.Target != null &&
-                string.Equals(Environment.ExpandEnvironmentVariables(p.Target), exe, StringComparison.OrdinalIgnoreCase));
-        }
-
-        private bool CanPin(RodaBarEntry entry) =>
-            !string.IsNullOrEmpty(StoreAppId(entry)) || File.Exists(SafeExePath(entry.Handle));
-
-        private void Pin(RodaBarEntry entry)
-        {
-            try
-            {
-                string aumid = StoreAppId(entry);
-                if (!string.IsNullOrEmpty(aumid))
-                    _appGrabber.AddStoreApp(aumid, CairoDesktop.AppGrabber.AppCategoryType.QuickLaunch);
-                else
-                    _appGrabber.AddByPath(SafeExePath(entry.Handle), CairoDesktop.AppGrabber.AppCategoryType.QuickLaunch);
-            }
-            catch (Exception ex)
-            {
-                ShellLogger.Warning($"RodaBar: could not pin \"{entry.Title}\": {ex.Message}");
-            }
-        }
-
-        /// <summary>A Store app's id, from ManagedShell's window (a Store app's window belongs to ApplicationFrameHost,
-        /// so its .exe would be the wrong thing to pin).</summary>
-        private static string StoreAppId(RodaBarEntry entry)
-        {
-            try { return entry.Window != null && entry.Window.IsUWP ? entry.Window.AppUserModelID : null; }
-            catch { return null; }
         }
         #endregion
 

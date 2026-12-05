@@ -71,8 +71,8 @@ namespace CairoDesktop.Taskbar.Services
             // RodaPE change: the RodaPE window bar (RodaBar) in place of Cairo's dock (Erlend, 1 Dec 2026, question 110B).
             // RodaPE change (2 Dec 2026, card 413): Cairo's Taskbar class and its dock parts are deleted (git history keeps them),
             // as is the auto-hide hand-off between bars (only Cairo's Taskbar auto-hid).
-            // Roda change (2 Dec 2026, card 489): RodaBar gets the Programs list for its pinned programs
-            CairoAppBarWindow newTaskbar = new RodaBar(_cairoApplication, _shellManager, _windowManager, _settings, screen, _settings.TaskbarMode, _appGrabber);
+            // Roda change (5 Dec 2026, 1621B): no Programs list for RodaBar any more; its pinned programs (card 489) are gone
+            CairoAppBarWindow newTaskbar = new RodaBar(_cairoApplication, _shellManager, _windowManager, _settings, screen, _settings.TaskbarMode);
             Windows.Add(newTaskbar);
             newTaskbar.Show();
         }

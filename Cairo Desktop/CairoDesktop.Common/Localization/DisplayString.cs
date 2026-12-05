@@ -571,7 +571,6 @@ namespace CairoDesktop.Common.Localization
 
         public static string sSettings_Desktop_BackgroundType_cairoImageWallpaper => getString();
 
-        public static string sSettings_Desktop_BackgroundType_cairoVideoWallpaper => getString();
 
 
         public static string sSettings_Desktop_Background_Path => getString();
