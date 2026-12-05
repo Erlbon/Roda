@@ -16,6 +16,8 @@
     <ProjectReference Include="..\Roda.Search.Shell\Roda.Search.Shell.csproj" />
     <!-- Roda change (4 Dec 2026, 919A-925B): the screen grabber -->
     <ProjectReference Include="..\Roda.ScreenGrab\Roda.ScreenGrab.csproj" />
+    <!-- Roda change (5 Dec 2026, 1760A-1778): the action centre -->
+    <ProjectReference Include="..\Roda.ActionCentre\Roda.ActionCentre.csproj" />
   </ItemGroup>
 
 </Project>

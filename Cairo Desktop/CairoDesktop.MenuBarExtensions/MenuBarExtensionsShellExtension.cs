@@ -73,6 +73,17 @@ namespace CairoDesktop.MenuBarExtensions
             // keys arrive on the thread that registered them)
             _cairoApplication.Dispatch(() => ScreenGrabService.Start(_settings));
 
+#if !RODAPE
+            // Roda change (5 Dec 2026, 1760A-1778): the action centre panel (desktop build; RodaPE keeps hiding the
+            // Windows Action Center item, 1530A). Started before the menu bar extensions are added, so the menu-bar
+            // button finds it.
+            _cairoApplication.Dispatch(() =>
+            {
+                _settings.PropertyChanged += ActionCentreSettingChanged;
+                ApplyActionCentreSetting();
+            });
+#endif
+
             MenuExtras.AddTo(_cairoApplication.MenuBarExtensions);
 
             // Roda change (3 Dec 2026, 821A): "Find files..." in the Roda menu, both builds (opens RodaFind.exe).
@@ -82,8 +93,51 @@ namespace CairoDesktop.MenuBarExtensions
 
         private FindFilesMenuItem _findFilesMenuItem;
 
+#if !RODAPE
+        // Roda change (5 Dec 2026): action centre start/stop, following the "Action Center" tick in Settings.
+        private System.Collections.Specialized.NotifyCollectionChangedEventHandler _fullScreenChanged;
+
+        private void ActionCentreSettingChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(Settings.EnableMenuExtraActionCenter))
+                _cairoApplication.Dispatch(ApplyActionCentreSetting);
+        }
+
+        private void ApplyActionCentreSetting()
+        {
+            bool running = Roda.ActionCentre.ActionCentreHost.Instance != null;
+            if (_settings.EnableMenuExtraActionCenter && !running)
+            {
+                var host = Roda.ActionCentre.ActionCentreHost.Start(new ActionCentreSettingsAdapter(_settings));
+                var apps = _shellManager.FullScreenHelper.FullScreenApps;
+                _fullScreenChanged = (s, a) => _cairoApplication.Dispatch(() => host.SetFullscreen(apps.Count > 0));
+                apps.CollectionChanged += _fullScreenChanged;
+                host.SetFullscreen(apps.Count > 0);
+            }
+            else if (!_settings.EnableMenuExtraActionCenter && running)
+            {
+                StopActionCentre();
+            }
+        }
+
+        private void StopActionCentre()
+        {
+            if (_fullScreenChanged != null)
+            {
+                _shellManager.FullScreenHelper.FullScreenApps.CollectionChanged -= _fullScreenChanged;
+                _fullScreenChanged = null;
+            }
+            Roda.ActionCentre.ActionCentreHost.Stop();
+        }
+#endif
+
         public void Stop()
         {
+#if !RODAPE
+            _settings.PropertyChanged -= ActionCentreSettingChanged;
+            StopActionCentre();
+#endif
+
             if (_findFilesMenuItem != null)
             {
                 _cairoApplication.CairoMenu.Remove(_findFilesMenuItem);

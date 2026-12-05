@@ -1,0 +1,38 @@
+namespace Roda.ActionCentre
+{
+    /// <summary>The three reasons do not disturb can be on (1763, 1768).</summary>
+    public struct DndState
+    {
+        /// <summary>The switch in the panel.</summary>
+        public bool Manual;
+        /// <summary>A fullscreen app is running (automatic).</summary>
+        public bool Fullscreen;
+        /// <summary>Screen sharing (automatic). Treated like fullscreen; Erlend has not confirmed this for urgent alerts.</summary>
+        public bool ScreenSharing;
+
+        public bool Automatic => Fullscreen || ScreenSharing;
+        public bool Any => Manual || Automatic;
+    }
+
+    /// <summary>The do-not-disturb rules, as Erlend decided them (1763, 1767, 1768, 1772-1774).</summary>
+    public static class DndPolicy
+    {
+        public static AlertDecision Decide(Alert alert, DndState state)
+        {
+            if (!state.Any)
+                return AlertDecision.Show;
+
+            // Normal alerts always wait.
+            if (alert.Urgency != AlertUrgency.Urgent)
+                return AlertDecision.Hold;
+
+            // Urgent alerts break through the manual switch (1767, 1769, 1770).
+            if (!state.Automatic)
+                return AlertDecision.Show;
+
+            // Fullscreen / screen sharing: urgent ones show as a small toast instead of being held (1774),
+            // but only if this alert is allowed to (the per-alert rule).
+            return alert.MayToastOverFullscreen ? AlertDecision.Toast : AlertDecision.Hold;
+        }
+    }
+}

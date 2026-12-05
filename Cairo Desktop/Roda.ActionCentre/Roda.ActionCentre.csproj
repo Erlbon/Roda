@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Roda addition (5 Dec 2026, cards 1760-1778): the action centre. The alert model and the rules (urgency, do not
+       disturb, edge trigger) are plain C# with tests; the panel and the toast are WPF. The disk, CPU and Windows
+       Update sources come in a later slice. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU;ARM64</Platforms>
+    <UseWPF>True</UseWPF>
+    <UseWindowsForms>True</UseWindowsForms>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+</Project>
