@@ -1,0 +1,241 @@
+{
+ "title": "Roda",
+ "drift": {
+  "mode": "csproj"
+ },
+ "packages_known": [
+  "ManagedShell",
+  "Microsoft.Extensions.Configuration.Abstractions",
+  "Microsoft.Extensions.Configuration.CommandLine",
+  "Microsoft.Extensions.DependencyInjection",
+  "Microsoft.Extensions.DependencyInjection.Abstractions",
+  "Microsoft.Extensions.Hosting",
+  "Microsoft.Extensions.Hosting.Abstractions",
+  "Microsoft.Extensions.Logging",
+  "Microsoft.Extensions.Logging.Abstractions",
+  "Microsoft.Extensions.Logging.Configuration",
+  "Microsoft.Extensions.Options",
+  "Microsoft.Extensions.Options.ConfigurationExtensions",
+  "Microsoft.NET.Test.Sdk",
+  "System.Management",
+  "System.Text.Json",
+  "xunit",
+  "xunit.runner.visualstudio",
+  "Nerdbank.GitVersioning"
+ ],
+ "see_also": [
+  "Ianitor (the rescue stick that ships RodaPE) keeps its own table of the programs it uses: [Erlbon/Ianitor, dev/upstream-table](https://github.com/Erlbon/Ianitor/tree/main/dev/upstream-table)."
+ ],
+ "programs": [
+  {
+   "id": "cairo-desktop",
+   "group": "What Roda is built on",
+   "program": "Cairo Desktop (the fork base)",
+   "repo": "cairoshell/cairoshell",
+   "repo_note": "(Roda is the fork: Erlbon/Roda)",
+   "ours_ref": "v0.4.434",
+   "compare_ref": null,
+   "manifest_token": null,
+   "ours_label": "v0.4.434 (fork point)",
+   "patches": [
+    "Roda itself is the patch set: Cairo's history is kept, with Roda's own changes on top (own mark, renames, Roda.Find, Roda.Search, Roda.ScreenGrab, Settings, the RodaPE build for the Ianitor rescue stick).",
+    "WinSparkle (Cairo's updater) is not used in RodaPE: the project reference is removed."
+   ],
+   "sent": [],
+   "issues_read": "Partly: 4 Dec 2026 the commits since the fork were read; Cairo's open issues were not.",
+   "ahead_note": "Cairo's own commits since the fork point; Roda has not taken all of them"
+  },
+  {
+   "id": "managedshell",
+   "group": "What Roda is built on",
+   "program": "ManagedShell (the shell library under Cairo, RetroBar and Roda)",
+   "repo": "cairoshell/ManagedShell",
+   "repo_note": "(NuGet package)",
+   "ours_ref": null,
+   "compare_ref": null,
+   "manifest_token": "Include=\"ManagedShell\" Version=\"0.0.374\"",
+   "ours_label": "NuGet 0.0.374 (no tags in the repo, so no commit known)",
+   "patches": [
+    "None."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": "release only, no commit known",
+   "rel_override": "NuGet 0.0.374 (read from nuget.org on 4 Dec 2026, not a gh call; the repo has no releases or tags)"
+  },
+  {
+   "id": "powertoys-ocr",
+   "group": "Code ported into Roda (MIT; notices in THIRD-PARTY-NOTICES.md)",
+   "program": "Microsoft PowerToys: Text Extractor screen capture",
+   "repo": "microsoft/PowerToys",
+   "repo_note": "(ScreenCaptureService.cs)",
+   "ours_ref": null,
+   "compare_ref": null,
+   "manifest_token": null,
+   "ported": {
+    "path": "src/modules/PowerOCR/PowerOCR/Services/ScreenCaptureService.cs",
+    "date": "2026-12-04"
+   },
+   "ours_label": "that file as it was on 4 Dec 2026 (the port date; the exact commit was not recorded)",
+   "patches": [
+    "Roda's version: Cairo Desktop/Roda.ScreenGrab/ScreenSnapshot.cs."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": ""
+  },
+  {
+   "id": "captura-region",
+   "group": "Code ported into Roda (MIT; notices in THIRD-PARTY-NOTICES.md)",
+   "program": "Captura: region picker",
+   "repo": "MathewSachin/Captura",
+   "repo_note": "(RegionPickerWindow.xaml.cs)",
+   "ours_ref": null,
+   "compare_ref": null,
+   "manifest_token": null,
+   "ported": {
+    "path": "src/Captura/Windows/RegionPickerWindow.xaml.cs",
+    "date": "2026-12-04"
+   },
+   "ours_label": "that file as it was on 4 Dec 2026 (the port date; the exact commit was not recorded)",
+   "patches": [
+    "Roda's version: Cairo Desktop/Roda.ScreenGrab/RegionPickerWindow.cs."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": ""
+  },
+  {
+   "id": "dotnet-extensions",
+   "group": ".NET libraries and test tools",
+   "program": "Microsoft.Extensions.* (Hosting, DI, Logging, Options, Configuration)",
+   "repo": "dotnet/runtime",
+   "repo_note": "(NuGet packages 6.0.0 and 6.0.1)",
+   "ours_ref": "v6.0.0",
+   "compare_ref": "skip",
+   "manifest_token": "Microsoft.Extensions.Hosting\" Version=\"6.0.1",
+   "ours_label": "6.0.0 and 6.0.1 (.NET 6 line)",
+   "patches": [
+    "None."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": "not meaningful: the .NET 6 line has been out of support since Nov 2024; GitHub's newest release is a much newer line"
+  },
+  {
+   "id": "dotnet-sysmgmt",
+   "group": ".NET libraries and test tools",
+   "program": "System.Management",
+   "repo": "dotnet/runtime",
+   "repo_note": "(NuGet package 7.0.2)",
+   "ours_ref": "v7.0.2",
+   "compare_ref": "skip",
+   "manifest_token": "System.Management\" Version=\"7.0.2",
+   "ours_label": "7.0.2",
+   "patches": [
+    "None."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": "not meaningful: compared by release line, not by commits"
+  },
+  {
+   "id": "dotnet-json",
+   "group": ".NET libraries and test tools",
+   "program": "System.Text.Json",
+   "repo": "dotnet/runtime",
+   "repo_note": "(NuGet package 8.0.5)",
+   "ours_ref": "v8.0.5",
+   "compare_ref": "skip",
+   "manifest_token": "System.Text.Json\" Version=\"8.0.5",
+   "ours_label": "8.0.5",
+   "patches": [
+    "None."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": "not meaningful: compared by release line, not by commits"
+  },
+  {
+   "id": "xunit",
+   "group": ".NET libraries and test tools",
+   "program": "xunit (tests only)",
+   "repo": "xunit/xunit",
+   "repo_note": "(NuGet package 2.9.2)",
+   "ours_ref": "v2-2.9.2",
+   "compare_ref": "skip",
+   "manifest_token": "xunit\" Version=\"2.9.2",
+   "ours_label": "2.9.2 (the v2 line)",
+   "patches": [
+    "None."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": "not meaningful: the repo's default branch is the v3 line"
+  },
+  {
+   "id": "xunit-runner",
+   "group": ".NET libraries and test tools",
+   "program": "xunit.runner.visualstudio (tests only)",
+   "repo": "xunit/visualstudio.xunit",
+   "repo_note": "(NuGet package 2.8.2)",
+   "ours_ref": "2.8.2",
+   "compare_ref": null,
+   "manifest_token": "xunit.runner.visualstudio\" Version=\"2.8.2",
+   "ours_label": "2.8.2",
+   "patches": [
+    "None."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": ""
+  },
+  {
+   "id": "vstest",
+   "group": ".NET libraries and test tools",
+   "program": "Microsoft.NET.Test.Sdk (tests only)",
+   "repo": "microsoft/vstest",
+   "repo_note": "(NuGet package 17.11.1)",
+   "ours_ref": "v17.11.1",
+   "compare_ref": null,
+   "manifest_token": "Microsoft.NET.Test.Sdk\" Version=\"17.11.1",
+   "ours_label": "17.11.1",
+   "patches": [
+    "None."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": ""
+  },
+  {
+   "id": "nbgv",
+   "group": ".NET libraries and test tools",
+   "program": "Nerdbank.GitVersioning (build-time version numbers)",
+   "repo": "dotnet/Nerdbank.GitVersioning",
+   "repo_note": "(NuGet package 3.5.109)",
+   "ours_ref": "v3.5.109",
+   "compare_ref": null,
+   "manifest_token": "<Version>3.5.109</Version>",
+   "ours_label": "3.5.109",
+   "patches": [
+    "None."
+   ],
+   "sent": [],
+   "issues_read": "No (no record found).",
+   "ahead_note": ""
+  }
+ ],
+ "our_reports": [],
+ "watch_issue_lists": [
+  "cairoshell/cairoshell",
+  "cairoshell/ManagedShell",
+  "Erlbon/Roda"
+ ],
+ "non_github": [
+  {
+   "program": ".NET 6 runtime (the self-contained build)",
+   "where": "Microsoft (dotnet/runtime)",
+   "notes": "RodaPE is published self-contained for net6.0-windows, so a .NET 6 runtime travels inside it. .NET 6 is out of support (since Nov 2024). The exact runtime version of the published build was not found; check the build output."
+  }
+ ]
+}
