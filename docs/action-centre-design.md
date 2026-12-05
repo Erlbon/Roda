@@ -50,6 +50,8 @@ Question numbers 1760-1779 (reserved in C:\Temp\Claude\ianitor\HANDOVER.md). Not
 
 - Q1778 (Windows tools strip, contents), his words: "Settings, Windows Update, Display and Network (is not network superceeded by our wifi/ethernet?)". Settings, Windows Update, Display are in. Network: he asked whether Roda's own network item replaces it. Answer: "Yes, leave Network out. If there is a gap, let us improve rodas network". So the strip is Settings, Windows Update, Display; any network gap (VPN, proxy, adapters) is fixed in Roda's own network item (card 486), not by a Windows Network link.
 
+- Q1780 (power buttons; Erlend 5 Dec, in the build thread): "account logout, restart and power off buttons really belong here on the action centre". Agreed: a strip at the bottom of the panel with Sleep, Log off, Restart, Shut down, using Roda's existing confirmation dialogs. His answer: "Keep them in the Roda menu too (for now), add the strip".
+
 Roadmap: section 3f of docs/ROADMAP.md (cards 1760-1768). Survey: docs/action-centre-survey.md.
 
 ## Open (not yet put to him)

@@ -21,17 +21,22 @@ namespace Roda.ActionCentre
         private readonly EdgeTrigger _trigger = new EdgeTrigger();
         private readonly DispatcherTimer _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         private PanelWindow _panel;
+        private AlertSources _sources;
         private int _tick;
 
-        private ActionCentreHost(IActionCentreOptions options)
+        private readonly Action<string> _runCommand;
+
+        private ActionCentreHost(IActionCentreOptions options, Action<string> runCommand)
         {
             _options = options;
+            _runCommand = runCommand;
         }
 
-        public static ActionCentreHost Start(IActionCentreOptions options)
+        /// <param name="runCommand">Runs a Roda command by identifier (the power strip: Sleep, LogOff, Restart, ShutDown). May be null.</param>
+        public static ActionCentreHost Start(IActionCentreOptions options, Action<string> runCommand = null)
         {
             if (_instance != null) return _instance;
-            var host = new ActionCentreHost(options);
+            var host = new ActionCentreHost(options, runCommand);
             host.Begin();
             _instance = host;
             return host;
@@ -47,9 +52,19 @@ namespace Roda.ActionCentre
         {
             Center.SetManualDnd(_options.DoNotDisturb);
             _panel = new PanelWindow(Center, _options);
+            _panel.CommandRequested += id =>
+            {
+                // the panel closes first, so the confirmation dialog is not hidden behind it
+                if (!_options.Pinned) Close();
+                _runCommand?.Invoke(id);
+            };
             Center.ToastRequested += OnToast;
             _timer.Tick += OnTick;
             _timer.Start();
+
+            // Disk space, CPU temperature and Windows Update (1769-1771)
+            _sources = new AlertSources(Center);
+            _sources.Start();
 
             // A pinned panel is open from the start.
             if (_options.Pinned) Open(manual: true);
@@ -58,6 +73,7 @@ namespace Roda.ActionCentre
         private void End()
         {
             _timer.Stop();
+            _sources?.Stop();
             Center.ToastRequested -= OnToast;
             _panel?.Close();
             _panel = null;
