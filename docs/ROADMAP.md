@@ -25,8 +25,7 @@ Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec),
 
 ## 3. Decided Yes, from Muelle (3 Dec; ideas only, our own C#)
 
-Muelle (github.com/crafter-station/Muelle, MIT) is a macOS-style dock for Windows. Nothing is copied: Muelle is Rust. Where we follow its code closely, its MIT notice goes into Roda's notices. Review: `C:\Temp\Claude\muelle-review\REVIEW.md`; cards: `C:\Temp\Claude\muelle-review\ideas.md`.
-
+Muelle (github.com/crafter-station/Muelle, MIT) is a macOS-style dock for Windows. Nothing is copied: Muelle is Rust. Where we follow its code closely, its MIT notice goes into Roda's notices.
 | Card | What | Effort | Note |
 |---|---|---|---|
 | 930 | Jump lists: right-click a program on RodaBar for its pinned and recent files and its tasks, with icons | large | First on this list. Replaces 495's Later. Read with Eric Zimmerman's JumpList library instead of a port of Muelle's reader (1302, section 3e). |
@@ -37,7 +36,7 @@ Muelle (github.com/crafter-station/Muelle, MIT) is a macOS-style dock for Window
 
 ## 3b. Decided Yes, from the shell survey (4 Dec 2026)
 
-Survey of the Windows 11 shell against Roda and of open-source shells and tools: `C:\Temp\Claude\roda-survey\survey.md`; cards in `C:\Temp\Claude\roda-survey\roda-shell-survey-cards.md` (each has the source file and line, licence and fix); answers `C:\Temp\Claude\roda-survey\answers-2026-12-04.md`. MIT, BSD and Apache code is ported with its notice in Roda's notices; GPL, LGPL and AGPL sources are ideas only.
+Survey of the Windows 11 shell against Roda and of open-source shells and tools; each card had the source file and line, licence and fix. MIT, BSD and Apache code is ported with its notice in Roda's notices; GPL, LGPL and AGPL sources are ideas only.
 
 | Card | What | Effort | Source |
 |---|---|---|---|
@@ -72,7 +71,7 @@ Survey of the Windows 11 shell against Roda and of open-source shells and tools:
 
 ## 3c. Decided Yes, from PowerToys (4 Dec 2026)
 
-PowerToys (microsoft/PowerToys) is MIT; its launcher also carries Wox's MIT notice, and Window Walker was forked from Betsegaw Tadele's windowwalker: all three notices go into Roda's notices. Erlend: "if powertoys are MIT license, we will steal like ravens". Cards: `C:\Temp\Claude\roda-survey\roda-powertoys-cards.md`; notes `C:\Temp\Claude\roda-survey\notes\powertoys.md`. Paths below are in PowerToys' `src\modules`.
+PowerToys (microsoft/PowerToys) is MIT; its launcher also carries Wox's MIT notice, and Window Walker was forked from Betsegaw Tadele's windowwalker: all three notices go into Roda's notices. Erlend: "if powertoys are MIT license, we will steal like ravens". Paths below are in PowerToys' `src\modules`.
 
 | Card | What | Effort | Source |
 |---|---|---|---|
@@ -85,8 +84,7 @@ PowerToys (microsoft/PowerToys) is MIT; its launcher also carries Wox's MIT noti
 
 ## 3d. Decided Yes: a screen grabber (4 Dec 2026)
 
-Erlend uses a screen grabber all the time and is not happy with Windows' Snipping Tool: it only sometimes copies to the clipboard, saves only PNG, and saves on its own to one fixed folder. Questions and answers: `C:\Temp\Claude\roda-screengrab\index.html`, `C:\Temp\Claude\roda-screengrab\answers-2026-12-04.md`.
-
+Erlend uses a screen grabber all the time and is not happy with Windows' Snipping Tool: it only sometimes copies to the clipboard, saves only PNG, and saves on its own to one fixed folder.
 | Card | What | Effort | Source |
 |---|---|---|---|
 | 919A | Roda's own grabber, not Windows' Snipping Tool | large (whole item) | - |
@@ -102,7 +100,7 @@ ShareX and Greenshot are GPL: ideas only. ScreenToGif (MS-PL) is left out. Captu
 
 ## 3e. Decided Yes, from the GitHub sweep (4 Dec 2026)
 
-A wide GitHub search for Windows 11 shells, taskbars, docks and tray tools: `C:\Temp\Claude\roda-github-sweep\projects.md` (about 100 projects, licences and file paths); cards `C:\Temp\Claude\roda-github-sweep\roda-sweep-cards.md`; answers `C:\Temp\Claude\roda-github-sweep\answers-2026-12-04.md`. MIT, BSD and Apache code is ported with its notice in Roda's notices.
+A wide GitHub search for Windows 11 shells, taskbars, docks and tray tools (about 100 projects, with licences and file paths). MIT, BSD and Apache code is ported with its notice in Roda's notices.
 
 | Card | What | Effort | Source |
 |---|---|---|---|
