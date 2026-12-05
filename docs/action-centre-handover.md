@@ -53,7 +53,8 @@ Expect: on first run the network icon leaves the menu bar until it is moved back
 
 - **Slice 4, Windows notifications (1764, 1305):** `UserNotificationListener` needs the user's permission and may refuse
   an unpackaged app. Check this on the Windows 11 VM before promising it. Erlend runs the VM; do not touch RodaPE
-  images or anything that needs admin or Hyper-V.
+  images, and never move the laptop's running Hyper-V machines (the only Hyper-V rule: other Hyper-V and admin work
+  is fine).
 - A real CPU temperature: Windows only gives a plain program the ACPI thermal zone (28 C on Erlend's laptop, probably
   not the CPU package). A true reading needs a hardware driver (LibreHardwareMonitor, admin). Decided: leave it for later.
 - Screen sharing detection (do-not-disturb treats it like fullscreen, but nothing detects it; urgent alerts during

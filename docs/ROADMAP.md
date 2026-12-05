@@ -136,6 +136,15 @@ Erlend's own design, in his words in `docs/action-centre-design.md`; ideas from 
 
 Links to program and hardware settings (Windows system and other settings) sit in their own strip of Windows tools, directly under the strip of Roda's own icons (1777, replaces the "same strip" answer 1776). The strip holds Settings, Windows Update and Display (1778); no Network link: a gap in network settings is fixed in Roda's own network item (486); 881 (Settings pages in search) uses the same list.
 
+## 3g. Decided Yes: Accipio and virtual machines (6 Dec 2026, cards 1781-1792)
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 1781A | Accipio gets a JSON channel for Roda: download status, finished and failed events, add a link, show the window. Roda shows downloads on the menu bar's Downloads item, posts finished and failed ones as action-centre alerts, and passes a link dropped on the menu bar to Accipio | medium | Accipio `core/ipc.py` (ours) |
+| 1782B | Hyper-V machines and WSL distributions in Roda: a menu-bar menu to start, stop and connect; each machine on its own virtual desktop (494); state changes as action-centre alerts. Never moves the laptop's running VMs | medium | - |
+| 1791 | VirtualBox machines in the same menu, through `VBoxManage`: Later | medium | - |
+| 1792 | VMware Workstation machines in the same menu, through `vmrun`: Later | medium | - |
+
 ## 4. Later (ask again when this list is planned)
 
 - 1766 sound effects on alerts (action centre).
