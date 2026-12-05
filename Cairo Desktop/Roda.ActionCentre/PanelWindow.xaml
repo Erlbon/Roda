@@ -94,11 +94,7 @@
             <!-- 1. Roda's own icons (1760A, 1761): Wi-Fi, volume, battery, Bluetooth, brightness, pin.
                  The five are not wired yet: they start here, and move to the menu bar in the next slice (1765). -->
             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="12,12,12,6">
-                <Button Style="{StaticResource StripButton}" ToolTip="Wi-Fi"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconWifi}"/></Button>
-                <Button Style="{StaticResource StripButton}" ToolTip="Volume"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconVolume}"/></Button>
-                <Button Style="{StaticResource StripButton}" ToolTip="Battery"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconBattery}"/></Button>
-                <Button Style="{StaticResource StripButton}" ToolTip="Bluetooth"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconBluetooth}"/></Button>
-                <Button Style="{StaticResource StripButton}" ToolTip="Brightness"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconBrightness}"/></Button>
+                <StackPanel x:Name="ObjectStrip" Orientation="Horizontal"/>
                 <Button x:Name="PinButton" Style="{StaticResource StripButton}" Click="Pin_Click" ToolTip="Keep the panel open">
                     <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}"/>
                 </Button>

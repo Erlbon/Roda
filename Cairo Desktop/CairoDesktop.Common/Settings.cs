@@ -510,6 +510,15 @@ namespace CairoDesktop.Common
             set => Set(ref _actionCentrePinned, value);
         }
 
+        // Roda change (5 Dec 2026, 1761, 1765, 1775): where Wi-Fi, volume, battery, Bluetooth and brightness sit,
+        // "WiFi=MenuBar;Battery=MenuBar". Empty = all five in the action centre (a fresh install).
+        private string _actionCentrePlacements = "";
+        public string ActionCentrePlacements
+        {
+            get => _actionCentrePlacements;
+            set => Set(ref _actionCentrePlacements, value ?? "");
+        }
+
         private bool _actionCentreDoNotDisturb;
         public bool ActionCentreDoNotDisturb
         {

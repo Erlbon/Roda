@@ -58,6 +58,12 @@ namespace CairoDesktop.MenuBarExtensions
                                 // Roda change (4 Dec 2026, 920A): the screen grabber's camera item (Settings tick)
                                 new ScreenGrabMenuBarExtension(_settings),
                                 new VolumeMenuBarExtension(_settings),
+                                // Roda change (5 Dec 2026, 1761, 1765): the movable objects that sit in the bar (Wi-Fi is the
+                                // network item further down). Each shows only if moved to the menu bar.
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Volume),
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Battery),
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Bluetooth),
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Brightness),
                                 new ActionCenterMenuBarExtension(_settings),
                                 // Roda change (4 Dec 2026, 1179B): the network item, left of the keyboard item (Settings tick)
                                 new NetworkMenuBarExtension(_settings),
@@ -108,7 +114,7 @@ namespace CairoDesktop.MenuBarExtensions
             bool running = Roda.ActionCentre.ActionCentreHost.Instance != null;
             if (_settings.EnableMenuExtraActionCenter && !running)
             {
-                var host = Roda.ActionCentre.ActionCentreHost.Start(new ActionCentreSettingsAdapter(_settings), id => _commandService.InvokeCommand(id));
+                var host = Roda.ActionCentre.ActionCentreHost.Start(new ActionCentreSettingsAdapter(_settings), id => _commandService.InvokeCommand(id), BarObjects.CreateControl);
                 var apps = _shellManager.FullScreenHelper.FullScreenApps;
                 _fullScreenChanged = (s, a) => _cairoApplication.Dispatch(() => host.SetFullscreen(apps.Count > 0));
                 apps.CollectionChanged += _fullScreenChanged;

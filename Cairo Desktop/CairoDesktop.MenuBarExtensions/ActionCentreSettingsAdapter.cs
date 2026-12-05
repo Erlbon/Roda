@@ -1,9 +1,10 @@
 using CairoDesktop.Common;
 using Roda.ActionCentre;
+using System;
 
 namespace CairoDesktop.MenuBarExtensions
 {
-    /// <summary>Roda change (5 Dec 2026, 1760A, 1763): keeps the action centre's pin and do-not-disturb switch in Roda's settings file.</summary>
+    /// <summary>Roda change (5 Dec 2026, 1760A, 1763, 1765): keeps the action centre's pin, do-not-disturb switch and object places in Roda's settings file.</summary>
     internal sealed class ActionCentreSettingsAdapter : IActionCentreOptions
     {
         private readonly Settings _settings;
@@ -11,6 +12,11 @@ namespace CairoDesktop.MenuBarExtensions
         public ActionCentreSettingsAdapter(Settings settings)
         {
             _settings = settings;
+            _settings.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(Settings.ActionCentrePlacements))
+                    PlacementsChanged?.Invoke(this, EventArgs.Empty);
+            };
         }
 
         public bool Pinned
@@ -24,5 +30,13 @@ namespace CairoDesktop.MenuBarExtensions
             get => _settings.ActionCentreDoNotDisturb;
             set => _settings.ActionCentreDoNotDisturb = value;
         }
+
+        public string Placements
+        {
+            get => _settings.ActionCentrePlacements;
+            set => _settings.ActionCentrePlacements = value;
+        }
+
+        public event EventHandler PlacementsChanged;
     }
 }

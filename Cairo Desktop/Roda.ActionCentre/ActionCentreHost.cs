@@ -1,4 +1,5 @@
 using System;
+using System.Windows;
 using System.Windows.Forms;
 using System.Windows.Threading;
 
@@ -25,20 +26,52 @@ namespace Roda.ActionCentre
         private int _tick;
 
         private readonly Action<string> _runCommand;
+        private readonly Func<BarObject, UIElement> _createObject;
+        private bool _objectDrag;
 
-        private ActionCentreHost(IActionCentreOptions options, Action<string> runCommand)
+        /// <summary>Where the five objects sit now (1761).</summary>
+        public Placements Placements { get; private set; }
+
+        /// <summary>Raised after an object moved, from the panel, the menu bar or the settings page.</summary>
+        public event EventHandler PlacementsChanged;
+
+        private ActionCentreHost(IActionCentreOptions options, Action<string> runCommand, Func<BarObject, UIElement> createObject)
         {
             _options = options;
             _runCommand = runCommand;
+            _createObject = createObject;
+            Placements = Placements.Parse(options.Placements);
+            _options.PlacementsChanged += (s, e) =>
+            {
+                Placements fresh = Placements.Parse(_options.Placements);
+                if (fresh.ToString() == Placements.ToString()) return;   // our own save coming back
+                Placements = fresh;
+                PlacementsChanged?.Invoke(this, EventArgs.Empty);
+            };
         }
 
+        /// <summary>The live control for an object in the panel (null = the stand-in).</summary>
+        internal UIElement CreateObject(BarObject o) => _createObject?.Invoke(o);
+
+        /// <summary>Moves an object between the bars (1765). Saves the place; both bars rebuild from the saved text.</summary>
+        public void MoveObject(BarObject o, BarPlace place)
+        {
+            if (!Placements.Move(o, place)) return;
+            _options.Placements = Placements.ToString();   // the settings change makes the menu bar rebuild
+            PlacementsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>While an object is being dragged the panel may open at the edge even with a mouse button held.</summary>
+        internal void SetObjectDrag(bool on) => _objectDrag = on;
+
         /// <param name="runCommand">Runs a Roda command by identifier (the power strip: Sleep, LogOff, Restart, ShutDown). May be null.</param>
-        public static ActionCentreHost Start(IActionCentreOptions options, Action<string> runCommand = null)
+        /// <param name="createObject">Makes the live control for an object sitting in the panel (Wi-Fi, volume, battery). May be null.</param>
+        public static ActionCentreHost Start(IActionCentreOptions options, Action<string> runCommand = null, Func<BarObject, UIElement> createObject = null)
         {
             if (_instance != null) return _instance;
-            var host = new ActionCentreHost(options, runCommand);
+            var host = new ActionCentreHost(options, runCommand, createObject);
+            _instance = host;      // before Begin: the panel's strip asks for the host while it is built
             host.Begin();
-            _instance = host;
             return host;
         }
 
@@ -125,7 +158,7 @@ namespace Roda.ActionCentre
 
             bool nearEdge = p.X >= bounds.Right - 2 && p.Y >= wa.Top && p.Y < wa.Bottom;
             bool overPanel = _panel.IsShown && _panel.OpenBounds.Contains(p);
-            bool suppressed = Center.Dnd.Fullscreen || Control.MouseButtons != MouseButtons.None;
+            bool suppressed = Center.Dnd.Fullscreen || (Control.MouseButtons != MouseButtons.None && !_objectDrag);
 
             EdgeAction a = _trigger.Update(DateTime.Now, nearEdge, overPanel, _options.Pinned, suppressed);
             if (a == EdgeAction.Open) _panel.SlideIn();
