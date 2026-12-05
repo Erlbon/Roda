@@ -1,43 +1,82 @@
+<img src="art/roda-mark.png" alt="" width="64" height="64">
+
 # Roda
 
-Roda is a fork of the [Cairo Desktop Environment](https://github.com/cairoshell/cairoshell) v0.4.434, licensed like
-Cairo under the Apache License 2.0 (see `LICENSE`). **RodaPE** is the Roda build that runs as the desktop of the
-Ianitor rescue WinPE. Credit for the shell itself goes to Cairo and its development team and community contributors.
+Roda is a desktop shell for Windows: It aims to be both a little bit simpler (just a menu bar on top with a window bar below) and a little smarter (file finder, a better wifi selector, window pinner and other tools built in).
 
-The program is `Roda.exe`. It keeps its settings and logs in `%LOCALAPPDATA%\Roda`, and the Programs menu and stacks in
+**Status: early work, no release yet.** There is nothing to download so far; build it yourself (below).
+
+## What it is
+
+Roda replaces the Windows taskbar and Start menu with a menu bar at the top of the screen and a window bar, RodaBar,
+at the bottom. It can run beside Explorer or be the logon shell itself. It is written in C# (.NET 6, WPF) on top of
+ManagedShell.
+
+- **RodaBar**: a button for each open window, with pinned programs at the left, a bar on every screen with that
+  screen's own windows, and buttons to switch windows, list them all or show the desktop.
+- **The Programs menu** in sections, kept up to date, with type-to-find.
+- **A file finder**: a search box in the menu bar and the RodaFind window, which read the NTFS file table directly, so
+  a whole disk is searched without Windows' index service.
+- **Menu-bar items** for Wi-Fi and network (with repairs and details), volume, the clock, the keyboard layout (a
+  searchable list) and a **screen grabber** (crop a region or a window, copy it, save it as JPG or PNG).
+- **A watchdog** when Roda is the logon shell: it restarts Roda after a crash, falls back to Explorer after a second
+  crash within a minute, and holding Shift at sign-in starts Explorer instead.
+- Win+D shows the desktop and Win+E opens a file window; a keep-on-top pin on window title bars; light and dark
+  themes; its own installer.
+
+**RodaPE** is the Roda build that runs as the desktop of Ianitor, a WinPE rescue stick (not public yet). It keeps its
+settings on the stick and leaves out what a rescue system has no use for. Build it with `-p:RodaPE=true`.
+
+The program is `Roda.exe`. Settings and logs are in `%LOCALAPPDATA%\Roda`; the Programs menu and stacks are in
 `%APPDATA%\Roda\AppConfig.xml` and `StacksConfig.xml`. Cairo's old places (`%LOCALAPPDATA%\Cairo Desktop`,
-`CairoAppConfig.xml`, `CairoStacksConfig.xml`) are read once if the new ones are missing. Build the PE version with
-`-p:RodaPE=true`.
+`CairoAppConfig.xml`, `CairoStacksConfig.xml`) are read once if the new ones are missing.
 
-What Roda adds or changes so far (every changed file says so in a "RodaPE change" comment, every new file in a
-"RodaPE addition" header):
-- the RodaBar: a window bar in place of Cairo's dock (`CairoDesktop.Taskbar\RodaBar*`)
-- a searchable keyboard-layout switcher in the menu bar (`CairoDesktop.MenuBarExtensions\KeyboardLayout*`)
-- the Ianitor theme (`Cairo Desktop\Themes\Ianitor.xaml`), boxed top-bar items with icons, the Programs menu in
-  sections, About and system menus read from text files, no "Exit Cairo"
-- notes: `docs\rodape-keyboard.md`, `docs\rodape-taskbar.md`
+What is planned next is in [docs/ROADMAP.md](docs/ROADMAP.md); RodaPE notes are in
+[docs/rodape-taskbar.md](docs/rodape-taskbar.md) and [docs/rodape-keyboard.md](docs/rodape-keyboard.md).
 
-Cairo's own README follows.
+## Build it yourself
+
+Windows, with the .NET 6 SDK or later. From the `Cairo Desktop` folder:
+
+```
+dotnet publish "Cairo Desktop\Cairo Desktop.csproj" -c Release -f net6.0-windows -r win-x64 --self-contained -o publish-x64
+```
+
+Add `-p:RodaPE=true` for the RodaPE build. Run `publish-x64\Roda.exe`. Every changed file says so in a "RodaPE
+change" comment, every new file in a "RodaPE addition" header.
+
+## Where it comes from
+
+Roda is a fork of the [Cairo Desktop Environment](https://github.com/cairoshell/cairoshell) v0.4.434. Credit for the
+shell it is built on goes to Cairo's development team and community contributors; Cairo's own README is kept in
+[docs/cairo-readme.md](docs/cairo-readme.md). Roda also stands on
+[ManagedShell](https://github.com/cairoshell/ManagedShell), and on code ported from the MIT-licensed
+[PowerToys](https://github.com/microsoft/PowerToys) and [Captura](https://github.com/MathewSachin/Captura); their
+notices are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Licence
+
+Apache License 2.0, like Cairo (see [LICENSE](LICENSE)).
+
+## Contact
+
+<!-- erlbon-contact:start block -->
+**Questions, ideas and bug reports**
+
+Write to [erlbon@proton.me](mailto:erlbon@proton.me). Say which version you have (Help > About) and what you did; a debug log helps, where the app has one.
+Have a GitHub account? You can also open an issue at [github.com/Erlbon/Roda/issues](https://github.com/Erlbon/Roda/issues).
+
+**Security problems**
+
+Please do not post them in public. Write to [erlbon@proton.me](mailto:erlbon@proton.me).
+Or use "Report a vulnerability" on the Security tab of the app's GitHub repository; only the maker sees it.
+
+**Who answers**
+
+Erlbon software is made by one person in spare time. Expect an answer in days, not hours.
+<!-- erlbon-contact:end -->
 
 ---
 
-# Cairo Desktop Environment
-[![Current release](https://img.shields.io/github/v/release/cairoshell/cairoshell?include_prereleases)](https://github.com/cairoshell/cairoshell/releases) ![Build status](https://github.com/cairoshell/cairoshell/workflows/Build/badge.svg)
-
-![Cairo Desktop Environment](http://cairoshell.github.io/img/ss_dynDesk.jpg)
-
-## A customizable, intuitive desktop environment for Windows.
-Cairo is a desktop environment for Windows. Our goal is to develop a desktop experience that increases productivity and advances current technology standards. With a focus on stability, performance, and productivity, Cairo aims to deliver an interface that exceeds expectations and delivers superior ease of use.
-
-## Download
-The latest version of Cairo can be downloaded **[on the Releases page](https://github.com/cairoshell/cairoshell/releases/latest)**.
-
-## Requirements
-Windows 7 SP1, Windows 8.1, Windows 10, or Windows 11
-
-## More information
-- For an overview of Cairo features, [visit our website](https://cairodesktop.com/).
-- Further information for advanced users and developers is available [on our wiki](https://github.com/cairoshell/cairoshell/wiki).
-
-### Powered by
-[![JetBrains logo.](https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg)](https://jb.gg/OpenSource)
+<a href="https://erlbon.github.io"><picture><source media="(prefers-color-scheme: dark)" srcset="art/erlbon/erlbon-solid-white.svg"><img src="art/erlbon/erlbon-solid-black.svg" alt="erlbon" width="32" height="32"></picture></a>
+[Made by erlbon](https://erlbon.github.io)
