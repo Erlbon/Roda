@@ -21,6 +21,15 @@ namespace CairoDesktop.MenuBarExtensions
         public override UserControl StartControl(IMenuBar host)
         {
             if (!RodaShellRole.NetworkItemOn(_settings)) return null;
+
+            // Roda change (5 Dec 2026, 1761, 1775): with the action centre on, Wi-Fi sits in the menu bar OR the panel
+            // (the panel by default). The PE has no action centre: unchanged.
+            if (BarObjects.PanelOn(_settings))
+            {
+                if (!BarObjects.InMenuBar(_settings, Roda.ActionCentre.BarObject.WiFi)) return null;
+                return BarObjects.ForMenuBar(Roda.ActionCentre.BarObject.WiFi, new NetworkMenu());
+            }
+
             return new NetworkMenu();
         }
     }

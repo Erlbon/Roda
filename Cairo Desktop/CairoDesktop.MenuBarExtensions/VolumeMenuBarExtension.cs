@@ -18,7 +18,10 @@ namespace CairoDesktop.MenuBarExtensions
 
         public override UserControl StartControl(IMenuBar host)
         {
-            if (!_settings.EnableMenuExtraVolume || !EnvironmentHelper.IsWindows10OrBetter || !EnvironmentHelper.IsAppRunningAsShell)
+            // Roda change (5 Dec 2026): with the action centre on, volume follows its place (PlacedMenuBarExtension)
+            if (BarObjects.PanelOn(_settings)) return null;
+
+            if (!_settings.EnableMenuExtraVolume ||!EnvironmentHelper.IsWindows10OrBetter || !EnvironmentHelper.IsAppRunningAsShell)
                 return null;
 
             _volume = new Volume();

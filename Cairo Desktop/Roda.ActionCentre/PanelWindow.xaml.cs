@@ -41,6 +41,34 @@ namespace Roda.ActionCentre
             DndSwitch.IsChecked = _options.DoNotDisturb;
             Refresh();
             UpdatePinLook();
+
+            // The movable objects (1761): those placed in the panel; a dragged object may be dropped here (1765).
+            BarObjectUi.AcceptDrops(this, BarPlace.Panel);
+            RebuildStrip();
+            ActionCentreHost.Instance.PlacementsChanged += (s, e) => RebuildStrip();
+        }
+
+        private void RebuildStrip()
+        {
+            ActionCentreHost host = ActionCentreHost.Instance;
+            ObjectStrip.Children.Clear();
+            foreach (BarObject o in host.Placements.In(BarPlace.Panel))
+            {
+                UIElement live = null;
+                try { live = host.CreateObject(o); }
+                catch (Exception ex) { Debug.WriteLine("Action centre: could not make the " + o + " item: " + ex.Message); }
+
+                FrameworkElement content = live as FrameworkElement ?? BarObjectUi.CreatePlaceholder(o, 22, "MenuItemForeground");
+                var slot = new Border
+                {
+                    MinWidth = 44, Height = 40, Margin = new Thickness(2, 0, 2, 0),
+                    Background = Brushes.Transparent,
+                    Child = content
+                };
+                BarObject captured = o;
+                BarObjectUi.AttachMoving(slot, captured, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place));
+                ObjectStrip.Children.Add(slot);
+            }
         }
 
         /// <summary>Slides the panel in at the right edge of the primary screen's work area.</summary>

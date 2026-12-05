@@ -76,6 +76,7 @@ namespace CairoDesktop
             Step("shell settings", loadShellDependentSettings);
             Step("version settings", loadVersionDependentSettings);
             Step("screen grab", loadScreenGrabSettings);   // Roda addition (4 Dec 2026, 919A-925B)
+            Step("action centre", loadPlacementSettings);  // Roda addition (5 Dec 2026, 1765)
 
             Step("update check", checkUpdateConfig);
             Step("run at log on", checkRunAtLogOn);
@@ -406,6 +407,44 @@ namespace CairoDesktop
         // Roda addition (4 Dec 2026, 919A-925B): the Screenshots group. Format and delay are stored as "jpg"/"png" and
         // seconds, so these two lists are filled by hand; the after-grab list binds its index directly.
         private static readonly int[] ScreenGrabDelays = { 0, 3, 5, 10 };
+
+        // Roda addition (5 Dec 2026, 1765): one row per movable item with a Panel / Menu bar list. Changing a list
+        // saves the places; the action centre and the menu bar follow at once. The same moves can be made by dragging
+        // or right-clicking an item.
+        private void loadPlacementSettings()
+        {
+#if RODAPE
+            pnlActionCentre.Visibility = Visibility.Collapsed;
+            return;
+#else
+            if (!_settings.EnableMenuExtraActionCenter)
+            {
+                pnlActionCentre.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            var current = Roda.ActionCentre.Placements.Parse(_settings.ActionCentrePlacements);
+            pnlPlacements.Children.Clear();
+            foreach (Roda.ActionCentre.BarObject o in Roda.ActionCentre.Placements.All)
+            {
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                row.Children.Add(new TextBlock { Text = Roda.ActionCentre.BarObjectUi.Name(o), MinWidth = 160, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(5, 3, 10, 4) });
+                var box = new ComboBox { Width = 260, IsEditable = false };
+                box.Items.Add(new ComboBoxItem { Content = "Action centre" });
+                box.Items.Add(new ComboBoxItem { Content = "Menu bar" });
+                box.SelectedIndex = current.IsInMenuBar(o) ? 1 : 0;
+                Roda.ActionCentre.BarObject captured = o;
+                box.SelectionChanged += (s, e) =>
+                {
+                    var p = Roda.ActionCentre.Placements.Parse(_settings.ActionCentrePlacements);
+                    p.Move(captured, box.SelectedIndex == 1 ? Roda.ActionCentre.BarPlace.MenuBar : Roda.ActionCentre.BarPlace.Panel);
+                    _settings.ActionCentrePlacements = p.ToString();
+                };
+                row.Children.Add(box);
+                pnlPlacements.Children.Add(row);
+            }
+#endif
+        }
 
         private void loadScreenGrabSettings()
         {

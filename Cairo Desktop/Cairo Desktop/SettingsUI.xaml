@@ -560,6 +560,12 @@
                             </CheckBox>
                         </StackPanel>
                     </StackPanel>
+                    <!-- Roda addition (5 Dec 2026, 1765): where the movable objects sit (desktop build only; filled in code) -->
+                    <StackPanel Orientation="Vertical" Name="pnlActionCentre">
+                        <TextBlock Text="Action centre: where each item sits"
+                                   Style="{StaticResource SettingGroupHeader}" />
+                        <StackPanel Orientation="Vertical" Name="pnlPlacements" />
+                    </StackPanel>
                     <!-- Roda addition (4 Dec 2026, cards 919A-925B): the screen grabber, both builds -->
                     <StackPanel Orientation="Vertical" Name="pnlScreenGrabber">
                         <TextBlock Text="Screenshots"

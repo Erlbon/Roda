@@ -58,6 +58,11 @@ namespace CairoDesktop.MenuBar
 
             InitializeComponent();
 
+#if !RODAPE
+            // Roda change (5 Dec 2026, 1765): an object dragged out of the action centre can be dropped on the bar
+            Roda.ActionCentre.BarObjectUi.AcceptDrops(this, Roda.ActionCentre.BarPlace.MenuBar);
+#endif
+
             // RodaPE change (1 Dec 2026): log when the bar hides or shows, to tell a hidden bar (full-screen detection)
             // from a hung one (the keyboard list "brought the whole bar down" in the PE, with the process still alive).
             // RodaPE change (2 Dec 2026, card 434A): this line and the full-screen line below are at Debug level now.
@@ -654,6 +659,7 @@ namespace CairoDesktop.MenuBar
                         if (EnvironmentHelper.IsAppRunningAsShell) _appBarManager.SetWorkArea(Screen);
                         break;
                     case nameof(_settings.EnableMenuExtraActionCenter):
+                    case nameof(_settings.ActionCentrePlacements):   // Roda change (5 Dec 2026, 1765): an object moved
                     case nameof(_settings.EnableMenuExtraClock):
                     case nameof(_settings.EnableMenuExtraSearch):
                     case nameof(_settings.EnableMenuExtraVolume):
