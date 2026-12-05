@@ -501,6 +501,22 @@ namespace CairoDesktop.Common
             set => Set(ref _enableMenuExtraActionCenter, value);
         }
 
+        // Roda change (5 Dec 2026, 1760A, 1763): the action centre's pin and its manual do-not-disturb switch.
+        // The action centre itself is switched on and off by EnableMenuExtraActionCenter (the "Action Center" tick).
+        private bool _actionCentrePinned;
+        public bool ActionCentrePinned
+        {
+            get => _actionCentrePinned;
+            set => Set(ref _actionCentrePinned, value);
+        }
+
+        private bool _actionCentreDoNotDisturb;
+        public bool ActionCentreDoNotDisturb
+        {
+            get => _actionCentreDoNotDisturb;
+            set => Set(ref _actionCentreDoNotDisturb, value);
+        }
+
         private bool _enableMenuExtraClock = true;
         public bool EnableMenuExtraClock
         {

@@ -25,6 +25,13 @@ namespace CairoDesktop.MenuBarExtensions
 
         private void miOpenActionCenter_Click(object sender, RoutedEventArgs e)
         {
+            // Roda change (5 Dec 2026, 1760A): Roda's own action centre when it runs
+            if (Roda.ActionCentre.ActionCentreHost.Instance != null)
+            {
+                Roda.ActionCentre.ActionCentreHost.Instance.Toggle();
+                return;
+            }
+
             if (EnvironmentHelper.IsWindows10RS4OrBetter)
             {
                 ImmersiveShellHelper.ShowActionCenter();

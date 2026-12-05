@@ -1,0 +1,61 @@
+using System;
+
+namespace Roda.ActionCentre
+{
+    /// <summary>The colour of an alert. Colour is only what the user sees; urgency is a separate setting (1771).</summary>
+    public enum AlertColour { Neutral, Green, Yellow, Red, Blue }
+
+    /// <summary>Urgent alerts break through the manual do-not-disturb switch (1767); normal ones wait.</summary>
+    public enum AlertUrgency { Normal, Urgent }
+
+    /// <summary>Why an alert left the active list and went to the history.</summary>
+    public enum AlertEndReason { Dismissed, Expired }
+
+    /// <summary>What to do with an alert right now, given the do-not-disturb state.</summary>
+    public enum AlertDecision
+    {
+        /// <summary>It sits in the panel as normal.</summary>
+        Show,
+        /// <summary>It is held back (in the list, marked held, until do not disturb ends).</summary>
+        Hold,
+        /// <summary>It is held in the panel, and a small toast is shown (urgent alert over a fullscreen app, 1774).</summary>
+        Toast
+    }
+
+    public sealed class Alert
+    {
+        public Guid Id { get; } = Guid.NewGuid();
+
+        /// <summary>
+        /// Optional. A new alert with the same key replaces the active one (for example disk C: going from yellow to red).
+        /// </summary>
+        public string Key { get; set; }
+
+        /// <summary>Where it came from: "Disk", "CPU", "Windows Update", a program name.</summary>
+        public string Source { get; set; }
+
+        public string Title { get; set; }
+        public string Message { get; set; }
+        public AlertColour Colour { get; set; } = AlertColour.Neutral;
+        public AlertUrgency Urgency { get; set; } = AlertUrgency.Normal;
+
+        /// <summary>Set by the centre when the alert is posted.</summary>
+        public DateTime Created { get; internal set; }
+
+        /// <summary>Some alerts carry an expiry time (1762). Null = stays until dismissed.</summary>
+        public DateTime? ExpiresAt { get; set; }
+
+        /// <summary>Per-alert rule (1774): may this alert show as a small toast over a fullscreen app?</summary>
+        public bool MayToastOverFullscreen { get; set; }
+
+        /// <summary>True while do-not-disturb keeps it from interrupting. Set by the centre.</summary>
+        public bool Held { get; internal set; }
+    }
+
+    public sealed class HistoryEntry
+    {
+        public Alert Alert { get; set; }
+        public DateTime Ended { get; set; }
+        public AlertEndReason Reason { get; set; }
+    }
+}

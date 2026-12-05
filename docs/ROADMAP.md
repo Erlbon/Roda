@@ -116,7 +116,7 @@ New sources for cards already decided (no question needed): 933 PearUI `Dock/Doc
 
 ## 3f. Decided Yes: Roda's action centre (5 Dec 2026, cards 1760-1768)
 
-Erlend's own design, in his words in `docs/action-centre-design.md`; ideas from other shells in `docs/action-centre-survey.md`. Desktop build; RodaPE keeps hiding the Windows Action Center item (1530A). Nothing built. It replaces the menu-bar item that only opens Windows' own Action Center, and it carries 487, 894, 1305 and 1306 inside it.
+Erlend's own design, in his words in `docs/action-centre-design.md`; ideas from other shells in `docs/action-centre-survey.md`. Desktop build; RodaPE keeps hiding the Windows Action Center item (1530A). Build status (5 Dec 2026, branch `claude/action-centre-ab5678`): slice 1 is built (project `Roda.ActionCentre`, tests in `Roda.ActionCentre.Tests`): the panel with edge open/close and pin (1760A), the two strips (1777, 1778; the five round icons are shown but not wired yet, 1761 and 1765 are slice 3), the do-not-disturb switch with the urgency rules and fullscreen toast (1763, 1767, 1768 fullscreen part, 1772-1774), alerts that stay until dismissed, expiry and a history (1762). Not built: the disk, CPU and Windows Update sources (1769-1771), moving objects between bars (1761, 1765), Windows notifications (1764), screen-sharing detection, history kept across restarts. It replaces the menu-bar item that only opens Windows' own Action Center, and it carries 487, 894, 1305 and 1306 inside it.
 
 | Card | What | Effort | Source |
 |---|---|---|---|

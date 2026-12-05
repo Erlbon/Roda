@@ -1,0 +1,169 @@
+using System;
+using System.Diagnostics;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace Roda.ActionCentre
+{
+    public partial class PanelWindow : Window
+    {
+        public const double PanelWidthDip = 380;
+
+        private readonly AlertCenter _center;
+        private readonly IActionCentreOptions _options;
+        private IntPtr _hwnd;
+        private bool _showHistory;
+        private readonly DispatcherTimer _slideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(15) };
+        private DateTime _slideStart;
+        private bool _sliding;
+        private bool _slideOpening;
+        private System.Drawing.Rectangle _target;
+        private const int SlideMs = 170;
+
+        /// <summary>The panel's rectangle in device pixels while it is open (or sliding open).</summary>
+        public System.Drawing.Rectangle OpenBounds => _target;
+
+        public bool IsShown { get; private set; }
+
+        public PanelWindow(AlertCenter center, IActionCentreOptions options)
+        {
+            InitializeComponent();
+            _center = center;
+            _options = options;
+            _hwnd = Native.MakeNoActivate(this);
+
+            _center.Changed += (s, e) => Refresh();
+            _slideTimer.Tick += SlideTick;
+
+            DndSwitch.IsChecked = _options.DoNotDisturb;
+            Refresh();
+            UpdatePinLook();
+        }
+
+        /// <summary>Slides the panel in at the right edge of the primary screen's work area.</summary>
+        public void SlideIn()
+        {
+            if (IsShown) return;
+            System.Windows.Forms.Screen screen = System.Windows.Forms.Screen.PrimaryScreen;
+            System.Drawing.Rectangle wa = screen.WorkingArea;
+            double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            int w = (int)Math.Round(PanelWidthDip * scale);
+            _target = new System.Drawing.Rectangle(wa.Right - w, wa.Top, w, wa.Height);
+
+            Refresh();
+            IsShown = true;
+            if (!IsVisible) Show();
+            _slideOpening = true;
+            _slideStart = DateTime.UtcNow;
+            _sliding = true;
+            Native.PlaceTopmost(_hwnd, wa.Right, _target.Top, w, _target.Height);
+            _slideTimer.Start();
+        }
+
+        public void SlideOut()
+        {
+            if (!IsShown) return;
+            IsShown = false;
+            _slideOpening = false;
+            _slideStart = DateTime.UtcNow;
+            _sliding = true;
+            _slideTimer.Start();
+        }
+
+        private void SlideTick(object sender, EventArgs e)
+        {
+            double t = Math.Min(1, (DateTime.UtcNow - _slideStart).TotalMilliseconds / SlideMs);
+            double eased = 1 - Math.Pow(1 - t, 3);
+            double shown = _slideOpening ? eased : 1 - eased;      // 0 = off screen, 1 = fully in
+            int x = _target.Right - (int)Math.Round(_target.Width * shown);
+            Native.PlaceTopmost(_hwnd, x, _target.Top, _target.Width, _target.Height);
+            if (t >= 1)
+            {
+                _slideTimer.Stop();
+                _sliding = false;
+                if (!_slideOpening) Hide();
+            }
+        }
+
+        private void Refresh()
+        {
+            DateTime now = DateTime.Now;
+            if (_showHistory)
+            {
+                var items = _center.History.Select(h => AlertItem.FromHistory(h, now)).ToList();
+                AlertList.ItemsSource = items;
+                ListTitle.Text = "History";
+                ClearButton.Content = items.Count > 0 ? "Clear history" : null;
+                EmptyText.Text = "Nothing in the history yet.";
+                EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                HistoryLink.Content = "< Back to alerts";
+            }
+            else
+            {
+                var items = _center.Active.Select(a => AlertItem.FromActive(a, now)).ToList();
+                AlertList.ItemsSource = items;
+                int held = _center.HeldCount;
+                ListTitle.Text = items.Count == 0 ? "Alerts" : "Alerts (" + items.Count + ")";
+                ClearButton.Content = _center.Visible.Count > 0 ? "Dismiss all" : null;
+                EmptyText.Text = "No alerts.";
+                EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                HistoryLink.Content = "History";
+            }
+
+            DndState s = _center.Dnd;
+            DndSwitch.IsChecked = s.Manual;
+            if (s.Fullscreen) DndStatus.Text = "On automatically: a fullscreen app is running";
+            else if (s.ScreenSharing) DndStatus.Text = "On automatically: screen sharing";
+            else if (s.Manual) DndStatus.Text = _center.HeldCount > 0 ? _center.HeldCount + " held back; urgent alerts still show" : "Urgent alerts still show";
+            else DndStatus.Text = "Off";
+        }
+
+        private void UpdatePinLook()
+        {
+            Brush on = (Brush)TryFindResource("MenuTopBorderBrush") ?? Brushes.Orange;
+            PinIcon.Stroke = _options.Pinned ? on : (Brush)TryFindResource("MenuItemForeground");
+            PinIcon.Fill = _options.Pinned ? on : Brushes.Transparent;
+            PinButton.ToolTip = _options.Pinned ? "Unpin: close when the pointer leaves" : "Keep the panel open";
+        }
+
+        private void Pin_Click(object sender, RoutedEventArgs e)
+        {
+            _options.Pinned = !_options.Pinned;
+            UpdatePinLook();
+        }
+
+        private void Tool_Click(object sender, RoutedEventArgs e)
+        {
+            string uri = (string)((FrameworkElement)sender).Tag;
+            try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true }); }
+            catch (Exception ex) { Debug.WriteLine("Action centre: could not open " + uri + ": " + ex.Message); }
+        }
+
+        private void Dnd_Click(object sender, RoutedEventArgs e)
+        {
+            bool on = DndSwitch.IsChecked == true;
+            _options.DoNotDisturb = on;
+            _center.SetManualDnd(on);
+        }
+
+        private void Dismiss_Click(object sender, RoutedEventArgs e)
+        {
+            _center.Dismiss((Guid)((FrameworkElement)sender).Tag);
+        }
+
+        private void Clear_Click(object sender, RoutedEventArgs e)
+        {
+            if (_showHistory) _center.ClearHistory();
+            else _center.DismissAllVisible();
+        }
+
+        private void History_Click(object sender, RoutedEventArgs e)
+        {
+            _showHistory = !_showHistory;
+            Refresh();
+        }
+    }
+}
