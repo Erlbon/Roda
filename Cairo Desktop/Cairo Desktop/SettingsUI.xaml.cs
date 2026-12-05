@@ -989,7 +989,6 @@ namespace CairoDesktop
             cboDesktopBackgroundType.Items.Clear();
             cboWindowsBackgroundStyle.Items.Clear();
             cboCairoBackgroundStyle.Items.Clear();
-            cboBingBackgroundStyle.Items.Clear();
 
             #region windowsDefaultBackground
 
@@ -1086,16 +1085,6 @@ namespace CairoDesktop
                     cboCairoBackgroundStyle.Items.Add(cboImageItem);
 
                     if (backgroundStyleItem == (CairoWallpaperStyle)_settings.CairoBackgroundImageStyle) cboImageItem.IsSelected = true;
-
-                    // bing
-                    ComboBoxItem cboBingItem = new ComboBoxItem()
-                    {
-                        Tag = backgroundStyleItem,
-                        Content = display
-                    };
-                    cboBingBackgroundStyle.Items.Add(cboBingItem);
-
-                    if (backgroundStyleItem == (CairoWallpaperStyle)_settings.BingWallpaperStyle) cboBingItem.IsSelected = true;
                 }
             }
 
@@ -1123,18 +1112,7 @@ namespace CairoDesktop
                 txtCairoVideoBackgroundPath.Text = _settings.CairoBackgroundVideoPath;
                 #endregion
 
-#if !RODAPE
-                // RodaPE change (2 Dec 2026, card 412): the Bing option is desktop-build only
-                #region  bingWallpaper
-                ComboBoxItem bingWallpaperItem = new ComboBoxItem()
-                {
-                    Name = "bingWallpaper",
-                    Content = Common.Localization.DisplayString.sSettings_Desktop_BackgroundType_bingWallpaper,
-                    Tag = bingImageBackgroundStackPanel
-                };
-                cboDesktopBackgroundType.Items.Add(bingWallpaperItem);
-                #endregion
-#endif
+                // RodaPE change (5 Dec 2026, Erlend): no Bing picture of the day in either build (was desktop-only, card 412)
 
                 var listBoxItems = cboDesktopBackgroundType.Items.Cast<ComboBoxItem>().ToList();
                 var listBoxItem = listBoxItems.FirstOrDefault(l => l.Name == _settings.DesktopBackgroundType);
@@ -1249,8 +1227,6 @@ namespace CairoDesktop
                 windowsImageBackgroundStackPanel.Visibility = (item.Tag == windowsImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
                 cairoImageBackgroundStackPanel.Visibility = (item.Tag == cairoImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
                 cairoVideoBackgroundStackPanel.Visibility = (item.Tag == cairoVideoBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
-                bingImageBackgroundStackPanel.Visibility = (item.Tag == bingImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
-
                 _settings.DesktopBackgroundType = item.Name;
             }
         }
@@ -1311,15 +1287,6 @@ namespace CairoDesktop
                 int selected = (int)(cboCairoBackgroundStyle.SelectedItem as ComboBoxItem).Tag;
                 if (_settings.CairoBackgroundImageStyle != selected)
                     _settings.CairoBackgroundImageStyle = selected;
-            }
-        }
-
-        private void cboBingBackgroundStyle_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (cboBingBackgroundStyle.SelectedItem != null)
-            {
-                int selected = (int)(cboBingBackgroundStyle.SelectedItem as ComboBoxItem).Tag;
-                if (_settings.BingWallpaperStyle != selected) _settings.BingWallpaperStyle = selected;
             }
         }
 
