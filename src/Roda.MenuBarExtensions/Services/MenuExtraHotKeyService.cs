@@ -69,7 +69,7 @@ namespace Roda.MenuBarExtensions.Services
                 _calendarHotKey = null;
                 if (_settings.EnableMenuExtraClock && _settings.EnableCalendarHotKey)
                 {
-                    _calendarHotKey = HotKeyManager.RegisterHotKey(_settings.CalendarHotKey, OnToggleCalendar);
+                    _calendarHotKey = HotKeyManager.RegisterHotKey(_settings.CalendarHotKey, OnToggleCalendar, Roda.Common.Localization.DisplayString.sKeys_Calendar);
                 }
                 HotKeyStatus.Report(HotKeyStatus.Calendar, _calendarHotKey);
             });
@@ -83,7 +83,7 @@ namespace Roda.MenuBarExtensions.Services
                 _searchHotKey = null;
                 if (_settings.EnableMenuExtraSearch && _settings.EnableSearchHotKey)
                 {
-                    _searchHotKey = HotKeyManager.RegisterHotKey(_settings.SearchHotKey, OnToggleSearch);
+                    _searchHotKey = HotKeyManager.RegisterHotKey(_settings.SearchHotKey, OnToggleSearch, Roda.Common.Localization.DisplayString.sKeys_SearchBox);
                 }
                 HotKeyStatus.Report(HotKeyStatus.Search, _searchHotKey);
             });
@@ -97,7 +97,7 @@ namespace Roda.MenuBarExtensions.Services
                 _actionCentreHotKey = null;
                 if (_settings.EnableMenuExtraActionCenter && _settings.EnableActionCentreHotKey)
                 {
-                    _actionCentreHotKey = HotKeyManager.RegisterHotKey(_settings.ActionCentreHotKey, OnToggleActionCentre);
+                    _actionCentreHotKey = HotKeyManager.RegisterHotKey(_settings.ActionCentreHotKey, OnToggleActionCentre, Roda.Common.Localization.DisplayString.sKeys_ActionCentre);
                 }
                 HotKeyStatus.Report(HotKeyStatus.ActionCentre, _actionCentreHotKey);
             });

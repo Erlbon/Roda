@@ -102,14 +102,14 @@ namespace Roda.MenuBarExtensions
         private static void RegisterKeys()
         {
             UnregisterKeys();
-            Register(HotKeyModifier.NoRepeat, GrabKind.Crop, "Print Screen");
-            Register(HotKeyModifier.Alt | HotKeyModifier.NoRepeat, GrabKind.Window, "Alt+Print Screen");
-            Register(HotKeyModifier.Ctrl | HotKeyModifier.NoRepeat, GrabKind.Screen, "Ctrl+Print Screen");
+            Register(HotKeyModifier.NoRepeat, GrabKind.Crop, "Print Screen", Roda.Common.Localization.DisplayString.sKeys_GrabArea);
+            Register(HotKeyModifier.Alt | HotKeyModifier.NoRepeat, GrabKind.Window, "Alt+Print Screen", Roda.Common.Localization.DisplayString.sKeys_GrabWindow);
+            Register(HotKeyModifier.Ctrl | HotKeyModifier.NoRepeat, GrabKind.Screen, "Ctrl+Print Screen", Roda.Common.Localization.DisplayString.sKeys_GrabScreen);
         }
 
-        private static void Register(HotKeyModifier mods, GrabKind kind, string label)
+        private static void Register(HotKeyModifier mods, GrabKind kind, string label, string description)
         {
-            var key = new HotKey(Key.Snapshot, mods, _ => Grab(kind, fromMenu: false), register: false);
+            var key = new HotKey(Key.Snapshot, mods, _ => Grab(kind, fromMenu: false), register: false, description: description);
             if (key.Register())
             {
                 _keys.Add(key);

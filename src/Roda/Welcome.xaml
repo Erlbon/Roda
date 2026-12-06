@@ -1,15 +1,21 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<Window x:Class="Roda.Welcome" 
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" 
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" 
+<!-- Roda change (6 Dec 2026, 2003-2014): Cairo's Welcome window and its four-page tour (Cairo's screenshots and texts,
+     the App Grabber forced at the end, no way out but Alt+F4) are replaced by one "Set up Roda" page. Every line is
+     already at its default, so "Start using Roda" works at once. Close, Esc and Alt+F4 end the first run too (416). -->
+<Window x:Class="Roda.Welcome"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l10n="clr-namespace:Roda.Common.Localization;assembly=Roda.Common"
-        xmlns:settings="clr-namespace:Roda.Common;assembly=Roda.Common"
-        Title="{Binding sWelcome_Welcome}"
-        Width="774"
+        Title="{Binding sSetup_Title}"
+        Width="660"
+        SizeToContent="Height"
         AllowsTransparency="True"
         WindowStyle="None"
         Background="Transparent"
-        WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+        ResizeMode="NoResize"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
+        PreviewKeyDown="Window_PreviewKeyDown">
     <Window.DataContext>
         <l10n:DisplayString/>
     </Window.DataContext>
@@ -20,90 +26,100 @@
             <Setter Property="Margin" Value="0" />
             <Setter Property="Padding" Value="5" />
             <Setter Property="Height" Value="27" />
+            <Setter Property="MinWidth" Value="260" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style x:Key="SetupText" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource WizardText}">
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="SetupLabel" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource SetupText}">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,16,0" />
+        </Style>
+        <Style x:Key="SetupNote" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource SetupText}">
+            <Setter Property="Foreground" Value="{DynamicResource ResourceKey=DialogMessageForeground}" />
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+        <Style x:Key="SetupCheck" TargetType="{x:Type CheckBox}">
+            <Setter Property="Foreground" Value="{DynamicResource ResourceKey=DialogWindowForeground}" />
+            <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=DialogFontFamily}" />
+            <Setter Property="FontSize" Value="{DynamicResource ResourceKey=LargeFontSize}" />
+            <Setter Property="Margin" Value="0,8,0,0" />
         </Style>
     </Window.Resources>
     <Grid>
-        <Border Style="{StaticResource RodaWindowStyle}">
-        </Border>
-        <Border Style="{StaticResource RodaWindowContainer}" Name="bdrWelcome" Padding="0,0,0,32">
-            <DockPanel LastChildFill="True">
-                <Button HorizontalAlignment="Center" DockPanel.Dock="Bottom" Name="btnGoPage2" Content="{Binding sWelcome_StartTour}" Style="{StaticResource RodaButtonStyle}"
-                            Click="btnGoPage2_Click" IsDefault="True" />
-                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Vertical" Margin="0,54,0,0">
-                    <Image Source="Resources\Welcome\rodaIcon.png" Width="107" Height="105" />
-                    <TextBlock Style="{StaticResource WelcomeHeading}" HorizontalAlignment="Center" Text="{Binding sWelcome_Welcome}" Margin="0,10,0,60" />
-                    <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
-                        <TextBlock Style="{StaticResource WelcomeText}" Text="{Binding Path=(l10n:DisplayString.sWelcome_SelectLanguage)}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <ComboBox Name="cboLangSelect" DropDownClosed="cboLangSelect_DropDownClosed"  IsDropDownOpen="False" IsEditable="False" 
-                                  SelectedValue="{Binding Path=Language, UpdateSourceTrigger=PropertyChanged}" />
+        <Border Style="{StaticResource RodaWindowStyle}" />
+        <Border Style="{StaticResource RodaWindowContainer}" Padding="40,22,40,26" MouseLeftButtonDown="Window_MouseLeftButtonDown" Background="Transparent">
+            <StackPanel>
+                <!-- 2008: a way out on the page itself; Esc does the same -->
+                <Button Name="btnClose" HorizontalAlignment="Right" Margin="0,0,-24,0" Content="{Binding sSetup_Close}"
+                        Style="{StaticResource RodaButtonStyle}" MinWidth="70" Click="btnClose_Click" />
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <Image Source="Resources\Welcome\rodaIcon.png" Width="56" Height="55" Margin="0,0,16,0" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource SetupText}" Text="{Binding sSetup_Title}" FontWeight="Bold"
+                                   FontSize="{DynamicResource ResourceKey=LargeTitleFontSize}" />
+                        <TextBlock Style="{StaticResource SetupNote}" Text="{Binding sSetup_Intro}" />
                     </StackPanel>
                 </StackPanel>
-            </DockPanel>
-        </Border>
-        <Border Style="{StaticResource RodaWindowContainer}" Name="bdrMenuBar" Visibility="Collapsed" Padding="0,0,0,32">
-            <DockPanel LastChildFill="True">
-                <Button HorizontalAlignment="Center" DockPanel.Dock="Bottom" Name="btnGoPage3" Content="{Binding sInterface_Continue}" Style="{StaticResource RodaButtonStyle}"
-                            Click="btnGoPage3_Click" IsDefault="True" />
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Margin="0,0,0,5">
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Orientation="Vertical" Margin="0,54,0,0">
-                        <TextBlock Style="{StaticResource WelcomeHeading}" Text="{Binding sWelcome_MenuBar}" />
-                        <TextBlock Style="{StaticResource WelcomeText}" Text="{Binding sWelcome_MenuBarText}" />
-                        <Image Source="Resources\Welcome\menuBar.png" Width="750" Height="98" Margin="0,0,0,15" RenderOptions.BitmapScalingMode="Fant" />
-                        <TextBlock Style="{StaticResource WelcomeSubHeading}" Text="{Binding sWelcome_MenuBarSec1Heading}" />
-                        <TextBlock Style="{StaticResource WelcomeSubText}" Text="{Binding sWelcome_MenuBarSec1Text}" />
-                        <TextBlock Style="{StaticResource WelcomeSubHeading}" Text="{Binding sWelcome_MenuBarSec2Heading}" />
-                        <TextBlock Style="{StaticResource WelcomeSubText}" Text="{Binding sWelcome_MenuBarSec2Text}" />
-                        <TextBlock Style="{StaticResource WelcomeSubHeading}" Text="{Binding sWelcome_MenuBarSec3Heading}" />
-                        <TextBlock Style="{StaticResource WelcomeSubText}" Text="{Binding sWelcome_MenuBarSec3Text}" />
-                        <TextBlock Style="{StaticResource WelcomeSubHeading}" Text="{Binding sWelcome_MenuBarSec4Heading}" />
-                        <TextBlock Style="{StaticResource WelcomeSubText}" Text="{Binding sWelcome_MenuBarSec4Text}" />
-                        <TextBlock Style="{StaticResource WelcomeSubHeading}" Text="{Binding sWelcome_MenuBarSec5Heading}" />
-                        <TextBlock Style="{StaticResource WelcomeSubText}" Text="{Binding sWelcome_MenuBarSec5Text}" />
-                        <TextBlock Style="{StaticResource WelcomeSubHeading}" Text="{Binding sWelcome_MenuBarSec6Heading}" />
-                        <TextBlock Style="{StaticResource WelcomeSubText}" Text="{Binding sWelcome_MenuBarSec6Text}" />
+
+                <Grid Margin="0,18,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- 2009: the language; every language but English is marked "(partly translated)" -->
+                    <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource SetupLabel}" Text="{Binding sSetup_Language}" />
+                    <StackPanel Grid.Row="0" Grid.Column="1">
+                        <ComboBox Name="cboLangSelect" DropDownClosed="cboLangSelect_DropDownClosed" IsEditable="False" />
+                        <!-- 2027A: the new language comes with one restart, at "Start using Roda" -->
+                        <TextBlock Name="txtLanguageNote" Style="{StaticResource SetupNote}" Text="{Binding sSetup_LanguageAtStart}" Visibility="Collapsed" />
                     </StackPanel>
-                </ScrollViewer>
-            </DockPanel>
-        </Border>
-        <Border Style="{StaticResource RodaWindowContainer}" Name="bdrDesktop" Visibility="Collapsed" Padding="0,0,0,32">
-            <DockPanel LastChildFill="True">
-                <Button HorizontalAlignment="Center" DockPanel.Dock="Bottom" Name="btnGoPage4" Content="{Binding sInterface_Continue}" Style="{StaticResource RodaButtonStyle}"
-                            Click="btnGoPage4_Click" IsDefault="True" />
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Margin="0,0,0,5">
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Vertical" Margin="0,54,0,0">
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Orientation="Vertical">
-                            <TextBlock Style="{StaticResource WelcomeHeading}" Text="{Binding sWelcome_DynamicDesktop}" />
-                            <TextBlock Style="{StaticResource WelcomeText}" Text="{Binding sWelcome_DesktopText}" />
-                            <TextBlock Style="{StaticResource WelcomeSubHeading}" Text="{Binding sWelcome_DesktopSec1Heading}" />
-                            <TextBlock Style="{StaticResource WelcomeSubText}" Text="{Binding sWelcome_DesktopSec1Text}" />
-                            <TextBlock Style="{StaticResource WelcomeSubHeading}" Text="{Binding sWelcome_DesktopSec2Heading}" />
-                            <TextBlock Style="{StaticResource WelcomeSubText}" Text="{Binding sWelcome_DesktopSec2Text}" />
-                        </StackPanel>
-                        <Image Source="Resources\Welcome\desktop.jpg" Width="430" Height="269" RenderOptions.BitmapScalingMode="Fant" />
+
+                    <!-- 2010: the theme, and "Follow Windows' light/dark setting" (1875B) -->
+                    <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SetupLabel}" Text="{Binding sSetup_Theme}" Margin="0,16,16,0" VerticalAlignment="Top" />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,16,0,0">
+                        <ComboBox Name="cboTheme" SelectionChanged="cboTheme_SelectionChanged" IsEditable="False" />
+                        <CheckBox Name="chkFollowWindows" Style="{StaticResource SetupCheck}" Content="{Binding sSetup_FollowWindows}" />
+                        <!-- HOOK (2010, 1995D 1997A): "Switch at sunrise and sunset" with a town, and "At fixed times",
+                             goes here when Roda's sun clock is built; see Welcome.xaml.cs, AddSunClockLine. -->
+                        <StackPanel Name="pnlSunClock" />
                     </StackPanel>
-                </ScrollViewer>
-            </DockPanel>
-        </Border>
-        <Border Style="{StaticResource RodaWindowContainer}" Name="bdrTaskbar" Visibility="Collapsed" Padding="0,0,0,32">
-            <DockPanel LastChildFill="True">
-                <Button HorizontalAlignment="Center" DockPanel.Dock="Bottom" Name="btnAppGrabber" Content="{Binding sWelcome_FinishTour}" Style="{StaticResource RodaButtonStyle}"
-                            Click="btnAppGrabber_Click" IsDefault="True" />
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Margin="0,0,0,5">
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Vertical" Margin="0,54,0,0">
-                        <Image Source="Resources\Welcome\taskbar.png" Width="686" Height="141" Margin="0,0,0,24" RenderOptions.BitmapScalingMode="Fant" />
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Orientation="Vertical">
-                            <TextBlock Style="{StaticResource WelcomeHeading}" Text="{Binding sWelcome_Taskbar}" />
-                            <TextBlock Style="{StaticResource WelcomeText}" Text="{Binding sWelcome_TaskbarText}" />
-                            <TextBlock Style="{StaticResource WelcomeSubHeading}" Text="{Binding sWelcome_TaskbarSec1Heading}" />
-                            <TextBlock Style="{StaticResource WelcomeSubText}" Text="{Binding sWelcome_TaskbarSec1Text}" />
-                            <TextBlock Style="{StaticResource WelcomeSubHeading}" Text="{Binding sWelcome_TaskbarSec2Heading}" />
-                            <TextBlock Style="{StaticResource WelcomeSubText}" Text="{Binding sWelcome_TaskbarSec2Text}" />
-                            <TextBlock Style="{StaticResource WelcomeSubHeading}" Text="{Binding sWelcome_TaskbarSec3Heading}" />
-                            <TextBlock Style="{StaticResource WelcomeSubText}" Text="{Binding sWelcome_TaskbarSec3Text}" />
-                        </StackPanel>
+
+                    <!-- HOOK (2010, 2000A): the wheel wallpaper line, unticked beside Explorer (the default as the
+                         shell), goes in this row when Roda ships its wallpapers (1995D 1999A); see AddWallpaperLine. -->
+                    <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Name="pnlWallpaper" />
+
+                    <!-- 2026A 2031B 2014: no App Grabber; the Programs menu sorts itself, the taskbar's pins are on the app bar -->
+                    <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource SetupLabel}" Text="{Binding sSetup_Programs}" Margin="0,16,16,0" VerticalAlignment="Top" />
+                    <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,16,0,0">
+                        <TextBlock Style="{StaticResource SetupText}" Text="{Binding sSetup_ProgramsSorted}" />
+                        <TextBlock Name="txtPins" Style="{StaticResource SetupNote}" Text="{Binding sSetup_Pins}" Visibility="Collapsed" />
                     </StackPanel>
-                </ScrollViewer>
-            </DockPanel>
+                </Grid>
+
+                <!-- 2011: what Roda changes in Windows, and the ways back (only those that exist) -->
+                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ResourceKey=DialogMessageForeground}" Opacity="0.35" Margin="0,22,0,12" />
+                <TextBlock Style="{StaticResource SetupText}" FontWeight="SemiBold" Text="{Binding sSetup_WhatChanged}" />
+                <TextBlock Name="txtChanged" Style="{StaticResource SetupNote}" />
+                <TextBlock Name="txtWaysBack" Style="{StaticResource SetupNote}" />
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,26,0,0">
+                    <Button Name="btnWhatIsWhere" Content="{Binding sSetup_ShowWhatIsWhere}" Style="{StaticResource RodaButtonStyle}"
+                            Margin="0,0,12,0" Click="btnWhatIsWhere_Click" />
+                    <Button Name="btnStart" Content="{Binding sSetup_Start}" Style="{StaticResource RodaButtonStyle}"
+                            IsDefault="True" Click="btnStart_Click" />
+                </StackPanel>
+            </StackPanel>
         </Border>
     </Grid>
 </Window>
