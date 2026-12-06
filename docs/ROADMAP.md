@@ -211,6 +211,25 @@ Roda is the logon shell only for a Windows user who chooses it; it is never swit
 | 1863B | The first VM test with Roda as the shell checks the basics first: switching on, signing in, the ways back, what starts at sign-in, the wallpaper on each screen, and whether virtual desktops and Windows' own Settings pages work. The rest of section 1 and 2 follows | - | - |
 | 1864A | As the shell, a Roda start-up screen from sign-in until the bars and the desktop are ready. After the VM test | small | - |
 
+## 3m. Decided Yes: feature desktops (6 Dec 2026, cards 1960-1973)
+
+A feature desktop gives one screen to one task (media, a machine, hardware readings, a web page) and keeps every other window off it. It is step 3 of the order in 1942A, on a whole screen first; feature desktops on virtual desktops come with 494.
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 1960C | A feature desktop is made from the screen itself (right-click its menu bar or desktop, "Make this screen a feature desktop", then the kind) or on a "Feature desktops" page in Roda's settings, with a drawing of the screens | small | - |
+| 1961C | Four kinds come ready-made: Media, Machine, Hardware and Web page. Their lists of programs can be changed, and "Your own..." makes any other kind | small | - |
+| 1962A | Streaming sites (YouTube, NRK TV, Netflix) go to the media desktop as site apps installed from Edge or Chrome, so the browser's own sign-ins and copy protection work | small | - |
+| 1963B | Other windows are kept off the screen: one that opens there moves to the screen you last worked on, and one dragged there goes back to where the drag began. The feature program's own windows are allowed | medium | - |
+| 1964B | No app bar or action centre on a feature desktop's screen; alerts show on the other screens. The menu bar stays | small | - |
+| 1965A | The feature desktop's programs show as small icons on that screen's menu bar; a click brings one to the front | small | - |
+| 1966D | A web page can fill a feature desktop in Roda's own window, with Edge's web engine (WebView2), which is part of Windows. Where your own sign-ins and extensions matter, a browser in kiosk mode fills it instead. Not in RodaPE | medium | - |
+| 1967B, 1968A | A hardware page: Roda's own page of tiles with the readings you pick (a large number, a small graph, a colour as a limit comes near). Built from Ianitor's Hardware tool: thermal zones without a driver, and detailed sensors through LibreHardwareMonitorLib with the PawnIO driver, which is installed only when you press its button, read by a small helper with administrator rights. The same helper gives the action centre a real CPU temperature (1770) | medium | Ianitor's `owntools/ianitor-hardware.ps1` (ours, MIT); LibreHardwareMonitorLib (MPL-2.0) |
+| 1969B | When a feature desktop's screen is unplugged, media is paused and its windows minimised, and other kinds move to the main screen. All go back when the screen returns | small | - |
+| 1970 | Do not disturb turns on by itself only when a program is truly full screen, not because media is playing (unchanged) | - | - |
+| 1972A | Never on the last free screen; a PC with one screen uses a feature desktop on a virtual desktop (with 494) | small | - |
+| 1973C | Small USB screens that Windows sees as a monitor (USB-C, DisplayLink, the long bar screens) can hold a feature desktop; its pages fit small and narrow screens | small | - |
+
 ## 4. Later (ask again when this list is planned)
 
 - 930 jump lists: right-click a program on RodaBar for its recent files and its tasks (1624B; mockups first). Source: 1302.
@@ -224,8 +243,10 @@ Roda is the logon shell only for a Windows user who chooses it; it is never swit
 - With 494: different programs on different desktops, and Roda's own names. The app bar shows the pins kept on every desktop at the top, then the pins of the current desktop, and lists only the programs open on this desktop, with "Show all desktops" at the bottom; pins are per desktop, the same on every screen (1844B-1846A). Every desktop can be named in Roda, so desktops can be sorted as you like; the name is Windows' own desktop name, so Task view shows it too. Virtual machines and remote computers get a Roda name besides their own, which stays untouched and shows on hover. The menu bar shows the current desktop's name beside its icon, with the full name on hover. A machine's desktop starts with the machine's name and closes with it; once renamed in Roda, it keeps the new name (1847C-1849A).
 - 496 Roda's own themes (following Windows' light/dark is Planned, 1652A).
 - VNC connections in the Machines menu (1811B): needs a VNC library under the MIT or BSD licence, or our own code.
+- A sound device for each feature desktop, so a media desktop can play through the TV's speakers (1971B). Until then, Windows' own setting for each program in the Volume mixer.
 - A Linux desktop inside Roda (idea, 6 Dec 2026): once remote sessions show in Roda's own windows (1810C) and the Machines menu holds WSL and the virtual machines (1813B), a whole Linux desktop could open in a Roda window like any other machine: a WSL distribution or a Linux virtual machine, connected over remote desktop (xrdp on the Linux side). Ask again when the second step of 1810C is planned.
 - Roda on Linux (idea, 6 Dec 2026): Roda as the desktop on Linux too. Today it is built on parts that exist only on Windows: WPF for its windows, and ManagedShell for the taskbar, the tray and the space kept free at the screen edges. A Linux Roda needs a user interface that runs on both systems, such as Avalonia (MIT), and its own Linux side for the bars, the tray and the window list (Wayland's layer-shell, the StatusNotifierItem tray). The parts of Roda with no Windows code in them could be shared. Large. Ask again after the first release.
+- Small USB sensor panels that Windows does not see as a monitor (Turing Smart Screen and the like): Roda would draw its page and send it as a picture, with a driver of its own for each model (1973C).
 
 ## 5. Platform
 
