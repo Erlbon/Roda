@@ -7,7 +7,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net6.0-windows</TargetFramework>
-    <Platforms>x64;AnyCPU;ARM64</Platforms>
+    <Platforms>x64;AnyCPU</Platforms>
     <AssemblyName>RodaSearchHost</AssemblyName>
     <RootNamespace>Roda.Search.Host</RootNamespace>
   </PropertyGroup>

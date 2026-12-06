@@ -4,7 +4,7 @@
        system temp path, which each test deletes again. -->
   <PropertyGroup>
     <TargetFramework>net6.0-windows</TargetFramework>
-    <Platforms>x64;AnyCPU;ARM64</Platforms>
+    <Platforms>x64;AnyCPU</Platforms>
     <UseWPF>True</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <IsPackable>false</IsPackable>

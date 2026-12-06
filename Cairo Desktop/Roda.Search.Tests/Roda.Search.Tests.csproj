@@ -4,7 +4,7 @@
        made up in memory (FakeNtfs), the folder-walk and copy tests use a fresh folder under the system temp path. -->
   <PropertyGroup>
     <TargetFramework>net6.0-windows</TargetFramework>
-    <Platforms>x64;AnyCPU;ARM64</Platforms>
+    <Platforms>x64;AnyCPU</Platforms>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 

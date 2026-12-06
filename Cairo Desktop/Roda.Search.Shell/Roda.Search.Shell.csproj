@@ -4,7 +4,7 @@
        builds) and the desktop build's search box in the menu bar (825B, 826A), which asks RodaSearchHost over the pipe. -->
   <PropertyGroup>
     <TargetFramework>net6.0-windows</TargetFramework>
-    <Platforms>x64;AnyCPU;ARM64</Platforms>
+    <Platforms>x64;AnyCPU</Platforms>
     <UseWPF>True</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <RootNamespace>Roda.Search.Shell</RootNamespace>

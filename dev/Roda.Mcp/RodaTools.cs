@@ -87,7 +87,7 @@ public static class RodaTools
 
     [McpServerTool(Name = "roda_build"), Description("Build Roda (quits a running Roda of the same build first, since " +
         "its files would be in use). Returns the errors and warnings, or that it succeeded.")]
-    public static string Build([Description("x64 (the default, the build to test), x86 or rodape")] string platform = "x64")
+    public static string Build([Description("x64 (the default, the build to test) or rodape")] string platform = "x64")
     {
         string? running = RunningExe();
         if (running != null && SameFile(running, ExePath(platform))) QuitRoda();
@@ -96,7 +96,7 @@ public static class RodaTools
 
     [McpServerTool(Name = "roda_start"), Description("Start the built Roda and wait until it is ready (up to 30 seconds). " +
         "It takes over the user's desktop: menu bar, RodaBar, action centre. Quits a running Roda first.")]
-    public static string Start([Description("x64 (the default) or x86")] string platform = "x64")
+    public static string Start([Description("x64 (the default; Roda is 64-bit only)")] string platform = "x64")
     {
         string exe = ExePath(platform);
         if (!File.Exists(exe)) return $"Not built yet: {exe} (roda_build first).";
@@ -120,7 +120,7 @@ public static class RodaTools
     public static string Quit() => QuitRoda();
 
     [McpServerTool(Name = "roda_rebuild"), Description("The usual loop after a change: quit Roda, build it, start it and wait until ready.")]
-    public static string Rebuild([Description("x64 (the default) or x86")] string platform = "x64")
+    public static string Rebuild([Description("x64 (the default; Roda is 64-bit only)")] string platform = "x64")
     {
         string quit = RunningExe() != null ? QuitRoda() + "\n" : "";
         string build = Dotnet($"build \"{Solution}\" -nologo -v:q -clp:NoSummary {PlatformArgs(platform)}", 600);
@@ -153,16 +153,15 @@ public static class RodaTools
     private static string SourceDir => Path.Combine(RepoRoot, "Cairo Desktop");
     private static string Solution => Path.Combine(SourceDir, "Cairo Desktop.sln");
 
+    // Roda is 64-bit only (6 Dec 2026, Erlend: "drop x86 and arm64"); rodape is the same x64 build with RODAPE defined.
     private static string PlatformArgs(string platform) => platform.ToLowerInvariant() switch
     {
-        "x86" => "",
-        "rodape" => "-p:RodaPE=true",
+        "rodape" => "-p:Platform=x64 -p:RodaPE=true",
         _ => "-p:Platform=x64",
     };
 
-    private static string ExePath(string platform) => platform.ToLowerInvariant() == "x64"
-        ? Path.Combine(SourceDir, "Cairo Desktop", "bin", "x64", "Debug", "net6.0-windows", "win-x64", "Roda.exe")
-        : Path.Combine(SourceDir, "Cairo Desktop", "bin", "Debug", "net6.0-windows", "win-x86", "Roda.exe");
+    private static string ExePath(string platform) =>
+        Path.Combine(SourceDir, "Cairo Desktop", "bin", "x64", "Debug", "net6.0-windows", "win-x64", "Roda.exe");
 
     private static bool SameFile(string a, string b) =>
         string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);

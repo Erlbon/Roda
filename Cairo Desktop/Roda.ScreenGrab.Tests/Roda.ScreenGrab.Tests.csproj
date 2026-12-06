@@ -3,7 +3,7 @@
   <!-- Tests for the screen grabber's rules (GrabLogic, 4 Dec 2026). No screen is taken. -->
   <PropertyGroup>
     <TargetFramework>net6.0-windows</TargetFramework>
-    <Platforms>x64;AnyCPU;ARM64</Platforms>
+    <Platforms>x64;AnyCPU</Platforms>
     <UseWPF>True</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <IsPackable>false</IsPackable>

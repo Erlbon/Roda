@@ -4,7 +4,7 @@
        names, folders, sizes and dates in memory. Read-only: nothing is ever written to any volume or file. No UI. -->
   <PropertyGroup>
     <TargetFramework>net6.0-windows</TargetFramework>
-    <Platforms>x64;AnyCPU;ARM64</Platforms>
+    <Platforms>x64;AnyCPU</Platforms>
     <RootNamespace>Roda.Search</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks> <!-- only for the read-only Win32 calls in Ntfs\NativeMethods.cs -->
   </PropertyGroup>
