@@ -122,6 +122,20 @@ where the icons show (menu bar, app bar, Alt+Tab, the desktop switcher); and dra
 is built. Erlend flagged (not ruled out; "the logic is sound") that some stars carry religious or political meaning,
 for example two crossed squares; the page should show this beside the mockups so he can weigh it.
 
+Answers of 6 Dec 2026 on the virtual-desktop icons (page C:\Temp\Claude\roda-desktops; real-size drawings in its
+index.html and numbers.html):
+- 1822C the current desktop's icon filled, the others as outlines.
+- 1823B past 6, the polygon with its number inside (stars, dots and plain polygons cannot be told apart at 16 px from
+  about 9 up). Erlend: "the first six should also have a number then, to make it same across the board. But are they
+  visible at low resolutions?" Drawn at real size: not at 16 px (digits 2-3 px tall, the 3 in the triangle nearly
+  gone); readable at 20 px from 4 to 12, the 3 just about. So every icon, 1 to 12, carries its number.
+- 1826A desktop icons are 20 px in the menu bar and the app bar (the app bar's lines grow from 16 to 24 px); the menu
+  bar stays 29 px.
+- 1827A 1 is a small circle with the 1 inside, 2 a line with the 2 above it; 3-12 the polygon with its number inside.
+- 1824B icons in the menu bar (the current desktop; click for the list) and in the app bar beside each open program.
+- 1825A built with the virtual-desktop work (494), which the Machines menu (1782B) brings forward; Windows' desktop
+  interface changes between builds, so test it on the VM's build first.
+
 Live test (1801B, 6 Dec 2026, 64-bit): the strip on all three free right edges, roll in and out, a 0.1 s brush that
 does not open it, the pin reserving 380 px (a maximised Notepad shrank to the panel and grew back), and the panel
 following the pointer to the screen above and the small screen: all work. Found and fixed without a card: a window's
@@ -176,7 +190,8 @@ Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-1809), with Erlend's notes in hi
   Later line for VNC (1811B).
 
 Numbers: 1800-1815 went past the 1780-1799 reservation below; check the Ianitor handover for a clash. 1816-1821 are
-the app-bar session's page (C:\Temp\Claude\roda-appbar, branch claude/app-bar-8e1505). Next free: 1822.
+the app-bar session's page (C:\Temp\Claude\roda-appbar, branch claude/app-bar-8e1505). 1822-1827 are the
+virtual-desktop icon page (C:\Temp\Claude\roda-desktops). Next free: 1828.
 
 ## Rules for the build (from Erlend's standing instructions)
 
