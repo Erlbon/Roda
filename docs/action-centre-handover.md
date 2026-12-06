@@ -274,6 +274,48 @@ Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-appbar), the app bar's open poin
 - 1820A pin by right-click or by dropping a program or shortcut on the app bar; order by right-click Move up/down.
 - 1821A an "App bar" tick on Roda Settings' Taskbar page, on by default.
 
+Answers of 6 Dec 2026 on themes (page C:\Temp\Claude\roda-themes, themes thread), with Erlend's notes in his words.
+Scope of the thread, his "B": fix what is broken, then follow Windows' light/dark (1652A) and a see-through look.
+- 1873C the five old Cairo themes (Fade, Flat, Flat Accent, White, MiniMeow) are deleted. Erlend: "We want to add a
+  glass and a metal theme in addition to light and dark. Those will not be Ianitor Light and Dark, but belong to Roda,
+  even though we first created them in Ianitor (actually Dossier, but you know)."
+- 1874B Ianitor Light is Default's light partner. Erlend: "Roda default is Cairos shape. Ianitor Light is Rodas shape."
+- 1875B a "Follow Windows' light/dark setting" tick with two lists (theme when Windows is dark, theme when it is
+  light). Erlend asked: "Is windows dark/light even reachable through Roda?"
+- 1876A follow Windows mode (the taskbar and Start setting), not App mode.
+- 1877B try to switch Windows' own parts back live; where Windows will not, an action-centre alert "Restart Roda to
+  finish the light theme" with a Restart button.
+- 1878B see-through is blurred glass, on all four surfaces (menu bar, action centre, app bar, RodaBar).
+- 1879B see-through is a setting under the theme, Off to Strong in a few steps, off by default.
+- 1880A "Blur behind" moves under the see-through setting on the General page, covers all four surfaces, greyed out
+  while see-through is Off; the current value is kept.
+- 1881A the do-not-disturb switch becomes a sliding switch in the theme's colours (outline off, highlight on).
+- 1882B Windows' accent colour as Roda's highlight: a line on the roadmap's Later list, not built now.
+- Round 2 (same page), opened by his notes:
+- 1883B rename outright: Ianitor becomes Dark, Ianitor Light becomes Light. The PE gets its "IanitorPE" menu-bar name
+  from a setting Ianitor writes instead of from the theme. Ianitor's scripts (owntools\IanitorTheme.ps1,
+  pe\panel\ianitor-menu.ps1 and ianitor-notae.ps1 read "Theme": "Ianitor Light") change in step, in the release that
+  pins the next RodaPE. Until then Roda keeps reading the old names "Ianitor" and "Ianitor Light".
+- 1884A Dark is the default. The base layer (Themes\Default.xaml, loaded under every theme) takes Roda's shape,
+  "Default" leaves the list, and a saved Default (or one of the five deleted themes) lands on Dark. Cairo's shape goes.
+- 1885A Glass is a theme with colours of its own made for being seen through (Dossier's dark glass layer, lighter
+  lines, brighter text), starting at a strong see-through step; the 1879B setting sets how strong.
+- 1886C Metal is a pair: Metal Light (brushed aluminium) and Metal Dark (graphite), as drawn on the page.
+- 1887C a light/dark switch in Roda (a button in the action centre's strip and a line in Roda Settings, flipping
+  Windows mode and App mode together), plus a "Windows colours..." link to Settings, Personalisation, Colours.
+- Build choices (page C:\Temp\Claude\roda-themes-build), all five as recommended:
+- 1888A the menu bar's left-most button in Roda's shape: Roda's wheel (1870B mark) in the highlight colour and "Roda".
+- 1889A the PE's name comes from the setting MenuBrandText (empty = Roda's button); a bridge in the PE build only:
+  while that setting is missing and the saved theme is "Ianitor" or "Ianitor Light", the PE shows the doorway and
+  "IanitorPE" as today. The bridge goes once Ianitor writes the setting.
+- 1890B menu shadows on the desktop build, none in the PE build (445A kept there).
+- 1891B each theme keeps its own see-through step: Glass starts at Strong, every other theme at Off.
+- 1892C the light/dark switch always takes Roda along to the theme in the matching list, without touching the
+  "Follow Windows" tick; the tick only decides whether Roda follows changes made elsewhere in Windows.
+- Settled by rule, not asked: until Ianitor pins a RodaPE built after this change, Dark is saved as "Default" and
+  Light as "Ianitor Light"; Glass, Metal Light and Metal Dark are saved as they are; see-through steps are Off, Light,
+  Medium, Strong.
+
 ## The app bar (built 6 Dec 2026, branch claude/app-bar-8e1505, merged into claude/action-centre-ab5678 the same day; 1798A-1800A, 1816A-1821A)
 
 - In `Roda.ActionCentre`, sharing the action centre's edge code: `EdgeGeometry` (which screens get a strip, where the
@@ -312,7 +354,8 @@ the app-bar session's page (C:\Temp\Claude\roda-appbar, branch claude/app-bar-8e
 virtual-desktop icon page (C:\Temp\Claude\roda-desktops). 1828-1835 skipped (Ianitor used 1835A). 1836-1843 the
 RodaPE-in-a-VM page (C:\Temp\Claude\rodape-vm-drive). 1844-1849 programs per desktop and names
 (C:\Temp\Claude\roda-desktop-apps). 1850-1864 wallpaper and signing in (C:\Temp\Claude\roda-wallpaper-logon); 1865 their roadmap
-wording (C:\Temp\Claude\roda-3k). 1866-1872 the rename (C:\Temp\Claude\roda-rename). Next free: 1873.
+wording (C:\Temp\Claude\roda-3k). 1866-1872 the rename (C:\Temp\Claude\roda-rename). Ranges agreed between threads on 6 Dec: 1873-1899 Roda themes
+(1873-1892 used, C:\Temp\Claude\roda-themes and roda-themes-build; next free in it 1893).
 
 ## Rules for the build (from Erlend's standing instructions)
 
