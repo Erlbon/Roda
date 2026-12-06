@@ -170,6 +170,13 @@ Section "Uninstall"
     ${EndIf}
   ${EndIf}
 
+  ; 2025D (6 Dec 2026): W11PPI's info panel comes back. The per-user file that asked it to step aside goes; if Roda
+  ; switched its task off for the whole PC (2025A), Roda.exe switches it on again, with administrator rights (Windows asks)
+  Delete "$LOCALAPPDATA\Roda\info-stamp.json"
+  IfFileExists "$COMMONAPPDATA\Roda\w11ppi-panel-off.txt" 0 panelDone
+    ExecShellWait "runas" "$INSTDIR\Roda.exe" "/w11ppi-panel on"
+  panelDone:
+
   DeleteRegValue HKCU "${RUNKEY}" "Roda"
   DeleteRegKey HKCU "${UNINSTKEY}"
   DeleteRegKey HKCU "Software\Roda"

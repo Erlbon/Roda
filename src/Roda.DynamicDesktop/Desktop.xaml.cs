@@ -80,7 +80,12 @@ namespace Roda.DynamicDesktop
             SendToBottom();
 
             _desktopManager.ConfigureDesktop();
+
+            // 2019A: the info stamp lies in this window's layer under the icons
+            InfoStamp.InfoStampService.Current?.AttachDesktop(stampLayer, StampDpiScale);
         }
+
+        private double StampDpiScale() => PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? DpiHelper.DpiScale;
 
         private void TryAndEat(Action action)
         {
@@ -147,6 +152,7 @@ namespace Roda.DynamicDesktop
         {
             // unsubscribe from things
             _settings.PropertyChanged -= Settings_PropertyChanged;
+            InfoStamp.InfoStampService.Current?.DetachDesktop(stampLayer);
         }
 
         private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -182,6 +188,16 @@ namespace Roda.DynamicDesktop
         private void RodaDesktopWindow_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
             // handle desktop context menu
+            // 2023B: a right-click on the empty desktop over the info stamp opens the stamp's menu (an icon there keeps its own)
+            Type src = e.OriginalSource?.GetType();
+            bool emptyDesktop = src == typeof(ScrollViewer) || e.Source is Desktop || e.Source is Grid || e.Source is Canvas
+                || IsInStamp(e.OriginalSource as DependencyObject);
+            if (emptyDesktop && InfoStamp.InfoStampService.Current?.TryOpenMenu(el => e.GetPosition(el)) == true)
+            {
+                e.Handled = true;
+                return;
+            }
+
             // we check source here so that we don't override the rename textbox context menu
             if (_desktopManager.DesktopLocation != null && (e.OriginalSource.GetType() == typeof(ScrollViewer) || e.Source.GetType() == typeof(Desktop) || e.Source.GetType() == typeof(Grid)))
             {
@@ -241,6 +257,17 @@ namespace Roda.DynamicDesktop
         {
             setSize();
             setGridPosition();
+            InfoStamp.InfoStampService.Current?.Layout();
+        }
+
+        private static bool IsInStamp(DependencyObject d)
+        {
+            while (d != null)
+            {
+                if (d is InfoStamp.InfoStampView) return true;
+                d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return false;
         }
 
         private void setSize()
