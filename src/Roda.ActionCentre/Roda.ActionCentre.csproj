@@ -4,7 +4,7 @@
        disturb, edge trigger) are plain C# with tests; the panel and the toast are WPF. The disk, CPU and Windows
        Update sources come in a later slice. -->
   <PropertyGroup>
-    <TargetFramework>net6.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <Platforms>x64;AnyCPU</Platforms>
     <UseWPF>True</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>

@@ -207,15 +207,20 @@ namespace Roda.Infrastructure.Services
         {
             // use reflection to empty screens cache
             // RodaPE change (2 Dec 2026, card 441): null check (the private field may not exist in a later .NET)
-            var screensField = typeof(Screen).GetField("screens", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
-            if (screensField != null)
+            // Roda change (6 Dec 2026, card 908): Windows Forms calls the cached list "screens" up to .NET 7 and
+            // "s_screens" from .NET 8 on; try both names, newest first.
+            const System.Reflection.BindingFlags staticPrivate = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+            foreach (string fieldName in new[] { "s_screens", "screens" })
             {
-                screensField.SetValue(null, null);
+                var screensField = typeof(Screen).GetField(fieldName, staticPrivate);
+                if (screensField != null)
+                {
+                    screensField.SetValue(null, null);
+                    return;
+                }
             }
-            else
-            {
-                _logger.LogDebug("Screen.screens cache field not found; screen cache not reset");
-            }
+
+            _logger.LogDebug("Screen list cache field not found (s_screens, screens); screen cache not reset");
         }
 
         /// <summary>
