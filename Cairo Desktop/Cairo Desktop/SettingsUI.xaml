@@ -828,19 +828,7 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <StackPanel Name="cairoVideoBackgroundStackPanel"
-                                    Orientation="Vertical"
-                                    Visibility="Collapsed">
-                            <StackPanel  Orientation="Horizontal">
-                                <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Desktop_Background_Path)}" />
-                                <TextBox Name="txtCairoVideoBackgroundPath"
-                                         IsReadOnly="True" />
-                                <Button Name="btnCairoVideoBackgroundFileBrowse"
-                                        Height="24"
-                                        Padding="10,0"
-                                        Click="btnCairoVideoFileBrowse_Click">...</Button>
-                            </StackPanel>
-                        </StackPanel>
+                        <!-- Roda change (5 Dec 2026, 1649A, Erlend): Cairo's video wallpaper panel is removed -->
 
                     </StackPanel>
 

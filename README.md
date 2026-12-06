@@ -12,8 +12,8 @@ Roda replaces the Windows taskbar and Start menu with a menu bar at the top of t
 at the bottom. It can run beside Explorer or be the logon shell itself. It is written in C# (.NET 6, WPF) on top of
 ManagedShell.
 
-- **RodaBar**: a button for each open window, with pinned programs at the left, a bar on every screen with that
-  screen's own windows, and buttons to switch windows, list them all or show the desktop.
+- **RodaBar**: a button for each open window, a bar on every screen with that screen's own windows, and buttons to
+  switch windows, list them all or show the desktop.
 - **The Programs menu** in sections, kept up to date, with type-to-find.
 - **A file finder**: a search box in the menu bar and the RodaFind window, which read the NTFS file table directly, so
   a whole disk is searched without Windows' index service.

@@ -216,12 +216,8 @@ namespace CairoDesktop.Common
             set => Set(ref _cairoBackgroundImageStyle, value);
         }
 
-        private string _cairoBackgroundVideoPath;
-        public string CairoBackgroundVideoPath
-        {
-            get => _cairoBackgroundVideoPath;
-            set => Set(ref _cairoBackgroundVideoPath, value);
-        }
+        // Roda change (5 Dec 2026, 1649A, Erlend): CairoBackgroundVideoPath removed with the video wallpaper (an old
+        // settings file that still has it loads: unknown keys are skipped)
 
         // RodaPE change (2 Dec 2026, card 442): whether the desktop and the folder stacks load folders on a background
         // thread (ManagedShell's loadAsync; Cairo's behaviour, the default). False loads them on the UI thread, which

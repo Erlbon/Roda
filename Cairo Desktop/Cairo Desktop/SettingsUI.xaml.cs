@@ -1140,17 +1140,7 @@ namespace CairoDesktop
                 txtCairoBackgroundPath.Text = _settings.CairoBackgroundImagePath;
                 #endregion
 
-                #region  cairoVideoWallpaper
-                ComboBoxItem cairoVideoWallpaperItem = new ComboBoxItem()
-                {
-                    Name = "cairoVideoWallpaper",
-                    Content = Common.Localization.DisplayString.sSettings_Desktop_BackgroundType_cairoVideoWallpaper,
-                    Tag = cairoVideoBackgroundStackPanel
-                };
-                cboDesktopBackgroundType.Items.Add(cairoVideoWallpaperItem);
-                txtCairoVideoBackgroundPath.Text = _settings.CairoBackgroundVideoPath;
-                #endregion
-
+                // Roda change (5 Dec 2026, 1649A, Erlend): no video wallpaper (Cairo's "Video" choice is removed)
                 // RodaPE change (5 Dec 2026, Erlend): no Bing picture of the day in either build (was desktop-only, card 412)
 
                 var listBoxItems = cboDesktopBackgroundType.Items.Cast<ComboBoxItem>().ToList();
@@ -1197,45 +1187,6 @@ namespace CairoDesktop
             }
         }
 
-        private void btnCairoVideoFileBrowse_Click(object sender, RoutedEventArgs e)
-        {
-            using (OpenFileDialog dlg = new OpenFileDialog
-            {
-                Filter = GetVideoFilter()
-            })
-            {
-                if (dlg.SafeShowDialog() == System.Windows.Forms.DialogResult.OK)
-                {
-                    if (Path.GetExtension(dlg.FileName) == ".zip")
-                    {
-                        string[] exts = new[] { ".wmv", ".3g2", ".3gp", ".3gp2", ".3gpp", ".amv", ".asf", ".avi", ".bin", ".cue", ".divx", ".dv", ".flv", ".gxf", ".iso", ".m1v", ".m2v", ".m2t", ".m2ts", ".m4v", ".mkv", ".mov", ".mp2", ".mp2v", ".mp4", ".mp4v", ".mpa", ".mpe", ".mpeg", ".mpeg1", ".mpeg2", ".mpeg4", ".mpg", ".mpv2", ".mts", ".nsv", ".nuv", ".ogg", ".ogm", ".ogv", ".ogx", ".ps", ".rec", ".rm", ".rmvb", ".tod", ".ts", ".tts", ".vob", ".vro", ".webm", ".wmv" };
-
-                        FileInfo fileInfo = new FileInfo(dlg.FileName);
-                        string extractPath = fileInfo.FullName.Remove((fileInfo.FullName.Length - fileInfo.Extension.Length), fileInfo.Extension.Length);
-
-                        if (Directory.Exists(extractPath) && MessageBox.Show("Path already exists, overwrite?", "DreamScene", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
-                        {
-                            Directory.Delete(extractPath, true);
-                        }
-
-                        if (!Directory.Exists(extractPath))
-                        {
-                            ZipFile.ExtractToDirectory(dlg.FileName, extractPath);
-                        }
-
-                        string file = Directory.GetFiles(extractPath).FirstOrDefault(f => exts.Contains(Path.GetExtension(f)));
-                        if (!string.IsNullOrWhiteSpace(file))
-                        {
-                            dlg.FileName = file;
-                        }
-                    }
-
-                    txtCairoVideoBackgroundPath.Text = dlg.FileName;
-                    _settings.CairoBackgroundVideoPath = dlg.FileName;
-                }
-            }
-        }
-
         private string GetImageFilter()
         {
             StringBuilder stringBuilder = new StringBuilder();
@@ -1248,16 +1199,6 @@ namespace CairoDesktop
             return stringBuilder.ToString();
         }
 
-        private string GetVideoFilter()
-        {
-            return "All Videos Files |*.dat; *.wmv; *.3g2; *.3gp; *.3gp2; *.3gpp;" +
-                " *.amv; *.asf;  *.avi; *.bin; *.cue; *.divx; *.dv; *.flv; *.gxf;" +
-                " *.iso; *.m1v; *.m2v; *.m2t; *.m2ts; *.m4v; *.mkv; *.mov; *.mp2;" +
-                " *.mp2v; *.mp4; *.mp4v; *.mpa; *.mpe; *.mpeg; *.mpeg1; *.mpeg2; *.mpeg4;" +
-                " *.mpg; *.mpv2; *.mts; *.nsv; *.nuv; *.ogg; *.ogm; *.ogv; *.ogx; *.ps;" +
-                " *.rec; *.rm; *.rmvb; *.tod; *.ts; *.tts; *.vob; *.vro; *.webm | DreamScene | *.zip";
-        }
-
         private void cboDesktopBackgroundType_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (cboDesktopBackgroundType.SelectedItem != null)
@@ -1265,7 +1206,6 @@ namespace CairoDesktop
                 ComboBoxItem item = cboDesktopBackgroundType.SelectedItem as ComboBoxItem;
                 windowsImageBackgroundStackPanel.Visibility = (item.Tag == windowsImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
                 cairoImageBackgroundStackPanel.Visibility = (item.Tag == cairoImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
-                cairoVideoBackgroundStackPanel.Visibility = (item.Tag == cairoVideoBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
                 _settings.DesktopBackgroundType = item.Name;
             }
         }
