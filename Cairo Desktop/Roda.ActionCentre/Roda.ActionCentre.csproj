@@ -5,7 +5,7 @@
        Update sources come in a later slice. -->
   <PropertyGroup>
     <TargetFramework>net6.0-windows</TargetFramework>
-    <Platforms>x64;AnyCPU;ARM64</Platforms>
+    <Platforms>x64;AnyCPU</Platforms>
     <UseWPF>True</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <Nullable>disable</Nullable>

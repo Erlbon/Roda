@@ -79,7 +79,11 @@ Answered on decision pages; never ask these again.
 
 - 1781A Accipio talks to Roda over a JSON channel in Accipio. 1782B Hyper-V and WSL first (1791 VirtualBox and 1792
   VMware on the roadmap, Later). 1783 ship x64 and x86; ARM64 dropped. (Corrected 6 Dec: RodaPE is
-  x64 only. Ianitor builds 64-bit Windows PE, which cannot run 32-bit programs; the old "RodaPE needs x86" was wrong.) 1790A Accipio and Roda stay
+  x64 only. Ianitor builds 64-bit Windows PE, which cannot run 32-bit programs; the old "RodaPE needs x86" was wrong.)
+  **Replaced 6 Dec by Erlend in chat: "drop x86 and arm64".** Roda is 64-bit only, the plain build included; the x86
+  and ARM64 platforms, publish profiles and installer scripts are gone. Also his: "I don't think github should be
+  building anything of Roda before we release a build": the GitHub build, WinGet and Dependabot files are removed and
+  GitHub Actions stays switched off for the repo. Build and test locally. 1790A Accipio and Roda stay
   separate programs. 1793A roadmap wording approved.
 - 1784C the disk alert watches fixed drives and USB disks, not network drives (replaces the "fixed only" default above).
 - 1785B every red alert may toast over a fullscreen program (replaces the disk-red/CPU-red-only default above).
