@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -169,6 +170,14 @@ namespace Roda.ActionCentre
         }
 
         private static TextBox Box(string hint, double width)
-            => new TextBox { Width = width, Margin = new Thickness(0, 0, 4, 0), ToolTip = hint, VerticalContentAlignment = VerticalAlignment.Center };
+        {
+            var box = new TextBox { Width = width, Margin = new Thickness(0, 0, 4, 0), ToolTip = hint, VerticalContentAlignment = VerticalAlignment.Center };
+            // the panel's own brushes, not Windows' white box (live check, 6 Dec 2026)
+            box.SetResourceReference(Control.BackgroundProperty, "RodaSurfaceBack");
+            box.SetResourceReference(Control.ForegroundProperty, "RodaBarText");
+            box.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
+            box.SetResourceReference(TextBoxBase.CaretBrushProperty, "RodaBarText");
+            return box;
+        }
     }
 }

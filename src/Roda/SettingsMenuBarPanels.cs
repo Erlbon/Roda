@@ -78,7 +78,7 @@ namespace Roda
                 }
                 else
                 {
-                    var tick = new CheckBox { IsChecked = sw.On, IsEnabled = sw.Available, VerticalAlignment = VerticalAlignment.Center, Content = "On the bar" };
+                    var tick = new CheckBox { IsChecked = sw.On, IsEnabled = sw.Available, VerticalAlignment = VerticalAlignment.Center, Content = new Label { Content = "On the bar" } };
                     tick.Click += (s, e) => captured.Set(tick.IsChecked == true);
                     row.Children.Add(tick);
                 }
@@ -134,7 +134,7 @@ namespace Roda
             foreach (string id in MenuBar.MenuBar.RodaMenuCommandIds.Where(x => !string.IsNullOrEmpty(x)).Concat(extensionEntries))
             {
                 string name = extensionEntries.Contains(id) ? id : MenuBar.MenuBar.RodaMenuCommandName(id);
-                var tick = new CheckBox { Content = name, MinWidth = 170, Margin = new Thickness(0, 1, 6, 1) };
+                var tick = new CheckBox { Content = new Label { Content = name }, MinWidth = 170, Margin = new Thickness(0, 1, 6, 1) };
                 if (id == "Hibernate")
                 {
                     // the Hibernate tick is ShowHibernate (it also asks whether this computer can hibernate)
@@ -241,7 +241,10 @@ namespace Roda
                 MenuBarScreenMode mode = MenuBarScreenModes.ModeFor(_settings.MenuBarScreenModes, screen.DeviceName, screen.Primary, _settings.EnableMenuBarMultiMon);
                 double w = screen.Bounds.Width * scale - 4, h = screen.Bounds.Height * scale - 4;
                 var face = new Grid { Width = w, Height = h };
-                face.Children.Add(new Rectangle { Stroke = SystemColors.ControlDarkBrush, StrokeThickness = 1.5, Fill = SystemColors.ControlLightBrush });
+                // an outline on the page's own background, so the theme's text stays readable (live check, 6 Dec 2026)
+                var outline = new Rectangle { StrokeThickness = 1.5, Fill = Brushes.Transparent, RadiusX = 3, RadiusY = 3 };
+                outline.SetResourceReference(Shape.StrokeProperty, "SettingsText");
+                face.Children.Add(outline);
                 // the bar itself: full width, half width (short) or none
                 if (mode != MenuBarScreenMode.Off)
                     face.Children.Add(new Rectangle { Height = 6, Width = mode == MenuBarScreenMode.Full ? w - 4 : (w - 4) / 2, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2), Fill = SystemColors.HighlightBrush });
@@ -284,7 +287,7 @@ namespace Roda
         private void addKeyRow(string label, string statusName, Func<bool> getOn, Action<bool> setOn, Func<string[]> getKeys, Action<string[]> setKeys)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
-            var tick = new CheckBox { IsChecked = getOn(), Content = label, MinWidth = 160, VerticalAlignment = VerticalAlignment.Center };
+            var tick = new CheckBox { IsChecked = getOn(), Content = new Label { Content = label }, MinWidth = 160, VerticalAlignment = VerticalAlignment.Center };
             tick.Click += (s, e) => setOn(tick.IsChecked == true);
             row.Children.Add(tick);
 
