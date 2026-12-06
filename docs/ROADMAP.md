@@ -139,7 +139,7 @@ Erlend went through every feature against the Windows 11 shell. Changes from his
 
 | Card | What | Effort | Note |
 |---|---|---|---|
-| 1621B | Pinned programs taken off RodaBar ("if it is just pinned icons, then forget them"). The keep-on-top pin on title bars (854A) stays. 873 and 932 are dropped with them | small | **Done 5 Dec** (this commit). Idea for later: a vertical dock on the left, as on the Mac; to design with Erlend |
+| 1621B | Pinned programs taken off RodaBar ("if it is just pinned icons, then forget them"). The keep-on-top pin on title bars (854A) stays. 873 and 932 are dropped with them | small | **Done 5 Dec** (this commit). The vertical dock on the left became the app bar (1798A, section 3i) |
 | 1629B | The menu-bar search box becomes the launcher: programs, files, sums, commands. Alt+Space grows it into a big view that fits the screen (a mockup first) | large | Flow Launcher (MIT) as reference |
 | 1643A | Roda's own clipboard history (896), local only: text and pictures, search, pinned items. Not tied to Windows' Win+V. First a GitHub survey of open-source clipboard managers | medium | PearUI `Core/ClipboardHistory.cs` (MIT) is one source |
 | 1637 | Bluetooth (891) and brightness (892) are Planned, in the action centre (1761); media keys (893) stays Later | - | - |
@@ -160,6 +160,25 @@ Dropped: 873 (pin by dragging), 906 (grouping when crowded, 1627B: "I hate autog
 | 1782B | Hyper-V machines and WSL distributions in Roda: a menu-bar menu to start, stop and connect; each machine on its own virtual desktop (494); state changes as action-centre alerts. Never moves the laptop's running VMs | medium | - |
 | 1791 | VirtualBox machines in the same menu, through `VBoxManage`: Later | medium | - |
 | 1792 | VMware Workstation machines in the same menu, through `vmrun`: Later | medium | - |
+
+## 3i. Decided Yes: one look, the app bar and developer tools (6 Dec 2026, cards 1794-1808)
+
+Built on the action-centre branch, not yet merged into main: 1794-1797 and 1803-1808. Next: the app bar (1798-1800).
+
+| Card | What | Size | Note |
+|---|---|---|---|
+| 1794C | The menu bar, the action centre and RodaBar share one look: solid navy with a thin line on the inner edge. All three take their colours from the same theme keys, so a see-through theme can follow later | small | Built |
+| 1795A | A 10 px strip at the right edge of the screen is kept free of programs, as RodaBar's space is; the action centre opens from it | small | Built |
+| 1796A | A pinned action centre keeps its width free: maximised windows end at the panel and grow back when it is unpinned | small | Built |
+| 1797A | An action centre on every screen whose right edge is free (no screen beyond it); it opens on the screen the pointer is on, one panel at a time | small | Built |
+| 1798A | The app bar: the left-hand mirror of the action centre. Hidden until the pointer rests at the left edge, then a panel of pinned and open programs, with an icon and a name on each line; the same pin, strip and colours | medium | Next |
+| 1799A | Where a screen's left edge meets another screen, the app bar opens from a 10 px strip kept free on that side | small | Next |
+| 1800A | The first app bar shows pinned and open programs only; groups and window previews come later | - | Next |
+| 1803A | The menu bar is 29 px tall (was 23), with icons and text centred, so it no longer touches the open action centre | small | Built |
+| 1804A, 1806B | Developer tools: a private channel through which scripts and AI assistants run by the user can see and drive Roda (status, the panel, test alerts, pictures of Roda's own windows, the log, settings), also from a terminal as `Roda.exe /ctl`. Off until "Developer tools" is ticked in Settings; never in RodaPE. `Roda.exe /quit` ends Roda cleanly in every build, RodaPE too | medium | Built |
+| 1805A | An MCP server for building and testing Roda with an AI assistant, in the repository only (`dev/Roda.Mcp`); never installed for users | small | Built |
+| 1807A | If Roda ends unexpectedly, Explorer's taskbar setting is put back, by the watchdog or at the next start | small | Built |
+| 1808A | No keep-on-top pin on title bars that programs draw themselves (Chrome, VS Code, Teams) | small | Built |
 
 ## 4. Later (ask again when this list is planned)
 
