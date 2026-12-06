@@ -560,6 +560,154 @@
                 Value="0" />
     </Style>
 
+    <!-- Roda change (6 Dec 2026): lists and drop-down lists in the Settings* colours, so they follow the theme (they
+         were Windows' white and light grey on the dark page). Keyed: Roda Settings' implicit styles are based on
+         them, and any window of Roda's (the clock's Convert dates) can use them. -->
+    <Style x:Key="SettingsComboBoxItem" TargetType="{x:Type ComboBoxItem}">
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ComboBoxItem}">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SettingsButtonPressedBackground}" />
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SettingsComboBox" TargetType="{x:Type ComboBox}">
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+        <Setter Property="Background" Value="{DynamicResource SettingsButtonBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SettingsButtonBorder}" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource SettingsComboBoxItem}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ComboBox}">
+                    <Grid x:Name="Root">
+                        <ToggleButton Focusable="False" ClickMode="Press"
+                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                                    <Border x:Name="Bd" CornerRadius="4" BorderThickness="1"
+                                            Background="{Binding Background, RelativeSource={RelativeSource AncestorType={x:Type ComboBox}}}"
+                                            BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType={x:Type ComboBox}}}">
+                                        <Path Data="M0,0 L4,4 L8,0" Stroke="{DynamicResource SettingsMutedText}" StrokeThickness="1.5"
+                                              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,9,0" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SettingsButtonHoverBorder}" />
+                                        </Trigger>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SettingsButtonHoverBorder}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <ContentPresenter Content="{TemplateBinding SelectionBoxItem}"
+                                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                          ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
+                                          IsHitTestVisible="False" Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          HorizontalAlignment="Left" />
+                        <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom"
+                               AllowsTransparency="True" Focusable="False" PopupAnimation="None">
+                            <Border Background="{DynamicResource SettingsButtonBackground}" BorderBrush="{DynamicResource SettingsButtonBorder}"
+                                    BorderThickness="1" CornerRadius="4" Padding="2" Margin="0,2,0,0"
+                                    MinWidth="{Binding ActualWidth, ElementName=Root}">
+                                <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" VerticalScrollBarVisibility="Auto">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SettingsListBoxItem" TargetType="{x:Type ListBoxItem}">
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                    <Border x:Name="Bd" Background="Transparent" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SettingsButtonPressedBackground}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SettingsListBox" TargetType="{x:Type ListBox}">
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+        <Setter Property="Background" Value="{DynamicResource SettingsTextBoxBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SettingsButtonBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource SettingsListBoxItem}" />
+    </Style>
+    <!-- Roda change (6 Dec 2026): a small window of Roda's own built in code (the clock's Convert dates) in the
+         Settings colours: window.SetResourceReference(StyleProperty, "RodaDialogWindow"). The styles inside reach every
+         text, box, list and button in the window. -->
+    <Style x:Key="RodaDialogWindow" TargetType="{x:Type Window}">
+        <Setter Property="Background" Value="{DynamicResource SettingsContentBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+        <Style.Resources>
+            <Style TargetType="{x:Type TextBlock}">
+                <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+            </Style>
+            <Style TargetType="{x:Type Label}">
+                <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+            </Style>
+            <Style TargetType="{x:Type CheckBox}">
+                <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+            </Style>
+            <Style TargetType="{x:Type TextBox}">
+                <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+                <Setter Property="Background" Value="{DynamicResource SettingsTextBoxBackground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource SettingsButtonBorder}" />
+                <Setter Property="CaretBrush" Value="{DynamicResource SettingsText}" />
+                <Setter Property="Padding" Value="3,2" />
+            </Style>
+            <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource SettingsComboBox}">
+                <Setter Property="Padding" Value="6,3,24,3" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+            <Style TargetType="{x:Type ListBox}" BasedOn="{StaticResource SettingsListBox}" />
+            <Style TargetType="{x:Type Button}">
+                <Setter Property="Foreground" Value="{DynamicResource SettingsButtonForeground}" />
+                <Setter Property="Background" Value="{DynamicResource SettingsButtonBackground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource SettingsButtonBorder}" />
+                <Setter Property="Padding" Value="10,2" />
+            </Style>
+        </Style.Resources>
+    </Style>
+
     <!-- Main menu bar -->
     <Style x:Key="MenuBarWindowStyle"
            TargetType="{x:Type Window}">

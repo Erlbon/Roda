@@ -4,7 +4,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
-        AllowsTransparency="False" Width="260" Height="600" Background="{DynamicResource RodaBarBack}"
+        Width="260" Height="600" Background="{DynamicResource RodaSurfaceBack}"
         Focusable="False" AllowDrop="True" Title="Roda app bar">
     <Window.Resources>
         <ResourceDictionary>

@@ -66,6 +66,7 @@ namespace Roda
             // Roda change (4 Dec 2026, VM round boot 1: Settings opened but never drew): each start step is timed in
             // Roda's log, and the first frame on screen is logged, so a window that freezes again names its step.
             Step("themes", loadThemes);
+            Step("theme modes", loadThemeModes);   // Roda addition (6 Dec 2026, 1875B-1880A, 1887C): SettingsThemePanel.cs
             Step("languages", loadLanguages);
             Step("radio groups", loadRadioGroups);
             Step("categories", loadCategories);

@@ -11,6 +11,9 @@ using System.Linq;
 using System.Windows;
 using Microsoft.Extensions.Logging;
 using System.Management;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Microsoft.Win32;
 using Roda.SupportingClasses;
 
 namespace Roda.Services
@@ -35,8 +38,76 @@ namespace Roda.Services
             _logger = logger;
             _settings = settings;
             MigrateSettings();
+#if !RODAPE
+            // 1875B 1876A (6 Dec 2026): Windows may have changed mode while Roda was not running
+            _windowsLight = WindowsMode.SystemIsLight();
+            FollowWindows();
+            SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
+#endif
             _settings.PropertyChanged += Settings_PropertyChanged;
         }
+
+        #region Follow Windows' light/dark mode, the light/dark switch (1875B 1876A 1877B 1887C 1892C)
+
+        // Windows mode (SystemUsesLightTheme) as last seen; null where Windows has none (then nothing is followed)
+        private bool? _windowsLight;
+
+        /// <summary>
+        /// While "Follow Windows' light/dark setting" is on: the theme from the matching list (ThemeWhenDark or
+        /// ThemeWhenLight). A saved old name that already stands for that theme is kept as it is.
+        /// </summary>
+        private void FollowWindows()
+        {
+            if (!_settings.FollowWindowsMode || _windowsLight == null) return;
+            TakeListTheme(_windowsLight.Value);
+        }
+
+        private void TakeListTheme(bool windowsLight)
+        {
+            string wanted = ThemeModes.ThemeFor(windowsLight, _settings.ThemeWhenDark, _settings.ThemeWhenLight, IsPeBuild);
+            if (ThemeModes.NeedsChange(_settings.Theme, wanted))
+            {
+                ShellLogger.Info($"ThemeService: Windows is {(windowsLight ? "light" : "dark")}, theme {wanted}");
+                _settings.Theme = wanted;   // Settings_PropertyChanged loads it
+            }
+        }
+
+        private void SystemEvents_UserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            // Windows' "ImmersiveColorSet" setting change comes as the General category
+            if (e.Category != UserPreferenceCategory.General) return;
+            var app = RodaApplication.Current;
+            app?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                bool? light = WindowsMode.SystemIsLight();
+                if (light == _windowsLight) return;
+                _windowsLight = light;
+                try
+                {
+                    FollowWindows();
+                }
+                catch (Exception ex)
+                {
+                    ShellLogger.Error($"ThemeService: following Windows' mode failed: {ex.Message}");
+                }
+            }));
+        }
+
+        /// <summary>True while Windows mode is light (or, where Windows has none, while Roda's theme is light).</summary>
+        public bool WindowsIsLight => WindowsMode.SystemIsLight() ?? ThemeNames.IsLight(_settings.Theme);
+
+        /// <summary>
+        /// 1887C 1892C: the light/dark switch. Windows mode and App mode flip together, and Roda always takes the
+        /// matching list's theme, whether or not it follows Windows (the tick only covers changes made elsewhere).
+        /// </summary>
+        public void SwitchLightDark()
+        {
+            bool light = !WindowsIsLight;
+            if (WindowsMode.Set(light)) _windowsLight = light;
+            TakeListTheme(light);
+        }
+
+        #endregion
 
         private void MigrateSettings()
         {
@@ -77,6 +148,37 @@ namespace Roda.Services
         }
 
         /// <summary>
+        /// 1878B 1879B 1880A 1891B: the four surfaces' colour at the theme's see-through step. RodaSurfaceBack is the
+        /// background of the action centre, the app bar and RodaBar (RodaBarBack at the step); the menu bar's
+        /// MenuBarBackground is set at the step as well, over a clear window. A gradient (Metal) fades as a whole: the brush's opacity.
+        /// RodaSurfaceBlur says whether the four draw Windows' blur behind them. The PE build stays solid.
+        /// </summary>
+        private void ApplySeeThrough(ResourceDictionary values)
+        {
+            SeeThroughStep step = IsPeBuild ? SeeThroughStep.Off : ThemeModes.StepFor(_settings.SeeThroughSteps, _settings.Theme);
+            double opacity = ThemeModes.Opacity(step);
+            values["RodaSurfaceBack"] = AtOpacity(RodaApplication.Current.TryFindResource("RodaBarBack") as Brush, opacity);
+            if (step != SeeThroughStep.Off)
+            {
+                values["MenuBarBackground"] = AtOpacity(RodaApplication.Current.TryFindResource("MenuBarBackground") as Brush, opacity);
+                // The menu bar window's own background sits under MenuBarBackground; solid, it would hide the see-through
+                // (found in the live test, 6 Dec 2026). The bar's bottom line is the window border and stays solid.
+                values["MenuBarWindowStyleBackground"] = Brushes.Transparent;
+            }
+            values["RodaSurfaceBlur"] = ThemeModes.BlurOn(step, _settings.EnableMenuBarBlur, IsPeBuild);
+        }
+
+        private static Brush AtOpacity(Brush brush, double opacity)
+        {
+            if (brush == null) return Brushes.Transparent;
+            if (opacity >= 1.0) return brush;
+            Brush copy = brush.CloneCurrentValue();
+            copy.Opacity = brush.Opacity * opacity;
+            copy.Freeze();
+            return copy;
+        }
+
+        /// <summary>
         /// 1888A 1889A 1890B: what the theme files cannot say. The menu bar's left-most button shows the doorway and the
         /// PE's name when ThemeNames.BrandFor gives one (else the base layer's wheel and "Roda"); the PE build has no
         /// menu shadows (card 445A: WPF draws on the CPU there), the desktop keeps the base layer's.
@@ -103,6 +205,7 @@ namespace Roda.Services
                     }
                 }
             }
+            ApplySeeThrough(values);
             RodaApplication.Current.Resources.MergedDictionaries.Add(values);
         }
 
@@ -229,34 +332,106 @@ namespace Roda.Services
             return ThemeNames.ListFromFiles(themes);
         }
 
+        // Roda's own Windows parts (menus, title bars) are dark; false = Windows' default (light)
+        private bool _appPartsDark;
+
+        /// <summary>
+        /// Windows' own parts in Roda (menus, title bars) in the theme's mode (EnableDarkMode). Roda change (6 Dec 2026,
+        /// 1877B): Cairo could only go dark, once; Windows 10 1903 and later can switch both ways while Roda runs. Where
+        /// Windows cannot go back to light, the action centre asks for a restart.
+        /// </summary>
         private void SetDarkMode()
         {
-            // Enable dark mode support if specified by theme
-
             if (!EnvironmentHelper.IsWindows10DarkModeSupported)
             {
                 return;
             }
 
-            // Unfortunately, the dark mode API does not allow setting this more than once,
-            // so once we go dark, there's no going back. As such, there's no reason to
-            // specify light mode here for now (as that's the default).
-            bool? darkMode = RodaApplication.Current.FindResource("EnableDarkMode") as bool?;
-            if (darkMode == true)
-            {
-                WindowHelper.SetDarkModePreference(NativeMethods.PreferredAppMode.ForceDark);
-            }
-        }
-
-        private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
-        {
-            // 1889A: a new MenuBrandText changes the menu bar's left-most button at once
-            if (e == null || (e.PropertyName != "Theme" && e.PropertyName != "MenuBrandText"))
+            bool dark = RodaApplication.Current.TryFindResource("EnableDarkMode") as bool? == true;
+            if (dark == _appPartsDark)
             {
                 return;
             }
 
-            SetThemeFromSettings();
+            bool done;
+            if (dark)
+            {
+                // as before (Cairo): ManagedShell's call; then Windows draws the next menu dark
+                WindowHelper.SetDarkModePreference(NativeMethods.PreferredAppMode.ForceDark);
+                WindowsMode.FlushMenus();
+                done = true;
+            }
+            else
+            {
+                done = WindowsMode.SetAppParts(false);
+            }
+
+            if (done)
+            {
+                _appPartsDark = dark;
+                SetTitleBars(dark);
+            }
+            else if (!dark)
+            {
+                AskForRestart();
+            }
+        }
+
+        private static void SetTitleBars(bool dark)
+        {
+            foreach (Window window in RodaApplication.Current.Windows)
+            {
+                IntPtr hwnd = new WindowInteropHelper(window).Handle;
+                if (hwnd != IntPtr.Zero && window.WindowStyle != WindowStyle.None) WindowsMode.SetTitleBar(hwnd, dark);
+            }
+        }
+
+        /// <summary>1877B: "Restart Roda to finish the light theme", with a Restart button, in the action centre.</summary>
+        private static void AskForRestart()
+        {
+            ShellLogger.Info("ThemeService: Windows cannot switch Roda's menus back to light while it runs; asking for a restart");
+#if !RODAPE
+            var host = Roda.ActionCentre.ActionCentreHost.Instance;
+            if (host == null) return;
+            host.Center.Post(new Roda.ActionCentre.Alert
+            {
+                Key = "theme-restart",
+                Source = "Roda",
+                Title = "Restart Roda to finish the light theme",
+                Message = "This version of Windows keeps Roda's menus dark until Roda starts again.",
+                Colour = Roda.ActionCentre.AlertColour.Blue,
+                ActionText = "Restart Roda",
+                Act = () => RodaApplication.Current?.RestartRoda()
+            });
+#endif
+        }
+
+        private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e == null)
+            {
+                return;
+            }
+
+            switch (e.PropertyName)
+            {
+                // 1889A: a new MenuBrandText changes the menu bar's left-most button at once; 1879B 1880A: the
+                // see-through step and "Blur behind" too
+                case "Theme":
+                case "MenuBrandText":
+                case "SeeThroughSteps":
+                case "EnableMenuBarBlur":
+                    SetThemeFromSettings();
+                    break;
+#if !RODAPE
+                // 1875B: ticking "Follow Windows" or changing a list applies the matching list's theme at once
+                case "FollowWindowsMode":
+                case "ThemeWhenDark":
+                case "ThemeWhenLight":
+                    FollowWindows();
+                    break;
+#endif
+            }
         }
 
         public void Dispose()
@@ -280,6 +455,9 @@ namespace Roda.Services
             {
                 // free managed resources
                 _settings.PropertyChanged -= Settings_PropertyChanged;
+#if !RODAPE
+                SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
+#endif
             }
 
             // free native resources if there are any.

@@ -30,7 +30,16 @@ namespace Roda.ActionCentre
 
         public PanelWindow(AlertCenter center, IActionCentreOptions options)
         {
+#if !RODAPE
+            // 1878B (6 Dec 2026): see-through needs a window that can be (RodaSurfaceBack at the theme's step); the PE
+            // build stays solid (1890B's rule: WPF draws on the CPU there)
+            AllowsTransparency = true;
+            SurfaceGlass.Follow(this);
+#endif
             InitializeComponent();
+#if RODAPE
+            LightDarkButton.Visibility = Visibility.Collapsed;   // 1887C: Windows PE has no light/dark mode to switch
+#endif
             _center = center;
             _options = options;
             _hwnd = Native.MakeNoActivate(this);
@@ -211,6 +220,12 @@ namespace Roda.ActionCentre
         private void Dismiss_Click(object sender, RoutedEventArgs e)
         {
             _center.Dismiss((Guid)((FrameworkElement)sender).Tag);
+        }
+
+        // 1877B (6 Dec 2026): the alert's own button ("Restart Roda")
+        private void AlertAction_Click(object sender, RoutedEventArgs e)
+        {
+            _center.RunAction((Guid)((FrameworkElement)sender).Tag);
         }
 
         private void Clear_Click(object sender, RoutedEventArgs e)

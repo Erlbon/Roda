@@ -315,6 +315,10 @@ Scope of the thread, his "B": fix what is broken, then follow Windows' light/dar
 - Settled by rule, not asked: until Ianitor pins a RodaPE built after this change, Dark is saved as "Default" and
   Light as "Ianitor Light"; Glass, Metal Light and Metal Dark are saved as they are; see-through steps are Off, Light,
   Medium, Strong.
+- Slices 4-6 (page C:\Temp\Claude\roda-themes-build-3), all three as recommended: 1893A the roadmap gets section 3o,
+  the 1652A note and the two Later lines exactly as shown; 1894A the message to Ianitor (MenuBrandText, the theme
+  names, PE Dark saved as "Ianitor", Metal Light is light) goes now, as shown; 1895B the live test of follow-Windows,
+  the switch and the blur runs on erbo2 now, with Windows put back to the mode it had.
 
 Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-menubar), the menu bar's new choices; all seven as recommended.
 Colours, blur and shadow belong to the themes thread and were not asked. The left side is the Roda menu, Programs, About
@@ -437,7 +441,7 @@ virtual-desktop icon page (C:\Temp\Claude\roda-desktops). 1828-1835 skipped (Ian
 RodaPE-in-a-VM page (C:\Temp\Claude\rodape-vm-drive). 1844-1849 programs per desktop and names
 (C:\Temp\Claude\roda-desktop-apps). 1850-1864 wallpaper and signing in (C:\Temp\Claude\roda-wallpaper-logon); 1865 their roadmap
 wording (C:\Temp\Claude\roda-3k). 1866-1872 the rename (C:\Temp\Claude\roda-rename). Ranges agreed between threads on 6 Dec: 1873-1899 Roda themes
-(1873-1892 used, C:\Temp\Claude\roda-themes and roda-themes-build; next free in it 1893),
+(1873-1895 used, C:\Temp\Claude\roda-themes, roda-themes-build and roda-themes-build-3; next free in it 1896),
 1900-1929 menu bar options (1900-1906 used, C:\Temp\Claude\roda-menubar; 1907-1914 the clock ideas, clock.html, and
 1915-1923 clock faces, counts and converter, clock2.html, same folder, all answered; next free in it 1924), 1930-1959 Roda VM support (1930-1942 used, C:\Temp\Claude\roda-machines; 1943-1951 engines and remote desktop,
 C:\Temp\Claude\roda-engines; 1952 the roadmap text for 1930-1951, C:\Temp\Claude\roda-machines-roadmap; next free

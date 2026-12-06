@@ -18,5 +18,48 @@ namespace Roda.Common
         }
 
         #endregion
+
+        #region Follow Windows' light/dark mode (1875B 1876A 1892C)
+
+        // Off by default. On: when Windows mode (the taskbar and Start) changes, Roda takes the theme from the matching
+        // list. The light/dark switch (1887C) uses the lists whether this is on or off.
+        private bool _followWindowsMode;
+        public bool FollowWindowsMode
+        {
+            get => _followWindowsMode;
+            set => Set(ref _followWindowsMode, value);
+        }
+
+        // The lists' themes, saved like Theme (ThemeNames.ToSaved: old names for Dark and Light until Ianitor pins).
+        // Null = never chosen (not written): Dark and Light (ThemeModes.WhenDark / WhenLight).
+        private string _themeWhenDark;
+        public string ThemeWhenDark
+        {
+            get => _themeWhenDark;
+            set => Set(ref _themeWhenDark, value);
+        }
+
+        private string _themeWhenLight;
+        public string ThemeWhenLight
+        {
+            get => _themeWhenLight;
+            set => Set(ref _themeWhenLight, value);
+        }
+
+        #endregion
+
+        #region See-through (1878B 1879B 1880A 1891B)
+
+        // One "theme=Step" pair per theme whose step was changed (ThemeModes.StepFor); a theme not listed starts at its
+        // own step (Glass Strong, the others Off). Null = never changed (not written). "Blur behind" is
+        // EnableMenuBarBlur (Settings.cs), which keeps its name and value (1880A).
+        private string _seeThroughSteps;
+        public string SeeThroughSteps
+        {
+            get => _seeThroughSteps;
+            set => Set(ref _seeThroughSteps, value);
+        }
+
+        #endregion
     }
 }

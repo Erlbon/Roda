@@ -143,7 +143,7 @@ Erlend went through every feature against the Windows 11 shell. Changes from his
 | 1629B | The menu-bar search box becomes the launcher: programs, files, sums, commands. Alt+Space grows it into a big view that fits the screen (a mockup first) | large | Flow Launcher (MIT) as reference |
 | 1643A | Roda's own clipboard history (896), local only: text and pictures, search, pinned items. Not tied to Windows' Win+V. First a GitHub survey of open-source clipboard managers | medium | PearUI `Core/ClipboardHistory.cs` (MIT) is one source |
 | 1637 | Bluetooth (891) and brightness (892) are Planned, in the action centre (1761); media keys (893) stays Later | - | - |
-| 1652A | Follow the Windows light/dark setting (496's first part) | small | - |
+| 1652A | Follow the Windows light/dark setting (496's first part) | small | Done 6 Dec (1875B, section 3o) |
 | 1653A | Screen readers and keyboard-only use (497), before a release that is called finished | medium | - |
 | 1611B | Alt+Tab: check in the VM what Windows shows without Explorer, then decide | small | VM round |
 | 1620 | Switch and Window list both stay until Alt+Tab is decided (1611) | - | - |
@@ -250,6 +250,24 @@ Order of the work (1984B): session states and "Send to AI" come first, before th
 | 1982C | An MCP server of Roda's for users, for any MCP program, reading only at first: open windows and screens, action-centre alerts, hardware readings, what is playing. Never the clipboard or what is inside windows; Roda's settings warn that window titles can hold private things. Separate from the developer tools (1804A) and Roda.Mcp (1805A) | medium | - |
 | 1991B | A feature desktop costs less than its programs side by side: programs behind the one in front, or in the strip, run in Windows' efficiency mode (low priority and power, never frozen; full speed when brought forward); one WebView2 engine for all of Roda's web pages, and media sites as site apps of one browser; one media player sounding at a time, the others paused; one sensor helper for the hardware page and the action centre. Resting the pointer on a desktop's mark shows its memory and processor use, its programs added up | medium | - |
 
+## 3o. Decided Yes: Roda's own themes (6 Dec 2026, cards 1873-1892)
+
+Roda has five themes of its own: Dark (the default), Light, Glass, Metal Light and Metal Dark. Cairo's old themes are gone. Until Ianitor pins a RodaPE built after this change, settings.json keeps the old names for Dark ("Default", or "Ianitor" in RodaPE) and Light ("Ianitor Light"), so Ianitor's scripts keep working.
+
+| Card | What | Size | Note |
+|---|---|---|---|
+| 1873C | Cairo's Fade, Flat, Flat Accent, White and MiniMeow themes are deleted | small | Done 6 Dec |
+| 1883B, 1884A | Ianitor becomes Dark and Ianitor Light becomes Light, both Roda's own. Dark is the default, and every theme is built on Roda's shape (boxed bar buttons, drawn icons, Calibri); Cairo's shape and "Default" leave the list | small | Done 6 Dec |
+| 1885A | Glass: colours of its own, made to be seen through, starting at the Strong step | small | Done 6 Dec |
+| 1886C | Metal Light (brushed aluminium) and Metal Dark (graphite) | small | Done 6 Dec |
+| 1888A, 1889A | The menu bar's left-most button shows Roda's wheel and "Roda". RodaPE shows Ianitor's doorway and the name Ianitor writes in the setting MenuBrandText | small | Done 6 Dec |
+| 1890B | Menu shadows on the desktop, none in RodaPE | small | Done 6 Dec |
+| 1875B, 1876A | "Follow Windows' light/dark setting", with two lists: the theme when Windows is dark, and the theme when it is light. Roda follows Windows mode (the taskbar and Start) | small | Done 6 Dec. Not in RodaPE |
+| 1877B | Windows' own parts in Roda (menus, title bars) switch between dark and light while Roda runs; where Windows cannot, the action centre asks you to restart Roda | small | Done 6 Dec |
+| 1887C, 1892C | A light/dark switch, a button in the action centre and a line in Roda Settings, flips Windows mode and App mode together and takes Roda to the theme in the matching list. A "Windows colours..." link opens Windows' colour settings | small | Done 6 Dec. Not in RodaPE |
+| 1878B, 1879B, 1880A, 1891B | See-through, with blur behind, on the menu bar, the action centre, the app bar and RodaBar: a setting from Off to Strong, kept for each theme (Glass starts at Strong, the others at Off). "Blur behind" moves under it on the General page | medium | Done 6 Dec. RodaPE stays solid |
+| 1881A | Do not disturb is a sliding switch in the theme's colours | small | Done 6 Dec |
+
 ## 4. Later (ask again when this list is planned)
 
 - 930 jump lists: right-click a program on RodaBar for its recent files and its tasks (1624B; mockups first). Source: 1302.
@@ -261,7 +279,8 @@ Order of the work (1984B): session states and "Send to AI" come first, before th
 - Wallpaper tinted in a colour, and a stamp of information about the PC on the desktop (1852).
 - 494 virtual desktops, with an icon for each desktop: the current one in the menu bar, and each program's desktop beside it in the app bar. 1 a circle, 2 a line, 3 to 12 the shape with that many corners, each with its number inside; 20 px; the current desktop filled, the others outlined (1822C-1827A). Windows' own taskbar never shows which desktop you are on. Brought forward by the Machines menu (1782B), which puts each machine on its own desktop.
 - With 494: different programs on different desktops, and Roda's own names. The app bar shows the pins kept on every desktop at the top, then the pins of the current desktop, and lists only the programs open on this desktop, with "Show all desktops" at the bottom; pins are per desktop, the same on every screen (1844B-1846A). Every desktop can be named in Roda, so desktops can be sorted as you like; the name is Windows' own desktop name, so Task view shows it too. Virtual machines and remote computers get a Roda name besides their own, which stays untouched and shows on hover. The menu bar shows the current desktop's name beside its icon, with the full name on hover. A machine's desktop starts with the machine's name and closes with it; once renamed in Roda, it keeps the new name (1847C-1849A).
-- 496 Roda's own themes (following Windows' light/dark is Planned, 1652A).
+- 496's last part: switching between light and dark at sunset and sunrise. Roda's own themes and following Windows are done (section 3o).
+- Windows' accent colour as Roda's highlight colour (1882B).
 - VNC connections in the Machines menu (1811B): needs a VNC library under the MIT or BSD licence, or our own code.
 - A sound device for each feature desktop, so a media desktop can play through the TV's speakers (1971B). Until then, Windows' own setting for each program in the Volume mixer.
 - An AI agent working inside a machine (1983A): an agent with computer use works in a virtual machine, Windows Sandbox or WSL, shown on the AI screen through Roda's own remote desktop window, where you can take over at any time. After that window (step 2 of 1942A).

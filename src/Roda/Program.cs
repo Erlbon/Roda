@@ -132,6 +132,7 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, ExitRodaCommand>();
                     services.AddSingleton<IRodaCommand, HibernateCommand>();
                     services.AddSingleton<IRodaCommand, LockCommand>();
+                    services.AddSingleton<IRodaCommand, SwitchLightDarkCommand>();   // Roda addition (6 Dec 2026, 1887C)
                     services.AddSingleton<IRodaCommand, LogOffCommand>();
 #if !RODAPE
                     services.AddSingleton<IRodaCommand, OpenAppGrabberCommand>(); // RodaPE change (2 Dec 2026, card 414): desktop build only

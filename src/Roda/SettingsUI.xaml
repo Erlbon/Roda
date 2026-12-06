@@ -231,7 +231,12 @@
         <!-- Roda change (3 Dec 2026): MinHeight in place of a fixed Height, and less vertical padding. In the PE the
              fixed 23 px left too little room for the text, so the selected item was cut off at the bottom on every
              settings page (Erlend, VM, 3 Dec 16:01). -->
-        <Style TargetType="{x:Type ComboBox}">
+        <!-- Roda change (6 Dec 2026): based on the theme's SettingsComboBox (Themes\Default.xaml), so the lists follow the
+             theme; the ListBox style below likewise (they were Windows' light grey and white on the dark page) -->
+        <Style TargetType="{x:Type ListBox}"
+               BasedOn="{StaticResource SettingsListBox}" />
+        <Style TargetType="{x:Type ComboBox}"
+               BasedOn="{StaticResource SettingsComboBox}">
             <Setter Property="Margin"
                     Value="0,8" />
             <Setter Property="Padding"
@@ -405,6 +410,16 @@
                                   IsEditable="False"
                                   SelectionChanged="cboThemeSelect_SelectionChanged" />
                     </StackPanel>
+                    <!-- Roda change (6 Dec 2026, 1879B 1880A 1891B): the theme's see-through step (built in
+                         SettingsThemePanel.cs), and "Blur behind" moved here from the Menu Bar page, greyed while Off -->
+                    <StackPanel Name="pnlSeeThrough" Orientation="Horizontal" />
+                    <CheckBox IsChecked="{Binding Path=EnableMenuBarBlur, UpdateSourceTrigger=PropertyChanged}"
+                              Name="chkEnableMenuBarBlur" Margin="25,4,5,8">
+                        <Label Content="Blur behind the menu bar, the action centre, the app bar and RodaBar" />
+                    </CheckBox>
+                    <!-- Roda change (6 Dec 2026, 1875B 1887C): follow Windows' light/dark setting with two lists, the
+                         light/dark switch and the "Windows colours..." link (SettingsThemePanel.cs) -->
+                    <StackPanel Name="pnlFollowWindows" Orientation="Vertical" />
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_General_FilesAndFolders)}"
                                Style="{StaticResource SettingGroupHeader}" />
                     <CheckBox IsChecked="{Binding Path=FoldersOpenDesktopOverlay, UpdateSourceTrigger=PropertyChanged}"
@@ -481,10 +496,6 @@
                     <CheckBox IsChecked="{Binding Path=EnableMenuBarAutoHide, UpdateSourceTrigger=PropertyChanged}"
                               Name="chkEnableMenuBarAutoHide">
                         <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuBarAutoHide)}" />
-                    </CheckBox>
-                    <CheckBox IsChecked="{Binding Path=EnableMenuBarBlur, UpdateSourceTrigger=PropertyChanged}"
-                              Name="chkEnableMenuBarBlur">
-                        <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuBarBlur)}" />
                     </CheckBox>
                     <CheckBox IsChecked="{Binding Path=EnableMenuBarShadow, UpdateSourceTrigger=PropertyChanged}"
                               IsEnabled="{Binding IsChecked, ElementName=chkEnableMenuBarAutoHide, Converter={StaticResource invertBoolConverter}}"
