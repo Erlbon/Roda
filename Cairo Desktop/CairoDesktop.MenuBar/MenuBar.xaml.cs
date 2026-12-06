@@ -1,4 +1,4 @@
-using CairoDesktop.AppGrabber;
+﻿using CairoDesktop.AppGrabber;
 using CairoDesktop.Application.Interfaces;
 using CairoDesktop.Application.Structs;
 using CairoDesktop.Common;
@@ -42,7 +42,7 @@ namespace CairoDesktop.MenuBar
         private System.Collections.ObjectModel.ObservableCollection<FullScreenApp> _fullScreenApps;              // card 427
         private System.Collections.Specialized.NotifyCollectionChangedEventHandler _fullScreenAppsChanged; // card 427
 
-        public MenuBar(ICairoApplication cairoApplication, AppBarEventService appBarEventService, ShellManager shellManager, IWindowManager windowManager, IHost host, IAppGrabber appGrabber, IApplicationUpdateService applicationUpdateService, ISettingsUIService settingsUiService, ICommandService commandService, Settings settings, AppBarScreen screen, AppBarEdge edge, AppBarMode mode) : base(cairoApplication, shellManager, windowManager, screen, edge, mode, 23)
+        public MenuBar(ICairoApplication cairoApplication, AppBarEventService appBarEventService, ShellManager shellManager, IWindowManager windowManager, IHost host, IAppGrabber appGrabber, IApplicationUpdateService applicationUpdateService, ISettingsUIService settingsUiService, ICommandService commandService, Settings settings, AppBarScreen screen, AppBarEdge edge, AppBarMode mode) : base(cairoApplication, shellManager, windowManager, screen, edge, mode, 29)   // 1803A: 29 px, was 23
         {
             _appBarEventService = appBarEventService;
             _appGrabber = appGrabber;

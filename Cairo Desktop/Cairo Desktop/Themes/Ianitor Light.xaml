@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!--
   Roda change (new file, 3 Dec 2026): Ianitor Light. Decided by Erlend on 3 Dec 2026 (questions 849-853):
   849B the name, 850A Roda's own windows only (the IanitorPE menu panel and the desktop text stay dark),
@@ -30,7 +30,7 @@
     <CornerRadius x:Key="MenuHeaderButtonCornerRadius">8</CornerRadius>
     <Thickness x:Key="MenuHeaderButtonMargin">3,1,0,2</Thickness>
     <Thickness x:Key="MenuHeaderButtonPadding">8,0,9,0</Thickness>
-    <sys:Double x:Key="MenuHeaderButtonHeight">20</sys:Double>
+    <sys:Double x:Key="MenuHeaderButtonHeight">25</sys:Double><!-- 1803A: 29 px menu bar -->
     <Visibility x:Key="MenuHeaderIconVisibility">Visible</Visibility>
 
     <Visibility x:Key="MenuLogoVisibility">Collapsed</Visibility>

@@ -29,7 +29,13 @@ namespace CairoDesktop.Taskbar
         private static readonly Dictionary<uint, IntPtr> ProcessHooks = new Dictionary<uint, IntPtr>();
         private static WinEventProc _proc;   // kept, so the delegate is not collected while Windows holds it
         private static IntPtr _systemHook = IntPtr.Zero;
+        private static IntPtr _ownHook = IntPtr.Zero;
         private static DispatcherTimer _timer;
+
+        /// <summary>A window property Roda's own surfaces set (the action centre's panel and its toasts): a pin that would
+        /// land under one hides instead of floating on top of it. Roda.ActionCentre\Native.cs sets it by the same name;
+        /// a property, so neither project needs a reference to the other.</summary>
+        private const string CoverProp = "Roda.CoversTitleBarPins";
         private static Dispatcher _dispatcher;
         private static bool _updateQueued;
         private static int _starts;
@@ -43,6 +49,9 @@ namespace CairoDesktop.Taskbar
             // foreground changes, move and size, minimise and restore: rare, so one hook for the whole system
             _systemHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, IntPtr.Zero, _proc, 0, 0,
                                           WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+            // Roda's own windows showing, hiding and moving: the action centre rolling in over a pin hides it at once
+            _ownHook = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_LOCATIONCHANGE, IntPtr.Zero, _proc,
+                                       (uint)Environment.ProcessId, 0, WINEVENT_OUTOFCONTEXT);
             // a slow sweep as well, for windows that change "on top" by themselves
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
             _timer.Tick += (s, e) => Update();
@@ -57,6 +66,8 @@ namespace CairoDesktop.Taskbar
             _timer?.Stop();
             if (_systemHook != IntPtr.Zero) UnhookWinEvent(_systemHook);
             _systemHook = IntPtr.Zero;
+            if (_ownHook != IntPtr.Zero) UnhookWinEvent(_ownHook);
+            _ownHook = IntPtr.Zero;
             foreach (var h in ProcessHooks.Values) UnhookWinEvent(h);
             ProcessHooks.Clear();
             foreach (var pin in Pins.Values) pin.Close();
@@ -128,6 +139,12 @@ namespace CairoDesktop.Taskbar
         {
             if (ev >= EVENT_OBJECT_DESTROY && ev <= EVENT_OBJECT_LOCATIONCHANGE)
             {
+                // one of Roda's covering surfaces showed, hid or moved: every pin checks whether it is now underneath
+                if (idObject == OBJID_WINDOW && idChild == 0 && GetProp(hwnd, CoverProp) != IntPtr.Zero)
+                {
+                    QueueUpdate();
+                    return;
+                }
                 // only the window itself, never its controls or the caret
                 if (idObject != OBJID_WINDOW || idChild != 0 || !Pins.TryGetValue(hwnd, out var pin)) return;
                 if (ev == EVENT_OBJECT_LOCATIONCHANGE) pin.Follow(); else QueueUpdate();
@@ -136,12 +153,36 @@ namespace CairoDesktop.Taskbar
             QueueUpdate();
         }
 
+        /// <summary>True when the square at x, y lies under one of Roda's own covering surfaces that is shown.</summary>
+        internal static bool UnderOwnSurface(int x, int y, int size)
+        {
+            uint own = (uint)Environment.ProcessId;
+            bool covered = false;
+            EnumWindows((h, l) =>
+            {
+                if (!RodaBarNative.IsWindowVisible(h) || RodaBarNative.GetProcessId(h) != own || GetProp(h, CoverProp) == IntPtr.Zero)
+                    return true;
+                if (GetWindowRect(h, out RECT r) && x < r.Right && x + size > r.Left && y < r.Bottom && y + size > r.Top)
+                {
+                    covered = true;
+                    return false;
+                }
+                return true;
+            }, IntPtr.Zero);
+            return covered;
+        }
+
         #region Win32
+        private delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc proc, IntPtr lParam);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetProp(IntPtr hwnd, string name);
+        [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
         private delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
         [DllImport("user32.dll")] private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc proc, uint pid, uint thread, uint flags);
         [DllImport("user32.dll")] private static extern bool UnhookWinEvent(IntPtr hook);
         private const uint EVENT_SYSTEM_FOREGROUND = 0x0003, EVENT_SYSTEM_MINIMIZEEND = 0x0017;
-        private const uint EVENT_OBJECT_DESTROY = 0x8001, EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
+        private const uint EVENT_OBJECT_DESTROY = 0x8001, EVENT_OBJECT_SHOW = 0x8002, EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
         private const uint WINEVENT_OUTOFCONTEXT = 0x0, WINEVENT_SKIPOWNPROCESS = 0x2;
         private const int OBJID_WINDOW = 0;
         #endregion
@@ -241,7 +282,8 @@ namespace CairoDesktop.Taskbar
         /// <summary>Moves the pin to its window's title bar, or hides it while the window has none to show.</summary>
         public void Follow()
         {
-            if (!TryPlace(out int x, out int y, out int size))
+            // no title bar to sit on, or the spot lies under Roda's own action centre or a toast: no pin for now
+            if (!TryPlace(out int x, out int y, out int size) || TitleBarPins.UnderOwnSurface(x, y, size))
             {
                 if (_shown) { Hide(); _shown = false; }
                 return;
@@ -277,7 +319,8 @@ namespace CairoDesktop.Taskbar
         /// <summary>Finds the title bar's buttons. First the title bar's own report (WM_GETTITLEBARINFOEX: every button's
         /// place on the screen; it works across programs, and it is right for programs Windows scales for high DPI,
         /// where DWM's caption-button box is not). If the program does not answer, GetTitleBarInfo and the system's
-        /// button width. No visible title bar (full screen, or a program that draws its own frame without one): no pin.</summary>
+        /// button width. No visible title bar (full screen, or a program that draws its own frame without one), or a
+        /// title bar that reports no buttons (a program that draws its own, 1808A): no pin.</summary>
         private bool Measure(RECT wr)
         {
             var tbi = new TITLEBARINFO { cbSize = Marshal.SizeOf<TITLEBARINFO>(), rgstate = new int[6] };
@@ -301,7 +344,10 @@ namespace CairoDesktop.Taskbar
             {
                 int buttons = 0;
                 for (int i = 2; i <= 5; i++) if ((tbi.rgstate[i] & STATE_SYSTEM_INVISIBLE) == 0) buttons++;
-                left = tbi.rcTitleBar.Right - buttons * GetSystemMetrics(SM_CXSIZE);
+                // 1808A (6 Dec 2026): a window that reports no buttons at all draws its own (Claude, Chrome, VS Code,
+                // Teams); Roda cannot know where, and the far right is its close button. No pin there.
+                if (buttons == 0) return false;
+                left =tbi.rcTitleBar.Right - buttons * GetSystemMetrics(SM_CXSIZE);
                 top = tbi.rcTitleBar.Top;
                 bottom = tbi.rcTitleBar.Bottom;
             }

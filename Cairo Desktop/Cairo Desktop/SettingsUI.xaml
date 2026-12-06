@@ -1041,6 +1041,13 @@
                                 Click="btnOpenLogsFolder_OnClick"
                                 Content="{Binding Path=(l10n:DisplayString.sSettings_Advanced_OpenLogsFolder)}" />
                     </StackPanel>
+                    <!-- Roda addition (6 Dec 2026, 1806B): the control channel for scripts and AI assistants (1804A);
+                         desktop build only, hidden in RodaPE (SettingsUI.xaml.cs) -->
+                    <CheckBox IsChecked="{Binding Path=EnableDeveloperTools, UpdateSourceTrigger=PropertyChanged}"
+                              Name="chkEnableDeveloperTools"
+                              ToolTip="Lets scripts and AI assistants run by you control Roda through a private channel only your Windows user can open.">
+                        <Label Content="Developer tools" />
+                    </CheckBox>
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Appearance)}"
                                Style="{StaticResource SettingGroupHeader}" />
                     <StackPanel Orientation="Horizontal">

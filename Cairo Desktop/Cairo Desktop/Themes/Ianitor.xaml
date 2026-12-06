@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!--
   RodaPE change (new file, 1 Dec 2026): the Ianitor shell theme. Loaded on top of the default theme (Cairo.xaml) when
   settings.json says "Theme": "Ianitor"; it only overrides colours. Palette: slate #171C27, slate-dark #12171F,
@@ -28,7 +28,7 @@
     <CornerRadius x:Key="MenuHeaderButtonCornerRadius">8</CornerRadius>
     <Thickness x:Key="MenuHeaderButtonMargin">3,1,0,2</Thickness>
     <Thickness x:Key="MenuHeaderButtonPadding">8,0,9,0</Thickness>
-    <sys:Double x:Key="MenuHeaderButtonHeight">20</sys:Double>
+    <sys:Double x:Key="MenuHeaderButtonHeight">25</sys:Double><!-- 1803A: 29 px menu bar -->
     <Visibility x:Key="MenuHeaderIconVisibility">Visible</Visibility>
 
     <!-- The left-most button (Erlend, 1 Dec, 173B): the amber doorway and "Ianitor" in place of Cairo's logo -->

@@ -104,7 +104,35 @@ another window or on another virtual desktop. Windows 10/11 (not multi-session e
 at a time, so the options are programs run as the other user in this session, a Hyper-V VM signed in as them (near
 1782B), or Windows Sandbox.
 
-Numbers: 1800-1802 went past the 1780-1799 reservation below; check the Ianitor handover for a clash.
+Idea from Erlend (6 Dec 2026), for the next decision page: remote desktop (RDP, VNC and similar) built into the shell,
+"more and more a prerequisite for work". Questions to put: how deep (a list of saved connections that opens the
+Windows client, or sessions shown inside Roda's own windows through the Windows RDP control); which protocols in the
+first build (RDP only, or VNC too: many VNC clients are GPL, so only an MIT/BSD library or our own code); outgoing only,
+or also letting others in; where it lives (menu, app bar, action centre). It meets the sign-in idea above: a session
+in a VM or on another machine can be shown the same way.
+
+Live test (1801B, 6 Dec 2026, 64-bit): the strip on all three free right edges, roll in and out, a 0.1 s brush that
+does not open it, the pin reserving 380 px (a maximised Notepad shrank to the panel and grew back), and the panel
+following the pointer to the screen above and the small screen: all work. Found and fixed without a card: a window's
+title-bar pin floated over the open panel (pins now hide under windows with the "Roda.CoversTitleBarPins" property:
+the panel and toasts). Added on Erlend's word: "Roda.exe /quit" (QuitSignal.cs), because killing Roda left Explorer's
+taskbars on auto-hide (restored by hand to his saved "always show").
+
+Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-devtools):
+- 1803A the menu bar becomes 29 px tall (was Cairo's 23), icons and text centred; menus and the tray adjusted.
+- 1804A a control channel: a named pipe only this Windows user in this session can open; one command, one answer
+  (status, quit, restart, windows, panel open/close/pin/unpin, alert, picture, log, setting get/set); the same commands
+  from a terminal as "Roda.exe /ctl <command>".
+- 1805A Roda.Mcp.exe in the repository (never installed for users): MCP tools over the control channel, plus build,
+  quit, start and wait-until-ready; listed in the repository's .mcp.json; C# with the official MCP library for C#
+  after its licence is checked (no GPL).
+- 1806B the control channel is in every desktop build, off until "Developer tools" is ticked in Roda Settings; never in
+  RodaPE. /quit stays in every build.
+- 1807A Roda notes Explorer's taskbar setting in a file when it starts and deletes it on a clean end; if the note is
+  still there, the watchdog (on an unexpected end) and the next Roda start put the setting back.
+- 1808A no title-bar pin on windows that report no title-bar buttons (Claude, Chrome, VS Code, Teams draw their own).
+
+Numbers: 1800-1808 went past the 1780-1799 reservation below; check the Ianitor handover for a clash.
 
 ## Rules for the build (from Erlend's standing instructions)
 
@@ -131,3 +159,34 @@ dotnet test "Cairo Desktop\Roda.Settings.Tests\Roda.Settings.Tests.csproj"
 
 At the last commit all four ran clean. The RodaPE configuration (the `RODAPE` define) was not built; the new code is
 behind `#if !RODAPE`, so it should not touch it, but check.
+
+On 6 Dec 2026 (1803A-1808A, not yet committed): x64 (`-p:Platform=x64`), x86 and RodaPE (`-p:RodaPE=true`) built
+clean; all five test projects passed (190 tests) with `DOTNET_ROLL_FORWARD=Major`.
+
+## Driving Roda from a terminal or an AI assistant (1804A-1807A)
+
+Never end Roda with Stop-Process or Task Manager while testing: that is a crash to Roda, and Explorer's taskbars stay
+on auto-hide until the watchdog or the next start puts them back (1807A). End it cleanly:
+
+```powershell
+& "<path>\Roda.exe" /quit        # 0 ended, 2 not running, 3 did not end within 20 s
+```
+
+The control channel needs "Developer tools" ticked (Roda Settings, Advanced) and a restart of Roda. Then:
+
+```powershell
+& "<path>\Roda.exe" /ctl status                  # pid, build, ready, screens, action centre state
+& "<path>\Roda.exe" /ctl panel open              # open | close | pin | unpin | state
+& "<path>\Roda.exe" /ctl alert post title=Hi message=Test colour=red
+& "<path>\Roda.exe" /ctl picture panel           # panel | screen | screen:N | window:<hwnd> | rect:x,y,w,h
+& "<path>\Roda.exe" /ctl log lines=50            # add errors=true for errors only
+& "<path>\Roda.exe" /ctl setting get name=EnableDeveloperTools
+```
+
+Each prints one JSON line. Exit codes: 0 ok, 1 error, 2 no channel (Roda not running, Developer tools off, or RodaPE).
+Pictures go to `%TEMP%\Roda\pictures`. `picture` only captures Roda's own windows or a rectangle you name: do not
+capture rectangles that hold other people's programs.
+
+Roda.Mcp (`dev/Roda.Mcp`, net10, never shipped) offers the same as MCP tools, plus roda_build, roda_start,
+roda_quit, roda_rebuild and roda_test. Claude Code starts it from the repository's `.mcp.json` after you approve the
+"roda" server once.
