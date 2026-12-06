@@ -191,6 +191,8 @@ Built on the action-centre branch, not yet merged into main: 1794-1797 and 1803-
 - 492 wallpaper and icons across screens.
 - 494 virtual desktops.
 - 496 Roda's own themes (following Windows' light/dark is Planned, 1652A).
+- A Linux desktop inside Roda (idea, 6 Dec 2026): once remote sessions show in Roda's own windows (1810C) and the Machines menu holds WSL and the virtual machines (1813B), a whole Linux desktop could open in a Roda window like any other machine: a WSL distribution or a Linux virtual machine, connected over remote desktop (xrdp on the Linux side). Ask again when the second step of 1810C is planned.
+- Roda on Linux (idea, 6 Dec 2026): Roda as the desktop on Linux too. Today it is built on parts that exist only on Windows: WPF for its windows, and ManagedShell for the taskbar, the tray and the space kept free at the screen edges. A Linux Roda needs a user interface that runs on both systems, such as Avalonia (MIT), and its own Linux side for the bars, the tray and the window list (Wayland's layer-shell, the StatusNotifierItem tray). The parts of Roda with no Windows code in them could be shared. Large. Ask again after the first release.
 
 ## 5. Platform
 
