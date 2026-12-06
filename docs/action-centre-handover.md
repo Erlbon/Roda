@@ -15,7 +15,7 @@ Branch `claude/action-centre-ab5678`, three commits on top of `e855909`:
 
 ## What exists
 
-Project `Cairo Desktop/Roda.ActionCentre` (WPF library) with tests in `Cairo Desktop/Roda.ActionCentre.Tests` (51 tests).
+Project `src/Roda.ActionCentre` (WPF library) with tests in `src/Roda.ActionCentre.Tests` (51 tests).
 
 - **Alerts:** `Alert`, `AlertCenter` (active list, history, expiry, replace-by-key, do-not-disturb state), `DndPolicy`
   (the urgency rules), `AlertRules` (disk, CPU, Windows Update thresholds and colours), `LevelTracker` (posts only when
@@ -201,6 +201,16 @@ lock screen and Ctrl+Alt+Del are Windows' own (Winlogon, LogonUI); Roda starts a
 - 1865A (page C:\Temp\Claude\roda-3k) the roadmap gets section 3k (1850-1864) exactly as shown on the page; the Later
   line "492 wallpaper and icons across screens" goes, and a Later line for the wallpaper tint and information stamp
   (1852) comes in.
+- Rename Cairo Desktop to Roda (6 Dec 2026; B = everything people see and the code; page C:\Temp\Claude\roda-rename,
+  answered one by one in chat): 1866A the source folder is `src`, with `src\Roda.sln` and `src\Roda\Roda.csproj`.
+  1867A the nine CairoDesktop.* projects are Roda.AppGrabber, Roda.Application, Roda.Common, Roda.DynamicDesktop,
+  Roda.Infrastructure, Roda.Interop, Roda.MenuBar, Roda.MenuBarExtensions, Roda.Taskbar; the main namespace is `Roda`.
+  1868A the default theme is `Themes\Default.xaml`; a saved theme "Cairo" becomes "Default". 1869A settings.json names
+  without a product name (MenuHotKey, EnableMenuHotKey, BackgroundImagePath, BackgroundImageStyle, "imageWallpaper");
+  the old names are still read (old files, Ianitor sticks) and never written. 1870B Roda's icon on the Welcome and App
+  Grabber windows, the wheel alone in the message boxes' grey (art\Make-RodaMark.ps1 draws them). 1871A Cairo's two
+  wallpapers and its logo art deleted. 1872A Roda for Cairo in the other languages; their own copyright lines (17)
+  removed, so all show the English credit line.
 - 1864A (after the VM test) a navy start-up screen with Roda's name and a progress line from Roda's start until the
   bars and desktop are ready, as the shell only. Never a lock or sign-in screen of Roda's own.
 
@@ -302,7 +312,7 @@ the app-bar session's page (C:\Temp\Claude\roda-appbar, branch claude/app-bar-8e
 virtual-desktop icon page (C:\Temp\Claude\roda-desktops). 1828-1835 skipped (Ianitor used 1835A). 1836-1843 the
 RodaPE-in-a-VM page (C:\Temp\Claude\rodape-vm-drive). 1844-1849 programs per desktop and names
 (C:\Temp\Claude\roda-desktop-apps). 1850-1864 wallpaper and signing in (C:\Temp\Claude\roda-wallpaper-logon); 1865 their roadmap
-wording (C:\Temp\Claude\roda-3k). Next free: 1866.
+wording (C:\Temp\Claude\roda-3k). 1866-1872 the rename (C:\Temp\Claude\roda-rename). Next free: 1873.
 
 ## Rules for the build (from Erlend's standing instructions)
 
@@ -321,11 +331,13 @@ wording (C:\Temp\Claude\roda-3k). Next free: 1866.
 ## How to build and test
 
 ```powershell
-dotnet build "Cairo Desktop\Cairo Desktop\Cairo Desktop.csproj" -c Debug
-dotnet test "Cairo Desktop\Roda.ActionCentre.Tests\Roda.ActionCentre.Tests.csproj"
-dotnet test "Cairo Desktop\Roda.Network.Tests\Roda.Network.Tests.csproj"
-dotnet test "Cairo Desktop\Roda.Settings.Tests\Roda.Settings.Tests.csproj"
+dotnet build "src\Roda.sln" -p:Platform=x64
+dotnet build "src\Roda.sln" -p:Platform=x64 -p:RodaPE=true
+$env:DOTNET_ROLL_FORWARD = "Major"; Get-ChildItem src -Recurse -Filter *Tests.csproj | ForEach-Object { dotnet test $_.FullName }
 ```
+
+Since the rename (6 Dec 2026, 1866A): the source folder is `src` (was `Cairo Desktop`), the solution `src\Roda.sln`, the
+main project `src\Roda\Roda.csproj`; the x64 test build is `src\Roda\bin\x64\Debug\net6.0-windows\win-x64\Roda.exe`.
 
 At the last commit all four ran clean. The RodaPE configuration (the `RODAPE` define) was not built; the new code is
 behind `#if !RODAPE`, so it should not touch it, but check.

@@ -1,0 +1,225 @@
+﻿using Roda.AppGrabber;
+using Roda.Application.Interfaces;
+using Roda.Common.Logging;
+using Roda.Common;
+using Roda.Infrastructure.DependencyInjection;
+using Roda.Infrastructure.Options;
+using Roda.MenuBarExtensions;
+using Roda.Services;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using System;
+using System.IO;
+using Roda.Commands;
+using Roda.Infrastructure.ObjectModel;
+using Roda.DynamicDesktop.Commands;
+using Roda.DynamicDesktop.Services;
+using Roda.MenuBar.Services;
+using Roda.Taskbar.Services;
+using Roda.AppGrabber.Commands;
+using Roda.MenuBar.Commands;
+using Roda.MenuBarExtensions.Commands;
+using Roda.MenuBarExtensions.Services;
+
+namespace Roda
+{
+    internal sealed class Program
+    {
+        private const string MutexName = "Roda";   // RodaPE change (2 Dec 2026, card 439A): was "CairoShell"
+        private const int MutexAttempts = 10;
+        private const int MutexWaitMs = 1000;
+
+        private static IHost _host;
+        private static System.Threading.Mutex _rodaMutex;
+
+        /// <summary>
+        /// The main entry point for the application
+        /// </summary>
+        [STAThread]
+        public static int Main(string[] args)
+        {
+            // RodaPE change (2 Dec 2026, card 423): crash-note hooks first, so a crash while the host is built leaves a note
+            RodaApplication.HookCrashNotes();
+            StartupTimer.Start(); // RodaPE change (2 Dec 2026, card 407): start-time line in the log
+
+            // Roda change (6 Dec 2026): "/quit" ends the running Roda cleanly and starts nothing (see QuitSignal.cs);
+            // first, so it can never become a watchdog or a shell
+            if (QuitSignal.TryRunFromCommandLine(args, MutexName, out int quitExit))
+            {
+                return quitExit;
+            }
+            // 1804A: "/ctl <command>" sends one command over the control channel, prints the answer and starts nothing
+            if (ControlClient.TryRunFromCommandLine(args, out int ctlExit))
+            {
+                return ctlExit;
+            }
+
+#if !RODAPE
+            // Roda change (2 Dec 2026, card 482, question 455C): the watchdog copy never becomes a shell; a logon start
+            // with Shift held starts Explorer instead; otherwise a logon start starts the watchdog first.
+            if (Watchdog.TryRunAsWatchdog(args, out int watchdogExit))
+            {
+                return watchdogExit;
+            }
+            // card 490: /makeshell=true and /explorershell=true (the installer's Start-menu items) only switch the shell
+            if (ShellSwitch.TryRunFromCommandLine(args))
+            {
+                return 1;
+            }
+            if (Watchdog.BeforeShellStart(args))
+            {
+                return 1;   // 1: an intentional end, so Windows does not start its own shell as well
+            }
+#endif
+
+            if (!SingleInstanceCheck())
+            {
+                return 1;
+            }
+#if !RODAPE
+            TaskbarNote.AtStart();   // 1807A: a setting a crashed Roda left behind goes back first
+#endif
+
+            _host = new HostBuilder()
+                .ConfigureAppConfiguration((context, builder) =>
+                {
+                    builder.AddCommandLine(args);
+                })
+                .ConfigureServices((context, services) =>
+                {
+                    services.Configure<CommandLineOptions>(context.Configuration);
+
+                    services.AddSingleton<Settings>(s => Settings.Instance);
+
+                    services.AddSingleton<IInitializationService, RodaApplicationInitializationService>();
+
+                    services.AddSingleton<RodaApplication>();
+                    services.AddSingleton<IRodaApplication>(provider => provider.GetRequiredService<RodaApplication>());
+
+                    services.AddSingleton<IAppGrabber, AppGrabberService>();
+
+                    services.AddSingleton<ISettingsUIService, SettingsUIService>();
+
+                    services.AddHostedService<MenuBarHotKeyService>();
+                    services.AddHostedService<MenuExtraHotKeyService>();
+                    services.AddHostedService<ShellHotKeyService>();
+
+                    services.AddSingleton<IThemeService, RodaApplicationThemeService>();
+
+                    services.AddSingleton<IDesktopManager, DesktopManager>();
+                    services.AddSingleton<IWindowService, MenuBarWindowService>();
+                    services.AddSingleton<IWindowService, TaskbarWindowService>();
+
+#if ENABLEFIRSTRUN
+                    services.AddHostedService<FirstRunService>();
+#endif
+
+                    services.AddInfrastructureServices(context.Configuration);
+
+                    // RodaPE change (2 Dec 2026, card 417): no plug-in loader. Cairo loaded every DLL in <exe>\Extensions and
+                    // %LOCALAPPDATA%\Cairo Desktop\Extensions into the shell (MEF); nothing in Roda uses it, and in the PE
+                    // the shell runs as SYSTEM. Only the inbox extensions below are registered.
+
+                    // Inbox extensions below
+                    services.AddSingleton<IShellExtension, MenuBarExtensionsShellExtension>();
+
+                    // Inbox commands below
+                    // RodaPE change: AboutRodaCommand and CheckForUpdatesCommand are not registered
+                    // (RodaPE change, 2 Dec 2026, card 411: both files are now deleted).
+                    // "About Cairo" crashed the shell under WinPE, and both are Cairo-branded / online-updater items.
+                    services.AddSingleton<IRodaCommand, ExitRodaCommand>();
+                    services.AddSingleton<IRodaCommand, HibernateCommand>();
+                    services.AddSingleton<IRodaCommand, LockCommand>();
+                    services.AddSingleton<IRodaCommand, LogOffCommand>();
+#if !RODAPE
+                    services.AddSingleton<IRodaCommand, OpenAppGrabberCommand>(); // RodaPE change (2 Dec 2026, card 414): desktop build only
+#endif
+                    services.AddSingleton<IRodaCommand, OpenRodaSettingsCommand>();
+                    services.AddSingleton<IRodaCommand, OpenControlPanelCommand>();
+                    services.AddSingleton<IRodaCommand, OpenWindowsSettingsCommand>();
+                    services.AddSingleton<IRodaCommand, RestartCommand>();
+                    services.AddSingleton<IRodaCommand, ShowFilePropertiesCommand>();
+                    services.AddSingleton<IRodaCommand, ShowRunDialogCommand>();
+                    services.AddSingleton<IRodaCommand, ShutDownCommand>();
+                    services.AddSingleton<IRodaCommand, SleepCommand>();
+                    services.AddSingleton<IRodaCommand, StartTaskManagerCommand>();
+                    services.AddSingleton<IRodaCommand, ToggleDesktopOverlayCommand>();
+                    services.AddSingleton<IRodaCommand, OpenLocationCommand>();
+                    services.AddSingleton<IRodaCommand, OpenLocationInWindowCommand>();
+                    services.AddSingleton<IRodaCommand, AddStackCommand>();
+                    services.AddSingleton<IRodaCommand, RemoveStackCommand>();
+                    services.AddSingleton<IRodaCommand, CopyFileCommand>();
+                    services.AddSingleton<IRodaCommand, DeleteFileCommand>();
+                    services.AddSingleton<IRodaCommand, OpenFileCommand>();
+                    services.AddSingleton<IRodaCommand, OpenDateTimeControlPanelCommand>();
+                    services.AddSingleton<IRodaCommand, OpenDisplayControlPanelCommand>();
+                    services.AddSingleton<IRodaCommand, OpenPersonalizeControlPanelCommand>();
+                    services.AddSingleton<IRodaCommand, OpenProgramsControlPanelCommand>();
+                    services.AddSingleton<IRodaCommand, TaskViewCommand>();
+                    services.AddSingleton<IRodaCommand, AddToProgramsCommand>();
+                    // RodaPE change (2 Dec 2026, card 413b): AddToQuickLaunchCommand deleted (it added to a category nothing shows)
+                    services.AddSingleton<IRodaCommand, ToggleRodaMenuCommand>();
+                    services.AddSingleton<IRodaCommand, ToggleProgramsMenuCommand>();
+                    services.AddSingleton<IRodaCommand, ToggleCalendarCommand>();
+                    services.AddSingleton<IRodaCommand, ToggleSearchCommand>();
+                    services.AddSingleton<IRodaCommand, Roda.Taskbar.ShowDesktopCommand>(); // Roda change (card 499)
+                })
+                .ConfigureLogging((context, logging) =>
+                {
+                    logging.SetMinimumLevel(LogLevel.Debug);
+
+                    logging.AddManagedShellLogging(options =>
+                    {
+                        var severity = Settings.Instance.LogSeverity;
+                        options.LogLevel = severity.ToLogLevel();
+                        options.LogsFolderPath = RodaApplication.LogsFolder;
+                    });
+                })
+                .ConfigureHostOptions(options =>
+                {
+                    options.ShutdownTimeout = TimeSpan.FromSeconds(10);
+                })
+                .Build();
+
+            var app = _host.Services.GetRequiredService<IRodaApplication>();
+            QuitSignal.Listen(() => app.Dispatch(app.ExitRoda));   // "Roda.exe /quit" from a script or a terminal
+#if !RODAPE
+            // 1804A, 1806B: the control channel, open while "Developer tools" is ticked
+            ControlServer.Attach(_host.Services.GetRequiredService<RodaApplication>(), Settings.Instance);
+#endif
+            int exitCode = app.Run();
+#if !RODAPE
+            TaskbarNote.AtCleanEnd();   // 1807A: Roda put Explorer's taskbar setting back itself
+#endif
+            return exitCode;
+        }
+
+        private static bool GetMutex()
+        {
+            _rodaMutex = new System.Threading.Mutex(true, MutexName, out bool ok);
+
+            return ok;
+        }
+
+        private static bool SingleInstanceCheck()
+        {
+            for (int i = 0; i < MutexAttempts; i++)
+            {
+                if (!GetMutex())
+                {
+                    // Dispose the mutex, otherwise it will never create new
+                    _rodaMutex.Dispose();
+                    System.Threading.Thread.Sleep(MutexWaitMs);
+                }
+                else
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+}

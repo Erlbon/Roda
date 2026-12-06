@@ -1,0 +1,61 @@
+﻿using Roda.AppGrabber;
+using Roda.Application.Interfaces;
+using Roda.Common;
+using Roda.Infrastructure.Services;
+
+namespace Roda.Services
+{
+    public class SettingsUIService : ISettingsUIService
+    {
+        private readonly IAppGrabber _appGrabber;
+        private readonly IRodaApplication _rodaApplication;
+        private readonly ICommandService _commandService;
+        private readonly ShellManagerService _shellManager;
+        private readonly IThemeService _themeService;
+        private readonly IApplicationUpdateService _updateService;
+        private readonly Settings _settings;
+
+        internal SettingsUI SettingsUi;
+        
+        public SettingsUIService(IRodaApplication rodaApplication, IAppGrabber appGrabber, IApplicationUpdateService updateService,
+            ShellManagerService shellManager, IThemeService themeService, ICommandService commandService, Settings settings)
+        {
+            _appGrabber = appGrabber;
+            _rodaApplication = rodaApplication;
+            _commandService = commandService;
+            _shellManager = shellManager;
+            _themeService = themeService;
+            _updateService = updateService;
+            _settings = settings;
+        }
+        
+        public void Show()
+        {
+            // Roda change (4 Dec 2026, VM round boot 1: Settings opened but never drew): every step is logged, so a
+            // window that freezes again names the step it stopped in (Roda's log, copied off the stick by rlog.cmd).
+            ManagedShell.Common.Logging.ShellLogger.Info("Settings: opening");
+            if (SettingsUi == null)
+            {
+                SettingsUi = new SettingsUI(_rodaApplication, this, _shellManager, _updateService, _appGrabber, _themeService, _commandService, _settings);
+            }
+
+            SettingsUi.Show();
+            ManagedShell.Common.Logging.ShellLogger.Info("Settings: shown");
+            SettingsUi.Activate();
+        }
+
+        public void Show(string tabIdentifier)
+        {
+            // Eventually extensions should be able to add their own tab to the settings window. To show their tab, they pass their extension GUID here.
+
+            Show();
+            
+            switch (tabIdentifier)
+            {
+                case "desktop":
+                    SettingsUi.TabDesktop.IsSelected = true;
+                    break;
+            }
+        }
+    }
+}

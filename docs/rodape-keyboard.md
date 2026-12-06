@@ -49,10 +49,10 @@ Errors are shown in the list (a line at its foot) and written to Cairo's log; th
 
 ## Files
 
-- `Cairo Desktop/CairoDesktop.MenuBarExtensions/KeyboardLayoutService.cs` - list, current layout, switching (new)
-- `Cairo Desktop/CairoDesktop.MenuBarExtensions/KeyboardLayoutMenu.xaml` and `.xaml.cs` - the menu-bar item (new)
-- `Cairo Desktop/CairoDesktop.MenuBarExtensions/KeyboardLayoutMenuBarExtension.cs` - registration (new)
-- `Cairo Desktop/CairoDesktop.MenuBarExtensions/MenuBarExtensionsShellExtension.cs` - adds it before the clock
+- `src/Roda.MenuBarExtensions/KeyboardLayoutService.cs` - list, current layout, switching (new)
+- `src/Roda.MenuBarExtensions/KeyboardLayoutMenu.xaml` and `.xaml.cs` - the menu-bar item (new)
+- `src/Roda.MenuBarExtensions/KeyboardLayoutMenuBarExtension.cs` - registration (new)
+- `src/Roda.MenuBarExtensions/MenuBarExtensionsShellExtension.cs` - adds it before the clock
   (changed, marked "RodaPE change:")
 
 ## Not in it (yet)

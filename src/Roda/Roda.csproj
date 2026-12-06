@@ -1,0 +1,169 @@
+<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0-windows</TargetFramework> <!-- RodaPE change (2 Dec 2026, card 406): net471 target dropped -->
+    <Platforms>x64;AnyCPU</Platforms>
+    <UseWPF>True</UseWPF>
+    <UseWindowsForms>True</UseWindowsForms>
+    <!-- RodaPE change (2 Dec 2026, card 400): English only; drops the 13 framework translation folders (about 19 MB) -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Roda change (3 Dec 2026, 4c): Roda references RodaFind.exe and RodaSearchHost.exe (below). "dotnet publish -r
+         win-x64 -self-contained" hands the runtime to them too, so they publish self-contained beside Roda.exe; a plain
+         solution build (no -r) builds them framework-dependent, which the SDK would otherwise refuse (NETSDK1150). -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <ApplicationIcon>Application.ico</ApplicationIcon>
+    <StartupObject>Roda.Program</StartupObject>
+    <OutputType>WinExe</OutputType>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RootNamespace>Roda</RootNamespace>
+    <!-- RodaPE change (2 Dec 2026, card 439A): the exe is Roda.exe (was CairoDesktop.exe) -->
+    <AssemblyName>Roda</AssemblyName>
+    <!-- RodaPE change (2 Dec 2026, card 440): Roda's names in the file details; the copyright keeps the credit to Cairo -->
+    <AssemblyTitle>Roda</AssemblyTitle>
+    <Company>Roda contributors</Company>
+    <Authors>Roda contributors</Authors>
+    <Product>Roda</Product>
+    <Copyright>Roda contributors; based on Cairo Desktop, Copyright © 2022 Cairo Development Team</Copyright>
+  </PropertyGroup>
+
+  <!-- Roda change (6 Dec 2026, Erlend: "drop x86 and arm64"): Roda is 64-bit only, the plain build included (it was
+       32-bit). Windows 11 has no 32-bit edition, ARM PCs run x64 programs, and RodaPE runs on 64-bit Windows PE. -->
+  <PropertyGroup>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <!-- RodaPE change (2 Dec 2026, card 410): keep $(DefineConstants), so RODAPE from Directory.Build.props is not lost -->
+  <!-- RodaPE change (2 Dec 2026, card 416): ENABLEFIRSTRUN (the welcome wizard) only in the desktop build -->
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
+    <DefineConstants>$(DefineConstants);TRACE;DEBUG</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <DefineConstants>$(DefineConstants);TRACE</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(RodaPE)'!='true'">
+    <DefineConstants>$(DefineConstants);ENABLEFIRSTRUN</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Page Remove="Themes\Flat Accent.xaml" />
+  </ItemGroup>
+
+  <!-- RodaPE change (2 Dec 2026, card 416): no welcome wizard in the PE build (window, its service and its images) -->
+  <ItemGroup Condition="'$(RodaPE)'=='true'">
+    <Compile Remove="Welcome.xaml.cs;Services\FirstRunService.cs" />
+    <Page Remove="Welcome.xaml" />
+    <Resource Remove="Resources\Welcome\rodaIcon.png;Resources\Welcome\desktop.jpg;Resources\Welcome\menuBar.png;Resources\Welcome\taskbar.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Themes\Fade.xaml">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Include="Themes\Flat Accent.xaml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Generator>MSBuild:Compile</Generator>
+    </None>
+    <None Include="Themes\Flat.xaml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="Themes\MiniMeow.xaml">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Include="Themes\White.xaml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <!-- RodaPE change (1 Dec 2026): the Ianitor theme ships in the publish folder, so a RodaPE release carries it -->
+    <None Include="Themes\Ianitor.xaml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <!-- Roda change (3 Dec 2026, 849B): the light theme in Dossier's colours ships alongside it -->
+    <None Include="Themes\Ianitor Light.xaml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ManagedShell" Version="0.0.374" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.CommandLine" Version="6.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="6.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="6.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="6.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Configuration" Version="6.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="6.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="6.0.0" />
+    <!-- RodaPE change (2 Dec 2026, card 402): System.Management alone instead of the whole Windows Compatibility pack
+         (only the Flat Accent theme's WMI watcher uses it); explicit Logging.Console / Logging.Debug /
+         Configuration.EnvironmentVariables references dropped (nothing calls them directly) -->
+    <PackageReference Include="System.Management" Version="7.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Roda.AppGrabber\Roda.AppGrabber.csproj" />
+    <ProjectReference Include="..\Roda.Application\Roda.Application.csproj" />
+    <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
+    <ProjectReference Include="..\Roda.DynamicDesktop\Roda.DynamicDesktop.csproj" />
+    <ProjectReference Include="..\Roda.Infrastructure\Roda.Infrastructure.csproj" />
+    <ProjectReference Include="..\Roda.Interop\Roda.Interop.csproj" />
+    <ProjectReference Include="..\Roda.MenuBar\Roda.MenuBar.csproj" />
+    <ProjectReference Include="..\Roda.MenuBarExtensions\Roda.MenuBarExtensions.csproj" />
+    <ProjectReference Include="..\Roda.Taskbar\Roda.Taskbar.csproj" />
+    <!-- Roda change (3 Dec 2026, 4c): the file search programs land beside Roda.exe in the publish folder.
+         RodaFind.exe is the "Find files" window (both builds); RodaSearchHost.exe is the search helper: the desktop
+         build's elevated helper, and in the PE Roda starts it itself at startup (861A, MenuBarExtensionsShellExtension). -->
+    <ProjectReference Include="..\Roda.Find\Roda.Find.csproj" />
+    <ProjectReference Include="..\Roda.Search.Host\Roda.Search.Host.csproj" />
+  </ItemGroup>
+
+  <!-- Roda change (4 Dec 2026, Ianitor VM round): the build copies both helpers' .deps.json beside Roda.exe, but
+       publish copies only their runtimeconfig. Without its deps.json the .NET host in WinPE ran RodaFind as
+       framework-dependent, found no installed .NET and quit with no window ("Find files does nothing"). So both
+       deps.json files go into the publish list here; the build fails if either is missing. -->
+  <Target Name="RodaPublishHelperDepsJson" AfterTargets="ComputeResolvedFilesToPublishList">
+    <Error Condition="!Exists('$(OutDir)RodaFind.deps.json')" Text="RodaFind.deps.json is missing in $(OutDir)" />
+    <Error Condition="!Exists('$(OutDir)RodaSearchHost.deps.json')" Text="RodaSearchHost.deps.json is missing in $(OutDir)" />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(OutDir)RodaFind.deps.json" RelativePath="RodaFind.deps.json" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(OutDir)RodaSearchHost.deps.json" RelativePath="RodaSearchHost.deps.json" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <Resource Include="Application.ico" />
+    <Resource Include="Resources\searchDefault.png" />
+    <Resource Include="Resources\controlsBack.png" />
+    <Resource Include="Resources\controlsForward.png" />
+    <Resource Include="Resources\controlsHome.png" />
+    <Resource Include="Resources\menubarShadow.png" />
+    <Resource Include="Resources\dateTimeIcon.png" />
+    <Resource Include="Resources\searchBlack.png" />
+    <Resource Include="Resources\menubarWhite.png" />
+    <Resource Include="Resources\nullIcon.png" />
+    <Resource Include="Resources\taskListIcon.png" />
+    <Resource Include="Resources\controlsBrowse.png" />
+    <Resource Include="Resources\taskViewIcon.png" />
+    <Resource Include="Resources\actionCenterDefault.png" />
+    <Resource Include="Resources\actionCenterBlack.png" />
+    <Resource Include="Resources\rodaMenuBlack.png" />
+    <Resource Include="Resources\rodaMenuDefault.png" />
+    <Resource Include="Resources\desktopOverlayIcon.png" />
+    <Resource Include="Resources\Welcome\rodaIcon.png" />
+    <Resource Include="Resources\Welcome\desktop.jpg" />
+    <Resource Include="Resources\Welcome\menuBar.png" />
+    <Resource Include="Resources\Welcome\taskbar.png" />
+    <Resource Include="Resources\volumeIconDefault.png" />
+    <Resource Include="Resources\volumeIconBlack.png" />
+    <Resource Include="Resources\volumeLowIconBlack.png" />
+    <Resource Include="Resources\volumeLowIconDefault.png" />
+    <Resource Include="Resources\volumeMuteIconBlack.png" />
+    <Resource Include="Resources\volumeMuteIconDefault.png" />
+    <Resource Include="Resources\volumeOffIconBlack.png" />
+    <Resource Include="Resources\volumeOffIconDefault.png" />
+    <Resource Include="Resources\controlsUp.png" />
+  </ItemGroup>
+
+</Project>
