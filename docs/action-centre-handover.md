@@ -112,6 +112,14 @@ first build (RDP only, or VNC too: many VNC clients are GPL, so only an MIT/BSD 
 or also letting others in; where it lives (menu, app bar, action centre). It meets the sign-in idea above: a session
 in a VM or on another machine can be shown the same way.
 
+Idea from Erlend (6 Dec 2026), for the next decision page: each virtual desktop gets an icon whose shape has as many
+edges or corners as the desktop's number: 1 a point, 2 a line, 3 a triangle, 4 a square, 5 a pentagon, 6 a hexagon;
+"after 6, you need to be creative". Roda has no virtual-desktop code yet (494 is Later; 1782B puts each VM on its own
+desktop). Open points for the page: what 7 and up look like, since a heptagon and an octagon look alike at 16 px (one
+idea: stars, which keep the count of points: 7 a seven-pointed star, 8 two crossed squares, 9 three triangles, 10 two
+pentagons, 12 two hexagons; or the polygon with a small number inside); where the icons show (menu bar, app bar,
+Alt+Tab, the desktop switcher); and drawn mockups at real size before anything is built.
+
 Live test (1801B, 6 Dec 2026, 64-bit): the strip on all three free right edges, roll in and out, a 0.1 s brush that
 does not open it, the pin reserving 380 px (a maximised Notepad shrank to the panel and grew back), and the panel
 following the pointer to the screen above and the small screen: all work. Found and fixed without a card: a window's
@@ -162,8 +170,11 @@ Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-1809), with Erlend's notes in hi
   connections by name too.
 - 1814A the roadmap gets section 3i (1794-1808) exactly as shown on the page, and 1621B's note now points to the app
   bar. Roadmap rows for 1809-1813 still need their wording approved on a later page.
+- 1815A (page C:\Temp\Claude\roda-1815) the roadmap gets section 3j (1809-1813) exactly as shown on the page, and a
+  Later line for VNC (1811B).
 
-Numbers: 1800-1814 went past the 1780-1799 reservation below; check the Ianitor handover for a clash. Next free: 1815.
+Numbers: 1800-1815 went past the 1780-1799 reservation below; check the Ianitor handover for a clash. 1816-1821 are
+the app-bar session's page (C:\Temp\Claude\roda-appbar, branch claude/app-bar-8e1505). Next free: 1822.
 
 ## Rules for the build (from Erlend's standing instructions)
 

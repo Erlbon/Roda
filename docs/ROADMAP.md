@@ -180,6 +180,16 @@ Built on the action-centre branch, not yet merged into main: 1794-1797 and 1803-
 | 1807A | If Roda ends unexpectedly, Explorer's taskbar setting is put back, by the watchdog or at the next start | small | Built |
 | 1808A | No keep-on-top pin on title bars that programs draw themselves (Chrome, VS Code, Teams) | small | Built |
 
+## 3j. Decided Yes: other users and remote desktop (6 Dec 2026, cards 1809-1813)
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 1809C | Programs can run as another user: "Run as another user..." on the right-click menu in the app bar and the launcher. Windows asks for the password; Roda never sees it. A virtual machine signed in as another user opens from the Machines menu (1813B). On Windows editions that allow several people to be signed in at once, another user's session on the same PC opens in a window over remote desktop. Roda never changes Windows' own files to allow this | medium | - |
+| 1810C | Remote desktop: a list of saved connections (name, address, user name) that opens Windows' own Remote Desktop program. Next, sessions shown inside Roda's own windows, each on its own virtual desktop like the virtual machines, with connects and drops as action-centre alerts. Passwords stay in Windows' Credential Manager; Roda stores none | small, then large | - |
+| 1811B | Remote desktop (RDP) and SSH in the first build. SSH opens in Windows Terminal, with Windows' own SSH | small | - |
+| 1812C | Connections into this PC too: an action-centre alert while someone is connected in, and a setting that lets others connect by remote desktop. It stays on until it is turned off; only changing it asks for administrator rights. Roda works as the desktop inside an incoming session. Not on Windows Home, which cannot accept remote desktop | medium | - |
+| 1813B | One "Machines" menu in the menu bar for virtual machines, WSL and remote computers (with 1782B); the launcher finds a connection by its name | small | - |
+
 ## 4. Later (ask again when this list is planned)
 
 - 930 jump lists: right-click a program on RodaBar for its recent files and its tasks (1624B; mockups first). Source: 1302.
@@ -191,6 +201,7 @@ Built on the action-centre branch, not yet merged into main: 1794-1797 and 1803-
 - 492 wallpaper and icons across screens.
 - 494 virtual desktops.
 - 496 Roda's own themes (following Windows' light/dark is Planned, 1652A).
+- VNC connections in the Machines menu (1811B): needs a VNC library under the MIT or BSD licence, or our own code.
 - A Linux desktop inside Roda (idea, 6 Dec 2026): once remote sessions show in Roda's own windows (1810C) and the Machines menu holds WSL and the virtual machines (1813B), a whole Linux desktop could open in a Roda window like any other machine: a WSL distribution or a Linux virtual machine, connected over remote desktop (xrdp on the Linux side). Ask again when the second step of 1810C is planned.
 - Roda on Linux (idea, 6 Dec 2026): Roda as the desktop on Linux too. Today it is built on parts that exist only on Windows: WPF for its windows, and ManagedShell for the taskbar, the tray and the space kept free at the screen edges. A Linux Roda needs a user interface that runs on both systems, such as Avalonia (MIT), and its own Linux side for the bars, the tray and the window list (Wayland's layer-shell, the StatusNotifierItem tray). The parts of Roda with no Windows code in them could be shared. Large. Ask again after the first release.
 
