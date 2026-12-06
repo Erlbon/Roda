@@ -11,6 +11,7 @@
 		<ProjectReference Include="..\Roda.Application\Roda.Application.csproj" />
 		<ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
 		<ProjectReference Include="..\Roda.Infrastructure\Roda.Infrastructure.csproj" />
+		<ProjectReference Include="..\Roda.InfoStamp\Roda.InfoStamp.csproj" /> <!-- 2002C: the info stamp's logic -->
 	</ItemGroup>
 
 </Project>

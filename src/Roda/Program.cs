@@ -57,6 +57,11 @@ namespace Roda
             }
 
 #if !RODAPE
+            // 2025A: "/w11ppi-panel off|on" (run with administrator rights by the info stamp) switches W11PPI's panel task only
+            if (W11ppiPanelSwitch.TryRunFromCommandLine(args, out int panelExit))
+            {
+                return panelExit;
+            }
             // Roda change (2 Dec 2026, card 482, question 455C): the watchdog copy never becomes a shell; a logon start
             // with Shift held starts Explorer instead; otherwise a logon start starts the watchdog first.
             if (Watchdog.TryRunAsWatchdog(args, out int watchdogExit))
@@ -186,6 +191,25 @@ namespace Roda
 
             var app = _host.Services.GetRequiredService<IRodaApplication>();
             QuitSignal.Listen(() => app.Dispatch(app.ExitRoda));   // "Roda.exe /quit" from a script or a terminal
+#if !RODAPE
+            // 2016B 2025D: the info stamp's alerts go to the action centre (looked up when one is posted)
+            Roda.DynamicDesktop.InfoStamp.InfoStampService.PostAlert = (key, title, message, red, actionText, act) =>
+            {
+                var host = Roda.ActionCentre.ActionCentreHost.Instance;
+                if (host == null) return false;   // not made yet: the stamp tries again
+                host.Center.Post(new Roda.ActionCentre.Alert
+                {
+                    Key = key,
+                    Source = "Info stamp",
+                    Title = title,
+                    Message = message,
+                    Colour = red ? Roda.ActionCentre.AlertColour.Red : Roda.ActionCentre.AlertColour.Blue,
+                    ActionText = actionText,
+                    Act = act,
+                });
+                return true;
+            };
+#endif
 #if !RODAPE
             // 1804A, 1806B: the control channel, open while "Developer tools" is ticked
             ControlServer.Attach(_host.Services.GetRequiredService<RodaApplication>(), Settings.Instance);
