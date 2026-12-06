@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+
+	<PropertyGroup>
+		<TargetFramework>net6.0-windows</TargetFramework> <!-- RodaPE change (2 Dec 2026, card 406): net471 target dropped -->
+		<Platforms>x64;AnyCPU</Platforms>
+		<UseWPF>True</UseWPF>
+		<UseWindowsForms>True</UseWindowsForms>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Roda.AppGrabber\Roda.AppGrabber.csproj" />
+		<ProjectReference Include="..\Roda.Application\Roda.Application.csproj" />
+		<ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
+		<ProjectReference Include="..\Roda.Infrastructure\Roda.Infrastructure.csproj" />
+	</ItemGroup>
+
+</Project>

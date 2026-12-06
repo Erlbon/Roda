@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+
+  <PropertyGroup>
+	<TargetFramework>net6.0-windows</TargetFramework> <!-- RodaPE change (2 Dec 2026, card 406): net471 target dropped -->
+    <Platforms>x64;AnyCPU</Platforms>
+    <UseWPF>True</UseWPF>
+    <UseWindowsForms>True</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Roda.Application\Roda.Application.csproj" />
+    <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
+    <ProjectReference Include="..\Roda.Infrastructure\Roda.Infrastructure.csproj" />
+    <ProjectReference Include="..\Roda.Interop\Roda.Interop.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\rodaIcon.png" />
+    <Resource Include="Resources\nullIcon.png" />
+  </ItemGroup>
+
+  <!-- RodaPE change (2 Dec 2026, card 414): the App Grabber dialog is desktop-build only. The PE's menu file is
+       written by the image builder; the category model (AppGrabberService, Category, CategoryList) stays. -->
+  <ItemGroup Condition="'$(RodaPE)'=='true'">
+    <Compile Remove="AppGrabberUI.xaml.cs;AppGrabberUIResources.xaml.cs;Commands\OpenAppGrabberCommand.cs" />
+    <Page Remove="AppGrabberUI.xaml;AppGrabberUIResources.xaml" />
+    <Resource Remove="Resources\rodaIcon.png;Resources\nullIcon.png" />
+  </ItemGroup>
+
+</Project>

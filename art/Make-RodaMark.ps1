@@ -1,11 +1,15 @@
 <#
   Make-RodaMark.ps1 - Roda's own mark, the wheel (question 1534B, Erlend 4 Dec 2026), in place of Cairo's circle
   (Roda carries nothing of Cairo's name or look). Writes:
-    Cairo Desktop\Cairo Desktop\Application.ico         Roda.exe's icon and the icon of every Roda window without its own
-                                                        (slate rounded square, amber rim and spokes, gold hub; 16-256 px)
-    Cairo Desktop\Cairo Desktop\Resources\cairoMenuDefault.png   the Programs button's mark in the Cairo themes (white)
-    Cairo Desktop\Cairo Desktop\Resources\cairoMenuBlack.png     the same on light bars (black)
-  The file names stay, so nothing that loads them changes. The wheel is the 1534 draft as picked: on a 100 x 100 grid,
+    src\Roda\Application.ico                       Roda.exe's icon and the icon of every Roda window without its own
+                                                   (slate rounded square, amber rim and spokes, gold hub; 16-256 px)
+    src\Roda\Resources\rodaMenuDefault.png         the Programs button's mark in the default themes (white)
+    src\Roda\Resources\rodaMenuBlack.png           the same on light bars (black)
+    src\Roda\Resources\Welcome\rodaIcon.png        the Welcome window's picture: the icon, 107 x 105 (1870B, 6 Dec 2026)
+    src\Roda.AppGrabber\Resources\rodaIcon.png     the same on the App Grabber window (1870B)
+    src\Roda.Common\Resources\dialogIconRoda.png   the message boxes' default picture: the wheel alone, 146 x 146, in
+                                                   the see-through black of the other message-box pictures (1870B)
+  The wheel is the 1534 draft as picked: on a 100 x 100 grid,
   rim r 30 (9 wide), hub r 7, four spokes from 7 to 28 from the middle (5 wide), turned 45 degrees (Erlend). Dev tool, not shipped. ASCII only.
     powershell -NoProfile -File art\Make-RodaMark.ps1 [-Sheet <png>]
 #>
@@ -13,7 +17,7 @@ param([string]$Sheet = '')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $repo = Split-Path -Parent $PSScriptRoot
-$proj = Join-Path $repo 'Cairo Desktop\Cairo Desktop'
+$proj = Join-Path $repo 'src\Roda'
 
 $SlateC = [System.Drawing.Color]::FromArgb(255, 0x17, 0x1C, 0x27)
 $AmberC = [System.Drawing.Color]::FromArgb(255, 0xE8, 0xA3, 0x3D)
@@ -107,10 +111,48 @@ function Write-MenuGlyph([string]$To, [System.Drawing.Color]$C) {
     $g.Dispose(); $bmp.Save($To, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
 }
 
+function Write-PictureIcon([string]$To) {
+    # 1870B: the icon as a picture, 105 px on the 107 x 105 canvas the Welcome and App Grabber windows were laid out for
+    $bmp = New-Object System.Drawing.Bitmap 107, 105, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.Clear([System.Drawing.Color]::Transparent)
+    $ic = New-IconBitmap 105; $g.DrawImage($ic, 1, 0, 105, 105); $ic.Dispose()
+    $g.Dispose(); $bmp.Save($To, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+}
+
+function Write-DialogMark([string]$To) {
+    # 1870B: the message boxes' default picture, 146 x 146 like the others there, which are black at alpha 158 (grey on
+    # the dialog's light background); the wheel alone, its rim nearly filling the picture
+    $c = [System.Drawing.Color]::FromArgb(158, 0, 0, 0)
+    $bmp = New-Object System.Drawing.Bitmap 146, 146, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.SmoothingMode = 'AntiAlias'; $g.Clear([System.Drawing.Color]::Transparent)
+    $k = 142.0 / 69.0   # the rim's outer edge (grid 15.5 to 84.5) across 142 px, 2 px free on each side
+    $g.TranslateTransform([single](73 - 50 * $k), [single](73 - 50 * $k)); $g.ScaleTransform([single]$k, [single]$k)
+    # one colour drawn once over a transparent layer, so where rim, spokes and hub overlap the grey does not darken
+    $layer = New-Object System.Drawing.Bitmap 146, 146, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $lg = [System.Drawing.Graphics]::FromImage($layer)
+    $lg.SmoothingMode = 'AntiAlias'; $lg.Clear([System.Drawing.Color]::Transparent)
+    $lg.Transform = $g.Transform
+    Draw-Wheel $lg ([System.Drawing.Color]::Black) ([System.Drawing.Color]::Black)
+    $lg.Dispose(); $g.Dispose()
+    for ($y = 0; $y -lt 146; $y++) {
+        for ($x = 0; $x -lt 146; $x++) {
+            $a = $layer.GetPixel($x, $y).A
+            if ($a -gt 0) { $bmp.SetPixel($x, $y, [System.Drawing.Color]::FromArgb([int][Math]::Round($a * $c.A / 255.0), 0, 0, 0)) }
+        }
+    }
+    $layer.Dispose()
+    $bmp.Save($To, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+}
+
 Write-Ico (Join-Path $proj 'Application.ico')
-Write-MenuGlyph (Join-Path $proj 'Resources\cairoMenuDefault.png') ([System.Drawing.Color]::White)
-Write-MenuGlyph (Join-Path $proj 'Resources\cairoMenuBlack.png') ([System.Drawing.Color]::Black)
-Write-Host 'wrote Application.ico, cairoMenuDefault.png, cairoMenuBlack.png'
+Write-MenuGlyph (Join-Path $proj 'Resources\rodaMenuDefault.png') ([System.Drawing.Color]::White)
+Write-MenuGlyph (Join-Path $proj 'Resources\rodaMenuBlack.png') ([System.Drawing.Color]::Black)
+Write-PictureIcon (Join-Path $proj 'Resources\Welcome\rodaIcon.png')
+Write-PictureIcon (Join-Path $repo 'src\Roda.AppGrabber\Resources\rodaIcon.png')
+Write-DialogMark (Join-Path $repo 'src\Roda.Common\Resources\dialogIconRoda.png')
+Write-Host 'wrote Application.ico, rodaMenuDefault.png, rodaMenuBlack.png, two rodaIcon.png, dialogIconRoda.png'
 
 if ($Sheet) {
     # what the mark looks like: the icon at 256, 48, 32 and 16 px on a dark and a light background, and both glyphs
@@ -127,8 +169,8 @@ if ($Sheet) {
             $sg.DrawImage($bb, [single]($x0 + 280), [single]$yy, [single]$bb.Width, [single]$bb.Height); $yy += $bb.Height + 14; $bb.Dispose(); $ic.Dispose()
         }
     }
-    $gw = [System.Drawing.Image]::FromFile((Join-Path $proj 'Resources\cairoMenuDefault.png')); $sg.DrawImage($gw, 10, 278, 76, 44); $gw.Dispose()
-    $gb = [System.Drawing.Image]::FromFile((Join-Path $proj 'Resources\cairoMenuBlack.png')); $sg.DrawImage($gb, 390, 278, 76, 44); $gb.Dispose()
+    $gw = [System.Drawing.Image]::FromFile((Join-Path $proj 'Resources\rodaMenuDefault.png')); $sg.DrawImage($gw, 10, 278, 76, 44); $gw.Dispose()
+    $gb = [System.Drawing.Image]::FromFile((Join-Path $proj 'Resources\rodaMenuBlack.png')); $sg.DrawImage($gb, 390, 278, 76, 44); $gb.Dispose()
     $sg.Dispose(); $sb.Save($Sheet, [System.Drawing.Imaging.ImageFormat]::Png); $sb.Dispose()
     Write-Host "sheet: $Sheet"
 }

@@ -1,0 +1,126 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RodaPE change (new file, 1 Dec 2026): the Ianitor shell theme. Loaded on top of the default theme (Default.xaml) when
+  settings.json says "Theme": "Ianitor"; it only overrides colours. Palette: slate #171C27, slate-dark #12171F,
+  slate-rise #1E2535, line #313B4F, amber #E8A33D; text #E6E9EF, subtext #9AA4B5.
+  First reason: the keyboard-layout list (it uses the Search* keys) showed white rows in the PE (VM, 1 Dec 13:35).
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/netfx/2009/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:Boolean x:Key="EnableDarkMode">True</sys:Boolean>
+
+    <!-- The palette font (Calibri runs small, so one step up from Cairo's 12/14) -->
+    <!-- RodaPE change (1 Dec 2026): with fallbacks. A TextBox whose fonts are ALL missing (WinPE: no Calibri, no Arial)
+         makes WPF call FailFast - that was the keyboard-list crash. Segoe UI and Tahoma are in every WinPE. -->
+    <FontFamily x:Key="GlobalFontFamily">Calibri, Segoe UI, Tahoma</FontFamily>
+    <sys:Double x:Key="MediumFontSize">13</sys:Double>
+    <sys:Double x:Key="LargeFontSize">14.5</sys:Double>
+
+    <!-- Top bar items as boxed buttons like the RodaBar's (Erlend, 1 Dec, 172A): slate-rise fill, line frame,
+         amber frame on hover and while the menu is open, a drawn icon beside each word. -->
+    <SolidColorBrush Color="#FF1E2535" x:Key="MenuHeaderButtonBackground" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="MenuHeaderButtonBorder" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="MenuHeaderButtonHoverBorder" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="MenuHeaderButtonOpenBorder" />
+    <Thickness x:Key="MenuHeaderButtonBorderThickness">1</Thickness>
+    <!-- 226A (Erlend, 1 Dec 2026: the top buttons "look like they come from 1996"): 8, like the panel's tiles -->
+    <CornerRadius x:Key="MenuHeaderButtonCornerRadius">8</CornerRadius>
+    <Thickness x:Key="MenuHeaderButtonMargin">3,1,0,2</Thickness>
+    <Thickness x:Key="MenuHeaderButtonPadding">8,0,9,0</Thickness>
+    <sys:Double x:Key="MenuHeaderButtonHeight">25</sys:Double><!-- 1803A: 29 px menu bar -->
+    <Visibility x:Key="MenuHeaderIconVisibility">Visible</Visibility>
+
+    <!-- The left-most button (Erlend, 1 Dec, 173B): the amber doorway and "Ianitor" in place of Cairo's logo -->
+    <Visibility x:Key="MenuLogoVisibility">Collapsed</Visibility>
+    <Visibility x:Key="MenuBrandVisibility">Visible</Visibility>
+    <sys:String x:Key="MenuBrandText">IanitorPE</sys:String>
+    <Thickness x:Key="MenuBrandPadding">6,0,7,0</Thickness>
+
+    <!-- Menu bar and its menus (Programs, About, the keyboard item) -->
+    <SolidColorBrush Color="#FF12171F" x:Key="MenuBarWindowStyleBackground" />
+    <SolidColorBrush Color="#FF12171F" x:Key="MenuBarBackground" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="MenuBarBorder" />
+    <SolidColorBrush Color="#FF171C27" x:Key="MenuBackgroundGradient" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="MenuItemHoverGradient" />
+    <SolidColorBrush Color="#FF2A3448" x:Key="MenuHeaderPressedGradient" />
+    <SolidColorBrush Color="#FF26304A" x:Key="MenuHeaderHoverBackground" />
+    <SolidColorBrush Color="#FF1E2535" x:Key="ProgramsMenuCategoryHoverBackground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="MenuHeaderForeground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="MenuItemForeground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="ProgramsMenuCategoryForeground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="MenuTopBorderBrush" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="MenuBorderBrush" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="MenuSeparator" />
+    <SolidColorBrush Color="#FF9AA4B5" x:Key="NoItemsForeground" />
+    <SolidColorBrush Color="#FF9AA4B5" x:Key="SysTrayExpanderColor" />
+    <SolidColorBrush Color="#FF1E2535" x:Key="NotifyBalloonBackground" />
+
+    <!-- Search lists: Roda's search and the RodaPE keyboard-layout list -->
+    <SolidColorBrush Color="#FF12171F" x:Key="SearchTitleBackground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="SearchTitleText" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="SearchResultText" />
+    <SolidColorBrush Color="#FF9AA4B5" x:Key="SearchResultSubtext" />
+    <SolidColorBrush Color="#FF171C27" x:Key="SearchResultBackground0" />
+    <SolidColorBrush Color="#FF1E2535" x:Key="SearchResultBackground1" />
+    <SolidColorBrush Color="#FF3A3324" x:Key="SearchResultHover" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="SearchViewAllResultsBackground" />
+    <SolidColorBrush Color="#FFF0B65A" x:Key="SearchViewAllResultsHoverBackground" />
+    <SolidColorBrush Color="#FFC98A2E" x:Key="SearchViewAllResultsPressedBackground" />
+
+    <!-- Desktop icons -->
+    <SolidColorBrush Color="#40E8A33D" x:Key="DesktopHoverBackground" />
+    <SolidColorBrush Color="#80E8A33D" x:Key="DesktopHoverTopBorder" />
+    <SolidColorBrush Color="#80E8A33D" x:Key="DesktopHoverBottomBorder" />
+    <SolidColorBrush Color="#60E8A33D" x:Key="DesktopPressedBackground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="DesktopPressedTopBorder" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="DesktopPressedBottomBorder" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="DesktopNavToolbarBorder" />
+    <SolidColorBrush Color="#FF12171F" x:Key="DesktopNavToolbarBackground" />
+
+    <!-- Roda's own dialogs (Run, shutdown, messages) -->
+    <SolidColorBrush Color="#FF171C27" x:Key="DialogWindowBackground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="DialogWindowForeground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="DialogMessageForeground" />
+    <SolidColorBrush Color="#FF1E2535" x:Key="DialogButtonNormalBackground" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="DialogButtonNormalBorder" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="DialogButtonNormalForeground" />
+    <SolidColorBrush Color="#FF2A3346" x:Key="DialogButtonHoverBackground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="DialogButtonHoverBorder" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="DialogButtonHoverForeground" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="DialogButtonPressedBackground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="DialogButtonPressedBorder" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="DialogButtonPressedForeground" />
+    <SolidColorBrush Color="#FF171C27" x:Key="DialogButtonDisabledBackground" />
+    <SolidColorBrush Color="#FF5C667A" x:Key="DialogButtonDisabledForeground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="DialogButtonDefaultBorder" />
+    <SolidColorBrush Color="#FF5C667A" x:Key="DisabledColor" />
+
+    <!-- Roda change (3 Dec 2026): the Settings window in the palette (Erlend, VM 16:03: "strange colours on the left
+         menu" - it had Cairo's greys). Page list on slate-dark, the open page in slate with an amber bar like the
+         panel's tiles; buttons slate-rise with an amber frame on hover. -->
+    <SolidColorBrush Color="#FF12171F" x:Key="SettingsWindowBackground" />
+    <SolidColorBrush Color="#FF171C27" x:Key="SettingsContentBackground" />
+    <SolidColorBrush Color="#FF1E2535" x:Key="SettingsTabHoverBackground" />
+    <SolidColorBrush Color="#FF171C27" x:Key="SettingsTabSelectedBackground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="SettingsTabSelectedMarker" />
+    <SolidColorBrush Color="#FF9AA4B5" x:Key="SettingsTabForeground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="SettingsTabSelectedForeground" />
+    <SolidColorBrush Color="#FF12171F" x:Key="SettingsTextBoxBackground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="SettingsText" />
+    <SolidColorBrush Color="#FF9AA4B5" x:Key="SettingsMutedText" />
+    <SolidColorBrush Color="#FF1E2535" x:Key="SettingsButtonBackground" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="SettingsButtonBorder" />
+    <SolidColorBrush Color="#FF2A3346" x:Key="SettingsButtonHoverBackground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="SettingsButtonHoverBorder" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="SettingsButtonPressedBackground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="SettingsButtonForeground" />
+
+    <!-- RodaPE change (2 Dec 2026, card 445A): no menu shadows. Default.xaml puts a blurred drop shadow on every menu
+         border (MenuShadow, MenuShadowBottom) and a sharp one on the bar's menu headers (MenuHeaderShadow), all as
+         DynamicResource, so these empty values remove them. In the PE WPF draws on the CPU, and an effect makes it
+         redraw and blur the whole menu at every hover move. The menus keep their border. -->
+    <x:Null x:Key="MenuShadow" />
+    <x:Null x:Key="MenuShadowBottom" />
+    <x:Null x:Key="MenuHeaderShadow" />
+</ResourceDictionary>

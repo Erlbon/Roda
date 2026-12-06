@@ -30,8 +30,8 @@ RequestExecutionLevel user
 !define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
 
 !define MUI_ABORTWARNING
-!define MUI_ICON "..\Cairo Desktop\Cairo Desktop\Application.ico"
-!define MUI_UNICON "..\Cairo Desktop\Cairo Desktop\Application.ico"
+!define MUI_ICON "..\src\Roda\Application.ico"
+!define MUI_UNICON "..\src\Roda\Application.ico"
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "Start Roda now"
 !define MUI_FINISHPAGE_RUN_FUNCTION StartRoda
@@ -58,6 +58,13 @@ Section "Roda (required)" secRoda
   SetOutPath "$INSTDIR"
 
   Call CloseRodaIfRunning
+
+  ; 1866A-1868A (6 Dec 2026): the parts were CairoDesktop.*.dll and the default theme Themes\Cairo.xaml before the
+  ; rename; an install over an older Roda removes them, so the theme list does not offer "Cairo" again.
+  DetailPrint "Removing the old CairoDesktop.*.dll files and Themes\Cairo.xaml"
+  Delete "$INSTDIR\CairoDesktop.*.dll"
+  Delete "$INSTDIR\CairoDesktop.*.pdb"
+  Delete "$INSTDIR\Themes\Cairo.xaml"
 
   DetailPrint "Installing Roda"
   File /r "${SRCDIR}\*.*"

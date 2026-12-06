@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/netfx/2009/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:system="clr-namespace:System;assembly=mscorlib">
+    <!-- Theme configuration resources -->
+    <system:Boolean x:Key="EnableDarkMode">False</system:Boolean>
+    <system:Boolean x:Key="EnableInvertSystemNotifyIcons">True</system:Boolean>
+
+    <!-- Menu resources -->
+    <SolidColorBrush Color="#FF000000" x:Key="MenuHeaderForeground" />
+    <SolidColorBrush Color="#FF000000" x:Key="SysTrayExpanderColor" />
+    <DropShadowEffect Color="White" x:Key="MenuHeaderShadow" ShadowDepth="1" Direction="270" Opacity="0.3" BlurRadius="0" />
+    
+    <!-- Image resources -->
+    <!-- RodaPE change (2 Dec 2026, card 439A): the exe assembly is now Roda, so the pack URIs name Roda -->
+    <BitmapImage x:Key="MenuIcon" UriSource="pack://application:,,,/Roda;component/Resources/rodaMenuBlack.png"></BitmapImage>
+    <BitmapImage x:Key="SearchIcon" UriSource="pack://application:,,,/Roda;component/Resources/searchBlack.png"></BitmapImage>
+    <BitmapImage x:Key="ActionCenterIcon" UriSource="pack://application:,,,/Roda;component/Resources/actionCenterBlack.png"></BitmapImage>
+    <BitmapImage x:Key="VolumeIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeIconBlack.png"></BitmapImage>
+    <BitmapImage x:Key="VolumeLowIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeLowIconBlack.png"></BitmapImage>
+    <BitmapImage x:Key="VolumeOffIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeOffIconBlack.png"></BitmapImage>
+    <BitmapImage x:Key="VolumeMuteIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeMuteIconBlack.png"></BitmapImage>
+    <BitmapImage x:Key="WhiteBarBackground" UriSource="pack://application:,,,/Roda;component/Resources/menubarWhite.png"></BitmapImage>
+
+    <ImageBrush x:Key="MenuBarBackground" ImageSource="{StaticResource WhiteBarBackground}" />
+    
+    <!-- Desktop -->
+    <SolidColorBrush Color="#33DDDDDD" x:Key="DesktopHoverBackground" />
+    <SolidColorBrush Color="#88DDDDDD" x:Key="DesktopHoverTopBorder" />
+    <SolidColorBrush Color="#40000000" x:Key="DesktopHoverBottomBorder" />
+    <SolidColorBrush Color="#60DDDDDD" x:Key="DesktopPressedBackground" />
+    <SolidColorBrush Color="#99DDDDDD" x:Key="DesktopPressedTopBorder" />
+    <SolidColorBrush Color="#66000000" x:Key="DesktopPressedBottomBorder" />
+</ResourceDictionary>

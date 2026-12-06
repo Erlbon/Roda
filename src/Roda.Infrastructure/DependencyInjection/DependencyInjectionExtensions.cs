@@ -1,0 +1,38 @@
+﻿using Roda.Application.Interfaces;
+using Roda.Common.Logging.Other;
+using Roda.Infrastructure.ObjectModel;
+using Roda.Infrastructure.Services;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using System;
+
+namespace Roda.Infrastructure.DependencyInjection
+{
+    public static class DependencyInjectionExtensions
+    {
+        public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
+        {
+            services.AddSingleton<IExtensionService, ExtensionService>();
+            // RodaPE change (2 Dec 2026, card 411): no online updater (WinSparkle removed)
+            services.AddSingleton<IApplicationUpdateService, NoUpdateService>();
+            services.AddSingleton<AppBarEventService>();
+            services.AddSingleton<ShellManagerService>();
+            services.AddSingleton<ICommandService, CommandService>();
+            services.AddSingleton<IWindowManager, WindowManager>();
+
+            return services;
+        }
+
+        // RodaPE change (2 Dec 2026, card 417): AddDependencyLoadingServices (the MEF plug-in loader) removed
+
+        public static ILoggingBuilder AddManagedShellLogging(this ILoggingBuilder builder, Action<ManagedShellFileLoggerOptions> configure = null)
+        {
+            builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<ILoggerProvider, ManagedShellLoggerProvider>());
+            builder.Services.Configure(configure);
+
+            return builder;
+        }
+    }
+}

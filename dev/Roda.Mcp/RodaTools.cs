@@ -145,13 +145,13 @@ public static class RodaTools
         get
         {
             for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
-                if (File.Exists(Path.Combine(d.FullName, "Cairo Desktop", "Cairo Desktop.sln"))) return d.FullName;
+                if (File.Exists(Path.Combine(d.FullName, "src", "Roda.sln"))) return d.FullName;
             throw new InvalidOperationException("Cannot find the Roda repository above " + AppContext.BaseDirectory);
         }
     }
 
-    private static string SourceDir => Path.Combine(RepoRoot, "Cairo Desktop");
-    private static string Solution => Path.Combine(SourceDir, "Cairo Desktop.sln");
+    private static string SourceDir => Path.Combine(RepoRoot, "src");   // 1866A (6 Dec 2026): was "Cairo Desktop"
+    private static string Solution => Path.Combine(SourceDir, "Roda.sln");
 
     // Roda is 64-bit only (6 Dec 2026, Erlend: "drop x86 and arm64"); rodape is the same x64 build with RODAPE defined.
     private static string PlatformArgs(string platform) => platform.ToLowerInvariant() switch
@@ -161,7 +161,7 @@ public static class RodaTools
     };
 
     private static string ExePath(string platform) =>
-        Path.Combine(SourceDir, "Cairo Desktop", "bin", "x64", "Debug", "net6.0-windows", "win-x64", "Roda.exe");
+        Path.Combine(SourceDir, "Roda", "bin", "x64", "Debug", "net6.0-windows", "win-x64", "Roda.exe");
 
     private static bool SameFile(string a, string b) =>
         string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
