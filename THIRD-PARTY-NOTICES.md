@@ -6,7 +6,7 @@ the notice of its licence here. Each entry names where the code went in Roda.
 ## Captura (MIT)
 
 Source: https://github.com/MathewSachin/Captura, `src/Captura/Windows/RegionPickerWindow.xaml.cs`.
-In Roda: `Cairo Desktop/Roda.ScreenGrab/RegionPickerWindow.cs` (the screen grabber's crop picker, 4 Dec 2026).
+In Roda: `src/Roda.ScreenGrab/RegionPickerWindow.cs` (the screen grabber's crop picker, 4 Dec 2026).
 
 ```
 MIT License
@@ -35,7 +35,7 @@ SOFTWARE.
 ## Microsoft PowerToys (MIT)
 
 Source: https://github.com/microsoft/PowerToys, `src/modules/PowerOCR/PowerOCR/Services/ScreenCaptureService.cs`
-(Text Extractor). In Roda: `Cairo Desktop/Roda.ScreenGrab/ScreenSnapshot.cs` (the screen capture, 4 Dec 2026).
+(Text Extractor). In Roda: `src/Roda.ScreenGrab/ScreenSnapshot.cs` (the screen capture, 4 Dec 2026).
 
 ```
 The MIT License

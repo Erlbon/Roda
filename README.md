@@ -44,10 +44,10 @@ What is planned next is in [docs/ROADMAP.md](docs/ROADMAP.md); RodaPE notes are 
 
 ## Build it yourself
 
-Windows, with the .NET 6 SDK or later. From the `Cairo Desktop` folder:
+Windows, with the .NET 6 SDK or later. From the `src` folder:
 
 ```
-dotnet publish "Cairo Desktop\Cairo Desktop.csproj" -c Release -f net6.0-windows -r win-x64 --self-contained -o publish-x64
+dotnet publish "Roda\Roda.csproj" -c Release -f net6.0-windows -r win-x64 --self-contained -o publish-x64
 ```
 
 Add `-p:RodaPE=true` for the RodaPE build. Run `publish-x64\Roda.exe`. Every changed file says so in a "RodaPE
