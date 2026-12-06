@@ -64,6 +64,13 @@ namespace Roda.ActionCentre
         /// <summary>Title-bar pins hide under this window while it is shown.</summary>
         public static void CoverTitleBarPins(IntPtr hwnd) => SetProp(hwnd, CoversTitleBarPins, new IntPtr(1));
 
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        /// <summary>Gives a never-focused window the focus for a moment: a right-click menu only closes on a click
+        /// outside it when its window has the focus (as RodaBar does).</summary>
+        public static void TakeFocus(IntPtr hwnd) => SetForegroundWindow(hwnd);
+
         /// <summary>Places a window in device pixels, topmost, without activating it.</summary>
         public static void PlaceTopmost(IntPtr hwnd, int x, int y, int width, int height)
         {

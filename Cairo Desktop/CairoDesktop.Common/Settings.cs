@@ -531,6 +531,22 @@ namespace CairoDesktop.Common
             set => Set(ref _actionCentreDoNotDisturb, value);
         }
 
+        // Roda change (6 Dec 2026, 1798A, 1821A): the app bar at the left edge, on by default ("App bar" tick on the
+        // Taskbar page; off = no app bar and no left strips), and its pin (1796A). Desktop build only.
+        private bool _enableAppBar = true;
+        public bool EnableAppBar
+        {
+            get => _enableAppBar;
+            set => Set(ref _enableAppBar, value);
+        }
+
+        private bool _appBarPinned;
+        public bool AppBarPinned
+        {
+            get => _appBarPinned;
+            set => Set(ref _appBarPinned, value);
+        }
+
         private bool _enableMenuExtraClock = true;
         public bool EnableMenuExtraClock
         {
