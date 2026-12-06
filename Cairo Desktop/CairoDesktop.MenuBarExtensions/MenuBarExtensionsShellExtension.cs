@@ -2,6 +2,7 @@
 using CairoDesktop.Infrastructure.ExtensionMethods;
 using ManagedShell;
 using System.Collections.Generic;
+using System.Linq;
 using CairoDesktop.Infrastructure.Services;
 using CairoDesktop.Common;
 using Roda.Search.Shell;
@@ -116,9 +117,14 @@ namespace CairoDesktop.MenuBarExtensions
             {
                 var host = Roda.ActionCentre.ActionCentreHost.Start(new ActionCentreSettingsAdapter(_settings), id => _commandService.InvokeCommand(id), BarObjects.CreateControl, _shellManager);
                 var apps = _shellManager.FullScreenHelper.FullScreenApps;
-                _fullScreenChanged = (s, a) => _cairoApplication.Dispatch(() => host.SetFullscreen(apps.Count > 0));
+                // with each full-screen window's place, so the panel stays shut only on that screen (6 Dec 2026)
+                System.Collections.Generic.List<System.Drawing.Rectangle> Windows() =>
+                    apps.Where(a => a != null)
+                        .Select(a => System.Drawing.Rectangle.FromLTRB(a.rect.Left, a.rect.Top, a.rect.Right, a.rect.Bottom))
+                        .ToList();
+                _fullScreenChanged = (s, a) => _cairoApplication.Dispatch(() => host.SetFullscreen(Windows()));
                 apps.CollectionChanged += _fullScreenChanged;
-                host.SetFullscreen(apps.Count > 0);
+                host.SetFullscreen(Windows());
             }
             else if (!_settings.EnableMenuExtraActionCenter && running)
             {

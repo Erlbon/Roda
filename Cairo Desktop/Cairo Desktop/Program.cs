@@ -44,6 +44,18 @@ namespace CairoDesktop
             CairoApplication.HookCrashNotes();
             StartupTimer.Start(); // RodaPE change (2 Dec 2026, card 407): start-time line in the log
 
+            // Roda change (6 Dec 2026): "/quit" ends the running Roda cleanly and starts nothing (see QuitSignal.cs);
+            // first, so it can never become a watchdog or a shell
+            if (QuitSignal.TryRunFromCommandLine(args, MutexName, out int quitExit))
+            {
+                return quitExit;
+            }
+            // 1804A: "/ctl <command>" sends one command over the control channel, prints the answer and starts nothing
+            if (ControlClient.TryRunFromCommandLine(args, out int ctlExit))
+            {
+                return ctlExit;
+            }
+
 #if !RODAPE
             // Roda change (2 Dec 2026, card 482, question 455C): the watchdog copy never becomes a shell; a logon start
             // with Shift held starts Explorer instead; otherwise a logon start starts the watchdog first.
@@ -66,6 +78,9 @@ namespace CairoDesktop
             {
                 return 1;
             }
+#if !RODAPE
+            TaskbarNote.AtStart();   // 1807A: a setting a crashed Roda left behind goes back first
+#endif
 
             _host = new HostBuilder()
                 .ConfigureAppConfiguration((context, builder) =>
@@ -169,7 +184,16 @@ namespace CairoDesktop
                 .Build();
 
             var app = _host.Services.GetRequiredService<ICairoApplication>();
-            return app.Run();
+            QuitSignal.Listen(() => app.Dispatch(app.ExitCairo));   // "Roda.exe /quit" from a script or a terminal
+#if !RODAPE
+            // 1804A, 1806B: the control channel, open while "Developer tools" is ticked
+            ControlServer.Attach(_host.Services.GetRequiredService<CairoApplication>(), Settings.Instance);
+#endif
+            int exitCode = app.Run();
+#if !RODAPE
+            TaskbarNote.AtCleanEnd();   // 1807A: Roda put Explorer's taskbar setting back itself
+#endif
+            return exitCode;
         }
 
         private static bool GetMutex()

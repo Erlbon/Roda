@@ -67,9 +67,9 @@
     <SolidColorBrush x:Key="MenuHeaderButtonOpenBorder" Color="Transparent" />
     <Thickness x:Key="MenuHeaderButtonBorderThickness">0</Thickness>
     <CornerRadius x:Key="MenuHeaderButtonCornerRadius">0</CornerRadius>
-    <Thickness x:Key="MenuHeaderButtonMargin">0,-2,0,0</Thickness>
+    <Thickness x:Key="MenuHeaderButtonMargin">0</Thickness>
     <Thickness x:Key="MenuHeaderButtonPadding">13,1,13,0</Thickness>
-    <system:Double x:Key="MenuHeaderButtonHeight">22</system:Double>
+    <system:Double x:Key="MenuHeaderButtonHeight">28</system:Double><!-- 1803A: the menu bar is 29 px (was 23) -->
     <Visibility x:Key="MenuHeaderIconVisibility">Collapsed</Visibility>
     <!-- RodaPE change (173B): the left-most (system menu) button shows Cairo's logo unless a theme sets a brand -->
     <Visibility x:Key="MenuLogoVisibility">Visible</Visibility>

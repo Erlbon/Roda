@@ -34,6 +34,7 @@ namespace Roda.ActionCentre
             _center = center;
             _options = options;
             _hwnd = Native.MakeNoActivate(this);
+            Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open panel
 
             _center.Changed += (s, e) => Refresh();
             _slideTimer.Tick += SlideTick;
@@ -173,9 +174,13 @@ namespace Roda.ActionCentre
             PinButton.ToolTip = _options.Pinned ? "Unpin: close when the pointer leaves" : "Keep the panel open";
         }
 
-        private void Pin_Click(object sender, RoutedEventArgs e)
+        private void Pin_Click(object sender, RoutedEventArgs e) => SetPinned(!_options.Pinned);
+
+        /// <summary>The pin button, or the control channel (1804A).</summary>
+        public void SetPinned(bool pinned)
         {
-            _options.Pinned = !_options.Pinned;
+            if (_options.Pinned == pinned) return;
+            _options.Pinned = pinned;
             UpdatePinLook();
             PinChanged?.Invoke();
         }

@@ -40,6 +40,9 @@ namespace Roda.ActionCentre
         private readonly List<EdgeStrip> _strips = new List<EdgeStrip>();
         private EdgeStrip _current;   // the strip whose screen the panel opens on
 
+        // Where the full-screen programs are (device pixels): the panel stays shut only on their screens.
+        private List<System.Drawing.Rectangle> _fullscreenWindows = new List<System.Drawing.Rectangle>();
+
         /// <summary>Where the five objects sit now (1761).</summary>
         public Placements Placements { get; private set; }
 
@@ -196,11 +199,46 @@ namespace Roda.ActionCentre
             else _panel.SlideIn();
         }
 
-        /// <summary>Called by the host application when a fullscreen app starts or stops (ManagedShell's FullScreenHelper).</summary>
-        public void SetFullscreen(bool on)
+        /// <summary>Called by the host application when full-screen programs start or stop (ManagedShell's
+        /// FullScreenHelper), with their windows in device pixels. Any of them turns do not disturb on (alerts wait);
+        /// the panel is kept shut only on a screen that has one.</summary>
+        public void SetFullscreen(IEnumerable<System.Drawing.Rectangle> windows)
         {
-            Center.SetFullscreen(on);
-            if (on && _panel != null && _panel.IsShown && !_options.Pinned) Close();
+            _fullscreenWindows = windows?.ToList() ?? new List<System.Drawing.Rectangle>();
+            Center.SetFullscreen(_fullscreenWindows.Count > 0);
+            if (_panel != null && _panel.IsShown && !_options.Pinned && FullscreenOn(_current)) Close();
+        }
+
+        /// <summary>A full-screen program on the screen of this strip (no strips: the primary screen).</summary>
+        private bool FullscreenOn(EdgeStrip strip)
+        {
+            if (_fullscreenWindows.Count == 0) return false;
+            System.Drawing.Rectangle screen = strip != null ? Screen.FromRectangle(strip.Bounds).Bounds : Screen.PrimaryScreen.Bounds;
+            return ScreenEdges.HasFullscreenProgram(screen, _fullscreenWindows);
+        }
+
+        // For the control channel (1804A): drive the panel without the pointer, and read its state.
+        public bool PanelShown => _panel != null && _panel.IsShown;
+        public bool Pinned => _options.Pinned;
+        public IReadOnlyList<System.Drawing.Rectangle> FullscreenWindows => _fullscreenWindows;
+        public System.Drawing.Rectangle? PanelBounds => PanelShown ? _panel.OpenBounds : (System.Drawing.Rectangle?)null;
+
+        public void OpenPanel()
+        {
+            if (_panel != null && !_panel.IsShown) Open(manual: true);
+        }
+
+        public void ClosePanel()
+        {
+            if (_panel != null && _panel.IsShown) Close();
+        }
+
+        /// <summary>Pinning opens the panel; unpinning leaves it open until the pointer has been away a moment.</summary>
+        public void SetPinned(bool pinned)
+        {
+            if (_panel == null) return;
+            if (pinned) OpenPanel();
+            _panel.SetPinned(pinned);
         }
 
         /// <summary>The menu-bar button: opens the panel, or closes it.</summary>
@@ -255,7 +293,8 @@ namespace Roda.ActionCentre
                 nearEdge = p.X >= primary.Bounds.Right - 2 && p.Y >= wa.Top && p.Y < wa.Bottom;
             }
             bool overPanel = _panel.IsShown && _panel.OpenBounds.Contains(p);
-            bool suppressed = Center.Dnd.Fullscreen || (Control.MouseButtons != MouseButtons.None && !_objectDrag);
+            // a full-screen program keeps the panel shut on its own screen only
+            bool suppressed = FullscreenOn(_strips.Count > 0 ? _current : null) || (Control.MouseButtons != MouseButtons.None && !_objectDrag);
 
             EdgeAction a = _trigger.Update(DateTime.Now, nearEdge, overPanel, _options.Pinned, suppressed);
             if (a == EdgeAction.Open) SlideInHere();

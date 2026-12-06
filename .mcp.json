@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "roda": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["run", "--project", "dev/Roda.Mcp", "--no-launch-profile", "-v", "q"]
+    }
+  }
+}

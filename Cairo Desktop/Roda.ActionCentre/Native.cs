@@ -53,6 +53,17 @@ namespace Roda.ActionCentre
             SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(ex | WS_EX_NOACTIVATE));
         }
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern bool SetProp(IntPtr hWnd, string name, IntPtr data);
+
+        /// <summary>The window property RodaBar's title-bar pins look for: a pin that would land under a window carrying
+        /// it hides instead of floating on top (CairoDesktop.Taskbar\TitleBarPins.cs uses the same name). A property, so
+        /// neither project needs a reference to the other.</summary>
+        public const string CoversTitleBarPins = "Roda.CoversTitleBarPins";
+
+        /// <summary>Title-bar pins hide under this window while it is shown.</summary>
+        public static void CoverTitleBarPins(IntPtr hwnd) => SetProp(hwnd, CoversTitleBarPins, new IntPtr(1));
+
         /// <summary>Places a window in device pixels, topmost, without activating it.</summary>
         public static void PlaceTopmost(IntPtr hwnd, int x, int y, int width, int height)
         {

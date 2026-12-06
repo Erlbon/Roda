@@ -497,6 +497,15 @@ namespace CairoDesktop.Common
             set => Set(ref _enableMenuExtraActionCenter, value);
         }
 
+        // Roda change (6 Dec 2026, 1806B): "Developer tools", the control channel for scripts and AI assistants
+        // (1804A, 1805A). Off until ticked; the desktop build only (RodaPE never has it).
+        private bool _enableDeveloperTools;
+        public bool EnableDeveloperTools
+        {
+            get => _enableDeveloperTools;
+            set => Set(ref _enableDeveloperTools, value);
+        }
+
         // Roda change (5 Dec 2026, 1760A, 1763): the action centre's pin and its manual do-not-disturb switch.
         // The action centre itself is switched on and off by EnableMenuExtraActionCenter (the "Action Center" tick).
         private bool _actionCentrePinned;

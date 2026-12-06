@@ -127,6 +127,11 @@ namespace CairoDesktop
                     continue;
                 }
                 if (GetSystemMetrics(SM_SHUTTINGDOWN) != 0) return 0;
+
+                // 1807A: Roda ended without tidying up and no new Roda took over (one that restarted itself keeps
+                // Explorer's taskbar hidden, and its own note holds the setting): give the taskbar its setting back
+                if (TaskbarNote.PutBackAfterCrash()) Log("Explorer's taskbar setting put back after Roda's unexpected end.");
+
                 if (GetShellWindow() != IntPtr.Zero) return 0;   // another shell (Explorer) is running
 
                 string crashNote = Path.Combine(RodaPaths.LogsFolder, "rodape-crash.txt");

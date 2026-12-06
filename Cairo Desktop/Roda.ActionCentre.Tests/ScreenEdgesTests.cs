@@ -44,6 +44,16 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void FullscreenProgram_countsOnlyOnItsOwnScreen()
+        {
+            var remoteDesktopOnLeft = new Rectangle(-2560, -14, 2560, 1440);   // the live test, 6 Dec 2026
+            Assert.False(ScreenEdges.HasFullscreenProgram(Main, new[] { remoteDesktopOnLeft }));   // only touches x = 0
+            Assert.True(ScreenEdges.HasFullscreenProgram(Left, new[] { remoteDesktopOnLeft }));
+            Assert.True(ScreenEdges.HasFullscreenProgram(Main, new[] { remoteDesktopOnLeft, Main }));
+            Assert.False(ScreenEdges.HasFullscreenProgram(Main, new Rectangle[0]));
+        }
+
+        [Fact]
         public void ScreenTouchingOnlyAtACorner_leavesTheEdgeFree()
         {
             var diagonal = new Rectangle(2560, 1440, 1920, 1080);
