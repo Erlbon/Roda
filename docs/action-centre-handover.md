@@ -117,8 +117,10 @@ edges or corners as the desktop's number: 1 a point, 2 a line, 3 a triangle, 4 a
 "after 6, you need to be creative". Roda has no virtual-desktop code yet (494 is Later; 1782B puts each VM on its own
 desktop). Open points for the page: what 7 and up look like, since a heptagon and an octagon look alike at 16 px (one
 idea: stars, which keep the count of points: 7 a seven-pointed star, 8 two crossed squares, 9 three triangles, 10 two
-pentagons, 12 two hexagons; or the polygon with a small number inside); where the icons show (menu bar, app bar,
-Alt+Tab, the desktop switcher); and drawn mockups at real size before anything is built.
+pentagons, 12 two hexagons; neutral alternatives: the polygon with a small number inside, or that many dots on a ring);
+where the icons show (menu bar, app bar, Alt+Tab, the desktop switcher); and drawn mockups at real size before anything
+is built. Erlend flagged (not ruled out; "the logic is sound") that some stars carry religious or political meaning,
+for example two crossed squares; the page should show this beside the mockups so he can weigh it.
 
 Live test (1801B, 6 Dec 2026, 64-bit): the strip on all three free right edges, roll in and out, a 0.1 s brush that
 does not open it, the pin reserving 380 px (a maximised Notepad shrank to the panel and grew back), and the panel
