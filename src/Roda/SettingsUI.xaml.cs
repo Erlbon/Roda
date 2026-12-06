@@ -302,12 +302,31 @@ namespace Roda
             }
         }
 
+        // Roda change (6 Dec 2026, 1883B 1884A): the list shows Dark, Light, Glass, Metal Light, Metal Dark; the saved
+        // name stays the old one for Dark and Light until Ianitor pins (ThemeNames.ToSaved).
+        private bool _loadingThemes;
+
         private void loadThemes()
         {
+            _loadingThemes = true;
+            cboThemeSelect.Items.Clear();
             foreach (var theme in _themeService.GetThemes())
             {
                 cboThemeSelect.Items.Add(theme);
             }
+            cboThemeSelect.SelectedItem = ThemeNames.ToDisplay(_settings.Theme);
+            _loadingThemes = false;
+        }
+
+        private void cboThemeSelect_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loadingThemes || !(cboThemeSelect.SelectedItem is string picked)) return;
+            if (ThemeNames.ToDisplay(_settings.Theme) == picked) return;   // the same theme: keep the saved name as it is
+#if RODAPE
+            _settings.Theme = ThemeNames.ToSaved(picked, true);
+#else
+            _settings.Theme = ThemeNames.ToSaved(picked, false);
+#endif
         }
 
         private void loadLanguages()

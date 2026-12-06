@@ -1,10 +1,8 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <!--
-  Roda change (new file, 3 Dec 2026): Ianitor Light. Decided by Erlend on 3 Dec 2026 (questions 849-853):
-  849B the name, 850A Roda's own windows only (the IanitorPE menu panel and the desktop text stay dark),
-  851A Ianitor's shape (boxed rounded top-bar buttons, drawn icons, Calibri), 852A Dossier's gold as the accent,
-  853 Keep as is (picked in Settings, nothing automatic).
-  Loaded on top of the default theme (Default.xaml), like Ianitor.xaml; every key Ianitor.xaml sets is set here too.
+  Light (Roda change, 6 Dec 2026, 1883B: was "Ianitor Light", made 3 Dec 2026 from questions 849-853). Roda's own
+  light theme, loaded on top of the base layer (Default.xaml, Roda's shape and the Dark colours); it sets colours only.
+  Saved in settings.json as "Ianitor Light" until Ianitor pins a RodaPE built after this change (ThemeNames).
   Palette: Dossier's light tokens (dossier/gui/theme.py, from Pluteus): background #FFFFFF, card #F5F6FA,
   line #D9DDE7, text #1D2330, dim #636B7D, selection #ECDFBD, gold #8A6410, danger #B3382C.
   Windows' own parts (title bars, check boxes, dropdowns) go light only if Roda starts in this theme: once a dark theme
@@ -14,29 +12,14 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <sys:Boolean x:Key="EnableDarkMode">False</sys:Boolean>
-    <!-- Tray icons are drawn for a dark bar; the White theme inverts them on a light one -->
+    <!-- Tray icons are drawn for a dark bar; inverted on a light one -->
     <sys:Boolean x:Key="EnableInvertSystemNotifyIcons">True</sys:Boolean>
 
-    <!-- Shape and font: the same as Ianitor (851A) -->
-    <FontFamily x:Key="GlobalFontFamily">Calibri, Segoe UI, Tahoma</FontFamily>
-    <sys:Double x:Key="MediumFontSize">13</sys:Double>
-    <sys:Double x:Key="LargeFontSize">14.5</sys:Double>
-
+    <!-- The menu bar's boxed buttons -->
     <SolidColorBrush Color="#FFFFFFFF" x:Key="MenuHeaderButtonBackground" />
     <SolidColorBrush Color="#FFD9DDE7" x:Key="MenuHeaderButtonBorder" />
     <SolidColorBrush Color="#FF8A6410" x:Key="MenuHeaderButtonHoverBorder" />
     <SolidColorBrush Color="#FF8A6410" x:Key="MenuHeaderButtonOpenBorder" />
-    <Thickness x:Key="MenuHeaderButtonBorderThickness">1</Thickness>
-    <CornerRadius x:Key="MenuHeaderButtonCornerRadius">8</CornerRadius>
-    <Thickness x:Key="MenuHeaderButtonMargin">3,1,0,2</Thickness>
-    <Thickness x:Key="MenuHeaderButtonPadding">8,0,9,0</Thickness>
-    <sys:Double x:Key="MenuHeaderButtonHeight">25</sys:Double><!-- 1803A: 29 px menu bar -->
-    <Visibility x:Key="MenuHeaderIconVisibility">Visible</Visibility>
-
-    <Visibility x:Key="MenuLogoVisibility">Collapsed</Visibility>
-    <Visibility x:Key="MenuBrandVisibility">Visible</Visibility>
-    <sys:String x:Key="MenuBrandText">IanitorPE</sys:String>
-    <Thickness x:Key="MenuBrandPadding">6,0,7,0</Thickness>
 
     <!-- Top bar and its menus -->
     <SolidColorBrush Color="#FFF5F6FA" x:Key="MenuBarWindowStyleBackground" />
@@ -151,8 +134,4 @@
     <SolidColorBrush Color="#F2FFFFFF" x:Key="RodaBarPanel" />
     <Color x:Key="RodaBarAccentColor">#FF8A6410</Color>
 
-    <!-- No menu shadows, as in Ianitor (card 445A: in the PE WPF draws on the CPU) -->
-    <x:Null x:Key="MenuShadow" />
-    <x:Null x:Key="MenuShadowBottom" />
-    <x:Null x:Key="MenuHeaderShadow" />
 </ResourceDictionary>
