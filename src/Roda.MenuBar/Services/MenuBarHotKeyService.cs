@@ -83,7 +83,7 @@ namespace Roda.MenuBar.Services
 
             _rodaApplication.Dispatch(() =>
             {
-                rodaMenuHotKey = HotKeyManager.RegisterHotKey(_settings.MenuHotKey, OnToggleRodaMenu);
+                rodaMenuHotKey = HotKeyManager.RegisterHotKey(_settings.MenuHotKey, OnToggleRodaMenu, Roda.Common.Localization.DisplayString.sKeys_RodaMenu);
                 HotKeyStatus.Report(HotKeyStatus.RodaMenu, rodaMenuHotKey); // 1906A: "taken" in the Keys list
             });
         }
@@ -104,9 +104,9 @@ namespace Roda.MenuBar.Services
                 keyboardListener.OnKeyPressed += keyboardListener_OnKeyPressed;
                 keyboardListener.HookKeyboard();*/
 
-                programsMenuHotKeys.Add(new HotKey(Key.LWin, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnToggleProgramsMenu));
+                programsMenuHotKeys.Add(new HotKey(Key.LWin, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnToggleProgramsMenu, true, Roda.Common.Localization.DisplayString.sKeys_ProgramsMenu));
                 programsMenuHotKeys.Add(new HotKey(Key.RWin, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnToggleProgramsMenu));
-                programsMenuHotKeys.Add(new HotKey(Key.Escape, HotKeyModifier.Ctrl | HotKeyModifier.NoRepeat, OnToggleProgramsMenu));
+                programsMenuHotKeys.Add(new HotKey(Key.Escape, HotKeyModifier.Ctrl | HotKeyModifier.NoRepeat, OnToggleProgramsMenu, true, Roda.Common.Localization.DisplayString.sKeys_ProgramsMenu));
             });
         }
 

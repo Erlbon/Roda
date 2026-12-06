@@ -5,26 +5,28 @@ namespace Roda.Common.Localization
 {
     public class DisplayString
     {
+        // Roda change (6 Dec 2026, 2009): every language but English is marked "(partly translated)": Roda's own words
+        // (the action centre, the app bar, themes, RodaBar) are in English only until 909 brings the tables up to date.
         public static List<KeyValuePair<string, string>> Languages = new List<KeyValuePair<string, string>>()
         {
-            new KeyValuePair<string, string>("Chinese (Simplified) 简体中文", "zh_CN"),
-            new KeyValuePair<string, string>("Chinese (Traditional) 繁體中文", "zh_TW"),
-            new KeyValuePair<string, string>("Czech", "cs_CZ"),
-            new KeyValuePair<string, string>("Dutch (Nederlands)", "nl_NL"),
+            new KeyValuePair<string, string>("Chinese (Simplified) 简体中文 (partly translated)", "zh_CN"),
+            new KeyValuePair<string, string>("Chinese (Traditional) 繁體中文 (partly translated)", "zh_TW"),
+            new KeyValuePair<string, string>("Czech (partly translated)", "cs_CZ"),
+            new KeyValuePair<string, string>("Dutch (Nederlands) (partly translated)", "nl_NL"),
             new KeyValuePair<string, string>("English", "en_US"),
-            new KeyValuePair<string, string>("Français", "fr_FR"),
-            new KeyValuePair<string, string>("German", "de_DE"),
-            new KeyValuePair<string, string>("Italiano", "it_IT"),
-            new KeyValuePair<string, string>("Norsk bokmål", "nb_NO"),
-            new KeyValuePair<string, string>("Polski", "pl_PL"),
-            new KeyValuePair<string, string>("Português (Brasil)", "pt_BR"),
-            new KeyValuePair<string, string>("Русский", "ru_RU"),
-            new KeyValuePair<string, string>("Español (España)", "es_ES"),
-            new KeyValuePair<string, string>("Svenska", "sv_SE"),
-            new KeyValuePair<string, string>("Turkish (Türkçe)", "tr_TR"),
-            new KeyValuePair<string, string>("한국어", "ko_KR"),
-            new KeyValuePair<string, string>("Magyar (Hungarian)", "hu_HU"),
-			new KeyValuePair<string, string>("Slovenščina (Slovensko)", "sl_SI")
+            new KeyValuePair<string, string>("Français (partly translated)", "fr_FR"),
+            new KeyValuePair<string, string>("German (partly translated)", "de_DE"),
+            new KeyValuePair<string, string>("Italiano (partly translated)", "it_IT"),
+            new KeyValuePair<string, string>("Norsk bokmål (partly translated)", "nb_NO"),
+            new KeyValuePair<string, string>("Polski (partly translated)", "pl_PL"),
+            new KeyValuePair<string, string>("Português (Brasil) (partly translated)", "pt_BR"),
+            new KeyValuePair<string, string>("Русский (partly translated)", "ru_RU"),
+            new KeyValuePair<string, string>("Español (España) (partly translated)", "es_ES"),
+            new KeyValuePair<string, string>("Svenska (partly translated)", "sv_SE"),
+            new KeyValuePair<string, string>("Turkish (Türkçe) (partly translated)", "tr_TR"),
+            new KeyValuePair<string, string>("한국어 (partly translated)", "ko_KR"),
+            new KeyValuePair<string, string>("Magyar (Hungarian) (partly translated)", "hu_HU"),
+			new KeyValuePair<string, string>("Slovenščina (Slovensko) (partly translated)", "sl_SI")
         };
 
         public DisplayString()
@@ -227,7 +229,6 @@ namespace Roda.Common.Localization
 
         public static string sInterface_Dismiss => getString();
 
-        public static string sAppGrabber => getString();
 
         public static string sAppGrabber_PleaseWait => getString();
 
@@ -556,9 +557,7 @@ namespace Roda.Common.Localization
 
         public static string sSettings_Desktop_LabelPositionBottom => getString();
 
-        public static string sSettings_Desktop_DynamicDesktop => getString();
 
-        public static string sSettings_Desktop_EnableDynamicDesktop => getString();
 
         public static string sSettings_Desktop_EnableDesktopOverlayHotKey => getString();
 
@@ -669,73 +668,87 @@ namespace Roda.Common.Localization
 
         public static string sSettings_Advanced_AutoHideShowDelayMs => getString();
 
-        public static string sWelcome_StartTour => getString();
 
-        public static string sWelcome_FinishTour => getString();
 
-        public static string sWelcome_Welcome => getString();
 
-        public static string sWelcome_SelectLanguage => getString();
 
-        public static string sWelcome_ChangingLanguage => getString();
 
-        public static string sWelcome_ChangingLanguageText => getString();
 
-        public static string sWelcome_MenuBar => getString();
+        // Roda addition (6 Dec 2026, 2003-2014): the first run and "What is where"
+        public static string sSetup_Title => getString();
+        public static string sSetup_Intro => getString();
+        public static string sSetup_Language => getString();
+        public static string sSetup_LanguageAtStart => getString();
+        public static string sSetup_Theme => getString();
+        public static string sSetup_FollowWindows => getString();
+        public static string sSetup_Programs => getString();
+        public static string sSetup_ProgramsSorted => getString();
+        public static string sSetup_Pins => getString();
+        public static string sSetup_WhatChanged => getString();
+        public static string sSetup_ChangedBeside => getString();
+        public static string sSetup_WaysBackBeside => getString();
+        public static string sSetup_ChangedShell => getString();
+        public static string sSetup_WaysBackShell => getString();
+        public static string sSetup_Start => getString();
+        public static string sSetup_ShowWhatIsWhere => getString();
+        public static string sSetup_Close => getString();
+        public static string sRodaMenu_WhatIsWhere => getString();
+        public static string sWhatIsWhere_Title => getString();
+        public static string sWhatIsWhere_Keys => getString();
+        public static string sWhatIsWhere_NoKeys => getString();
+        public static string sWhatIsWhere_Taken => getString();
+        public static string sWhatIsWhere_RodaMenu => getString();
+        public static string sWhatIsWhere_Programs => getString();
+        public static string sWhatIsWhere_Places => getString();
+        public static string sWhatIsWhere_Stacks => getString();
+        public static string sWhatIsWhere_Search => getString();
+        public static string sWhatIsWhere_ScreenGrabber => getString();
+        public static string sWhatIsWhere_ActionCentre => getString();
+        public static string sWhatIsWhere_AppBar => getString();
+        public static string sWhatIsWhere_RodaBar => getString();
+        public static string sWhatIsWhere_Overlay => getString();
+        public static string sKeys_SearchBox => getString();
+        public static string sKeys_Run => getString();
+        public static string sKeys_ShowDesktop => getString();
+        public static string sKeys_ThisPC => getString();
+        public static string sKeys_ControlPanel => getString();
+        public static string sKeys_SystemProperties => getString();
+        public static string sKeys_RodaMenu => getString();
+        public static string sKeys_ProgramsMenu => getString();
+        public static string sKeys_Calendar => getString();
+        public static string sKeys_ActionCentre => getString();
+        public static string sKeys_DesktopOverlay => getString();
+        public static string sKeys_GrabArea => getString();
+        public static string sKeys_GrabWindow => getString();
+        public static string sKeys_GrabScreen => getString();
 
-        public static string sWelcome_DynamicDesktop => getString();
 
-        public static string sWelcome_Taskbar => getString();
 
-        public static string sWelcome_MenuBarText => getString();
 
-        public static string sWelcome_MenuBarSec1Heading => getString();
 
-        public static string sWelcome_MenuBarSec1Text => getString();
 
-        public static string sWelcome_MenuBarSec2Heading => getString();
 
-        public static string sWelcome_MenuBarSec2Text => getString();
 
-        public static string sWelcome_MenuBarSec3Heading => getString();
 
-        public static string sWelcome_MenuBarSec3Text => getString();
 
-        public static string sWelcome_MenuBarSec4Heading => getString();
 
-        public static string sWelcome_MenuBarSec4Text => getString();
 
-        public static string sWelcome_MenuBarSec5Heading => getString();
 
-        public static string sWelcome_MenuBarSec5Text => getString();
 
-        public static string sWelcome_MenuBarSec6Heading => getString();
 
-        public static string sWelcome_MenuBarSec6Text => getString();
 
-        public static string sWelcome_DesktopText => getString();
 
-        public static string sWelcome_DesktopSec1Heading => getString();
 
-        public static string sWelcome_DesktopSec1Text => getString();
 
-        public static string sWelcome_DesktopSec2Heading => getString();
 
-        public static string sWelcome_DesktopSec2Text => getString();
 
-        public static string sWelcome_TaskbarText => getString();
 
-        public static string sWelcome_TaskbarSec1Heading => getString();
 
-        public static string sWelcome_TaskbarSec1Text => getString();
 
-        public static string sWelcome_TaskbarSec2Heading => getString();
 
-        public static string sWelcome_TaskbarSec2Text => getString();
 
-        public static string sWelcome_TaskbarSec3Heading => getString();
 
-        public static string sWelcome_TaskbarSec3Text => getString();
+
 
         public static string sCommand_OpenFile => getString();
 

@@ -27,8 +27,6 @@ namespace Roda.DynamicDesktop.Services
 
         public DesktopOverlay DesktopOverlayWindow { get; private set; }
 
-        public DesktopNavigationToolbar DesktopToolbar { get; private set; }
-
         public ShellWindow ShellWindow { get; private set; }
 
         private bool _isOverlayOpen;
@@ -132,24 +130,14 @@ namespace Roda.DynamicDesktop.Services
             DesktopWindow.Show();
         }
 
-        private void CreateToolbar()
-        {
-            if (_settings.EnableDynamicDesktop && DesktopWindow != null && NavigationManager != null)
-            {
-                DesktopToolbar = new DesktopNavigationToolbar(_rodaApplication, this, _settings) { Owner = DesktopWindow, NavigationManager = NavigationManager };
-                DesktopToolbar.Show();
-            }
-            else if (_settings.EnableDynamicDesktop && DesktopWindow == null) // NavigationManager can be expected null
-            {
-                _logger.LogWarning("Attempted to create ToolBar with uninitialized properties");
-            }
-        }
+        // Roda change (6 Dec 2026, Erlend: "get it the hell out"): Cairo's desktop navigation toolbar (back, up, home,
+        // browse, forward over the desktop) is deleted, with its Settings tick. The desktop always shows the Desktop
+        // folder; a folder opened on it opens in a window (Settings.EnableDynamicDesktop is always false).
 
         private void DestroyDesktopBrowser()
         {
             DesktopOverlayWindow?.Close();
             DesktopOverlayWindow = null;
-            DestroyToolbar();
             if (NavigationManager != null)
             {
                 NavigationManager.PropertyChanged -= NavigationManager_PropertyChanged;
@@ -170,11 +158,6 @@ namespace Roda.DynamicDesktop.Services
             if (DesktopWindow == null)
                 return;
 
-            if (DesktopToolbar != null)
-            {
-                DesktopToolbar.Owner = null;
-            }
-
             DesktopWindow.grid.Children.Clear();
             DesktopWindow.WorkAreaChanged -= WorkAreaChanged;
 
@@ -182,16 +165,6 @@ namespace Roda.DynamicDesktop.Services
             DesktopWindow.Close();
 
             DesktopWindow = null;
-        }
-
-        private void DestroyToolbar()
-        {
-            if (DesktopToolbar == null)
-                return;
-
-            DesktopToolbar.AllowClose = true;
-            DesktopToolbar.Close();
-            DesktopToolbar = null;
         }
 
         private void TeardownDesktop()
@@ -212,7 +185,7 @@ namespace Roda.DynamicDesktop.Services
         {
             if (IsEnabled && _settings.EnableDesktopOverlayHotKey && _overlayHotKey == null)
             {
-                _overlayHotKey = HotKeyManager.RegisterHotKey(_settings.DesktopOverlayHotKey, OnShowDesktop);
+                _overlayHotKey = HotKeyManager.RegisterHotKey(_settings.DesktopOverlayHotKey, OnShowDesktop, Roda.Common.Localization.DisplayString.sKeys_DesktopOverlay);
             }
         }
 
@@ -251,15 +224,6 @@ namespace Roda.DynamicDesktop.Services
             {
                 DesktopWindow.grid.Children.Add(DesktopIconsControl);
             }
-
-            if (DesktopToolbar == null)
-            {
-                CreateToolbar();
-            }
-            else
-            {
-                DesktopToolbar.Owner = DesktopWindow;
-            }
         }
 
         public void SetPath(string path)
@@ -275,7 +239,6 @@ namespace Roda.DynamicDesktop.Services
 
             if (displayChanged && DesktopWindow != null)
             {
-                DestroyToolbar();
                 DestroyDesktopWindow();
                 CreateDesktopWindow();
             }
@@ -370,13 +333,6 @@ namespace Roda.DynamicDesktop.Services
 
                 // remove the mask image
                 DesktopOverlayWindow.grid.Children.Remove(maskImage);
-
-                // change ToolBar owner
-                if (DesktopToolbar == null)
-                    return;
-
-                DesktopToolbar.Owner = DesktopOverlayWindow;
-                DesktopToolbar.BringToFront();
             }
             else if (DesktopOverlayWindow != null)
             {
@@ -400,13 +356,6 @@ namespace Roda.DynamicDesktop.Services
 
                 // add the mask image to the desktop
                 DesktopWindow.grid.Children.Add(maskImage);
-
-                // change ToolBar owner
-                if (DesktopToolbar != null && NativeMethods.IsWindow(DesktopWindow.Handle))
-                {
-                    DesktopToolbar.Owner = DesktopWindow;
-                    DesktopToolbar.SendToBottom();
-                }
 
                 // setup render callback to hide overlay and continue once image is rendered
                 _renderOverlayFrames = 0;
@@ -525,18 +474,6 @@ namespace Roda.DynamicDesktop.Services
                         {
                             TeardownDesktop();
                         }
-                    }
-
-                    break;
-                case "EnableDynamicDesktop" when IsEnabled:
-                    if (_settings.EnableDynamicDesktop)
-                    {
-                        CreateToolbar();
-                    }
-                    else
-                    {
-                        DestroyToolbar();
-                        NavigationManager?.NavigateHome();
                     }
 
                     break;

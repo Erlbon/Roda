@@ -58,9 +58,11 @@
 
   <!-- RodaPE change (2 Dec 2026, card 416): no welcome wizard in the PE build (window, its service and its images) -->
   <ItemGroup Condition="'$(RodaPE)'=='true'">
-    <Compile Remove="Welcome.xaml.cs;Services\FirstRunService.cs" />
-    <Page Remove="Welcome.xaml" />
-    <Resource Remove="Resources\Welcome\rodaIcon.png;Resources\Welcome\desktop.jpg;Resources\Welcome\menuBar.png;Resources\Welcome\taskbar.png" />
+    <!-- Roda change (6 Dec 2026, 2003 2012): also "What is where" and its Roda-menu command; Cairo's three tour
+         pictures are deleted -->
+    <Compile Remove="Welcome.xaml.cs;WhatIsWhere.xaml.cs;Commands\ShowWhatIsWhereCommand.cs;Services\FirstRunService.cs" />
+    <Page Remove="Welcome.xaml;WhatIsWhere.xaml" />
+    <Resource Remove="Resources\Welcome\rodaIcon.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -133,15 +135,11 @@
   <ItemGroup>
     <Resource Include="Application.ico" />
     <Resource Include="Resources\searchDefault.png" />
-    <Resource Include="Resources\controlsBack.png" />
-    <Resource Include="Resources\controlsForward.png" />
-    <Resource Include="Resources\controlsHome.png" />
     <Resource Include="Resources\menubarShadow.png" />
     <Resource Include="Resources\dateTimeIcon.png" />
     <Resource Include="Resources\searchBlack.png" />
     <Resource Include="Resources\nullIcon.png" />
     <Resource Include="Resources\taskListIcon.png" />
-    <Resource Include="Resources\controlsBrowse.png" />
     <Resource Include="Resources\taskViewIcon.png" />
     <Resource Include="Resources\actionCenterDefault.png" />
     <Resource Include="Resources\actionCenterBlack.png" />
@@ -149,9 +147,6 @@
     <Resource Include="Resources\rodaMenuDefault.png" />
     <Resource Include="Resources\desktopOverlayIcon.png" />
     <Resource Include="Resources\Welcome\rodaIcon.png" />
-    <Resource Include="Resources\Welcome\desktop.jpg" />
-    <Resource Include="Resources\Welcome\menuBar.png" />
-    <Resource Include="Resources\Welcome\taskbar.png" />
     <Resource Include="Resources\volumeIconDefault.png" />
     <Resource Include="Resources\volumeIconBlack.png" />
     <Resource Include="Resources\volumeLowIconBlack.png" />
@@ -160,7 +155,6 @@
     <Resource Include="Resources\volumeMuteIconDefault.png" />
     <Resource Include="Resources\volumeOffIconBlack.png" />
     <Resource Include="Resources\volumeOffIconDefault.png" />
-    <Resource Include="Resources\controlsUp.png" />
   </ItemGroup>
 
 </Project>

@@ -36,7 +36,72 @@ namespace Roda.Common
             }
         }
 
-        public static HotKey RegisterHotKey(IList<string> keys, Action<HotKey> action)
+        #region The keys listed in "What is where" (Roda addition, 6 Dec 2026, 2013)
+
+        private static readonly List<HotKey> _listed = new List<HotKey>();
+
+        /// <summary>A described key was registered, taken or freed.</summary>
+        public static event EventHandler ListedChanged;
+
+        /// <summary>Every key with a description that Roda holds now, or tried to (IsRegistered false: taken by
+        /// Windows or another program), in the order they were registered.</summary>
+        public static IReadOnlyList<HotKey> Listed
+        {
+            get { lock (_listed) return _listed.ToArray(); }
+        }
+
+        internal static void List(HotKey hotKey)
+        {
+            if (string.IsNullOrEmpty(hotKey?.Description)) return;
+            lock (_listed)
+            {
+                if (_listed.Contains(hotKey)) return;
+                _listed.Add(hotKey);
+            }
+            ListedChanged?.Invoke(null, EventArgs.Empty);
+        }
+
+        internal static void Unlist(HotKey hotKey)
+        {
+            bool removed;
+            lock (_listed) removed = _listed.Remove(hotKey);
+            if (removed) ListedChanged?.Invoke(null, EventArgs.Empty);
+        }
+
+        /// <summary>The keys as a user presses them: "Win+Shift+D", "Ctrl+Esc", "Print Screen", "Win" for the Win key alone.</summary>
+        public static string KeysText(Key key, HotKeyModifier modifiers)
+        {
+            var parts = new List<string>();
+            bool winKeyAlone = key == Key.LWin || key == Key.RWin;
+            if (modifiers.HasFlag(HotKeyModifier.Win) && !winKeyAlone) parts.Add("Win");
+            if (modifiers.HasFlag(HotKeyModifier.Ctrl)) parts.Add("Ctrl");
+            if (modifiers.HasFlag(HotKeyModifier.Alt)) parts.Add("Alt");
+            if (modifiers.HasFlag(HotKeyModifier.Shift)) parts.Add("Shift");
+            parts.Add(KeyName(key));
+            return string.Join("+", parts);
+        }
+
+        private static string KeyName(Key key)
+        {
+            switch (key)
+            {
+                case Key.LWin:
+                case Key.RWin: return "Win";
+                case Key.Snapshot: return "Print Screen";
+                case Key.Escape: return "Esc";
+                case Key.Space: return "Space";
+                case Key.OemComma: return ",";
+                case Key.OemPeriod: return ".";
+                case Key.Pause: return "Pause";
+                case Key.Return: return "Enter";
+            }
+            if (key >= Key.D0 && key <= Key.D9) return ((int)(key - Key.D0)).ToString();
+            return key.ToString();
+        }
+
+        #endregion
+
+        public static HotKey RegisterHotKey(IList<string> keys, Action<HotKey> action, string description = null)
         {
             // RodaPE change (2 Dec 2026, card 441): an empty hotkey list in settings threw at start; now no hotkey
             if (keys == null || keys.Count == 0)
@@ -64,11 +129,11 @@ namespace Roda.Common
             HotKey hotkey = null;
             if (mod1 != HotKeyModifier.None && mod2 != HotKeyModifier.None && key != Key.None)
             {
-                hotkey = new HotKey(key, mod2 | mod1 | HotKeyModifier.NoRepeat, action);
+                hotkey = new HotKey(key, mod2 | mod1 | HotKeyModifier.NoRepeat, action, true, description);
             }
             else if (mod1 != HotKeyModifier.None && key != Key.None)
             {
-                hotkey = new HotKey(key, mod1 | HotKeyModifier.NoRepeat, action);
+                hotkey = new HotKey(key, mod1 | HotKeyModifier.NoRepeat, action, true, description);
             }
 
             return hotkey;

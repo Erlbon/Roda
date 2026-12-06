@@ -168,7 +168,7 @@ namespace Roda.DynamicDesktop
 
         private void grid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.OriginalSource.GetType() == typeof(ScrollViewer) && (_desktopManager.DesktopToolbar == null || !_desktopManager.DesktopToolbar.IsContextMenuOpen))
+            if (e.OriginalSource.GetType() == typeof(ScrollViewer))
             {
                 _desktopManager.IsOverlayOpen = false;
             }

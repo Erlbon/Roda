@@ -14,17 +14,8 @@
     <ProjectReference Include="..\Roda.Interop\Roda.Interop.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Resource Include="Resources\rodaIcon.png" />
-    <Resource Include="Resources\nullIcon.png" />
-  </ItemGroup>
-
-  <!-- RodaPE change (2 Dec 2026, card 414): the App Grabber dialog is desktop-build only. The PE's menu file is
-       written by the image builder; the category model (AppGrabberService, Category, CategoryList) stays. -->
-  <ItemGroup Condition="'$(RodaPE)'=='true'">
-    <Compile Remove="AppGrabberUI.xaml.cs;AppGrabberUIResources.xaml.cs;Commands\OpenAppGrabberCommand.cs" />
-    <Page Remove="AppGrabberUI.xaml;AppGrabberUIResources.xaml" />
-    <Resource Remove="Resources\rodaIcon.png;Resources\nullIcon.png" />
-  </ItemGroup>
+  <!-- Roda change (6 Dec 2026, 2031B): the App Grabber's window, its command and its two pictures are deleted; the
+       Programs menu fills itself (ProgramSorter) and is sorted by right-clicking in it. The category model
+       (AppGrabberService, Category, CategoryList) stays. -->
 
 </Project>
