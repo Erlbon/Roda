@@ -19,6 +19,9 @@ namespace Roda.MenuBarExtensions
             _settings = settings;
         }
 
+        // 1901C (6 Dec 2026): the id in the saved order (MenuBarItemOrder)
+        public override string ItemId => MenuBarItemOrder.Tray;
+
         public override UserControl StartControl(IMenuBar host)
         {
             if (!_settings.EnableSysTray)

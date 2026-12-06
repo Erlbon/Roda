@@ -8,26 +8,58 @@
         <MenuItem x:Name="ClockMenuItem"
                   ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}"
                   SubmenuOpened="ClockMenuItem_SubmenuOpened">
-            <!-- RodaPE change (1 Dec 2026, 172A): a drawn clock beside the date, shown when the theme says so. -->
+            <!-- RodaPE change (1 Dec 2026, 172A): a drawn clock beside the date, shown when the theme says so.
+                 Roda change (6 Dec 2026, 1915B-1921B): the face on the bar (faceHost, or dateText for the text), the
+                 timer mark, the other calendar, counts and world clocks dimmer beside it, and the working-day line
+                 under it (Clock.xaml.cs). -->
             <MenuItem.Header>
-                <StackPanel Orientation="Horizontal">
-                    <Path Data="M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 z M8,4 v4 h3"
-                          Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
-                          StrokeThickness="1.3" Width="16" Height="16" Stretch="None" SnapsToDevicePixels="True"
-                          VerticalAlignment="Center" Margin="0,0,6,0"
-                          Visibility="{DynamicResource ResourceKey=MenuHeaderIconVisibility}" />
-                    <TextBlock Name="dateText"
-                               VerticalAlignment="Center"
-                               ToolTipService.Placement="Bottom" />
-                </StackPanel>
+                <Grid>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 z M8,4 v4 h3"
+                              Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+                              StrokeThickness="1.3" Width="16" Height="16" Stretch="None" SnapsToDevicePixels="True"
+                              VerticalAlignment="Center" Margin="0,0,6,0"
+                              Visibility="{DynamicResource ResourceKey=MenuHeaderIconVisibility}" />
+                        <Border x:Name="timerMark"
+                                Visibility="Collapsed"
+                                Background="Transparent"
+                                Cursor="Hand"
+                                VerticalAlignment="Center"
+                                Margin="0,0,6,0"
+                                ToolTip="A timer or the stopwatch is running. Click to see it in the action centre."
+                                PreviewMouseLeftButtonDown="TimerMark_Click">
+                            <!-- a small stopwatch: the ring and its button, no numbers (1921B) -->
+                            <Path Data="M6,3.5 A4.5,4.5 0 1 1 5.99,3.5 z M6,3.5 V1.5 M4.5,1 H7.5 M6,8 V5.5"
+                                  Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+                                  StrokeThickness="1.2" Width="12" Height="14" Stretch="None" />
+                        </Border>
+                        <ContentControl x:Name="faceHost"
+                                        VerticalAlignment="Center"
+                                        Focusable="False" />
+                        <TextBlock Name="dateText"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Name="extrasText"
+                                   VerticalAlignment="Center"
+                                   Opacity="0.6"
+                                   Visibility="Collapsed"
+                                   Margin="10,0,0,0" />
+                    </StackPanel>
+                    <Rectangle x:Name="workLine"
+                               Visibility="Collapsed"
+                               Height="2"
+                               RadiusX="1" RadiusY="1"
+                               Opacity="0.55"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Bottom"
+                               Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}">
+                        <Rectangle.RenderTransform>
+                            <TranslateTransform Y="4" />
+                        </Rectangle.RenderTransform>
+                    </Rectangle>
+                </Grid>
             </MenuItem.Header>
-            <MenuItem StaysOpenOnClick="True">
-                <MenuItem.Header>
-                    <Calendar Name="monthCalendar"
-                              Style="{StaticResource RodaCalendarStyle}"
-                              HorizontalAlignment="Center"
-                              VerticalAlignment="Center" />
-                </MenuItem.Header>
+            <!-- Roda's own month view (1909B); Clock.Menu.cs puts the menu's other entries between it and the last one -->
+            <MenuItem x:Name="monthItem" StaysOpenOnClick="True">
                 <MenuItem.Template>
                     <ControlTemplate TargetType="{x:Type MenuItem}">
                         <ContentPresenter x:Name="HeaderHost"
@@ -36,7 +68,8 @@
                     </ControlTemplate>
                 </MenuItem.Template>
             </MenuItem>
-            <MenuItem Click="OpenTimeDateCPL"
+            <MenuItem x:Name="dateTimeItem"
+                      Click="OpenTimeDateCPL"
                       Header="{Binding Path=(l10n:DisplayString.sMenuBar_OpenDateTimeSettings)}"
                       Style="{StaticResource {x:Type MenuItem}}">
                 <MenuItem.Icon>

@@ -55,6 +55,9 @@ namespace Roda.Services
                 case "desktop":
                     SettingsUi.TabDesktop.IsSelected = true;
                     break;
+                case "menubar": // Roda addition (6 Dec 2026, 1900B): "Menu bar settings..." on the bar's right-click
+                    SettingsUi.TabMenuBar.IsSelected = true;
+                    break;
             }
         }
     }

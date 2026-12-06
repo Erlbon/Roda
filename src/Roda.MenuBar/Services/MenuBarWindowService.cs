@@ -36,8 +36,42 @@ namespace Roda.MenuBar.Services
                     HandleEnableServiceChanged(_settings.EnableMenuBar);
                     break;
                 case "EnableMenuBarMultiMon":
-                    HandleEnableMultiMonChanged(_settings.EnableMenuBarMultiMon);
+                case nameof(Settings.MenuBarScreenModes):
+                    // Roda change (6 Dec 2026, 1905C): open or close each screen's bar by its mode
+                    EnableMultiMon = _settings.EnableMenuBarMultiMon;
+                    ApplyScreenModes();
                     break;
+            }
+        }
+
+        // Roda addition (6 Dec 2026, 1905C): the main screen always has a bar; another screen has one unless its mode
+        // (MenuBarScreenModes, picked on the drawing of the screens) is Off. A short bar is drawn by MenuBar itself.
+        protected override bool WantsScreen(AppBarScreen screen)
+        {
+            if (WindowFor(screen.DeviceName) != null) return false;
+            return MenuBarScreenModes.ModeFor(_settings.MenuBarScreenModes, screen.DeviceName, screen.Primary, _settings.EnableMenuBarMultiMon) != MenuBarScreenMode.Off;
+        }
+
+        protected override bool HasWindowsPerScreen => EnableMultiMon || Windows.Count > 1;
+
+        private RodaAppBarWindow WindowFor(string deviceName)
+        {
+            foreach (var window in Windows)
+            {
+                if (window.Screen != null && window.Screen.DeviceName == deviceName) return window;
+            }
+            return null;
+        }
+
+        private void ApplyScreenModes()
+        {
+            if (!EnableService) return;
+            foreach (AppBarScreen screen in _windowManager.ScreenState)
+            {
+                bool wanted = MenuBarScreenModes.ModeFor(_settings.MenuBarScreenModes, screen.DeviceName, screen.Primary, _settings.EnableMenuBarMultiMon) != MenuBarScreenMode.Off;
+                bool open = WindowFor(screen.DeviceName) != null;
+                if (wanted && !open) HandleScreenAdded(screen);
+                else if (!wanted && open) CloseScreenWindow(screen.DeviceName);
             }
         }
 

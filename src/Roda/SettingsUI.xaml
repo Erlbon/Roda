@@ -414,7 +414,8 @@
                 </StackPanel>
             </TabItem>
 
-            <TabItem Header="{Binding Path=(l10n:DisplayString.sSettings_MenuBar)}">
+            <TabItem Header="{Binding Path=(l10n:DisplayString.sSettings_MenuBar)}"
+                     Name="TabMenuBar">
                 <StackPanel Orientation="Vertical">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_DefaultProgramsCategory)}"
@@ -425,6 +426,10 @@
                                   SelectedValue="{Binding Path=DefaultProgramsCategory, UpdateSourceTrigger=PropertyChanged}"
                                   Width="170" />
                     </StackPanel>
+                    <!-- Roda change (6 Dec 2026, 1906A): one Keys list; the Roda menu's key and the Windows key stay
+                         here, the calendar, search box and action centre keys are built in code (pnlKeys) -->
+                    <TextBlock Text="Keys"
+                               Style="{StaticResource SettingGroupHeader}" />
                     <StackPanel Orientation="Horizontal">
                         <CheckBox IsChecked="{Binding Path=EnableMenuHotKey, UpdateSourceTrigger=PropertyChanged}"
                                   Name="chkEnableRodaMenuHotKey">
@@ -454,16 +459,19 @@
                                   Margin="5,-1,0,0"
                                   SelectionChanged="cboRodaMenuHotKey_OnSelectionChanged"
                                   SelectedValue="{Binding Mode=OneWay, Path=MenuHotKey[2], UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Name="txtRodaMenuHotKeyTaken"
+                                   Text="taken"
+                                   Visibility="Collapsed"
+                                   VerticalAlignment="Center"
+                                   Margin="8,0,0,0" />
                     </StackPanel>
                     <CheckBox IsChecked="{Binding Path=EnableWinKey, UpdateSourceTrigger=PropertyChanged}"
                               Name="chkEnableWinKey"
                               Visibility="Collapsed">
                         <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableWinKey)}" />
                     </CheckBox>
-                    <CheckBox IsChecked="{Binding Path=ShowHibernate, UpdateSourceTrigger=PropertyChanged}"
-                              Name="chkShowHibernate">
-                        <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_ShowHibernate)}" />
-                    </CheckBox>
+                    <StackPanel Orientation="Vertical" Name="pnlKeys" />
+                    <!-- Roda change (6 Dec 2026, 1902B): the Hibernate tick moved into the Roda menu list below -->
                     <CheckBox IsChecked="{Binding Path=ShowStacksRemovableDrives, UpdateSourceTrigger=PropertyChanged}"
                               Name="chkShowStacksRemovableDrives">
                         <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_ShowStacksRemovableDrives)}" />
@@ -533,28 +541,11 @@
                                       Name="chkEnablePlacesMenu">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sPlacesMenu)}" />
                             </CheckBox>
-                            <CheckBox IsChecked="{Binding Path=EnableMenuExtraClock, UpdateSourceTrigger=PropertyChanged}"
-                                      Name="chkEnableMenuExtraClock">
-                                <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuExtraClock)}" />
-                            </CheckBox>
-                            <CheckBox IsChecked="{Binding Path=EnableMenuExtraSearch, UpdateSourceTrigger=PropertyChanged}"
-                                      Name="chkEnableMenuExtraSearch">
-                                <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuExtraSearch)}" />
-                            </CheckBox>
-                            <!-- Roda change (4 Dec 2026, 1179B): the network item; hidden in RodaPE, where it is always on -->
-                            <CheckBox IsChecked="{Binding Path=EnableMenuExtraNetwork, UpdateSourceTrigger=PropertyChanged}"
-                                      Name="chkEnableMenuExtraNetwork">
-                                <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuExtraNetwork)}" />
-                            </CheckBox>
                         </StackPanel>
                         <StackPanel Orientation="Vertical" Margin="10,0,0,0">
                             <CheckBox IsChecked="{Binding Path=EnableProgramsMenu, UpdateSourceTrigger=PropertyChanged}"
                                       Name="chkEnablePrgoramsMenu">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sProgramsMenu)}" />
-                            </CheckBox>
-                            <CheckBox IsChecked="{Binding Path=EnableMenuExtraVolume, UpdateSourceTrigger=PropertyChanged}"
-                                      Name="chkEnableMenuExtraVolume">
-                                <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuExtraVolume)}" />
                             </CheckBox>
                             <CheckBox IsChecked="{Binding Path=EnableMenuExtraActionCenter, UpdateSourceTrigger=PropertyChanged}"
                                       Name="chkEnableMenuExtraActionCenter">
@@ -562,12 +553,23 @@
                             </CheckBox>
                         </StackPanel>
                     </StackPanel>
-                    <!-- Roda addition (5 Dec 2026, 1765): where the movable objects sit (desktop build only; filled in code) -->
-                    <StackPanel Orientation="Vertical" Name="pnlActionCentre">
-                        <TextBlock Text="Action centre: where each item sits"
-                                   Style="{StaticResource SettingGroupHeader}" />
-                        <StackPanel Orientation="Vertical" Name="pnlPlacements" />
-                    </StackPanel>
+                    <!-- Roda change (6 Dec 2026, 1900B, 1901C, 1902B, 1905C, 1903A): the right side's items in the bar's
+                         order (a switch or a place each, Up/Down), the Roda menu's entries, the screens and the clock.
+                         Built in code (SettingsMenuBarPanels.cs). The clock, search, network and volume ticks and the
+                         action centre's place list moved into the items list. -->
+                    <TextBlock Text="Menu bar items"
+                               Style="{StaticResource SettingGroupHeader}" />
+                    <StackPanel Orientation="Vertical" Name="pnlMenuBarItems" />
+                    <TextBlock Text="Roda menu"
+                               Style="{StaticResource SettingGroupHeader}" />
+                    <StackPanel Orientation="Vertical" Name="pnlRodaMenu" />
+                    <TextBlock Text="Screens"
+                               Name="txtScreensHeader"
+                               Style="{StaticResource SettingGroupHeader}" />
+                    <StackPanel Orientation="Vertical" Name="pnlScreens" />
+                    <TextBlock Text="Clock"
+                               Style="{StaticResource SettingGroupHeader}" />
+                    <StackPanel Orientation="Vertical" Name="pnlClock" />
                     <!-- Roda addition (4 Dec 2026, cards 919A-925B): the screen grabber, both builds -->
                     <StackPanel Orientation="Vertical" Name="pnlScreenGrabber">
                         <TextBlock Text="Screenshots"

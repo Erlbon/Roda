@@ -4,7 +4,8 @@ using System.Windows.Media;
 
 namespace Roda.Search.Shell
 {
-    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn }
+    // Clock: a clock request (1923B, 6 Dec 2026), Payload = Roda.Clock.ClockRequest
+    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock }
 
     /// <summary>One row in the search box's list.</summary>
     public sealed class SearchRow

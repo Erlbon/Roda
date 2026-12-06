@@ -14,14 +14,22 @@ namespace Roda.MenuBarExtensions
         private readonly Settings _settings;
         private readonly List<Clock> _clocks = new List<Clock>();
 
-        internal ClockMenuBarExtension(ICommandService commandService, Settings settings)
+        private readonly Func<IReadOnlyList<System.Drawing.Rectangle>> _fullscreen;
+
+        // 1916A (6 Dec 2026): fullscreen gives the full-screen windows' places, so the box beneath the clock never
+        // shows over one
+        internal ClockMenuBarExtension(ICommandService commandService, Settings settings, Func<IReadOnlyList<System.Drawing.Rectangle>> fullscreen = null)
         {
             _commandService = commandService;
             _settings = settings;
+            _fullscreen = fullscreen;
 
             // register time changed handler to receive time zone updates for the clock to update correctly
             Microsoft.Win32.SystemEvents.TimeChanged += new EventHandler(TimeChanged);
         }
+
+        // 1901C (6 Dec 2026): the id in the saved order (MenuBarItemOrder)
+        public override string ItemId => MenuBarItemOrder.Clock;
 
         public override UserControl StartControl(IMenuBar host)
         {
@@ -30,7 +38,7 @@ namespace Roda.MenuBarExtensions
                 return null;
             }
             
-            Clock clock = new Clock(host, _commandService, _settings);
+            Clock clock = new Clock(host, _commandService, _settings, _fullscreen);
             _clocks.Add(clock);
             return clock;
         }

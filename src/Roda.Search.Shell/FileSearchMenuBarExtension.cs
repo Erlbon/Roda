@@ -30,6 +30,9 @@ namespace Roda.Search.Shell
             _settings = settings;
         }
 
+        // 1901C (6 Dec 2026): the id in the saved order (MenuBarItemOrder)
+        public override string ItemId => MenuBarItemOrder.Search;
+
         public override UserControl StartControl(IMenuBar host)
         {
             if (!RodaShellRole.FileSearchOn(_settings))   // 861A: always in the PE

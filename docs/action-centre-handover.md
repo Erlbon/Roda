@@ -316,6 +316,88 @@ Scope of the thread, his "B": fix what is broken, then follow Windows' light/dar
   Light as "Ianitor Light"; Glass, Metal Light and Metal Dark are saved as they are; see-through steps are Off, Light,
   Medium, Strong.
 
+Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-menubar), the menu bar's new choices; all seven as recommended.
+Colours, blur and shadow belong to the themes thread and were not asked. The left side is the Roda menu, Programs, About
+and Stacks; the right side is everything else.
+- 1900B one "Menu bar items" list on the Menu Bar page, in the bar's order: a tick for each right-side item (tray, camera,
+  action-centre button, keyboard layout (new), clock, search box) and the place (menu bar or action centre) for Wi-Fi,
+  volume, battery, Bluetooth and brightness. The Volume and Network ticks go into their item's place: one switch per
+  item, every change at once, no restart. The same ticks on a right-click of an empty part of the bar, with "Menu bar
+  settings..." at the bottom. The left side keeps its ticks; the tray's own settings stay in their group.
+- 1901C the right side's order is yours: drag an item along the bar, or up/down in the 1900 list; one saved order. The
+  five movable items' existing drag (bar to panel) also sets their place in the row. Not the left side, not the tray's
+  own icons (874).
+- 1902B the Roda menu: a tick for every entry (the Hibernate tick moves into that list), and your own entries at the top
+  (program, folder, command, separator), added and ordered in Settings. system-menu.txt keeps working (Ianitor, RodaPE).
+- 1903A a Clock group on the Menu Bar page: 24 or 12 hours, seconds, weekday, date, week number (898); the format string
+  stays as "Custom". Other time zones: not now (B was not picked).
+- 1904 Keep as is: the bar stays 29 px (1803A); no size setting.
+- 1905C pick the screens on a drawing of the screens, and full or short bar for each; a short bar is the left side, the
+  clock and (when built) the desktop icon, with the tray and the rest on the main screen.
+- 1906A one "Keys" list on the Menu Bar page: every menu and item that can open by key (Roda menu, Programs, calendar,
+  search box, action centre, later Machines and the desktop list), each with a key you set or Off; a key already held
+  by Windows or another program is shown as taken.
+
+Answers of 6 Dec 2026 on the clock (page C:\Temp\Claude\roda-menubar\clock.html), with Erlend's notes in his words. They
+add to 1903A. Erlend also said: "You never asked me for MY ideas, just went off on your own. I would like to see if any
+other open source projects for clocks exist - I can imaging offering a count-down, a count-up, and there are several
+other time standards out there besides the 24/12 clock." So the clock build waits for a survey of open-source clocks
+and his own ideas (next page from 1915).
+- 1907C a small round face (beside the text or instead of it) and the time in words, both choices in the Clock group.
+- 1908A a hover card: full date, week number, day of the year, UTC, time signed in, the world clocks.
+- 1909B Roda's own month view (week numbers, Norway's public holidays computed by Roda, arrows, back to today), plus
+  .ics calendar files added in Settings, read only, their days marked and named on hover. Erlend: "This is very nice,
+  for those of us that have a Rainlendar memory."
+- 1910B named world clocks (Windows' time zones) in the clock's menu and the hover card, each with a tick to show it on
+  the bar, dimmer.
+- 1911B countdown timer and stopwatch in the clock's menu, the running one on the bar (click to pause or stop), and
+  named alarms (once or on chosen weekdays); endings are action-centre alerts, no sound (1766).
+- 1912A right-click the clock: copy the date and time as local, ISO 8601, long date, Unix time; middle click copies the
+  first.
+- 1913A a working-day line under the clock (hours and free days set in the Clock group; off by default). Erlend: "very
+  good idea".
+- 1914A an action-centre alert when Windows' last time sync failed or the clock is more than a minute off; "Set the
+  time now" in the clock's menu (administrator rights asked by Windows).
+- Erlend's own picks (6 Dec, in chat, after the survey C:\Temp\Claude\roda-menubar\clock-survey.md): "count-down,
+  count-up, Swatch beats and a binary clock, hexadecimal and french decimal time", and "Can we add a gregorian calendar
+  conversion?" Decided: all of these are built. Count-down to and count-up from named moments or dates; Swatch Internet
+  Time (.beats), a binary clock, hexadecimal time and French decimal time as clock faces; a calendar converter between
+  the Gregorian calendar and the calendars .NET carries (Julian, Hijri, Hebrew, Persian, Japanese era, Chinese and
+  Korean lunisolar, Thai Buddhist), both ways. Still open, for the next page (from 1915): where each shows (bar, hover
+  card, clock's menu) and how the converter looks.
+
+Answers of 6 Dec 2026 on clock faces, counts and the converter (page C:\Temp\Claude\roda-menubar\clock2.html); all nine
+as recommended. Erlend's ideas first, in his words: faces show "either instead of the clock or in a box beneath the
+clock. toggle switch. For calendar conversion, we need to show both at the same time"; counts are set "from the clocks
+menu. both is also good" (Settings too); "We need to build a really smart search bar that accepts system requests"; the
+converter is a "small window - open for critical suggestions". Then, on 1911B: "the stopwatch function sounds like
+something that is for the AC - and we can pin that open if we need to see it, otherwise it should show a toast message
+when it completes countdown." So the countdown timer and the stopwatch live in the action centre (not on the bar), and a
+countdown's end is a toast (an action-centre alert, no sound). Faces, counts and today's other-calendar date stay with
+the clock; the converter is its own window.
+- 1915B each face (text, round, words, .beats, binary, hexadecimal, French decimal) has one switch: Off, On the bar
+  (instead of the clock; one face at a time) or In the box (several, one line each); in the Clock group and at the
+  bottom of the clock's menu.
+- 1916A the box beneath the clock opens when the pointer rests on the clock, above the hover card (1908A); a pin in its
+  corner keeps it open (the toggle; also in the clock's menu). It keeps clear of the right-most 150 px (a maximised
+  window's buttons) and never shows over fullscreen.
+- 1917A binary clock as digit columns (four dots, 8-4-2-1, per digit of hh:mm[:ss]).
+- 1918C today's date in a chosen calendar beside the Gregorian date, never instead of it, with the faces' switch: a line
+  in the box ("23 November 2026 Julian (Old Style)") or on the bar, dimmer ("23 Nov O.S.").
+- 1919B a count has a name, a date (time optional), an "every year" tick and the faces' switch (Off / box / bar, on the
+  bar beside the clock); counted in days, or days-hours-minutes near the end, or working days (skipping 1913A's free
+  days and 1909B's public holidays). Added from the clock's menu (Count-down... / Count-up...) or the Clock group.
+- 1920B the converter window ("Convert dates..." in the clock's menu): Gregorian left, a chosen calendar right, both at
+  once, type in either; the weekday under both; a calendar outside its .NET range greyed with the range shown; the
+  historian's line: the double date to copy ("25 October / 7 November 1917"), a country list saying which calendar was
+  in civil use there on that date (Roda's own table: Norway/Denmark 1700, Britain 1752, Bulgaria 1916, Russia 1918,
+  Serbia and Romania 1919, Greece 1923, ...), warnings for the lost days, for proleptic Gregorian dates before 1582 and
+  for the 25 March year start (Britain before 1752, "1720/21").
+- 1921B while a timer or the stopwatch runs, a small mark (no numbers) beside the clock; a click opens the action centre.
+- 1922A named alarms (1911B) live in the action centre with the timers and the stopwatch.
+- 1923B the smart search box is its own roadmap item and thread (his ideas and a launcher survey first); this build
+  teaches it the clock's requests only: "timer 25", "stopwatch", "until 24.12", "since 1.1.2026", "25.10.1917 os".
+
 ## The app bar (built 6 Dec 2026, branch claude/app-bar-8e1505, merged into claude/action-centre-ab5678 the same day; 1798A-1800A, 1816A-1821A)
 
 - In `Roda.ActionCentre`, sharing the action centre's edge code: `EdgeGeometry` (which screens get a strip, where the
@@ -355,7 +437,15 @@ virtual-desktop icon page (C:\Temp\Claude\roda-desktops). 1828-1835 skipped (Ian
 RodaPE-in-a-VM page (C:\Temp\Claude\rodape-vm-drive). 1844-1849 programs per desktop and names
 (C:\Temp\Claude\roda-desktop-apps). 1850-1864 wallpaper and signing in (C:\Temp\Claude\roda-wallpaper-logon); 1865 their roadmap
 wording (C:\Temp\Claude\roda-3k). 1866-1872 the rename (C:\Temp\Claude\roda-rename). Ranges agreed between threads on 6 Dec: 1873-1899 Roda themes
-(1873-1892 used, C:\Temp\Claude\roda-themes and roda-themes-build; next free in it 1893).
+(1873-1892 used, C:\Temp\Claude\roda-themes and roda-themes-build; next free in it 1893),
+1900-1929 menu bar options (1900-1906 used, C:\Temp\Claude\roda-menubar; 1907-1914 the clock ideas, clock.html, and
+1915-1923 clock faces, counts and converter, clock2.html, same folder, all answered; next free in it 1924), 1930-1959 Roda VM support (1930-1942 used, C:\Temp\Claude\roda-machines; 1943-1951 engines and remote desktop,
+C:\Temp\Claude\roda-engines; 1952 the roadmap text for 1930-1951, C:\Temp\Claude\roda-machines-roadmap; next free
+in it 1953), 1960-1979 Roda feature desktops (thread local_4901ca22, started 6 Dec; 1960-1973 used and answered, C:\Temp\Claude\roda-feature-desktops; 1974 their roadmap text,
+C:\Temp\Claude\roda-feature-desktops-roadmap; next free in it 1975), and 1980-1999 also to the feature desktops thread
+(claimed 6 Dec; 1975-1985 the AI desktop page, C:\Temp\Claude\roda-ai-desktop, answered; 1986A in chat; 1987-1991 one template for
+every feature desktop, C:\Temp\Claude\roda-desktop-template, answered; 1992-1994 the roadmap text for 1975-1991,
+C:\Temp\Claude\roda-feature-desktops-roadmap-2, answered; next free 1995). Next free in the menu bar range: 1924.
 
 ## Rules for the build (from Erlend's standing instructions)
 

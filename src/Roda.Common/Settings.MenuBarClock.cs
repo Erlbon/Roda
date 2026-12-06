@@ -1,0 +1,214 @@
+namespace Roda.Common
+{
+    // Roda addition (6 Dec 2026): the menu bar's options (1900B-1906A) and the clock (1903A, 1907C-1923B). Kept in a
+    // file of its own so the theme settings in Settings.cs and these never meet. String lists are string[]: Set()
+    // compares by reference, so assign a new array to save a change.
+    public partial class Settings
+    {
+        #region Menu bar items (1900B, 1901C)
+
+        private bool _enableMenuExtraKeyboardLayout = true;
+        public bool EnableMenuExtraKeyboardLayout
+        {
+            get => _enableMenuExtraKeyboardLayout;
+            set => Set(ref _enableMenuExtraKeyboardLayout, value);
+        }
+
+        // The action-centre button on the bar; the panel itself stays on EnableMenuExtraActionCenter.
+        private bool _showActionCentreButton = true;
+        public bool ShowActionCentreButton
+        {
+            get => _showActionCentreButton;
+            set => Set(ref _showActionCentreButton, value);
+        }
+
+        // The camera item only; EnableScreenGrabber still gates the screen grabber and its keys.
+        private bool _enableMenuExtraScreenGrab = true;
+        public bool EnableMenuExtraScreenGrab
+        {
+            get => _enableMenuExtraScreenGrab;
+            set => Set(ref _enableMenuExtraScreenGrab, value);
+        }
+
+        // "Tray;Camera;Volume;...": the right side's order (MenuBarItemOrder helper). Empty = the default order.
+        private string _menuBarItemOrder = "";
+        public string MenuBarItemOrder
+        {
+            get => _menuBarItemOrder;
+            set => Set(ref _menuBarItemOrder, value ?? "");
+        }
+
+        #endregion
+
+        #region Roda menu (1902B)
+
+        // Ids of the Roda menu's own commands that are hidden; new commands default to shown.
+        private string[] _rodaMenuHidden = { };
+        public string[] RodaMenuHidden
+        {
+            get => _rodaMenuHidden;
+            set => Set(ref _rodaMenuHidden, value ?? new string[0]);
+        }
+
+        // Your own entries at the top, in system-menu.txt's line format: "Label|Target|Arguments", "-" a separator.
+        private string[] _rodaMenuEntries = { };
+        public string[] RodaMenuEntries
+        {
+            get => _rodaMenuEntries;
+            set => Set(ref _rodaMenuEntries, value ?? new string[0]);
+        }
+
+        #endregion
+
+        #region Screens (1905C)
+
+        // "\\.\DISPLAY2=Short;\\.\DISPLAY3=Off"; the main screen is always Full; unlisted screens follow
+        // EnableMenuBarMultiMon.
+        private string _menuBarScreenModes = "";
+        public string MenuBarScreenModes
+        {
+            get => _menuBarScreenModes;
+            set => Set(ref _menuBarScreenModes, value ?? "");
+        }
+
+        #endregion
+
+        #region Keys (1906A)
+
+        private bool _enableCalendarHotKey = true;
+        public bool EnableCalendarHotKey
+        {
+            get => _enableCalendarHotKey;
+            set => Set(ref _enableCalendarHotKey, value);
+        }
+
+        private string[] _calendarHotKey = { "Win", "Alt", "D" };
+        public string[] CalendarHotKey
+        {
+            get => _calendarHotKey;
+            set => Set(ref _calendarHotKey, value);
+        }
+
+        private bool _enableSearchHotKey = true;
+        public bool EnableSearchHotKey
+        {
+            get => _enableSearchHotKey;
+            set => Set(ref _enableSearchHotKey, value);
+        }
+
+        private string[] _searchHotKey = { "Win", "None", "S" };
+        public string[] SearchHotKey
+        {
+            get => _searchHotKey;
+            set => Set(ref _searchHotKey, value);
+        }
+
+        private bool _enableActionCentreHotKey = false;
+        public bool EnableActionCentreHotKey
+        {
+            get => _enableActionCentreHotKey;
+            set => Set(ref _enableActionCentreHotKey, value);
+        }
+
+        private string[] _actionCentreHotKey = { "Win", "Alt", "A" };
+        public string[] ActionCentreHotKey
+        {
+            get => _actionCentreHotKey;
+            set => Set(ref _actionCentreHotKey, value);
+        }
+
+        #endregion
+
+        #region Clock (1903A, 1907C-1923B)
+
+        // The time format itself stays TimeFormat (Advanced); the Clock group's ticks compose it.
+
+        // Each face's switch, "Text=Bar;Round=Off;Words=Box;...;Calendar=Off" (ClockFaceModes helper).
+        private string _clockFaces = "";
+        public string ClockFaces
+        {
+            get => _clockFaces;
+            set => Set(ref _clockFaces, value ?? "");
+        }
+
+        // The other calendar shown beside today's date (1918C), by its ClockCalendars id ("Julian", "Hebrew", ...).
+        private string _clockOtherCalendar = "Julian";
+        public string ClockOtherCalendar
+        {
+            get => _clockOtherCalendar;
+            set => Set(ref _clockOtherCalendar, value ?? "Julian");
+        }
+
+        // Counts (1919B): "name|yyyy-MM-ddTHH:mm|yearly|mode|switch", mode Days/Near/Working, switch Off/Box/Bar.
+        private string[] _clockCounts = { };
+        public string[] ClockCounts
+        {
+            get => _clockCounts;
+            set => Set(ref _clockCounts, value ?? new string[0]);
+        }
+
+        // World clocks (1910B): "name|Windows time zone id|bar" (bar = 1 shows it on the bar, dimmer).
+        private string[] _worldClocks = { };
+        public string[] WorldClocks
+        {
+            get => _worldClocks;
+            set => Set(ref _worldClocks, value ?? new string[0]);
+        }
+
+        // The working-day line (1913A), off by default.
+        private bool _showWorkingDayLine = false;
+        public bool ShowWorkingDayLine
+        {
+            get => _showWorkingDayLine;
+            set => Set(ref _showWorkingDayLine, value);
+        }
+
+        private string _workingHours = "08:00-16:00";
+        public string WorkingHours
+        {
+            get => _workingHours;
+            set => Set(ref _workingHours, value ?? "08:00-16:00");
+        }
+
+        private string _workingFreeDays = "Sat;Sun";
+        public string WorkingFreeDays
+        {
+            get => _workingFreeDays;
+            set => Set(ref _workingFreeDays, value ?? "");
+        }
+
+        // .ics files read into the month view (1909B), read only.
+        private string[] _clockIcsFiles = { };
+        public string[] ClockIcsFiles
+        {
+            get => _clockIcsFiles;
+            set => Set(ref _clockIcsFiles, value ?? new string[0]);
+        }
+
+        // Named alarms (1911B, 1922A): "name|HH:mm|Mon,Tue|on"; no days = once.
+        private string[] _alarms = { };
+        public string[] Alarms
+        {
+            get => _alarms;
+            set => Set(ref _alarms, value ?? new string[0]);
+        }
+
+        // The pin of the box beneath the clock (1916A).
+        private bool _clockBoxPinned = false;
+        public bool ClockBoxPinned
+        {
+            get => _clockBoxPinned;
+            set => Set(ref _clockBoxPinned, value);
+        }
+
+        // The time-sync check (1914A).
+        private bool _enableTimeSyncCheck = true;
+        public bool EnableTimeSyncCheck
+        {
+            get => _enableTimeSyncCheck;
+            set => Set(ref _enableTimeSyncCheck, value);
+        }
+
+        #endregion
+    }
+}

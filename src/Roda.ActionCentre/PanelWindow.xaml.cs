@@ -40,6 +40,7 @@ namespace Roda.ActionCentre
             _slideTimer.Tick += SlideTick;
 
             DndSwitch.IsChecked = _options.DoNotDisturb;
+            BuildTimers();   // 1922A (6 Dec 2026), PanelWindow.Timers.cs
             Refresh();
             UpdatePinLook();
 

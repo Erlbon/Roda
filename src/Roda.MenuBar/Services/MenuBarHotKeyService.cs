@@ -84,6 +84,7 @@ namespace Roda.MenuBar.Services
             _rodaApplication.Dispatch(() =>
             {
                 rodaMenuHotKey = HotKeyManager.RegisterHotKey(_settings.MenuHotKey, OnToggleRodaMenu);
+                HotKeyStatus.Report(HotKeyStatus.RodaMenu, rodaMenuHotKey); // 1906A: "taken" in the Keys list
             });
         }
 

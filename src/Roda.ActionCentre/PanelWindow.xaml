@@ -107,6 +107,7 @@
                 <RowDefinition Height="Auto"/>   <!-- Roda's icons -->
                 <RowDefinition Height="Auto"/>   <!-- Windows tools -->
                 <RowDefinition Height="Auto"/>   <!-- do not disturb -->
+                <RowDefinition Height="Auto"/>   <!-- timers, stopwatch, alarms (1922A) -->
                 <RowDefinition Height="*"/>      <!-- alerts or history -->
                 <RowDefinition Height="Auto"/>   <!-- footer -->
             </Grid.RowDefinitions>
@@ -149,8 +150,12 @@
                 </Grid>
             </Border>
 
+            <!-- Roda addition (6 Dec 2026, 1911B, 1922A): countdown timer, stopwatch and alarms, built in PanelWindow.Timers.cs -->
+            <Border x:Name="TimersHost" Grid.Row="3" Margin="12,0,12,8" Padding="12,8" CornerRadius="8"
+                    Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"/>
+
             <!-- 4. Alerts, or the history -->
-            <Grid Grid.Row="3" Margin="12,0">
+            <Grid Grid.Row="4" Margin="12,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
@@ -198,7 +203,7 @@
             </Grid>
 
             <!-- 5. Footer: History link (1762) -->
-            <Border Grid.Row="4" Padding="14,6,12,6" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
+            <Border Grid.Row="5" Padding="14,6,12,6" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
                 <DockPanel>
                     <!-- Power strip (1780): the Roda menu keeps its own entries too. Each opens Roda's confirmation dialog. -->
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
