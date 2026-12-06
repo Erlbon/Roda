@@ -17,7 +17,7 @@ Roda aims to take one step back to a simpler shell design, and from there take t
 ## What it is
 
 Roda replaces the Windows taskbar and Start menu with a menu bar at the top of the screen and a window bar, RodaBar,
-at the bottom. It can run beside Explorer or be the logon shell itself. It is written in C# (.NET 6, WPF) on top of
+at the bottom. It can run beside Explorer or be the logon shell itself. It is written in C# (.NET 10, WPF) on top of
 ManagedShell.
 
 - **RodaBar**: a button for each open window, a bar on every screen with that screen's own windows, and buttons to
@@ -44,10 +44,10 @@ What is planned next is in [docs/ROADMAP.md](docs/ROADMAP.md); RodaPE notes are 
 
 ## Build it yourself
 
-Windows, with the .NET 6 SDK or later. From the `src` folder:
+Windows, with the .NET 10 SDK or later. From the `src` folder:
 
 ```
-dotnet publish "Roda\Roda.csproj" -c Release -f net6.0-windows -r win-x64 --self-contained -o publish-x64
+dotnet publish "Roda\Roda.csproj" -c Release -f net10.0-windows -r win-x64 --self-contained -o publish-x64
 ```
 
 Add `-p:RodaPE=true` for the RodaPE build. Run `publish-x64\Roda.exe`. Every changed file says so in a "RodaPE

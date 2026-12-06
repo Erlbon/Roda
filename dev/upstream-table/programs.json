@@ -233,9 +233,9 @@
  ],
  "non_github": [
   {
-   "program": ".NET 6 runtime (the self-contained build)",
+   "program": ".NET 10 runtime (the self-contained build)",
    "where": "Microsoft (dotnet/runtime)",
-   "notes": "RodaPE is published self-contained for net6.0-windows, so a .NET 6 runtime travels inside it. .NET 6 is out of support (since Nov 2024). The exact runtime version of the published build was not found; check the build output."
+   "notes": "Roda, RodaFind and RodaSearchHost are built and published self-contained for net10.0-windows (6 Dec 2026), so a .NET 10 runtime travels inside them: 10.0.15 at the switch (see includedFrameworks in Roda.runtimeconfig.json). .NET 10 is a long-term release, supported until Nov 2028."
   }
  ]
 }

@@ -376,11 +376,11 @@ wording (C:\Temp\Claude\roda-3k). 1866-1872 the rename (C:\Temp\Claude\roda-rena
 ```powershell
 dotnet build "src\Roda.sln" -p:Platform=x64
 dotnet build "src\Roda.sln" -p:Platform=x64 -p:RodaPE=true
-$env:DOTNET_ROLL_FORWARD = "Major"; Get-ChildItem src -Recurse -Filter *Tests.csproj | ForEach-Object { dotnet test $_.FullName }
+Get-ChildItem src -Recurse -Filter *Tests.csproj | ForEach-Object { dotnet test $_.FullName }
 ```
 
 Since the rename (6 Dec 2026, 1866A): the source folder is `src` (was `Cairo Desktop`), the solution `src\Roda.sln`, the
-main project `src\Roda\Roda.csproj`; the x64 test build is `src\Roda\bin\x64\Debug\net6.0-windows\win-x64\Roda.exe`.
+main project `src\Roda\Roda.csproj`; the x64 test build is `src\Roda\bin\x64\Debug\net10.0-windows\win-x64\Roda.exe`.
 
 At the last commit all four ran clean. The RodaPE configuration (the `RODAPE` define) was not built; the new code is
 behind `#if !RODAPE`, so it should not touch it, but check.
