@@ -78,7 +78,8 @@ Expect: on first run the network icon leaves the menu bar until it is moved back
 Answered on decision pages; never ask these again.
 
 - 1781A Accipio talks to Roda over a JSON channel in Accipio. 1782B Hyper-V and WSL first (1791 VirtualBox and 1792
-  VMware on the roadmap, Later). 1783 ship x64 and x86 (RodaPE needs x86); ARM64 dropped. 1790A Accipio and Roda stay
+  VMware on the roadmap, Later). 1783 ship x64 and x86; ARM64 dropped. (Corrected 6 Dec: RodaPE is
+  x64 only. Ianitor builds 64-bit Windows PE, which cannot run 32-bit programs; the old "RodaPE needs x86" was wrong.) 1790A Accipio and Roda stay
   separate programs. 1793A roadmap wording approved.
 - 1784C the disk alert watches fixed drives and USB disks, not network drives (replaces the "fixed only" default above).
 - 1785B every red alert may toast over a fullscreen program (replaces the disk-red/CPU-red-only default above).
@@ -136,7 +137,28 @@ Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-devtools):
   minimise button. Now a window that claims buttons but places none sensibly gets no pin either. Character Map
   (a classic window) keeps its pin. The "small screen" is 2560x1440 at 125%; tools not DPI-aware see it as 2048 wide.
 
-Numbers: 1800-1808 went past the 1780-1799 reservation below; check the Ianitor handover for a clash.
+Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-1809), with Erlend's notes in his words:
+- 1809C sign in as another user: "Run as another user..." for programs now (right-click in the app bar and the
+  launcher; Windows asks for the password, Roda never sees it), and a VM signed in as the other user through the
+  machines menu (1782B). Erlend: "Remember that other windows versions allow several people logged into one instance."
+  So on editions that allow several sessions (Windows Server with Remote Desktop Services, Windows 10/11 Enterprise
+  multi-session), a second user's session on the same machine can be opened over remote desktop and shown like a VM.
+  Detect the edition; on Pro/Home only "Run as another user" and VMs.
+- 1810C remote desktop: a saved-connections list that opens Windows' own Remote Desktop program now; sessions inside
+  Roda's own windows next. Passwords in Windows' Credential Manager only. Erlend: "I want the remote desktop interface
+  to be similar, if not a part of the VM interface."
+- 1811B RDP and SSH (SSH opens in Windows Terminal with Windows' own ssh); VNC on the roadmap as Later.
+- 1812C out, an action-centre alert while someone is connected in, and a switch for letting others in. Erlend: "I need
+  to remote desktop into this machine from work. If it is going to run Roda, it must allow it. It needs to be a
+  setting, I cannot have it ask seperately each time I need it." So: a lasting setting (on stays on; only changing it
+  needs administrator rights, once), and Roda must work as the shell inside an incoming remote desktop session. Check
+  that in the VM round. Windows Home cannot accept remote desktop; say so in the setting there.
+- 1813B one "Machines" menu in the menu bar: virtual machines, WSL and remote computers together; the launcher finds
+  connections by name too.
+- 1814A the roadmap gets section 3i (1794-1808) exactly as shown on the page, and 1621B's note now points to the app
+  bar. Roadmap rows for 1809-1813 still need their wording approved on a later page.
+
+Numbers: 1800-1814 went past the 1780-1799 reservation below; check the Ianitor handover for a clash. Next free: 1815.
 
 ## Rules for the build (from Erlend's standing instructions)
 
