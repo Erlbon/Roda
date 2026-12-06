@@ -402,6 +402,263 @@ the clock; the converter is its own window.
 - 1923B the smart search box is its own roadmap item and thread (his ideas and a launcher survey first); this build
   teaches it the clock's requests only: "timer 25", "stopwatch", "until 24.12", "since 1.1.2026", "25.10.1917 os".
 
+Answers of 6 Dec 2026 on the Machines menu and feature desktops (VM-support thread; page C:\Temp\Claude\roda-machines).
+Erlend opened the thread with "new thread Roda VM support" and picked A, "build the first Machines menu", adding: "but I
+want to do some roadmapping. Also - I want to explore the idea of feature desktops, of running real or virtual desktops
+with only a certain type of app on them in fullscreen, like it becomes a part of the desktop. This would work for a
+media-type desktop or the VM-Remote-desktop". Found in the code first: no Hyper-V, WSL, VMConnect or remote desktop code
+exists (the network menu only ignores Hyper-V's virtual adapters); Roda redraws its bars on screen changes and has a
+manual "force software rendering" setting, but does not notice remote sessions connecting or dropping.
+- 1930A a word menu "Machines" on the left after Places, always there; its sections (Virtual machines, WSL, Remote
+  computers) show only what the PC has; with nothing in it, it holds "Add a remote computer...". Also: Hyper-V Manager.
+- 1931A a plain click connects, starting a machine that is off first; the submenu opens on hover. Erlend: "Keep a
+  stop/shut down option handy, not let it run the entire startup." So while a machine is starting, stopping it is right
+  there (the line and its submenu), and Roda never makes you wait for the start to finish before you can stop it.
+- 1932C Connect opens VMConnect (any VM); "Connect with Remote Desktop" (Remote Desktop Connection through Hyper-V's
+  console port, enhanced session only) is added to the submenu once proven on erbo2.
+- 1933A Shut down, Save, and Turn off... (asks first: unsaved work in the VM is lost).
+- 1934B Roda's own list of remote computers; "Add a remote computer..." offers, to tick, the computers Remote Desktop
+  Connection remembers, .rdp files in Documents and hosts in .ssh\config (names, addresses, user names; never a password).
+- 1935A an account not in Hyper-V Administrators: the section says so and offers "Allow my account to use Hyper-V..."
+  (administrator rights once, Windows' own box; then sign out and in). Hyper-V off: the section is not shown.
+- 1936B alerts only for what was not done from Roda: a VM that stopped or was saved on its own, a remote session that
+  dropped, a start that failed (with the reason).
+- WSL's Connect opens Windows Terminal with the distribution (follows 1811B; no card). RodaPE: no Machines menu.
+- Feature desktops: a desktop given over to one kind of program that fills it as part of the desktop (a media desktop,
+  a machine's desktop).
+- 1937C a feature desktop lives on a whole screen or on a virtual desktop, chosen when it is made; the screen kind first
+  (it works as the shell too and needs no undocumented Windows parts).
+- 1938D the program fills the space between Roda's bars with no title bar or edges; a tick per feature desktop "Hide
+  Roda's bars here" makes it truly full screen, the bars back when the pointer rests at an edge.
+- 1939C a feature desktop holds one program (starts and closes with it, as a machine's desktop) or one kind of program
+  (Roda sends programs of that kind there; the one in front fills it), chosen when it is made.
+- 1940B a machine fills its feature desktop only through Roda's own remote desktop window (1810C step 2), Hyper-V VMs
+  through their console port; no holding Windows' own windows edge to edge.
+- 1941B a feature desktop keeps its numbered polygon, with a small mark beside it for the kind (a screen for a machine,
+  a note for media).
+- 1942A order of the work: 1. the Machines menu (Hyper-V, WSL, remote desktop, SSH, opening Windows' own programs);
+  2. Roda's own remote desktop window (1810C step 2), VMs too; 3. feature desktops on a whole screen, machines first,
+  then media; 4. virtual desktops (494) and feature desktops on them.
+- Then Erlend asked for a survey: which VM engines exist, how well Roda can drive each, open or closed, several images;
+  and which remote desktop managers are open source and could give Roda code. Survey and cards 1943-1951 on
+  C:\Temp\Claude\roda-engines (the survey is on that page). Survey findings: Hyper-V, Windows Sandbox and VMware
+  Workstation closed; WSL (MIT since May 2025), VirtualBox (GPL-3; Extension Pack closed, personal/school use only),
+  QEMU (GPL-2), Multipass (GPL-3) open; free ESXi (8.0 U3e, April 2025) has write interfaces off; every open-source
+  remote desktop manager (mRemoteNG, 1Remote, Remmina, RustDesk) is GPL/AGPL (ideas only); code can come from FreeRDP,
+  Guacamole, Myrtille (Apache 2.0), MarcusW.VncClient community fork (MIT) and RemoteViewing (BSD-2) for the VNC Later
+  line, SSH.NET and PuTTY (MIT). Answers 6 Dec 2026, with Erlend's notes in his words:
+- 1943A Windows Sandbox in step 1: a "Windows Sandbox" line with Start, Connect, Stop, shown only when the feature is
+  on (uses `wsb`, Windows 11 24H2 and up).
+- 1944D VirtualBox, then VMware, straight after step 1, before Roda's own remote desktop window. Erlend: "Yes, but this
+  is for testing and development, right? I don't want to force all the users to download vb and vmware." Answer: Roda
+  never downloads, installs or bundles them; their part only shows machines of an engine the user already has, and is
+  invisible otherwise. Installing them on erbo2 for testing needs his yes first.
+- 1945A QEMU gets a Later line on the roadmap (Erlend first picked B and asked "What are the upsides of using QEMU?";
+  after the answer in chat he changed it: "since we support qcow2 images in ianitor, we should have an engine to run
+  it, I feel. include qemu in the roadmap"). As with 1944, Roda never installs or bundles QEMU; its part shows only
+  when QEMU is on the PC. With QEMU there, .qcow2 disks (1948B) run in it directly, and its qemu-img is the converter.
+- 1946A Later line: hypervisors elsewhere in the Machines menu with start, stop and state; Proxmox and another PC's
+  Hyper-V first.
+- 1947A one "Virtual machines" list with a small engine tag per line (left out with a single engine).
+- 1948B "New machine from a disk or disc..." makes a Hyper-V VM from .vhdx/.vhd or one that boots an .iso; other
+  formats converted only with a converter already on the PC; Roda brings none.
+- 1949A WSL distributions of other programs hidden by a list of known names, "Show hidden ones" at the bottom.
+  Erlend: "We need to do a seperate pass on how we will handle docker and pods. Important to get right, and I have
+  mixed experiences about all of them." OPEN: a separate pass on Docker, Podman and containers in Roda.
+- 1950A Windows' own remote desktop control for Roda's own window, PROVISIONAL. Erlend: "I need to see what Freerdp
+  does worse than microsoft, because I am not in love with microsoft. I would prefer having a client we could pick apart
+  and improve ourselves, f.e. the blackscreen bug after several connection breaks." Compared in chat 6 Dec (FreeRDP on
+  Windows: no Remote Credential Guard yet, no Credential Manager or Windows Hello of its own, its Windows client the
+  least kept, Roda would do drawing, keys, clipboard and screens itself, security fixes ours to ship, /vmconnect for
+  Hyper-V unproven; for it: open, patchable reconnects, the same client on Linux, Roda can draw over it; the black screen
+  is more likely the remote side, a client can only work round it). Then asked A probe first / B FreeRDP now / C keep
+  Microsoft's. CONFIRMED 1950A, Erlend: "1950a. We are probably going to spend some time developing freerdp for roda,
+  but I am fine using mstsc to start with." So: Windows' own control first; a FreeRDP probe (build from source on D:,
+  compare against a Hyper-V VM and his work PC with repeated drops); later probably a FreeRDP client of Roda's own.
+- 1951B folders of his own ("Work", "Home lab") for remote computers and VMs alike, each a submenu, made and filled by
+  right-click.
+- 1952A (6 Dec 2026, page C:\Temp\Claude\roda-machines-roadmap): the roadmap text for 1930-1951 went into
+  docs/ROADMAP.md exactly as shown: section 3l between 3k and 3m; 3h cards 1791 and 1792 now "straight after the
+  first Machines menu (1944D)" and "after VirtualBox (1944D)"; in section 4 the 494 line ends "Feature desktops on
+  virtual desktops come with it (1942A).", the VNC line names MarcusW.VncClient (MIT) and RemoteViewing (BSD), and two
+  new lines: QEMU (1945A) and machines on other computers (1946A). Not committed yet.
+- FreeRDP probe step 1 done 6 Dec 22:15: FreeRDP 3.34.1 built in D:\Dev\freerdp-probe\install\bin (wfreerdp, which
+  FreeRDP now calls deprecated, and sdl-freerdp); one local patch to its SDL3 client; the PC blue-screened (0xEF, also
+  on 5 Dec) during an all-core build, so builds run on 3 cores. Details in the plan file. Next: the targets (step 2).
+- Still to do in this thread: the FreeRDP probe (1950A) steps 2-6; its plan, 6 Dec:
+  C:\Temp\Claude\roda-freerdp-probe\plan.md (build on D:\Dev\freerdp-probe after his yes to the downloads; a new
+  probe VM, image from his or Ianitor's source; the work PC only if his work allows it). The containers pass (1949) is
+  answered below.
+
+Answers of 6 Dec 2026 on containers and the Linux desktop in WSL (VM-support thread; page C:\Temp\Claude\roda-containers):
+- Facts found: this PC has Docker Desktop 4.97 (its `docker-desktop` WSL distribution stopped), no Podman or Rancher
+  Desktop, and WSL 3.0.5 with Windows' own container tool `C:\Program Files\WSL\wslc.exe` (WSL containers, public
+  preview June 2026). Docker Desktop since 4.46 updates its components silently by default. Libraries: Docker.DotNet
+  (MIT) for Docker and Podman; Microsoft's own C# interface for wslc.
+- Erlend's experiences: "I have had several uptime problems with docker desktop. It frequently installs 'updates', and
+  crashes. podman didn't want to run at all on one installation, as I can remember."
+- What he wants: "start, stop, logs and a shell in the Machines menu". Not in this pass: starting compose projects as a
+  group, building or pulling images.
+- His words: "terminals are also desktops"; "Seen in the light of a feature desktop, it should be no problem to offer
+  backend/frontend of a docker container"; "desktop" is too much for a container, so a container has a front end (its
+  web page or screen) and a back end (shell, logs, state). A click on a container opens it on a feature desktop
+  (Machine kind, 1961C), starting it first if stopped (as 1931A).
+- His words on the Linux desktop in WSL: "I think we can make a program that helps Roda install Linux desktop, that the
+  user has to run." So a separate helper, run by the user, sets it up; Roda itself installs nothing (1944D).
+- Rule-decided, no card: shell and logs in Windows Terminal (1811B), bash then sh; an engine or container that stops by
+  itself is an alert (1936B); stop at once while starting (1931A); Kill asks first (1933A); no containers in RodaPE.
+- 1953B Roda reads whatever is on the PC: wslc, Docker (Desktop or the plain engine in WSL) and Podman.
+- 1954A a "Containers" section of its own in the Machines menu, after WSL; lines tagged with their engine when more
+  than one is on the PC.
+- 1955C running containers, with "Show stopped ones (n)"; a compose project's containers under the project's name.
+- 1956A an engine that is not running shows as stopped, with "Start Docker Desktop" / "Start Podman".
+- 1957A one action-centre alert the first time Roda finds Docker Desktop: it updates itself silently, where to turn
+  that off, "Open Docker Desktop"; Roda changes nothing itself.
+- 1958B containers in the menu straight after the first Machines menu, before VirtualBox and VMware (each one step
+  back; changes the place 1944D gave VirtualBox). Front and back ends come with the feature desktops (step 3); the
+  Linux desktop in WSL after Roda's own remote desktop window (step 2).
+- 1959C the back end: a shell and the live logs side by side, plus a strip with CPU, memory, ports, uptime, Restart
+  and Stop.
+- 2100A (shown first as 2000A) a container with a front end shows the front end large, the back end in the strip; the layout button swaps.
+- 2101B (shown as 2001B) the Linux desktop helper sets up a desktop in a distribution you have, or first makes a new one from
+  Microsoft's WSL list (download size said before it starts); every command shown first, in a visible terminal; the
+  Linux password typed by the user.
+- 2102B (shown as 2002B) a WSL distribution opens as its whole Linux desktop where one is set up, in Roda's own remote desktop window;
+  otherwise as a terminal desktop where its Linux programs (WSLg windows) open too.
+- 2103C (shown as 2003C) a compose project together (front end large, a tile per back-end container, stopped ones with Start), and any
+  of its containers on its own too.
+- 2104B (shown as 2004B) the helper offers Xfce (default), KDE Plasma or MATE; GNOME maybe later.
+- 2105A (page C:\Temp\Claude\roda-containers-roadmap): the roadmap text went into docs/ROADMAP.md exactly as shown:
+  section 3r after 3q; containers before VirtualBox in 3h card 1791 and in 3l's opening line and 1944D row; section
+  4's Linux desktop line now covers Linux virtual machines only. Not committed yet.
+- Numbers: the page first showed 2000-2004, which the wallpaper and first-run threads had already used (2000-2014),
+  and the info-stamp page uses 2015-2025. Renumbered on 6 Dec: 2000-2004 of this page are 2100-2104.
+
+Answers of 6 Dec 2026 on feature desktops (feature desktops thread local_4901ca22; page
+C:\Temp\Claude\roda-feature-desktops; code check and open-source survey in the shared session notes,
+feature-desktops-survey.md). Erlend's own ideas first, in his words: "I want one desktop that is dedicated to a certain
+function or task, that no other windows can be placed on top of. For the media desktop, we want music, video, youtube,
+stream sites, spotify etc. Consumption of media. We could also set up a hardware feature page with values from the
+hardware tool [Ianitor's Hardware tool, ianitor-hardware.ps1] ... I just want it to fill one screen, either real or
+virtual, and deny that screen to anyone else." Also: "The idea might be an embedded webpage" (Roda has no web engine;
+WebView2 is on Windows 11, 158.0.4370.61 on erbo2), and "these small usb-attached vanity screens are especially well
+sorted for a feature desktop like this" (card 1973).
+- 1960C made from the screen (right-click its menu bar or desktop, "Make this screen a feature desktop", then the
+  kind) and in Roda's settings, a "Feature desktops" page with the drawing of the screens (names, program lists, sound).
+- 1961C four ready-made kinds (Media, Machine, Hardware, Web page) as starting points, their program lists can be
+  changed, and "Your own..." makes any other.
+- 1962A streaming sites go to the media desktop as site apps installed from Edge or Chrome (own window and app id);
+  the browser's sign-ins and copy protection work as in the browser. No matching of browser tabs by title.
+- 1963B another window opened on the feature screen moves to the screen last worked on; one dragged there jumps back
+  to where the drag started. The feature program's own boxes are allowed; Windows' own pop-ups cannot be stopped.
+- 1964B no app bar or action-centre strip on the feature screen; alerts show on the other screens. The menu bar stays
+  (1938D).
+- 1965A the feature desktop's programs as small icons on that screen's menu bar, after the kind's mark; click to bring
+  one forward. Works for every kind.
+- 1966D a web page kind in Roda's own window with WebView2 (not in RodaPE), and a browser in kiosk or app mode as the
+  one program where his own sign-ins and extensions matter. No CefSharp.
+- 1967B the hardware page is Roda's own, built in C# from Ianitor's Hardware tool (MIT, his): the ACPI thermal zones
+  without a driver, LibreHardwareMonitorLib (MPL-2.0) with PawnIO for the detailed sensors, the driver installed only
+  with a button (as Ianitor 199A), read through a small helper with administrator rights (to be proven first; the same
+  helper can give the action centre a real CPU temperature, 1770). A shared sensor part with Ianitor not decided.
+- 1968A the hardware page shows tiles of values he picks: a big number, a small graph of the last minutes, a colour as
+  a limit comes near.
+- 1969B screen unplugged: media is paused through Windows' media controls and its windows minimised; other kinds move
+  to the main screen as normal windows. All go back when the screen returns (known by the monitor's own id); media
+  stays paused.
+- 1970 Keep as is: do not disturb turns on by itself only for true full screen ("Hide Roda's bars here" or a
+  program's own full screen), not because media plays.
+- 1971B a sound device per feature desktop is a Later line on the roadmap; until then Windows' own per-program setting
+  in the Volume mixer.
+- 1972A never the last free screen; a one-screen PC waits for the virtual-desktop kind (1942A step 4).
+- 1973C small USB screens: those Windows sees as a monitor (USB-C or DisplayLink screens, 8.8-inch bar screens) take
+  feature desktops now, with pages that fit small and odd shapes (480 x 320, 1920 x 480); the serial sensor panels
+  (Turing Smart Screen and the like: a USB serial port, Roda draws its own page and sends the picture, one driver of
+  Roda's own per panel model; turing-smart-screen-python is GPL-3, ideas only) are a Later line on the roadmap.
+  Erlend: "i have never used the serial panels. late, late roadmap" - so the serial panels go at the very end of
+  section 4 (Later), behind everything else there.
+- 1974A the roadmap text for 1960-1973 (page C:\Temp\Claude\roda-feature-desktops-roadmap) went into docs/ROADMAP.md
+  exactly as shown: section 3m after 3k (3l, the Machines menu, 1952, goes between them when it lands), a sound-device
+  line in section 4 after the VNC line, and the serial USB panels as the last line of section 4.
+- New idea after 1974A (6 Dec), Erlend: "Claude or other AI is also a definite feature desktop". So an AI kind joins
+  Media, Machine, Hardware and Web page. Asked for his ideas, he answered: "I believe this is one area where you tell
+  me - how could we build a feature desktop to best exploit what claude is capable of for a power user?" Then, while
+  the page was made: "adding "send to AI" to the screengrabber or a similar mechanism sounds very smart", and "keep
+  also in mind that other users might prefer other clients than claude (Shocking, I know), so we have to have a
+  template that can also work with other clients". Rules kept on the page: any AI client, through a client profile;
+  Roda never holds an AI account, password or API key and sends nothing to any AI by itself (it puts things into the
+  AI's window, you press send); nothing invisible (what Roda writes is shown first); developer tools (1804A) and
+  Roda.Mcp (1805A) unchanged. Answers of 6 Dec (page C:\Temp\Claude\roda-ai-desktop), all as recommended:
+- 1975B the AI kind's ready-made list holds any AI: Claude first (the Claude app, claude.ai as a site app, Claude Code
+  in a terminal), ChatGPT, Copilot, Gemini (apps or site apps), LM Studio, Ollama's app, terminals running an AI tool.
+- 1976D on the AI screen, a grid (equal tiles) or one large session with the others in a strip (click one to swap),
+  picked per AI desktop with a button on its menu bar.
+- 1977A session states (working, waiting for you, done) as icons on the menu bar of every screen (name on hover, a
+  click brings the session forward on the AI screen); "waiting for you" also an action-centre alert. Reported by the
+  client's own hooks (Claude Code hooks, Codex CLI's notify) through one Roda command; clients without hooks show no
+  state. Roda listens only for these state messages, not the whole developer channel.
+- 1978C a "Connect" button per client in Roda's settings ("Connect Claude Code") that shows the exact change to the
+  client's settings file first, keeps a copy of the file as it was, adds only its own lines, and "Disconnect" takes
+  them out; plus the lines shown with a Copy button for doing it by hand.
+- 1979A a "Send to AI" submenu in the screen grabber's camera menu (Crop an area, Window in front, Whole screen), and
+  a key of its own for "crop and send". Erlend: "Does the AI know which thread these should belong to?" Answered in
+  chat: no, Roda picks the window; it could guess the thread from the session's project folder (from the hooks) and
+  the grabbed window's title. 1986A (he wrote "1979a"): the best guess comes first in the Shift list, marked "matches
+  the window you grabbed"; Roda never sends there by itself.
+- 1980C "Send to AI" on the right-click menu of files in Places, the desktop and the app bar, and dropping files,
+  pictures or text on the AI screen or its mark on a menu bar sends them to the session in front.
+- 1981C a send lands in the session in front on the AI screen (without an AI desktop: the AI window used last); with
+  Shift held, a list of open sessions to pick from. Apps get a pasted picture; terminal tools get a file's path (the
+  picture saved first in a folder shown in Roda's settings); the client profile says which.
+- 1982C an MCP server of Roda's for users (any MCP client): reading first (open windows and screens, action-centre
+  alerts, hardware readings, what is playing; never the clipboard or what is inside windows; the settings warn that
+  window titles can hold private things); later tools that act (open a program, move or bring forward a window, post
+  an alert), each off until ticked.
+- 1983A a Later line: an agent with computer use working inside a VM, Windows Sandbox or WSL, shown on the AI screen
+  through Roda's own remote desktop window, where he can take over; after that window (1942A step 2).
+- 1984B order: session states (1977, 1978) and "Send to AI" (1979-1981) now, before the Machines menu (they need no
+  feature desktop); the AI screen itself (1975, 1976) with the feature desktops in step 3; the MCP server after that.
+- 1985C the client profile, one small file per client in Roda's folder: name, how its windows are recognised (program
+  file or app id), whether it takes a pasted picture or a file path, how it reports state (its hook file and lines, or
+  none). Roda ships profiles for Claude Code, the Claude app, ChatGPT, Copilot, Gemini, Codex CLI, Gemini CLI, LM
+  Studio and Ollama's app; the profile format and the state command (for example `Roda.exe /ai-state <session>
+  waiting`) are written up in the repository so anyone can add a client.
+- Then Erlend: "I think the mockup for the feature desktop might defined how the template for the other feature
+  desktops might look. I think it will work well with the media desktop, for instance", and "note that a small,
+  important bit of the feature desktop, is to consolidate resources, so ideally, the feature desktop is cheaper to run,
+  resource-wise than all the similar programs together." Answers of 6 Dec (page C:\Temp\Claude\roda-desktop-template),
+  all as recommended:
+- 1987A every kind gets the AI desktop's three layouts (one in front, grid, one large with a strip) and the same layout
+  button on its menu bar; defaults: one in front for a machine and a web page, one large with a strip for media and
+  AI, a grid for hardware. This changes 1939C: "the one in front fills it" is now one of three layouts.
+- 1988A one profile format for every kind (the client profile of 1985C): which windows, what it takes when something
+  is sent, how it reports its state; each kind's list (1961C) is a list of profiles, and anyone can add one.
+- 1989A every kind shows its state on its icon on the menu bar of every screen (AI: working, waiting, done; media:
+  playing or paused with the title, from Windows' media controls; machines: starting, running, off; hardware: a
+  reading near its limit), details on hover, a click brings it forward on its feature screen. Brings part of 893 (now
+  playing) forward.
+- 1990A "Send to" with every kind that can take the thing (files, links, dropped text), on right-click menus and by
+  dropping on a feature screen or its icon; the profile says which program takes it. Screen-grabber pictures still go
+  to AI only.
+- 1991B a feature desktop costs less than its programs side by side: programs behind or in the strip in Windows'
+  efficiency mode (low priority and power, never frozen; full speed when brought forward); one WebView2 engine for all
+  of Roda's web pages, and media sites as site apps of one browser; one media player sounding at a time (others paused
+  through Windows' media controls); one sensor helper for the hardware page and the action centre; the desktop's
+  memory and processor use, its programs added up, shown on hover over its mark. The ready-made lists do not prefer
+  lighter apps over desktop apps (1991C not chosen).
+- Roadmap wording for 1975-1991 (page C:\Temp\Claude\roda-feature-desktops-roadmap-2; feature desktops thread, second
+  thread after the rollover). Answers of 6 Dec 2026, all as recommended, put into docs/ROADMAP.md exactly as shown:
+- 1992A a new section 3n after 3m, "Decided Yes: the AI desktop and one template for every kind (cards 1975-1991)",
+  with the rules of the AI desktop and the order of 1984B up front. 1939C's change (the one in front is one of three
+  layouts) is said in its 1987A row, since 1939C sits in section 3l, which waits for 1952 (VM-support thread told).
+- 1993A section 3m: the opening line gets "an AI"; 1961C says five kinds (with AI, 1975B); 1965A adds that each kind's
+  icon also shows on every screen's menu bar with its state (1989A).
+- 1994A section 4: two lines after the sound-device line, an AI agent working inside a machine (1983A) and the acting
+  tools of Roda's MCP server for users (1982C); "893 now playing and media keys" becomes "893 media keys (now playing
+  came forward with 1989A)". The serial USB panels stay the last line.
+- The VM-support thread (local_adae0a0a) was told on 6 Dec that 1984B puts session states and "Send to AI" before the
+  Machines menu in the order of 1942A.
+
 ## The app bar (built 6 Dec 2026, branch claude/app-bar-8e1505, merged into claude/action-centre-ab5678 the same day; 1798A-1800A, 1816A-1821A)
 
 - In `Roda.ActionCentre`, sharing the action centre's edge code: `EdgeGeometry` (which screens get a strip, where the
@@ -444,12 +701,18 @@ wording (C:\Temp\Claude\roda-3k). 1866-1872 the rename (C:\Temp\Claude\roda-rena
 (1873-1895 used, C:\Temp\Claude\roda-themes, roda-themes-build and roda-themes-build-3; next free in it 1896),
 1900-1929 menu bar options (1900-1906 used, C:\Temp\Claude\roda-menubar; 1907-1914 the clock ideas, clock.html, and
 1915-1923 clock faces, counts and converter, clock2.html, same folder, all answered; next free in it 1924), 1930-1959 Roda VM support (1930-1942 used, C:\Temp\Claude\roda-machines; 1943-1951 engines and remote desktop,
-C:\Temp\Claude\roda-engines; 1952 the roadmap text for 1930-1951, C:\Temp\Claude\roda-machines-roadmap; next free
+C:\Temp\Claude\roda-engines; 1952A the roadmap text for 1930-1951, C:\Temp\Claude\roda-machines-roadmap, in docs/ROADMAP.md; next free
 in it 1953), 1960-1979 Roda feature desktops (thread local_4901ca22, started 6 Dec; 1960-1973 used and answered, C:\Temp\Claude\roda-feature-desktops; 1974 their roadmap text,
 C:\Temp\Claude\roda-feature-desktops-roadmap; next free in it 1975), and 1980-1999 also to the feature desktops thread
 (claimed 6 Dec; 1975-1985 the AI desktop page, C:\Temp\Claude\roda-ai-desktop, answered; 1986A in chat; 1987-1991 one template for
 every feature desktop, C:\Temp\Claude\roda-desktop-template, answered; 1992-1994 the roadmap text for 1975-1991,
 C:\Temp\Claude\roda-feature-desktops-roadmap-2, answered; next free 1995). Next free in the menu bar range: 1924.
+Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpapers (C:\Temp\Claude\roda-wallpaper),
+2003-2014 the first run (roadmap section 3q), 2015-2025 the info stamp (C:\Temp\Claude\roda-info-stamp).
+2100-2129 Roda VM support (claimed 6 Dec, when 1930-1959 filled up; its first claim of 2000-2019 clashed and is
+withdrawn): 1953-1959 and 2100-2104 containers, front and back ends, the Linux desktop in WSL
+(C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; next free 2106. Threads: write your claim here before you
+use a number.
 
 ## Rules for the build (from Erlend's standing instructions)
 
