@@ -49,10 +49,6 @@
     <DefineConstants>$(DefineConstants);ENABLEFIRSTRUN</DefineConstants>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Page Remove="Themes\Flat Accent.xaml" />
-  </ItemGroup>
-
   <!-- RodaPE change (2 Dec 2026, card 416): no welcome wizard in the PE build (window, its service and its images) -->
   <ItemGroup Condition="'$(RodaPE)'=='true'">
     <Compile Remove="Welcome.xaml.cs;Services\FirstRunService.cs" />
@@ -61,28 +57,23 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="Themes\Fade.xaml">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </None>
-    <None Include="Themes\Flat Accent.xaml">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Generator>MSBuild:Compile</Generator>
-    </None>
-    <None Include="Themes\Flat.xaml">
+    <!-- Roda change (6 Dec 2026, 1873C 1883B): Roda's themes ship in the publish folder (a RodaPE release carries them).
+         Dark only names the base layer (Default.xaml) for the list. Cairo's Fade, Flat, Flat Accent, White and
+         MiniMeow are gone; Ianitor and Ianitor Light are now Dark and Light (ThemeNames reads the old names). -->
+    <None Include="Themes\Dark.xaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Include="Themes\MiniMeow.xaml">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </None>
-    <None Include="Themes\White.xaml">
+    <None Include="Themes\Light.xaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <!-- RodaPE change (1 Dec 2026): the Ianitor theme ships in the publish folder, so a RodaPE release carries it -->
-    <None Include="Themes\Ianitor.xaml">
+    <!-- 1885A 1886C: Glass, and Metal as a pair (brushed aluminium, graphite) -->
+    <None Include="Themes\Glass.xaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <!-- Roda change (3 Dec 2026, 849B): the light theme in Dossier's colours ships alongside it -->
-    <None Include="Themes\Ianitor Light.xaml">
+    <None Include="Themes\Metal Light.xaml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="Themes\Metal Dark.xaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
@@ -141,7 +132,6 @@
     <Resource Include="Resources\menubarShadow.png" />
     <Resource Include="Resources\dateTimeIcon.png" />
     <Resource Include="Resources\searchBlack.png" />
-    <Resource Include="Resources\menubarWhite.png" />
     <Resource Include="Resources\nullIcon.png" />
     <Resource Include="Resources\taskListIcon.png" />
     <Resource Include="Resources\controlsBrowse.png" />

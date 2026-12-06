@@ -17,4 +17,13 @@
     <ProjectReference Include="..\Roda.Search\Roda.Search.csproj" />
   </ItemGroup>
 
+  <!-- Roda change (6 Dec 2026, 1883B): the theme names (old saved names to Dark/Light) from Roda.Common, compiled in
+       as a link: RodaFind does not reference Roda.Common -->
+  <ItemGroup>
+    <Compile Include="..\Roda.Common\ThemeNames.cs" Link="ThemeNames.cs" />
+  </ItemGroup>
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);THEMENAMES_INTERNAL</DefineConstants>
+  </PropertyGroup>
+
 </Project>

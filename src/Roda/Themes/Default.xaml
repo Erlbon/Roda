@@ -7,32 +7,36 @@
     <!-- RodaPE change (2 Dec 2026): fallbacks. WinPE has no Corbel; a TextBox whose fonts are all missing makes WPF
          call FailFast (the Restart... / Shut down... confirm box crashed Roda). Segoe UI and Tahoma are in every WinPE. -->
     <FontFamily x:Key="DialogFontFamily">Corbel, Segoe UI, Tahoma</FontFamily>
-    <FontFamily x:Key="GlobalFontFamily">Segoe UI</FontFamily>
+    <FontFamily x:Key="GlobalFontFamily">Calibri, Segoe UI, Tahoma</FontFamily>
 
     <system:Double x:Key="LargeTitleFontSize">33</system:Double>
     <system:Double x:Key="MediumTitleFontSize">20</system:Double>
-    <system:Double x:Key="LargeFontSize">14</system:Double>
-    <system:Double x:Key="MediumFontSize">12</system:Double>
+    <system:Double x:Key="LargeFontSize">14.5</system:Double>
+    <system:Double x:Key="MediumFontSize">13</system:Double>
     <system:Double x:Key="SmallFontSize">10</system:Double>
 
-    <!-- Roda change (3 Dec 2026): the Settings window's colours as theme keys. These are the greys SettingsUI.xaml had
-         hard-coded, so the default look stays the same; Ianitor.xaml sets its slate palette and an amber marker. -->
-    <SolidColorBrush Color="#FF2E3034" x:Key="SettingsWindowBackground" />
-    <SolidColorBrush Color="#FF191A1E" x:Key="SettingsContentBackground" />
-    <SolidColorBrush Color="#11FFFFFF" x:Key="SettingsTabHoverBackground" />
-    <SolidColorBrush Color="#FF191A1E" x:Key="SettingsTabSelectedBackground" />
-    <SolidColorBrush Color="Transparent" x:Key="SettingsTabSelectedMarker" />
-    <SolidColorBrush Color="#55FFFFFF" x:Key="SettingsTabForeground" />
-    <SolidColorBrush Color="#FFE9ECF4" x:Key="SettingsTabSelectedForeground" />
-    <SolidColorBrush Color="#FF111111" x:Key="SettingsTextBoxBackground" />
-    <SolidColorBrush Color="#FFE9ECF4" x:Key="SettingsText" />
-    <SolidColorBrush Color="#55FFFFFF" x:Key="SettingsMutedText" />
-    <SolidColorBrush Color="#FF3A3C42" x:Key="SettingsButtonBackground" />
-    <SolidColorBrush Color="#FF55585F" x:Key="SettingsButtonBorder" />
-    <SolidColorBrush Color="#FF46494F" x:Key="SettingsButtonHoverBackground" />
-    <SolidColorBrush Color="#FF8A8D94" x:Key="SettingsButtonHoverBorder" />
-    <SolidColorBrush Color="#FF2E3034" x:Key="SettingsButtonPressedBackground" />
-    <SolidColorBrush Color="#FFE9ECF4" x:Key="SettingsButtonForeground" />
+    <!-- Roda change (6 Dec 2026, 1884A): this base layer is loaded under every theme and is Roda's own shape and the
+         Dark theme's colours (Ianitor's slate palette and amber, its boxed rounded bar buttons, drawn icons, Calibri).
+         Cairo's shape is gone. Dark.xaml adds nothing; Light, Glass, Metal Light and Metal Dark set their colours on top.
+         Menu shadows stay here for the desktop; the PE build removes them in code (1890B, card 445A). -->
+
+    <!-- Roda change (3 Dec 2026): the Settings window's colours as theme keys (the slate palette and an amber marker). -->
+    <SolidColorBrush Color="#FF12171F" x:Key="SettingsWindowBackground" />
+    <SolidColorBrush Color="#FF171C27" x:Key="SettingsContentBackground" />
+    <SolidColorBrush Color="#FF1E2535" x:Key="SettingsTabHoverBackground" />
+    <SolidColorBrush Color="#FF171C27" x:Key="SettingsTabSelectedBackground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="SettingsTabSelectedMarker" />
+    <SolidColorBrush Color="#FF9AA4B5" x:Key="SettingsTabForeground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="SettingsTabSelectedForeground" />
+    <SolidColorBrush Color="#FF12171F" x:Key="SettingsTextBoxBackground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="SettingsText" />
+    <SolidColorBrush Color="#FF9AA4B5" x:Key="SettingsMutedText" />
+    <SolidColorBrush Color="#FF1E2535" x:Key="SettingsButtonBackground" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="SettingsButtonBorder" />
+    <SolidColorBrush Color="#FF2A3346" x:Key="SettingsButtonHoverBackground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="SettingsButtonHoverBorder" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="SettingsButtonPressedBackground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="SettingsButtonForeground" />
 
     <!-- Roda change (3 Dec 2026): RodaBar's palette, moved here from RodaBar.xaml so a theme can change it. These are the
          Ianitor colours it always had, so RodaBar looks the same in every theme that does not set them. -->
@@ -54,28 +58,33 @@
     <SolidColorBrush Color="#FF7A2E33" x:Key="RodaBarCloseHover" />
     <SolidColorBrush Color="#F212171F" x:Key="RodaBarPanel" />
     <Color x:Key="RodaBarAccentColor">#FFE8A33D</Color>
-    <!-- The amber in the top bar's IanitorPE mark and in the Programs menu's headings, and the menu's grey text -->
+    <!-- The highlight: the menu bar's left-most mark and word, the Programs menu's headings; and the menu's grey text -->
     <SolidColorBrush Color="#FFE8A33D" x:Key="RodaAccent" />
     <SolidColorBrush Color="#FF9AA4B5" x:Key="RodaMuted" />
 
-    <!-- RodaPE change (1 Dec 2026): the top-level menu-bar items (Programs, About, the keyboard item, the clock) can be
-         drawn as boxed buttons like the RodaBar's. These defaults keep Cairo's flat look; a theme (Ianitor.xaml) sets
-         the frame, the fill and the amber hover/open border. -->
-    <SolidColorBrush x:Key="MenuHeaderButtonBackground" Color="Transparent" />
-    <SolidColorBrush x:Key="MenuHeaderButtonBorder" Color="Transparent" />
-    <SolidColorBrush x:Key="MenuHeaderButtonHoverBorder" Color="Transparent" />
-    <SolidColorBrush x:Key="MenuHeaderButtonOpenBorder" Color="Transparent" />
-    <Thickness x:Key="MenuHeaderButtonBorderThickness">0</Thickness>
-    <CornerRadius x:Key="MenuHeaderButtonCornerRadius">0</CornerRadius>
-    <Thickness x:Key="MenuHeaderButtonMargin">0</Thickness>
-    <Thickness x:Key="MenuHeaderButtonPadding">13,1,13,0</Thickness>
-    <system:Double x:Key="MenuHeaderButtonHeight">28</system:Double><!-- 1803A: the menu bar is 29 px (was 23) -->
-    <Visibility x:Key="MenuHeaderIconVisibility">Collapsed</Visibility>
-    <!-- RodaPE change (173B): the left-most (system menu) button shows Roda's mark unless a theme sets a brand -->
-    <Visibility x:Key="MenuLogoVisibility">Visible</Visibility>
-    <Visibility x:Key="MenuBrandVisibility">Collapsed</Visibility>
-    <system:String x:Key="MenuBrandText">RodaPE</system:String>
-    <Thickness x:Key="MenuBrandPadding">0</Thickness>
+    <!-- RodaPE change (1 Dec 2026, 172A, 226A): the top-level menu-bar items (Programs, About, the keyboard item, the
+         clock) are boxed buttons like the RodaBar's: a fill, a line frame, the highlight frame on hover and while the
+         menu is open, rounded 8 px, a drawn icon beside each word. -->
+    <SolidColorBrush Color="#FF1E2535" x:Key="MenuHeaderButtonBackground" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="MenuHeaderButtonBorder" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="MenuHeaderButtonHoverBorder" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="MenuHeaderButtonOpenBorder" />
+    <Thickness x:Key="MenuHeaderButtonBorderThickness">1</Thickness>
+    <CornerRadius x:Key="MenuHeaderButtonCornerRadius">8</CornerRadius>
+    <Thickness x:Key="MenuHeaderButtonMargin">3,1,0,2</Thickness>
+    <Thickness x:Key="MenuHeaderButtonPadding">8,0,9,0</Thickness>
+    <system:Double x:Key="MenuHeaderButtonHeight">25</system:Double><!-- 1803A: the menu bar is 29 px (was 23) -->
+    <Visibility x:Key="MenuHeaderIconVisibility">Visible</Visibility>
+    <!-- Roda change (6 Dec 2026, 1888A 1889A): the left-most (system menu) button is Roda's wheel in the highlight
+         colour and "Roda". The theme service sets MenuBrandText, MenuWheelVisibility and MenuDoorVisibility on top
+         from the MenuBrandText setting: a name there (the PE's "IanitorPE") shows the doorway and that name.
+         MenuLogoVisibility shows the old picture logo (MenuIcon) for a theme that wants it. -->
+    <Visibility x:Key="MenuLogoVisibility">Collapsed</Visibility>
+    <Visibility x:Key="MenuBrandVisibility">Visible</Visibility>
+    <Visibility x:Key="MenuWheelVisibility">Visible</Visibility>
+    <Visibility x:Key="MenuDoorVisibility">Collapsed</Visibility>
+    <system:String x:Key="MenuBrandText">Roda</system:String>
+    <Thickness x:Key="MenuBrandPadding">6,0,7,0</Thickness>
 
     <!-- Theme configuration resources -->
     <system:Boolean x:Key="EnableDarkMode">True</system:Boolean>
@@ -83,70 +92,24 @@
 
     <!-- Menu resources -->
     <system:Boolean x:Key="MenuBarWindowAllowsTransparency">True</system:Boolean>
-    <SolidColorBrush Color="#00FFFFFF" x:Key="MenuBarWindowStyleBackground" />
+    <SolidColorBrush Color="#FF12171F" x:Key="MenuBarWindowStyleBackground" />
     <!-- 1794C (6 Dec 2026): one look for the menu bar, the action centre and RodaBar: RodaBar's navy (RodaBarBack)
          with its line (RodaBarLine) on the inner edge. Was a see-through grey gradient (#CF000000 to #8F4a4a4a); a
          see-through theme later sets these keys and the RodaBar* keys together. -->
-    <SolidColorBrush Color="#FF12171F"
-                     x:Key="MenuBarBackground" />
-    <LinearGradientBrush StartPoint="0,0"
-                         EndPoint="0,1"
-                         x:Key="MenuBackgroundGradient">
-        <GradientStop Color="#cF0f0f0f"
-                      Offset="0" />
-        <GradientStop Color="#bf1a1a1a"
-                      Offset="0.8" />
-        <GradientStop Color="#cF0f0f0f"
-                      Offset="1" />
-    </LinearGradientBrush>
-    <LinearGradientBrush StartPoint="0,0"
-                         EndPoint="0,1"
-                         x:Key="MenuItemHoverGradient">
-        <GradientStop Color="#DF338FFF"
-                      Offset="0.0" />
-        <GradientStop Color="#8F1A4DFF"
-                      Offset="1.0" />
-    </LinearGradientBrush>
-    <LinearGradientBrush StartPoint="0,0"
-                         EndPoint="0,1"
-                         x:Key="MenuHeaderPressedGradient">
-        <GradientStop Color="#8F1A4DB5"
-                      Offset="0.0" />
-        <GradientStop Color="#DF338FFF"
-                      Offset="1.0" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="ProgramsMenuCategoryHoverBackground"
-                         StartPoint="0,0"
-                         EndPoint="0,1">
-        <GradientStop Color="#30FFFFFF"
-                      Offset="0.0" />
-        <GradientStop Color="#01FFFFFF"
-                      Offset="1.0" />
-    </LinearGradientBrush>
-    <SolidColorBrush Color="#FFFFFFFF"
-                     x:Key="MenuHeaderForeground" />
-    <SolidColorBrush Color="#FFFFFFFF"
-                     x:Key="MenuItemForeground" />
-    <SolidColorBrush Color="#FF12367F"
-                     x:Key="MenuTopBorderBrush" />
-    <SolidColorBrush Color="#AF5b5b5b"
-                     x:Key="MenuBorderBrush" />
-    <SolidColorBrush Color="#FF9a9a9a"
-                     x:Key="ProgramsMenuCategoryForeground" />
-    <SolidColorBrush Color="#40FFFFFF"
-                     x:Key="MenuSeparator" />
-    <SolidColorBrush Color="#FFFFFFFF"
-                     x:Key="SysTrayExpanderColor" />
-    <SolidColorBrush Color="#FF313B4F"
-                     x:Key="MenuBarBorder" />
-    <RadialGradientBrush x:Key="MenuHeaderHoverBackground"
-                         Center="0.5,1"
-                         GradientOrigin="0.5,1">
-        <GradientStop Color="#33FFFFFF"
-                      Offset="0.0" />
-        <GradientStop Color="#00FFFFFF"
-                      Offset="1.0" />
-    </RadialGradientBrush>
+    <SolidColorBrush Color="#FF12171F" x:Key="MenuBarBackground" />
+    <SolidColorBrush Color="#FF171C27" x:Key="MenuBackgroundGradient" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="MenuItemHoverGradient" />
+    <SolidColorBrush Color="#FF2A3448" x:Key="MenuHeaderPressedGradient" />
+    <SolidColorBrush Color="#FF1E2535" x:Key="ProgramsMenuCategoryHoverBackground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="MenuHeaderForeground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="MenuItemForeground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="MenuTopBorderBrush" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="MenuBorderBrush" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="ProgramsMenuCategoryForeground" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="MenuSeparator" />
+    <SolidColorBrush Color="#FF9AA4B5" x:Key="SysTrayExpanderColor" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="MenuBarBorder" />
+    <SolidColorBrush Color="#FF26304A" x:Key="MenuHeaderHoverBackground" />
     <DropShadowEffect x:Key="MenuShadow"
                       Color="Black"
                       ShadowDepth="4"
@@ -166,103 +129,37 @@
                       Opacity="0.6"
                       BlurRadius="0" />
     <Thickness x:Key="MenuBarBorderThickness" Bottom="1" />
-    <SolidColorBrush Color="#FF9a9a9a"
-                     x:Key="NoItemsForeground" />
-    <RadialGradientBrush x:Key="NotifyBalloonBackground"
-                         Center="0.5,1"
-                         GradientOrigin="0.5,1">
-        <GradientStop Color="#91ff8400"
-                      Offset="0.0" />
-        <GradientStop Color="#00ff8400"
-                      Offset="1.0" />
-    </RadialGradientBrush>
+    <SolidColorBrush Color="#FF9AA4B5" x:Key="NoItemsForeground" />
+    <SolidColorBrush Color="#FF1E2535" x:Key="NotifyBalloonBackground" />
 
 
     <!-- Search resources -->
-    <SolidColorBrush Color="#FFFFFFFF"
-                     x:Key="SearchTitleText" />
-    <SolidColorBrush Color="#FF000000"
-                     x:Key="SearchResultText" />
-    <SolidColorBrush Color="#FF808080"
-                     x:Key="SearchResultSubtext" />
-    <SolidColorBrush Color="#FFEEEEEE"
-                     x:Key="SearchResultBackground0" />
-    <SolidColorBrush Color="#FFFFFFFF"
-                     x:Key="SearchResultBackground1" />
-    <SolidColorBrush Color="#ffc4dff2"
-                     x:Key="SearchResultHover" />
-    <LinearGradientBrush x:Key="SearchTitleBackground"
-                         StartPoint="0,0"
-                         EndPoint="0,1">
-        <GradientStop Color="#FF252326"
-                      Offset="0" />
-        <GradientStop Color="#FF020200"
-                      Offset="1" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="SearchViewAllResultsBackground"
-                         StartPoint="0,0"
-                         EndPoint="0,1">
-        <GradientStop Color="#FF569fd1"
-                      Offset="0.0" />
-        <GradientStop Color="#FF0073bc"
-                      Offset="1.0" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="SearchViewAllResultsHoverBackground"
-                         StartPoint="0,0"
-                         EndPoint="0,1">
-        <GradientStop Color="#ff5fb1ea"
-                      Offset="0.0" />
-        <GradientStop Color="#ff0185d7"
-                      Offset="1.0" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="SearchViewAllResultsPressedBackground"
-                         StartPoint="0,0"
-                         EndPoint="0,1">
-        <GradientStop Color="#ff4b8bb8"
-                      Offset="0.0" />
-        <GradientStop Color="#ff0164a2"
-                      Offset="1.0" />
-    </LinearGradientBrush>
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="SearchTitleText" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="SearchResultText" />
+    <SolidColorBrush Color="#FF9AA4B5" x:Key="SearchResultSubtext" />
+    <SolidColorBrush Color="#FF171C27" x:Key="SearchResultBackground0" />
+    <SolidColorBrush Color="#FF1E2535" x:Key="SearchResultBackground1" />
+    <SolidColorBrush Color="#FF3A3324" x:Key="SearchResultHover" />
+    <SolidColorBrush Color="#FF12171F" x:Key="SearchTitleBackground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="SearchViewAllResultsBackground" />
+    <SolidColorBrush Color="#FFF0B65A" x:Key="SearchViewAllResultsHoverBackground" />
+    <SolidColorBrush Color="#FFC98A2E" x:Key="SearchViewAllResultsPressedBackground" />
 
     <!-- Folder view resources -->
     <SolidColorBrush Color="#FFFFFFFF"
                      x:Key="DesktopIconText" />
     <SolidColorBrush Color="#FFFFFFFF"
                      x:Key="StacksIconText" />
-    <LinearGradientBrush x:Key="DesktopHoverBackground"
-                         StartPoint="0,0"
-                         EndPoint="0,1">
-        <GradientStop Color="#44282828"
-                      Offset="0.0" />
-        <GradientStop Color="#44333333"
-                      Offset="1.0" />
-    </LinearGradientBrush>
-    <SolidColorBrush Color="#44FFFFFF"
-                     x:Key="DesktopHoverTopBorder" />
-    <SolidColorBrush Color="#77282828"
-                     x:Key="DesktopHoverBottomBorder" />
-    <SolidColorBrush Color="#70333333"
-                     x:Key="DesktopPressedBackground" />
-    <SolidColorBrush Color="#60FFFFFF"
-                     x:Key="DesktopPressedTopBorder" />
-    <SolidColorBrush Color="#99282828"
-                     x:Key="DesktopPressedBottomBorder" />
+    <SolidColorBrush Color="#40E8A33D" x:Key="DesktopHoverBackground" />
+    <SolidColorBrush Color="#80E8A33D" x:Key="DesktopHoverTopBorder" />
+    <SolidColorBrush Color="#80E8A33D" x:Key="DesktopHoverBottomBorder" />
+    <SolidColorBrush Color="#60E8A33D" x:Key="DesktopPressedBackground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="DesktopPressedTopBorder" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="DesktopPressedBottomBorder" />
 
     <!-- Desktop toolbar resources -->
-    <SolidColorBrush Color="#FF9b9b9b"
-                     x:Key="DesktopNavToolbarBorder" />
-    <LinearGradientBrush x:Key="DesktopNavToolbarBackground"
-                         StartPoint="0,0"
-                         EndPoint="0,1">
-        <GradientStop Color="#8261615f"
-                      Offset="0.0" />
-        <GradientStop Color="#aa131313"
-                      Offset="0.5" />
-        <GradientStop Color="#b2000000"
-                      Offset="0.5" />
-        <GradientStop Color="#b2000000"
-                      Offset="1.0" />
-    </LinearGradientBrush>
+    <SolidColorBrush Color="#FF313B4F" x:Key="DesktopNavToolbarBorder" />
+    <SolidColorBrush Color="#FF12171F" x:Key="DesktopNavToolbarBackground" />
     <DropShadowEffect x:Key="DesktopNavToolbarShadow"
                       Color="Black"
                       ShadowDepth="2"
@@ -577,66 +474,21 @@
                      x:Key="TaskThumbCloseButtonPressedBackground" />
 
     <!-- Dialog resources -->
-    <LinearGradientBrush x:Key="DialogWindowBackground"
-                         StartPoint="0,0"
-                         EndPoint="0,1">
-        <GradientStop Color="#FFFFFFFF"
-                      Offset="0" />
-        <GradientStop Color="#FFEFEFEF"
-                      Offset="1" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="DialogButtonNormalBackground"
-                         StartPoint="0,0"
-                         EndPoint="0,1">
-        <GradientStop Color="#FFFFFFFF"
-                      Offset="0" />
-        <GradientStop Color="#FFDFDFDF"
-                      Offset="1" />
-    </LinearGradientBrush>
-    <SolidColorBrush Color="#402e2e2e"
-                     x:Key="DialogButtonNormalBorder" />
-    <SolidColorBrush Color="Black"
-                     x:Key="DialogButtonNormalForeground" />
-    <LinearGradientBrush x:Key="DialogButtonHoverBackground"
-                         StartPoint="0,0"
-                         EndPoint="0,1">
-        <GradientStop Color="#FFDCE1E6"
-                      Offset="0" />
-        <GradientStop Color="#FFC0C5C9"
-                      Offset="1" />
-    </LinearGradientBrush>
-    <SolidColorBrush Color="#4028292a"
-                     x:Key="DialogButtonHoverBorder" />
-    <SolidColorBrush Color="Black"
-                     x:Key="DialogButtonHoverForeground" />
-    <LinearGradientBrush x:Key="DialogButtonPressedBackground"
-                         StartPoint="0,0"
-                         EndPoint="0,1">
-        <GradientStop Color="#FFc6cbcf"
-                      Offset="0" />
-        <GradientStop Color="#FFadb2b5"
-                      Offset="1" />
-    </LinearGradientBrush>
-    <SolidColorBrush Color="#40242525"
-                     x:Key="DialogButtonPressedBorder" />
-    <SolidColorBrush Color="Black"
-                     x:Key="DialogButtonPressedForeground" />
-    <LinearGradientBrush x:Key="DialogButtonDisabledBackground"
-                         StartPoint="0,0"
-                         EndPoint="0,1">
-        <GradientStop Color="Gray"
-                      Offset="0" />
-        <GradientStop Color="DarkGray"
-                      Offset="1" />
-    </LinearGradientBrush>
-    <SolidColorBrush Color="DimGray"
-                     x:Key="DialogButtonDisabledForeground" />
-    <SolidColorBrush Color="#80242525"
-                     x:Key="DialogButtonDefaultBorder" />
-    <SolidColorBrush Color="Black"
-                     x:Key="DialogWindowForeground" />
-    <SolidColorBrush Color="#FF555555"
-                     x:Key="DialogMessageForeground" />
+    <SolidColorBrush Color="#FF171C27" x:Key="DialogWindowBackground" />
+    <SolidColorBrush Color="#FF1E2535" x:Key="DialogButtonNormalBackground" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="DialogButtonNormalBorder" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="DialogButtonNormalForeground" />
+    <SolidColorBrush Color="#FF2A3346" x:Key="DialogButtonHoverBackground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="DialogButtonHoverBorder" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="DialogButtonHoverForeground" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="DialogButtonPressedBackground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="DialogButtonPressedBorder" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="DialogButtonPressedForeground" />
+    <SolidColorBrush Color="#FF171C27" x:Key="DialogButtonDisabledBackground" />
+    <SolidColorBrush Color="#FF5C667A" x:Key="DialogButtonDisabledForeground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="DialogButtonDefaultBorder" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="DialogWindowForeground" />
+    <SolidColorBrush Color="#FFE6E9EF" x:Key="DialogMessageForeground" />
 
     <!-- Image resources -->
     <BitmapImage x:Key="MenuIcon"

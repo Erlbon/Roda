@@ -18,7 +18,7 @@ namespace Roda.Services
     public sealed class RodaApplicationThemeService : IThemeService, IDisposable
     {
         private const string THEME_DEFAULT_FILE = "Default";   // 1868A (6 Dec 2026): Themes\Default.xaml, was Cairo.xaml
-        private const string THEME_DEFAULT = "Default";
+        private const string THEME_DEFAULT = "Default";        // the base layer under every theme (1884A: Roda's shape)
         private const string THEME_FOLDER = "Themes";
         private const string THEME_EXT = "xaml";
 
@@ -55,23 +55,69 @@ namespace Roda.Services
 
         public void SetThemeFromSettings()
         {
-            SetTheme(THEME_DEFAULT);
+            SetTheme(ThemeNames.ToDisplay(_settings.Theme));
+        }
 
-            if (_settings.Theme != THEME_DEFAULT)
+        /// <summary>
+        /// Loads the base layer (Default.xaml: Roda's shape, the Dark colours), then the theme's file on top (by its
+        /// list name or an old saved name: ThemeNames), then the values set in code (the brand, the PE's shadows).
+        /// </summary>
+        public void SetTheme(string theme)
+        {
+            string display = ThemeNames.ToDisplay(theme);
+            RodaApplication.Current.Resources.MergedDictionaries.Clear();
+            LoadThemeFile(THEME_DEFAULT);
+            if (display != ThemeNames.Dark)
             {
-                SetTheme(_settings.Theme);
+                LoadThemeFile(display);
             }
-
+            ApplyCodeValues();
+            CheckForDynamicColor();
             SetDarkMode();
         }
 
-        public void SetTheme(string theme)
+        /// <summary>
+        /// 1888A 1889A 1890B: what the theme files cannot say. The menu bar's left-most button shows the doorway and the
+        /// PE's name when ThemeNames.BrandFor gives one (else the base layer's wheel and "Roda"); the PE build has no
+        /// menu shadows (card 445A: WPF draws on the CPU there), the desktop keeps the base layer's.
+        /// </summary>
+        private void ApplyCodeValues()
+        {
+            var values = new ResourceDictionary();
+            string brand = ThemeNames.BrandFor(_settings.MenuBrandText, _settings.Theme, IsPeBuild);
+            if (brand != null)
+            {
+                values["MenuBrandText"] = brand;
+                values["MenuWheelVisibility"] = Visibility.Collapsed;
+                values["MenuDoorVisibility"] = Visibility.Visible;
+            }
+            if (IsPeBuild)
+            {
+                // The keys are taken out of every loaded theme file: WPF skips a null resource and goes on to the next
+                // dictionary down, so an x:Null on top would leave the base layer's shadow in place.
+                foreach (var loaded in RodaApplication.Current.Resources.MergedDictionaries)
+                {
+                    foreach (string key in new[] { "MenuShadow", "MenuShadowBottom", "MenuHeaderShadow" })
+                    {
+                        loaded.Remove(key);
+                    }
+                }
+            }
+            RodaApplication.Current.Resources.MergedDictionaries.Add(values);
+        }
+
+#if RODAPE
+        private const bool IsPeBuild = true;
+#else
+        private const bool IsPeBuild = false;
+#endif
+
+        private void LoadThemeFile(string theme)
         {
             string themeFilePath = "";
 
             if (theme == THEME_DEFAULT)
             {
-                RodaApplication.Current.Resources.MergedDictionaries.Clear();
                 themeFilePath = Path.ChangeExtension(Path.Combine(THEME_FOLDER, THEME_DEFAULT_FILE), THEME_EXT);
             }
             else
@@ -103,7 +149,6 @@ namespace Roda.Services
                 {
                     Source = new Uri(themeFilePath, UriKind.RelativeOrAbsolute)
                 });
-                CheckForDynamicColor();
             }
             catch (Exception e)
             {
@@ -157,12 +202,13 @@ namespace Roda.Services
             }));
         }
 
+        /// <summary>
+        /// The theme list: Dark, Light, Glass, Metal Light, Metal Dark, then any other theme file, each once (an old
+        /// file such as Ianitor.xaml left in Roda's app-data folder folds into its new name; ThemeNames).
+        /// </summary>
         public List<string> GetThemes()
         {
-            List<string> themes = new List<string>
-            {
-                THEME_DEFAULT
-            };
+            List<string> themes = new List<string>();
 
             foreach (var location in THEME_LOCATIONS)
             {
@@ -180,7 +226,7 @@ namespace Roda.Services
                 }
             }
 
-            return themes;
+            return ThemeNames.ListFromFiles(themes);
         }
 
         private void SetDarkMode()
@@ -204,7 +250,8 @@ namespace Roda.Services
 
         private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e == null || string.IsNullOrWhiteSpace(e.PropertyName) || e.PropertyName != "Theme")
+            // 1889A: a new MenuBrandText changes the menu bar's left-most button at once
+            if (e == null || (e.PropertyName != "Theme" && e.PropertyName != "MenuBrandText"))
             {
                 return;
             }

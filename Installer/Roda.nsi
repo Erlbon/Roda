@@ -65,6 +65,15 @@ Section "Roda (required)" secRoda
   Delete "$INSTDIR\CairoDesktop.*.dll"
   Delete "$INSTDIR\CairoDesktop.*.pdb"
   Delete "$INSTDIR\Themes\Cairo.xaml"
+  ; 1873C 1883B (6 Dec 2026): Cairo's five old themes are gone and Ianitor / Ianitor Light are now Dark / Light
+  DetailPrint "Removing the old theme files (Fade, Flat, Flat Accent, White, MiniMeow, Ianitor, Ianitor Light)"
+  Delete "$INSTDIR\Themes\Fade.xaml"
+  Delete "$INSTDIR\Themes\Flat.xaml"
+  Delete "$INSTDIR\Themes\Flat Accent.xaml"
+  Delete "$INSTDIR\Themes\White.xaml"
+  Delete "$INSTDIR\Themes\MiniMeow.xaml"
+  Delete "$INSTDIR\Themes\Ianitor.xaml"
+  Delete "$INSTDIR\Themes\Ianitor Light.xaml"
 
   DetailPrint "Installing Roda"
   File /r "${SRCDIR}\*.*"

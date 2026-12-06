@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dark (Roda change, 6 Dec 2026, 1883B 1884A: was "Ianitor"). Roda's default theme. Its colours and shape are the base
+  layer's (Default.xaml, loaded under every theme), so this file only names the theme for the list and sets nothing
+  else. Saved in settings.json as "Default" ("Ianitor" in the PE build) until Ianitor pins a RodaPE built after this
+  change (ThemeNames). A saved Default, Cairo, Ianitor, Fade, Flat, Flat Accent, White or MiniMeow is Dark.
+  Palette: slate #171C27, slate-dark #12171F, slate-rise #1E2535, line #313B4F, amber #E8A33D; text #E6E9EF,
+  subtext #9AA4B5.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/netfx/2009/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:Boolean x:Key="EnableDarkMode">True</sys:Boolean>
+</ResourceDictionary>

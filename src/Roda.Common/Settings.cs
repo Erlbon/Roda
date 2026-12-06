@@ -11,7 +11,7 @@ using System.Text.Json.Serialization;
 
 namespace Roda.Common
 {
-    public class Settings : INotifyPropertyChanged
+    public partial class Settings : INotifyPropertyChanged
     {
         private static Settings instance;
 

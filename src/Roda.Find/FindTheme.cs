@@ -3,8 +3,8 @@
 // theme's name from Roda's settings.json and loads that theme's file (Themes\<name>.xaml beside RodaFind.exe, which sits
 // beside Roda.exe, or %LOCALAPPDATA%\Roda\Themes), then copies the colours it needs from it onto the window's own
 // keys in App.xaml. The keys are used as DynamicResource, so the copy takes. Read once when the window opens (859A):
-// no live repaint. "Ianitor", "Default", a missing file or a file that does not load keep App.xaml's own colours,
-// which are Ianitor's.
+// no live repaint. Dark (saved "Default" or "Ianitor"), a missing file or a file that does not load keep App.xaml's
+// own colours, which are Dark's.
 // Where settings.json is read (the same files as Roda, Roda.Common Settings.cs + RodaStick.cs):
 //   1. RodaPE only: <stick>\ianitorpe\roda\settings.json (the copy that survives a reboot)
 //   2. %LOCALAPPDATA%\Roda\settings.json
@@ -42,8 +42,10 @@ namespace Roda.Find
         {
             try
             {
-                string name = ReadThemeName();
-                if (string.IsNullOrEmpty(name) || name == "Default" || name == "Ianitor") return;
+                // Roda change (6 Dec 2026, 1883B): old saved names map to the new files (Ianitor Light is Light.xaml);
+                // Dark is the base colours, which App.xaml already has
+                string name = Roda.Common.ThemeNames.ToDisplay(ReadThemeName());
+                if (name == Roda.Common.ThemeNames.Dark) return;
                 string file = FindThemeFile(name);
                 if (file == null) return;
                 var theme = new ResourceDictionary { Source = new Uri(file, UriKind.Absolute) };
