@@ -64,11 +64,22 @@ namespace Roda.Infrastructure.ObjectModel
 
         public void HandleScreenAdded(AppBarScreen screen)
         {
-            if (EnableService && (EnableMultiMon || (screen.Primary && Windows.Count < 1)))
+            if (EnableService && WantsScreen(screen))
             {
                 OpenWindow(screen);
             }
         }
+
+        // Roda addition (6 Dec 2026, 1905C): whether a screen gets a window. The default is the old rule (every screen
+        // with multi-monitor on, else the main screen once); the menu bar asks its screen modes instead.
+        protected virtual bool WantsScreen(AppBarScreen screen)
+        {
+            return EnableMultiMon || (screen.Primary && Windows.Count < 1);
+        }
+
+        // Roda addition (6 Dec 2026, 1905C): true when windows sit on more than the main screen, so each keeps its own
+        // screen when the screens change (RefreshWindows).
+        protected virtual bool HasWindowsPerScreen => EnableMultiMon;
 
         public void HandleScreenRemoved(string screenDeviceName)
         {
@@ -86,7 +97,7 @@ namespace Roda.Infrastructure.ObjectModel
                 return;
             }
 
-            if (EnableMultiMon && !args.IsFastSetup)
+            if (HasWindowsPerScreen && !args.IsFastSetup)
             {
                 foreach (AppBarScreen screen in _windowManager.ScreenState)
                 {

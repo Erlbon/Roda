@@ -1,0 +1,263 @@
+using Roda.Clock;
+using System;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+
+namespace Roda.MenuBarExtensions
+{
+    // Roda addition (6 Dec 2026, 1916A over 1908A): ONE popup beneath the clock. It opens when the pointer rests on the
+    // clock; the box's lines (faces and counts switched "In the box", today's other-calendar date) are at the top, the
+    // hover card (full date, week, day of the year, UTC, signed in, world clocks) under them. The pin in its corner
+    // keeps it open. It keeps clear of the right-most 150 px of the screen (a maximised window's buttons) and never
+    // shows over a full-screen program. Colours: the menu's own brushes (the theme's).
+    public partial class Clock
+    {
+        private const double ClearOfRight = 150;
+
+        private Popup _box;
+        private Border _boxBorder;
+        private StackPanel _boxLines;
+        private Path _pinGlyph;
+        private Border _pin;
+        private DispatcherTimer _hoverOpen, _hoverClose;
+        private RoundFace _boxRound;
+        private BinaryFace _boxBinary;
+        private bool _boxBinarySeconds;
+
+        private void BuildBox()
+        {
+            _boxLines = new StackPanel { Margin = new Thickness(0, 0, 22, 0) };
+
+            // a push-pin: the head, the body and the needle
+            _pinGlyph = new Path
+            {
+                Data = Geometry.Parse("M4,1.5 H10 M5,1.5 V6 L3,8.5 H11 L9,6 V1.5 M7,8.5 V13"),
+                StrokeThickness = 1.2, Width = 14, Height = 14, Stretch = Stretch.None
+            }.Ink();
+            _pin = new Border
+            {
+                Child = _pinGlyph, Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand,
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Padding = new Thickness(2)
+            };
+            _pin.MouseLeftButtonUp += (s, e) => { _settings.ClockBoxPinned = !_settings.ClockBoxPinned; e.Handled = true; };
+
+            var grid = new Grid();
+            grid.Children.Add(_boxLines);
+            grid.Children.Add(_pin);
+
+            _boxBorder = new Border
+            {
+                Child = grid, Padding = new Thickness(12, 8, 8, 10), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4),
+                MinWidth = 230, Margin = new Thickness(0, 2, 0, 0)
+            };
+            _boxBorder.SetResourceReference(Border.BackgroundProperty, "MenuBackgroundGradient");
+            _boxBorder.SetResourceReference(Border.BorderBrushProperty, "MenuBorderBrush");
+            _boxBorder.SetResourceReference(TextElement.ForegroundProperty, "MenuItemForeground");
+            _boxBorder.MouseEnter += (s, e) => _hoverClose.Stop();
+            _boxBorder.MouseLeave += (s, e) => _hoverClose.Start();
+            _boxBorder.SizeChanged += (s, e) => PlaceBox();
+
+            _box = new Popup
+            {
+                Child = _boxBorder, PlacementTarget = this, Placement = PlacementMode.Bottom, StaysOpen = true,
+                AllowsTransparency = true, Focusable = false, PopupAnimation = PopupAnimation.None
+            };
+            _box.Opened += (s, e) => PlaceBox();
+
+            _hoverOpen = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+            _hoverOpen.Tick += (s, e) =>
+            {
+                _hoverOpen.Stop();
+                if (IsMouseOver && BoxMayShow()) OpenBox();
+            };
+            _hoverClose = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+            _hoverClose.Tick += (s, e) =>
+            {
+                _hoverClose.Stop();
+                if (!_settings.ClockBoxPinned && !IsMouseOver && !_boxBorder.IsMouseOver) CloseBox();
+            };
+
+            MouseEnter += (s, e) => { _hoverClose.Stop(); _hoverOpen.Start(); };
+            MouseLeave += (s, e) => { _hoverOpen.Stop(); _hoverClose.Start(); };
+        }
+
+        /// <summary>Not while the clock's menu is open, not over a full-screen program, not when the bar is hidden.</summary>
+        private bool BoxMayShow() => IsVisible && Host != null && !ClockMenuItem.IsSubmenuOpen && !FullscreenHere();
+
+        private bool FullscreenHere()
+        {
+            try
+            {
+                var rects = _fullscreen?.Invoke() ?? Roda.ActionCentre.ActionCentreHost.Instance?.FullscreenWindows;
+                if (rects == null || rects.Count == 0 || PresentationSource.FromVisual(this) == null) return false;
+                Point p = PointToScreen(new Point(ActualWidth / 2, ActualHeight / 2));
+                System.Drawing.Rectangle screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)p.X, (int)p.Y)).Bounds;
+                return rects.Any(r => r.IntersectsWith(screen));
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private void OpenBox()
+        {
+            if (_box.IsOpen) return;
+            FillBox(DateTime.Now);
+            _box.IsOpen = true;
+        }
+
+        private void CloseBox()
+        {
+            _hoverOpen?.Stop();
+            _hoverClose?.Stop();
+            if (_box != null) _box.IsOpen = false;
+        }
+
+        /// <summary>Each tick: keeps a pinned box open (or shut where it may not show) and refreshes an open one.</summary>
+        private void UpdateBox(DateTime now)
+        {
+            if (_box == null) return;
+            bool pinned = _settings.ClockBoxPinned;
+            _pinGlyph.Opacity = pinned ? 1 : 0.4;
+            _pin.ToolTip = pinned ? "Unpin: the box closes when the pointer leaves" : "Pin: keep the box open";
+            if (!BoxMayShow())
+            {
+                if (_box.IsOpen) _box.IsOpen = false;
+                return;
+            }
+            if (pinned && !_box.IsOpen) OpenBox();
+            if (_box.IsOpen) FillBox(now);
+        }
+
+        private void FillBox(DateTime now)
+        {
+            _boxLines.Children.Clear();
+            int boxLines = 0;
+            foreach (ClockFace f in _modes.BoxFaces)
+            {
+                switch (f)
+                {
+                    case ClockFace.Round:
+                        _boxRound ??= new RoundFace(56, true) { Margin = new Thickness(0, 2, 0, 4), HorizontalAlignment = HorizontalAlignment.Left };
+                        _boxRound.Update(now);
+                        _boxLines.Children.Add(_boxRound);
+                        break;
+                    case ClockFace.Binary:
+                        if (_boxBinary == null || _boxBinarySeconds != _seconds)
+                        {
+                            _boxBinary = new BinaryFace(7, _seconds) { Margin = new Thickness(0, 3, 0, 4), HorizontalAlignment = HorizontalAlignment.Left, ToolTip = "Binary clock: one column per digit, 8-4-2-1 from the top" };
+                            _boxBinarySeconds = _seconds;
+                        }
+                        _boxBinary.Update(now);
+                        _boxLines.Children.Add(_boxBinary);
+                        break;
+                    case ClockFace.Calendar:
+                        if (ClockCalendars.Format(_otherCalendar, now) is string other)
+                            Line(other + "  " + _otherCalendar.Name);
+                        break;
+                    default:
+                        Line(FaceText(f, now), ClockFaceModes.NameOf(f), 15);
+                        break;
+                }
+                boxLines++;
+            }
+            foreach (ClockCount c in _counts.Where(c => c.Place == ClockPlace.Box))
+            {
+                Line(c.Describe(now, _week));
+                boxLines++;
+            }
+            if (boxLines > 0)
+                _boxLines.Children.Add(new Rectangle { Height = 1, Opacity = 0.3, Margin = new Thickness(0, 6, -22, 6) }.Ink(stroke: false, fill: true));
+
+            // the hover card (1908A)
+            CultureInfo en = CultureInfo.InvariantCulture;
+            Line(now.ToString("dddd d MMMM yyyy", en), null, 13, bold: true);
+            int daysInYear = DateTime.IsLeapYear(now.Year) ? 366 : 365;
+            Line($"Week {IsoWeek.Of(now)}, day {now.DayOfYear} of {daysInYear}");
+            Line("UTC " + now.ToUniversalTime().ToString(_seconds ? "HH:mm:ss" : "HH:mm", en));
+            DateTime signedIn = ClockSupport.SignedIn;
+            Line($"Signed in {signedIn.ToString(signedIn.Date == now.Date ? "HH:mm" : "d MMM HH:mm", en)} ({ClockSupport.Ago(now - signedIn)})");
+            if (_settings.ShowWorkingDayLine && WorkingDay.Describe(now, _settings.WorkingHours, _week) is string work && work.Length > 0)
+                Line(work);
+
+            if (_worldClocks.Count > 0)
+            {
+                var table = new Grid { Margin = new Thickness(0, 6, 0, 0) };
+                table.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                table.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                table.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                DateTime utc = now.ToUniversalTime();
+                int row = 0;
+                foreach (WorldClock w in _worldClocks)
+                {
+                    table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    DateTime? there = w.TimeAt(utc);
+                    string day = there is DateTime t && t.Date != now.Date ? " " + t.ToString("ddd", en) : "";
+                    Cell(table, row, 0, w.Name, 1);
+                    Cell(table, row, 1, there is DateTime t2 ? t2.ToString("HH:mm", en) + day : "unknown zone", 1);
+                    Cell(table, row, 2, there is DateTime t3 ? WorldClock.Difference(t3, now) : "", 0.6);
+                    row++;
+                }
+                _boxLines.Children.Add(table);
+            }
+        }
+
+        private static void Cell(Grid g, int row, int col, string text, double opacity)
+        {
+            var t = new TextBlock { Text = text, Opacity = opacity, Margin = new Thickness(0, 1, 14, 1) };
+            Grid.SetRow(t, row);
+            Grid.SetColumn(t, col);
+            g.Children.Add(t);
+        }
+
+        private void Line(string text, string dimNote = null, double size = 0, bool bold = false)
+        {
+            var t = new TextBlock { Margin = new Thickness(0, 1, 0, 1) };
+            var main = new Run(text);
+            if (size > 0) main.FontSize = size;
+            if (bold) main.FontWeight = FontWeights.SemiBold;
+            t.Inlines.Add(main);
+            if (dimNote != null)
+            {
+                // a Run has no opacity: the face's name is a fainter text block beside it
+                var faint = new TextBlock { Text = "   " + dimNote, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 1) };
+                var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = t.Margin };
+                t.Margin = new Thickness(0);
+                line.Children.Add(t);
+                line.Children.Add(faint);
+                _boxLines.Children.Add(line);
+                return;
+            }
+            _boxLines.Children.Add(t);
+        }
+
+        /// <summary>Beneath the clock, moved left when it would reach into the right-most 150 px of its screen.</summary>
+        private void PlaceBox()
+        {
+            try
+            {
+                var source = PresentationSource.FromVisual(this);
+                if (source?.CompositionTarget == null || !_box.IsOpen) return;
+                Matrix toDevice = source.CompositionTarget.TransformToDevice;
+                Point topLeft = PointToScreen(new Point(0, 0));
+                System.Drawing.Rectangle screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)topLeft.X, (int)topLeft.Y)).Bounds;
+                double width = (_boxBorder.ActualWidth + 2) * toDevice.M11;
+                double overflow = topLeft.X + width - (screen.Right - ClearOfRight * toDevice.M11);
+                double offset = overflow > 0 ? -overflow / toDevice.M11 : 0;
+                if (Math.Abs(_box.HorizontalOffset - offset) > 0.5) _box.HorizontalOffset = offset;
+            }
+            catch (Exception)
+            {
+                // not on screen yet
+            }
+        }
+    }
+}

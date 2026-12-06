@@ -62,6 +62,7 @@ namespace Roda.MenuBar
             // Roda change (5 Dec 2026, 1765): an object dragged out of the action centre can be dropped on the bar
             Roda.ActionCentre.BarObjectUi.AcceptDrops(this, Roda.ActionCentre.BarPlace.MenuBar);
 #endif
+            SetupMenuBarItemsUi(); // Roda addition (6 Dec 2026, 1900B, 1901C): right-click menu, drag along the bar
 
             // RodaPE change (1 Dec 2026): log when the bar hides or shows, to tell a hidden bar (full-screen detection)
             // from a hung one (the keyboard list "brought the whole bar down" in the PE, with the process still alive).
@@ -201,7 +202,8 @@ namespace Roda.MenuBar
 
         private void SetupMenuBarExtensions()
         {
-            foreach (var userControlMenuBarExtension in _rodaApplication.MenuBarExtensions.OfType<UserControlMenuBarExtension>())
+            // Roda change (6 Dec 2026, 1901C, 1905C): in the saved order; a short bar has the clock only
+            foreach (var userControlMenuBarExtension in OrderedMenuBarExtensions())
             {
                 try
                 {
@@ -279,54 +281,23 @@ namespace Roda.MenuBar
                 RodaMenu.Items.Add(new Separator());
             }
 
-            // TODO: Make configurable
-            var rodaMenuItems = new string[]
-            {
-#if RODAPE
-                // RodaPE change: "AboutRoda", "CheckForUpdates" and their separator removed (not registered in RodaPE).
-                // RodaPE change (1 Dec 2026, 173B): only what works in a WinPE. Dropped: OpenAppGrabber,
-                // OpenRodaSettings, OpenControlPanel, OpenWindowsSettings, Sleep, Hibernate, Lock, LogOff.
-                // RodaPE change (1 Dec 2026, 175A): ExitRoda dropped too - in a PE it only empties the screen (the
-                // panel restarts the shell; there is no Explorer to fall back to).
-                // Roda change (3 Dec 2026): Roda's own Settings is back (Erlend), so the RodaBar switches (841A, 842B)
-                // and the other look settings can be changed in the PE. Its shell-change part is hidden in the PE build
-                // (SettingsUI). Changes live in X:'s RAM and are gone after a reboot.
-                "OpenRodaSettings",
-                "",
-                "ShowRunDialog",
-                "StartTaskManager",
-                "",
-                "Restart",
-                "ShutDown"
-#else
-                // Roda change (2 Dec 2026, card 483): the desktop build keeps the full menu (the short list above was
-                // the PE's, and the desktop build had lost Sleep, Lock, Sign out and the settings with it). An item
-                // whose command says it is not available (for example Windows Settings while Roda is the shell,
-                // card 484, or Exit while Roda is the shell) stays hidden as before.
-                "OpenRodaSettings",
-                "OpenWindowsSettings",
-                "OpenControlPanel",
-                "OpenAppGrabber",
-                "",
-                "ShowRunDialog",
-                "StartTaskManager",
-                "",
-                "Sleep",
-                "Hibernate",
-                "Lock",
-                "LogOff",
-                "Restart",
-                "ShutDown",
-                "",
-                "ExitRoda"
-#endif
-            };
+            // Roda change (6 Dec 2026, 1902B): your own entries (Settings) after system-menu.txt's, then Roda's
+            // commands, each with a tick in Settings (RodaMenuHidden). The command list is RodaMenuCommandIds
+            // (MenuBar.Items.cs), so the Settings page lists the same.
+            AddOwnRodaMenuEntries();
+
+            var rodaMenuItems = RodaMenuCommandIds;
 
             foreach (var identifier in rodaMenuItems)
             {
                 if (string.IsNullOrEmpty(identifier))
                 {
                     RodaMenu.Items.Add(new Separator());
+                    continue;
+                }
+
+                if (_settings.RodaMenuHidden.Contains(identifier))
+                {
                     continue;
                 }
 
@@ -370,6 +341,7 @@ namespace Roda.MenuBar
                 RodaMenu.Items.Insert(insertIndex, new Separator());
                 foreach (var rodaMenuItem in _rodaApplication.RodaMenu)
                 {
+                    if (_settings.RodaMenuHidden.Contains(rodaMenuItem.Header)) continue; // 1902B
                     insertIndex += 1;
                     var menuItem = new MenuItem { Header = rodaMenuItem.Header };
                     menuItem.Click += rodaMenuItem.MenuItem_Click;
@@ -665,6 +637,20 @@ namespace Roda.MenuBar
                     case nameof(_settings.EnableMenuExtraVolume):
                         StopMenuBarExtensions();
                         SetupMenuBarExtensions();
+                        break;
+                    case nameof(_settings.RodaMenuHidden):    // Roda change (6 Dec 2026, 1902B): built again on opening
+                    case nameof(_settings.RodaMenuEntries):
+                    case nameof(_settings.ShowHibernate):
+                        ClearCommandHandlers(); // also marks the menu to be built again
+                        break;
+                    default:
+                        // Roda change (6 Dec 2026, 1900B, 1901C, 1905C): every item switch, the order and the screen
+                        // modes rebuild the right side at once, no restart
+                        if (MenuBarItemSwitches.Rebuilds(e.PropertyName))
+                        {
+                            StopMenuBarExtensions();
+                            SetupMenuBarExtensions();
+                        }
                         break;
                     case nameof(_settings.EnablePlacesMenu):
                         setupPlacesMenu();

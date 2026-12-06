@@ -18,6 +18,9 @@ namespace Roda.Common
 
         private bool _registered;
 
+        // Roda addition (6 Dec 2026, 1906A): false when Windows or another program already holds the key ("taken").
+        public bool IsRegistered => _registered;
+
         public HotKey(Key k, HotKeyModifier keyModifiers, Action<HotKey> action, bool register = true)
         {
             Key = k;

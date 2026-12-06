@@ -14,7 +14,7 @@ namespace Roda.ActionCentre
     /// Runs the action centre: the alert store, the panel, the toast, and the timer that watches the pointer.
     /// Start and Stop on the UI thread. One per Roda process.
     /// </summary>
-    public sealed class ActionCentreHost
+    public sealed partial class ActionCentreHost
     {
         private static ActionCentreHost _instance;
 
@@ -117,6 +117,9 @@ namespace Roda.ActionCentre
             _sources = new AlertSources(Center);
             _sources.Start();
 
+            // Timers, stopwatch, alarms and the time-sync check (1914A, 1921B, 1922A; 6 Dec 2026)
+            StartClock();
+
             // A pinned panel is open from the start.
             if (_options.Pinned) Open(manual: true);
         }
@@ -126,6 +129,7 @@ namespace Roda.ActionCentre
             _timer.Stop();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             _sources?.Stop();
+            StopClock();
             Center.ToastRequested -= OnToast;
             _panel?.Close();
             _panel = null;
@@ -234,6 +238,7 @@ namespace Roda.ActionCentre
 
             // Expired alerts go to the history about once a second.
             if (++_tick % 10 == 0) Center.ExpireOld();
+            if (_tick % 5 == 0) PollClock();
 
             System.Drawing.Point p = Cursor.Position;
             bool nearEdge;

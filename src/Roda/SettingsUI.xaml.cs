@@ -76,7 +76,9 @@ namespace Roda
             Step("shell settings", loadShellDependentSettings);
             Step("version settings", loadVersionDependentSettings);
             Step("screen grab", loadScreenGrabSettings);   // Roda addition (4 Dec 2026, 919A-925B)
-            Step("action centre", loadPlacementSettings);  // Roda addition (5 Dec 2026, 1765)
+            // Roda change (6 Dec 2026, 1900B-1906A, 1903A): the Menu Bar page's lists (the action centre's place list
+            // of 1765 is now part of the items list)
+            Step("menu bar lists", loadMenuBarPanels);
 
             Step("update check", checkUpdateConfig);
             Step("run at log on", checkRunAtLogOn);
@@ -401,11 +403,6 @@ namespace Roda
             {
                 chkEnableMenuBarBlur.Visibility = Visibility.Collapsed;
                 chkEnableMenuExtraActionCenter.Visibility = Visibility.Collapsed;
-                chkEnableMenuExtraVolume.Visibility = Visibility.Collapsed;
-            }
-            else if (EnvironmentHelper.IsWindows10OrBetter && !EnvironmentHelper.IsAppRunningAsShell)
-            {
-                chkEnableMenuExtraVolume.Visibility = Visibility.Collapsed;
             }
             else if (EnvironmentHelper.IsWindows10OrBetter && EnvironmentHelper.IsAppRunningAsShell)
             {
@@ -415,11 +412,8 @@ namespace Roda
 #if RODAPE
             chkEnableDeveloperTools.Visibility = Visibility.Collapsed;   // 1806B: never in RodaPE (it runs as SYSTEM)
             chkEnableAppBar.Visibility = Visibility.Collapsed;           // the app bar is desktop-build only (1798A)
-            // RodaPE change (2 Dec 2026, card 418): the Volume and Search items are not in the PE build
-            chkEnableMenuExtraVolume.Visibility = Visibility.Collapsed;
-            chkEnableMenuExtraSearch.Visibility = Visibility.Collapsed;
-            // Roda change (4 Dec 2026, 1179B): the network item is always on in the PE
-            chkEnableMenuExtraNetwork.Visibility = Visibility.Collapsed;
+            // RodaPE change (2 Dec 2026, card 418): the Volume item is not in the PE build, and (1179B) the network item
+            // is always on there: the "Menu bar items" list greys both in the PE (MenuBarItemSwitches, 6 Dec 2026)
             // Roda change (4 Dec 2026, 3B): the PE has no Action Center item, so no tick for it
             chkEnableMenuExtraActionCenter.Visibility = Visibility.Collapsed;
 #endif
@@ -429,43 +423,8 @@ namespace Roda
         // seconds, so these two lists are filled by hand; the after-grab list binds its index directly.
         private static readonly int[] ScreenGrabDelays = { 0, 3, 5, 10 };
 
-        // Roda addition (5 Dec 2026, 1765): one row per movable item with a Panel / Menu bar list. Changing a list
-        // saves the places; the action centre and the menu bar follow at once. The same moves can be made by dragging
-        // or right-clicking an item.
-        private void loadPlacementSettings()
-        {
-#if RODAPE
-            pnlActionCentre.Visibility = Visibility.Collapsed;
-            return;
-#else
-            if (!_settings.EnableMenuExtraActionCenter)
-            {
-                pnlActionCentre.Visibility = Visibility.Collapsed;
-                return;
-            }
-
-            var current = Roda.ActionCentre.Placements.Parse(_settings.ActionCentrePlacements);
-            pnlPlacements.Children.Clear();
-            foreach (Roda.ActionCentre.BarObject o in Roda.ActionCentre.Placements.All)
-            {
-                var row = new StackPanel { Orientation = Orientation.Horizontal };
-                row.Children.Add(new TextBlock { Text = Roda.ActionCentre.BarObjectUi.Name(o), MinWidth = 160, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(5, 3, 10, 4) });
-                var box = new ComboBox { Width = 260, IsEditable = false };
-                box.Items.Add(new ComboBoxItem { Content = "Action centre" });
-                box.Items.Add(new ComboBoxItem { Content = "Menu bar" });
-                box.SelectedIndex = current.IsInMenuBar(o) ? 1 : 0;
-                Roda.ActionCentre.BarObject captured = o;
-                box.SelectionChanged += (s, e) =>
-                {
-                    var p = Roda.ActionCentre.Placements.Parse(_settings.ActionCentrePlacements);
-                    p.Move(captured, box.SelectedIndex == 1 ? Roda.ActionCentre.BarPlace.MenuBar : Roda.ActionCentre.BarPlace.Panel);
-                    _settings.ActionCentrePlacements = p.ToString();
-                };
-                row.Children.Add(box);
-                pnlPlacements.Children.Add(row);
-            }
-#endif
-        }
+        // Roda change (6 Dec 2026, 1900B): the action centre's place list (1765) is now the "Menu bar items" list,
+        // SettingsMenuBarPanels.cs
 
         private void loadScreenGrabSettings()
         {
@@ -733,10 +692,8 @@ namespace Roda
 
         private void checkIfCanHibernate()
         {
-            if (!PowerHelper.CanHibernate())
-            {
-                chkShowHibernate.Visibility = Visibility.Collapsed;
-            }
+            // Roda change (6 Dec 2026, 1902B): the Hibernate tick is in the Roda menu list, which greys it when this
+            // computer cannot hibernate (SettingsMenuBarPanels.cs)
         }
         #endregion
 

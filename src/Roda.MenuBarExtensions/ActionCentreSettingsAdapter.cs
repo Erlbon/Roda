@@ -38,5 +38,14 @@ namespace Roda.MenuBarExtensions
         }
 
         public event EventHandler PlacementsChanged;
+
+        // 1922A, 1914A (6 Dec 2026)
+        public string[] Alarms
+        {
+            get => _settings.Alarms;
+            set => _settings.Alarms = value;
+        }
+
+        public bool TimeSyncCheck => _settings.EnableTimeSyncCheck;
     }
 }

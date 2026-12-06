@@ -16,5 +16,11 @@ namespace Roda.ActionCentre
 
         /// <summary>Raised when <see cref="Placements"/> changed from somewhere else (the settings page).</summary>
         event EventHandler PlacementsChanged;
+
+        /// <summary>The named alarms (1922A), "name|HH:mm|Mon,Tue|on" lines (see Roda.Clock.ClockAlarm).</summary>
+        string[] Alarms { get => new string[0]; set { } }
+
+        /// <summary>The time-sync check (1914A): ask Windows' time service now and then, alert when it failed.</summary>
+        bool TimeSyncCheck => false;
     }
 }

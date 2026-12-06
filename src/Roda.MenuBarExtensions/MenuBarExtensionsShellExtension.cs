@@ -45,7 +45,7 @@ namespace Roda.MenuBarExtensions
                                 new NetworkMenuBarExtension(_settings),
                                 // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
                                 new KeyboardLayoutMenuBarExtension(),
-                                new ClockMenuBarExtension(_commandService, _settings),
+                                new ClockMenuBarExtension(_commandService, _settings, FullscreenWindows),
                                 // Roda change (3 Dec 2026, 861A): the file search box in the PE too, fed by the search
                                 // helper that Roda starts here (no logon task in the PE)
                                 new FileSearchMenuBarExtension(_appGrabber, _settings));
@@ -70,7 +70,7 @@ namespace Roda.MenuBarExtensions
                                 new NetworkMenuBarExtension(_settings),
                                 // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
                                 new KeyboardLayoutMenuBarExtension(),
-                                new ClockMenuBarExtension(_commandService, _settings),
+                                new ClockMenuBarExtension(_commandService, _settings, FullscreenWindows),
                                 // Roda change (3 Dec 2026, 825B): Roda's file search box (NTFS file table, via
                                 // RodaSearchHost) instead of the Windows Search box (SearchMenuBarExtension).
                                 new FileSearchMenuBarExtension(_appGrabber, _settings));
@@ -102,6 +102,13 @@ namespace Roda.MenuBarExtensions
         }
 
         private FindFilesMenuItem _findFilesMenuItem;
+
+        // Roda change (6 Dec 2026, 1916A): the full-screen windows' places, for the box beneath the clock
+        private IReadOnlyList<System.Drawing.Rectangle> FullscreenWindows()
+            => _shellManager.FullScreenHelper.FullScreenApps
+                            .Where(a => a != null)
+                            .Select(a => System.Drawing.Rectangle.FromLTRB(a.rect.Left, a.rect.Top, a.rect.Right, a.rect.Bottom))
+                            .ToList();
 
 #if !RODAPE
         // Roda change (5 Dec 2026): action centre start/stop, following the "Action Center" tick in Settings.

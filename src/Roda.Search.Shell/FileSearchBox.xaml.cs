@@ -1,6 +1,7 @@
 using Roda.AppGrabber;
 using Roda.Application.Interfaces;
 using Roda.Common;
+using Roda.Clock;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
 using System;
@@ -83,6 +84,7 @@ namespace Roda.Search.Shell
             var programRows = FindPrograms(text);
 
             _rows.Clear();
+            SearchRow clockRow = ClockRow(text);
             if (programRows.Count > 0)
             {
                 _rows.Add(SearchRow.Header("Programs"));
@@ -91,6 +93,7 @@ namespace Roda.Search.Shell
             _rows.Add(SearchRow.Header("Files and folders"));
             _rows.Add(SearchRow.Message(_turningOn ? "Turning on fast file search..." : "Searching..."));
             SelectFirst();
+            if (clockRow != null && clockRow.CanActivate) lstResults.SelectedItem = clockRow;   // Enter acts on it
 
             // Files: from RodaSearchHost, off the UI thread.
             var query = new SearchQuery { Text = text, MaxResults = MaxFiles };
@@ -100,6 +103,50 @@ namespace Roda.Search.Shell
                     if (generation != _generation) return; // the text changed meanwhile
                     ShowFiles(text, t.IsFaulted ? null : t.Result);
                 }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        // Roda addition (6 Dec 2026, 1923B): the clock's requests come first ("timer 25", "stopwatch", "until 24.12",
+        // "since 1.1.2026", "25.10.1917 os"); the search for programs and files runs below them as before.
+        private SearchRow ClockRow(string text)
+        {
+            ClockRequest request = ClockRequests.Parse(text, DateTime.Now);
+            if (request == null) return null;
+            _rows.Add(SearchRow.Header("Clock"));
+            bool timer = request.Kind == ClockRequestKind.Timer || request.Kind == ClockRequestKind.Stopwatch;
+            if (timer && !ClockHub.TimersAvailable)
+            {
+                _rows.Add(SearchRow.Message("Timers live in the action centre, which is off (Menu bar settings)"));
+                return null;
+            }
+            var row = new SearchRow
+            {
+                Kind = SearchRowKind.Clock,
+                Title = request.Text,
+                Subtitle = timer ? "Enter: start it" : "Enter: copy " + request.CopyText,
+                ToolTip = request.Text,
+                Payload = request
+            };
+            _rows.Add(row);
+            return row;
+        }
+
+        private static void RunClockRequest(ClockRequest request)
+        {
+            switch (request.Kind)
+            {
+                case ClockRequestKind.Timer:
+                    ClockHub.Timers.StartCountdown(request.Duration);
+                    ClockHub.ShowTimers?.Invoke();
+                    break;
+                case ClockRequestKind.Stopwatch:
+                    ClockHub.Timers.StartStopwatch();
+                    ClockHub.ShowTimers?.Invoke();
+                    break;
+                default:
+                    try { Clipboard.SetText(request.CopyText); }
+                    catch (Exception ex) { ShellLogger.Warning("Search box: could not copy: " + ex.Message); }
+                    break;
+            }
         }
 
         private List<SearchRow> FindPrograms(string text)
@@ -272,6 +319,11 @@ namespace Roda.Search.Shell
                 case SearchRowKind.TurnOn:
                     TurnOn();
                     break;
+
+                case SearchRowKind.Clock:
+                    Close();
+                    RunClockRequest((ClockRequest)row.Payload);
+                    break;
             }
         }
 
@@ -322,10 +374,14 @@ namespace Roda.Search.Shell
                     e.Handled = true;
                     if (_debounce.IsEnabled)
                     {
-                        // Enter before the pause ran out: search the typed text in the window.
+                        // Enter before the pause ran out: a clock request runs (1923B), anything else is searched in
+                        // the window.
                         _debounce.Stop();
                         Close();
-                        OpenWindow(searchStr.Text.Trim());
+                        ClockRequest quick = ClockRequests.Parse(searchStr.Text.Trim(), DateTime.Now);
+                        bool needsTimers = quick != null && (quick.Kind == ClockRequestKind.Timer || quick.Kind == ClockRequestKind.Stopwatch);
+                        if (quick != null && (!needsTimers || ClockHub.TimersAvailable)) RunClockRequest(quick);
+                        else OpenWindow(searchStr.Text.Trim());
                     }
                     else if (lstResults.SelectedItem is SearchRow row && row.CanActivate)
                     {

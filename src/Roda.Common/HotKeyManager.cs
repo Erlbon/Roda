@@ -59,14 +59,16 @@ namespace Roda.Common
                 Enum.TryParse(keys[1], out key);
             }
 
+            // Roda change (6 Dec 2026, 1906A): NoRepeat, so holding the keys toggles once (the calendar key had it
+            // before the keys came from settings)
             HotKey hotkey = null;
             if (mod1 != HotKeyModifier.None && mod2 != HotKeyModifier.None && key != Key.None)
             {
-                hotkey = new HotKey(key, mod2 | mod1, action);
+                hotkey = new HotKey(key, mod2 | mod1 | HotKeyModifier.NoRepeat, action);
             }
             else if (mod1 != HotKeyModifier.None && key != Key.None)
             {
-                hotkey = new HotKey(key, mod1, action);
+                hotkey = new HotKey(key, mod1 | HotKeyModifier.NoRepeat, action);
             }
 
             return hotkey;
