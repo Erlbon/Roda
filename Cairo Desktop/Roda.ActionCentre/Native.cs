@@ -46,6 +46,13 @@ namespace Roda.ActionCentre
             return hwnd;
         }
 
+        /// <summary>A click on the window never takes focus (no tool-window style: an app bar keeps its own).</summary>
+        public static void AddNoActivate(IntPtr hwnd)
+        {
+            long ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
+            SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(ex | WS_EX_NOACTIVATE));
+        }
+
         /// <summary>Places a window in device pixels, topmost, without activating it.</summary>
         public static void PlaceTopmost(IntPtr hwnd, int x, int y, int width, int height)
         {

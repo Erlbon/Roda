@@ -71,15 +71,20 @@ namespace Roda.ActionCentre
             }
         }
 
-        /// <summary>Slides the panel in at the right edge of the primary screen's work area.</summary>
+        /// <summary>Slides the panel in at the right edge of the primary screen's work area (no reserved strip).</summary>
         public void SlideIn()
         {
-            if (IsShown) return;
-            System.Windows.Forms.Screen screen = System.Windows.Forms.Screen.PrimaryScreen;
-            System.Drawing.Rectangle wa = screen.WorkingArea;
+            System.Drawing.Rectangle wa = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea;
             double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
             int w = (int)Math.Round(PanelWidthDip * scale);
-            _target = new System.Drawing.Rectangle(wa.Right - w, wa.Top, w, wa.Height);
+            SlideIn(new System.Drawing.Rectangle(wa.Right - w, wa.Top, w, wa.Height));
+        }
+
+        /// <summary>Slides the panel in to the given rectangle (device pixels), from beyond its right side.</summary>
+        public void SlideIn(System.Drawing.Rectangle target)
+        {
+            if (IsShown) return;
+            _target = target;
 
             Refresh();
             IsShown = true;
@@ -87,9 +92,20 @@ namespace Roda.ActionCentre
             _slideOpening = true;
             _slideStart = DateTime.UtcNow;
             _sliding = true;
-            Native.PlaceTopmost(_hwnd, wa.Right, _target.Top, w, _target.Height);
+            Native.PlaceTopmost(_hwnd, _target.Right, _target.Top, _target.Width, _target.Height);
             _slideTimer.Start();
         }
+
+        /// <summary>Moves an open panel to a new rectangle at once (the work area changed while it was pinned).</summary>
+        public void MoveTo(System.Drawing.Rectangle target)
+        {
+            if (!IsShown || _sliding || target == _target) return;
+            _target = target;
+            Native.PlaceTopmost(_hwnd, _target.Left, _target.Top, _target.Width, _target.Height);
+        }
+
+        /// <summary>Raised when the pin is switched on or off (the host widens or narrows the reserved strip, 1796A).</summary>
+        public event Action PinChanged;
 
         public void SlideOut()
         {
@@ -151,8 +167,8 @@ namespace Roda.ActionCentre
 
         private void UpdatePinLook()
         {
-            Brush on = (Brush)TryFindResource("MenuTopBorderBrush") ?? Brushes.Orange;
-            PinIcon.Stroke = _options.Pinned ? on : (Brush)TryFindResource("MenuItemForeground");
+            Brush on = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
+            PinIcon.Stroke = _options.Pinned ? on : (Brush)TryFindResource("RodaBarText");
             PinIcon.Fill = _options.Pinned ? on : Brushes.Transparent;
             PinButton.ToolTip = _options.Pinned ? "Unpin: close when the pointer leaves" : "Keep the panel open";
         }
@@ -161,6 +177,7 @@ namespace Roda.ActionCentre
         {
             _options.Pinned = !_options.Pinned;
             UpdatePinLook();
+            PinChanged?.Invoke();
         }
 
         private void Tool_Click(object sender, RoutedEventArgs e)

@@ -84,14 +84,11 @@
     <!-- Menu resources -->
     <system:Boolean x:Key="MenuBarWindowAllowsTransparency">True</system:Boolean>
     <SolidColorBrush Color="#00FFFFFF" x:Key="MenuBarWindowStyleBackground" />
-    <LinearGradientBrush StartPoint="0,0"
-                         EndPoint="0,1"
-                         x:Key="MenuBarBackground">
-        <GradientStop Color="#CF000000"
-                      Offset="0.0" />
-        <GradientStop Color="#8F4a4a4a"
-                      Offset="1.0" />
-    </LinearGradientBrush>
+    <!-- 1794C (6 Dec 2026): one look for the menu bar, the action centre and RodaBar: RodaBar's navy (RodaBarBack)
+         with its line (RodaBarLine) on the inner edge. Was a see-through grey gradient (#CF000000 to #8F4a4a4a); a
+         see-through theme later sets these keys and the RodaBar* keys together. -->
+    <SolidColorBrush Color="#FF12171F"
+                     x:Key="MenuBarBackground" />
     <LinearGradientBrush StartPoint="0,0"
                          EndPoint="0,1"
                          x:Key="MenuBackgroundGradient">
@@ -140,7 +137,7 @@
                      x:Key="MenuSeparator" />
     <SolidColorBrush Color="#FFFFFFFF"
                      x:Key="SysTrayExpanderColor" />
-    <SolidColorBrush Color="#AF707070"
+    <SolidColorBrush Color="#FF313B4F"
                      x:Key="MenuBarBorder" />
     <RadialGradientBrush x:Key="MenuHeaderHoverBackground"
                          Center="0.5,1"

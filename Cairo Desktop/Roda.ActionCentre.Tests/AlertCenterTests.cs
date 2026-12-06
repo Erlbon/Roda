@@ -36,6 +36,16 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void Fullscreen_everyRedAlertToasts_1785B()
+        {
+            var full = new DndState { Fullscreen = true };
+            var red = new Alert { Title = "t", Urgency = AlertUrgency.Normal, Colour = AlertColour.Red, MayToastOverFullscreen = false };
+            Assert.Equal(AlertDecision.Toast, DndPolicy.Decide(red, full));
+            // The manual switch alone still holds a normal red alert back.
+            Assert.Equal(AlertDecision.Hold, DndPolicy.Decide(red, new DndState { Manual = true }));
+        }
+
+        [Fact]
         public void ManualAndFullscreen_fullscreenRuleWins()
         {
             var s = new DndState { Manual = true, Fullscreen = true };

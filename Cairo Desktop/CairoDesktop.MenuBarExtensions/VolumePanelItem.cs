@@ -52,8 +52,8 @@ namespace CairoDesktop.MenuBarExtensions
             row.Children.Add(_percent);
             row.Children.Add(_mute);
             var box = new Border { Padding = new Thickness(12), BorderThickness = new Thickness(1), Child = row };
-            box.SetResourceReference(Border.BackgroundProperty, "MenuBackgroundGradient");
-            box.SetResourceReference(Border.BorderBrushProperty, "MenuBorderBrush");
+            box.SetResourceReference(Border.BackgroundProperty, "RodaBarPanel");
+            box.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
 
             _popup = new Popup { PlacementTarget = _hit, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = false, Child = box };
 
