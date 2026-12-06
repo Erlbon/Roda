@@ -84,7 +84,7 @@ namespace Roda.Search.Shell
             var programRows = FindPrograms(text);
 
             _rows.Clear();
-            SearchRow clockRow = ClockRow(text);
+            ClockRow(text);
             if (programRows.Count > 0)
             {
                 _rows.Add(SearchRow.Header("Programs"));
@@ -92,8 +92,7 @@ namespace Roda.Search.Shell
             }
             _rows.Add(SearchRow.Header("Files and folders"));
             _rows.Add(SearchRow.Message(_turningOn ? "Turning on fast file search..." : "Searching..."));
-            SelectFirst();
-            if (clockRow != null && clockRow.CanActivate) lstResults.SelectedItem = clockRow;   // Enter acts on it
+            SelectFirst();   // a clock request is chosen, so Enter acts on it
 
             // Files: from RodaSearchHost, off the UI thread.
             var query = new SearchQuery { Text = text, MaxResults = MaxFiles };
@@ -396,10 +395,16 @@ namespace Roda.Search.Shell
             }
         }
 
-        /// <summary>Nothing is chosen until the user presses Down, so Enter right away means "Show all" (826A).</summary>
+        /// <summary>Nothing is chosen until the user presses Down, so Enter right away means "Show all" (826A); a clock
+        /// request is the exception and is chosen at once (1923B).</summary>
         private void SelectFirst()
         {
             lstResults.SelectedIndex = -1;
+            // Roda change (6 Dec 2026, 1923B): a clock request stays chosen when the files arrive, so Enter acts on it
+            foreach (SearchRow r in _rows)
+            {
+                if (r.Kind == SearchRowKind.Clock && r.CanActivate) { lstResults.SelectedItem = r; break; }
+            }
         }
 
         private void MoveSelection(int step)

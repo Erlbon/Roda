@@ -214,7 +214,9 @@ namespace Roda.MenuBarExtensions
         /// <summary>A short note under the clock, so a middle click does not copy unseen.</summary>
         private void Flash(string text)
         {
-            var tip = new ToolTip { Content = text, PlacementTarget = this, Placement = PlacementMode.Bottom, IsOpen = true };
+            // under the box when it is open, so the note does not cover it (live check, 6 Dec 2026)
+            UIElement under = _box != null && _box.IsOpen ? _boxBorder : (UIElement)this;
+            var tip = new ToolTip { Content = text, PlacementTarget = under, Placement = PlacementMode.Bottom, IsOpen = true };
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.6) };
             t.Tick += (s, a) => { t.Stop(); tip.IsOpen = false; };
             t.Start();

@@ -28,7 +28,7 @@ namespace Roda
             var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 0, 5, 0) };
             CheckBox Tick(string text, bool on, System.Action<bool> set)
             {
-                var t = new CheckBox { Content = text, IsChecked = on, Margin = new Thickness(0, 1, 12, 1) };
+                var t = new CheckBox { Content = new Label { Content = text }, IsChecked = on, Margin = new Thickness(0, 1, 12, 1) };
                 t.Click += (s, e) => { set(t.IsChecked == true); _settings.TimeFormat = o.Compose(); buildClockGroup(); };
                 row.Children.Add(t);
                 return t;
@@ -178,7 +178,7 @@ namespace Roda
         private void buildWorldClocks()
         {
             ClockSubHeader("World clocks", "(in the clock's menu and the box; ticked ones also on the bar, dimmer)");
-            var list = new ListBox { Width = 340, Height = 80, Margin = new Thickness(5, 0, 5, 0) };
+            var list = new ListBox { Width = 340, Height = 80, Margin = new Thickness(5, 0, 5, 0), HorizontalAlignment = HorizontalAlignment.Left };
             void Fill(int select)
             {
                 list.Items.Clear();
@@ -200,7 +200,7 @@ namespace Roda
             foreach (TimeZoneInfo z in TimeZoneInfo.GetSystemTimeZones())
                 zones.Items.Add(new ComboBoxItem { Content = z.DisplayName, Tag = z.Id });
             var name = new TextBox { Width = 110, VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "The name shown, as Tokyo" };
-            var onBar = new CheckBox { Content = "On the bar", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 4, 0) };
+            var onBar = new CheckBox { Content = new Label { Content = "On the bar" }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 4, 0) };
             zones.SelectionChanged += (s, e) =>
             {
                 // a new pick fills the name from the zone's cities when the name box is empty
@@ -265,7 +265,7 @@ namespace Roda
         {
             ClockSubHeader("Working day");
             var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 0, 5, 0) };
-            var show = new CheckBox { Content = "A line under the clock for how far the working day has come", IsChecked = _settings.ShowWorkingDayLine, VerticalAlignment = VerticalAlignment.Center };
+            var show = new CheckBox { Content = new Label { Content = "A line under the clock for how far the working day has come" }, IsChecked = _settings.ShowWorkingDayLine, VerticalAlignment = VerticalAlignment.Center };
             show.Click += (s, e) => _settings.ShowWorkingDayLine = show.IsChecked == true;
             line.Children.Add(show);
             pnlClock.Children.Add(line);
@@ -289,7 +289,7 @@ namespace Roda
             WorkingWeek week = WorkingWeek.Parse(_settings.WorkingFreeDays);
             foreach (DayOfWeek day in WeekFromMonday)
             {
-                var t = new CheckBox { Content = day.ToString().Substring(0, 3), IsChecked = week.FreeDays.Contains(day), Margin = new Thickness(0, 3, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+                var t = new CheckBox { Content = new Label { Content = day.ToString().Substring(0, 3) }, IsChecked = week.FreeDays.Contains(day), Margin = new Thickness(0, 3, 10, 0), VerticalAlignment = VerticalAlignment.Center };
                 DayOfWeek captured = day;
                 t.Click += (s, e) =>
                 {
@@ -347,19 +347,22 @@ namespace Roda
         private void buildClockChecks()
         {
             ClockSubHeader("Box and checks");
-            var pin = new CheckBox { Content = "Keep the box beneath the clock open (pinned)", IsChecked = _settings.ClockBoxPinned, Margin = new Thickness(5, 1, 5, 1) };
+            var pin = new CheckBox { Content = new Label { Content = "Keep the box beneath the clock open (pinned)" }, IsChecked = _settings.ClockBoxPinned, Margin = new Thickness(5, 1, 5, 1) };
             pin.Click += (s, e) => _settings.ClockBoxPinned = pin.IsChecked == true;
             pnlClock.Children.Add(pin);
 
+            string syncText = "Warn in the action centre when the clock may be wrong (asks Windows' time service every 6 hours)";
+#if RODAPE
+            syncText += " (not in RodaPE)";
+#endif
             var sync = new CheckBox
             {
-                Content = "Warn in the action centre when the clock may be wrong (asks Windows' time service every 6 hours)",
+                Content = new Label { Content = syncText },
                 IsChecked = _settings.EnableTimeSyncCheck, Margin = new Thickness(5, 1, 5, 1)
             };
             sync.Click += (s, e) => _settings.EnableTimeSyncCheck = sync.IsChecked == true;
 #if RODAPE
             sync.IsEnabled = false;
-            sync.Content += " (not in RodaPE)";
 #endif
             pnlClock.Children.Add(sync);
         }

@@ -207,7 +207,7 @@ namespace Roda.MenuBarExtensions
                 FontWeight = holiday != null ? FontWeights.Bold : FontWeights.Normal
             };
             if (d.Month != _month.Month) cell.Opacity = 0.35;
-            else if (week != null && week.FreeDays.Contains(d.DayOfWeek)) number.Opacity = 0.75;
+            else if (holiday == null && week != null && week.FreeDays.Contains(d.DayOfWeek)) number.Opacity = 0.75;   // a holiday stays full and bold
             cell.Children.Add(number);
             if (d == today)
                 cell.Children.Add(new Rectangle { RadiusX = 3, RadiusY = 3, StrokeThickness = 1, Margin = new Thickness(1) }.Ink());
