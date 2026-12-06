@@ -485,10 +485,27 @@ manual "force software rendering" setting, but does not notice remote sessions c
 - FreeRDP probe step 1 done 6 Dec 22:15: FreeRDP 3.34.1 built in D:\Dev\freerdp-probe\install\bin (wfreerdp, which
   FreeRDP now calls deprecated, and sdl-freerdp); one local patch to its SDL3 client; the PC blue-screened (0xEF, also
   on 5 Dec) during an all-core build, so builds run on 3 cores. Details in the plan file. Next: the targets (step 2).
-- Still to do in this thread: the FreeRDP probe (1950A) steps 2-6; its plan, 6 Dec:
-  C:\Temp\Claude\roda-freerdp-probe\plan.md (build on D:\Dev\freerdp-probe after his yes to the downloads; a new
-  probe VM, image from his or Ianitor's source; the work PC only if his work allows it). The containers pass (1949) is
-  answered below.
+- FreeRDP probe done 6 Dec (stopped by Erlend after step 3, "stop here, put the choices on the page"). Target:
+  homeserver3 (192.168.1.99) from erbo2. Results: C:\Temp\Claude\roda-freerdp-probe\results.md. Windows' part all
+  fine. Both FreeRDP clients connect, sign in, picture, keys, clipboard, sound ("seems to work"); faults, all in the
+  client windows: full screen behind Windows' taskbar, black frames on resize and screen moves (Media Foundation,
+  "experimental", is a suspect), poor own screens, a false "identification has changed" alarm on a first connection.
+  wfreerdp felt better than the SDL client ("the latter seemed better than the middle one"). Drops made on erbo2
+  itself do not count (every client ends the session at once); the reconnect black screen is still untested.
+- Answers of 6 Dec 2026 after the probe (page C:\Temp\Claude\roda-freerdp-next), all as recommended:
+  2106 Keep as is: Windows' part in the first remote desktop window; Roda's own FreeRDP client a later step (1950A).
+  2107A: that client is Roda's own window on FreeRDP's connection core: Roda draws, keeps the last picture while a new
+  one is built, its own full screen over the taskbar, its own sign-in and certificate screens; no FreeRDP client ships.
+  2108B: the build without Media Foundation is tried when Roda's FreeRDP client is built, with the drop test.
+  2109A: the drop test then by pulling erbo2's network cable about 30 seconds per client.
+  2110A: D:\Dev\freerdp-probe (4.6 GB), the .pem in AppData\Roaming\freerdp and the probe folder stay until the FreeRDP
+  step starts.
+  2111A: check both faults (SDL 3.4.22 build guard; the first-connection alarm) against FreeRDP's source and open issues
+  and write the reports in a file; Erlend posts them himself if he wants. Done 6 Dec:
+  C:\Temp\Claude\roda-freerdp-probe\freerdp-reports.md. The SDL guard is fixed on FreeRDP master (afaa5ee40d, 2 Dec);
+  the certificate log messages are swapped in tls.c, still on master; posted at Erlend's request on 6 Dec as
+  https://github.com/FreeRDP/FreeRDP/issues/14509 (the dialogs are right, see FreeRDP #11943).
+  Not in docs/ROADMAP.md (2106 keeps the plan as it stands).
 
 Answers of 6 Dec 2026 on containers and the Linux desktop in WSL (VM-support thread; page C:\Temp\Claude\roda-containers):
 - Facts found: this PC has Docker Desktop 4.97 (its `docker-desktop` WSL distribution stopped), no Podman or Rancher
@@ -711,7 +728,7 @@ Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpa
 2003-2014 the first run (roadmap section 3q), 2015-2025 the info stamp (C:\Temp\Claude\roda-info-stamp).
 2100-2129 Roda VM support (claimed 6 Dec, when 1930-1959 filled up; its first claim of 2000-2019 clashed and is
 withdrawn): 1953-1959 and 2100-2104 containers, front and back ends, the Linux desktop in WSL
-(C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; next free 2106. Threads: write your claim here before you
+(C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); next free 2112. Threads: write your claim here before you
 use a number.
 
 ## Rules for the build (from Erlend's standing instructions)
