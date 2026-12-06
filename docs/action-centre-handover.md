@@ -73,6 +73,39 @@ Expect: on first run the network icon leaves the menu bar until it is moved back
 - Windows Update shows one alert at a time: failed (red) beats restart needed (blue) beats updates waiting (yellow).
 - CPU: 85 C itself counts as red (his words left it open).
 
+## Decisions after this handover (6 Dec 2026)
+
+Answered on decision pages; never ask these again.
+
+- 1781A Accipio talks to Roda over a JSON channel in Accipio. 1782B Hyper-V and WSL first (1791 VirtualBox and 1792
+  VMware on the roadmap, Later). 1783 ship x64 and x86 (RodaPE needs x86); ARM64 dropped. 1790A Accipio and Roda stay
+  separate programs. 1793A roadmap wording approved.
+- 1784C the disk alert watches fixed drives and USB disks, not network drives (replaces the "fixed only" default above).
+- 1785B every red alert may toast over a fullscreen program (replaces the disk-red/CPU-red-only default above).
+- 1786A one Windows Update alert: failed beats restart needed beats waiting. 1787A 85 C counts as red.
+- 1788A commit, no push. 1789C test the 64-bit build only.
+- 1794C one look for the menu bar, the action centre and RodaBar: solid navy with the thin line on the inner edge.
+  Erlend: "keep a see-through theme in mind for all three later", so all three take their colours from the same
+  theme keys.
+- 1795A a 10 px reserved strip (programs kept out, like the RodaBar's space) at the right edge; the strip is where the
+  panel opens.
+- 1796A a pinned panel reserves its width; maximised windows end at the panel and grow back when it is unpinned.
+- 1797A an action centre on every screen with a free right edge (no screen beyond it); it opens on the screen the
+  pointer is on, one panel at a time.
+- 1798A the app bar (the left dock from 1621B) is a mirror of the action centre: hidden until the pointer rests at
+  the left edge, then a panel with pinned and open programs, icon and name on each line; same pin, strip and colours.
+- 1799A where a screen's left edge meets another screen, the app bar opens from a 10 px reserved strip on that side.
+- 1800A first build: pinned and open programs only; Muelle's groups and window previews go on the roadmap.
+- 1801B try roll in and roll out live once 1794-1797 are built, in one session (ask before starting Roda).
+- 1802A merge main into this branch; this branch's roadmap section became 3h.
+
+Idea from Erlend (6 Dec 2026), for the next decision page: Roda signs in as another user on the same machine, in
+another window or on another virtual desktop. Windows 10/11 (not multi-session editions) allows one interactive user
+at a time, so the options are programs run as the other user in this session, a Hyper-V VM signed in as them (near
+1782B), or Windows Sandbox.
+
+Numbers: 1800-1802 went past the 1780-1799 reservation below; check the Ianitor handover for a clash.
+
 ## Rules for the build (from Erlend's standing instructions)
 
 - He is the product owner: plain-text questions in chat, one point at a time, the question last in the turn, no popups.

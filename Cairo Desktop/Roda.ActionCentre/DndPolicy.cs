@@ -22,6 +22,11 @@ namespace Roda.ActionCentre
             if (!state.Any)
                 return AlertDecision.Show;
 
+            // Over a fullscreen app (or screen sharing) every red alert may show as a small toast (1785B),
+            // whatever its urgency and its own rule.
+            if (state.Automatic && alert.Colour == AlertColour.Red)
+                return AlertDecision.Toast;
+
             // Normal alerts always wait.
             if (alert.Urgency != AlertUrgency.Urgent)
                 return AlertDecision.Hold;

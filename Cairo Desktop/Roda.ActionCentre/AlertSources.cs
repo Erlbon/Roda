@@ -69,8 +69,8 @@ namespace Roda.ActionCentre
             var result = new List<Alert>();
             try
             {
-                // Fixed drives only: a USB stick that is full on purpose should not nag (flagged to Erlend, 1769 said "all drives").
-                foreach (DriveInfo d in DriveInfo.GetDrives().Where(x => x.DriveType == DriveType.Fixed && x.IsReady))
+                // Fixed drives and USB disks, not network drives (1784C). USB hard disks report as Fixed, sticks as Removable.
+                foreach (DriveInfo d in DriveInfo.GetDrives().Where(x => (x.DriveType == DriveType.Fixed || x.DriveType == DriveType.Removable) && x.IsReady))
                 {
                     Alert a = AlertRules.Disk(d.Name, d.AvailableFreeSpace, d.TotalSize);
                     string key = "disk:" + d.Name.TrimEnd('\\').ToUpperInvariant();

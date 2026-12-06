@@ -26,13 +26,13 @@ namespace Roda.ActionCentre
             Focusable = false;
             Width = WidthDip;
             SizeToContent = SizeToContent.Height;
-            SetResourceReference(BackgroundProperty, "MenuBackgroundGradient");
+            SetResourceReference(BackgroundProperty, "RodaBarBack");
 
             var stripe = new Border { Width = 6, Background = AlertItem.ColourBrush(alert.Colour) };
             var text = new StackPanel { Margin = new Thickness(12, 10, 12, 10) };
-            text.Children.Add(Line(alert.Source, 11, "NoItemsForeground"));
-            text.Children.Add(Line(alert.Title, 14, "MenuItemForeground"));
-            if (!string.IsNullOrEmpty(alert.Message)) text.Children.Add(Line(alert.Message, 12, "NoItemsForeground"));
+            text.Children.Add(Line(alert.Source, 11, "RodaBarMuted"));
+            text.Children.Add(Line(alert.Title, 14, "RodaBarText"));
+            if (!string.IsNullOrEmpty(alert.Message)) text.Children.Add(Line(alert.Message, 12, "RodaBarMuted"));
 
             var row = new DockPanel();
             DockPanel.SetDock(stripe, Dock.Left);
@@ -40,7 +40,7 @@ namespace Roda.ActionCentre
             row.Children.Add(text);
 
             var frame = new Border { BorderThickness = new Thickness(1), Child = row };
-            frame.SetResourceReference(Border.BorderBrushProperty, "MenuBorderBrush");
+            frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             Content = frame;
 
             MouseLeftButtonUp += (s, e) => Close();
