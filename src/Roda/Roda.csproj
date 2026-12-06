@@ -1,16 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
 
   <PropertyGroup>
-    <TargetFramework>net6.0-windows</TargetFramework> <!-- RodaPE change (2 Dec 2026, card 406): net471 target dropped -->
+    <TargetFramework>net10.0-windows</TargetFramework> <!-- RodaPE change (2 Dec 2026, card 406): net471 target dropped -->
     <Platforms>x64;AnyCPU</Platforms>
     <UseWPF>True</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <!-- RodaPE change (2 Dec 2026, card 400): English only; drops the 13 framework translation folders (about 19 MB) -->
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <!-- Roda change (3 Dec 2026, 4c): Roda references RodaFind.exe and RodaSearchHost.exe (below). "dotnet publish -r
-         win-x64 -self-contained" hands the runtime to them too, so they publish self-contained beside Roda.exe; a plain
-         solution build (no -r) builds them framework-dependent, which the SDK would otherwise refuse (NETSDK1150). -->
+    <!-- Roda change (3 Dec 2026, 4c; 6 Dec 2026, .NET 10): Roda references RodaFind.exe and RodaSearchHost.exe (below).
+         All three are now self-contained win-x64 in every build, so the check below would pass; it stays off so a
+         one-off framework-dependent build of a helper (no -r) is not refused (NETSDK1150). -->
     <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+    <!-- Roda change (6 Dec 2026, .NET 10): WFO0003 asks Windows Forms apps to move their DPI mode out of app.manifest.
+         Roda is a WPF program: WPF takes its per-monitor (PerMonitorV2) mode only from the manifest, and Roda never
+         starts Windows Forms' own application setup, so the manifest stays and the warning is silenced. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -33,6 +37,9 @@
        32-bit). Windows 11 has no 32-bit edition, ARM PCs run x64 programs, and RodaPE runs on 64-bit Windows PE. -->
   <PropertyGroup>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- Roda change (6 Dec 2026, .NET 10): from .NET 8 on, a RuntimeIdentifier no longer makes the build
+         self-contained by itself, so it is said here. Roda.exe carries its runtime and needs no installed .NET. -->
+    <SelfContained>true</SelfContained>
   </PropertyGroup>
 
   <!-- RodaPE change (2 Dec 2026, card 410): keep $(DefineConstants), so RODAPE from Directory.Build.props is not lost -->

@@ -5,12 +5,18 @@
        tick and copies to the stick; the desktop build asks RodaSearchHost over the pipe and copies to a chosen folder. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net6.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <Platforms>x64;AnyCPU</Platforms>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>RodaFind</AssemblyName>
     <RootNamespace>Roda.Find</RootNamespace>
+    <!-- Roda change (6 Dec 2026, .NET 10): self-contained like Roda.exe, so its runtimeconfig.json names the runtime
+         beside it (includedFrameworks) and no installed .NET is asked for. It was framework-dependent in the plain
+         build and Windows offered to download .NET 6.0.0. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
