@@ -136,6 +136,24 @@ index.html and numbers.html):
 - 1825A built with the virtual-desktop work (494), which the Machines menu (1782B) brings forward; Windows' desktop
   interface changes between builds, so test it on the VM's build first.
 
+Answers of 6 Dec 2026 on programs per desktop and names (page C:\Temp\Claude\roda-desktop-apps), with Erlend's words:
+- Erlend's intention, above all the cards: "Roda needs to be able to rename all desktops on its own, so we can
+  categorize them as we want to. Even if the remote machine or vm desktop has an internal name, we want a Roda name as
+  well." So every desktop, a machine's desktop included, has a name you set in Roda, and every machine has a Roda name
+  besides its internal one (the Hyper-V or WSL name, the remote computer's address), which is left alone and shown on
+  hover.
+- 1844B pins on every desktop at the top, then the pins of this desktop under its name; right-click a pin: "On every
+  desktop" or "Only on <desktop>".
+- 1845B the app bar lists only the programs on this desktop, with "Show all desktops" at the bottom.
+- 1846A pins per desktop only; every screen's app bar shows the same pins.
+- 1847C a desktop's name is Windows' own desktop name, set from Roda (so Task view shows the same); a virtual machine
+  gets a Roda name of its own, its Hyper-V name untouched; remote connections are named in Roda's list.
+- 1848A+B (Erlend: "A and B - why is that not a seperate option?") the name beside the icon in the menu bar, cut short
+  when long, the full name on hover, and in the list of desktops.
+- 1849A a machine's desktop starts with the machine's Roda name and closes with the machine; read with the intention
+  above: it can be renamed in Roda like any desktop, and once renamed it keeps that name instead of following the
+  machine's.
+
 Live test (1801B, 6 Dec 2026, 64-bit): the strip on all three free right edges, roll in and out, a 0.1 s brush that
 does not open it, the pin reserving 380 px (a maximised Notepad shrank to the panel and grew back), and the panel
 following the pointer to the screen above and the small screen: all work. Found and fixed without a card: a window's
@@ -191,7 +209,9 @@ Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-1809), with Erlend's notes in hi
 
 Numbers: 1800-1815 went past the 1780-1799 reservation below; check the Ianitor handover for a clash. 1816-1821 are
 the app-bar session's page (C:\Temp\Claude\roda-appbar, branch claude/app-bar-8e1505). 1822-1827 are the
-virtual-desktop icon page (C:\Temp\Claude\roda-desktops). Next free: 1828.
+virtual-desktop icon page (C:\Temp\Claude\roda-desktops). 1828-1835 skipped (Ianitor used 1835A). 1836-1843 the
+RodaPE-in-a-VM page (C:\Temp\Claude\rodape-vm-drive). 1844-1849 programs per desktop and names
+(C:\Temp\Claude\roda-desktop-apps). Next free: 1850.
 
 ## Rules for the build (from Erlend's standing instructions)
 
