@@ -158,8 +158,8 @@ Dropped: 873 (pin by dragging), 906 (grouping when crowded, 1627B: "I hate autog
 |---|---|---|---|
 | 1781A | Accipio gets a JSON channel for Roda: download status, finished and failed events, add a link, show the window. Roda shows downloads on the menu bar's Downloads item, posts finished and failed ones as action-centre alerts, and passes a link dropped on the menu bar to Accipio | medium | Accipio `core/ipc.py` (ours) |
 | 1782B | Hyper-V machines and WSL distributions in Roda: a menu-bar menu to start, stop and connect; each machine on its own virtual desktop (494); state changes as action-centre alerts. Never moves the laptop's running VMs | medium | - |
-| 1791 | VirtualBox machines in the same menu, through `VBoxManage`: Later | medium | - |
-| 1792 | VMware Workstation machines in the same menu, through `vmrun`: Later | medium | - |
+| 1791 | VirtualBox machines in the same menu, through `VBoxManage`: after the containers (1944D, 1958B) | medium | - |
+| 1792 | VMware Workstation machines in the same menu, through `vmrun`: after VirtualBox (1944D) | medium | - |
 
 ## 3i. Decided Yes: one look, the app bar and developer tools (6 Dec 2026, cards 1794-1808)
 
@@ -210,6 +210,28 @@ Roda is the logon shell only for a Windows user who chooses it; it is never swit
 | 1862C | Windows' virtual desktops are part of Explorer. As the shell, Roda first works without them (virtual machines open as windows on the one desktop); Roda's own virtual desktops for the shell come later | small, then large | - |
 | 1863B | The first VM test with Roda as the shell checks the basics first: switching on, signing in, the ways back, what starts at sign-in, the wallpaper on each screen, and whether virtual desktops and Windows' own Settings pages work. The rest of section 1 and 2 follows | - | - |
 | 1864A | As the shell, a Roda start-up screen from sign-in until the bars and the desktop are ready. After the VM test | small | - |
+
+## 3l. Decided Yes: the Machines menu and feature desktops (6 Dec 2026, cards 1930-1951)
+
+Built in this order (1942A): 1. the Machines menu, then containers in it (3r), then VirtualBox and VMware in it; 2. Roda's own remote desktop window; 3. feature desktops on a whole screen, machines first, then media; 4. virtual desktops (494) and feature desktops on them. Roda never installs a virtual machine program: each one shows in the menu only when it is on the PC.
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 1930A | The Machines menu sits after Places on the left of the menu bar, always there. Its sections show only what the PC has: virtual machines, WSL, remote computers. With nothing in it, it offers "Add a remote computer..." | small | - |
+| 1931A | A click on a machine connects, starting it first if it is off; the rest is in its submenu. A machine that is starting can be stopped at once, without waiting for the start to finish | small | - |
+| 1932C | Connect opens a Hyper-V machine in Windows' own VMConnect; "Connect with Remote Desktop" joins the submenu once it is proven | small | - |
+| 1933A | Shut down, Save, and Turn off, which asks first | small | - |
+| 1934B | Roda keeps its own list of remote computers, and offers to add the ones Remote Desktop Connection and SSH already know, never with a password | small | - |
+| 1935A | If the account may not use Hyper-V, the menu says so and offers to allow it (administrator rights, once) | small | - |
+| 1936B | Action-centre alerts only for what Roda did not do: a machine that stopped or was saved by itself, a dropped remote session, a start that failed | small | - |
+| 1943A | Windows Sandbox in the menu (Start, Connect, Stop) where Windows has it switched on | small | - |
+| 1947A | All virtual machines in one list, each tagged with the program that runs it when there is more than one | small | - |
+| 1948B | "New machine from a disk or disc...": a Hyper-V machine from a .vhdx or .vhd file, or one that starts from an .iso; other formats only through a converter already on the PC | small | - |
+| 1949A | WSL distributions that belong to other programs, such as Docker's, are hidden, with "Show hidden ones" | small | - |
+| 1951B | Your own folders in the menu ("Work", "Home lab") for remote computers and virtual machines alike | small | - |
+| 1944D | VirtualBox, then VMware Workstation, after the containers (1958B) | small each | - |
+| 1950A | Roda's own remote desktop window starts on Windows' own remote desktop part. FreeRDP is tried against it first, and Roda will probably move to a FreeRDP client of its own that can be improved, for example for the black screen after repeated drops | large | FreeRDP (Apache 2.0) |
+| 1937C-1941B | Feature desktops: a desktop given over to one program or one kind of program, which fills it as part of the desktop (a media desktop, a machine's desktop). On a whole screen or on a virtual desktop; between Roda's bars, or truly full screen with a tick; machines only through Roda's own remote desktop window; the desktop's icon keeps its number, with a small mark for the kind | large | - |
 
 ## 3m. Decided Yes: feature desktops (6 Dec 2026, cards 1960-1973)
 
@@ -268,6 +290,85 @@ Roda has five themes of its own: Dark (the default), Light, Glass, Metal Light a
 | 1878B, 1879B, 1880A, 1891B | See-through, with blur behind, on the menu bar, the action centre, the app bar and RodaBar: a setting from Off to Strong, kept for each theme (Glass starts at Strong, the others at Off). "Blur behind" moves under it on the General page | medium | Done 6 Dec. RodaPE stays solid |
 | 1881A | Do not disturb is a sliding switch in the theme's colours | small | Done 6 Dec |
 
+## 3p. Decided Yes: Roda's wheel wallpapers (6 Dec 2026, cards 1995-2002)
+
+Three pictures of Roda's wheel, made by Erlend with Gemini (ours to use): black (the wheel alone in a dark studio), dark barn (the barn by torchlight) and bright barn (the same barn by day, lined up with the dark one). Originals: `K:\temp\Roda\Roda_desktop_{black,dark,bright}.jpg`, 2752x1536. Tried on erbo2 on 6 Dec: the dark barn looks good with Roda's bars.
+
+| Card | What | Size | Note |
+|---|---|---|---|
+| 1995D | One picture for each theme on Roda's wallpaper page (each can be changed): Dark and Glass the dark barn, Light and Metal Light the bright barn, Metal Dark the black. 496's sunset clock comes forward: "Switch at sunrise and sunset" changes Windows' light/dark setting, and with it the theme (1875B) and the picture, so the bars and the picture always match | medium | With 1850B |
+| 1996A | The black picture is Metal Dark's | - | - |
+| 1997A | Sunrise and sunset worked out by Roda for a place picked from a list of towns (or typed as coordinates); no Windows location service, works offline. "At fixed times" is the other choice in the same list. Source: PowerToys LightSwitch (`LightSwitch\LightSwitchService\ThemeScheduler.cpp`, MIT) | small | - |
+| 1998B | As the shell, the picture fades over about a minute; beside Explorer, Windows' own switch | small | - |
+| 1999A | All three in the installer, compressed first (about 1 to 1.5 MB each; Erlend: "Remember to compress these before shipping") | small | - |
+| 2000A | Beside Explorer: offered on the Welcome page, unticked; nothing changes unless ticked. As the shell: the wheel is the default, the Windows wallpaper one click away. Erlend: the Welcome page and tour need a go-through of their own, little there is useful now | small | - |
+| 2001A | New versions from Gemini at 4K, the wheel a little smaller, more room at the top, the bottom and the right, the torch flame whole, both barn pictures still lined up. Prompt: `C:\Temp\Claude\roda-wallpaper\gemini-prompt.md` | - | Erlend makes them |
+| 2002C | Roda draws its own stamp of information about the PC on the desktop (brought forward from Later, 1852), and W11PPI's info panel is switched off where Roda runs (its `InfoOverlay` task, or `enabled` in `%ProgramData%\W11PPI\overlay.json`). Why: W11PPI keeps its own copy of the wallpaper and redraws its panel every 10 minutes, so on 6 Dec it put its old picture back over the wheel. W11PPI's rows (`C:\ProgramData\W11PPI\Show-Info.ps1`) are the starting list; what the stamp shows and where it sits (it must not cover the wheel) go on a page when it is built. Erlend first leaned to 2002A (Roda hands each picture to W11PPI), then chose C | medium | - |
+
+## 3q. Decided Yes: the first run, instead of Cairo's tour (6 Dec 2026, cards 2003-2014)
+
+The Welcome window and its four-page tour were Cairo's: Cairo's screenshots and texts, wrong for Roda in most places. All twelve proposals Yes. Review: `C:\Temp\Claude\roda-welcome\welcome-review.md`. RodaPE keeps no first run (Ianitor writes `IsFirstRun = false`).
+
+| Card | What | Size | Note |
+|---|---|---|---|
+| 2003, 2004, 2005, 2006 | The tour's three Cairo screenshots and its Menu Bar, Dynamic Desktop and Taskbar pages go. What is still true (the desktop's navigation bar, the overlay on Win+Shift+D) moves into "What is where" (2012) in Roda's words; Quick Launch, categorized windows and "Windows 10 Task View" are dropped (1621B, 906). New pictures are taken from a running Roda (Dark theme, the wheel wallpaper) | small | - |
+| 2007 | No App Grabber at the end. The setup page has "Choose the programs in the Programs menu..." that opens it only when clicked | small | - |
+| 2008 | A Skip (or Close) button on every page, and Esc closes; closing ends the first run, as Alt+F4 does (416) | small | - |
+| 2009 | The language list stays, each incomplete language marked "(partly translated)", English the default. Bringing the tables up to date is a task of its own (909) | small | - |
+| 2010 | One "Set up Roda" page instead of the tour, every line already at its default: language; theme with "Follow Windows' light/dark setting" (1875B) and "Switch at sunrise and sunset" with the town (1995D, 1997A); the wheel wallpaper, unticked beside Explorer (2000A); "Choose the programs..." (2007). Buttons: "Start using Roda" and "Show me what is where" | medium | - |
+| 2011 | Two or three lines on the setup page: what Roda has changed in Windows (beside Explorer: Windows' taskbar; as the shell: Explorer) and the ways back (Exit Roda, "Start Explorer for this session", the uninstaller, 1859A) | small | - |
+| 2012 | "What is where": one window with a picture of Roda's whole screen and a numbered label on each part, one line each (Roda menu, Programs, Places, Machines, stacks, action centre, launcher Alt+Space, app bar, RodaBar, the desktop's navigation bar and overlay, screen grabber). Opened from the setup page, from the Roda menu ("What is where...") and with `--tour` | medium | - |
+| 2013 | A Keys part in the same window, read from the hotkey services that register them, so it cannot drift from the code | small | - |
+| 2014 | On the first run Roda brings the Windows taskbar's pinned programs into the app bar's pins by itself (check first whether Cairo's import lives only in the App Grabber dialog), and the setup page says so in one line | small | - |
+
+Answers while building (first-run session, branch `claude/first-run-2460c0`, 6 Dec 2026; page `C:\Temp\Claude\roda-first-run\index.html`, all as recommended). Also decided in chat: the desktop's navigation bar is deleted, and with it browsing into folders on the desktop; a folder opened on the desktop opens in a window (Erlend: "A - get it the hell out"). It is not in "What is where".
+
+| Card | What | Size | Note |
+|---|---|---|---|
+| 2026A | On the first run Roda sorts the programs into the Programs menu by itself, with the App Grabber's list of known names; the rest under "Uncategorized" | small | Built, not committed |
+| 2027A | A new language takes effect when "Start using Roda" is pressed: one restart at the end, not at the pick | small | Built, not committed |
+| 2028A | "What is where" keeps its drawn picture in the theme's own colours (replaces 2003's screenshot for that window) | - | Built, not committed |
+| 2029A | Keys another program holds stay in the Keys list, greyed, "(taken by another program)" | - | Built, not committed |
+| 2030A | The Windows taskbar's pins are copied once: the first run writes the Programs list's file | small | Built, not committed |
+| 2031B | The App Grabber goes (replaces 2007's "Choose the programs..."). Sorting is done in the Programs menu by right-clicking; a program installed later turns up by itself in a group "New" at the next start | small-medium | Built, not committed |
+
+## 3r. Decided Yes: containers and the Linux desktop in WSL (6 Dec 2026, cards 1953-1959 and 2100-2104)
+
+Containers join the Machines menu (3l): start, stop, logs and a shell. Each container opens on a feature desktop (3m) with its front end (its web page, or its screen) and its back end (a shell, its logs and its state). Roda shows the container programs that are on the PC and installs none (1944D). A Linux desktop in WSL is set up by a separate helper that you run yourself. Not in this step: starting a compose project as a group, building or pulling images.
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 1953B | Roda reads whichever container programs are on the PC: Windows' own WSL containers (`wslc`), Docker (Docker Desktop, or the plain Docker engine in WSL) and Podman | small | Docker.DotNet (MIT); Microsoft's own interface for wslc |
+| 1954A | A "Containers" section in the Machines menu, after WSL. When more than one container program is on the PC, each line is tagged with the program that runs it | small | - |
+| 1955C | Running containers show, with "Show stopped ones" at the end. The containers of one compose project are listed together under the project's name | small | - |
+| 1956A | A container program that is not running shows as stopped, with "Start Docker Desktop" or "Start Podman" | small | - |
+| 1957A | The first time Roda finds Docker Desktop, one action-centre alert says that it updates parts of itself in the background and where to turn that off. Roda changes nothing itself | small | - |
+| 1958B | Containers in the menu come straight after the first Machines menu, before VirtualBox and VMware. Their front and back ends come with the feature desktops (step 3 of 1942A) | - | - |
+| 1959C | A container's back end: a shell and the live logs side by side, and a strip with its processor and memory use, ports, how long it has run, and Restart and Stop. The shell and logs run in Windows Terminal (1811B) | medium | - |
+| 2100A | A container with a front end shows it large, with the back end in the strip; the layout button (1976D) swaps them. Roda finds the front end from the container's ports, and it can be changed for each container | medium | - |
+| 2103C | A compose project opens together: its front end large and a tile for each back-end container, a stopped one with a Start button. Any of its containers can also be opened on its own | medium | - |
+| 2101B | The Linux desktop helper, a program of its own that you run: it sets up a desktop and xrdp in a WSL distribution you have, or first makes a new distribution from Microsoft's WSL list, saying the download size before it starts. Every command is shown before it runs, in a terminal you can see, and you type the Linux password yourself | medium | - |
+| 2104B | The helper offers Xfce (the default), KDE Plasma or MATE | small | - |
+| 2102B | A WSL distribution with a desktop opens as that whole Linux desktop, in Roda's own remote desktop window (after step 2 of 1942A); one without opens as a terminal, where its Linux programs open too | small | - |
+
+## 3s. Decided Yes: Roda's info stamp (6 Dec 2026, cards 2015-2025, for 2002C)
+
+Roda draws its own stamp of facts about the PC on the desktop, and W11PPI's info panel steps aside where Roda does (2002C, section 3p). All eleven answers were the recommendation. Decision page: `C:\Temp\Claude\roda-info-stamp\index.html`. Built on branch `claude/info-stamp-e765fa` (575c6ed); W11PPI's side is W11PPI commit 6f7d6de, installed on erbo2 on 6 Dec.
+
+| Card | What | Size | Note |
+|---|---|---|---|
+| 2015C | The rows are W11PPI's (`Show-Info.ps1`), in its order and words: domain or workgroup, signed in as, Windows, uptime, network (up to four), Tailscale, Remote Desktop, restart pending, memory, CPU, graphics, disks, plus a "Roda" row with the version. W11PPI's own rows (access guard, install passwords, patch window, unexpected restarts, disk errors, drive health) only where W11PPI's status file is there. No "Updated" row. Every kind can be ticked off on the settings page. Rule applied without a card (2015C: sensible without W11PPI): Remote Desktop off is red only where W11PPI set the PC up | medium | Done 6 Dec |
+| 2016B | Values in yellow and red as on W11PPI's panel; a kind that turns red gives one action-centre alert, again only after it has cleared | small | Done 6 Dec |
+| 2017D | Where: the picture's own spot (Roda's wheel pictures: the right edge, in the middle, over the wall between the torch and the jugs), or a spot picked on the settings page (four corners, right or left middle); always clear of the menu bar and the app bar | small | Done 6 Dec |
+| 2018B | Roda's theme: the menu bar's colours at the theme's see-through step, Calibri, dark on the dark themes and light on the light ones; it follows the theme | small | Done 6 Dec |
+| 2019A | Live, never burned into the picture. With Roda's desktop on, the stamp lies in Roda's desktop window under the icons (as the shell and beside Explorer); with Roda's desktop off, it has a small window of its own in Windows' desktop layer | medium | Done 6 Dec |
+| 2020C | The main screen; other screens can be ticked on the settings page | small | Done 6 Dec |
+| 2021B | Each row at its own pace: network, Tailscale and Remote Desktop at once when Windows reports a network change; uptime and memory each minute; the rest every 10 minutes and when the PC wakes up | small | Done 6 Dec |
+| 2022C | On by default where W11PPI's panel was running, off elsewhere; decided once at the first start and kept in settings.json (`InfoStampOn`). The settings are in an "Information stamp" section on the Desktop page until the wallpaper page (1850B) is built | small | Done 6 Dec |
+| 2023B | Right-click on the stamp: Copy all, Copy this row, Hide the stamp, Stamp settings. A left click goes to the desktop; an icon over the stamp keeps its own menu | small | Done 6 Dec |
+| 2024B | In RodaPE too, with the network, Tailscale, memory, CPU, graphics and disk rows; off unless Ianitor writes `"InfoStampOn": true` in settings.json | small | Done 6 Dec. Tell Ianitor |
+| 2025D | W11PPI's panel steps aside by itself, for each user: while the stamp is on, Roda keeps `%LOCALAPPDATA%\Roda\info-stamp.json` naming its running process, and W11PPI's `Show-Info.ps1` (changed in `D:\Dev\w11ppi`) draws nothing while that process runs, and puts its clean picture back once. It comes back by itself when Roda exits, the stamp is off, or Roda is removed. On a PC whose W11PPI is older, Roda offers to switch the panel's task off for the whole PC (administrator, `Roda.exe /w11ppi-panel off`, noted in `%ProgramData%\Roda\w11ppi-panel-off.txt`); "Give the panel back to W11PPI" on the settings page and Roda's uninstaller switch it on again | medium | Done 6 Dec. W11PPI's change needs a redeploy to reach a PC (erbo2 has it) |
+
 ## 4. Later (ask again when this list is planned)
 
 - 930 jump lists: right-click a program on RodaBar for its recent files and its tasks (1624B; mockups first). Source: 1302.
@@ -276,16 +377,17 @@ Roda has five themes of its own: Dark (the default), Light, Glass, Metal Light a
 - From the shell survey (4 Dec): 875 mouse wheel on bar buttons; 876 Show desktop per screen; 880 typo-tolerant matching; 882 App Paths and PATH programs; 884 Explorer's right-click menu on Programs entries; 886 Update and restart, Advanced restart; 893 media keys (now playing came forward with 1989A); 895 keep awake; 899 power mode; 904 window grid; 905 saved layouts; 909 RodaBar's words in the language tables; 910 script-driven menu-bar items.
 - From PowerToys (4 Dec): 914 unit converter; 916 hold Win for a shortcut card (its 44 shortcut lists, `ShortcutGuide\...\Manifests`); 917 Space for a quick file preview (Peek's preview-handler hosting). MIT sources for Later cards: 892 PowerDisplay (`powerdisplay\PowerDisplay.Lib\Drivers\DDC`, `WMI`); 895 Awake (`awake\Awake\Core\Manager.cs:141-151`); 896 Windows' own clipboard history API (`cmdpal\ext\Microsoft.CmdPal.Ext.ClipboardHistory`); 904 FancyZones' layout maths (`fancyzones\FancyZonesLib\LayoutConfigurator.cpp:107-192`); 905 Workspaces (`Workspaces\WorkspacesLib\WorkspacesData.h`, `WindowArranger.cpp`); 496 LightSwitch's sunset/sunrise switch (`LightSwitch\LightSwitchService\ThemeScheduler.cpp`).
 - From the GitHub sweep (4 Dec): 1300 = 494 stays Later (sources when it comes up: PearUI `Native/VirtualDesktopApi.cs`, MaximizeToVirtualDesktop's try-then-fall-back `Interop/DesktopManagerAdapter.cs`, WinJump's per-build files; the sources disagree on the interface number for build 26100+, so try it on the VM's build first); 1301 = 893 stays Later (source: MediaFlyout, MIT); 1307 hot corners (PearUI `Shell/HotCorners.cs`). Sources for other Later cards: 884 Files' `ClassicContextMenuBackend.cs` and `ModernContextMenuBackend.cs`; 892 twinkle-tray's DDC/CI code (MIT; its `node-active-window` module is GPL, not taken); 896 PearUI `Core/ClipboardHistory.cs`; 904 Rectangle's layouts (ideas); 910 GyroShell's plug-in loader `PluginManager.cs` (BSD-3).
-- Wallpaper tinted in a colour, and a stamp of information about the PC on the desktop (1852).
-- 494 virtual desktops, with an icon for each desktop: the current one in the menu bar, and each program's desktop beside it in the app bar. 1 a circle, 2 a line, 3 to 12 the shape with that many corners, each with its number inside; 20 px; the current desktop filled, the others outlined (1822C-1827A). Windows' own taskbar never shows which desktop you are on. Brought forward by the Machines menu (1782B), which puts each machine on its own desktop.
+- Wallpaper tinted in a colour (1852). The stamp of information about the PC came forward with 2002C (section 3p) and is built (section 3s).
+- 494 virtual desktops, with an icon for each desktop: the current one in the menu bar, and each program's desktop beside it in the app bar. 1 a circle, 2 a line, 3 to 12 the shape with that many corners, each with its number inside; 20 px; the current desktop filled, the others outlined (1822C-1827A). Windows' own taskbar never shows which desktop you are on. Brought forward by the Machines menu (1782B), which puts each machine on its own desktop. Feature desktops on virtual desktops come with it (1942A).
 - With 494: different programs on different desktops, and Roda's own names. The app bar shows the pins kept on every desktop at the top, then the pins of the current desktop, and lists only the programs open on this desktop, with "Show all desktops" at the bottom; pins are per desktop, the same on every screen (1844B-1846A). Every desktop can be named in Roda, so desktops can be sorted as you like; the name is Windows' own desktop name, so Task view shows it too. Virtual machines and remote computers get a Roda name besides their own, which stays untouched and shows on hover. The menu bar shows the current desktop's name beside its icon, with the full name on hover. A machine's desktop starts with the machine's name and closes with it; once renamed in Roda, it keeps the new name (1847C-1849A).
-- 496's last part: switching between light and dark at sunset and sunrise. Roda's own themes and following Windows are done (section 3o).
 - Windows' accent colour as Roda's highlight colour (1882B).
-- VNC connections in the Machines menu (1811B): needs a VNC library under the MIT or BSD licence, or our own code.
+- VNC connections in the Machines menu (1811B): needs a VNC library under the MIT or BSD licence, or our own code. Libraries that allow it: MarcusW.VncClient (community fork, MIT) and RemoteViewing (BSD).
+- QEMU in the Machines menu (1945A): it runs the .qcow2 images Ianitor supports. Roda never installs it.
+- Virtual machines on other computers in the Machines menu, with start, stop and state: Proxmox and another PC's Hyper-V first (1946A).
 - A sound device for each feature desktop, so a media desktop can play through the TV's speakers (1971B). Until then, Windows' own setting for each program in the Volume mixer.
 - An AI agent working inside a machine (1983A): an agent with computer use works in a virtual machine, Windows Sandbox or WSL, shown on the AI screen through Roda's own remote desktop window, where you can take over at any time. After that window (step 2 of 1942A).
 - Tools that act, for Roda's MCP server for users (1982C): open a program, move a window or bring it forward, post an alert. Each is off until it is ticked in Roda's settings.
-- A Linux desktop inside Roda (idea, 6 Dec 2026): once remote sessions show in Roda's own windows (1810C) and the Machines menu holds WSL and the virtual machines (1813B), a whole Linux desktop could open in a Roda window like any other machine: a WSL distribution or a Linux virtual machine, connected over remote desktop (xrdp on the Linux side). Ask again when the second step of 1810C is planned.
+- A Linux virtual machine's desktop in Roda's own remote desktop window (xrdp on the Linux side), as for WSL (3r, 2101B-2104B). Ask again when the second step of 1810C is planned.
 - Roda on Linux (idea, 6 Dec 2026): Roda as the desktop on Linux too. Today it is built on parts that exist only on Windows: WPF for its windows, and ManagedShell for the taskbar, the tray and the space kept free at the screen edges. A Linux Roda needs a user interface that runs on both systems, such as Avalonia (MIT), and its own Linux side for the bars, the tray and the window list (Wayland's layer-shell, the StatusNotifierItem tray). The parts of Roda with no Windows code in them could be shared. Large. Ask again after the first release.
 - Small USB sensor panels that Windows does not see as a monitor (Turing Smart Screen and the like): Roda would draw its page and send it as a picture, with a driver of its own for each model (1973C).
 
