@@ -322,6 +322,7 @@ namespace Roda.Search.Shell
                 case SearchRowKind.Clock:
                     Close();
                     RunClockRequest((ClockRequest)row.Payload);
+                    searchStr.Text = "";   // done; a file search keeps its text (Erlend, 6 Dec 2026)
                     break;
             }
         }
@@ -379,7 +380,11 @@ namespace Roda.Search.Shell
                         Close();
                         ClockRequest quick = ClockRequests.Parse(searchStr.Text.Trim(), DateTime.Now);
                         bool needsTimers = quick != null && (quick.Kind == ClockRequestKind.Timer || quick.Kind == ClockRequestKind.Stopwatch);
-                        if (quick != null && (!needsTimers || ClockHub.TimersAvailable)) RunClockRequest(quick);
+                        if (quick != null && (!needsTimers || ClockHub.TimersAvailable))
+                        {
+                            RunClockRequest(quick);
+                            searchStr.Text = "";
+                        }
                         else OpenWindow(searchStr.Text.Trim());
                     }
                     else if (lstResults.SelectedItem is SearchRow row && row.CanActivate)
