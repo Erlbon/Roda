@@ -47,6 +47,57 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- 1881A (6 Dec 2026): do-not-disturb as a sliding switch in the theme's colours. Off: an outline track with
+             the knob on the left; on: the track filled with the highlight and the knob slid to the right. Still a
+             CheckBox underneath, so Click, IsChecked and screen readers work as before. -->
+        <Style x:Key="SlideSwitch" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="track" Width="38" Height="22" CornerRadius="11" Background="Transparent"
+                                BorderBrush="{DynamicResource RodaBarMuted}" BorderThickness="1.5" SnapsToDevicePixels="True">
+                            <Ellipse x:Name="knob" Width="14" Height="14" HorizontalAlignment="Left" Margin="3,0,0,0"
+                                     Fill="{DynamicResource RodaBarMuted}">
+                                <Ellipse.RenderTransform>
+                                    <TranslateTransform x:Name="slide" X="0"/>
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource RodaBarText}"/>
+                                <Setter TargetName="knob" Property="Fill" Value="{DynamicResource RodaBarText}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="track" Property="Background" Value="{DynamicResource RodaBarAmber}"/>
+                                <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
+                                <Setter TargetName="knob" Property="Fill" Value="{DynamicResource RodaBarBack}"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="slide" Storyboard.TargetProperty="X" To="16" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="slide" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="track" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         </ResourceDictionary>
     </Window.Resources>
 
@@ -93,7 +144,8 @@
                         <TextBlock Text="Do not disturb" Foreground="{DynamicResource RodaBarText}" FontSize="14"/>
                         <TextBlock x:Name="DndStatus" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <CheckBox x:Name="DndSwitch" Grid.Column="2" VerticalAlignment="Center" Click="Dnd_Click" Focusable="False"/>
+                    <CheckBox x:Name="DndSwitch" Grid.Column="2" VerticalAlignment="Center" Click="Dnd_Click"
+                              Style="{StaticResource SlideSwitch}" AutomationProperties.Name="Do not disturb"/>
                 </Grid>
             </Border>
 
