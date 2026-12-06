@@ -1,0 +1,56 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+
+namespace Roda.ActionCentre
+{
+    /// <summary>The side of the screen an edge panel lives on: the action centre on the right (1760A), the app bar on
+    /// the left (1798A).</summary>
+    public enum PanelSide { Left, Right }
+
+    /// <summary>
+    /// Where the edge panels and their strips go, shared by the action centre and the app bar. Pure logic on
+    /// rectangles in device pixels.
+    /// </summary>
+    public static class EdgeGeometry
+    {
+        /// <summary>The screens that get a reserved strip on this side. Right: only a free right edge (1797A).
+        /// Left: every screen (1798A, 1799A): a free left edge gets the strip like the right side, and where the left
+        /// edge meets another screen the strip is what stops the pointer from passing straight over.</summary>
+        public static List<Rectangle> ScreensWithStrip(PanelSide side, IReadOnlyList<Rectangle> screens)
+        {
+            if (side == PanelSide.Left) return screens.ToList();
+            return screens.Where(s => ScreenEdges.RightEdgeIsFree(s, screens)).ToList();
+        }
+
+        /// <summary>The open panel's rectangle: against the strip's outer edge (the screen edge), between the menu bar
+        /// and RodaBar (the work area's top and bottom).</summary>
+        public static Rectangle PanelTarget(PanelSide side, Rectangle strip, Rectangle workArea, int widthPx)
+        {
+            int x = side == PanelSide.Right ? strip.Right - widthPx : strip.Left;
+            return new Rectangle(x, workArea.Top, widthPx, workArea.Height);
+        }
+
+        /// <summary>The panel's left edge while it slides: shown 0 = just beyond the screen edge, 1 = fully in.</summary>
+        public static int SlideX(PanelSide side, Rectangle target, double shown)
+        {
+            shown = Math.Max(0, Math.Min(1, shown));
+            int visible = (int)Math.Round(target.Width * shown);
+            return side == PanelSide.Right ? target.Right - visible : target.Left - target.Width + visible;
+        }
+
+        /// <summary>The pointer is in a strip, between the menu bar and RodaBar (above and below, the strip lets
+        /// clicks through to those bars and does not open the panel).</summary>
+        public static bool InStrip(Rectangle strip, Rectangle workArea, Point p) =>
+            p.X >= strip.Left && p.X < strip.Right && p.Y >= strip.Top && p.Y < strip.Bottom
+            && p.Y >= workArea.Top && p.Y < workArea.Bottom;
+
+        /// <summary>Without strips (the preview rig): the outermost pixels of the primary screen open the panel.</summary>
+        public static bool AtScreenEdge(PanelSide side, Rectangle screen, Rectangle workArea, Point p, int px = 2)
+        {
+            bool x = side == PanelSide.Right ? p.X >= screen.Right - px : p.X < screen.Left + px;
+            return x && p.Y >= workArea.Top && p.Y < workArea.Bottom;
+        }
+    }
+}

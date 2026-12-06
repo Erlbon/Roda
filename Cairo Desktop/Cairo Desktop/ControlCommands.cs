@@ -19,7 +19,7 @@ namespace CairoDesktop
 {
     internal static class ControlCommands
     {
-        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "alert", "picture", "log", "setting" };
+        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "alert", "picture", "log", "setting" };
 
         internal static object Run(string cmd, IDictionary<string, string> args, ControlServer server)
         {
@@ -28,6 +28,7 @@ namespace CairoDesktop
                 case "status": return Status(server);
                 case "windows": return Windows();
                 case "panel": return Panel(Arg(args, "action", "state"));
+                case "appbar": return AppBarCmd(Arg(args, "action", "state"));
                 case "alert": return AlertCmd(args);
                 case "picture": return Picture(Arg(args, "target", Arg(args, "action", "panel")));
                 case "log": return Log(int.TryParse(Arg(args, "lines", "40"), out int n) ? n : 40, Arg(args, "errors", "false") == "true");
@@ -65,6 +66,7 @@ namespace CairoDesktop
                     doNotDisturb = new { manual = h.Center.Dnd.Manual, fullscreen = h.Center.Dnd.Fullscreen, screenSharing = h.Center.Dnd.ScreenSharing },
                     fullscreenWindows = h.FullscreenWindows.Select(r => Rect(r)).ToList(),
                 },
+                appBar = AppBarState(AppBarHost.Instance),
                 screens = Screens(),
             };
         }
@@ -119,6 +121,39 @@ namespace CairoDesktop
             return new { panelShown = h.PanelShown, pinned = h.Pinned, note = action == "open" || action == "close" ? "the panel slides for about 0.2 seconds" : null };
         }
 
+        // The app bar (6 Dec 2026, 1798A): open, close, pin, unpin or state; the state lists its lines.
+        private static object AppBarCmd(string action)
+        {
+            AppBarHost h = AppBarHost.Instance
+                ?? throw new ControlException("The app bar is off (Roda Settings, Taskbar, \"App bar\").");
+            switch (action.ToLowerInvariant())
+            {
+                case "open": h.OpenPanel(); break;
+                case "close": h.ClosePanel(); break;
+                case "pin": h.SetPinned(true); break;
+                case "unpin": h.SetPinned(false); break;
+                case "state": break;
+                default: throw new ControlException("appbar: open, close, pin, unpin or state.");
+            }
+            return AppBarState(h, withLines: true);
+        }
+
+        private static object AppBarState(AppBarHost h, bool withLines = false)
+        {
+            if (h == null) return null;
+            return new
+            {
+                panelShown = h.PanelShown,
+                pinned = h.Pinned,
+                panel = Rect(h.PanelBounds),
+                strips = h.Strips.Select(r => Rect(r)).ToList(),
+                lines = withLines
+                    ? h.Lines.Select(l => (object)new { name = l.Name, pinned = l.IsPinned, windows = l.Windows.Count }).ToList()
+                    : null,
+                lineCount = h.Lines.Count,
+            };
+        }
+
         private const string TestKey = "test:";
 
         private static object AlertCmd(IDictionary<string, string> args)
@@ -156,6 +191,11 @@ namespace CairoDesktop
             {
                 r = Host.PanelBounds ?? throw new ControlException("The panel is not open (panel open first).");
             }
+            else if (t == "appbar")
+            {
+                AppBarHost ab = AppBarHost.Instance ?? throw new ControlException("The app bar is off.");
+                r = ab.PanelBounds ?? throw new ControlException("The app bar is not open (appbar open first).");
+            }
             else if (t == "screen" || t.StartsWith("screen:"))
             {
                 var screens = System.Windows.Forms.Screen.AllScreens;
@@ -177,7 +217,7 @@ namespace CairoDesktop
                 if (v.Length != 4) throw new ControlException("rect:x,y,width,height");
                 r = new System.Drawing.Rectangle(v[0], v[1], v[2], v[3]);
             }
-            else throw new ControlException("picture: panel, screen, screen:N, window:<hwnd> or rect:x,y,width,height.");
+            else throw new ControlException("picture: panel, appbar, screen, screen:N, window:<hwnd> or rect:x,y,width,height.");
             if (r.Width <= 0 || r.Height <= 0) throw new ControlException("Nothing to take a picture of (empty rectangle).");
 
             string dir = Path.Combine(Path.GetTempPath(), "Roda", "pictures");

@@ -88,6 +88,9 @@ namespace CairoDesktop.MenuBarExtensions
             {
                 _settings.PropertyChanged += ActionCentreSettingChanged;
                 ApplyActionCentreSetting();
+                // Roda change (6 Dec 2026, 1798A, 1821A): the app bar at the left edge, following the "App bar" tick
+                _settings.PropertyChanged += AppBarSettingChanged;
+                ApplyAppBarSetting();
             });
 #endif
 
@@ -141,6 +144,50 @@ namespace CairoDesktop.MenuBarExtensions
             }
             Roda.ActionCentre.ActionCentreHost.Stop();
         }
+
+        // Roda change (6 Dec 2026, 1798A-1800A, 1816A-1821A): app bar start/stop, following the "App bar" tick.
+        private AppBarProgramsAdapter _appBarPrograms;
+        private System.Collections.Specialized.NotifyCollectionChangedEventHandler _appBarFullScreenChanged;
+
+        private void AppBarSettingChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(Settings.EnableAppBar))
+                _cairoApplication.Dispatch(ApplyAppBarSetting);
+        }
+
+        private void ApplyAppBarSetting()
+        {
+            bool running = Roda.ActionCentre.AppBarHost.Instance != null;
+            if (_settings.EnableAppBar && !running)
+            {
+                _appBarPrograms = new AppBarProgramsAdapter(_appGrabber);
+                var host = Roda.ActionCentre.AppBarHost.Start(new AppBarSettingsAdapter(_settings), _appBarPrograms, _shellManager);
+                var apps = _shellManager.FullScreenHelper.FullScreenApps;
+                System.Collections.Generic.List<System.Drawing.Rectangle> Windows() =>
+                    apps.Where(a => a != null)
+                        .Select(a => System.Drawing.Rectangle.FromLTRB(a.rect.Left, a.rect.Top, a.rect.Right, a.rect.Bottom))
+                        .ToList();
+                _appBarFullScreenChanged = (s, a) => _cairoApplication.Dispatch(() => host.SetFullscreen(Windows()));
+                apps.CollectionChanged += _appBarFullScreenChanged;
+                host.SetFullscreen(Windows());
+            }
+            else if (!_settings.EnableAppBar && running)
+            {
+                StopAppBar();
+            }
+        }
+
+        private void StopAppBar()
+        {
+            if (_appBarFullScreenChanged != null)
+            {
+                _shellManager.FullScreenHelper.FullScreenApps.CollectionChanged -= _appBarFullScreenChanged;
+                _appBarFullScreenChanged = null;
+            }
+            Roda.ActionCentre.AppBarHost.Stop();
+            _appBarPrograms?.Detach();
+            _appBarPrograms = null;
+        }
 #endif
 
         public void Stop()
@@ -148,6 +195,8 @@ namespace CairoDesktop.MenuBarExtensions
 #if !RODAPE
             _settings.PropertyChanged -= ActionCentreSettingChanged;
             StopActionCentre();
+            _settings.PropertyChanged -= AppBarSettingChanged;
+            StopAppBar();
 #endif
 
             if (_findFilesMenuItem != null)

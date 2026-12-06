@@ -841,6 +841,13 @@
                               Name="chkEnableTaskbar">
                         <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_EnableTaskbar)}" />
                     </CheckBox>
+                    <!-- Roda addition (6 Dec 2026, 1821A): the app bar at the left edge (1798A), on by default; desktop
+                         build only, hidden in RodaPE (SettingsUI.xaml.cs) -->
+                    <CheckBox IsChecked="{Binding Path=EnableAppBar, UpdateSourceTrigger=PropertyChanged}"
+                              Name="chkEnableAppBar"
+                              ToolTip="Pinned and open programs in a panel that opens when the pointer rests at the left edge of a screen.">
+                        <Label Content="App bar" />
+                    </CheckBox>
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Appearance)}"
                                Style="{StaticResource SettingGroupHeader}" />
                     <StackPanel Orientation="Horizontal"
