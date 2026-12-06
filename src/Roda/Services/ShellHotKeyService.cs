@@ -28,13 +28,13 @@ namespace Roda.Services
                 _rodaApplication.Dispatch(() =>
                 {
                     // Roda change (3 Dec 2026, 861A): Win+S opens Roda's file search box (the ToggleSearch command)
-                    new HotKey(Key.S, HotKeyModifier.Win | HotKeyModifier.NoRepeat, _ => _commandService.InvokeCommand("ToggleSearch"));
-                    new HotKey(Key.R, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinRCommand);
-                    new HotKey(Key.D, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinDCommand);
+                    new HotKey(Key.S, HotKeyModifier.Win | HotKeyModifier.NoRepeat, _ => _commandService.InvokeCommand("ToggleSearch"), true, Roda.Common.Localization.DisplayString.sKeys_SearchBox);
+                    new HotKey(Key.R, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinRCommand, true, Roda.Common.Localization.DisplayString.sKeys_Run);
+                    new HotKey(Key.D, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinDCommand, true, Roda.Common.Localization.DisplayString.sKeys_ShowDesktop);
                     new HotKey(Key.OemComma, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinDCommand);
-                    new HotKey(Key.E, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinECommand);
-                    new HotKey(Key.I, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinICommand);
-                    new HotKey(Key.Pause, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinPauseCommand);
+                    new HotKey(Key.E, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinECommand, true, Roda.Common.Localization.DisplayString.sKeys_ThisPC);
+                    new HotKey(Key.I, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinICommand, true, Roda.Common.Localization.DisplayString.sKeys_ControlPanel);
+                    new HotKey(Key.Pause, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinPauseCommand, true, Roda.Common.Localization.DisplayString.sKeys_SystemProperties);
                 });
             }
         }

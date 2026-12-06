@@ -129,7 +129,7 @@ namespace Roda.MenuBar
             "OpenRodaSettings",
             "OpenWindowsSettings",
             "OpenControlPanel",
-            "OpenAppGrabber",
+            "ShowWhatIsWhere",   // Roda addition (6 Dec 2026, 2012)
             "",
             "ShowRunDialog",
             "StartTaskManager",
@@ -153,7 +153,7 @@ namespace Roda.MenuBar
                 case "OpenRodaSettings": return "Roda Settings";
                 case "OpenWindowsSettings": return "Windows Settings";
                 case "OpenControlPanel": return "Control Panel";
-                case "OpenAppGrabber": return "Programs list (App Grabber)";
+                case "ShowWhatIsWhere": return "What is where...";
                 case "ShowRunDialog": return "Run...";
                 case "StartTaskManager": return "Task Manager";
                 case "Sleep": return "Sleep";

@@ -21,11 +21,20 @@ namespace Roda.Common
         // Roda addition (6 Dec 2026, 1906A): false when Windows or another program already holds the key ("taken").
         public bool IsRegistered => _registered;
 
-        public HotKey(Key k, HotKeyModifier keyModifiers, Action<HotKey> action, bool register = true)
+        // Roda addition (6 Dec 2026, 2013): what the key does, in the user's words. A key with a description is listed
+        // in "What is where" (HotKeyManager.Listed) from its first Register() until Unregister(), so the list is read
+        // from the very keys Roda holds and cannot drift from the code.
+        public string Description { get; set; }
+
+        /// <summary>The keys as a user presses them, for example "Win+Shift+D" or "Print Screen".</summary>
+        public string Text => HotKeyManager.KeysText(Key, KeyModifiers);
+
+        public HotKey(Key k, HotKeyModifier keyModifiers, Action<HotKey> action, bool register = true, string description = null)
         {
             Key = k;
             KeyModifiers = keyModifiers;
             Action = action;
+            Description = description;
 
             if (register)
             {
@@ -46,11 +55,14 @@ namespace Roda.Common
                 HotKeyManager.HotKeys.Add(Id, this);
             }
 
+            HotKeyManager.List(this);   // 2013: listed even when taken, marked so
             return _registered;
         }
 
         public void Unregister()
         {
+            HotKeyManager.Unlist(this);   // 2013
+
             if (_registered)
             {
                 if (HotKeyManager.HotKeys.TryGetValue(Id, out HotKey hotKey))
