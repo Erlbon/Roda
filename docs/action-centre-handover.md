@@ -163,7 +163,48 @@ Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-1809), with Erlend's notes in hi
 - 1814A the roadmap gets section 3i (1794-1808) exactly as shown on the page, and 1621B's note now points to the app
   bar. Roadmap rows for 1809-1813 still need their wording approved on a later page.
 
-Numbers: 1800-1814 went past the 1780-1799 reservation below; check the Ianitor handover for a clash. Next free: 1815.
+Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-appbar), the app bar's open points; all six as recommended:
+- 1816A a program with several windows: one line per program, its windows' titles as small lines under it.
+- 1817A a click on a running program brings its last-used window forward; Shift+click or a middle click starts a
+  new copy. 1818A every screen's app bar lists all open programs. 1819A 260 px wide.
+- 1820A pin by right-click or by dropping a program or shortcut on the app bar; order by right-click Move up/down.
+- 1821A an "App bar" tick on Roda Settings' Taskbar page, on by default.
+
+## The app bar (built 6 Dec 2026, branch claude/app-bar-8e1505; 1798A-1800A, 1816A-1821A)
+
+- In `Roda.ActionCentre`, sharing the action centre's edge code: `EdgeGeometry` (which screens get a strip, where the
+  panel goes, the slide, pure and tested), `EdgeStripSet` (the strips of one side; the action centre uses it too now),
+  `EdgeStrip` (a side: the left strip draws its thin line on the right), `EdgeTrigger` (unchanged), and
+  `EdgePanelStyles.xaml` (the strip button, icon and pin styles, merged into both panels).
+- `AppBarHost` (one panel, a strip at the left edge of every screen, opens on the screen the pointer rests on, the
+  pin reserves 260 px), `AppBarPanel` (the lines, right-click menus, drop to pin), `AppBarLines` (pinned first, then
+  open programs in the order they appeared; windows matched by program file or app id; pure and tested),
+  `WindowWatcher` (ManagedShell's window list plus the classic-taskbar sweep, as RodaBar; last-used window; names and
+  icons), `IAppBarPrograms` / `IAppBarOptions`.
+- In Roda: `AppBarAdapters.cs` (MenuBarExtensions) keeps the pin in `AppBarPinned` and the pins in the Programs list's
+  Quick Launch category (the Windows taskbar pins taken over at the first start); `MenuBarExtensionsShellExtension`
+  starts and stops it with `EnableAppBar` (the tick, 1821A) and tells it about full-screen programs. RodaPE: none
+  (`#if !RODAPE`, the tick hidden).
+- Right-click on a program: Start (or Start a new copy), "Run as another user..." (1809C; Windows' own box, cancelling
+  is not an error; not for Store apps), Unpin / Move up / Move down or Pin, Close window(s). On a window title: Bring
+  forward, Minimise, Close.
+- Control channel: `Roda.exe /ctl appbar open|close|pin|unpin|state` (state lists the lines), `picture appbar`, and
+  `status` has an `appBar` part. Roda.Mcp has `roda_appbar`. `appbar open` opens on the screen the pointer last
+  rested on.
+- Found and fixed in the live test: Windows taskbar pins read by a 32-bit program name "Program Files (x86)" for
+  64-bit programs (Chrome), so a pin's program file is looked for in the other Program Files folder before windows are
+  matched (nothing is saved). A packaged app's window may carry no app id (WhatsApp showed as "WhatsApp.Root"): a
+  program in WindowsApps is now named and matched by its process's app id.
+
+Live test (6 Dec 2026, 64-bit, Erlend's four screens): a strip on all four left edges, including the main screen's
+where it meets the left screen (1799A); a 80 ms brush and a normal-speed pass into the left screen do not open it;
+resting opens it, it stays over the panel, closes on leave; it opens on the left, small (125 %, 325 px) and upper
+screens; pinned, a maximised window ends at the bar (left edge 252 = 260 less the 8 px border) and grows back
+unpinned; a title-bar pin under the bar hides while it is open. Not tried live: clicking lines, the right-click menus,
+dropping a file to pin, "Run as another user...".
+
+Numbers: 1800-1814 went past the 1780-1799 reservation below; check the Ianitor handover for a clash. 1815 is the
+roadmap-wording page, 1816-1821 the app bar, 1822-1827 the virtual-desktop icon page. Next free: 1828.
 
 ## Rules for the build (from Erlend's standing instructions)
 
@@ -209,12 +250,14 @@ The control channel needs "Developer tools" ticked (Roda Settings, Advanced) and
 & "<path>\Roda.exe" /ctl status                  # pid, build, ready, screens, action centre state
 & "<path>\Roda.exe" /ctl panel open              # open | close | pin | unpin | state
 & "<path>\Roda.exe" /ctl alert post title=Hi message=Test colour=red
-& "<path>\Roda.exe" /ctl picture panel           # panel | screen | screen:N | window:<hwnd> | rect:x,y,w,h
+& "<path>\Roda.exe" /ctl appbar open             # the app bar: open | close | pin | unpin | state
+& "<path>\Roda.exe" /ctl picture panel           # panel | appbar | screen | screen:N | window:<hwnd> | rect:x,y,w,h
 & "<path>\Roda.exe" /ctl log lines=50            # add errors=true for errors only
 & "<path>\Roda.exe" /ctl setting get name=EnableDeveloperTools
 ```
 
-Each prints one JSON line. Exit codes: 0 ok, 1 error, 2 no channel (Roda not running, Developer tools off, or RodaPE).
+Each prints one JSON line. In PowerShell, pipe it (`& $exe /ctl status | Out-String`): Roda.exe is a window
+program, so without a pipe PowerShell neither waits for it nor shows the line. Exit codes: 0 ok, 1 error, 2 no channel (Roda not running, Developer tools off, or RodaPE).
 Pictures go to `%TEMP%\Roda\pictures`. `picture` only captures Roda's own windows or a rectangle you name: do not
 capture rectangles that hold other people's programs.
 

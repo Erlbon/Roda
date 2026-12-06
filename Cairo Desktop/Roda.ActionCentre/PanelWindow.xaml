@@ -7,13 +7,17 @@
         AllowsTransparency="False" Width="380" Height="600" Background="{DynamicResource RodaBarBack}"
         Focusable="False">
     <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- 6 Dec 2026: the strip buttons, icon paths and the pin, shared with the app bar -->
+                <ResourceDictionary Source="/Roda.ActionCentre;component/EdgePanelStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
         <!-- Outline icons on a 24 grid, drawn for Roda in the Tabler outline style (stroke only, round caps). -->
         <Geometry x:Key="IconWifi">M5 12.5a10 10 0 0 1 14 0 M8.5 16a5.5 5.5 0 0 1 7 0 M12 19.5h.01 M2 9a14.5 14.5 0 0 1 20 0</Geometry>
         <Geometry x:Key="IconVolume">M6 15H3V9h3l5-4v14l-5-4z M15.5 8.5a5 5 0 0 1 0 7 M18.5 5.5a9 9 0 0 1 0 13</Geometry>
         <Geometry x:Key="IconBattery">M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M22 11v2 M6 10v4 M9 10v4</Geometry>
         <Geometry x:Key="IconBluetooth">M7 8l10 8-5 4V4l5 4-10 8</Geometry>
         <Geometry x:Key="IconBrightness">M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4</Geometry>
-        <Geometry x:Key="IconPin">M9 4v6l-2 4h10l-2-4V4 M12 14v7 M8 4h8</Geometry>
         <Geometry x:Key="IconSettings">M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M12 2v2 M12 20v2 M2 12h2 M20 12h2</Geometry>
         <Geometry x:Key="IconUpdate">M20 11a8 8 0 0 0-14.5-3.5 M4 5v3.5h3.5 M4 13a8 8 0 0 0 14.5 3.5 M20 19v-3.5h-3.5</Geometry>
         <Geometry x:Key="IconDisplay">M3 5h18v11H3z M8 20h8 M12 16v4</Geometry>
@@ -23,44 +27,6 @@
         <Geometry x:Key="IconPower">M7 6a7.75 7.75 0 1 0 10 0 M12 3v9</Geometry>
         <Geometry x:Key="IconClose">M6 6l12 12 M18 6L6 18</Geometry>
 
-        <Style x:Key="StripButton" TargetType="Button">
-            <Setter Property="Width" Value="44"/>
-            <Setter Property="Height" Value="40"/>
-            <Setter Property="Margin" Value="2,0"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
-                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarHoverLine}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="IconPath" TargetType="Path">
-            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-            <Setter Property="StrokeThickness" Value="1.7"/>
-            <Setter Property="StrokeStartLineCap" Value="Round"/>
-            <Setter Property="StrokeEndLineCap" Value="Round"/>
-            <Setter Property="StrokeLineJoin" Value="Round"/>
-            <Setter Property="Width" Value="22"/>
-            <Setter Property="Height" Value="22"/>
-            <Setter Property="Stretch" Value="Uniform"/>
-        </Style>
 
         <Style x:Key="LinkButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
@@ -81,6 +47,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        </ResourceDictionary>
     </Window.Resources>
 
     <Border BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1,0,0,0">

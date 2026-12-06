@@ -36,9 +36,8 @@ namespace Roda.ActionCentre
 
         // The reserved strips (1795A): one per screen with a free right edge (1797A). Without a ShellManager (the
         // preview rig) there are none, and the last 2 pixels of the primary screen open the panel as before.
-        private readonly ShellManager _shell;
-        private readonly List<EdgeStrip> _strips = new List<EdgeStrip>();
-        private EdgeStrip _current;   // the strip whose screen the panel opens on
+        // Shared with the app bar (EdgeStripSet, 6 Dec 2026).
+        private readonly EdgeStripSet _edges;
 
         // Where the full-screen programs are (device pixels): the panel stays shut only on their screens.
         private List<System.Drawing.Rectangle> _fullscreenWindows = new List<System.Drawing.Rectangle>();
@@ -52,7 +51,7 @@ namespace Roda.ActionCentre
         private ActionCentreHost(IActionCentreOptions options, Action<string> runCommand, Func<BarObject, UIElement> createObject, ShellManager shell)
         {
             _options = options;
-            _shell = shell;
+            _edges = new EdgeStripSet(shell, PanelSide.Right, "Action centre");
             _runCommand = runCommand;
             _createObject = createObject;
             Placements = Placements.Parse(options.Placements);
@@ -133,35 +132,9 @@ namespace Roda.ActionCentre
             CloseStrips();
         }
 
-        private void BuildStrips()
-        {
-            if (_shell == null) return;
-            List<AppBarScreen> screens = AppBarScreen.FromAllScreens();
-            var all = screens.Select(s => s.Bounds).ToList();
-            foreach (AppBarScreen s in screens.Where(s => ScreenEdges.RightEdgeIsFree(s.Bounds, all)))
-            {
-                try
-                {
-                    var strip = new EdgeStrip(_shell.AppBarManager, _shell.ExplorerHelper, _shell.FullScreenHelper, s);
-                    strip.Show();
-                    _strips.Add(strip);
-                }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: no strip on " + s.DeviceName + ": " + ex.Message); }
-            }
-            _current = _strips.FirstOrDefault(x => x.Screen.Primary) ?? _strips.FirstOrDefault();
-            if (_options.Pinned) _current?.SetReservedWidth(PanelWindow.PanelWidthDip);
-        }
+        private void BuildStrips() => _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip);
 
-        private void CloseStrips()
-        {
-            foreach (EdgeStrip strip in _strips)
-            {
-                try { strip.CloseStrip(); }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: closing a strip: " + ex.Message); }
-            }
-            _strips.Clear();
-            _current = null;
-        }
+        private void CloseStrips() => _edges.Close();
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e)
         {
@@ -171,31 +144,25 @@ namespace Roda.ActionCentre
                 if (_panel == null) return;
                 CloseStrips();
                 BuildStrips();
-                if (_panel.IsShown && _current != null) _panel.MoveTo(TargetFor(_current));
+                if (_panel.IsShown && _edges.Current != null) _panel.MoveTo(TargetFor(_edges.Current));
             }), DispatcherPriority.Background);
         }
 
         /// <summary>The pin widens the strip to the panel (programs end at the panel, 1796A), unpinning narrows it.</summary>
         private void OnPinChanged()
         {
-            if (_current == null) return;
-            _current.SetReservedWidth(_options.Pinned ? PanelWindow.PanelWidthDip : EdgeStrip.StripWidthDip);
-            _panel.Dispatcher.BeginInvoke(new Action(() => { if (_panel != null && _current != null) _panel.MoveTo(TargetFor(_current)); }),
+            if (_edges.Current == null) return;
+            _edges.SetPinned(_options.Pinned, PanelWindow.PanelWidthDip);
+            _panel.Dispatcher.BeginInvoke(new Action(() => { if (_panel != null && _edges.Current != null) _panel.MoveTo(TargetFor(_edges.Current)); }),
                 DispatcherPriority.Background);
         }
 
         /// <summary>The panel's rectangle on a strip's screen: against the screen edge, between the menu bar and RodaBar.</summary>
-        private static System.Drawing.Rectangle TargetFor(EdgeStrip strip)
-        {
-            System.Drawing.Rectangle wa = strip.WorkArea;
-            System.Drawing.Rectangle r = strip.Bounds;
-            int w = (int)Math.Round(PanelWindow.PanelWidthDip * (strip.DpiScale > 0 ? strip.DpiScale : 1));
-            return new System.Drawing.Rectangle(r.Right - w, wa.Top, w, wa.Height);
-        }
+        private static System.Drawing.Rectangle TargetFor(EdgeStrip strip) => EdgeStripSet.TargetFor(strip, PanelWindow.PanelWidthDip);
 
         private void SlideInHere()
         {
-            if (_current != null) _panel.SlideIn(TargetFor(_current));
+            if (_edges.Current != null) _panel.SlideIn(TargetFor(_edges.Current));
             else _panel.SlideIn();
         }
 
@@ -206,16 +173,11 @@ namespace Roda.ActionCentre
         {
             _fullscreenWindows = windows?.ToList() ?? new List<System.Drawing.Rectangle>();
             Center.SetFullscreen(_fullscreenWindows.Count > 0);
-            if (_panel != null && _panel.IsShown && !_options.Pinned && FullscreenOn(_current)) Close();
+            if (_panel != null && _panel.IsShown && !_options.Pinned && FullscreenOn(_edges.Current)) Close();
         }
 
         /// <summary>A full-screen program on the screen of this strip (no strips: the primary screen).</summary>
-        private bool FullscreenOn(EdgeStrip strip)
-        {
-            if (_fullscreenWindows.Count == 0) return false;
-            System.Drawing.Rectangle screen = strip != null ? Screen.FromRectangle(strip.Bounds).Bounds : Screen.PrimaryScreen.Bounds;
-            return ScreenEdges.HasFullscreenProgram(screen, _fullscreenWindows);
-        }
+        private bool FullscreenOn(EdgeStrip strip) => EdgeStripSet.FullscreenOn(strip, _fullscreenWindows);
 
         // For the control channel (1804A): drive the panel without the pointer, and read its state.
         public bool PanelShown => _panel != null && _panel.IsShown;
@@ -275,38 +237,29 @@ namespace Roda.ActionCentre
 
             System.Drawing.Point p = Cursor.Position;
             bool nearEdge;
-            if (_strips.Count > 0)
+            if (_edges.Any)
             {
                 // In a strip, between the menu bar and RodaBar. A closed panel follows the pointer to another
                 // screen's strip; an open or pinned one stays where it is (one panel at a time, 1797A).
-                EdgeStrip hit = _strips.FirstOrDefault(s => InStrip(s, p));
-                if (hit != null && hit != _current && !_panel.IsShown && !_options.Pinned) _current = hit;
-                nearEdge = hit != null && hit == _current;
+                EdgeStrip hit = _edges.Hit(p);
+                if (hit != null && hit != _edges.Current && !_panel.IsShown && !_options.Pinned) _edges.Current = hit;
+                nearEdge = hit != null && hit == _edges.Current;
 
                 // A pinned panel follows changes of its work area (the menu bar or RodaBar resized), about once a second.
-                if (_tick % 10 == 0 && _panel.IsShown && _current != null) _panel.MoveTo(TargetFor(_current));
+                if (_tick % 10 == 0 && _panel.IsShown && _edges.Current != null) _panel.MoveTo(TargetFor(_edges.Current));
             }
             else
             {
                 Screen primary = Screen.PrimaryScreen;
-                System.Drawing.Rectangle wa = primary.WorkingArea;
-                nearEdge = p.X >= primary.Bounds.Right - 2 && p.Y >= wa.Top && p.Y < wa.Bottom;
+                nearEdge = EdgeGeometry.AtScreenEdge(PanelSide.Right, primary.Bounds, primary.WorkingArea, p);
             }
             bool overPanel = _panel.IsShown && _panel.OpenBounds.Contains(p);
             // a full-screen program keeps the panel shut on its own screen only
-            bool suppressed = FullscreenOn(_strips.Count > 0 ? _current : null) || (Control.MouseButtons != MouseButtons.None && !_objectDrag);
+            bool suppressed = FullscreenOn(_edges.Any ? _edges.Current : null) || (Control.MouseButtons != MouseButtons.None && !_objectDrag);
 
             EdgeAction a = _trigger.Update(DateTime.Now, nearEdge, overPanel, _options.Pinned, suppressed);
             if (a == EdgeAction.Open) SlideInHere();
             else if (a == EdgeAction.Close) _panel.SlideOut();
-        }
-
-        private static bool InStrip(EdgeStrip s, System.Drawing.Point p)
-        {
-            System.Drawing.Rectangle r = s.Bounds;
-            if (p.X < r.Left || p.X >= r.Right || p.Y < r.Top || p.Y >= r.Bottom) return false;
-            System.Drawing.Rectangle wa = s.WorkArea;
-            return p.Y >= wa.Top && p.Y < wa.Bottom;
         }
     }
 }

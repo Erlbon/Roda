@@ -395,6 +395,7 @@ namespace CairoDesktop
 
 #if RODAPE
             chkEnableDeveloperTools.Visibility = Visibility.Collapsed;   // 1806B: never in RodaPE (it runs as SYSTEM)
+            chkEnableAppBar.Visibility = Visibility.Collapsed;           // the app bar is desktop-build only (1798A)
             // RodaPE change (2 Dec 2026, card 418): the Volume and Search items are not in the PE build
             chkEnableMenuExtraVolume.Visibility = Visibility.Collapsed;
             chkEnableMenuExtraSearch.Visibility = Visibility.Collapsed;

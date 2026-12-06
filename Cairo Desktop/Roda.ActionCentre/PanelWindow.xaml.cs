@@ -123,7 +123,7 @@ namespace Roda.ActionCentre
             double t = Math.Min(1, (DateTime.UtcNow - _slideStart).TotalMilliseconds / SlideMs);
             double eased = 1 - Math.Pow(1 - t, 3);
             double shown = _slideOpening ? eased : 1 - eased;      // 0 = off screen, 1 = fully in
-            int x = _target.Right - (int)Math.Round(_target.Width * shown);
+            int x = EdgeGeometry.SlideX(PanelSide.Right, _target, shown);
             Native.PlaceTopmost(_hwnd, x, _target.Top, _target.Width, _target.Height);
             if (t >= 1)
             {
