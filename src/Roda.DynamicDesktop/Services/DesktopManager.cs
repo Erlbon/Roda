@@ -84,12 +84,34 @@ namespace Roda.DynamicDesktop.Services
 
             _settings.PropertyChanged += Settings_PropertyChanged;
             _windowManager.DwmChanged += DwmChanged;
+
+            // 2002C: the info stamp, whether or not Roda's desktop is on (without it, the stamp has windows of its own)
+            _infoStamp = new InfoStamp.InfoStampService(_settings)
+            {
+                OpenSettings = () => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "desktop"))
+            };
             _windowManager.ScreensChanged += ScreensChanged;
             _windowManager.TaskbarCreated += TaskbarCreated;
         }
 
+        private readonly InfoStamp.InfoStampService _infoStamp;
+        private bool _infoStampStarted;
+
         public void Initialize()
         {
+            if (!_infoStampStarted)
+            {
+                _infoStampStarted = true;
+                try
+                {
+                    _infoStamp.Start();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError($"InfoStamp: could not start: {ex.Message}");
+                }
+            }
+
             if (!IsEnabled && !EnvironmentHelper.IsAppRunningAsShell)
                 return;
 
@@ -554,6 +576,7 @@ namespace Roda.DynamicDesktop.Services
             }
 
             TeardownDesktop();
+            _infoStamp?.Dispose();
         }
     }
 }
