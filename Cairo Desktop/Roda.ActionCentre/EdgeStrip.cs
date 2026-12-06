@@ -11,6 +11,7 @@ namespace Roda.ActionCentre
     /// The reserved strip at a free right screen edge (1795A, 1797A): an app bar, so maximised windows stop short of
     /// the edge the way they stop above RodaBar, and the place where the pointer rests to open the action centre.
     /// While the panel is pinned the strip widens to the panel's width (1796A), so programs end at the panel.
+    /// The app bar (1798A, 1799A) uses the same strip at the left edge of every screen.
     /// The window spans the screen's full height (app bars on the right edge do), but it only draws between the menu
     /// bar and RodaBar; above and below it is fully transparent, which lets clicks through to those bars.
     /// </summary>
@@ -20,16 +21,21 @@ namespace Roda.ActionCentre
 
         private readonly Border _band;
 
-        public EdgeStrip(AppBarManager appBarManager, ExplorerHelper explorerHelper, FullScreenHelper fullScreenHelper, AppBarScreen screen)
-            : base(appBarManager, explorerHelper, fullScreenHelper, screen, AppBarEdge.Right, AppBarMode.Normal, StripWidthDip)
+        public PanelSide Side { get; }
+
+        public EdgeStrip(AppBarManager appBarManager, ExplorerHelper explorerHelper, FullScreenHelper fullScreenHelper, AppBarScreen screen,
+            PanelSide side = PanelSide.Right)
+            : base(appBarManager, explorerHelper, fullScreenHelper, screen, side == PanelSide.Left ? AppBarEdge.Left : AppBarEdge.Right, AppBarMode.Normal, StripWidthDip)
         {
+            Side = side;
             AllowsTransparency = true;
             Background = Brushes.Transparent;
             ShowActivated = false;
             Focusable = false;
             ProcessScreenChanges = false;   // the host rebuilds all strips when the screens change
 
-            _band = new Border { BorderThickness = new Thickness(1, 0, 0, 0) };
+            // the thin line on the inner edge (1794C): the left side of a right strip, the right side of a left one
+            _band = new Border { BorderThickness = side == PanelSide.Left ? new Thickness(0, 0, 1, 0) : new Thickness(1, 0, 0, 0) };
             _band.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
             _band.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             Content = _band;
@@ -48,6 +54,19 @@ namespace Roda.ActionCentre
             DesiredWidth = dip;
             UpdatePosition();
             FitBand();
+        }
+
+        /// <summary>A file dragged onto the strip opens the panel, so it can be dropped there (the app bar pins a
+        /// dropped program, 1820A). Only real drag-and-drop reaches this; moving a window to the edge does not.</summary>
+        public void OpenOnDrag(Action<EdgeStrip> open)
+        {
+            AllowDrop = true;
+            DragEnter += (s, e) =>
+            {
+                e.Effects = DragDropEffects.None;
+                e.Handled = true;
+                open(this);
+            };
         }
 
         public void CloseStrip()

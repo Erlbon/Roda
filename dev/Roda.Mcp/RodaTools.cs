@@ -18,7 +18,7 @@ public static class RodaTools
     // ---- the running Roda (control channel) ----
 
     [McpServerTool(Name = "roda_status"), Description("Is Roda running and ready; its version, build (x64/x86), theme, " +
-        "the action centre's state (panel open, pinned, alerts, do not disturb, full-screen windows) and every screen with its work area.")]
+        "the action centre's state (panel open, pinned, alerts, do not disturb, full-screen windows), the app bar's state and every screen with its work area.")]
     public static string Status() => Ctl("status", new());
 
     [McpServerTool(Name = "roda_windows"), Description("Roda's own visible windows (handle, title, class, place and size in device pixels) and the screens.")]
@@ -27,6 +27,11 @@ public static class RodaTools
     [McpServerTool(Name = "roda_panel"), Description("Drive the action centre without moving the user's pointer.")]
     public static string Panel([Description("open, close, pin, unpin or state")] string action) =>
         Ctl("panel", new() { ["action"] = action });
+
+    [McpServerTool(Name = "roda_appbar"), Description("Drive the app bar (left edge) without moving the user's pointer; " +
+        "the answer lists its lines (program name, pinned, number of windows) and its strips.")]
+    public static string AppBar([Description("open, close, pin, unpin or state")] string action = "state") =>
+        Ctl("appbar", new() { ["action"] = action });
 
     [McpServerTool(Name = "roda_alert"), Description("Post a test alert to the action centre, or clear all test alerts.")]
     public static string Alert(
@@ -42,10 +47,10 @@ public static class RodaTools
         return Ctl("alert", a);
     }
 
-    [McpServerTool(Name = "roda_picture"), Description("A picture (PNG) of part of the screen as it is now: the open panel, a whole " +
+    [McpServerTool(Name = "roda_picture"), Description("A picture (PNG) of part of the screen as it is now: the open panel or app bar, a whole " +
         "screen, one of Roda's windows, or a rectangle. Shows whatever is on screen there, other programs included.")]
     public static IEnumerable<ContentBlock> Picture(
-        [Description("panel, screen (the main one), screen:N, window:<handle from roda_windows> or rect:x,y,width,height")] string target = "panel")
+        [Description("panel, appbar, screen (the main one), screen:N, window:<handle from roda_windows> or rect:x,y,width,height")] string target = "panel")
     {
         string reply = Ctl("picture", new() { ["target"] = target });
         var blocks = new List<ContentBlock> { new TextContentBlock { Text = reply } };
