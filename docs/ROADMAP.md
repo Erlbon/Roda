@@ -7,7 +7,7 @@ Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec),
 ## 1. Built, waiting for a test with Roda as the logon shell (Windows 11 VM)
 
 - 482 (455C) watchdog: restart after a crash, Explorer after a second crash within a minute, Shift at sign-in starts Explorer.
-- 483 full system menu, 485 (450C) Programs menu, 489 (451A) pins, 491 a bar on every screen, 493 desktop-icon keys, 499 (452A) Win+D / Win+E, 490 + 500 (453A, 454A) Roda's own installer and updates.
+- 483 full system menu, 485 (450C) Programs menu, 491 a bar on every screen, 493 desktop-icon keys, 499 (452A) Win+D / Win+E, 490 + 500 (453A, 454A) Roda's own installer and updates.
 - 4c (821-833) file search: RodaFind window, RodaSearchHost helper, search box in the menu bar. Test list in `roda-search\DONE.md`.
 
 ## 2. Decided Yes, depends on the VM test first
@@ -28,8 +28,6 @@ Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec),
 Muelle (github.com/crafter-station/Muelle, MIT) is a macOS-style dock for Windows. Nothing is copied: Muelle is Rust. Where we follow its code closely, its MIT notice goes into Roda's notices.
 | Card | What | Effort | Note |
 |---|---|---|---|
-| 930 | Jump lists: right-click a program on RodaBar for its pinned and recent files and its tasks, with icons | large | First on this list. Replaces 495's Later. Read with Eric Zimmerman's JumpList library instead of a port of Muelle's reader (1302, section 3e). |
-| 931 | Window previews: hover a RodaBar button for live pictures of its windows; hover one for a full-size peek; click to switch | medium | Bring Cairo's own preview code (`TaskThumbWindow`, `TaskThumbnail`) back from the parent of `c968d87` (413), then add the peek. |
 | 933 | "Hide only when needed": the bar hides only while the active window reaches under it | medium | A third mode beside always visible and auto-hide. |
 | 934 | Replace a bar that has stopped responding (hung, not crashed) | medium | Extends the 482 watchdog: a timed check that Roda's windows answer, then the crash rule. |
 | 935 | Menu bar: a sign when the microphone or camera is in use (and by which program); battery levels of wireless mice and headsets that report them | medium | Both parts Yes (935A). |
@@ -44,10 +42,9 @@ Survey of the Windows 11 shell against Roda and of open-source shells and tools;
 | 867 | RodaBar auto-hide (honour the display-mode setting); keep the bar shown while its own menu is open. Before 933 | medium | ManagedShell; RetroBar (Apache) |
 | 868 | Middle-click a bar button: new copy (setting: or close); Shift reverses; Ctrl+Shift+click as administrator | small | RetroBar (Apache) |
 | 869 | Drag a file over a bar button: that window comes forward; the same on Show desktop | small | RetroBar `DelayedActivationHandler` (Apache) |
-| 870 | Progress strip and badge on bar buttons | medium | ManagedShell data; RetroBar (Apache) |
+| 870 | Progress strip and badge on bar buttons. **Soon** (1625, 5 Dec: "do it soon") | medium | ManagedShell data; RetroBar (Apache) |
 | 871 | End task, then Move and Size, on a bar button's menu (never Roda's own process) | small | RetroBar (Apache) |
 | 872 | Minimise animation into the button (`GetButtonRect`); check `CanMinimize` first. VM test | medium | RetroBar, Cairo branch remove-noactivate (Apache) |
-| 873 | Pins: drop a program or file on the bar to pin; drag to reorder | medium | RetroBar (Apache) |
 | 874 | Tray: own icon order by drag, kept; icons of dead programs removed | medium | RetroBar (Apache); Seelen (idea) |
 | 877 | After Explorer restarts: re-initialise the window list, re-read the shell flag | small | RetroBar `ExplorerMonitor` (Apache) |
 | 878 | Programs menu: often-used programs first (own launch count plus Windows' UserAssist counts); "Most used" on top | medium | Open-Shell (MIT), rofi (MIT) |
@@ -136,7 +133,26 @@ Erlend's own design, in his words in `docs/action-centre-design.md`; ideas from 
 
 Links to program and hardware settings (Windows system and other settings) sit in their own strip of Windows tools, directly under the strip of Roda's own icons (1777, replaces the "same strip" answer 1776). The strip holds Settings, Windows Update and Display (1778); no Network link: a gap in network settings is fixed in Roda's own network item (486); 881 (Settings pages in search) uses the same list.
 
-## 3g. Decided Yes: Accipio and virtual machines (6 Dec 2026, cards 1781-1792)
+## 3g. From the feature go-through (5 Dec 2026, cards 1611 and 1620-1659)
+
+Erlend went through every feature against the Windows 11 shell. Changes from his answers:
+
+| Card | What | Effort | Note |
+|---|---|---|---|
+| 1621B | Pinned programs taken off RodaBar ("if it is just pinned icons, then forget them"). The keep-on-top pin on title bars (854A) stays. 873 and 932 are dropped with them | small | **Done 5 Dec** (this commit). Idea for later: a vertical dock on the left, as on the Mac; to design with Erlend |
+| 1629B | The menu-bar search box becomes the launcher: programs, files, sums, commands. Alt+Space grows it into a big view that fits the screen (a mockup first) | large | Flow Launcher (MIT) as reference |
+| 1643A | Roda's own clipboard history (896), local only: text and pictures, search, pinned items. Not tied to Windows' Win+V. First a GitHub survey of open-source clipboard managers | medium | PearUI `Core/ClipboardHistory.cs` (MIT) is one source |
+| 1637 | Bluetooth (891) and brightness (892) are Planned, in the action centre (1761); media keys (893) stays Later | - | - |
+| 1652A | Follow the Windows light/dark setting (496's first part) | small | - |
+| 1653A | Screen readers and keyboard-only use (497), before a release that is called finished | medium | - |
+| 1611B | Alt+Tab: check in the VM what Windows shows without Explorer, then decide | small | VM round |
+| 1620 | Switch and Window list both stay until Alt+Tab is decided (1611) | - | - |
+| 1622 | A bar on every screen: keep; test in the VM round | - | - |
+| 1649A | Cairo's video wallpaper removed | small | **Done 5 Dec** (this commit) |
+
+Dropped: 873 (pin by dragging), 906 (grouping when crowded, 1627B: "I hate autogrouping"), 932 (pins grouped), the video wallpaper. Moved to Later: 930 jump lists (1624B: mockups before it is planned again, showing how they work with the programs on the bar), 931 window previews (1623B).
+
+## 3h. Decided Yes: Accipio and virtual machines (6 Dec 2026, cards 1781-1792)
 
 | Card | What | Size | Source |
 |---|---|---|---|
@@ -147,15 +163,15 @@ Links to program and hardware settings (Windows system and other settings) sit i
 
 ## 4. Later (ask again when this list is planned)
 
+- 930 jump lists: right-click a program on RodaBar for its recent files and its tasks (1624B; mockups first). Source: 1302.
+- 931 window previews on hover, with a full-size peek (1623B). Bring Cairo's own preview code (`TaskThumbWindow`, `TaskThumbnail`) back from the parent of `c968d87` (413).
 - 1766 sound effects on alerts (action centre).
-- 932 pins grouped into one icon (Muelle idea).
-- From the shell survey (4 Dec): 875 mouse wheel on bar buttons; 876 Show desktop per screen; 880 typo-tolerant matching; 882 App Paths and PATH programs; 884 Explorer's right-click menu on Programs entries; 886 Update and restart, Advanced restart; 891 Bluetooth on/off and connect; 892 brightness; 893 now playing and media keys; 895 keep awake; 896 own clipboard history (only if Win+V fails); 899 power mode; 904 window grid; 905 saved layouts; 906 group windows when crowded; 909 RodaBar's words in the language tables; 910 script-driven menu-bar items.
+- From the shell survey (4 Dec): 875 mouse wheel on bar buttons; 876 Show desktop per screen; 880 typo-tolerant matching; 882 App Paths and PATH programs; 884 Explorer's right-click menu on Programs entries; 886 Update and restart, Advanced restart; 893 now playing and media keys; 895 keep awake; 899 power mode; 904 window grid; 905 saved layouts; 909 RodaBar's words in the language tables; 910 script-driven menu-bar items.
 - From PowerToys (4 Dec): 914 unit converter; 916 hold Win for a shortcut card (its 44 shortcut lists, `ShortcutGuide\...\Manifests`); 917 Space for a quick file preview (Peek's preview-handler hosting). MIT sources for Later cards: 892 PowerDisplay (`powerdisplay\PowerDisplay.Lib\Drivers\DDC`, `WMI`); 895 Awake (`awake\Awake\Core\Manager.cs:141-151`); 896 Windows' own clipboard history API (`cmdpal\ext\Microsoft.CmdPal.Ext.ClipboardHistory`); 904 FancyZones' layout maths (`fancyzones\FancyZonesLib\LayoutConfigurator.cpp:107-192`); 905 Workspaces (`Workspaces\WorkspacesLib\WorkspacesData.h`, `WindowArranger.cpp`); 496 LightSwitch's sunset/sunrise switch (`LightSwitch\LightSwitchService\ThemeScheduler.cpp`).
-- From the GitHub sweep (4 Dec): 1300 = 494 stays Later (sources when it comes up: PearUI `Native/VirtualDesktopApi.cs`, MaximizeToVirtualDesktop's try-then-fall-back `Interop/DesktopManagerAdapter.cs`, WinJump's per-build files; the sources disagree on the interface number for build 26100+, so try it on the VM's build first); 1301 = 893 stays Later (source: MediaFlyout, MIT); 1307 hot corners (PearUI `Shell/HotCorners.cs`). Sources for other Later cards: 884 Files' `ClassicContextMenuBackend.cs` and `ModernContextMenuBackend.cs`; 892 twinkle-tray's DDC/CI code (MIT; its `node-active-window` module is GPL, not taken); 896 PearUI `Core/ClipboardHistory.cs`; 904 Rectangle's layouts (ideas); 910 GyroShell's plug-in loader `PluginManager.cs` (BSD-3); 932 AppGroup `IconHelper.cs:518-575`.
+- From the GitHub sweep (4 Dec): 1300 = 494 stays Later (sources when it comes up: PearUI `Native/VirtualDesktopApi.cs`, MaximizeToVirtualDesktop's try-then-fall-back `Interop/DesktopManagerAdapter.cs`, WinJump's per-build files; the sources disagree on the interface number for build 26100+, so try it on the VM's build first); 1301 = 893 stays Later (source: MediaFlyout, MIT); 1307 hot corners (PearUI `Shell/HotCorners.cs`). Sources for other Later cards: 884 Files' `ClassicContextMenuBackend.cs` and `ModernContextMenuBackend.cs`; 892 twinkle-tray's DDC/CI code (MIT; its `node-active-window` module is GPL, not taken); 896 PearUI `Core/ClipboardHistory.cs`; 904 Rectangle's layouts (ideas); 910 GyroShell's plug-in loader `PluginManager.cs` (BSD-3).
 - 492 wallpaper and icons across screens.
 - 494 virtual desktops.
-- 496 light and dark, and Roda's own themes.
-- 497 screen readers and keyboard-only use.
+- 496 Roda's own themes (following Windows' light/dark is Planned, 1652A).
 
 ## 5. Platform
 

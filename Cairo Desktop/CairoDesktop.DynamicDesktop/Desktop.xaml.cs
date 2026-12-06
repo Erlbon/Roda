@@ -69,8 +69,7 @@ namespace CairoDesktop.DynamicDesktop
             setBackground();
 
             _settings.PropertyChanged += Settings_PropertyChanged;
-
-            _fullScreenHelper.FullScreenApps.CollectionChanged += FullScreenApps_CollectionChanged;
+            // Roda change (5 Dec 2026, 1649A, Erlend): no video wallpaper, so nothing to pause for full-screen programs
         }
 
         private void SetupPostInit()
@@ -148,7 +147,6 @@ namespace CairoDesktop.DynamicDesktop
         {
             // unsubscribe from things
             _settings.PropertyChanged -= Settings_PropertyChanged;
-            _fullScreenHelper.FullScreenApps.CollectionChanged -= FullScreenApps_CollectionChanged;
         }
 
         private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -223,38 +221,8 @@ namespace CairoDesktop.DynamicDesktop
                     case "DesktopBackgroundType":
                     case "CairoBackgroundImagePath":
                     case "CairoBackgroundImageStyle":
-                    case "CairoBackgroundVideoPath":
                         ReloadBackground();
                         break;
-                }
-            }
-        }
-
-        private void FullScreenApps_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
-        {
-            if (_settings.DesktopBackgroundType == "cairoVideoWallpaper")
-            {
-                // pause video if we see a full screen app to preserve system performance.
-
-                if (BackgroundBrush is VisualBrush brush)
-                {
-                    if (brush.Visual is MediaElement videoElement)
-                    {
-                        if (videoElement.LoadedBehavior == MediaState.Manual)
-                        {
-                            if (_fullScreenHelper.FullScreenApps.Count > 0)
-                            {
-                                if (videoElement.CanPause)
-                                {
-                                    videoElement.Pause();
-                                }
-                            }
-                            else
-                            {
-                                videoElement.Play();
-                            }
-                        }
-                    }
                 }
             }
         }
@@ -346,10 +314,10 @@ namespace CairoDesktop.DynamicDesktop
             {
                 case "cairoImageWallpaper":
                     return GetCairoBackgroundBrush_Image();
-                case "cairoVideoWallpaper":
-                    return GetCairoBackgroundBrush_Video();
                 // RodaPE change (5 Dec 2026, Erlend): the Bing picture of the day is removed from both builds; a saved
                 // "bingWallpaper" falls through to the Windows background.
+                // Roda change (5 Dec 2026, 1649A, Erlend): Cairo's video wallpaper is removed too; a saved
+                // "cairoVideoWallpaper" also falls through to the Windows background.
                 case "colorWallpaper":
                     return GetCairoBackgroundBrush_Color();
                 case "windowsDefaultBackground":
@@ -434,35 +402,6 @@ namespace CairoDesktop.DynamicDesktop
             });
 
             return new SolidColorBrush(Color.FromRgb((byte)regRgb[0], (byte)regRgb[1], (byte)regRgb[2]));
-        }
-
-        private Brush GetCairoBackgroundBrush_Video()
-        {
-            string wallpaper = _settings.CairoBackgroundVideoPath;
-            if (File.Exists(wallpaper))
-            {
-                // https://docs.microsoft.com/en-us/dotnet/framework/wpf/graphics-multimedia/how-to-paint-an-area-with-a-video
-                MediaElement videoElement = new MediaElement();
-                videoElement.Source = new Uri(wallpaper, UriKind.Relative);
-                videoElement.LoadedBehavior = MediaState.Manual;
-                videoElement.IsMuted = true;
-                videoElement.MediaEnded += (o, a) => videoElement.Position = new TimeSpan(0, 0, 1);
-
-                VisualBrush videoBrush = new VisualBrush();
-                videoBrush.Visual = videoElement;
-                videoBrush.AlignmentX = AlignmentX.Center;
-                videoBrush.AlignmentY = AlignmentY.Center;
-                videoBrush.TileMode = TileMode.None;
-                videoBrush.Stretch = Stretch.UniformToFill;
-
-                videoElement.Play();
-
-                return videoBrush;
-            }
-            else
-            {
-                return GetCairoBackgroundBrush_Windows();
-            }
         }
 
         private Brush GetCairoBackgroundBrush_Image(string wallpaper, CairoWallpaperStyle wallpaperStyle)
