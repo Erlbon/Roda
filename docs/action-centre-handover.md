@@ -131,6 +131,10 @@ Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-devtools):
 - 1807A Roda notes Explorer's taskbar setting in a file when it starts and deletes it on a clean end; if the note is
   still there, the watchdog (on an unexpected end) and the next Roda start put the setting back.
 - 1808A no title-bar pin on windows that report no title-bar buttons (Claude, Chrome, VS Code, Teams draw their own).
+  Checked live 6 Dec: Claude reports none (no pin). Chrome does report three buttons, but gives no button-shaped place
+  for any (zero-wide, window-wide or zero-high); on the 125% screen the system button width put the pin on Chrome's
+  minimise button. Now a window that claims buttons but places none sensibly gets no pin either. Character Map
+  (a classic window) keeps its pin. The "small screen" is 2560x1440 at 125%; tools not DPI-aware see it as 2048 wide.
 
 Numbers: 1800-1808 went past the 1780-1799 reservation below; check the Ianitor handover for a clash.
 

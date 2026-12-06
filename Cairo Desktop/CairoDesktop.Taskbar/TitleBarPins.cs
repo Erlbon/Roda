@@ -333,12 +333,20 @@ namespace CairoDesktop.Taskbar
             int left = int.MaxValue, top = 0, bottom = 0;
             if (SendMessageTimeout(_target, WM_GETTITLEBARINFOEX, IntPtr.Zero, ref ex, SMTO_ABORTIFHUNG, 200, out _) != IntPtr.Zero)
             {
+                bool claimsButtons = false;
                 for (int i = 2; i <= 5; i++)   // minimise, maximise, help, close
                 {
                     RECT r = ex.rgrect[i];
-                    if ((ex.rgstate[i] & STATE_SYSTEM_INVISIBLE) != 0 || r.Right <= r.Left) continue;
+                    if ((ex.rgstate[i] & STATE_SYSTEM_INVISIBLE) != 0) continue;
+                    claimsButtons = true;
+                    if (!IsButtonShaped(r, wr)) continue;
                     if (r.Left < left) { left = r.Left; top = r.Top; bottom = r.Bottom; }
                 }
+                // 1808A: a window that says it has buttons but gives no button-shaped place for any of them draws its
+                // own (Chrome: zero-wide minimise and maximise, a close button as wide as the window or no height).
+                // The system's button width would guess wrong there (on a 125% screen it put the pin on Chrome's
+                // minimise button). No pin.
+                if (claimsButtons && left == int.MaxValue) return false;
             }
             if (left == int.MaxValue)
             {
@@ -355,6 +363,14 @@ namespace CairoDesktop.Taskbar
             _fromTop = top - wr.Top;
             _buttonsHeight = Math.Max(12, bottom - top);
             return true;
+        }
+
+        /// <summary>A rectangle that can be a title-bar button of this window: some width and height, inside the
+        /// window from left to right, and no wider than a third of it.</summary>
+        private static bool IsButtonShaped(RECT r, RECT window)
+        {
+            int w = r.Right - r.Left, h = r.Bottom - r.Top;
+            return w > 0 && h > 0 && r.Left >= window.Left && r.Right <= window.Right && w <= (window.Right - window.Left) / 3;
         }
 
         #region Win32
