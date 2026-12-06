@@ -154,6 +154,49 @@ Answers of 6 Dec 2026 on programs per desktop and names (page C:\Temp\Claude\rod
   above: it can be renamed in Roda like any desktop, and once renamed it keeps that name instead of following the
   machine's.
 
+Answers of 6 Dec 2026 on wallpaper and signing in (page C:\Temp\Claude\roda-wallpaper-logon), with Erlend's notes in
+his words. Found in the code first: beside Explorer, Roda draws no wallpaper (Explorer does); as the shell, Roda draws
+one picture over the rectangle around all screens (Cairo's TODO "multiple monitor backgrounds"), reads only the one
+Windows `Wallpaper` value, and offers no solid colour; desktop icons sit on the main screen only; Windows' virtual
+desktops live in Explorer, so as the shell there are almost certainly none (VM test to confirm). The sign-in page,
+lock screen and Ctrl+Alt+Del are Windows' own (Winlogon, LogonUI); Roda starts after sign-in.
+- 1850B Roda's own wallpaper page, the same in both modes: beside Explorer Roda hands the choice to Windows, as the
+  shell it draws it; changes made in Windows Settings are read back (one set of choices).
+- 1851C same picture on every screen (each fitted), a picture per screen picked on a drawing of the screens, or span.
+- 1852A a desktop may have its own wallpaper with 1851's choices; none = the main wallpaper; beside Explorer Windows'
+  limit applies (one picture per desktop). Erlend: "I think we should offer colour tinting and desktop stamping with
+  information, like the w11ppi tool does (which I want to integrate in Roda, probably together with LHW)." (w11ppi is
+  `D:\Dev\w11ppi`: its wallpaper rotator and the info panel on the wallpaper. Note: w11ppi is GPL-3.0; Erlend is its
+  only author, so only he can put its code into Roda under Apache 2.0, and only parts that are his own. "LHW" not yet
+  confirmed; probably LibreHardwareMonitor, the hardware-sensor library named above for CPU temperature.)
+- 1853A a slideshow from a folder (interval, order or shuffle, a different picture per screen); beside Explorer handed
+  to Windows' slideshow.
+- 1854A "Solid colour" as a choice with a colour picker; the colour also fills the edges of Fit and Centre.
+- 1855C (A and B) icons stay on the main screen, the desktop overlay opens on the screen the pointer is on (A), and each other
+  screen can show a folder of its own or nothing (B).
+- 1856B (not for now; after the wallpaper work) the wallpaper page also sets this user's lock-screen picture, plus a
+  "Sign-in look" group for the whole PC (administrator rights): the picture behind the sign-in page, blur off, the
+  accent colour. Never a credential provider; never patching Windows' sign-in files.
+- 1857A RodaPE gets the per-screen drawing only: Ianitor's picture fitted on every screen; no wallpaper settings there.
+- 1858 Keep as is: each user makes Roda their own shell; never for every user.
+- 1859A "Start Explorer for this session" in Roda's system menu (the setting stays), and the uninstaller resets every
+  user on the PC whose shell is Roda (today only the uninstalling user: the others would get a black screen).
+- 1860C after the first sign-in as the shell, a "Keep Roda as your shell?" box: no answer within 60 s and Explorer
+  starts now and is the shell again from the next sign-in; plus a lasting action-centre alert saying how to get back.
+- 1861B Roda also starts Store apps' start-up tasks (honouring the switches in Settings and Task Manager) and runs
+  Active Setup at sign-in as Explorer would. Erlend: "We want to look VERY closely on Active Setup. I think it contains
+  all the things we have written in the Roda readme that we do not want." That list is on Roda's web page
+  (erlbon.github.io/roda: "What it deliberately does not do" and the "Not wanted" rows: ads, suggested apps, web
+  results and Copilot in search, news, weather and widgets, an account to sign in to, telemetry), not in README.md.
+  So: survey what Active Setup would run on the VM, checked against that list, before Roda runs any of it.
+- 1862C as the shell, virtual desktops only beside Explorer first (machines open as windows on the one desktop, the
+  desktop icons hidden); Roda's own desktops for shell mode later, using the safety journal (1308).
+- 1863B a short first VM round on the logon basics: switch on, sign in, Shift, the watchdog and the ways back; start-up
+  programs, Store apps' tasks and Active Setup; wallpaper on each screen; whether virtual desktops exist; whether
+  Windows Settings' Personalisation and Lock screen pages work; sign out, restart, shut down. Then the long list.
+- 1864A (after the VM test) a navy start-up screen with Roda's name and a progress line from Roda's start until the
+  bars and desktop are ready, as the shell only. Never a lock or sign-in screen of Roda's own.
+
 Live test (1801B, 6 Dec 2026, 64-bit): the strip on all three free right edges, roll in and out, a 0.1 s brush that
 does not open it, the pin reserving 380 px (a maximised Notepad shrank to the panel and grew back), and the panel
 following the pointer to the screen above and the small screen: all work. Found and fixed without a card: a window's
@@ -251,7 +294,8 @@ Numbers: 1800-1815 went past the 1780-1799 reservation below; check the Ianitor 
 the app-bar session's page (C:\Temp\Claude\roda-appbar, branch claude/app-bar-8e1505). 1822-1827 are the
 virtual-desktop icon page (C:\Temp\Claude\roda-desktops). 1828-1835 skipped (Ianitor used 1835A). 1836-1843 the
 RodaPE-in-a-VM page (C:\Temp\Claude\rodape-vm-drive). 1844-1849 programs per desktop and names
-(C:\Temp\Claude\roda-desktop-apps). Next free: 1850.
+(C:\Temp\Claude\roda-desktop-apps). 1850-1864 wallpaper and signing in (C:\Temp\Claude\roda-wallpaper-logon).
+Next free: 1865.
 
 ## Rules for the build (from Erlend's standing instructions)
 

@@ -6,6 +6,14 @@ Roda is a desktop shell for Windows: It aims to be both a little bit simpler (ju
 
 **Status: early work, no release yet.** There is nothing to download so far; build it yourself (below).
 
+## Why Roda
+
+Windows 11 is, to be charitable, a mixed bag. It builds on almost forty years of history and testing, but the last ten years have not been favourable for its users. Are we now users of a program we own, or have we become the products that someone else can buy as behavioural data? Consent, if it is there at all, is left as the bare minimum legal requirement.
+
+**That is not okay.**
+
+Roda aims to take one step back to a simpler shell design, and from there take two steps forward. We have skimmed across many other open-source shell projects and tried to bring in the best ideas, while fully acknowledging the originators.
+
 ## What it is
 
 Roda replaces the Windows taskbar and Start menu with a menu bar at the top of the screen and a window bar, RodaBar,
