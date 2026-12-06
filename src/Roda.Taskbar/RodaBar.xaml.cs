@@ -80,6 +80,7 @@ namespace Roda.Taskbar
             : base(rodaApplication, shellManager, windowManager, screen, AppBarEdge.Bottom, 0, BarHeight)
         {
             InitializeComponent();
+            SetResourceReference(SurfaceBlurProperty, "RodaSurfaceBlur");   // 1878B (6 Dec 2026)
             IsVisibleChanged += (s, e) => ShellLogger.Debug($"RodaBar: visible = {e.NewValue}");   // RodaPE (1 Dec): hidden vs hung; Debug level (card 434A)
             _shellManager = shellManager;
             _settings = settings;
@@ -146,7 +147,19 @@ namespace Roda.Taskbar
         {
             base.OnSourceInitialized(sender, e);
             SetFullWidth();
+            SetBlur(SurfaceBlur);
         }
+
+        // Roda addition (6 Dec 2026, 1878B 1880A): blur behind the bar while the theme is see-through and "Blur behind"
+        // is on. The theme service sets the resource RodaSurfaceBlur; the bar follows it.
+        private static readonly DependencyProperty SurfaceBlurProperty = DependencyProperty.Register(
+            nameof(SurfaceBlur), typeof(bool), typeof(RodaBar), new PropertyMetadata(false, (d, e) =>
+            {
+                var bar = (RodaBar)d;
+                if (bar.Handle != IntPtr.Zero) bar.SetBlur((bool)e.NewValue);
+            }));
+
+        private bool SurfaceBlur => (bool)GetValue(SurfaceBlurProperty);
 
         private void SetFullWidth()
         {

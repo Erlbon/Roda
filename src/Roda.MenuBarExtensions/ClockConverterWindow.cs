@@ -54,6 +54,7 @@ namespace Roda.MenuBarExtensions
         private ClockConverterWindow(string calendarId)
         {
             Title = "Convert dates";
+            SetResourceReference(StyleProperty, "RodaDialogWindow");   // the theme's dialog look (themes build, 6 Dec 2026)
             SizeToContent = SizeToContent.WidthAndHeight;
             ResizeMode = ResizeMode.CanMinimize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;

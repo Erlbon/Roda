@@ -67,6 +67,19 @@ namespace Roda.ActionCentre
 
         public bool Dismiss(Guid id) => End(id, AlertEndReason.Dismissed);
 
+        /// <summary>
+        /// 6 Dec 2026 (1877B): the alert's own button. The alert is dismissed, then its action runs. False when the
+        /// alert is gone or has no action.
+        /// </summary>
+        public bool RunAction(Guid id)
+        {
+            Alert alert = _active.FirstOrDefault(a => a.Id == id);
+            if (alert?.Act == null) return false;
+            End(id, AlertEndReason.Dismissed);
+            alert.Act();
+            return true;
+        }
+
         public void DismissAllVisible()
         {
             foreach (Alert a in _active.Where(x => !x.Held).ToList())

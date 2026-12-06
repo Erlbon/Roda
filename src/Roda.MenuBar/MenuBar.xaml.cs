@@ -57,6 +57,7 @@ namespace Roda.MenuBar
                 AllowsTransparency = resourceValue;
 
             InitializeComponent();
+            Roda.ActionCentre.SurfaceGlass.Follow(this, SetBlur);   // 1878B (6 Dec 2026): blur follows the theme service
 
 #if !RODAPE
             // Roda change (5 Dec 2026, 1765): an object dragged out of the action centre can be dropped on the bar
@@ -421,7 +422,9 @@ namespace Roda.MenuBar
             
             SetupMenuBarExtensions();
 
-            SetBlur(_settings.EnableMenuBarBlur);
+            // 1878B 1880A (6 Dec 2026): blur behind the bar only while the theme is see-through and "Blur behind"
+            // (EnableMenuBarBlur) is on; the theme service sets RodaSurfaceBlur, SurfaceGlass follows it
+            SetBlur(TryFindResource("RodaSurfaceBlur") is bool blur && blur);
 
             setupShadow();
         }
@@ -594,9 +597,7 @@ namespace Roda.MenuBar
             {
                 switch (e.PropertyName)
                 {
-                    case "EnableMenuBarBlur":
-                        SetBlur(_settings.EnableMenuBarBlur);
-                        break;
+                    // EnableMenuBarBlur (1880A): the theme service sets RodaSurfaceBlur, which the bar follows
                     case "EnableMenuBarShadow":
                         if (_settings.EnableMenuBarShadow)
                         {

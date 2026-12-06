@@ -15,7 +15,7 @@
     x:Name="RodaBarWindow"
     Title="RodaPE window bar"
     ShowActivated="False"
-    Background="{DynamicResource RodaBarBack}"
+    Background="{DynamicResource RodaSurfaceBack}"
     FontFamily="Calibri, Segoe UI, Tahoma"
     FontSize="13.5"
     Foreground="{DynamicResource RodaBarText}">
@@ -324,7 +324,9 @@
         </DataTemplate>
     </Window.Resources>
 
-    <Border BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0" Background="{DynamicResource RodaBarBack}"
+    <!-- 1878B (6 Dec 2026): the window carries the colour (RodaSurfaceBack, at the theme's see-through step); a second
+         coat here would make a see-through bar solid again -->
+    <Border BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0" Background="Transparent"
             TextElement.Foreground="{DynamicResource RodaBarText}" TextElement.FontFamily="Calibri, Segoe UI, Tahoma" TextElement.FontSize="13.5">
         <DockPanel x:Name="barRoot" LastChildFill="True" Margin="4,0">
             <!-- RodaPE change (1 Dec 2026, 170A): the left "(N)" count button is gone; the count sits in "Window list (N)". -->

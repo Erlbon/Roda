@@ -39,6 +39,14 @@ namespace Roda.ActionCentre
         public AlertColour Colour { get; set; } = AlertColour.Neutral;
         public AlertUrgency Urgency { get; set; } = AlertUrgency.Normal;
 
+        /// <summary>
+        /// Optional (6 Dec 2026, 1877B): a button on the alert, such as "Restart Roda". Its text; no text, no button.
+        /// </summary>
+        public string ActionText { get; set; }
+
+        /// <summary>What the button does (run on the UI thread). The alert is dismissed first.</summary>
+        public Action Act { get; set; }
+
         /// <summary>Set by the centre when the alert is posted.</summary>
         public DateTime Created { get; internal set; }
 

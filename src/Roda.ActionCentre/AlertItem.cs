@@ -17,6 +17,9 @@ namespace Roda.ActionCentre
         public string When { get; set; }
         public double Opacity { get; set; } = 1;
         public Visibility DismissVisibility { get; set; } = Visibility.Visible;
+        /// <summary>The alert's own button (1877B: "Restart Roda"), active alerts only.</summary>
+        public string ActionText { get; set; }
+        public Visibility ActionVisibility => string.IsNullOrEmpty(ActionText) ? Visibility.Collapsed : Visibility.Visible;
 
         private static readonly Brush Neutral = Frozen("#FF9AA4B5");
         private static readonly Brush Green = Frozen("#FF4FBF8A");
@@ -58,7 +61,8 @@ namespace Roda.ActionCentre
             return new AlertItem
             {
                 Id = a.Id, Source = a.Source, Title = a.Title, Message = a.Message,
-                Stripe = ColourBrush(a.Colour), Badge = badge, When = when, Opacity = a.Held ? 0.55 : 1
+                Stripe = ColourBrush(a.Colour), Badge = badge, When = when, Opacity = a.Held ? 0.55 : 1,
+                ActionText = a.Act != null ? a.ActionText : null
             };
         }
 

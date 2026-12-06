@@ -50,6 +50,11 @@ namespace Roda.ActionCentre
         /// <param name="pickWindow">The window a click on a running program brings forward (the one used last, 1817A).</param>
         public AppBarPanel(IAppBarOptions options, IAppBarPrograms programs, Func<ProgramLine, OpenWindow> pickWindow)
         {
+#if !RODAPE
+            // 1878B (6 Dec 2026): see-through at the theme's step, blur behind (SurfaceGlass); the PE build stays solid
+            AllowsTransparency = true;
+            SurfaceGlass.Follow(this);
+#endif
             InitializeComponent();
             _options = options;
             _programs = programs;
