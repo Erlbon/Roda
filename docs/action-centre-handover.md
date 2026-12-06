@@ -144,6 +144,11 @@ Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-1809), with Erlend's notes in hi
   So on editions that allow several sessions (Windows Server with Remote Desktop Services, Windows 10/11 Enterprise
   multi-session), a second user's session on the same machine can be opened over remote desktop and shown like a VM.
   Detect the edition; on Pro/Home only "Run as another user" and VMs.
+  Agreed with Erlend 6 Dec ("perfectly acceptable"): Roda detects whether this machine allows several sessions,
+  whatever the reason (Server, Enterprise multi-session, or a termsrv.dll patch or RDP Wrapper the user applied
+  themselves) and then offers the second user's session in a window. Roda never patches termsrv.dll or ships RDP
+  Wrapper: the Pro/Home licence allows one user at a time, antivirus flags it as a hacking tool, Windows updates
+  break it (risky for 1812C), and it changes a protected system file.
 - 1810C remote desktop: a saved-connections list that opens Windows' own Remote Desktop program now; sessions inside
   Roda's own windows next. Passwords in Windows' Credential Manager only. Erlend: "I want the remote desktop interface
   to be similar, if not a part of the VM interface."
