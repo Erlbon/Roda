@@ -134,7 +134,7 @@ public static class RodaTools
         var sb = new StringBuilder();
         foreach (string proj in Directory.GetFiles(SourceDir, "*Tests.csproj", SearchOption.AllDirectories)
                      .Where(p => !p.Contains("\\bin\\") && Path.GetFileName(p).Contains(filter, StringComparison.OrdinalIgnoreCase)))
-            sb.AppendLine(Path.GetFileNameWithoutExtension(proj) + ": " + Dotnet($"test \"{proj}\" -nologo -v:q", 600, rollForward: true));
+            sb.AppendLine(Path.GetFileNameWithoutExtension(proj) + ": " + Dotnet($"test \"{proj}\" -nologo -v:q", 600));
         return sb.Length == 0 ? "No test project matches." : sb.ToString();
     }
 
@@ -161,7 +161,7 @@ public static class RodaTools
     };
 
     private static string ExePath(string platform) =>
-        Path.Combine(SourceDir, "Roda", "bin", "x64", "Debug", "net6.0-windows", "win-x64", "Roda.exe");
+        Path.Combine(SourceDir, "Roda", "bin", "x64", "Debug", "net10.0-windows", "win-x64", "Roda.exe");
 
     private static bool SameFile(string a, string b) =>
         string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
@@ -226,14 +226,15 @@ public static class RodaTools
     }
 
     /// <summary>Runs dotnet; "OK" plus warnings when it succeeded, else the error lines.</summary>
-    private static string Dotnet(string arguments, int timeoutSeconds, bool rollForward = false)
+    // Roda change (6 Dec 2026): the tests target net10.0 like Roda, so they run on the installed .NET 10 as they are
+    // (no DOTNET_ROLL_FORWARD any more).
+    private static string Dotnet(string arguments, int timeoutSeconds)
     {
         var psi = new ProcessStartInfo("dotnet", arguments)
         {
             UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
             WorkingDirectory = SourceDir, CreateNoWindow = true,
         };
-        if (rollForward) psi.Environment["DOTNET_ROLL_FORWARD"] = "Major";   // the tests are net6.0; .NET 8 and 10 are installed
         using Process p = Process.Start(psi)!;
         var output = new StringBuilder();
         p.OutputDataReceived += (s, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
