@@ -194,6 +194,9 @@ lock screen and Ctrl+Alt+Del are Windows' own (Winlogon, LogonUI); Roda starts a
 - 1863B a short first VM round on the logon basics: switch on, sign in, Shift, the watchdog and the ways back; start-up
   programs, Store apps' tasks and Active Setup; wallpaper on each screen; whether virtual desktops exist; whether
   Windows Settings' Personalisation and Lock screen pages work; sign out, restart, shut down. Then the long list.
+- 1865A (page C:\Temp\Claude\roda-3k) the roadmap gets section 3k (1850-1864) exactly as shown on the page; the Later
+  line "492 wallpaper and icons across screens" goes, and a Later line for the wallpaper tint and information stamp
+  (1852) comes in.
 - 1864A (after the VM test) a navy start-up screen with Roda's name and a progress line from Roda's start until the
   bars and desktop are ready, as the shell only. Never a lock or sign-in screen of Roda's own.
 
@@ -294,8 +297,8 @@ Numbers: 1800-1815 went past the 1780-1799 reservation below; check the Ianitor 
 the app-bar session's page (C:\Temp\Claude\roda-appbar, branch claude/app-bar-8e1505). 1822-1827 are the
 virtual-desktop icon page (C:\Temp\Claude\roda-desktops). 1828-1835 skipped (Ianitor used 1835A). 1836-1843 the
 RodaPE-in-a-VM page (C:\Temp\Claude\rodape-vm-drive). 1844-1849 programs per desktop and names
-(C:\Temp\Claude\roda-desktop-apps). 1850-1864 wallpaper and signing in (C:\Temp\Claude\roda-wallpaper-logon).
-Next free: 1865.
+(C:\Temp\Claude\roda-desktop-apps). 1850-1864 wallpaper and signing in (C:\Temp\Claude\roda-wallpaper-logon); 1865 their roadmap
+wording (C:\Temp\Claude\roda-3k). Next free: 1866.
 
 ## Rules for the build (from Erlend's standing instructions)
 
