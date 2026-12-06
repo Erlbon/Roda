@@ -68,8 +68,6 @@
     <SolidColorBrush Color="#608FB4DE" x:Key="DesktopPressedBackground" />
     <SolidColorBrush Color="#FF8FB4DE" x:Key="DesktopPressedTopBorder" />
     <SolidColorBrush Color="#FF8FB4DE" x:Key="DesktopPressedBottomBorder" />
-    <SolidColorBrush Color="#FF5D636C" x:Key="DesktopNavToolbarBorder" />
-    <SolidColorBrush Color="#FF24282D" x:Key="DesktopNavToolbarBackground" />
 
     <!-- Roda's own dialogs (Run, shutdown, messages) -->
     <SolidColorBrush Color="#FF2C3036" x:Key="DialogWindowBackground" />

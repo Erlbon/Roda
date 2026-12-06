@@ -23,9 +23,6 @@ namespace Roda.AppGrabber
 
         private static DependencyProperty programsListProperty = DependencyProperty.Register("ProgramsList", typeof(List<ApplicationInfo>), typeof(AppGrabberService), new PropertyMetadata(new List<ApplicationInfo>()));
 
-#if !RODAPE
-        public static AppGrabberUI uiInstance; // RodaPE change (2 Dec 2026, card 414): the dialog is desktop-build only
-#endif
 
         private static readonly string[] excludedNames = { "documentation", "help", "install", "more info", "read me", "read first", "readme", "remove", "setup", "what's new", "support", "on the web", "safe mode" };
 
@@ -84,6 +81,10 @@ namespace Roda.AppGrabber
 
         public string ConfigFile { get; set; }
 
+        /// <summary>Roda addition (6 Dec 2026, 2026A): true when there was no Programs-list file at start (the first
+        /// run): the list holds only the Windows taskbar's pins, and the programs are still to be sorted in.</summary>
+        public bool IsNewList { get; private set; }
+
         private readonly string _oldConfigFile;   // card 439A: CairoAppConfig.xml, read only while ConfigFile is missing
 
         // RodaPE change (2 Dec 2026, card 413): QuickLaunchManager removed (only Cairo's deleted dock and the
@@ -132,6 +133,7 @@ namespace Roda.AppGrabber
             {
                 // config file not initialized, run first start logic
                 CategoryList = new CategoryList(true);
+                IsNewList = true;   // Roda addition (6 Dec 2026, 2026A 2030A): ProgramsMenuFillService sorts and saves it
 
                 getPinnedApps();
             }
@@ -156,7 +158,20 @@ namespace Roda.AppGrabber
         /// (an STA thread: the Start Menu is read through shell folders).</summary>
         public List<ApplicationInfo> GetInstalledApps() => GetApps();
 
+        // Roda change (6 Dec 2026, first run): reads take turns. At start the Programs menu, the search box and the
+        // first-run sorter could all read at once, and two reads at the same moment both failed with "Index was outside
+        // the bounds of the array". A second caller now waits for the first read to finish.
+        private static readonly object _readLock = new object();
+
         private List<ApplicationInfo> GetApps()
+        {
+            lock (_readLock)
+            {
+                return GetAppsUnlocked();
+            }
+        }
+
+        private List<ApplicationInfo> GetAppsUnlocked()
         {
             // Roda change (4 Dec 2026, the search-box freeze): each part is timed in the log, so a part that hangs shows
             // as a "reading" line with no "read" line after it.
@@ -388,28 +403,7 @@ namespace Roda.AppGrabber
             return rval;
         }
 
-        public void ShowDialog()
-        {
-#if RODAPE
-            // RodaPE change (2 Dec 2026, card 414): no App Grabber dialog in the PE build
-            ShellLogger.Info("AppGrabberService: the App Grabber dialog is not part of the RodaPE build");
-#else
-            try
-            {
-                if (uiInstance == null)
-                {
-                    uiInstance = new AppGrabberUI(this);
-                    uiInstance.Show();
-                }
-
-                uiInstance.Activate();
-            }
-            catch (Exception e)
-            {
-                ShellLogger.Error($"AppGrabberService: Error creating AppGrabberUI: {e.Message}", e);
-            }
-#endif
-        }
+        // Roda change (6 Dec 2026, 2031B): ShowDialog (the App Grabber window) is deleted.
 
         public void LaunchProgram(ApplicationInfo app)
         {
@@ -715,6 +709,7 @@ namespace Roda.AppGrabber
         Category QuickLaunch { get; }
         List<ApplicationInfo> ProgramList { get; }
         List<ApplicationInfo> GetInstalledApps();   // Roda addition (card 485)
+        bool IsNewList { get; }   // Roda addition (6 Dec 2026, 2026A)
 
         void AddByPath(string[] fileNames, AppCategoryType categoryType);
         void AddByPath(string fileName, AppCategoryType categoryType);
@@ -728,6 +723,5 @@ namespace Roda.AppGrabber
         void RenameAppDialog(ApplicationInfo app, RodaMessage.DialogResultDelegate resultCallback);
         void Save();
         void ShowAppProperties(ApplicationInfo app);
-        void ShowDialog();
     }
 }

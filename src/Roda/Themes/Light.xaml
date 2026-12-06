@@ -61,8 +61,6 @@
     <SolidColorBrush Color="#60E8A33D" x:Key="DesktopPressedBackground" />
     <SolidColorBrush Color="#FFE8A33D" x:Key="DesktopPressedTopBorder" />
     <SolidColorBrush Color="#FFE8A33D" x:Key="DesktopPressedBottomBorder" />
-    <SolidColorBrush Color="#FFD9DDE7" x:Key="DesktopNavToolbarBorder" />
-    <SolidColorBrush Color="#FFF5F6FA" x:Key="DesktopNavToolbarBackground" />
     <!-- Roda change (4 Dec 2026, VM round part 3): RodaPE's light desktop is Ianitor's pale wallpaper, so the icon
          labels are dark text without the dark halo (Icon.xaml.cs reads these two keys in RodaPE only; the desktop
          build keeps white labels on the user's own wallpaper, 850A) -->
