@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Roda addition (7 Dec 2026, 2195A-2202A): Windows' virtual desktops as Roda sees them. Which desktop you are on,
+       the list and the names, switching, making, renaming and closing desktops, moving windows and keeping them on
+       every desktop (2196A: Windows' undocumented desktop interface, one table per Windows build, with the published
+       part as the fallback). The rules are plain C# with tests; the desktop icon (1822C-1827A) is drawn in WPF.
+       Used by the menu bar, the app bar, RodaBar and the feature desktops; not started in RodaPE. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU</Platforms>
+    <UseWPF>True</UseWPF>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+</Project>
