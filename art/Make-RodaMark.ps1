@@ -3,10 +3,11 @@
   (Roda carries nothing of Cairo's name or look). Writes:
     src\Roda\Application.ico                       Roda.exe's icon and the icon of every Roda window without its own
                                                    (slate rounded square, amber rim and spokes, gold hub; 16-256 px)
+    src\Roda\ApplicationLight.ico                  the light mark (2170B, 7 Dec 2026): Roda's windows show it under a
+                                                   light theme; Roda.exe keeps the dark one (2171 Keep as is)
     src\Roda\Resources\rodaMenuDefault.png         the Programs button's mark in the default themes (white)
     src\Roda\Resources\rodaMenuBlack.png           the same on light bars (black)
     src\Roda\Resources\Welcome\rodaIcon.png        the Welcome window's picture: the icon, 107 x 105 (1870B, 6 Dec 2026)
-    src\Roda.AppGrabber\Resources\rodaIcon.png     the same on the App Grabber window (1870B)
     src\Roda.Common\Resources\dialogIconRoda.png   the message boxes' default picture: the wheel alone, 146 x 146, in
                                                    the see-through black of the other message-box pictures (1870B)
   The wheel is the 1534 draft as picked: on a 100 x 100 grid,
@@ -22,6 +23,16 @@ $proj = Join-Path $repo 'src\Roda'
 $SlateC = [System.Drawing.Color]::FromArgb(255, 0x17, 0x1C, 0x27)
 $AmberC = [System.Drawing.Color]::FromArgb(255, 0xE8, 0xA3, 0x3D)
 $GoldC = [System.Drawing.Color]::FromArgb(255, 0xF6, 0xC7, 0x6A)
+# Roda change (7 Dec 2026, 2170B): the light mark, for Roda's windows under a light theme. A near-white square with a
+# thin grey edge (so it does not melt into a light title bar), the wheel in a deeper amber, the hub in today's amber.
+# 2171 Keep as is: Roda.exe keeps the dark mark (Application.ico).
+$Dark = @{ Square = $SlateC; Edge = $null; Rim = $AmberC; Hub = $GoldC }
+$Light = @{
+    Square = [System.Drawing.Color]::FromArgb(255, 0xF5, 0xF6, 0xFA)
+    Edge   = [System.Drawing.Color]::FromArgb(255, 0xD5, 0xD9, 0xE2)
+    Rim    = [System.Drawing.Color]::FromArgb(255, 0xC7, 0x7F, 0x1A)
+    Hub    = $AmberC
+}
 
 function New-RoundRect([single]$X, [single]$Y, [single]$W, [single]$H, [single]$R) {
     $p = New-Object System.Drawing.Drawing2D.GraphicsPath
@@ -46,16 +57,17 @@ function Draw-Wheel([System.Drawing.Graphics]$G, [System.Drawing.Color]$Rim, [Sy
     $G.FillEllipse($hb, 43, 43, 14, 14); $hb.Dispose()
 }
 
-function New-IconBitmap([int]$Size) {
-    # the mark on its slate square, drawn at 4x and scaled down (smooth at 16 px too)
+function New-IconBitmap([int]$Size, $P = $Dark) {
+    # the mark on its square (dark: slate; light: 2170B), drawn at 4x and scaled down (smooth at 16 px too)
     $big = 4 * $Size
     $hb = New-Object System.Drawing.Bitmap $big, $big, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($hb)
     $g.SmoothingMode = 'AntiAlias'; $g.Clear([System.Drawing.Color]::Transparent)
     $k = $big / 100.0; $g.ScaleTransform([single]$k, [single]$k)
-    $sb = New-Object System.Drawing.SolidBrush $SlateC
+    $sb = New-Object System.Drawing.SolidBrush $P.Square
     $g.FillPath($sb, (New-RoundRect 0 0 100 100 18)); $sb.Dispose()
-    Draw-Wheel $g $AmberC $GoldC
+    if ($P.Edge) { $ep = New-Object System.Drawing.Pen $P.Edge, 3; $g.DrawPath($ep, (New-RoundRect 1.5 1.5 97 97 16.5)); $ep.Dispose() }
+    Draw-Wheel $g $P.Rim $P.Hub
     $g.Dispose()
     $bmp = New-Object System.Drawing.Bitmap $Size, $Size, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g2 = [System.Drawing.Graphics]::FromImage($bmp)
@@ -65,9 +77,9 @@ function New-IconBitmap([int]$Size) {
     return $bmp
 }
 
-function Get-IconImage([int]$Size) {
+function Get-IconImage([int]$Size, $P = $Dark) {
     # 256 px as PNG inside the icon (Windows' own rule for that size); the others as plain 32-bit images
-    $bmp = New-IconBitmap $Size
+    $bmp = New-IconBitmap $Size $P
     $ms = New-Object System.IO.MemoryStream
     if ($Size -ge 256) { $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose(); return , $ms.ToArray() }
     $w = New-Object System.IO.BinaryWriter($ms)
@@ -82,9 +94,9 @@ function Get-IconImage([int]$Size) {
     return , $ms.ToArray()
 }
 
-function Write-Ico([string]$To) {
+function Write-Ico([string]$To, $P = $Dark) {
     $sizes = @(16, 20, 24, 32, 40, 48, 64, 256)
-    $imgs = @(foreach ($sz in $sizes) { , (Get-IconImage $sz) })
+    $imgs = @(foreach ($sz in $sizes) { , (Get-IconImage $sz $P) })
     $out = New-Object System.IO.MemoryStream; $w = New-Object System.IO.BinaryWriter($out)
     $w.Write([int16]0); $w.Write([int16]1); $w.Write([int16]$sizes.Count)
     $off = 6 + 16 * $sizes.Count
@@ -147,12 +159,12 @@ function Write-DialogMark([string]$To) {
 }
 
 Write-Ico (Join-Path $proj 'Application.ico')
+Write-Ico (Join-Path $proj 'ApplicationLight.ico') $Light
 Write-MenuGlyph (Join-Path $proj 'Resources\rodaMenuDefault.png') ([System.Drawing.Color]::White)
 Write-MenuGlyph (Join-Path $proj 'Resources\rodaMenuBlack.png') ([System.Drawing.Color]::Black)
 Write-PictureIcon (Join-Path $proj 'Resources\Welcome\rodaIcon.png')
-Write-PictureIcon (Join-Path $repo 'src\Roda.AppGrabber\Resources\rodaIcon.png')
 Write-DialogMark (Join-Path $repo 'src\Roda.Common\Resources\dialogIconRoda.png')
-Write-Host 'wrote Application.ico, rodaMenuDefault.png, rodaMenuBlack.png, two rodaIcon.png, dialogIconRoda.png'
+Write-Host 'wrote Application.ico, ApplicationLight.ico, rodaMenuDefault.png, rodaMenuBlack.png, rodaIcon.png, dialogIconRoda.png'
 
 if ($Sheet) {
     # what the mark looks like: the icon at 256, 48, 32 and 16 px on a dark and a light background, and both glyphs

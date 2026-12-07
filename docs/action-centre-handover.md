@@ -879,9 +879,14 @@ Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpa
 withdrawn): 1953-1959 and 2100-2104 containers, front and back ends, the Linux desktop in WSL
 (C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); 2112-2118 the first Machines menu's
 open points (C:\Temp\Claude\roda-machines-build, machines-menu thread, 7 Dec); 2119-2120 the short bar on feature desktops and
-where Machines shows (asked in chat, 7 Dec); next free 2121. 2170-2189 the action centre's stopwatch, timers and
-alarms (claimed 7 Dec by the stopwatch thread, branch claude/stopwatch-4bed05; page C:\Temp\Claude\roda-stopwatch).
-Threads: write your claim here before you
+where Machines shows (asked in chat, 7 Dec); next free 2121. 2170-2179 the light Roda mark and the exe's icon
+(claimed 7 Dec by the dark-title-bar thread; C:\Temp\Claude\roda-theme-titlebars; answered 7 Dec: 2170B a white
+square with a grey edge and a deeper amber wheel, ApplicationLight.ico, shown on Roda's windows under a light theme;
+2171 Keep as is, Roda.exe keeps the dark mark). 2170-2189 the action centre's stopwatch, timers and alarms (claimed
+7 Dec by the stopwatch thread, branch claude/stopwatch-4bed05; page C:\Temp\Claude\roda-stopwatch; answered 7 Dec,
+2170A-2184A). The two claims were made the same day on separate branches, so 2170 and 2171 are used twice: say
+"light mark 2170B" or "stopwatch 2170A" where it matters. No number was changed, since he has answered both. Next
+free 2190. Threads: write your claim here before you
 use a number.
 
 ## Rules for the build (from Erlend's standing instructions)
