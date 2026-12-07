@@ -721,8 +721,8 @@ sorted for a feature desktop like this" (card 1973).
   throwaway VM (his yes to
   make it, and to add his account to Hyper-V Administrators first). Never start, stop, save or change his existing
   machines, WSL distributions or Docker.
-- Roadmap: a 3l status line saying step 1 is built is drafted in the working copy but not committed (its wording
-  needs his yes); rows for 2112-2118 are not in docs/ROADMAP.md either (wording needs his yes on a page).
+- Roadmap: the 3l status line went in on Erlend's yes to its wording (7 Dec 2026); rows for 2112-2118 are not in
+  docs/ROADMAP.md (wording needs his yes on a page).
 
 ## The app bar (built 6 Dec 2026, branch claude/app-bar-8e1505, merged into claude/action-centre-ab5678 the same day; 1798A-1800A, 1816A-1821A)
 
