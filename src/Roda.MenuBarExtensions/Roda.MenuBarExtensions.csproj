@@ -20,6 +20,8 @@
     <ProjectReference Include="..\Roda.ActionCentre\Roda.ActionCentre.csproj" />
     <!-- Roda addition (7 Dec 2026, 1937C): feature desktops, started behind #if !RODAPE -->
     <ProjectReference Include="..\Roda.FeatureDesktops\Roda.FeatureDesktops.csproj" />
+    <!-- Roda addition (7 Dec 2026, 1813B, 2117A): the search box finds machines and remote computers by name -->
+    <ProjectReference Include="..\Roda.Machines\Roda.Machines.csproj" />
   </ItemGroup>
 
 </Project>

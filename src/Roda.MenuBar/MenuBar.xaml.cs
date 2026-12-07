@@ -108,13 +108,56 @@ namespace Roda.MenuBar
             setupProgramsMenu();
             ScreenRoles.Changed += ScreenRoles_Changed;   // 2119A: a feature screen's bar is short
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
+            setupMachinesMenu();
+        }
+
+#if !RODAPE
+        private MachinesMenu _machinesMenu;
+#endif
+
+        // Roda addition (7 Dec 2026, 1930A): the word menu "Machines" right after Places (the About menu here), before
+        // the stacks; always there while its tick is on, whatever the PC has. Not in RodaPE.
+        private void setupMachinesMenu()
+        {
+#if !RODAPE
+            if (_machinesMenu == null)
+            {
+                _machinesMenu = new MachinesMenu();
+                _ = MachinesMenu.Service;   // starts the reading now, so 1936B alerts come even before the menu opens
+                if (Screen.Primary)
+                {
+                    // developer tools: "/ctl machines open|close|state" opens this bar's menu (1804A)
+                    var menu = _machinesMenu;
+                    Roda.Machines.MachinesHost.Control = action => menu.Control(action, () =>
+                    {
+                        NativeMethods.SetForegroundWindow(Handle);
+                        UnAutoHideBeforeAction(() => menu.Root.IsSubmenuOpen = true);
+                    });
+                }
+                if (AboutMenu.Parent is Menu left)
+                {
+                    left.Items.Insert(left.Items.IndexOf(AboutMenu) + 1, _machinesMenu.Root);
+                }
+            }
+            // 2120: not on a feature desktop's short bar (2119A); the machines desktop, when it comes, shows it there
+            _machinesMenu.Root.Visibility = _settings.EnableMachinesMenu && !IsFeatureBar ? Visibility.Visible : Visibility.Collapsed;
+#endif
         }
 
         // RodaPE change: Places is replaced by the About menu. The EnablePlacesMenu setting now shows/hides About, and
         // About is also hidden when about-menu.txt has no entries.
+        // Roda change (7 Dec 2026, roadmap 3t): that swap is RodaPE only. The desktop build shows Places again (the
+        // EnablePlacesMenu tick shows and hides it) and never About.
         private void setupPlacesMenu()
         {
+            // 2119A: neither on a feature desktop's short bar
+#if RODAPE
+            PlacesMenu.Visibility = Visibility.Collapsed;
             AboutMenu.Visibility = _settings.EnablePlacesMenu && !IsFeatureBar && ReadAboutMenuEntries().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+#else
+            AboutMenu.Visibility = Visibility.Collapsed;
+            PlacesMenu.Visibility = _settings.EnablePlacesMenu && !IsFeatureBar ? Visibility.Visible : Visibility.Collapsed;
+#endif
         }
 
         private static string AboutMenuFile => System.IO.Path.Combine(AppContext.BaseDirectory, "about-menu.txt");
@@ -410,6 +453,83 @@ namespace Roda.MenuBar
             isPlacesMenuInitialized = true;
         }
 
+        private bool isPlacesFoldersInitialized;
+
+        // Roda change (7 Dec 2026, roadmap 3t): Cairo's Places menu brought back for the desktop build (Cairo Desktop,
+        // Apache-2.0, before 75807a7): the user's folders, This PC and Program Files, the Recycle Bin, then any items
+        // shell extensions add to RodaApplication.Places. Not used in RodaPE (the menu is collapsed there).
+        private void PlacesMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            if (isPlacesFoldersInitialized)
+            {
+                return;
+            }
+
+            PlacesMenu.Items.Clear();
+
+            var placesMenuItems = new string[]
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify),
+                KnownFolders.GetPath(KnownFolder.Downloads),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyMusic, Environment.SpecialFolderOption.DoNotVerify),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures, Environment.SpecialFolderOption.DoNotVerify),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyVideos, Environment.SpecialFolderOption.DoNotVerify),
+                "",
+                ShellFolderPath.ComputerFolder.Value,
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolderOption.DoNotVerify),
+                "",
+                ShellFolderPath.RecycleBinFolder.Value
+            };
+
+            var boldItems = new string[]
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
+                ShellFolderPath.ComputerFolder.Value
+            };
+
+            var openInWindowItems = new string[]
+            {
+                ShellFolderPath.RecycleBinFolder.Value
+            };
+
+            foreach (var path in placesMenuItems)
+            {
+                if (string.IsNullOrEmpty(path))
+                {
+                    PlacesMenu.Items.Add(new Separator());
+                    continue;
+                }
+
+                var folder = new ShellFolder(path, IntPtr.Zero, true, false);
+                if (!folder.Loaded)
+                {
+                    continue;
+                }
+
+                var menuItem = new MenuItem
+                {
+                    Header = folder.DisplayName.Replace("_", "__"),
+                    FontWeight = boldItems.Contains(path) ? FontWeights.Bold : FontWeights.Normal
+                };
+                menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(!_settings.FoldersOpenDesktopOverlay || openInWindowItems.Contains(path) ? "OpenLocationInWindow" : "OpenLocation", ("Path", path));
+                PlacesMenu.Items.Add(menuItem);
+            }
+
+            if (_rodaApplication.Places.Count > 0)
+            {
+                PlacesMenu.Items.Add(new Separator());
+                foreach (var placesMenuItem in _rodaApplication.Places)
+                {
+                    var menuItem = new MenuItem { Header = placesMenuItem.Header };
+                    menuItem.Click += placesMenuItem.MenuItem_Click;
+                    PlacesMenu.Items.Add(menuItem);
+                }
+            }
+
+            isPlacesFoldersInitialized = true;
+        }
+
         private void setupShadow()
         {
             if (_settings.EnableMenuBarShadow && shadow == null && AppBarMode != AppBarMode.AutoHide)
@@ -662,6 +782,9 @@ namespace Roda.MenuBar
                         break;
                     case nameof(_settings.EnableProgramsMenu):
                         setupProgramsMenu();
+                        break;
+                    case nameof(_settings.EnableMachinesMenu):
+                        setupMachinesMenu();
                         break;
                 }
             }
