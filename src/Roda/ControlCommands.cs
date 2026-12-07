@@ -19,7 +19,7 @@ namespace Roda
 {
     internal static class ControlCommands
     {
-        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "alert", "picture", "log", "setting" };
+        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "alert", "picture", "log", "setting" };
 
         internal static object Run(string cmd, IDictionary<string, string> args, ControlServer server)
         {
@@ -30,6 +30,7 @@ namespace Roda
                 case "panel": return Panel(Arg(args, "action", "state"));
                 case "appbar": return AppBarCmd(Arg(args, "action", "state"));
                 case "machines": return MachinesCmd(Arg(args, "action", "state"));   // 7 Dec 2026, 1930A
+                case "settingsmenu": return SettingsMenuCmd(Arg(args, "action", "state"), Arg(args, "text", ""));   // 7 Dec 2026, 2040A
                 case "alert": return AlertCmd(args);
                 case "picture": return Picture(Arg(args, "target", Arg(args, "action", "panel")));
                 case "log": return Log(int.TryParse(Arg(args, "lines", "40"), out int n) ? n : 40, Arg(args, "errors", "false") == "true");
@@ -148,6 +149,22 @@ namespace Roda
             try
             {
                 return control(action);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new ControlException(ex.Message);
+            }
+        }
+
+        // The Settings menu (7 Dec 2026, 2040A): open, close, state, "type text=..." for the search line, "submenu
+        // text=System" to open a category. Nothing is launched.
+        private static object SettingsMenuCmd(string action, string text)
+        {
+            var control = Roda.MenuBar.SettingsMenuHost.Control
+                ?? throw new ControlException("The Settings menu is off (Roda Settings, Menu Bar, \"Settings\").");
+            try
+            {
+                return control(action, text);
             }
             catch (ArgumentException ex)
             {

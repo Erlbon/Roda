@@ -280,6 +280,8 @@ namespace Roda
             addKeyRow("Search box", HotKeyStatus.Search, () => _settings.EnableSearchHotKey, v => _settings.EnableSearchHotKey = v, () => _settings.SearchHotKey, v => _settings.SearchHotKey = v);
 #if !RODAPE
             addKeyRow("Action centre", HotKeyStatus.ActionCentre, () => _settings.EnableActionCentreHotKey, v => _settings.EnableActionCentreHotKey = v, () => _settings.ActionCentreHotKey, v => _settings.ActionCentreHotKey = v);
+            // Roda addition (7 Dec 2026, 2040A): the Settings menu's key, off by default
+            addKeyRow("Settings menu", HotKeyStatus.SettingsMenu, () => _settings.EnableSettingsMenuHotKey, v => _settings.EnableSettingsMenuHotKey = v, () => _settings.SettingsMenuHotKey, v => _settings.SettingsMenuHotKey = v);
 #endif
             showTakenKeys();
         }

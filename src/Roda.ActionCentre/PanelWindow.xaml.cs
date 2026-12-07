@@ -99,6 +99,7 @@ namespace Roda.ActionCentre
 
             Refresh();
             IsShown = true;
+            TimersShownChanged();   // the live cards tick only while the panel shows
             if (!IsVisible) Show();
             _slideOpening = true;
             _slideStart = DateTime.UtcNow;
@@ -122,6 +123,7 @@ namespace Roda.ActionCentre
         {
             if (!IsShown) return;
             IsShown = false;
+            TimersShownChanged();   // stops the tick and folds the timers block (2172A)
             _slideOpening = false;
             _slideStart = DateTime.UtcNow;
             _sliding = true;

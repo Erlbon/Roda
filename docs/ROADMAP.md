@@ -133,6 +133,22 @@ Erlend's own design, in his words in `docs/action-centre-design.md`; ideas from 
 
 Links to program and hardware settings (Windows system and other settings) sit in their own strip of Windows tools, directly under the strip of Roda's own icons (1777, replaces the "same strip" answer 1776). The strip holds Settings, Windows Update and Display (1778); no Network link: a gap in network settings is fixed in Roda's own network item (486); 881 (Settings pages in search) uses the same list.
 
+The countdown timers, the stopwatch and the alarms (1911B, 1921B, 1922A; redone 7 Dec 2026, cards 2170-2184) are
+folded away behind a clock icon in the Windows tools strip. Clicking the icon opens a block with three tabs: Timer, Stopwatch and Alarms.
+While something is going, it has a small live card above the alerts, and the icon turns amber. Decision page:
+`C:\Temp\Claude\roda-stopwatch\index.html`.
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 2170A-2172A | The block opens in place above the alerts, on the tab used last, and folds itself after a timer starts, an alarm is added or the panel closes | small | - |
+| 2173A, 2175A | Several timers at once, each with a live card (name, time left, a thin line for how much is left, Pause, Stop); the stopwatch's card has Lap too | small | - |
+| 2174A, 2178A | Laps with lap time and total, the fastest and slowest marked; right-click copies the time or the laps (tab-separated, for Excel) | small | - |
+| 2177A | Timers and the stopwatch carry on through a restart; a timer that ended meanwhile says so | small | - |
+| 2179A | The mark beside the clock is filled while something runs and hollow while something is paused | small | - |
+| 2180A-2182B | "Other..." takes a length in the search box's words and a name; "Add alarm..." has a time, a name and day buttons; the three timer buttons are set in the Clock group of Settings | small | - |
+| 2183A, 2184A | "Again" on a timer's alert, "Snooze 10 min" on an alarm's | small | - |
+| - | Egg timer: "Egg..." on the Timer tab gives Soft, Medium and Hard (6, 8 and 10 min from when the water boils), each a named timer; the lengths are set in the Clock group of Settings | small | - |
+
 ## 3g. From the feature go-through (5 Dec 2026, cards 1611 and 1620-1659)
 
 Erlend went through every feature against the Windows 11 shell. Changes from his answers:
@@ -404,7 +420,7 @@ The menu bar's job (1924A): go somewhere, and see the state of things. The left 
 | - | The desktop build gets its Places menu back. The rename (22c0213) carried RodaPE's About menu into both builds in its place; 1930A, 1980C and 2012 assume Places. RodaPE keeps About | small | - |
 | 1925A | The front program's name in bold after the left side, on the screen where that window is. A click opens a window menu: minimise, maximise, move to another screen or desktop, close. A tick in the menu bar items list (1900B), on by default | small | - |
 | 1926B | The in-use sign (935A) covers the microphone, the camera, location and, where Windows records it, screen capture. Where Windows does not record it, that line is left out and Roda's settings say so | small | - |
-| 1927A | A Now Playing item from Windows' media controls, shown only while something plays or is paused: a note sign and the title (or the title on hover only, a tick); a click gives previous, play-pause, next and the player's name. A sixth movable item, on the bar or in the action centre (1761). Brings the now-playing part of 893 forward. It shows only on the menu bar of the screen where the playing program's window is; a minimised window counts for the screen it comes back on. A player with no window counts for the media desktop's screen, or the main screen when there is none | small | MediaFlyout (MIT) |
+| 1927A | A Now Playing item from Windows' media controls, shown only while something plays or is paused: a note sign and the title (or the title on hover only, a tick); a click gives previous, play-pause, next and the player's name. A sixth movable item, on the bar or in the action centre (1761). Brings the now-playing part of 893 forward. It shows only on the menu bar of the screen where the playing program's window is; a minimised window counts for the screen it comes back on. A player with no window counts for the media desktop's screen, or the main screen when there is none. On the media desktop's screen it shows only on that desktop's secondary bar, not on the short menu bar there | small | MediaFlyout (MIT) |
 | 1928A | When the right side does not fit, a » button holds what does not, starting from the far left of the right side's order (the tray first). The clock, the in-use sign and the action-centre button never go behind it; the left side and the stacks keep their room first | small | - |
 
 Not on the bar: weather (1929).
@@ -446,6 +462,8 @@ A word menu "Settings" on the left of the menu bar, after Machines (2040A), with
 - Tools that act, for Roda's MCP server for users (1982C): open a program, move a window or bring it forward, post an alert. Each is off until it is ticked in Roda's settings.
 - A Linux virtual machine's desktop in Roda's own remote desktop window (xrdp on the Linux side), as for WSL (3r, 2101B-2104B). Ask again when the second step of 1810C is planned.
 - Roda on Linux (idea, 6 Dec 2026): Roda as the desktop on Linux too. Today it is built on parts that exist only on Windows: WPF for its windows, and ManagedShell for the taskbar, the tray and the space kept free at the screen edges. A Linux Roda needs a user interface that runs on both systems, such as Avalonia (MIT), and its own Linux side for the bars, the tray and the window list (Wayland's layer-shell, the StatusNotifierItem tray). The parts of Roda with no Windows code in them could be shared. Large. Ask again after the first release.
+- Screen recording with the screen grabber: an area, a window or a screen saved as a video file (MP4), with the mouse pointer if set (Erlend, 7 Dec 2026). Built on Windows' own screen capture (Windows.Graphics.Capture) and Media Foundation; ShareX and OBS are GPL, ideas only.
+- Sound recording: the PC's own sound, the microphone or both, saved as a sound file on its own or with a screen recording.
 - Small USB sensor panels that Windows does not see as a monitor (Turing Smart Screen and the like): Roda would draw its page and send it as a picture, with a driver of its own for each model (1973C).
 
 ## 5. Platform
