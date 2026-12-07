@@ -709,6 +709,35 @@ C:\Temp\Claude\roda-media-desktop). Never ask these again:
 - 2157A nothing is started when Roda starts; the media screen shows its wallpaper and one line. Erlend: "we have to
   make a new feature wallpaper for this."
 
+Answers of 7 Dec 2026 on apps and modules for feature desktops (media desktop thread; page
+C:\Temp\Claude\roda-media-desktop\apps.html). Erlend's question: "Do we want web-only apps, do we want stuff that can
+be embedded, or can we write them ourselves? Should the feature desktops be modular, so users can install them one by
+one? and documented by a standard, if other people want to build one?" Never ask these again:
+- 2158C other people's apps first (desktop programs and site apps); Roda's own code only where nothing good exists or
+  where it clearly saves resources: the Hardware and Web page kinds' own pages as decided, and a player of Roda's own
+  for local music and video later. Erlend: "We can use the Pluteus player for a test case here. It is pretty good."
+  (Pluteus: his own server, C:\Dev\pluteus, MIT, with a web player for music, audiobooks and video.)
+- 2159A keep as is: Roda places and guards the programs' own windows; it never adopts another program's window into a
+  frame of its own.
+- 2160C data modules now, code later: Roda's own kinds stay built in, each switched on or off in Settings; a kind made
+  only of data, and any profile, can be added from a file. Code plug-ins wait until Media and AI are built and
+  compared, and then run in a separate process, so a broken one cannot take Roda down (source for later: GyroShell's
+  plug-in loader, BSD-3, 910).
+- 2161B the written standard covers the profile format and a kind file (name, icon, default layout, list of profiles,
+  which of Roda's states it shows), with a version number in every file. Public wording only with his yes.
+- Roadmap wording for 2150-2162 (C:\Temp\Claude\roda-media-desktop\roadmap-draft.md) approved 7 Dec ("yes, put it in
+  as written"): a status line and twelve rows in section 3m. 2154A is left out until its Now Playing point is settled.
+- 2154, 7 Dec in chat: first A ("I think now playing is fine"), then at once changed by Erlend: "I do not want 'now
+  playing' on the screens where the content is not shown." So Now Playing (1927A) shows only on the screen where the
+  playing program's window is; with a media desktop, only on the media screen. A minimised window still belongs to the
+  screen it comes back on (Erlend: "if the window is minimized, it still belongs to a screen, right?"; Roda reads the
+  window's restore place). A player with no window at all (closed to the tray, sound in the background): Erlend, "The
+  idea is that the media desktop will take the place of those things. So in theory, we will never have such a player."
+  So such a player counts as the media screen's; without a media desktop it falls back to the main screen. The part of 2154A that put the media mark on the menu bar in
+  Now Playing's place is void (Erlend's ruling of 7 Dec). The top-bar thread (1927A) must be told once confirmed.
+- 2162A kinds and profiles from others come as files, added in Settings or dropped in Roda's folder; Roda shows what one
+  will do and asks first. No catalogue yet.
+
 ## The media feature desktop, first slice (built 7 Dec 2026, branch claude/media-desktop-22c3b6)
 
 Project `src/Roda.FeatureDesktops` (+ `Roda.FeatureDesktops.Tests`, 19 tests), started by
