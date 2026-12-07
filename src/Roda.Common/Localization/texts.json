@@ -4813,6 +4813,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "AI desktop: could not find the tab row of \"{0}\"": "log",
   "'))) return path.Trim('": "keep",
   "App ": "fragment",
   "Exe": "keep",
