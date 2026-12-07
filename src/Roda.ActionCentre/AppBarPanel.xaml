@@ -43,6 +43,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- The strip at the top, as in the action centre: the title and the pin. -->
@@ -57,6 +58,15 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-6,0,-6,0">
                     <StackPanel x:Name="Lines" Margin="0,6,0,0"/>
                 </ScrollViewer>
+            </Border>
+
+            <!-- 1845B (7 Dec 2026): "Show all desktops" at the bottom, while Windows has more than one desktop -->
+            <Border Grid.Row="2" Margin="12,0,12,10" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0"
+                    x:Name="DesktopsRow" Visibility="Collapsed">
+                <Button x:Name="AllDesktopsButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Margin="-6,6,-6,0"
+                        Click="AllDesktops_Click">
+                    <TextBlock x:Name="AllDesktopsText" FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Show all desktops"/>
+                </Button>
             </Border>
         </Grid>
     </Border>

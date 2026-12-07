@@ -67,15 +67,15 @@ namespace Roda.Machines
         }
 
         /// <summary>How a match reads in the list: "Connect to Work PC (Remote Desktop)".</summary>
-        public static string Label(Machine m) => $"Connect to {m.DisplayName} ({KindWord(m)})";
+        public static string Label(Machine m) => MachinesText.L("Connect to {0} ({1})", m.DisplayName, KindWord(m));
 
         public static string KindWord(Machine m) => m.Kind switch
         {
             MachineKind.HyperV => "Hyper-V",
             MachineKind.Wsl => "WSL",
-            MachineKind.Sandbox => "Windows Sandbox",
+            MachineKind.Sandbox => MachinesText.L("Windows Sandbox"),
             MachineKind.Ssh => "SSH",
-            _ => "Remote Desktop",
+            _ => MachinesText.L("Remote Desktop"),
         };
     }
 }

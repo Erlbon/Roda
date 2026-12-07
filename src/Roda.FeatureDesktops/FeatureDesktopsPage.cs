@@ -250,7 +250,7 @@ namespace Roda.FeatureDesktops
                 {
                     string address = page.Address;
                     bool inBrowser = page.InBrowser;
-                    if (_host.AskPage(page, "Change " + page.Shown, Window.GetWindow(this))) _host.ChangePage(d, page, address, inBrowser);
+                    if (_host.AskPage(page, $"Change {page.Shown}", Window.GetWindow(this))) _host.ChangePage(d, page, address, inBrowser);
                     Fill();
                 };
                 remove.Click += (o, e) => { _host.RemovePage(d, page); Fill(); };
@@ -297,9 +297,11 @@ namespace Roda.FeatureDesktops
             var (browser, path) = FeatureDesktopHost.PagesBrowser();
             _details.Children.Add(new TextBlock
             {
-                Text = "Pages in Roda's window share one sign-in store, apart from your browser's. \"My browser\" pages open in "
-                       + (path == null ? "Edge or Chrome (neither was found)" : browser == WebBrowser.Chrome ? "Chrome, your default browser" : "Edge")
-                       + ", with your own sign-ins and extensions.",
+                // two whole lines, so Roda's translation finds each
+                Text = "Pages in Roda's window share one sign-in store, apart from your browser's." + "\n"
+                       + (path == null ? "\"My browser\" pages need Edge or Chrome, and neither was found."
+                          : browser == WebBrowser.Chrome ? "\"My browser\" pages open in Chrome, your default browser, with your own sign-ins and extensions."
+                          : "\"My browser\" pages open in Edge, with your own sign-ins and extensions."),
                 Opacity = 0.65,
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = DrawingWidth,

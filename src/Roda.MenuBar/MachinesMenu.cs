@@ -12,6 +12,7 @@ using System.Windows.Shapes;
 using ManagedShell.Common.Logging;
 using Roda.Common;
 using Roda.Machines;
+using static Roda.Machines.MachinesText;
 
 namespace Roda.MenuBar
 {
@@ -24,6 +25,9 @@ namespace Roda.MenuBar
 
         /// <summary>The shared service (MachinesHost), started by the first menu bar; the search box uses it too.</summary>
         public static MachinesService Service => MachinesHost.Start(RodaPaths.DataFolder, PostAlert);
+
+        // the Machines texts in Roda's chosen language (texts.json); the Roda.Machines library has no Roda.Common
+        static MachinesMenu() => MachinesText.Translate = Roda.Common.Localization.DisplayString.Translate;
 
         public MenuItem Root => _root;
 
@@ -42,7 +46,7 @@ namespace Roda.MenuBar
             icon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(MenuItem), 1) });
             icon.SetResourceReference(UIElement.VisibilityProperty, "MenuHeaderIconVisibility");
             header.Children.Add(icon);
-            header.Children.Add(new TextBlock { Text = "Machines", VerticalAlignment = VerticalAlignment.Center });
+            header.Children.Add(new TextBlock { Text = L("Machines"), VerticalAlignment = VerticalAlignment.Center });
             _root.Header = header;
             _root.Items.Add(new MenuItem());   // so it opens as a menu; filled on opening
             _root.SubmenuOpened += (s, e) => { if (e.OriginalSource == _root) Open(); };
@@ -96,7 +100,7 @@ namespace Roda.MenuBar
                 {
                     folderItem.Items.Add(Line(m, tags));
                 }
-                if (folderItem.Items.Count == 0) folderItem.Items.Add(new MenuItem { Header = "Empty: right-click a machine to move it here", IsEnabled = false });
+                if (folderItem.Items.Count == 0) folderItem.Items.Add(new MenuItem { Header = L("Empty: right-click a machine to move it here"), IsEnabled = false });
                 folderItem.ContextMenu = FolderContextMenu(folder);
                 _root.Items.Add(folderItem);
             }
@@ -108,37 +112,37 @@ namespace Roda.MenuBar
             var vms = snap.VirtualMachines.Concat(snap.Sandbox != null ? new[] { snap.Sandbox } : Array.Empty<Machine>()).ToList();
             if (snap.HyperV != HyperVAvailability.NotInstalled || vms.Count > 0)
             {
-                Section("Virtual machines");
+                Section(L("Virtual machines"));
                 foreach (var m in vms.Where(NotInFolder)) _root.Items.Add(Line(m, tags));
                 if (snap.HyperV == HyperVAvailability.NoAccess)
                 {
                     // 1935A: say so, and offer to allow it (administrator rights once; then sign out and in)
                     if (snap.HyperVWaitsForSignIn)
                     {
-                        _root.Items.Add(Note("Hyper-V: sign out and in again to use it"));
+                        _root.Items.Add(Note(L("Hyper-V: sign out and in again to use it")));
                     }
                     else
                     {
-                        _root.Items.Add(Note("Your account may not use Hyper-V"));
-                        var allow = new MenuItem { Header = "Allow my account to use Hyper-V..." };
+                        _root.Items.Add(Note(L("Your account may not use Hyper-V")));
+                        var allow = new MenuItem { Header = L("Allow my account to use Hyper-V...") };
                         allow.Click += (s, e) => AllowHyperV();
                         _root.Items.Add(allow);
                     }
                 }
                 else if (snap.HyperV == HyperVAvailability.Ready && snap.VirtualMachines.Count == 0)
                 {
-                    _root.Items.Add(Note("No Hyper-V machines yet"));
+                    _root.Items.Add(Note(L("No Hyper-V machines yet")));
                 }
                 if (snap.HyperV == HyperVAvailability.Ready)
                 {
-                    var make = new MenuItem { Header = "New machine from a disk or disc..." };   // 1948B, 2116A
+                    var make = new MenuItem { Header = L("New machine from a disk or disc...") };   // 1948B, 2116A
                     make.Click += (s, e) => NewMachineWindow.ShowFor();
                     _root.Items.Add(make);
                 }
                 if (snap.HyperV != HyperVAvailability.NotInstalled && System.IO.File.Exists(HyperV.ManagerPath))
                 {
-                    var manager = new MenuItem { Header = "Hyper-V Manager" };
-                    manager.Click += (s, e) => Run(() => HyperV.OpenManager(), "Hyper-V Manager");
+                    var manager = new MenuItem { Header = L("Hyper-V Manager") };
+                    manager.Click += (s, e) => Run(() => HyperV.OpenManager(), L("Hyper-V Manager"));
                     _root.Items.Add(manager);
                 }
             }
@@ -152,8 +156,8 @@ namespace Roda.MenuBar
                 int hidden = snap.Wsl.Count(m => m.Hidden);
                 if (hidden > 0)
                 {
-                    var toggle = new MenuItem { Header = data.ShowHidden ? "Hide other programs' ones" : $"Show hidden ones ({hidden})", StaysOpenOnClick = true };
-                    toggle.ToolTip = "Distributions that belong to other programs, such as Docker Desktop's";
+                    var toggle = new MenuItem { Header = data.ShowHidden ? L("Hide other programs' ones") : L("Show hidden ones ({0})", hidden), StaysOpenOnClick = true };
+                    toggle.ToolTip = L("Distributions that belong to other programs, such as Docker Desktop's");
                     toggle.Click += (s, e) => Service.Store.Update(d => d.ShowHidden = !d.ShowHidden);
                     _root.Items.Add(toggle);
                 }
@@ -163,10 +167,10 @@ namespace Roda.MenuBar
             if (_root.Items.Count > 0) _root.Items.Add(new Separator());
             if (snap.Remote.Count > 0)
             {
-                Section("Remote computers");
+                Section(L("Remote computers"));
                 foreach (var m in snap.Remote.Where(NotInFolder)) _root.Items.Add(Line(m, false));
             }
-            var add = new MenuItem { Header = "Add a remote computer..." };
+            var add = new MenuItem { Header = L("Add a remote computer...") };
             add.Click += (s, e) => AddRemoteComputerWindow.ShowFor(Service.Store);
             _root.Items.Add(add);
         }
@@ -236,7 +240,7 @@ namespace Roda.MenuBar
             catch (Exception ex)
             {
                 ShellLogger.Error($"Machines menu: {what}: {ex.Message}");
-                RodaMessage.Show($"{what} did not open: {ex.Message}", "Machines", RodaMessageImage.Error);
+                RodaMessage.Show(L("{0} did not open: {1}", what, ex.Message), L("Machines"), RodaMessageImage.Error);
             }
         }
 
@@ -249,7 +253,7 @@ namespace Roda.MenuBar
                 {
                     if (done)
                     {
-                        RodaMessage.Show("Your account is now in Hyper-V Administrators. Windows reads this when you sign in: sign out and in again, and your virtual machines will show in the Machines menu.", "Machines", RodaMessageImage.Default);
+                        RodaMessage.Show(L("Your account is now in Hyper-V Administrators. Windows reads this when you sign in: sign out and in again, and your virtual machines will show in the Machines menu."), L("Machines"), RodaMessageImage.Default);
                     }
                     Service.Refresh();
                 }));
@@ -261,11 +265,11 @@ namespace Roda.MenuBar
         internal ContextMenu LineContextMenu(Machine m)
         {
             var menu = new ContextMenu();
-            var rename = new MenuItem { Header = "Rename..." };
+            var rename = new MenuItem { Header = L("Rename...") };
             rename.Click += (s, e) => Rename(m);
             menu.Items.Add(rename);
 
-            var move = new MenuItem { Header = "Move to folder" };
+            var move = new MenuItem { Header = L("Move to folder") };
             foreach (var folder in Service.Store.Data.Folders)
             {
                 var f = folder;
@@ -274,18 +278,18 @@ namespace Roda.MenuBar
                 move.Items.Add(item);
             }
             if (move.Items.Count > 0) move.Items.Add(new Separator());
-            var newFolder = new MenuItem { Header = "New folder..." };
+            var newFolder = new MenuItem { Header = L("New folder...") };
             newFolder.Click += (s, e) =>
             {
                 Close();
-                string name = TextPrompt.Ask("New folder", "Name of the folder (for example Work or Home lab):", "");
+                string name = TextPrompt.Ask(L("New folder"), L("Name of the folder (for example Work or Home lab):"), "");
                 if (string.IsNullOrWhiteSpace(name)) return;
                 Service.Store.Update(d => { d.Folders.Add(name.Trim()); d.FolderOf[m.Id] = name.Trim(); });
             };
             move.Items.Add(newFolder);
             if (!string.IsNullOrEmpty(m.Folder))
             {
-                var outOf = new MenuItem { Header = "Out of the folder" };
+                var outOf = new MenuItem { Header = L("Out of the folder") };
                 outOf.Click += (s, e) => Service.Store.Update(d => d.FolderOf.Remove(m.Id));
                 move.Items.Add(outOf);
             }
@@ -293,10 +297,10 @@ namespace Roda.MenuBar
 
             if (m.IsRemote)
             {
-                var edit = new MenuItem { Header = "Edit..." };
+                var edit = new MenuItem { Header = L("Edit...") };
                 edit.Click += (s, e) => { Close(); AddRemoteComputerWindow.ShowFor(Service.Store, m.Remote); };
                 menu.Items.Add(edit);
-                var remove = new MenuItem { Header = "Remove from the list" };
+                var remove = new MenuItem { Header = L("Remove from the list") };
                 remove.Click += (s, e) =>
                 {
                     Remote.ForgetRdpFile(m.Remote);
@@ -310,11 +314,11 @@ namespace Roda.MenuBar
         private ContextMenu FolderContextMenu(string folder)
         {
             var menu = new ContextMenu();
-            var rename = new MenuItem { Header = "Rename folder..." };
+            var rename = new MenuItem { Header = L("Rename folder...") };
             rename.Click += (s, e) =>
             {
                 Close();
-                string name = TextPrompt.Ask("Rename folder", "New name:", folder);
+                string name = TextPrompt.Ask(L("Rename folder"), L("New name:"), folder);
                 if (string.IsNullOrWhiteSpace(name) || name == folder) return;
                 Service.Store.Update(d =>
                 {
@@ -324,7 +328,7 @@ namespace Roda.MenuBar
                 });
             };
             menu.Items.Add(rename);
-            var remove = new MenuItem { Header = "Remove folder (its machines stay)" };
+            var remove = new MenuItem { Header = L("Remove folder (its machines stay)") };
             remove.Click += (s, e) => Service.Store.Update(d => d.Folders.Remove(folder));
             menu.Items.Add(remove);
             return menu;
@@ -335,12 +339,12 @@ namespace Roda.MenuBar
             Close();
             if (m.IsRemote)
             {
-                string name = TextPrompt.Ask("Rename", $"Name in Roda for {m.InternalName}:", m.DisplayName);
+                string name = TextPrompt.Ask(L("Rename"), L("Name in Roda for {0}:", m.InternalName), m.DisplayName);
                 if (name == null) return;
                 Service.Store.Update(d => { var c = d.Computers.FirstOrDefault(x => x.Id == m.Remote.Id); if (c != null) c.Name = name.Trim(); });
                 return;
             }
-            string rodaName = TextPrompt.Ask("Rename", $"Name in Roda for {m.InternalName} ({EngineWord(m)} keeps its own name; empty = use it):", m.RodaName ?? "");
+            string rodaName = TextPrompt.Ask(L("Rename"), L("Name in Roda for {0} ({1} keeps its own name; empty = use it):", m.InternalName, EngineWord(m)), m.RodaName ?? "");
             if (rodaName == null) return;
             Service.Store.Update(d =>
             {
@@ -353,9 +357,9 @@ namespace Roda.MenuBar
         {
             MachineKind.HyperV => "Hyper-V",
             MachineKind.Wsl => "WSL",
-            MachineKind.Sandbox => "Windows Sandbox",
+            MachineKind.Sandbox => L("Windows Sandbox"),
             MachineKind.Ssh => "SSH",
-            _ => "Remote Desktop",
+            _ => L("Remote Desktop"),
         };
 
         // ---- 1936B alerts into the action centre ----
@@ -370,7 +374,7 @@ namespace Roda.MenuBar
                     Roda.ActionCentre.ActionCentreHost.Instance?.Center.Post(new Roda.ActionCentre.Alert
                     {
                         Key = alert.Key,
-                        Source = "Machines",
+                        Source = L("Machines"),
                         Title = alert.Title,
                         Message = alert.Message,
                         Colour = alert.IsFailure ? Roda.ActionCentre.AlertColour.Red : Roda.ActionCentre.AlertColour.Yellow,
@@ -392,7 +396,7 @@ namespace Roda.MenuBar
         private readonly Ellipse _dot = new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _name = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _state = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Opacity = 0.6, Margin = new Thickness(10, 0, 0, 0), FontWeight = FontWeights.Normal };
-        private readonly Button _stop = new Button { Content = "Stop", Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(10, 0, 0, 0), FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Focusable = false };
+        private readonly Button _stop = new Button { Content = L("Stop"), Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(10, 0, 0, 0), FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Focusable = false };
         private Machine _m;
 
         public MenuItem Item { get; }
@@ -474,7 +478,8 @@ namespace Roda.MenuBar
         {
             string what = MachinesMenu.EngineWord(m);
             string tip = m.DisplayName != m.InternalName ? $"{m.InternalName} ({what})" : what;
-            return tip + (m.IsRemote ? "" : "\nClick to connect" + (m.State == MachineState.Off || m.State == MachineState.Saved ? " (starts it first)" : ""));
+            if (m.IsRemote) return tip;
+            return tip + Environment.NewLine + (m.State == MachineState.Off || m.State == MachineState.Saved ? L("Click to connect (starts it first)") : L("Click to connect"));
         }
 
         private static Brush DotBrush(MachineState s) => s switch
@@ -487,11 +492,11 @@ namespace Roda.MenuBar
 
         private static string StateWord(MachineState s) => s switch
         {
-            MachineState.Starting => "starting",
-            MachineState.Stopping => "stopping",
-            MachineState.Saving => "saving",
-            MachineState.Saved => "saved",
-            MachineState.Paused => "paused",
+            MachineState.Starting => L("starting"),
+            MachineState.Stopping => L("stopping"),
+            MachineState.Saving => L("saving"),
+            MachineState.Saved => L("saved"),
+            MachineState.Paused => L("paused"),
             _ => "",
         };
 
@@ -500,7 +505,7 @@ namespace Roda.MenuBar
             Item.Items.Clear();
             void Add(string text, Action act, bool enabled = true)
             {
-                var mi = new MenuItem { Header = text, IsEnabled = enabled };
+                var mi = new MenuItem { Header = L(text), IsEnabled = enabled };   // each English text below is looked up
                 mi.Click += (s, e) => { e.Handled = true; _menu.Close(); act(); };
                 Item.Items.Add(mi);
             }
@@ -529,7 +534,7 @@ namespace Roda.MenuBar
                 case MachineKind.Wsl:
                     Add("Connect", () => svc.Connect(m));
                     Add("Stop", () => svc.ShutDown(m), m.State != MachineState.Off);
-                    Add("Open its files", () => MachinesMenu.Run(() => Wsl.OpenFiles(m), "The files of " + m.DisplayName));
+                    Add("Open its files", () => MachinesMenu.Run(() => Wsl.OpenFiles(m), L("The files of {0}", m.DisplayName)));
                     break;
                 default:
                     Add(m.Kind == MachineKind.Ssh ? "Connect with SSH" : "Connect with Remote Desktop", () => svc.Connect(m));
@@ -539,13 +544,13 @@ namespace Roda.MenuBar
 
         // 1933A: Turn off asks first (unsaved work inside is lost)
         private static void ConfirmTurnOff(Machine m) =>
-            RodaMessage.ShowOkCancel($"Turn off {m.DisplayName}? This is like pulling the plug: anything not saved inside the machine is lost. Shut down lets it close properly.",
-                "Turn off", RodaMessageImage.Warning, "Turn off", null, result => { if (result == true) MachinesMenu.Service.TurnOff(m); });
+            RodaMessage.ShowOkCancel(L("Turn off {0}? This is like pulling the plug: anything not saved inside the machine is lost. Shut down lets it close properly.", m.DisplayName),
+                L("Turn off"), RodaMessageImage.Warning, L("Turn off"), null, result => { if (result == true) MachinesMenu.Service.TurnOff(m); });
 
         // the sandbox forgets everything when it stops, so this asks too
         private static void ConfirmSandboxStop(Machine m) =>
-            RodaMessage.ShowOkCancel("Stop Windows Sandbox? Everything inside it is deleted when it stops.",
-                "Windows Sandbox", RodaMessageImage.Warning, "Stop", null, result => { if (result == true) MachinesMenu.Service.ShutDown(m); });
+            RodaMessage.ShowOkCancel(L("Stop Windows Sandbox? Everything inside it is deleted when it stops."),
+                L("Windows Sandbox"), RodaMessageImage.Warning, L("Stop"), null, result => { if (result == true) MachinesMenu.Service.ShutDown(m); });
     }
 }
 #endif

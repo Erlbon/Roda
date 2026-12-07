@@ -32,6 +32,10 @@ namespace Roda.ActionCentre
         /// <summary>The program's name for a line of its own (file description, Store name, or the file name).</summary>
         public string ProgramName { get; set; }
         public object Icon { get; set; }
+        /// <summary>The virtual desktop it is on (2195A), or null when Windows does not say.</summary>
+        public Guid? DesktopId { get; set; }
+        /// <summary>Shown on every desktop, itself or its whole program (2200A).</summary>
+        public bool OnEveryDesktop { get; set; }
     }
 
     /// <summary>One line of the app bar: a program, pinned or open, with its windows under it (1816A).</summary>
@@ -101,6 +105,22 @@ namespace Roda.ActionCentre
         {
             try { path = System.IO.Path.GetFullPath(path); } catch { }
             return path.ToLowerInvariant();
+        }
+
+        /// <summary>The windows the app bar lists (1845B): only this desktop's, unless "Show all desktops" is on. A window
+        /// on every desktop is on this one too; one whose desktop Windows does not say is kept.</summary>
+        public static List<OpenWindow> OnDesktop(IEnumerable<OpenWindow> windows, Guid? current, bool allDesktops)
+        {
+            if (allDesktops || current == null) return windows.ToList();
+            return windows.Where(w => w.OnEveryDesktop || w.DesktopId == null || w.DesktopId == current).ToList();
+        }
+
+        /// <summary>The desktops a line's windows are on, in the order of the desktop list, for the icons beside the
+        /// line (1824B); empty when it has no windows. Windows on every desktop are left out (they get the "all" mark).</summary>
+        public static List<Guid> DesktopsOf(ProgramLine line, IList<Guid> order)
+        {
+            var ids = line.Windows.Where(w => !w.OnEveryDesktop && w.DesktopId.HasValue).Select(w => w.DesktopId.Value).Distinct().ToList();
+            return ids.OrderBy(id => { int i = order?.IndexOf(id) ?? -1; return i < 0 ? int.MaxValue : i; }).ToList();
         }
 
         /// <param name="windows">In the order they first appeared.</param>
