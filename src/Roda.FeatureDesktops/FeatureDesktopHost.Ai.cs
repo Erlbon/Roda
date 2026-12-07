@@ -1,0 +1,226 @@
+// Roda addition (new file, 7 Dec 2026; the AI desktop folded into the shared base as one kind, 2295A, 2297A-2302A;
+// from its own base's cards 1939C, 1975B, 1977A, 1981C, 2144A-2149A). Licensed under the Apache License 2.0.
+// The AI kind of feature desktop. Its windows: an app its client profile of kind "ai" recognises (not a terminal
+// tool, 1988A), or a window an AI session reported from (a terminal running Claude Code, 1975B). Such a window comes to
+// the AI screen when it opens, and also when its session first reports (2298A); afterwards it may stay where it is
+// dragged. A new AI window goes behind the large one (it does not take the large place by itself).
+// Its bar: one icon per session (the client's mark with a state dot, waiting first), then one plain icon per AI window
+// with no session, at most six and the rest behind "+n" (2149A, 2133B). Its menu lines (2145A): the sessions and AI
+// windows, Send to AI (the camera menu's three grabs), AI settings... Send to AI with an AI desktop on lands in the
+// AI desktop's large window (1981C). Not in RodaPE.
+
+#if !RODAPE
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using Roda.Ai;
+using Roda.ScreenGrab;
+
+namespace Roda.FeatureDesktops
+{
+    /// <summary>The AI kind's list: the client profiles of kind "ai" that are apps (a terminal tool's window is found
+    /// from its session instead). Read live, so a profile added in the AI settings counts at once.</summary>
+    public sealed class AiPrograms : IFeatureProgram
+    {
+        public string Kind => FeatureKinds.Ai;
+
+        private static bool IsAiApp(ClientProfile p) =>
+            p != null && !p.Windows.Terminal && string.Equals(p.Kind ?? "ai", FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase);
+
+        public bool Matches(string programPath, string appId)
+        {
+            try { return IsAiApp(AiHub.Profiles.ForWindow(programPath, appId)); }
+            catch (Exception ex) { Debug.WriteLine("Feature desktops: AI profiles: " + ex.Message); return false; }
+        }
+
+        /// <summary>The AI apps as a list for the wallpaper's installed programs (2302A).</summary>
+        public static IReadOnlyList<KindProgram> List() =>
+            AiHub.Profiles.Profiles.Where(IsAiApp)
+                .Select(p => new KindProgram(FeatureKinds.Ai, p.Name, p.Windows.Programs.ToArray()) { AppIds = p.Windows.AppIds.ToArray() })
+                .ToList();
+    }
+
+    public sealed partial class FeatureDesktopHost
+    {
+        /// <summary>Opens the AI page of Roda's settings (2145A "AI settings..."); set by Roda.</summary>
+        public static Action OpenAiSettings { get; set; }
+
+        /// <summary>The windows sessions reported from, already sent to the AI screen once (2298A: only the first report).</summary>
+        private readonly HashSet<long> _reported = new HashSet<long>();
+
+        private static bool IsAi(FeatureDesktop d) => d != null && string.Equals(d.Kind, FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase);
+
+        private void BeginAi()
+        {
+            AiHub.Sessions.Changed += OnAiSessionChanged;
+            SendToAiHook.AiDesktopFront = AiFront;
+        }
+
+        private void EndAi()
+        {
+            AiHub.Sessions.Changed -= OnAiSessionChanged;
+            if (SendToAiHook.AiDesktopFront == AiFront) SendToAiHook.AiDesktopFront = null;
+        }
+
+        /// <summary>1981C: the AI desktop's large window takes a send, or 0 without an AI desktop.</summary>
+        private long AiFront()
+        {
+            FeatureDesktop d = Present().FirstOrDefault(IsAi);
+            return d == null ? 0 : OrderOf(d).Front;
+        }
+
+        /// <summary>"ai" when a running AI session reported from this window (a terminal), else null.</summary>
+        private static string SessionKindOf(IntPtr hwnd)
+        {
+            long k = hwnd.ToInt64();
+            return AiHub.Sessions.All.Any(s => s.Hwnd == k && s.State != AiState.Ended) ? FeatureKinds.Ai : null;
+        }
+
+        private void OnAiSessionChanged(AiStateChange c) => _dispatcher.BeginInvoke(new Action(() =>
+        {
+            try
+            {
+                // 2298A: a terminal comes to the AI screen when its session first reports; afterwards it may be moved
+                foreach (AiSession s in AiHub.Sessions.All.Where(s => s.Hwnd != 0 && s.State != AiState.Ended))
+                {
+                    if (!_reported.Add(s.Hwnd)) continue;
+                    var h = new IntPtr(s.Hwnd);
+                    if (IsWindow(h) && Present().Any(IsAi)) Guard(h, WindowEvent.Opened);
+                }
+                _reported.RemoveWhere(k => !IsWindow(new IntPtr(k)));
+                if (_bars.Any(b => IsAi(b.Desktop))) ArrangeSoon();   // the icons and their state dots
+            }
+            catch (Exception ex) { Debug.WriteLine("Feature desktops: AI session: " + ex.Message); }
+        }));
+
+        /// <summary>The AI bar's icons (2149A): sessions by state, then AI windows with no session; six at most.</summary>
+        private List<BarProgram> AiBarPrograms(FeatureDesktop d, List<IntPtr> windows, FeatureBar bar)
+        {
+            List<BarIcon> all = AiIcons(windows);
+            var (shown, more) = BarIcons.Split(all);
+            var list = new List<BarProgram>();
+            IntPtr large = windows.Count > 0 ? windows[0] : IntPtr.Zero;
+            foreach (BarIcon icon in shown)
+            {
+                string name = AiHub.Profiles.Find(icon.Client)?.Name ?? icon.Label;
+                FrameworkElement mark = ClientIcon(icon.Client, name, icon.State, icon.Dim);
+                mark.Tag = icon.Client + ":" + icon.State + ":" + icon.Dim;
+                list.Add(new BarProgram { Window = new IntPtr(icon.Hwnd), Name = icon.Label, Picture = mark, Front = icon.Hwnd != 0 && new IntPtr(icon.Hwnd) == large });
+            }
+            if (more > 0)
+                list.Add(new BarProgram { Name = "+" + more, Click = () => bar.OpenMenu(), Hover = () => new[] { "All sessions and AI windows" } });
+            return list;
+        }
+
+        private List<BarIcon> AiIcons(List<IntPtr> windows)
+        {
+            var infos = windows.Select(w =>
+            {
+                string path = Native.ProgramPath(w, out uint pid);
+                ClientProfile p = null;
+                try { p = AiHub.Profiles.ForWindow(path, WinApi.WindowAppId(w) ?? WinApi.ProcessAppId(pid)); }
+                catch (Exception ex) { Debug.WriteLine("Feature desktops: AI profile of a window: " + ex.Message); }
+                return new AiWindowInfo { Hwnd = w.ToInt64(), Client = p?.Id, ClientName = p?.Name, Title = WinApi.Title(w) };
+            }).ToList();
+            return BarIcons.All(AiHub.Sessions.All, infos, DateTime.Now, id => AiHub.Profiles.Find(id)?.Name);
+        }
+
+        /// <summary>2145A: the AI kind's own lines in its menu: the sessions and AI windows (a click brings one
+        /// forward), Send to AI, AI settings...</summary>
+        private void FillAiMenu(FeatureDesktop d, ItemsControl menu)
+        {
+            List<BarIcon> all = AiIcons(OrderOf(d).All.Select(k => new IntPtr(k)).ToList());
+            menu.Items.Add(new MenuItem { Header = all.Count == 0 ? "No AI windows or sessions yet" : "Sessions and AI windows", IsEnabled = false });
+            foreach (BarIcon icon in all)
+            {
+                string name = AiHub.Profiles.Find(icon.Client)?.Name ?? icon.Label;
+                var item = new MenuItem { Header = icon.Label, Icon = ClientIcon(icon.Client, name, icon.State, icon.Dim) };
+                var hwnd = new IntPtr(icon.Hwnd);
+                item.IsEnabled = hwnd != IntPtr.Zero;
+                item.Click += (s, e) => BringToLarge(d, hwnd);
+                menu.Items.Add(item);
+            }
+            menu.Items.Add(new Separator());
+            var send = new MenuItem { Header = "Send to AI", IsEnabled = SendToAiHook.GrabAndSend != null && SendToAiHook.Picture != null };
+            foreach (var (header, kind) in new[] { ("Crop an area", GrabKind.Crop), ("Window in front", GrabKind.Window), ("Whole screen", GrabKind.Screen) })
+            {
+                var item = new MenuItem { Header = header };
+                GrabKind chosen = kind;
+                item.Click += (s, e) => SendToAiHook.GrabAndSend?.Invoke(chosen);
+                send.Items.Add(item);
+            }
+            menu.Items.Add(send);
+            var settings = new MenuItem { Header = "AI settings...", IsEnabled = OpenAiSettings != null };
+            settings.Click += (s, e) => OpenAiSettings?.Invoke();
+            menu.Items.Add(settings);
+        }
+
+        /// <summary>The AI bar's icons for the control channel: hwnd, client, state, dim, label.</summary>
+        public IReadOnlyList<BarIcon> AiIconsForControl()
+        {
+            FeatureDesktop d = Present().FirstOrDefault(IsAi);
+            return d == null ? Array.Empty<BarIcon>() : AiIcons(OrderOf(d).All.Select(k => new IntPtr(k)).ToList());
+        }
+
+        #region The client marks (2130B, 2130A)
+
+        private static readonly Dictionary<string, Color> ClientColours = new Dictionary<string, Color>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["claude-code"] = Color.FromRgb(0xD9, 0x77, 0x57),
+            ["claude-app"] = Color.FromRgb(0xD9, 0x77, 0x57),
+            ["chatgpt"] = Color.FromRgb(0x10, 0xA3, 0x7F),
+            ["codex-cli"] = Color.FromRgb(0x10, 0xA3, 0x7F),
+            ["copilot"] = Color.FromRgb(0x2F, 0x6F, 0xDF),
+            ["gemini"] = Color.FromRgb(0x42, 0x85, 0xF4),
+            ["gemini-cli"] = Color.FromRgb(0x42, 0x85, 0xF4),
+            ["lm-studio"] = Color.FromRgb(0x6B, 0x5B, 0xD6),
+            ["ollama"] = Color.FromRgb(0x55, 0x5E, 0x6E),
+        };
+
+        public static Color StateColour(AiState s) => s switch
+        {
+            AiState.Waiting => Color.FromRgb(0xF2, 0xB8, 0x4B),
+            AiState.Working => Color.FromRgb(0x8A, 0xB4, 0xF8),
+            _ => Color.FromRgb(0x7B, 0xC4, 0x7F),
+        };
+
+        /// <summary>The client's mark: a rounded square in its colour with its first letter (2130B), and a state dot (2130A).</summary>
+        public static FrameworkElement ClientIcon(string client, string name, AiState? state, bool dim)
+        {
+            var g = new Grid { Width = 20, Height = 20, Opacity = dim ? 0.45 : 1 };
+            Color c = client != null && ClientColours.TryGetValue(client, out Color k) ? k : Color.FromRgb(0x7A, 0x86, 0xA0);
+            g.Children.Add(new Border
+            {
+                Width = 16, Height = 16, CornerRadius = new CornerRadius(4), Background = new SolidColorBrush(c),
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1).ToUpperInvariant(),
+                    Foreground = Brushes.White, FontSize = 10, FontWeight = FontWeights.Bold,
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                },
+            });
+            if (state != null)
+            {
+                var dot = new Ellipse
+                {
+                    Width = 9, Height = 9, Fill = new SolidColorBrush(StateColour(state.Value)),
+                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
+                    Margin = new Thickness(0, 0, 0, 1),
+                };
+                dot.SetResourceReference(Shape.StrokeProperty, "RodaBarBack");
+                dot.StrokeThickness = 1;
+                g.Children.Add(dot);
+            }
+            return g;
+        }
+
+        #endregion
+    }
+}
+#endif

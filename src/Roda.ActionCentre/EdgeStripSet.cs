@@ -40,9 +40,9 @@ namespace Roda.ActionCentre
             if (_shell == null) return;
             List<AppBarScreen> screens = AppBarScreen.FromAllScreens();
             List<System.Drawing.Rectangle> wanted = EdgeGeometry.ScreensWithStrip(Side, screens.Select(s => s.Bounds).ToList());
-            // 7 Dec 2026, 1964B: no strip on a feature desktop's screen (the AI desktop's screen through FeatureScreens,
-            // the others through ScreenRoles below, until 2295A folds the AI desktop into the shared base)
-            foreach (AppBarScreen s in screens.Where(s => wanted.Contains(s.Bounds) && !FeatureScreens.IsFeatureScreen(s.DeviceName)))
+            // 7 Dec 2026, 1964B: no strip on a feature desktop's screen (every kind, the AI one too since 2295A, through
+            // ScreenRoles)
+            foreach (AppBarScreen s in screens.Where(s => wanted.Contains(s.Bounds)))
             {
                 if (ScreenRoles.IsFeature(s.DeviceName))
                 {

@@ -86,7 +86,7 @@ namespace Roda.FeatureDesktops
                     && string.Equals(MonitorIdOf(Native.ScreenOf(x).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)
                     && OnePlayer.Belongs(appId, Native.ProgramPath(x, out _), _programs));
                 if (w == IntPtr.Zero) continue;
-                _large[d.MonitorId] = w;
+                ToLarge(d, w);
                 if (d.Layout == FeatureLayout.Front)
                     SetWindowPos(w, IntPtr.Zero /* HWND_TOP */, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 /* NOSIZE NOMOVE NOACTIVATE */);
                 ArrangeSoon();

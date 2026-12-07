@@ -123,8 +123,7 @@
        never in RodaPE -->
   <ItemGroup Condition="'$(RodaPE)'!='true'">
     <ProjectReference Include="..\Roda.Ai\Roda.Ai.csproj" />
-    <!-- 7 Dec 2026, 2142A-2149A: the AI desktop (its own feature-desktop base) -->
-    <ProjectReference Include="..\Roda.AiDesktop\Roda.AiDesktop.csproj" />
+    <!-- 7 Dec 2026, 2295A: the AI desktop is now the AI kind of Roda.FeatureDesktops (through Roda.MenuBarExtensions) -->
   </ItemGroup>
 
   <!-- Roda change (4 Dec 2026, Ianitor VM round): the build copies both helpers' .deps.json beside Roda.exe, but
