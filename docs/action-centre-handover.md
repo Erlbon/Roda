@@ -812,8 +812,11 @@ settings file of its own, the stand-in listener on the pipe, no Roda): Claude Co
 of its own, so the hand-off tab was matched to the Claude app's window. Fixed the same day: each parent process's
 console is now asked on the way up (claude.exe's is the terminal's), before its top-level windows. After the fix a `wt`
 tab and a hand-off tab gave the Windows Terminal window, a conhost console its own window, and a hook from a Claude
-Code session inside the Claude app still gave the Claude app. Only UserPromptSubmit and SessionEnd fired: the
-command-line claude is not logged in on this PC, so no tool ran and no Stop came (the same code sends every state).
+Code session inside the Claude app still gave the Claude app. Once Erlend had logged the command-line claude in, the
+rest was tried in a `wt` tab: a task that ran a tool gave working, working (after the tool), done and ended; an
+interactive session asked to write a file with --permission-mode default gave working, then waiting at the permission
+question; every one with the Windows Terminal window. (Without --permission-mode default this Claude Code wrote the
+file and ran `echo hi` without asking, so no waiting came.)
 Not tried: the menu bar's and desktop's
 right-click lines (only through the control command), a click on a strip picture by hand, unplugging the screen,
 efficiency mode's effect (Roda listed the two processes behind as in it). Pictures: C:\Temp\Claude\roda-ai-desktop-2\live.
