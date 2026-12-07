@@ -193,6 +193,30 @@ namespace Roda.Common
             set => Set(ref _alarms, value ?? new string[0]);
         }
 
+        // Running and paused timers and the stopwatch, carried through a restart (2177A); see Roda.Clock.ClockTimers.StateLines.
+        private string[] _clockTimerState = { };
+        public string[] ClockTimerState
+        {
+            get => _clockTimerState;
+            set => Set(ref _clockTimerState, value ?? new string[0]);
+        }
+
+        // The action centre's three timer presets (2182B): a length in the search box's words, then an optional name ("4 Tea").
+        private string[] _timerPresets = { "5", "10", "25" };
+        public string[] TimerPresets
+        {
+            get => _timerPresets;
+            set => Set(ref _timerPresets, value ?? new string[0]);
+        }
+
+        // The egg timer's lengths for Soft, Medium and Hard (7 Dec 2026), in the search box's words: minutes in boiling water.
+        private string[] _eggTimes = { "6", "8", "10" };
+        public string[] EggTimes
+        {
+            get => _eggTimes;
+            set => Set(ref _eggTimes, value ?? new string[0]);
+        }
+
         // The pin of the box beneath the clock (1916A).
         private bool _clockBoxPinned = false;
         public bool ClockBoxPinned
