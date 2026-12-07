@@ -1,0 +1,611 @@
+// Roda addition (7 Dec 2026, cards 2040A-2049A, 2051A). Licensed under the Apache License 2.0, like the rest of this
+// tree. Desktop build only (2050): the menu bar adds it under #if !RODAPE.
+// The word menu "Settings" after Machines (2040A): a search line (2043C), your pins (2047A), Windows' twelve
+// categories with their pages and sub-pages (2041C, 2042B; the table is Roda.Common's WindowsSettingsPages), then
+// Control Panel's applets (2045A) and the Windows tools (2046A). Pages this PC lacks are hidden (2044A); while Roda is
+// the logon shell, Windows Settings' lines are greyed with the reason (2049A, card 484).
+#if !RODAPE
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using ManagedShell.Common.Helpers;
+using ManagedShell.Common.Logging;
+using Roda.Common;
+using Roda.Common.WindowsSettings;
+
+namespace Roda.MenuBar
+{
+    internal sealed class SettingsMenu
+    {
+        private const string ShellReason = "Windows Settings cannot open while Roda is the shell (card 484)";
+        private const string GlyphFont = "Segoe Fluent Icons, Segoe MDL2 Assets";
+
+        private readonly Settings _settings;
+        private readonly MenuItem _root;
+        private TextBox _search;
+        private TextBlock _searchHint;
+        private readonly List<MenuItem> _results = new List<MenuItem>();
+        private readonly List<UIElement> _lines = new List<UIElement>();
+        private PcParts _parts = PcParts.Unknown;
+        private bool _shellMode;
+        private Point? _dragStart;
+        private MenuItem _dragItem;
+
+        public MenuItem Root => _root;
+
+        public SettingsMenu(Settings settings)
+        {
+            _settings = settings;
+            _root = new MenuItem { Name = "SettingsMenu" };
+            _root.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
+            var header = new StackPanel { Orientation = Orientation.Horizontal };
+            // a small cog, drawn like the other left-side menus' icons; shown when the theme shows them
+            var icon = new Path
+            {
+                Data = Geometry.Parse("M8,5.2 a2.8,2.8 0 1 1 -0.01,0 z M8,1.5 v2 M8,12.5 v2 M1.5,8 h2 M12.5,8 h2 M3.4,3.4 l1.4,1.4 M11.2,11.2 l1.4,1.4 M3.4,12.6 l1.4,-1.4 M11.2,4.8 l1.4,-1.4"),
+                StrokeThickness = 1.3, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true,
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0),
+            };
+            icon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(MenuItem), 1) });
+            icon.SetResourceReference(UIElement.VisibilityProperty, "MenuHeaderIconVisibility");
+            header.Children.Add(icon);
+            header.Children.Add(new TextBlock { Text = "Settings", VerticalAlignment = VerticalAlignment.Center });
+            _root.Header = header;
+            _root.Items.Add(new MenuItem());   // so it opens as a menu; filled on opening
+            _root.SubmenuOpened += (s, e) => { if (e.OriginalSource == _root) Open(); };
+            _root.SubmenuClosed += (s, e) =>
+            {
+                if (e.OriginalSource != _root) return;
+                WindowsLinesRead -= OnWindowsLinesRead;
+                PartsRead -= OnPartsRead;
+                EndPinDrag();
+            };
+            _settings.PropertyChanged += OnSettingChanged;
+            ReadPartsInBackground();   // so the first opening already knows the PC's parts
+        }
+
+        public void Detach() => _settings.PropertyChanged -= OnSettingChanged;
+
+        private void OnSettingChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            // the pinned lines change in place, so a submenu open elsewhere in the menu stays open
+            if (e.PropertyName == nameof(Settings.SettingsMenuPins) && _root.IsSubmenuOpen)
+            {
+                _root.Dispatcher.BeginInvoke(new Action(BuildPins));
+            }
+        }
+
+        private bool AnySubmenuOpen() => _root.Items.OfType<MenuItem>().Any(i => i.IsSubmenuOpen);
+
+        /// <summary>Opens or closes the menu (the Settings menu's key, 1906A).</summary>
+        public void Toggle(Action open)
+        {
+            if (_root.IsSubmenuOpen) _root.IsSubmenuOpen = false;
+            else open();
+        }
+
+        private void Open()
+        {
+            _parts = _lastParts;
+            ReadPartsInBackground();
+            _shellMode = EnvironmentHelper.IsAppRunningAsShell;
+            WindowsLinesRead -= OnWindowsLinesRead;
+            WindowsLinesRead += OnWindowsLinesRead;
+            PartsRead -= OnPartsRead;
+            PartsRead += OnPartsRead;
+            StartReadingWindowsLines();
+            Build(keepSearch: false);   // the search line starts empty each time, as the Programs menu's does
+            // after the menu has taken the keyboard, so typing right after opening lands in the search line
+            _root.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+            {
+                if (_search == null) return;
+                _search.Focus();
+                Keyboard.Focus(_search);
+            }));
+        }
+
+        private void OnWindowsLinesRead(object sender, EventArgs e) => _root.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!_root.IsSubmenuOpen) return;
+            if (_search != null && _search.Text.Length > 0) ShowResults();
+            else if (!AnySubmenuOpen()) Build(keepSearch: true);
+            else BuildPins();   // a pinned applet or tool can show once it is read
+        }));
+
+        // ---- the hardware, read in the background at most once a minute (2044A) ----
+        // Bluetooth's and the network adapters' readings can take a moment, so the menu never waits for them: it
+        // opens with the last reading and follows when a new one differs.
+
+        private static PcParts _lastParts = PcParts.Unknown;
+        private static DateTime _partsRead = DateTime.MinValue;
+        private static int _partsReading;
+        private static event EventHandler PartsRead;
+
+        private static void ReadPartsInBackground()
+        {
+            if (DateTime.UtcNow - _partsRead < TimeSpan.FromMinutes(1)) return;
+            if (Interlocked.CompareExchange(ref _partsReading, 1, 0) != 0) return;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    PcParts parts = SettingsMenuReader.ReadParts();
+                    bool changed = parts.Known != _lastParts.Known || parts.Has != _lastParts.Has;
+                    _lastParts = parts;
+                    _partsRead = DateTime.UtcNow;
+                    ShellLogger.Debug($"Settings menu: parts known {parts.Known}, present {parts.Has}");
+                    if (changed) PartsRead?.Invoke(null, EventArgs.Empty);
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref _partsReading, 0);
+                }
+            });
+        }
+
+        private void OnPartsRead(object sender, EventArgs e) => _root.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!_root.IsSubmenuOpen) return;
+            _parts = _lastParts;
+            if (_search != null && _search.Text.Length > 0) ShowResults();
+            else if (!AnySubmenuOpen()) Build(keepSearch: true);
+        }));
+
+        // ---- Control Panel's applets and the tools, read once per run on an STA thread (2045A, 2046A) ----
+
+        private static int _readState;   // 0 not started, 1 reading, 2 read
+        private static event EventHandler WindowsLinesRead;
+
+        private void StartReadingWindowsLines()
+        {
+            if (Interlocked.CompareExchange(ref _readState, 1, 0) != 0) return;
+            var dispatcher = _root.Dispatcher;
+            var thread = new Thread(() =>
+            {
+                List<SettingsPage> applets = SettingsMenuReader.ReadControlPanel();
+                List<SettingsPage> tools = SettingsMenuReader.ReadTools();
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    WindowsSettingsPages.Fill(WindowsSettingsPages.Find(WindowsSettingsPages.ControlPanelId), applets);
+                    WindowsSettingsPages.Fill(WindowsSettingsPages.Find(WindowsSettingsPages.WindowsToolsId), tools);
+                    _readState = 2;
+                    ShellLogger.Debug($"Settings menu: {applets.Count} Control Panel applets, {tools.Count} Windows tools");
+                    WindowsLinesRead?.Invoke(null, EventArgs.Empty);
+                }));
+            })
+            { IsBackground = true, Name = "Roda Settings menu reader" };
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+        }
+
+        // ---- building ----
+
+        private void Build(bool keepSearch)
+        {
+            string typed = keepSearch ? _search?.Text ?? "" : "";
+            _root.Items.Clear();
+            _results.Clear();
+            _lines.Clear();
+            _pinLines.Clear();
+            EndPinDrag();
+
+            _root.Items.Add(SearchLine(typed));
+
+            if (_shellMode)
+            {
+                Add(Note(ShellReason));
+            }
+
+            BuildPins();
+
+            // the twelve categories, then Control Panel and Windows tools (2041C)
+            foreach (SettingsPage p in SettingsMenuRules.Visible(WindowsSettingsPages.All, _parts))
+            {
+                if (p.Kind == SettingsPageKind.ControlPanel) Add(new Separator());
+                Add(Line(p, top: true, pinnedLine: false));
+            }
+
+            if (typed.Length > 0) ShowResults();
+        }
+
+        private readonly List<UIElement> _pinLines = new List<UIElement>();
+
+        /// <summary>Your pins (2047A), with a separator under them, right after the search line and the note. Built
+        /// again in place when the pins change, so the rest of the menu (and any submenu open in it) stays.</summary>
+        private void BuildPins()
+        {
+            foreach (UIElement old in _pinLines)
+            {
+                _root.Items.Remove(old);
+                _lines.Remove(old);
+            }
+            _pinLines.Clear();
+            EndPinDrag();
+
+            int at = 1 + (_shellMode ? 1 : 0);
+            List<SettingsPage> pinned = SettingsMenuRules.PinnedPages(_settings.SettingsMenuPins, WindowsSettingsPages.Find, _parts);
+            foreach (SettingsPage p in pinned) _pinLines.Add(Line(p, top: true, pinnedLine: true));
+            if (pinned.Count > 0) _pinLines.Add(new Separator());
+
+            bool searching = (_search?.Text ?? "").Trim().Length > 0;
+            foreach (UIElement line in _pinLines)
+            {
+                line.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
+                _lines.Insert(Math.Min(at - 1, _lines.Count), line);
+                _root.Items.Insert(Math.Min(at, _root.Items.Count), line);
+                at++;
+            }
+        }
+
+        private void Add(UIElement element)
+        {
+            _lines.Add(element);
+            _root.Items.Add(element);
+        }
+
+        private static MenuItem Note(string text) => new MenuItem
+        {
+            Header = new TextBlock { Text = text, FontStyle = FontStyles.Italic, TextWrapping = TextWrapping.NoWrap },
+            IsEnabled = false,
+        };
+
+        private MenuItem SearchLine(string typed)
+        {
+            _search = new TextBox { MinWidth = 220, Padding = new Thickness(4, 3, 4, 3), Text = typed };
+            System.Windows.Automation.AutomationProperties.SetName(_search, "Find a setting");
+            _searchHint = new TextBlock
+            {
+                Text = "Type to find a setting", IsHitTestVisible = false, Margin = new Thickness(8, 4, 0, 0),
+                Visibility = typed.Length == 0 ? Visibility.Visible : Visibility.Collapsed,
+            };
+            _searchHint.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            var grid = new Grid();
+            grid.Children.Add(_search);
+            grid.Children.Add(_searchHint);
+            _search.TextChanged += (s, e) => ShowResults();
+            _search.PreviewKeyDown += OnSearchKey;
+            var line = new MenuItem { Header = grid, StaysOpenOnClick = true, Focusable = false };
+            line.SetValue(TextBlock.FontWeightProperty, FontWeights.Normal);
+            return line;
+        }
+
+        private void OnSearchKey(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            switch (e.Key)
+            {
+                case Key.Enter:
+                    MenuItem first = _results.FirstOrDefault(r => r.IsEnabled && r.Tag is SettingsPage);
+                    if (first != null)
+                    {
+                        e.Handled = true;
+                        Launch((SettingsPage)first.Tag);
+                    }
+                    break;
+                case Key.Escape:
+                    if (_search.Text.Length > 0)
+                    {
+                        e.Handled = true;
+                        _search.Text = "";
+                    }
+                    break;
+                case Key.Down:
+                    e.Handled = true;
+                    _search.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+                    break;
+            }
+        }
+
+        /// <summary>The search line's results in place of the menu's lines (2043C); an empty line brings them back.</summary>
+        private void ShowResults()
+        {
+            if (_search == null) return;
+            string typed = _search.Text ?? "";
+            _searchHint.Visibility = typed.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            foreach (MenuItem r in _results) _root.Items.Remove(r);
+            _results.Clear();
+
+            bool searching = typed.Trim().Length > 0;
+            foreach (UIElement line in _lines) line.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
+            if (!searching) return;
+
+            int at = 1;
+            List<SettingsSearchHit> hits = SettingsMenuRules.Search(WindowsSettingsPages.All, typed, _parts);
+            foreach (SettingsSearchHit hit in hits)
+            {
+                MenuItem item = ResultLine(hit.Page);
+                _results.Add(item);
+                _root.Items.Insert(at++, item);
+            }
+            if (hits.Count == 0)
+            {
+                MenuItem none = Note(_readState == 2 ? "No setting matches." : "No setting matches yet; reading Control Panel...");
+                _results.Add(none);
+                _root.Items.Insert(at, none);
+            }
+        }
+
+        private MenuItem ResultLine(SettingsPage page)
+        {
+            var header = new StackPanel { Orientation = Orientation.Vertical };
+            header.Children.Add(new TextBlock { Text = page.Name });
+            string where = page.Path;
+            if (where.Length > 0)
+            {
+                var path = new TextBlock { Text = where, FontSize = 11 };
+                path.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+                header.Children.Add(path);
+            }
+            var item = new MenuItem { Header = header, Tag = page };
+            item.SetValue(TextBlock.FontWeightProperty, FontWeights.Normal);
+            Grey(item, page);
+            item.Click += (s, e) => Launch(page);
+            item.ContextMenu = PinMenu(page, pinnedLine: false);
+            return item;
+        }
+
+        /// <summary>One line: a plain line for a page, a submenu for a page with sub-pages (the page itself first,
+        /// 2042B), a category or one of the read submenus.</summary>
+        private MenuItem Line(SettingsPage page, bool top, bool pinnedLine)
+        {
+            var item = new MenuItem { Header = Header(page, top, pinnedLine), Tag = page };
+            item.SetValue(TextBlock.FontWeightProperty, FontWeights.Normal);
+            Grey(item, page);
+            item.ContextMenu = PinMenu(page, pinnedLine);
+
+            if (page.HasChildren)
+            {
+                item.Items.Add(new MenuItem());   // filled on opening, so a long menu builds only what is looked at
+                item.SubmenuOpened += (s, e) =>
+                {
+                    if (e.OriginalSource != item) return;
+                    FillSubmenu(item, page);
+                };
+            }
+            else
+            {
+                item.Click += (s, e) => { if (e.OriginalSource == item) Launch(page); };
+            }
+
+            if (pinnedLine) MakeDraggable(item, page);
+            return item;
+        }
+
+        private void FillSubmenu(MenuItem item, SettingsPage page)
+        {
+            item.Items.Clear();
+            if (page.Target != null && page.Kind != SettingsPageKind.WindowsTools)
+            {
+                string first = page.Kind == SettingsPageKind.ControlPanel ? "All Control Panel items" : page.Name;
+                var self = new MenuItem { Header = new TextBlock { Text = first }, Tag = page };
+                Grey(self, page);
+                self.Click += (s, e) => Launch(page);
+                self.ContextMenu = PinMenu(page, pinnedLine: false);
+                item.Items.Add(self);
+                if (page.Children.Count > 0 || _readState != 2) item.Items.Add(new Separator());
+            }
+            if ((page.Kind == SettingsPageKind.ControlPanel || page.Kind == SettingsPageKind.WindowsTools) && _readState != 2)
+            {
+                item.Items.Add(Note("Reading this Windows..."));
+                EventHandler refill = null;
+                refill = (s, e) => item.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    WindowsLinesRead -= refill;
+                    if (item.IsSubmenuOpen) FillSubmenu(item, page);
+                }));
+                WindowsLinesRead += refill;
+                return;
+            }
+            foreach (SettingsPage child in SettingsMenuRules.Visible(page.Children, _parts))
+            {
+                item.Items.Add(Line(child, top: false, pinnedLine: false));
+            }
+        }
+
+        private object Header(SettingsPage page, bool top, bool pinnedLine)
+        {
+            var text = new TextBlock { Text = page.Name, VerticalAlignment = VerticalAlignment.Center };
+            if (!top) return text;
+            // Windows' own category icons at the top level, in the highlight colour (2051A); a pinned page shows a star
+            string glyph = page.Glyph ?? (pinnedLine ? "" : null);
+            var panel = new StackPanel { Orientation = Orientation.Horizontal };
+            var mark = new TextBlock
+            {
+                Text = glyph ?? "", FontFamily = new FontFamily(GlyphFont), FontSize = 14, Width = 16,
+                VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
+            };
+            mark.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
+            panel.Children.Add(mark);
+            panel.Children.Add(text);
+            return panel;
+        }
+
+        /// <summary>2049A: Windows Settings' lines are greyed while Roda is the shell, with the reason on hover.</summary>
+        private void Grey(MenuItem item, SettingsPage page)
+        {
+            if (!_shellMode || !page.NeedsWindowsSettings) return;
+            item.IsEnabled = false;
+            item.ToolTip = ShellReason;
+            ToolTipService.SetShowOnDisabled(item, true);
+        }
+
+        // ---- pins (2047A) ----
+
+        private ContextMenu PinMenu(SettingsPage page, bool pinnedLine)
+        {
+            var menu = new ContextMenu();
+            bool pinned = SettingsMenuRules.IsPinned(_settings.SettingsMenuPins, page.Id);
+            var item = new MenuItem { Header = pinned ? "Unpin" : "Pin to top" };
+            item.Click += (s, e) =>
+            {
+                _settings.SettingsMenuPins = pinned
+                    ? SettingsMenuRules.Unpin(_settings.SettingsMenuPins, page.Id)
+                    : SettingsMenuRules.Pin(_settings.SettingsMenuPins, page.Id);
+            };
+            menu.Items.Add(item);
+            if (pinnedLine)
+            {
+                menu.Items.Add(new MenuItem { Header = "Drag a pinned line to move it", IsEnabled = false });
+            }
+            return menu;
+        }
+
+        // Drag to order (2047A) inside the menu: press on a pinned line, move, let go on another pinned line. Windows'
+        // drag and drop is not used: it takes the mouse from the menu, and a menu that loses the mouse closes.
+        private void MakeDraggable(MenuItem item, SettingsPage page)
+        {
+            item.PreviewMouseLeftButtonDown += (s, e) =>
+            {
+                _dragStart = e.GetPosition(_root);
+                _dragItem = item;
+                _dragging = false;
+            };
+            item.PreviewMouseMove += (s, e) =>
+            {
+                if (_dragItem == null || _dragStart == null) return;
+                if (e.LeftButton != MouseButtonState.Pressed) { EndPinDrag(); return; }
+                if (_dragging) return;
+                Vector d = e.GetPosition(_root) - _dragStart.Value;
+                if (Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance * 2 &&
+                    Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance * 2) return;
+                _dragging = true;
+                if (_dragItem.IsSubmenuOpen) _dragItem.IsSubmenuOpen = false;
+                _dragItem.Opacity = 0.5;
+                _root.Cursor = Cursors.SizeNS;
+            };
+            item.PreviewMouseLeftButtonUp += (s, e) =>
+            {
+                if (_dragItem == null) return;
+                bool dragged = _dragging;
+                string draggedId = (_dragItem.Tag as SettingsPage)?.Id;
+                EndPinDrag();
+                if (!dragged) return;   // a plain click: the line opens as usual
+                e.Handled = true;       // a drop never opens the line it lands on
+                bool lowerHalf = e.GetPosition(item).Y > item.ActualHeight / 2;
+                string[] pins = _settings.SettingsMenuPins;
+                string[] moved = SettingsMenuRules.DropPin(pins, draggedId, page.Id, lowerHalf);
+                if (!moved.SequenceEqual(pins, StringComparer.OrdinalIgnoreCase)) _settings.SettingsMenuPins = moved;
+            };
+        }
+
+        private bool _dragging;
+
+        private void EndPinDrag()
+        {
+            if (_dragItem != null) _dragItem.Opacity = 1;
+            _dragItem = null;
+            _dragStart = null;
+            _dragging = false;
+            _root.ClearValue(FrameworkElement.CursorProperty);
+        }
+
+        // ---- opening ----
+
+        private void Launch(SettingsPage page)
+        {
+            if (page.Target == null || (_shellMode && page.NeedsWindowsSettings)) return;
+            _root.IsSubmenuOpen = false;
+            try
+            {
+                ProcessStartInfo start;
+                if (page.Target.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Control Panel's applets and the Windows Tools folder are shell addresses: Explorer opens them
+                    start = new ProcessStartInfo("explorer.exe", "\"" + page.Target + "\"") { UseShellExecute = true };
+                }
+                else
+                {
+                    start = new ProcessStartInfo(page.Target) { UseShellExecute = true };
+                }
+                ShellLogger.Info($"Settings menu: opening {page.Name} ({page.Target})");
+                Process.Start(start)?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Error($"Settings menu: unable to open {page.Name} ({page.Target}): {ex.Message}");
+            }
+        }
+
+        // ---- developer tools: "Roda.exe /ctl settingsmenu open|close|state|type|submenu" (1804A) ----
+
+        /// <summary>open, close, state; "type" puts text in the search line; "submenu" opens the top-level line named
+        /// text (and lists its lines). Nothing is launched.</summary>
+        internal object Control(string action, string text, Action open)
+        {
+            switch ((action ?? "state").ToLowerInvariant())
+            {
+                case "open": if (!_root.IsSubmenuOpen) open(); break;
+                case "close": _root.IsSubmenuOpen = false; break;
+                case "state": break;
+                case "type":
+                    if (!_root.IsSubmenuOpen) throw new ArgumentException("settingsmenu type: open the menu first.");
+                    _search.Text = text ?? "";
+                    break;
+                case "submenu":
+                    MenuItem line = _root.Items.OfType<MenuItem>()
+                        .FirstOrDefault(i => i.Visibility == Visibility.Visible && i.Tag is SettingsPage p && string.Equals(p.Name, text, StringComparison.OrdinalIgnoreCase))
+                        ?? throw new ArgumentException($"settingsmenu submenu: no top-level line \"{text}\".");
+                    line.IsSubmenuOpen = true;
+                    break;
+                default: throw new ArgumentException("settingsmenu: open, close, state, type or submenu.");
+            }
+            long hwnd = 0;
+            if (_root.IsSubmenuOpen && _root.Items.Count > 0 && _root.Items[0] is Visual first &&
+                PresentationSource.FromVisual(first) is System.Windows.Interop.HwndSource source)
+            {
+                hwnd = source.Handle.ToInt64();
+            }
+            MenuItem openSub = _root.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsSubmenuOpen);
+            return new
+            {
+                open = _root.IsSubmenuOpen,
+                menuWindow = hwnd,
+                shellMode = _shellMode,
+                partsKnown = _parts.Known.ToString(),
+                partsPresent = _parts.Has.ToString(),
+                pins = _settings.SettingsMenuPins,
+                windowsLinesRead = _readState == 2,
+                lines = _root.Items.OfType<UIElement>().Where(i => i.Visibility == Visibility.Visible)
+                    .Select(Describe).ToArray(),
+                results = _results.Select(Describe).ToArray(),
+                submenu = openSub == null ? null : new
+                {
+                    name = (openSub.Tag as SettingsPage)?.Name,
+                    lines = openSub.Items.OfType<UIElement>().Select(Describe).ToArray(),
+                },
+            };
+        }
+
+        private static string Describe(UIElement e)
+        {
+            if (e is Separator) return "-";
+            if (!(e is MenuItem i)) return "?";
+            string name = i.Tag is SettingsPage p ? p.Name : TextOf(i.Header);
+            if (i.Tag is SettingsPage page && page.Path.Length > 0 && i.Header is StackPanel sp && sp.Orientation == Orientation.Vertical) name += " (" + page.Path + ")";
+            if (!i.IsEnabled) name += " [greyed]";
+            if (i.HasItems) name += " >";
+            return name;
+        }
+
+        private static string TextOf(object header)
+        {
+            if (header is string s) return s;
+            if (header is TextBlock tb) return tb.Text;
+            if (header is Panel panel) return panel.Children.OfType<TextBox>().Any() ? "(search line)" : string.Join(" ", panel.Children.OfType<TextBlock>().Select(t => t.Text));
+            return "";
+        }
+    }
+
+    /// <summary>The main screen's Settings menu, for the control channel (Roda's ControlCommands).</summary>
+    public static class SettingsMenuHost
+    {
+        public static Func<string, string, object> Control { get; set; }
+    }
+}
+#endif
