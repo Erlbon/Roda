@@ -19,7 +19,7 @@ namespace Roda
 {
     internal static class ControlCommands
     {
-        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "alert", "picture", "log", "setting" };
+        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "alert", "picture", "log", "setting" };
 
         internal static object Run(string cmd, IDictionary<string, string> args, ControlServer server)
         {
@@ -29,6 +29,7 @@ namespace Roda
                 case "windows": return Windows();
                 case "panel": return Panel(Arg(args, "action", "state"));
                 case "appbar": return AppBarCmd(Arg(args, "action", "state"));
+                case "machines": return MachinesCmd(Arg(args, "action", "state"));   // 7 Dec 2026, 1930A
                 case "alert": return AlertCmd(args);
                 case "picture": return Picture(Arg(args, "target", Arg(args, "action", "panel")));
                 case "log": return Log(int.TryParse(Arg(args, "lines", "40"), out int n) ? n : 40, Arg(args, "errors", "false") == "true");
@@ -136,6 +137,22 @@ namespace Roda
                 default: throw new ControlException("appbar: open, close, pin, unpin or state.");
             }
             return AppBarState(h, withLines: true);
+        }
+
+        // The Machines menu (7 Dec 2026, 1930A): open, close or state. Opening only shows the menu; nothing is
+        // started or stopped. "picture window:<menuWindow>" then takes its picture.
+        private static object MachinesCmd(string action)
+        {
+            var control = Roda.Machines.MachinesHost.Control
+                ?? throw new ControlException("The Machines menu is off (Roda Settings, Menu Bar, \"Machines\").");
+            try
+            {
+                return control(action);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new ControlException(ex.Message);
+            }
         }
 
         private static object AppBarState(AppBarHost h, bool withLines = false)

@@ -1,0 +1,72 @@
+// Roda addition (7 Dec 2026, 1936B). Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
+using System.Collections.Generic;
+
+namespace Roda.Machines
+{
+    /// <summary>What an alert about a machine says. The host turns it into an action-centre alert.</summary>
+    public sealed class MachineAlert
+    {
+        public string Key { get; set; }
+        public string Title { get; set; }
+        public string Message { get; set; }
+        public bool IsFailure { get; set; }
+    }
+
+    /// <summary>1936B: alerts only for what was not done from Roda. A virtual machine that stopped or was saved while
+    /// Roda had not asked for it gets an alert; one Roda stopped or saved gets none. WSL distributions stop by
+    /// themselves seconds after their last terminal closes, so they never alert.</summary>
+    public sealed class MachineAlertRule
+    {
+        /// <summary>How long a request from Roda explains a change.</summary>
+        public static readonly TimeSpan RequestWindow = TimeSpan.FromMinutes(5);
+
+        private readonly Dictionary<string, (MachineState target, DateTime at)> _requests = new Dictionary<string, (MachineState, DateTime)>();
+        private readonly Dictionary<string, MachineState> _last = new Dictionary<string, MachineState>();
+
+        /// <summary>Roda asked for this (Start = Running, Shut down and Turn off = Off, Save = Saved).</summary>
+        public void NoteRequest(string machineId, MachineState target, DateTime now) => _requests[machineId] = (target, now);
+
+        /// <summary>Compares a new reading with the last; returns the alerts to post. The first reading of a machine
+        /// never alerts.</summary>
+        public List<MachineAlert> Update(IEnumerable<Machine> machines, DateTime now)
+        {
+            var alerts = new List<MachineAlert>();
+            foreach (var m in machines)
+            {
+                if (m.Kind != MachineKind.HyperV) continue;
+                bool known = _last.TryGetValue(m.Id, out var before);
+                _last[m.Id] = m.State;
+                if (!known || before == m.State) continue;
+
+                bool asked = _requests.TryGetValue(m.Id, out var req) && now - req.at <= RequestWindow;
+                bool wasUp = before == MachineState.Running || before == MachineState.Paused || before == MachineState.Stopping || before == MachineState.Saving;
+
+                if (m.State == MachineState.Off && before == MachineState.Starting && !asked)
+                {
+                    alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = $"{m.DisplayName} did not start", Message = "It went from starting to off without a request from Roda.", IsFailure = true });
+                }
+                else if (m.State == MachineState.Off && wasUp && !asked)
+                {
+                    alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = $"{m.DisplayName} stopped", Message = "It stopped without a request from Roda (shut down inside, or by another program)." });
+                }
+                else if (m.State == MachineState.Saved && wasUp && !asked)
+                {
+                    alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = $"{m.DisplayName} was saved", Message = "It was saved without a request from Roda (Windows or another program saved it)." });
+                }
+
+                if (asked && (m.State == req.target || m.State == MachineState.Off)) _requests.Remove(m.Id);
+            }
+            return alerts;
+        }
+
+        /// <summary>A start Roda asked for failed; the reason is Hyper-V's own text.</summary>
+        public static MachineAlert StartFailed(Machine m, string reason) => new MachineAlert
+        {
+            Key = "machine:" + m.Id,
+            Title = $"{m.DisplayName} did not start",
+            Message = string.IsNullOrWhiteSpace(reason) ? "Hyper-V gave no reason." : reason,
+            IsFailure = true,
+        };
+    }
+}
