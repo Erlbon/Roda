@@ -7,6 +7,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -176,16 +177,27 @@ namespace Roda.FeatureDesktops
             _playing.Visibility = string.IsNullOrEmpty(title) ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        /// <summary>The running programs (2152B: running ones only), the one in front lit.</summary>
+        /// <summary>2190B: the lines under a program's name in its hover box (memory and processor, then where it is
+        /// and its state), asked for each second while the box is shown.</summary>
+        public Func<IntPtr, string[]> HoverLines { get; set; }
+
+        private string _shown;
+
+        /// <summary>The running programs (2152B: running ones only), the one in front lit. Left as they are when
+        /// nothing changed, so an open hover box stays open.</summary>
         public void SetPrograms(IReadOnlyList<BarProgram> programs)
         {
+            string key = string.Join("|", programs.Select(p => p.Window.ToInt64() + ":" + p.Name + ":" + p.Front));
+            if (key == _shown) return;
+            _shown = key;
             _programs.Children.Clear();
             foreach (BarProgram p in programs)
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
                 if (p.Icon != null) row.Children.Add(new Image { Source = p.Icon, Width = 16, Height = 16, Margin = new Thickness(0, 0, 5, 0) });
                 row.Children.Add(new TextBlock { Text = p.Name, VerticalAlignment = VerticalAlignment.Center });
-                var b = new Button { Content = row, Padding = new Thickness(4, 1, 8, 1), Margin = new Thickness(0, 0, 4, 0), Focusable = false, ToolTip = p.Name };
+                var b = new Button { Content = row, Padding = new Thickness(4, 1, 8, 1), Margin = new Thickness(0, 0, 4, 0), Focusable = false, ToolTip = HoverBox(p) };
+                ToolTipService.SetShowDuration(b, int.MaxValue);
                 StyleFlat(b);
                 if (p.Front)
                 {
@@ -197,6 +209,30 @@ namespace Roda.FeatureDesktops
                 b.Click += (s, e) => ProgramPicked?.Invoke(this, hwnd);
                 _programs.Children.Add(b);
             }
+        }
+
+        /// <summary>The hover box of a program: its name, then the lines from <see cref="HoverLines"/>, read again each
+        /// second while the box is open and not at all while it is closed.</summary>
+        private ToolTip HoverBox(BarProgram p)
+        {
+            var name = new TextBlock { Text = p.Name, FontWeight = FontWeights.SemiBold };
+            var figures = new TextBlock();
+            var state = new TextBlock { Opacity = 0.75 };
+            var tip = new ToolTip { Content = new StackPanel { Children = { name, figures, state } } };
+            if (HoverLines == null) return tip;
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            IntPtr hwnd = p.Window;
+            void Fill()
+            {
+                string[] lines = HoverLines(hwnd) ?? Array.Empty<string>();
+                figures.Text = lines.Length > 0 ? lines[0] : "";
+                state.Text = lines.Length > 1 ? lines[1] : "";
+                state.Visibility = string.IsNullOrEmpty(state.Text) ? Visibility.Collapsed : Visibility.Visible;
+            }
+            timer.Tick += (s, e) => Fill();
+            tip.Opened += (s, e) => { Fill(); timer.Start(); };
+            tip.Closed += (s, e) => timer.Stop();
+            return tip;
         }
 
         public void CloseBar()
