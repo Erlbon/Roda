@@ -681,6 +681,11 @@ namespace Roda.Common.Localization
         public static string sSetup_LanguageAtStart => getString();
         public static string sSetup_Theme => getString();
         public static string sSetup_FollowWindows => getString();
+        public static string sSetup_BarsFollowDay => getString();
+        public static string sSetup_Wallpaper => getString();
+        public static string sSetup_WheelWallpaper => getString();
+        public static string sSetup_WheelBeside => getString();
+        public static string sSetup_WheelShell => getString();
         public static string sSetup_Programs => getString();
         public static string sSetup_ProgramsSorted => getString();
         public static string sSetup_Pins => getString();

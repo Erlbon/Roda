@@ -87,6 +87,15 @@
     </None>
   </ItemGroup>
 
+  <!-- Roda addition (7 Dec 2026, 1995D 1999A): Roda's wheel pictures and their list, compressed by
+       art\Make-Wallpapers.py, in the Wallpapers folder next to Roda.exe (the installer takes them from the publish
+       folder). Not in RodaPE: its wallpaper is Ianitor's. -->
+  <ItemGroup Condition="'$(RodaPE)'!='true'">
+    <None Include="Wallpapers\*.jpg;Wallpapers\wallpapers.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="ManagedShell" Version="0.0.374" />
     <PackageReference Include="Microsoft.Extensions.Configuration.CommandLine" Version="6.0.0" />
