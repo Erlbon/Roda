@@ -1,0 +1,39 @@
+using System;
+using System.Windows.Controls;
+
+namespace Roda.ActionCentre
+{
+    /// <summary>
+    /// Roda addition (7 Dec 2026, 1960C, 1964B): what the feature desktops tell the bars, without the bars knowing the
+    /// feature desktops. A feature desktop's screen gets no action-centre or app-bar strip (1964B); the menu bar's
+    /// right-click menu gets "Make this screen a feature desktop" (1960C). Set by the shell extension that starts the
+    /// feature desktops; empty in RodaPE.
+    /// </summary>
+    public static class ScreenRoles
+    {
+        /// <summary>True when the screen (device name, "\\.\DISPLAY2") is a feature desktop now.</summary>
+        public static Func<string, bool> IsFeatureScreen { get; set; }
+
+        /// <summary>Adds the screen's feature-desktop entries to a right-click menu.</summary>
+        public static Action<ItemsControl, string> FillScreenMenu { get; set; }
+
+        /// <summary>Raised when a screen became or stopped being a feature desktop.</summary>
+        public static event EventHandler Changed;
+
+        public static bool IsFeature(string deviceName)
+        {
+            try { return IsFeatureScreen?.Invoke(deviceName) == true; }
+            catch (Exception ex)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning("Feature desktops: could not tell whether " + deviceName + " is a feature screen: " + ex.Message);
+                return false;
+            }
+        }
+
+        public static void RaiseChanged()
+        {
+            ManagedShell.Common.Logging.ShellLogger.Info("Feature desktops: the feature screens changed; the edge strips are made again");
+            Changed?.Invoke(null, EventArgs.Empty);
+        }
+    }
+}

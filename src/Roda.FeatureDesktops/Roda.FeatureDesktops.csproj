@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Roda addition (7 Dec 2026, 1937C, 1960C-1973C, 1987A-1991B, 2150B-2157A): feature desktops, a whole screen given
+       to one task. The rules (which screens, the three layouts, where a window may go) are plain C# with tests; the
+       windows (the feature desktop's own bar, the guard) come in later slices. Not in RodaPE. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU</Platforms>
+    <UseWPF>True</UseWPF>
+    <UseWindowsForms>True</UseWindowsForms>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The feature desktop's own bar is an app bar under the menu bar, like the menu bar itself (MIT) -->
+    <PackageReference Include="ManagedShell" Version="0.0.374" />
+  </ItemGroup>
+
+</Project>
