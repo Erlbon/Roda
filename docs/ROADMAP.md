@@ -213,6 +213,8 @@ Roda is the logon shell only for a Windows user who chooses it; it is never swit
 
 ## 3l. Decided Yes: the Machines menu and feature desktops (6 Dec 2026, cards 1930-1951)
 
+Built on branch claude/machines-menu-20ee48, not yet merged into main: step 1, the Machines menu (1930A-1936B, 1943A, 1947A, 1948B, 1949A, 1951B, and 1813B's search by name). Shown once in a running Roda; its actions not yet tried on a machine.
+
 Built in this order (1942A): 1. the Machines menu, then containers in it (3r), then VirtualBox and VMware in it; 2. Roda's own remote desktop window; 3. feature desktops on a whole screen, machines first, then media; 4. virtual desktops (494) and feature desktops on them. Roda never installs a virtual machine program: each one shows in the menu only when it is on the PC.
 
 | Card | What | Size | Source |
