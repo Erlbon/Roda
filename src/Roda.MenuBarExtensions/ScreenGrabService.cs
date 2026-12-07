@@ -42,6 +42,7 @@ namespace Roda.MenuBarExtensions
                                          line => ShellLogger.Warning(line));
             _settings.PropertyChanged += Settings_PropertyChanged;
             if (_settings.EnableScreenGrabber) RegisterKeys();
+            SendToAiHook.GrabAndSend = kind => GrabAndSend(kind, fromMenu: true);   // 2145A: the AI desktop's menu
         }
 
         internal static void Stop()
@@ -54,6 +55,18 @@ namespace Roda.MenuBarExtensions
         }
 
         internal static void Grab(GrabKind kind, bool fromMenu) => _grabber?.Grab(kind, fromMenu);
+
+        // Roda addition (7 Dec 2026, 1979A, 2135A): grab and send to AI (camera menu, Shift+Print Screen)
+        internal static bool CanSendToAi => SendToAiHook.Picture != null;
+
+        internal static void GrabAndSend(GrabKind kind, bool fromMenu)
+        {
+            var send = SendToAiHook.Picture;
+            if (send == null) return;
+            // Shift held at the menu click opens the list of AI windows; Shift+Print Screen's own Shift does not
+            bool pick = fromMenu && (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            _grabber?.Grab(kind, fromMenu, p => { p.PickWindow = pick; send(p); });
+        }
 
         internal static string LastFolder => _settings?.ScreenGrabLastFolder ?? "";
 
@@ -104,7 +117,7 @@ namespace Roda.MenuBarExtensions
 
         private static void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e?.PropertyName != nameof(Settings.EnableScreenGrabber)) return;
+            if (e?.PropertyName != nameof(Settings.EnableScreenGrabber) && e?.PropertyName != nameof(Settings.EnableSendToAiHotKey)) return;
             if (_settings.EnableScreenGrabber) RegisterKeys();
             else UnregisterKeys();
         }
@@ -126,6 +139,18 @@ namespace Roda.MenuBarExtensions
         {
             UnregisterKeys();
 #if !RODAPE
+            // 2135A: Shift+Print Screen crops and sends to AI; its tick is in the Keys list (1906A). Registered first, since
+            // the key watcher below returns early; the watcher leaves Shift+Print Screen alone (GrabLogic.KeyToGrab).
+            if (_settings.EnableSendToAiHotKey)
+            {
+                var send = new HotKey(Key.Snapshot, HotKeyModifier.Shift | HotKeyModifier.NoRepeat, _ => GrabAndSend(GrabKind.Crop, fromMenu: false),
+                                      register: false, description: "Crop an area and send it to AI");
+                if (send.Register()) _keys.Add(send);
+                else ShellLogger.Warning("Screen grabber: Shift+Print Screen is taken by another program; use Send to AI in the camera menu");
+                HotKeyStatus.Report(HotKeyStatus.SendToAi, send);
+            }
+            else HotKeyStatus.Report(HotKeyStatus.SendToAi, null);
+
             // 2215A (7 Dec 2026): Roda's key watcher sees the keys before Windows, so Print Screen starts Roda's grab even
             // with Windows' "Use the Print screen key to open screen capture" on (Windows 11's default), and Win+Shift+S
             // does too (2216A). The keys go back to Windows when Roda ends or the tick is turned off.

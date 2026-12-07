@@ -32,6 +32,9 @@ namespace Roda
         private const int MutexWaitMs = 1000;
 
         private static IHost _host;
+
+        // Roda addition (7 Dec 2026): Roda's services, for the control channel's "settings" command
+        internal static IServiceProvider Services => _host?.Services;
         private static System.Threading.Mutex _rodaMutex;
 
         /// <summary>
@@ -57,6 +60,11 @@ namespace Roda
             }
 
 #if !RODAPE
+            // 1977A: "/ai-state <session> <state>" reports an AI session's state to the running Roda and starts nothing
+            if (AiStateChannel.TryRunFromCommandLine(args, out int aiStateExit))
+            {
+                return aiStateExit;
+            }
             // 2025A: "/w11ppi-panel off|on" (run with administrator rights by the info stamp) switches W11PPI's panel task only
             if (W11ppiPanelSwitch.TryRunFromCommandLine(args, out int panelExit))
             {
@@ -116,6 +124,10 @@ namespace Roda
                     services.AddSingleton<IDesktopManager, DesktopManager>();
                     services.AddSingleton<IWindowService, MenuBarWindowService>();
                     services.AddSingleton<IWindowService, TaskbarWindowService>();
+#if !RODAPE
+                    // 2142A-2149A: the AI desktop's secondary bar, after the menu bar's service so it sits under it
+                    services.AddSingleton<IWindowService, Roda.AiDesktop.AiDesktopBarService>();
+#endif
 
 #if ENABLEFIRSTRUN
                     services.AddHostedService<FirstRunService>();
@@ -165,6 +177,10 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, OpenProgramsControlPanelCommand>();
                     services.AddSingleton<IRodaCommand, TaskViewCommand>();
                     services.AddSingleton<IRodaCommand, AddToProgramsCommand>();
+#if !RODAPE
+                    services.AddSingleton<IRodaCommand, SendToAiCommand>();   // 1980C: right-click in Places and on the desktop
+                    services.AddSingleton<IRodaCommand, AiScreenCommand>();   // 2144A: the desktop's AI desktop line
+#endif
                     // RodaPE change (2 Dec 2026, card 413b): AddToQuickLaunchCommand deleted (it added to a category nothing shows)
                     services.AddSingleton<IRodaCommand, ToggleRodaMenuCommand>();
                     services.AddSingleton<IRodaCommand, ToggleProgramsMenuCommand>();
@@ -213,9 +229,21 @@ namespace Roda
 #if !RODAPE
             // 1804A, 1806B: the control channel, open while "Developer tools" is ticked
             ControlServer.Attach(_host.Services.GetRequiredService<RodaApplication>(), Settings.Instance);
+            // 1977A: AI sessions' states, from their clients' hooks (a pipe of its own, not the control channel)
+            AiStateChannel.Listen(app.Dispatch);
+            // 1979A-1981C: Send to AI (the window used last, the camera menu's submenu, Shift+Print Screen)
+            app.Dispatch(() => SendToAi.Start(Settings.Instance));
+            // 2145A: the AI desktop's menu opens the AI page of Roda's settings
+            var settingsUi = _host.Services.GetRequiredService<ISettingsUIService>();
+            app.Dispatch(() =>
+            {
+                Roda.AiDesktop.AiDesktopHost.Start(Settings.Instance);
+                Roda.AiDesktop.AiDesktopHost.Instance.OpenAiSettings = () => settingsUi.Show("ai");
+            });
 #endif
             int exitCode = app.Run();
 #if !RODAPE
+            Roda.AiDesktop.AiDesktopHost.Instance?.Shutdown();   // title bars back, efficiency mode off
             TaskbarNote.AtCleanEnd();   // 1807A: Roda put Explorer's taskbar setting back itself
 #endif
             return exitCode;

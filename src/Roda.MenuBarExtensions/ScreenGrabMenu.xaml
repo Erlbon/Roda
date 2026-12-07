@@ -34,6 +34,24 @@
                       InputGestureText="Ctrl+Shift+Print Screen"
                       Click="AllScreens_Click"
                       Style="{StaticResource {x:Type MenuItem}}" />
+            <!-- Roda addition (7 Dec 2026, 1979A, 2135A): the same three grabs, sent to the AI window used last (Shift
+                 held: pick the window). Hidden where Send to AI is not part of the build (RodaPE). -->
+            <Separator x:Name="SendToAiSeparator" />
+            <MenuItem x:Name="SendToAiItem"
+                      Header="Send to AI"
+                      ToolTip="Sends the picture to the AI window you used last. Hold Shift to pick the window."
+                      Style="{StaticResource {x:Type MenuItem}}">
+                <MenuItem Header="Crop an area"
+                          InputGestureText="Shift+Print Screen"
+                          Click="SendCrop_Click"
+                          Style="{StaticResource {x:Type MenuItem}}" />
+                <MenuItem Header="Window in front"
+                          Click="SendWindow_Click"
+                          Style="{StaticResource {x:Type MenuItem}}" />
+                <MenuItem Header="Whole screen"
+                          Click="SendScreen_Click"
+                          Style="{StaticResource {x:Type MenuItem}}" />
+            </MenuItem>
             <Separator />
             <MenuItem x:Name="OpenFolderItem"
                       Header="Open the folder of the last grab"
