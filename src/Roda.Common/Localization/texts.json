@@ -2843,6 +2843,8 @@
   "Desktop ": "Skrivebord ",
   "no windows": "ingen vinduer",
   "1 window": "1 vindu",
+  "{0} windows": "{0} vinduer",
+  "Desktop {0}": "Skrivebord {0}",
   "Close \"{0}\"? Its {1} move to \"{2}\".": "Vil du lukke «{0}»? Skrivebordets {1} flyttes til «{2}».",
   "Virtual desktops: everything works on this Windows (build {0}).": "Virtuelle skrivebord: alt fungerer i denne Windows-versjonen (build {0}).",
   "Virtual desktops: Windows build {0}: making, renaming and closing desktops and moving windows are not available yet. Switching and the list work.": "Virtuelle skrivebord: Windows build {0}: å lage, gi nytt navn til og lukke skrivebord og å flytte vinduer er ikke tilgjengelig ennå. Bytting og listen fungerer.",

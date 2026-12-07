@@ -104,6 +104,7 @@ namespace Roda.FeatureDesktops
         private void OnAppExit(object sender, ExitEventArgs e)
         {
             try { GiveAllFramesBack(); } catch (Exception ex) { Debug.WriteLine("Feature desktops: frames on exit: " + ex.Message); }
+            try { GiveAllDesktopsBack(); } catch (Exception ex) { Debug.WriteLine("Feature desktops: desktops on exit: " + ex.Message); }
             try { AllFullSpeedBack(); } catch (Exception ex) { Debug.WriteLine("Feature desktops: speed on exit: " + ex.Message); }
             try { StopMedia(); } catch (Exception ex) { Debug.WriteLine("Feature desktops: media on exit: " + ex.Message); }
         }
@@ -116,6 +117,7 @@ namespace Roda.FeatureDesktops
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             _arrangeSoon.Stop();
             GiveAllFramesBack();
+            GiveAllDesktopsBack();   // 2202A
             AllFullSpeedBack();
             StopMedia();
             CloseBars();
@@ -693,6 +695,7 @@ namespace Roda.FeatureDesktops
                     fastAnywhere.UnionWith(fast);
                 }
                 GiveFramesBackExcept(keepFrameless);   // left the screen, screen stopped or unplugged
+                KeepOnEveryDesktop(keepFrameless);     // 2202A: the feature screen stays put when the desktop changes
                 slow.ExceptWith(fastAnywhere);
                 SetEfficiency(slow);
 
