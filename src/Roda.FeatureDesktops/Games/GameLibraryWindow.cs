@@ -1,0 +1,432 @@
+// Roda addition (new file, 7 Dec 2026, the games desktop 2237B, 2239A, 2240B, 2248A). Licensed under the Apache
+// License 2.0.
+// The library: Roda's own window filling the games screen between the bars, always under every other window, so a game
+// covers it and it is there again when the game closes (2239A). The selected game's backdrop large with its logo, its
+// line under it (last played, play time, size, Play and the rest), and the wide pictures in a row (2237B). One click
+// selects, Play, a double click or Enter starts (2240B). Pictures only from Steam's own cache; a drawn card where there
+// is none (2248A).
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace Roda.FeatureDesktops.Games
+{
+    /// <summary>What the library asks the host to do.</summary>
+    public enum GameAction
+    {
+        Play,
+        OpenFolder,
+        StorePage,
+        Properties,
+    }
+
+    public sealed class GameLibraryWindow : Window
+    {
+        private static readonly Brush Back = Frozen(Color.FromRgb(0x0e, 0x14, 0x20));
+        private static readonly Brush Panel = Frozen(Color.FromRgb(0x16, 0x21, 0x3a));
+        private static readonly Brush Line = Frozen(Color.FromRgb(0x2c, 0x3d, 0x63));
+        private static readonly Brush Text = Frozen(Color.FromRgb(0xdf, 0xe6, 0xf2));
+        private static readonly Brush Dim = Frozen(Color.FromRgb(0x9f, 0xb0, 0xcc));
+        private static readonly Brush Accent = Frozen(Color.FromRgb(0x6f, 0xb3, 0xff));
+        private static readonly Brush PlayBrush = Frozen(Color.FromRgb(0x2f, 0x6f, 0xd0));
+
+        private readonly Grid _hero = new Grid { ClipToBounds = true };
+        private readonly StackPanel _line = new StackPanel { Margin = new Thickness(28, 14, 28, 14) };
+        private readonly StackPanel _row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(24, 8, 24, 18) };
+        private readonly ScrollViewer _rowScroll;
+        private readonly TextBlock _empty = new TextBlock { Foreground = Dim, FontSize = 16, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center };
+        private readonly Grid _content;
+        private readonly Dictionary<string, ImageSource> _images = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
+
+        private List<SteamGame> _games = new List<SteamGame>();
+        private uint _selected;
+        private bool _selectedIsShortcut;
+        private System.Drawing.Rectangle _place;
+
+        /// <summary>A game's action was asked for (Play, folder, store page, properties).</summary>
+        public event Action<SteamGame, GameAction> ActionAsked;
+
+        /// <summary>The library came to the front (a click on it): the bars come back (2245B).</summary>
+        public event Action<GameLibraryWindow> CameForward;
+
+        public FeatureDesktop Desktop { get; }
+
+        public GameLibraryWindow(FeatureDesktop desktop)
+        {
+            Desktop = desktop;
+            Title = "Roda Games library";
+            WindowStyle = WindowStyle.None;
+            ResizeMode = ResizeMode.NoResize;
+            ShowInTaskbar = false;
+            ShowActivated = false;
+            Background = Back;
+            Foreground = Text;
+            FontSize = 13;
+            Focusable = true;
+
+            var root = new Grid();
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(_hero, 0);
+            var lineBorder = new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(0, 1, 0, 1), Child = _line };
+            Grid.SetRow(lineBorder, 1);
+            _rowScroll = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = _row,
+                Focusable = false,
+            };
+            Grid.SetRow(_rowScroll, 2);
+            root.Children.Add(_hero);
+            root.Children.Add(lineBorder);
+            root.Children.Add(_rowScroll);
+            _content = root;
+
+            var outer = new Grid();
+            outer.Children.Add(root);
+            outer.Children.Add(_empty);
+            Content = outer;
+
+            PreviewKeyDown += OnKey;
+            Activated += (s, e) => CameForward?.Invoke(this);
+            SourceInitialized += (s, e) =>
+            {
+                HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
+                Place(_place);
+            };
+        }
+
+        private static Brush Frozen(Color c)
+        {
+            var b = new SolidColorBrush(c);
+            b.Freeze();
+            return b;
+        }
+
+        #region Place and z-order (2239A)
+
+        /// <summary>Fills this rectangle (screen pixels: the screen's area between the bars).</summary>
+        public void Place(System.Drawing.Rectangle r)
+        {
+            _place = r;
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero || r.Width <= 0) return;
+            SetWindowPos(hwnd, AboveDesktop(hwnd), r.Left, r.Top, r.Width, r.Height, SWP_NOACTIVATE);
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct WINDOWPOS
+        {
+            public IntPtr hwnd, hwndInsertAfter;
+            public int x, y, cx, cy;
+            public uint flags;
+        }
+
+        private const int WM_WINDOWPOSCHANGING = 0x0046;
+        private const uint SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010;
+        private static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
+
+        [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
+        [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+        /// <summary>The window to put the library under so that it sits just above the desktop: the window directly
+        /// above the shell's desktop window. Under the desktop itself (HWND_BOTTOM) it would be hidden by it.</summary>
+        private static IntPtr AboveDesktop(IntPtr self)
+        {
+            IntPtr shell = GetShellWindow();
+            if (shell == IntPtr.Zero) return HWND_BOTTOM;
+            IntPtr prev = GetWindow(shell, 3 /* GW_HWNDPREV */);
+            return prev == IntPtr.Zero || prev == self ? IntPtr.Zero : prev;
+        }
+
+        /// <summary>Every change of place in the z-order is turned into "just above the desktop", so the library never
+        /// comes over a game or another window, also when it is clicked.</summary>
+        private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == WM_WINDOWPOSCHANGING && lParam != IntPtr.Zero)
+            {
+                var pos = Marshal.PtrToStructure<WINDOWPOS>(lParam);
+                if ((pos.flags & SWP_NOZORDER) == 0)
+                {
+                    IntPtr after = AboveDesktop(hwnd);
+                    if (after == IntPtr.Zero) pos.flags |= SWP_NOZORDER;
+                    else pos.hwndInsertAfter = after;
+                    Marshal.StructureToPtr(pos, lParam, false);
+                }
+            }
+            return IntPtr.Zero;
+        }
+
+        #endregion
+
+        #region Showing the games
+
+        /// <summary>Shows the games in this order; the selection stays on the same game where it can.</summary>
+        public void SetGames(IReadOnlyList<SteamGame> games, string emptyText)
+        {
+            _games = games?.ToList() ?? new List<SteamGame>();
+            _empty.Text = _games.Count == 0 ? emptyText : "";
+            _empty.Visibility = _games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _content.Visibility = _games.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            if (_games.Count == 0) return;
+            if (Selected == null) Select(_games[0], false);
+            else Redraw();
+        }
+
+        private SteamGame Selected => _games.FirstOrDefault(g => g.AppId == _selected && g.IsShortcut == _selectedIsShortcut);
+
+        private void Select(SteamGame g, bool scrollTo)
+        {
+            if (g == null) return;
+            _selected = g.AppId;
+            _selectedIsShortcut = g.IsShortcut;
+            Redraw();
+            if (scrollTo)
+            {
+                int i = _games.IndexOf(g);
+                if (i >= 0 && i < _row.Children.Count && _row.Children[i] is FrameworkElement fe) fe.BringIntoView();
+            }
+        }
+
+        private void Redraw()
+        {
+            SteamGame sel = Selected;
+            DrawHero(sel);
+            DrawLine(sel);
+            DrawRow(sel);
+        }
+
+        private void DrawHero(SteamGame g)
+        {
+            _hero.Children.Clear();
+            _hero.Background = Back;
+            ImageSource hero = Load(g?.HeroPath, 1920);
+            if (hero != null)
+                _hero.Children.Add(new Image { Source = hero, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+            else
+                _hero.Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x0e, 0x14, 0x20), 90);
+            // a soft shade at the foot of the picture, so the logo stands out
+            _hero.Children.Add(new Border
+            {
+                Background = new LinearGradientBrush(Color.FromArgb(0, 0, 0, 0), Color.FromArgb(0xa0, 0x0e, 0x14, 0x20), 90),
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Height = 160,
+            });
+            if (g == null) return;
+            ImageSource logo = Load(g.LogoPath, 800);
+            if (logo != null)
+                _hero.Children.Add(new Image { Source = logo, MaxHeight = 140, MaxWidth = 520, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 0, 0, 26) });
+            else
+                _hero.Children.Add(new TextBlock { Text = g.Name, FontSize = 38, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 0, 0, 26) });
+        }
+
+        private void DrawLine(SteamGame g)
+        {
+            _line.Children.Clear();
+            if (g == null) return;
+            _line.Children.Add(new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Text });
+            // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
+            var facts = new TextBlock { Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) };
+            List<string> parts = FactParts(g);
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (i > 0) facts.Inlines.Add(new System.Windows.Documents.Run(" · "));
+                facts.Inlines.Add(new System.Windows.Documents.Run(parts[i]));
+            }
+            _line.Children.Add(facts);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            buttons.Children.Add(MakeButton("Play", PlayBrush, g, GameAction.Play, g.FullyInstalled));
+            buttons.Children.Add(MakeButton("Open its folder", Line, g, GameAction.OpenFolder, Directory.Exists(g.InstallPath ?? "")));
+            if (!g.IsShortcut)
+            {
+                buttons.Children.Add(MakeButton("Store page", Line, g, GameAction.StorePage, true));
+                buttons.Children.Add(MakeButton("Properties in Steam", Line, g, GameAction.Properties, true));
+            }
+            _line.Children.Add(buttons);
+        }
+
+        /// <summary>"Last played 27 Apr 2026 · 206 h played · 15.0 GB on C:"; with "Updating 41%" while Steam works on it.</summary>
+        public static string Facts(SteamGame g) => string.Join(" · ", FactParts(g));
+
+        /// <summary>The facts one by one, each a whole text with its {0} places filled, as texts.json lists them.</summary>
+        public static List<string> FactParts(SteamGame g)
+        {
+            var parts = new List<string>();
+            parts.Add(g.LastPlayed == null ? "Never played"
+                : string.Format(CultureInfo.InvariantCulture, "Last played {0}", g.LastPlayed.Value.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture)));
+            if (!g.IsShortcut) parts.Add(GameText.Playtime(g.PlaytimeMinutes));
+            string size = GameText.Size(g.SizeOnDisk);
+            if (size != null)
+            {
+                string drive = null;
+                try { drive = Path.GetPathRoot(g.LibraryPath)?.TrimEnd('\\').ToUpperInvariant(); } catch (ArgumentException) { }
+                parts.Add(string.IsNullOrEmpty(drive) ? size : string.Format(CultureInfo.InvariantCulture, "{0} on {1}", size, drive));
+            }
+            if (g.IsShortcut) parts.Add("Added in Steam");
+            if (g.Progress != null)
+                parts.Add(string.Format(CultureInfo.InvariantCulture, g.FullyInstalled ? "Updating {0}%" : "Installing {0}%", Math.Round(g.Progress.Value * 100)));
+            return parts;
+        }
+
+        private Button MakeButton(string text, Brush back, SteamGame g, GameAction action, bool enabled)
+        {
+            var b = new Button
+            {
+                Content = text,
+                Background = back,
+                Foreground = Brushes.White,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(14, 5, 14, 5),
+                Margin = new Thickness(0, 0, 8, 0),
+                IsEnabled = enabled,
+                Focusable = false,
+                Cursor = Cursors.Hand,
+                FontWeight = action == GameAction.Play ? FontWeights.SemiBold : FontWeights.Normal,
+            };
+            b.Template = FlatButton();
+            b.Click += (s, e) => ActionAsked?.Invoke(g, action);
+            return b;
+        }
+
+        private static ControlTemplate FlatButton()
+        {
+            var bd = new FrameworkElementFactory(typeof(Border), "bd");
+            bd.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            bd.SetBinding(Border.PaddingProperty, new System.Windows.Data.Binding("Padding") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
+            var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+            cp.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            cp.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+            bd.AppendChild(cp);
+            var t = new ControlTemplate(typeof(Button)) { VisualTree = bd };
+            t.Triggers.Add(new Trigger { Property = IsMouseOverProperty, Value = true, Setters = { new Setter(OpacityProperty, 0.85, "bd") } });
+            t.Triggers.Add(new Trigger { Property = IsEnabledProperty, Value = false, Setters = { new Setter(OpacityProperty, 0.4, "bd") } });
+            return t;
+        }
+
+        private const double TileWidth = 230, TileHeight = 107.5;   // Steam's wide picture is 460 x 215
+
+        private void DrawRow(SteamGame sel)
+        {
+            _row.Children.Clear();
+            foreach (SteamGame g in _games)
+            {
+                ImageSource pic = Load(g.HeaderPath, 460);
+                UIElement inner;
+                if (pic != null) inner = new Image { Source = pic, Stretch = Stretch.UniformToFill };
+                else
+                {
+                    // 2248A: a drawn card with the name
+                    inner = new Border
+                    {
+                        Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x16, 0x22, 0x38), 70),
+                        Child = new TextBlock { Text = g.Name, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10) },
+                    };
+                }
+                bool isSel = g == sel;
+                var tile = new Border
+                {
+                    Width = TileWidth,
+                    Height = TileHeight,
+                    Margin = new Thickness(4),
+                    CornerRadius = new CornerRadius(4),
+                    BorderThickness = new Thickness(isSel ? 3 : 0),
+                    BorderBrush = Accent,
+                    ClipToBounds = true,
+                    Child = inner,
+                    ToolTip = g.Name,
+                    Cursor = Cursors.Hand,
+                    Opacity = g.FullyInstalled ? 1 : 0.5,
+                };
+                tile.MouseLeftButtonDown += (s, e) =>
+                {
+                    if (e.ClickCount >= 2) ActionAsked?.Invoke(g, GameAction.Play);   // 2240B
+                    else Select(g, false);
+                    e.Handled = true;
+                };
+                tile.ContextMenu = MenuFor(g);
+                _row.Children.Add(tile);
+            }
+        }
+
+        private ContextMenu MenuFor(SteamGame g)
+        {
+            var m = new ContextMenu();
+            void Add(string text, GameAction a, bool enabled)
+            {
+                var item = new MenuItem { Header = text, IsEnabled = enabled };
+                item.Click += (s, e) => ActionAsked?.Invoke(g, a);
+                m.Items.Add(item);
+            }
+            Add("Play", GameAction.Play, g.FullyInstalled);
+            Add("Open its folder", GameAction.OpenFolder, true);
+            if (!g.IsShortcut)
+            {
+                Add("Store page", GameAction.StorePage, true);
+                Add("Properties in Steam", GameAction.Properties, true);
+            }
+            m.Opened += (s, e) => Select(g, false);
+            return m;
+        }
+
+        private void OnKey(object sender, KeyEventArgs e)
+        {
+            if (_games.Count == 0) return;
+            int i = Math.Max(0, _games.IndexOf(Selected));
+            switch (e.Key)
+            {
+                case Key.Left: Select(_games[Math.Max(0, i - 1)], true); break;
+                case Key.Right: Select(_games[Math.Min(_games.Count - 1, i + 1)], true); break;
+                case Key.Home: Select(_games[0], true); break;
+                case Key.End: Select(_games[^1], true); break;
+                case Key.Enter: ActionAsked?.Invoke(_games[i], GameAction.Play); break;
+                default: return;
+            }
+            e.Handled = true;
+        }
+
+        /// <summary>A picture from Steam's cache, read once and kept; null when missing or unreadable.</summary>
+        private ImageSource Load(string path, int width)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            if (_images.TryGetValue(path, out ImageSource cached)) return cached;
+            ImageSource img = null;
+            try
+            {
+                if (File.Exists(path))
+                {
+                    var b = new BitmapImage();
+                    b.BeginInit();
+                    b.CacheOption = BitmapCacheOption.OnLoad;   // the file is not kept open (Steam may replace it)
+                    b.DecodePixelWidth = width;
+                    b.UriSource = new Uri(path);
+                    b.EndInit();
+                    b.Freeze();
+                    img = b;
+                }
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Games: picture " + path + ": " + ex.Message); }
+            _images[path] = img;
+            return img;
+        }
+
+        /// <summary>Forgets the pictures, so a picture Steam has replaced is read again.</summary>
+        public void ForgetPictures() => _images.Clear();
+
+        #endregion
+    }
+}
