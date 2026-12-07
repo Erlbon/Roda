@@ -75,7 +75,7 @@ namespace Roda.Common.Localization
         public static string Translate(string english)
         {
             if (string.IsNullOrEmpty(english)) return english;
-            return TextsFile.Lookup(Settings.Instance.Language, english) ?? english;
+            return TextsFile.Translate(Settings.Instance.Language, english);
         }
 
         private static Dictionary<string, string> pickTable(string language, out bool isDefault)

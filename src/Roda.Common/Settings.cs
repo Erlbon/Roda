@@ -104,25 +104,27 @@ namespace Roda.Common
             set => Set(ref _theme, value);
         }
 
+        public const string DefaultLanguage = "en_US";
+
         private string _language = "";
         public string Language
         {
             get
             {
-                // if we are Null or Empty, use the process's culture
+                // Roda change (7 Dec 2026, 2255A): a new install starts in English, whatever Windows' language;
+                // another language only when picked (Settings or the first-run window)
                 if (string.IsNullOrEmpty(_language))
                 {
-                    _language = CultureInfo.CurrentUICulture.Name.Replace('-', '_');
+                    _language = DefaultLanguage;
                 }
 
                 return _language;
             }
             set
             {
-                // if we are Null or Empty, use the process's culture
                 if (string.IsNullOrEmpty(value))
                 {
-                    Set(ref _language, CultureInfo.CurrentUICulture.Name.Replace('-', '_'));
+                    Set(ref _language, DefaultLanguage);
                 }
                 else if (_language != value)
                 {

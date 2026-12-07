@@ -1107,8 +1107,37 @@ square with a grey edge and a deeper amber wheel, ApplicationLight.ico, shown on
 free 2190. 2190-2194 the media desktop's third slice (claimed as 2190-2199 on 7 Dec, branch
 claude/media-desktop-slice3-e504f5; only 2190-2194 used, answered 7 Dec on the same page; 2195-2199 left to virtual
 desktops). Claimed in other worktrees on 7 Dec (seen there, not yet here): 2195-2214 virtual desktops. 2215-2234 the screen grabber's clipboard and keys (claimed 7 Dec 2026 by the
-screen-capture thread, branch claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). Next free 2235.
+screen-capture thread, branch claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). 2235-2254 the
+gaming feature desktop (claimed 7 Dec on its branch, claude/gaming-desktop-2c15f6). 2255-2274 the Norwegian
+translation (claimed 7 Dec 2026 by the language thread, branch claude/language-6b3150; page
+C:\Temp\Claude\roda-language\index.html; 2255-2269 used and answered). Next free 2275.
 Threads: write your claim here before you use a number.
+
+## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
+
+Erlend: "please finish translation or set default language to english for testing. this half-norwegian version is
+driving me nuts". His settings file now says `"Language": "en_US"`, so every Roda here starts in English; Settings >
+General > Language switches back (or `Roda.exe /ctl setting set name=Language value=nb_NO`, then a restart).
+Builds on the Machines thread's texts.json (commit eae8fbe, copied unchanged into this branch: rebase drops it once
+the Machines branch is in main). `AutoTranslate` (Roda.Common/Localization), installed first thing in
+`RodaApplication.OnStartup`, puts every Roda element's plain texts (TextBlock text and runs, button and label content,
+menu and group headers, tooltips, window titles) in the chosen language when it loads, and again when code changes
+them while it is loaded. Bound texts are left alone. `AutoTranslate.Keep="True"` on a panel leaves everything in it as
+it is. `TextsFile.Translate` tries the whole text, then without outer spaces, then texts with {0} places ("3 min ago"
+finds "{0} min ago"), then line by line. texts.json "nb_NO" has 1,400 texts; "_keep" 500 that are not prose.
+Answered 7 Dec 2026 (page C:\Temp\Claude\roda-language\index.html): 2255A a new install starts in English
+(`Settings.DefaultLanguage`), other languages only when picked; 2256A with his word: feature desktop = temaskjerm (en
+temaskjerm, temaskjermen, temaskjermer; Erlend: "feature in english is not just function, but also theme - that is the
+meaning we will translate other languages to", so every language translates it as a theme screen; the English stays "feature desktop": "I like feature desktop"; each one is a "-skjerm" too: AI-skjermen,
+medieskjermen, his yes on 7 Dec, adding "None of them sound great, however"); 2257B AI, not KI; 2258A skjermbilde for a still grab (skjermopptak is kept for
+video); 2259A Logg; 2260A Avslutt for Shut down, Slå av for Turn off (as Hyper-V Manager); 2261B with his words: the
+new-programs group = Nylig installert; 2262A Bløtkokt, Middels, Hardkokt; 2263A Arbeidernes dag; 2264B Alltid øverst;
+2265A Visninger (clock faces); 2266B Shift; 2267B with his word: the Wi-Fi key = passordet; 2268B Hyper-V Quick Create
+stays English; 2269 Keep as is ("Found files" in every language). Erlend, 7 Dec: "one would think that someone
+not-norwegian made some of the suggestions": prefer the plain word a Norwegian would say over a literal translation.
+Not reached yet (need code): texts glued together in code ("_keep" value "fragment", about 100, among them
+"half past {0}" in the word clock, where Norwegian "halv fire" names the next hour); texts bound from view models
+(RodaBar's state tooltip, Find's column headers, which also serve as sort keys); message boxes and toasts outside WPF.
 
 ## Rules for the build (from Erlend's standing instructions)
 
@@ -1123,6 +1152,16 @@ Threads: write your claim here before you use a number.
   without his explicit yes to that exact wording.
 - Never name anything of ours after Cairo. Never copy GPL/AGPL/LGPL code.
 - Show him a screenshot or render of anything that changes what he sees.
+- Every text the user sees comes in English and Norwegian (Bokmål), from 7 Dec 2026. Write the English in the code as
+  usual; add the same English, exactly as written ({0}, {1} for the holes of a $"..." string), with its Norwegian to
+  the "nb_NO" table in `src/Roda.Common/Localization/texts.json`. A text that is not shown as prose (a log line, a
+  name, a value compared in code, search keywords) goes in the "_keep" table instead. `LanguageTests` in
+  Roda.Settings.Tests fails and lists the file and line of every text that has neither. Use Microsoft's Norwegian
+  Windows words (Innstillinger, Oppgavelinje, Skrivebord, Filutforsker...) and Roda's own (handlingssenteret,
+  programlinjen, Roda-menyen). Roda shows the Norwegian by itself (`AutoTranslate`, below); a text bound from a view
+  model is not reached by it: wrap that one in `DisplayString.Translate(...)`.
+- Test runs share his settings file (`%LOCALAPPDATA%\Roda\settings.json`). `Language` is `en_US` there for testing
+  (his request, 7 Dec 2026); do not change it back.
 
 ## How to build and test
 
