@@ -27,6 +27,13 @@ namespace Roda.MenuBarExtensions
             get => _settings.AppBarPinned;
             set => _settings.AppBarPinned = value;
         }
+
+        // Roda addition (7 Dec 2026, 1845B)
+        public bool AllDesktops
+        {
+            get => _settings.AppBarAllDesktops;
+            set => _settings.AppBarAllDesktops = value;
+        }
     }
 
     internal sealed class AppBarProgramsAdapter : IAppBarPrograms
