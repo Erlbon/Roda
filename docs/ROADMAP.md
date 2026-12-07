@@ -140,7 +140,7 @@ Erlend went through every feature against the Windows 11 shell. Changes from his
 | Card | What | Effort | Note |
 |---|---|---|---|
 | 1621B | Pinned programs taken off RodaBar ("if it is just pinned icons, then forget them"). The keep-on-top pin on title bars (854A) stays. 873 and 932 are dropped with them | small | **Done 5 Dec** (this commit). The vertical dock on the left became the app bar (1798A, section 3i) |
-| 1629B | The menu-bar search box becomes the launcher: programs, files, sums, commands. Alt+Space grows it into a big view that fits the screen (a mockup first) | large | Flow Launcher (MIT) as reference |
+| 1629B | The menu-bar search box becomes the launcher: programs, files, sums, commands. Alt+Space grows it into a big view that fits the screen (a mockup first). It should keep some of Launchy's feel: a few letters and Enter, and it learns what you pick. Roda claims Alt+Space as soon as it starts. If another program already holds the key (the Gemini, ChatGPT or Claude app, for example), Roda says which one, so its shortcut can be changed in that program's settings | large | Flow Launcher (MIT) as reference. Launchy (GPL) for the feel only, no code |
 | 1643A | Roda's own clipboard history (896), local only: text and pictures, search, pinned items. Not tied to Windows' Win+V. First a GitHub survey of open-source clipboard managers | medium | PearUI `Core/ClipboardHistory.cs` (MIT) is one source |
 | 1637 | Bluetooth (891) and brightness (892) are Planned, in the action centre (1761); media keys (893) stays Later | - | - |
 | 1652A | Follow the Windows light/dark setting (496's first part) | small | Done 6 Dec (1875B, section 3o) |
