@@ -128,6 +128,7 @@ namespace Roda
 #if ENABLEFIRSTRUN
                     services.AddHostedService<FirstRunService>();
                     services.AddSingleton<IRodaCommand, ShowWhatIsWhereCommand>();   // Roda addition (6 Dec 2026, 2012)
+                    services.AddSingleton<IRodaCommand, CheckForUpdatesCommand>();   // Roda addition (7 Dec 2026, 2315C)
                     services.AddHostedService<ProgramsMenuFillService>();   // Roda addition (6 Dec 2026, 2026A 2031B)
 #endif
 
@@ -142,7 +143,8 @@ namespace Roda
 
                     // Inbox commands below
                     // RodaPE change: AboutRodaCommand and CheckForUpdatesCommand are not registered
-                    // (RodaPE change, 2 Dec 2026, card 411: both files are now deleted).
+                    // (RodaPE change, 2 Dec 2026, card 411: both files are now deleted). A new CheckForUpdatesCommand,
+                    // which only opens Settings at Updates (2315C), is registered above for the desktop build.
                     // "About Cairo" crashed the shell under WinPE, and both are Cairo-branded / online-updater items.
                     services.AddSingleton<IRodaCommand, ExitRodaCommand>();
                     services.AddSingleton<IRodaCommand, HibernateCommand>();
@@ -220,6 +222,8 @@ namespace Roda
                 });
                 return true;
             };
+            // 2318A (7 Dec 2026): the setup an earlier "Update now" downloaded is deleted (logged)
+            Roda.Updates.RodaUpdater.CleanUp();
             // 1995D 2039A (7 Dec 2026): the wheel wallpaper tells what it changes in Windows' wallpaper
             Roda.DynamicDesktop.Wallpaper.WheelWallpaperService.PostAlert = (key, title, message, actionText, act) =>
             {
