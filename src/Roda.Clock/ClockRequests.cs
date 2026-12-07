@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -131,6 +132,63 @@ namespace Roda.Clock
             {
                 return false;
             }
+        }
+
+        /// <summary>A timer length in the search box's words (2180A): "25" (minutes), "1:30", "90s", "2h".</summary>
+        public static bool TryLength(string text, out TimeSpan length)
+        {
+            length = TimeSpan.Zero;
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            ClockRequest r = Parse("timer " + text.Trim(), DateTime.Now);
+            if (r == null || r.Kind != ClockRequestKind.Timer) return false;
+            length = r.Duration;
+            return true;
+        }
+
+        /// <summary>A timer preset (2182B): a length, then an optional name, "25" or "4 Tea" or "1:30 Bread".</summary>
+        public static bool TryPreset(string text, out TimeSpan length, out string name)
+        {
+            name = "";
+            length = TimeSpan.Zero;
+            string t = (text ?? "").Trim();
+            int space = t.IndexOf(' ');
+            string first = space < 0 ? t : t.Substring(0, space);
+            if (!TryLength(first, out length)) return false;
+            name = space < 0 ? "" : t.Substring(space + 1).Trim();
+            return true;
+        }
+
+        /// <summary>A preset's chip text: "5 min", "Tea 4 min".</summary>
+        public static string PresetText(TimeSpan length, string name)
+            => string.IsNullOrEmpty(name) ? DurationText(length) : name + " " + DurationText(length);
+
+        /// <summary>The egg timer's kinds, in the order of the settings' three lengths.</summary>
+        public static readonly string[] EggKinds = { "Soft", "Medium", "Hard" };
+
+        /// <summary>The egg timer's buttons from the settings' lengths ("6", "8", "10"): the kind and its length,
+        /// skipping a kind whose length is missing or wrong. The timer itself is named "Soft egg" and so on.</summary>
+        public static List<(string Kind, TimeSpan Length)> Eggs(string[] times)
+        {
+            var eggs = new List<(string, TimeSpan)>();
+            for (int i = 0; i < EggKinds.Length; i++)
+                if (times != null && i < times.Length && TryEggLength(times[i], out TimeSpan length))
+                    eggs.Add((EggKinds[i], length));
+            return eggs;
+        }
+
+        private static readonly Regex EggRx = new Regex(@"^(?<m>\d{1,2}):(?<s>[0-5]\d)$", RegexOptions.CultureInvariant);
+
+        /// <summary>An egg's length: minutes ("6"), or minutes and seconds ("6:30" is 6 min 30 s, not 6 hours as in
+        /// the timer box), or the timer box's other words ("390s").</summary>
+        public static bool TryEggLength(string text, out TimeSpan length)
+        {
+            Match m = EggRx.Match((text ?? "").Trim());
+            if (m.Success)
+            {
+                length = new TimeSpan(0, int.Parse(m.Groups["m"].Value), int.Parse(m.Groups["s"].Value));
+                return length > TimeSpan.Zero;
+            }
+            return TryLength(text, out length);
         }
 
         /// <summary>"25 min", "1 h 30 min", "90 s".</summary>

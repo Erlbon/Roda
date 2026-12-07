@@ -91,6 +91,9 @@ namespace Roda.MenuBarExtensions
                 // Roda change (6 Dec 2026, 1798A, 1821A): the app bar at the left edge, following the "App bar" tick
                 _settings.PropertyChanged += AppBarSettingChanged;
                 ApplyAppBarSetting();
+                // Roda addition (7 Dec 2026, 1937C, 1960C, 1964B): feature desktops. Started after the strips, then
+                // the strips are told which screens are feature screens (none there) and rebuilt.
+                StartFeatureDesktops();
             });
 #endif
 
@@ -195,6 +198,106 @@ namespace Roda.MenuBarExtensions
             _appBarPrograms?.Detach();
             _appBarPrograms = null;
         }
+
+        // Roda addition (7 Dec 2026, 1937C, 1960C, 1964B): feature desktops, a whole screen given to one task.
+        private sealed class FeatureDesktopSettingsAdapter : Roda.FeatureDesktops.IFeatureDesktopOptions
+        {
+            private readonly Settings _settings;
+            public FeatureDesktopSettingsAdapter(Settings settings) => _settings = settings;
+
+            public string FeatureDesktops
+            {
+                get => _settings.FeatureDesktops;
+                set => _settings.FeatureDesktops = value;
+            }
+
+            // 2295A: the AI desktop's old settings, read once into FeatureDesktops and then cleared
+            public string LegacyAiScreen
+            {
+                get => _settings.AiScreen;
+                set => _settings.AiScreen = value;
+            }
+
+            public string LegacyAiLayout
+            {
+                get => _settings.AiLayout;
+                set => _settings.AiLayout = value;
+            }
+
+            public string LegacyAiStripSide
+            {
+                get => _settings.AiStripSide;
+                set => _settings.AiStripSide = value;
+            }
+        }
+
+        /// <summary>The action-centre notes the feature desktops put up (a window Roda may not move), by key, so they
+        /// can be taken away again.</summary>
+        private readonly System.Collections.Generic.Dictionary<string, System.Guid> _featureNotes = new System.Collections.Generic.Dictionary<string, System.Guid>();
+
+        private void StartFeatureDesktops()
+        {
+            try
+            {
+                var host = Roda.FeatureDesktops.FeatureDesktopHost.Start(new FeatureDesktopSettingsAdapter(_settings), _shellManager);
+                Roda.ActionCentre.ScreenRoles.IsFeatureScreen = host.IsFeatureScreen;
+                Roda.ActionCentre.ScreenRoles.FillScreenMenu = host.FillScreenMenu;
+                Roda.ActionCentre.ScreenRoles.RedockFeatureBars = host.RedockBars;
+                // Roda addition (7 Dec 2026, 2165A-2169A): the Settings page, and the desktop's right-click
+                host.OpenSettings = () => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "featuredesktops"));
+                Roda.Common.FeatureScreens.IsFeatureScreenAt = host.IsFeatureScreenAt;
+                Roda.Common.FeatureScreens.OpenMakeMenuAt = host.OpenMakeMenuAt;
+                Roda.Common.FeatureScreens.OpenDesktopMenuAt = host.OpenDesktopMenuAt;
+                Roda.FeatureDesktops.FeatureWallpaper.RodaDesktopWindow = () => Roda.Common.FeatureScreens.DesktopWindow;
+                host.Changed += (s, e) => Roda.ActionCentre.ScreenRoles.RaiseChanged();
+                // the games desktop (7 Dec 2026): its bars step aside while a game is in front (2245B), and its one-time
+                // note about a game in exclusive full screen on another screen goes to the action centre (2243C)
+                Roda.FeatureDesktops.FeatureDesktopHost.MenuBarsAside = Roda.ActionCentre.ScreenRoles.RaiseBarsAside;
+                host.Alert += (key, title, message) => Roda.ActionCentre.ActionCentreHost.Instance?.Center.Post(new Roda.ActionCentre.Alert
+                {
+                    Key = key,
+                    Source = "Games",
+                    Title = title,
+                    Message = message,
+                    Colour = Roda.ActionCentre.AlertColour.Yellow,
+                });
+                // 2295A: a window Roda may not move off a feature screen (an administrator's window) gets one note,
+                // taken away once it has gone or been moved off by hand (folded from the AI desktop)
+                host.Note += (key, source, title, message) =>
+                {
+                    var alert = Roda.ActionCentre.ActionCentreHost.Instance?.Center.Post(new Roda.ActionCentre.Alert
+                    {
+                        Key = key,
+                        Source = source,
+                        Title = title,
+                        Message = message,
+                        Colour = Roda.ActionCentre.AlertColour.Neutral,
+                    });
+                    if (alert != null) _featureNotes[key] = alert.Id;
+                };
+                host.NoteGone += key =>
+                {
+                    if (_featureNotes.Remove(key, out System.Guid id)) Roda.ActionCentre.ActionCentreHost.Instance?.Center.Dismiss(id);
+                };
+                Roda.ActionCentre.ScreenRoles.RaiseChanged();
+            }
+            catch (System.Exception ex)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Error("Feature desktops did not start: " + ex.Message);
+            }
+        }
+
+        private static void StopFeatureDesktops()
+        {
+            Roda.ActionCentre.ScreenRoles.IsFeatureScreen = null;
+            Roda.ActionCentre.ScreenRoles.FillScreenMenu = null;
+            Roda.ActionCentre.ScreenRoles.RedockFeatureBars = null;
+            Roda.FeatureDesktops.FeatureDesktopHost.MenuBarsAside = null;
+            Roda.Common.FeatureScreens.IsFeatureScreenAt = null;
+            Roda.Common.FeatureScreens.OpenMakeMenuAt = null;
+            Roda.Common.FeatureScreens.OpenDesktopMenuAt = null;
+            Roda.FeatureDesktops.FeatureDesktopHost.Stop();
+        }
 #endif
 
         public void Stop()
@@ -204,6 +307,7 @@ namespace Roda.MenuBarExtensions
             StopActionCentre();
             _settings.PropertyChanged -= AppBarSettingChanged;
             StopAppBar();
+            StopFeatureDesktops();
 #endif
 
             if (_findFilesMenuItem != null)

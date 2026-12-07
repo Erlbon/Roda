@@ -1,0 +1,435 @@
+// Roda addition (new file, 7 Dec 2026, the games desktop 2235C-2250A). Licensed under the Apache License 2.0.
+// The games desktop: the library under everything on the games screen (2239A), Steam's own files read every few seconds
+// while a games desktop is set up (never Steam's web service), games started through steam:// links, games moved to the
+// games screen when they open but never resized or framed (2243C, 2244A), never slowed (2246B), the bars stepping aside
+// while a game is in front (2245B), and the running game and Steam's downloads on the games bar (2247B).
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using Roda.FeatureDesktops.Games;
+
+namespace Roda.FeatureDesktops
+{
+    /// <summary>The Games list (2241A, 2242B): Steam's own windows, any program inside a Steam library folder, and the
+    /// non-Steam games added in Steam. Matched against the library as last read.</summary>
+    public sealed class GamePrograms : IFeatureProgram
+    {
+        private readonly Func<SteamLibrary> _library;
+
+        public GamePrograms(Func<SteamLibrary> library) => _library = library;
+
+        public string Kind => FeatureKinds.Games;
+
+        public bool Matches(string programPath, string appId)
+        {
+            SteamLibrary lib = _library();
+            if (lib == null || string.IsNullOrEmpty(programPath) || !Path.IsPathRooted(programPath)) return false;
+            return lib.IsSteamClient(programPath) || lib.IsInLibraryFolder(programPath) || lib.GameOf(programPath) != null;
+        }
+    }
+
+    public sealed partial class FeatureDesktopHost
+    {
+        private SteamLibrary _steam;
+        private string _steamSignature;
+        private DispatcherTimer _gamesTimer;
+        private int _gamesTicks;
+        private readonly Dictionary<string, GameLibraryWindow> _libraries = new Dictionary<string, GameLibraryWindow>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _aside = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _peeking = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private DispatcherTimer _edgeTimer;
+
+        /// <summary>An alert for the action centre: key, title, message (2243C). Raised on the UI thread.</summary>
+        public event Action<string, string, string> Alert;
+
+        /// <summary>2245B: the menu bar of a screen (device name) steps aside (true) or comes back (false). Set by the
+        /// shell extension, which passes it to the menu bars.</summary>
+        public static Action<string, bool> MenuBarsAside { get; set; }
+
+        private bool HasGamesDesktop => _set.Desktops.Any(d => IsGames(d));
+
+        private static bool IsGames(FeatureDesktop d) => d != null && string.Equals(d.Kind, FeatureKinds.Games, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>A program that is a game (in a library folder, or a non-Steam game), not Steam's own client.</summary>
+        private bool IsGame(string programPath)
+        {
+            SteamLibrary lib = _steam;
+            if (lib == null || string.IsNullOrEmpty(programPath) || lib.IsSteamClient(programPath)) return false;
+            return lib.IsInLibraryFolder(programPath) || lib.GameOf(programPath) != null;
+        }
+
+        private bool IsGameWindow(IntPtr hwnd) => IsGame(Native.ProgramPath(hwnd, out _));
+
+        #region Reading Steam
+
+        /// <summary>Started while a games desktop is set up, stopped when there is none (called from ArrangeAll).</summary>
+        private void GamesWhenNeeded()
+        {
+            bool want = HasGamesDesktop;
+            if (want && _gamesTimer == null)
+            {
+                ReadSteam();
+                _gamesTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromSeconds(3) };
+                _gamesTimer.Tick += (s, e) => GamesTick();
+                _gamesTimer.Start();
+            }
+            else if (!want && _gamesTimer != null)
+            {
+                _gamesTimer.Stop();
+                _gamesTimer = null;
+            }
+            PlaceLibraries();
+        }
+
+        private void GamesTick()
+        {
+            try
+            {
+                if (SteamSignature() != _steamSignature)
+                {
+                    ReadSteam();
+                    ArrangeSoon();
+                }
+                else if (++_gamesTicks % 10 == 0) ArrangeSoon();   // about every 30 s: the running time on the bar
+            }
+            catch (Exception ex) { Debug.WriteLine("Games: reading Steam: " + ex.Message); }
+        }
+
+        private void ReadSteam()
+        {
+            _steam = SteamLibrary.Read(SteamLibrary.SteamPathFromRegistry());
+            _steamSignature = SteamSignature();
+            foreach (GameLibraryWindow w in _libraries.Values) ShowGames(w);
+        }
+
+        /// <summary>What changes when Steam installs, updates, plays or adds a game: the write times of the manifests,
+        /// libraryfolders.vdf, localconfig.vdf and shortcuts.vdf. Cheap enough to read every few seconds.</summary>
+        private string SteamSignature()
+        {
+            string path = _steam?.SteamPath ?? SteamLibrary.SteamPathFromRegistry();
+            if (path == null) return "";
+            var parts = new List<string> { path };
+            void Add(string file)
+            {
+                try { if (File.Exists(file)) parts.Add(file + "|" + File.GetLastWriteTimeUtc(file).Ticks); }
+                catch (Exception) { }
+            }
+            Add(Path.Combine(path, "steamapps", "libraryfolders.vdf"));
+            foreach (string lib in _steam?.LibraryPaths ?? new[] { path })
+            {
+                try
+                {
+                    foreach (string acf in Directory.EnumerateFiles(Path.Combine(lib, "steamapps"), "appmanifest_*.acf")) Add(acf);
+                }
+                catch (Exception) { }
+            }
+            if (_steam?.UserFolder != null)
+            {
+                Add(Path.Combine(_steam.UserFolder, "config", "localconfig.vdf"));
+                Add(Path.Combine(_steam.UserFolder, "config", "shortcuts.vdf"));
+            }
+            return string.Join(";", parts);
+        }
+
+        #endregion
+
+        #region The library (2237B, 2239A, 2240B)
+
+        private void PlaceLibraries()
+        {
+            var screens = Screens();
+            var wanted = _set.Present(screens.Select(s => s.MonitorId)).Where(IsGames).ToList();
+            foreach (string gone in _libraries.Keys.Where(k => !wanted.Any(d => string.Equals(d.MonitorId, k, StringComparison.OrdinalIgnoreCase))).ToList())
+            {
+                try { _libraries[gone].Close(); } catch (Exception ex) { Debug.WriteLine("Games: closing the library: " + ex.Message); }
+                _libraries.Remove(gone);
+                _aside.Remove(gone);
+            }
+            foreach (FeatureDesktop d in wanted)
+            {
+                var s = screens.First(x => string.Equals(x.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase));
+                if (!_libraries.TryGetValue(d.MonitorId, out GameLibraryWindow w) || w.Desktop != d)
+                {
+                    if (w != null) { try { w.Close(); } catch (Exception) { } }
+                    w = new GameLibraryWindow(d);
+                    w.ActionAsked += (g, a) => Act(g, a);
+                    w.CameForward += lib => SetAside(lib.Desktop, false);
+                    _libraries[d.MonitorId] = w;
+                    ShowGames(w);
+                    w.Show();
+                }
+                w.Place(d.HideBars || _aside.Contains(d.MonitorId) ? s.Screen.Bounds : s.Screen.WorkingArea);
+            }
+        }
+
+        private void ShowGames(GameLibraryWindow w)
+        {
+            SteamLibrary lib = _steam;
+            string empty = lib == null || !lib.Found ? "Steam is not installed on this PC."
+                : "No games are installed in Steam yet.";
+            w.SetGames(lib == null ? new List<SteamGame>() : SteamLibrary.Sorted(lib.Games, w.Desktop.Sort), empty);
+        }
+
+        private void CloseLibraries()
+        {
+            foreach (GameLibraryWindow w in _libraries.Values)
+            {
+                try { w.Close(); } catch (Exception ex) { Debug.WriteLine("Games: closing the library: " + ex.Message); }
+            }
+            _libraries.Clear();
+            foreach (string m in _aside.ToList()) ShowBarsOn(m);
+            _aside.Clear();
+            _edgeTimer?.Stop();
+            _gamesTimer?.Stop();
+            _gamesTimer = null;
+        }
+
+        /// <summary>Steam does the work: Roda only opens Steam's own links (and Explorer for the folder).</summary>
+        private void Act(SteamGame g, GameAction a)
+        {
+            try
+            {
+                string target = a switch
+                {
+                    GameAction.Play => "steam://rungameid/" + g.GameId,
+                    GameAction.StorePage => "steam://store/" + g.AppId,
+                    GameAction.Properties => "steam://gameproperties/" + g.AppId,
+                    _ => g.InstallPath,
+                };
+                if (a == GameAction.OpenFolder && !Directory.Exists(target)) return;
+                Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
+            }
+            catch (Exception ex) { Debug.WriteLine("Games: " + a + " for " + g + ": " + ex.Message); }
+        }
+
+        private static void OpenSteamLink(string link)
+        {
+            try { Process.Start(new ProcessStartInfo(link) { UseShellExecute = true })?.Dispose(); }
+            catch (Exception ex) { Debug.WriteLine("Games: " + link + ": " + ex.Message); }
+        }
+
+        /// <summary>The Games menu's own lines (2238C, 2249A), above the layout lines.</summary>
+        private void FillGamesMenu(FeatureDesktop d, ItemsControl menu)
+        {
+            var sort = new MenuItem { Header = "Sort" };
+            foreach (var (by, text) in new[] { (GameSort.LastPlayed, "Last played"), (GameSort.Name, "Name"), (GameSort.Playtime, "Play time"), (GameSort.Size, "Size") })
+            {
+                var item = new MenuItem { Header = text, IsCheckable = true, IsChecked = d.Sort == by };
+                GameSort captured = by;
+                item.Click += (s, e) =>
+                {
+                    d.Sort = captured;
+                    Save();
+                    if (_libraries.TryGetValue(d.MonitorId, out GameLibraryWindow w)) ShowGames(w);
+                };
+                sort.Items.Add(item);
+            }
+            menu.Items.Add(sort);
+            bool steam = _steam?.Found == true;
+            var big = new MenuItem { Header = "Open Big Picture", IsEnabled = steam };
+            big.Click += (s, e) => OpenSteamLink("steam://open/bigpicture");
+            menu.Items.Add(big);
+            var open = new MenuItem { Header = "Open Steam", IsEnabled = steam };
+            open.Click += (s, e) => OpenSteamLink("steam://open/games");
+            menu.Items.Add(open);
+            menu.Items.Add(new Separator());
+        }
+
+        #endregion
+
+        #region The games bar (2247B)
+
+        /// <summary>The game's name and how long it has run, for the bar.</summary>
+        private string GameNameOnBar(string programPath, uint pid)
+        {
+            SteamGame g = _steam?.GameOf(programPath);
+            if (g == null) return null;
+            string name = g.Name;
+            try
+            {
+                using Process p = Process.GetProcessById((int)pid);
+                name += " · " + GameText.Elapsed(DateTime.Now - p.StartTime);
+            }
+            catch (Exception) { }
+            return name;
+        }
+
+        /// <summary>"↓ HOT WHEELS UNLEASHED 41%" for each game Steam is downloading or updating; null when none.</summary>
+        private string GamesNote()
+        {
+            List<SteamGame> busy = _steam?.Games.Where(g => g.Progress != null).ToList();
+            if (busy == null || busy.Count == 0) return null;
+            return string.Join("   ", busy.Select(g => "↓ " + g.Name + " " + Math.Round(g.Progress.Value * 100) + "%"));
+        }
+
+        #endregion
+
+        #region Games on the move (2243C) and the bars stepping aside (2245B)
+
+        [DllImport("shell32.dll")] private static extern int SHQueryUserNotificationState(out int state);
+        private const int QUNS_RUNNING_D3D_FULL_SCREEN = 3;
+
+        /// <summary>A game in exclusive full screen: Windows says a Direct3D program is full screen, and this is the
+        /// window in front.</summary>
+        private static bool ExclusiveFullScreen(IntPtr hwnd)
+        {
+            try { return SHQueryUserNotificationState(out int s) == 0 && s == QUNS_RUNNING_D3D_FULL_SCREEN && Native.GetForegroundWindow() == hwnd; }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>A game that opened elsewhere goes to the games screen at its own size (2244A). A borderless game
+        /// filling its screen fills the games screen; one in exclusive full screen is left alone, and told once.</summary>
+        private void MoveGame(IntPtr hwnd, string monitorId)
+        {
+            if (ExclusiveFullScreen(hwnd))
+            {
+                TellFullScreenOnce(hwnd);
+                return;
+            }
+            var (device, bounds) = Native.ScreenOf(hwnd);
+            Native.GetWindowRect(hwnd, out Native.RECT r);
+            bool fillsItsScreen = r.Left <= bounds.Left && r.Top <= bounds.Top && r.Right >= bounds.Left + bounds.Width && r.Bottom >= bounds.Top + bounds.Height;
+            var target = Screens().FirstOrDefault(s => string.Equals(s.MonitorId, monitorId, StringComparison.OrdinalIgnoreCase));
+            if (fillsItsScreen && target.Screen != null)
+            {
+                System.Drawing.Rectangle b = target.Screen.Bounds;
+                Native.SetWindowPos(hwnd, IntPtr.Zero, b.Left, b.Top, b.Width, b.Height, Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
+            }
+            else MoveToMonitor(hwnd, monitorId);
+        }
+
+        /// <summary>2243C: the first time a game is in exclusive full screen on another screen, one alert says where to
+        /// change it. Kept per game in the desktop's saved settings.</summary>
+        private void TellFullScreenOnce(IntPtr hwnd)
+        {
+            FeatureDesktop d = Present().FirstOrDefault(IsGames);
+            SteamGame g = _steam?.GameOf(Native.ProgramPath(hwnd, out _));
+            if (d == null || g == null || d.ToldFullScreen.Contains(g.AppId)) return;
+            if (string.Equals(MonitorIdOf(Native.ScreenOf(hwnd).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)) return;
+            d.ToldFullScreen.Add(g.AppId);
+            Save();
+            Alert?.Invoke("games-fullscreen-" + g.AppId, string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0} chose another screen", g.Name),
+                "It runs in exclusive full screen, so Roda cannot move it. Pick the games screen in the game's own display options.");
+        }
+
+        /// <summary>Called for every window that comes to the front (from the guard's hook; Roda's own windows are not
+        /// reported, the library tells by itself).</summary>
+        private void GamesOnForeground(IntPtr hwnd)
+        {
+            if (!HasGamesDesktop) return;
+            string path = Native.ProgramPath(hwnd, out _);
+            bool game = IsGame(path);
+            string monitor = MonitorIdOf(Native.ScreenOf(hwnd).Device);
+            FeatureDesktop here = Present().FirstOrDefault(d => IsGames(d) && string.Equals(d.MonitorId, monitor, StringComparison.OrdinalIgnoreCase));
+
+            if (game && here == null && ExclusiveFullScreen(hwnd)) TellFullScreenOnce(hwnd);
+            if (here != null)
+            {
+                _peeking.Remove(here.MonitorId);
+                SetAside(here, game);
+            }
+        }
+
+        private void SetAside(FeatureDesktop d, bool aside)
+        {
+            if (d == null || d.HideBars) return;
+            bool was = _aside.Contains(d.MonitorId);
+            if (aside == was) return;
+            if (aside)
+            {
+                _aside.Add(d.MonitorId);
+                HideBarsOn(d.MonitorId);
+                EdgeWatch();
+            }
+            else
+            {
+                _aside.Remove(d.MonitorId);
+                ShowBarsOn(d.MonitorId);
+            }
+        }
+
+        [DllImport("user32.dll", EntryPoint = "ShowWindow")] private static extern bool ShowWin(IntPtr hwnd, int cmd);
+
+        private void HideBarsOn(string monitorId)
+        {
+            foreach (FeatureBar b in _bars.Where(b => string.Equals(b.Desktop.MonitorId, monitorId, StringComparison.OrdinalIgnoreCase)))
+                ShowWin(new WindowInteropHelper(b).Handle, 0);
+            string dev = DeviceOf(monitorId);
+            if (dev != null) MenuBarsAside?.Invoke(dev, true);
+        }
+
+        private void ShowBarsOn(string monitorId)
+        {
+            foreach (FeatureBar b in _bars.Where(b => string.Equals(b.Desktop.MonitorId, monitorId, StringComparison.OrdinalIgnoreCase)))
+                ShowWin(new WindowInteropHelper(b).Handle, Native.SW_SHOWNOACTIVATE);
+            string dev = DeviceOf(monitorId);
+            if (dev != null) MenuBarsAside?.Invoke(dev, false);
+        }
+
+        private string DeviceOf(string monitorId) =>
+            Screens().FirstOrDefault(s => string.Equals(s.MonitorId, monitorId, StringComparison.OrdinalIgnoreCase)).Screen?.DeviceName;
+
+        [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
+        [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT p);
+
+        /// <summary>While the bars are aside, a pointer resting at the top edge of that screen brings them back; they
+        /// step aside again when it leaves them and the game is still in front (2245B).</summary>
+        private void EdgeWatch()
+        {
+            if (_edgeTimer == null)
+            {
+                _edgeTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
+                _edgeTimer.Tick += (s, e) => EdgeTick();
+            }
+            _edgeTimer.Start();
+        }
+
+        private int _edgeRest;
+
+        private void EdgeTick()
+        {
+            if (_aside.Count == 0 && _peeking.Count == 0)
+            {
+                _edgeTimer.Stop();
+                return;
+            }
+            if (!GetCursorPos(out POINT p)) return;
+            foreach (var s in Screens())
+            {
+                System.Drawing.Rectangle b = s.Screen.Bounds;
+                if (p.X < b.Left || p.X >= b.Right || p.Y < b.Top || p.Y >= b.Bottom) continue;
+                FeatureDesktop d = _set.ForMonitor(s.MonitorId);
+                if (_aside.Contains(s.MonitorId))
+                {
+                    _edgeRest = p.Y <= b.Top + 1 ? _edgeRest + 1 : 0;
+                    if (_edgeRest >= 2)   // about half a second at the edge
+                    {
+                        _edgeRest = 0;
+                        _aside.Remove(s.MonitorId);
+                        _peeking.Add(s.MonitorId);
+                        ShowBarsOn(s.MonitorId);
+                    }
+                }
+                else if (_peeking.Contains(s.MonitorId))
+                {
+                    int barsBottom = s.Screen.WorkingArea.Top;
+                    if (p.Y > barsBottom + 40 && IsGameWindow(Native.GetForegroundWindow())
+                        && string.Equals(MonitorIdOf(Native.ScreenOf(Native.GetForegroundWindow()).Device), s.MonitorId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _peeking.Remove(s.MonitorId);
+                        SetAside(d, true);
+                    }
+                }
+            }
+        }
+
+        #endregion
+    }
+}
