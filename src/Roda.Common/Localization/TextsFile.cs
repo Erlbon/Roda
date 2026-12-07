@@ -25,6 +25,119 @@ namespace Roda.Common.Localization
                 : null;
         }
 
+        /// <summary>Roda addition (7 Dec 2026): <paramref name="text"/> in the language of <paramref name="languageSetting"/>,
+        /// or <paramref name="text"/> itself (the same instance) when there is no translation. Tries the whole text,
+        /// then the text without its outer spaces, then the table's texts with {0}-style places (so "3 min ago" finds
+        /// "{0} min ago"), then each line of a text of several lines.</summary>
+        public static string Translate(string languageSetting, string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            string code = CodeFor(languageSetting);
+            if (code == null || !_tables.Value.TryGetValue(code, out var table)) return text;
+            return TranslateWith(table, Patterns(code, table), text) ?? text;
+        }
+
+        private static string TranslateWith(Dictionary<string, string> table, List<Pattern> patterns, string text)
+        {
+            if (table.TryGetValue(text, out string found) && !string.IsNullOrEmpty(found)) return found;
+
+            string trimmed = text.Trim();
+            if (trimmed.Length == 0) return null;
+            if (trimmed.Length != text.Length)
+            {
+                string inner = TranslateWith(table, patterns, trimmed);
+                if (inner == null) return null;
+                int lead = text.IndexOf(trimmed, StringComparison.Ordinal);
+                return text.Substring(0, lead) + inner + text.Substring(lead + trimmed.Length);
+            }
+
+            foreach (Pattern p in patterns)
+            {
+                System.Text.RegularExpressions.Match m = p.Regex.Match(text);
+                if (!m.Success) continue;
+                return Holes.Replace(p.Translation, h =>
+                {
+                    var g = m.Groups["h" + h.Groups[1].Value];
+                    return g.Success ? g.Value : h.Value;
+                });
+            }
+
+            if (text.IndexOf('\n') >= 0)
+            {
+                string[] lines = text.Split('\n');
+                bool any = false;
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string line = lines[i].TrimEnd('\r');
+                    string t = line.Length == 0 ? null : TranslateWith(table, patterns, line);
+                    if (t == null) continue;
+                    lines[i] = t + (lines[i].EndsWith("\r") ? "\r" : "");
+                    any = true;
+                }
+                return any ? string.Join("\n", lines) : null;
+            }
+
+            return null;
+        }
+
+        private sealed class Pattern
+        {
+            public System.Text.RegularExpressions.Regex Regex;
+            public string Translation;
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex Holes = new System.Text.RegularExpressions.Regex(@"\{(\d+)(?::[^{}]*)?\}");
+        private static readonly Dictionary<string, List<Pattern>> _patterns = new Dictionary<string, List<Pattern>>();
+
+        /// <summary>The table's texts with places, longest first; a text that is mostly places (fewer than four letters
+        /// of its own) is left out, since it would match nearly anything.</summary>
+        private static List<Pattern> Patterns(string code, Dictionary<string, string> table)
+        {
+            lock (_patterns)
+            {
+                if (_patterns.TryGetValue(code, out var list)) return list;
+                list = BuildPatterns(table);
+                _patterns[code] = list;
+                return list;
+            }
+        }
+
+        /// <summary>For the tests: <see cref="Translate"/> with a table of the test's own.</summary>
+        internal static string TranslateForTest(Dictionary<string, string> table, string text) =>
+            TranslateWith(table, BuildPatterns(table), text) ?? text;
+
+        private static List<Pattern> BuildPatterns(Dictionary<string, string> table)
+        {
+            {
+                var list = new List<Pattern>();
+                var keys = new List<string>();
+                foreach (var kv in table)
+                    if (!string.IsNullOrEmpty(kv.Value) && Holes.IsMatch(kv.Key)) keys.Add(kv.Key);
+                keys.Sort((a, b) => Holes.Replace(b, "").Length.CompareTo(Holes.Replace(a, "").Length));
+                foreach (string key in keys)
+                {
+                    int letters = 0;
+                    foreach (char c in Holes.Replace(key, "")) if (char.IsLetter(c)) letters++;
+                    if (letters < 4) continue;
+                    var seen = new HashSet<string>();
+                    string rx = Holes.Replace(System.Text.RegularExpressions.Regex.Escape(key).Replace(@"\{", "{"), h =>
+                        seen.Add(h.Groups[1].Value) ? "(?<h" + h.Groups[1].Value + ">.+?)" : "(?:.+?)");
+                    try
+                    {
+                        list.Add(new Pattern
+                        {
+                            Regex = new System.Text.RegularExpressions.Regex("^" + rx + "$", System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.CultureInvariant),
+                            Translation = table[key],
+                        });
+                    }
+                    catch (ArgumentException)
+                    {
+                    }
+                }
+                return list;
+            }
+        }
+
         /// <summary>The table name for a Language setting, as pickTable chooses it; null for English or unknown.</summary>
         internal static string CodeFor(string languageSetting)
         {
