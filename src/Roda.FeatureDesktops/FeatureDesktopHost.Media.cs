@@ -1,4 +1,4 @@
-// Roda addition (new file, 7 Dec 2026, 1969B, 2152B, 2155A). Licensed under the Apache License 2.0.
+// Roda addition (new file, 7 Dec 2026, 1969B, 2152B, 2155A, 2163A). Licensed under the Apache License 2.0.
 // The media desktop and Windows' media controls: the playing title on the bar of the screen whose player it is (and on
 // no other screen), one player sounding at a time on the media screen (2155A), and the media screen's players paused
 // when that screen is unplugged (1969B). Players elsewhere are left alone.
@@ -62,6 +62,7 @@ namespace Roda.FeatureDesktops
                     : facts.FirstOrDefault(f => f.Playing && f.OnMediaScreen && !(_wasPlaying.TryGetValue(f.SourceAppId ?? "", out bool was) && was));
                 foreach (PlayerFacts p in OnePlayer.ToPause(started, facts))
                     _media.Pause(p.SourceAppId);
+                if (started != null) PlayerToLarge(started.SourceAppId, media);
                 _mediaSeen = true;
                 _wasPlaying.Clear();
                 foreach (PlayerFacts f in facts) if (f.SourceAppId != null) _wasPlaying[f.SourceAppId] = f.Playing && f.OnMediaScreen;
@@ -69,6 +70,28 @@ namespace Roda.FeatureDesktops
                 ShowPlaying(sessions, paths);
             }
             catch (Exception ex) { Debug.WriteLine("Feature desktops: media: " + ex.Message); }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+        /// <summary>2163A: the player that just started takes the large place (and the front in Front), so the one
+        /// heard is the one seen and runs at full speed; the paused ones go to the strip. Focus is not taken, and a
+        /// minimised player stays minimised.</summary>
+        private void PlayerToLarge(string appId, List<FeatureDesktop> media)
+        {
+            foreach (FeatureDesktop d in media)
+            {
+                IntPtr w = WindowsOfDesktopAnywhere(d).FirstOrDefault(x => !Native.IsIconic(x)
+                    && string.Equals(MonitorIdOf(Native.ScreenOf(x).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)
+                    && OnePlayer.Belongs(appId, Native.ProgramPath(x, out _), _programs));
+                if (w == IntPtr.Zero) continue;
+                _large[d.MonitorId] = w;
+                if (d.Layout == FeatureLayout.Front)
+                    SetWindowPos(w, IntPtr.Zero /* HWND_TOP */, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 /* NOSIZE NOMOVE NOACTIVATE */);
+                ArrangeSoon();
+                return;
+            }
         }
 
         /// <summary>Each media bar shows the player of its own screen: the one playing, else one paused.</summary>

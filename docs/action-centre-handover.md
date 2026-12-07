@@ -796,8 +796,11 @@ Two faults found and fixed in the same test:
 - A new player is heard in Windows' media controls before its window is moved to the media screen, so it was not "on
   the media screen" at its first reading and nothing was paused (it happened in the second round). "Started" now means
   playing on the media screen and not before; checked in a third round (vlc paused mpv).
-Not tried: the pause on unplug (needs the cable pulled). Noticed, not decided: the player that just started lands in the
-strip, so the one sounding is the one on efficiency mode. Pictures: live-media-screen.png, live-short-bar-left.png,
+Not tried: the pause on unplug (needs the cable pulled). The test also showed that the player that just started landed in
+the strip, so the one sounding was the one on efficiency mode. Erlend's answer, 2163A (7 Dec): the player that just
+started takes the large place (in Front it is raised to the front), and the paused one goes to the strip. Built
+(`PlayerToLarge` in `FeatureDesktopHost.Media.cs`; no focus taken, a minimised player stays minimised). Tried live at 11:13:
+vlc started, took the large place at normal priority, mpv was paused and went to the strip at idle (live-2163A.png). Pictures: live-media-screen.png, live-short-bar-left.png,
 live-short-bar-right.png in C:\Temp\Claude\roda-media-desktop.
 
 Tried live on 7 Dec on Erlend's laptop (second screen LEN T34w-20 as the media desktop): the bar shows; no app-bar or
