@@ -219,6 +219,7 @@ namespace Roda.MenuBarExtensions
                 var host = Roda.FeatureDesktops.FeatureDesktopHost.Start(new FeatureDesktopSettingsAdapter(_settings), _shellManager);
                 Roda.ActionCentre.ScreenRoles.IsFeatureScreen = host.IsFeatureScreen;
                 Roda.ActionCentre.ScreenRoles.FillScreenMenu = host.FillScreenMenu;
+                Roda.ActionCentre.ScreenRoles.RedockFeatureBars = host.RedockBars;
                 host.Changed += (s, e) => Roda.ActionCentre.ScreenRoles.RaiseChanged();
                 Roda.ActionCentre.ScreenRoles.RaiseChanged();
             }
@@ -232,6 +233,7 @@ namespace Roda.MenuBarExtensions
         {
             Roda.ActionCentre.ScreenRoles.IsFeatureScreen = null;
             Roda.ActionCentre.ScreenRoles.FillScreenMenu = null;
+            Roda.ActionCentre.ScreenRoles.RedockFeatureBars = null;
             Roda.FeatureDesktops.FeatureDesktopHost.Stop();
         }
 #endif

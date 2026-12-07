@@ -780,8 +780,12 @@ Second slice (7 Dec 2026, same branch, tried live the same day; see below the li
   there keeps the Roda menu, the clock and the tray; Programs, Places (About in RodaPE) and the stacks are hidden, and
   come back when the screen stops being a feature desktop (`ScreenRoles.Changed`). `MenuBar.Items.cs` IsFeatureBar.
   This branch has no Machines menu; when the Machines work is merged, that menu follows 2120 (main desktop's bar and
-  the machines desktop only). Open: a feature screen with no menu bar at all (menu bar on all screens off) still gets
-  none; whether 2119A means it should get the short bar anyway is not decided.
+  the machines desktop only). 2164A (7 Dec): a feature screen always gets its short menu bar, also with "menu bar
+  on all screens" off; `MenuBarWindowService.Wanted` adds it and `ScreenRoles.Changed` opens or closes it. A menu
+  bar that opens after the feature bar would dock under it, so the feature bars dock again after it
+  (`ScreenRoles.RedockFeatureBars`, `FeatureDesktopHost.RedockBars`). Tried live at 11:40 with "menu bar on all
+  screens" off: the short bar on top, the media bar under it (live-2164A.png). The hotkeys for the Roda and Programs
+  menus still go to the main screen's bar (the first window).
 
 Second slice tried live on 7 Dec (10:40-10:45, LEN T34w-20 as the media desktop, menu bar on all screens on). Test
 players: a small silent WinForms player (C:\Temp\Claude\roda-media-desktop\test-player) built as mpv.exe and copied as
