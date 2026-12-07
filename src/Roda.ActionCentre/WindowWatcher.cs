@@ -97,6 +97,7 @@ namespace Roda.ActionCentre
             }
 
             var list = new List<OpenWindow>();
+            var desktops = Roda.VirtualDesktops.DesktopService.Instance;
             foreach (IntPtr h in handles.OrderBy(h => _firstSeen[h]))
             {
                 managed.TryGetValue(h, out ApplicationWindow mw);
@@ -112,6 +113,8 @@ namespace Roda.ActionCentre
                     AppId = string.IsNullOrEmpty(appId) ? null : appId,
                     ProgramName = ProgramName(exe, appId, mw),
                     Icon = (object)SafeIcon(mw) ?? FileIcon(exe),
+                    DesktopId = desktops?.DesktopOf(h),                     // 2195A
+                    OnEveryDesktop = desktops?.IsOnEveryDesktop(h) ?? false, // 2200A
                 });
             }
             return list;
@@ -277,7 +280,8 @@ namespace Roda.ActionCentre
             bool appWindow = (ex & WS_EX_APPWINDOW) != 0;
             if (!appWindow && GetWindow(h, GW_OWNER) != IntPtr.Zero) return false;
             if (!appWindow && (ex & WS_EX_NOACTIVATE) != 0) return false;
-            if (IsCloaked(h)) return false;
+            // a window hidden only because it is on another virtual desktop still counts (1845B "Show all desktops")
+            if (IsCloaked(h) && !(Roda.VirtualDesktops.DesktopService.Instance?.IsCloakedOnOtherDesktop(h) ?? false)) return false;
             GetWindowThreadProcessId(h, out uint pid);
             if (pid == OwnPid) return false;
             var cls = new StringBuilder(64);

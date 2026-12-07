@@ -855,6 +855,48 @@ one? and documented by a standard, if other people want to build one?" Never ask
 - 2162A kinds and profiles from others come as files, added in Settings or dropped in Roda's folder; Roda shows what one
   will do and asks first. No catalogue yet.
 
+Answers of 7 Dec 2026 on virtual desktops (virtual-desktops thread, branch claude/virtual-desktops-adb49c; page
+C:\Temp\Claude\roda-virtual-desktops), all nine as recommended. Erlend's request: "missing virtual desktop function".
+Found first: Roda had no virtual-desktop code; the app bar and RodaBar skipped cloaked windows, so they showed only the
+current desktop's windows by accident. Never ask these again:
+- 2195A the first build is the base: Roda follows Windows' desktops (current, list, names), the icon and name on the
+  menu bar with the desktop list, the app bar's "this desktop only" with "Show all desktops", the desktop icon beside
+  each program in the app bar, moving windows and "on every desktop", the keys, feature screens kept on every desktop.
+  Later builds: pins per desktop (1844B, 1846A), wallpaper per desktop (1852A), machines' own desktops (1849A), feature
+  desktops on a virtual desktop.
+- 2196A Roda's own C# code on Windows' undocumented desktop interface, one table per Windows build (layout as kept by
+  the MIT project VirtualDesktopAccessor), tried on build 26200; on a build Roda does not know, it falls back to the
+  published part (registry for the list and names, Win+Ctrl+arrow for switching) and says so in Settings.
+- 2197B the desktop list: icon, name, how many windows; a click goes there; New desktop, Rename this desktop..., Close
+  this desktop (asks first when windows are on it), Task View. The mouse wheel over the menu-bar icon goes to the
+  next or previous desktop.
+- 2198B the Keys list gets "Desktop list", "Go to desktop 1-9" and "Move the window to the next / previous desktop";
+  all Off except the move pair, on Win+Ctrl+Shift+Right / Left.
+- 2199A RodaBar follows Windows' own "show windows from this desktop only / all desktops" setting; a window from
+  another desktop gets the small desktop icon, and a click goes to that desktop.
+- 2200A "Show this window on every desktop" and "Show <program> on every desktop" on the app bar's right-click and in
+  the window menu (1925A); such a program gets an "all" mark in place of the desktop icon.
+- 2201A "Move to desktop" on the app bar's right-click (each other desktop and "New desktop"); no dragging.
+- 2202A a feature screen stays the same on every desktop: its programs are shown on every desktop, given back when the
+  screen stops being a feature desktop or Roda ends. The AI desktop thread gets the same rule.
+- 2203A a program that always opens on one desktop: a Later line on the roadmap (wording needs his yes).
+
+### Virtual desktops, first build (7 Dec 2026, branch claude/virtual-desktops-adb49c, commit 9522be6, pushed, not in main)
+
+- `src/Roda.VirtualDesktops` (+ `Roda.VirtualDesktops.Tests`, 11 tests): `Interop.cs` (the COM layout for builds
+  26100+, MIT notice for VirtualDesktopAccessor), `Backends.cs` (`InternalBackend` checks itself against the registry
+  and throws on a mismatch; `PublicBackend` = registry + Win+Ctrl+arrow), `DesktopService` (300 ms poll, `Changed`,
+  switch/new/rename/close, move, every desktop, `GoToWindow`), `DesktopIcon` (circle, line, triangle, square...; "all").
+- Menu bar: `DesktopMenu.cs` + `MenuBar.Desktops.cs` (the item after Settings/Machines/About; wheel; the keys).
+- App bar: "This desktop" / "Show all desktops" row (`AppBarAllDesktops`), desktop marks, right-click "Move to
+  desktop" and the two "on every desktop" items (`AppBarPanel.Desktops.cs`); cloaked windows on other desktops kept.
+- RodaBar: `RodaBar.Desktops.cs` follows `VirtualDesktopTaskbarFilter`; marks and goes to other desktops' windows.
+- Feature desktops: `FeatureDesktopHost.EveryDesktop.cs` (2202A), given back on stop and exit.
+- Settings: the "Desktop" menu-bar tick with the reach line; three key rows. Control channel: `/ctl desktops ...`.
+- Everything is under `#if !RODAPE`. Not built: the window-menu half of 2200A (the 1925A window menu does not exist yet).
+- Tried live on build 26200 (reach Full): new desktop, rename, move a window to it, the app bar's "this desktop" and
+  "all desktops" lists with marks, the desktop list, close desktop. Switching and the keys were not tried live.
+
 Answers of 7 Dec 2026 on the screen grabber's clipboard and keys (screen-capture thread, branch
 claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). Erlend's request: "missing screen capture to
 clipboard". Found first: Roda's grabber (3d) copies, but on Windows 11's default "Use the Print screen key to open screen
