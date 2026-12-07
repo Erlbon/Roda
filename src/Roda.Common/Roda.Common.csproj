@@ -42,4 +42,9 @@
     <EmbeddedResource Include="Localization\texts.json" LogicalName="Roda.Common.Localization.texts.json" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Roda addition (7 Dec 2026): LanguageTests reads the translation tables -->
+    <InternalsVisibleTo Include="Roda.Settings.Tests" />
+  </ItemGroup>
+
 </Project>
