@@ -414,7 +414,11 @@ About menu into both builds); 1930A, 1980C and 2012 assume Places, so it comes b
   it does not, that line is left out and Settings says so.
 - 1927A a Now Playing item from Windows' media controls, shown only while something plays or is paused: note sign,
   title (or hover only, a tick), click for previous / play-pause / next and the player's name. A sixth movable item, on
-  the bar or in the action centre (1761's rule). Brings the now-playing part of 893 forward.
+  the bar or in the action centre (1761's rule). Brings the now-playing part of 893 forward. Changed 7 Dec (media
+  desktop thread): it shows only on the menu bar of the screen where the playing program's window is (a minimised
+  window counts for the screen it comes back on); a player with no window counts for the media desktop's screen, or
+  the main screen when there is none. Erlend: "I do not want 'now playing' on the screens where the content is not
+  shown."
 - 1928A a » button: what does not fit goes behind it, from the far left of the right side's order (tray first); the
   clock, the in-use sign and the action-centre button never go; the left side and stacks keep their room first.
 - 1929 Keep as is: no weather. Erlend: "I hate weather plugins. look out the window."
@@ -835,7 +839,10 @@ Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpa
 withdrawn): 1953-1959 and 2100-2104 containers, front and back ends, the Linux desktop in WSL
 (C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); 2112-2118 the first Machines menu's
 open points (C:\Temp\Claude\roda-machines-build, machines-menu thread, 7 Dec); 2119-2120 the short bar on feature desktops and
-where Machines shows (asked in chat, 7 Dec); next free 2121. Threads: write your claim here before you
+where Machines shows (asked in chat, 7 Dec); next free 2121. 2170-2179 the light Roda mark and the exe's icon
+(claimed 7 Dec by the dark-title-bar thread; C:\Temp\Claude\roda-theme-titlebars; answered 7 Dec: 2170B a white
+square with a grey edge and a deeper amber wheel, ApplicationLight.ico, shown on Roda's windows under a light theme;
+2171 Keep as is, Roda.exe keeps the dark mark; next free 2172). Threads: write your claim here before you
 use a number.
 
 ## Rules for the build (from Erlend's standing instructions)
