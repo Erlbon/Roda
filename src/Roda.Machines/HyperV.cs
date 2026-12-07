@@ -156,6 +156,11 @@ namespace Roda.Machines
                 inParams["Force"] = false;
                 inParams["Reason"] = "Shut down from Roda's Machines menu";
                 using var result = component.InvokeMethod("InitiateShutdown", inParams, null);
+                // Live test, 7 Dec 2026: a machine with no system running inside answered code 32768, shown as
+                // "Hyper-V failed (code 32768)". Said in plain words instead.
+                uint code = Convert.ToUInt32(result["ReturnValue"] ?? 0u);
+                if (code == 32768 || code == 32775)
+                    return "The machine did not answer: no system is running inside yet, or its shutdown service is off. Turn off stops it at once.";
                 return FollowResult(result, jobFailed);
             }
             catch (Exception ex)

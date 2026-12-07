@@ -55,7 +55,10 @@ namespace Roda.Machines
                     alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = $"{m.DisplayName} was saved", Message = "It was saved without a request from Roda (Windows or another program saved it)." });
                 }
 
-                if (asked && (m.State == req.target || m.State == MachineState.Off)) _requests.Remove(m.Id);
+                // Live test, 7 Dec 2026: a Save from Roda gave "saved without a request", because a reading of Off on
+                // the way dropped the request. A request now ends only when its own target is reached (or its window
+                // runs out), so a passing state never loses it.
+                if (asked && m.State == req.target) _requests.Remove(m.Id);
             }
             return alerts;
         }

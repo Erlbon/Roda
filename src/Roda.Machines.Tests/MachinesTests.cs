@@ -179,6 +179,18 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
+        public void SaveFromRodaWithOffOnTheWayDoesNotAlert()
+        {
+            // live test, 7 Dec 2026: Running, then a reading of Off while saving, then Saved
+            var rule = new MachineAlertRule();
+            rule.Update(new[] { Vm(MachineState.Running) }, T0);
+            rule.NoteRequest("hyperv:1", MachineState.Saved, T0.AddSeconds(1));
+            Assert.Empty(rule.Update(new[] { Vm(MachineState.Saving) }, T0.AddSeconds(3)));
+            Assert.Empty(rule.Update(new[] { Vm(MachineState.Off) }, T0.AddSeconds(6)));
+            Assert.Empty(rule.Update(new[] { Vm(MachineState.Saved) }, T0.AddSeconds(9)));
+        }
+
+        [Fact]
         public void OldRequestNoLongerExplains()
         {
             var rule = new MachineAlertRule();
