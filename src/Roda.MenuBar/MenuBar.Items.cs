@@ -40,6 +40,7 @@ namespace Roda.MenuBar
         {
             setupProgramsMenu();
             setupPlacesMenu();
+            setupMachinesMenu();   // 2120
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
             StopMenuBarExtensions();
             SetupMenuBarExtensions();
