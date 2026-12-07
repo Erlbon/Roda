@@ -76,6 +76,9 @@ Section "Roda (required)" secRoda
   Delete "$INSTDIR\Themes\Ianitor Light.xaml"
 
   DetailPrint "Installing Roda"
+  ; 1999A (7 Dec 2026): the publish folder holds Roda's five wheel pictures, compressed (art\Make-Wallpapers.py), with
+  ; their list; they go to $INSTDIR\Wallpapers. Windows' wallpaper is not touched here: Roda asks first (2000A).
+  DetailPrint "Roda's wallpapers (dark, bright, dawn, night, black; about 4.4 MB) go to $INSTDIR\Wallpapers"
   File /r "${SRCDIR}\*.*"
 
   CreateDirectory "$SMPROGRAMS\Roda"
