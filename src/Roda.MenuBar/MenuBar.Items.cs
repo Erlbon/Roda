@@ -32,12 +32,28 @@ namespace Roda.MenuBar
             Screen != null && !Screen.Primary &&
             MenuBarScreenModes.ModeFor(_settings.MenuBarScreenModes, Screen.DeviceName, false, _settings.EnableMenuBarMultiMon) == MenuBarScreenMode.Short;
 
+        /// <summary>2119A (7 Dec 2026): the bar of a feature desktop's screen is short: the Roda menu, the clock and the
+        /// tray, without Programs, Places or the stacks. The feature desktop's own bar sits under it (2142A).</summary>
+        private bool IsFeatureBar => Screen != null && ScreenRoles.IsFeature(Screen.DeviceName);
+
+        private void ScreenRoles_Changed(object sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            setupProgramsMenu();
+            setupPlacesMenu();
+            setupMachinesMenu();   // 2120
+            stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
+            StopMenuBarExtensions();
+            SetupMenuBarExtensions();
+        }));
+
         private IEnumerable<UserControlMenuBarExtension> OrderedMenuBarExtensions()
         {
             var order = MenuBarItemOrder.Parse(_settings.MenuBarItemOrder);
-            bool shortBar = IsShortBar;
+            bool featureBar = IsFeatureBar;
+            bool shortBar = !featureBar && IsShortBar;
             return _rodaApplication.MenuBarExtensions.OfType<UserControlMenuBarExtension>()
                 .Select((x, i) => (x, i))
+                .Where(p => !featureBar || p.x.ItemId == MenuBarItemOrder.Clock || p.x.ItemId == MenuBarItemOrder.Tray)
                 .Where(p => !shortBar || p.x.ItemId == MenuBarItemOrder.Clock)
                 .OrderBy(p => MenuBarItemOrder.IndexOf(order, p.x.ItemId))
                 .ThenBy(p => p.i)
@@ -76,6 +92,13 @@ namespace Roda.MenuBar
                 menu.Items.Add(item);
             }
             menu.Items.Add(new Separator());
+            // Roda addition (7 Dec 2026, 1960C): "Make this screen a feature desktop" (desktop build; empty in RodaPE)
+            if (ScreenRoles.FillScreenMenu != null && Screen != null)
+            {
+                int before = menu.Items.Count;
+                ScreenRoles.FillScreenMenu(menu, Screen.DeviceName);
+                if (menu.Items.Count > before) menu.Items.Add(new Separator());
+            }
             var settingsItem = new MenuItem { Header = "Menu bar settings..." };
             settingsItem.Click += (s2, e2) => _settingsUiService.Show("menubar");
             menu.Items.Add(settingsItem);
