@@ -799,9 +799,15 @@ became the AI screen; Outlook and Teams moved off it to the laptop screen; the t
 off; the bar showed "AI ▾", three Claude icons (amber, blue, green) and the layout button; the strip down the side
 showed the two windows behind as live pictures; the grid put the three side by side; the AI menu and the layout list
 drew as meant; Stop gave the title bars back and closed the bar. Found and fixed: the strip window kept WinForms' first
-300 x 300 size (now Bounds and SetWindowPos both, AutoScaleMode None). Found, not fixed (thread 2's code): a console
-started through Windows' default-terminal hand-off gets a new window, so the session's first window closes and its
-session is dropped; real Claude Code hooks in Windows Terminal were not tried. Not tried: the menu bar's and desktop's
+300 x 300 size (now Bounds and SetWindowPos both, AutoScaleMode None). Found, then fixed (thread 2's code, asked for
+7 Dec): in Windows Terminal, direct or through Windows' default-terminal hand-off, `--ai-state` recorded the tab's
+hidden "PseudoConsoleWindow" (a ConPTY window that Windows Terminal owns), not a real window, so the session was
+dropped and the AI desktop could not match it to a window. It now records the window that owns the pseudo console (the
+Windows Terminal window, rule in Roda.Ai/SessionWindowRule.cs, 4 tests); a classic console still records itself; a
+pseudo console with no visible owner (an editor's terminal) falls back to the parent processes. Checked with a stand-in
+listener on the pipe, no Roda: a `wt` tab and a hand-off tab both gave CASCADIA_HOSTING_WINDOW_CLASS (WindowsTerminal),
+a conhost console gave ConsoleWindowClass. Limit: tabs in one Windows Terminal window share that window, so their
+sessions show the same window. Real Claude Code hooks in Windows Terminal were not tried. Not tried: the menu bar's and desktop's
 right-click lines (only through the control command), a click on a strip picture by hand, unplugging the screen,
 efficiency mode's effect (Roda listed the two processes behind as in it). Pictures: C:\Temp\Claude\roda-ai-desktop-2\live.
 Developer tools ticked for the test; settings.json put back byte for byte (SHA-256 checked); the test profile deleted.

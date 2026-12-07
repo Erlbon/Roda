@@ -93,7 +93,7 @@ namespace Roda
         }
 
         /// <summary>The window the session runs in: the console window when it is a visible one (a classic console),
-        /// else the first process up the line of parents that owns a visible top-level window with a title (Windows
+        /// the window that owns it when it is a pseudo console (a Windows Terminal tab; SessionWindowRule), else the first process up the line of parents that owns a visible top-level window with a title (Windows
         /// Terminal, the Claude app, an editor's terminal). Explorer and Roda itself are skipped.</summary>
         private static (long hwnd, int pid) FindSessionWindow()
         {
@@ -103,10 +103,24 @@ namespace Roda
                 {
                     IntPtr console = GetConsoleWindow();
                     FreeConsole();
-                    if (console != IntPtr.Zero && IsWindowVisible(console))
+                    if (console != IntPtr.Zero)
                     {
-                        GetWindowThreadProcessId(console, out uint cpid);
-                        return (console.ToInt64(), (int)cpid);
+                        var cls = new StringBuilder(64);
+                        GetClassName(console, cls, cls.Capacity);
+                        IntPtr owner = GetAncestor(console, GA_ROOTOWNER);
+                        bool hasOwner = owner != IntPtr.Zero && owner != console;
+                        IntPtr chosen = SessionWindowRule.Choose(cls.ToString(), IsWindowVisible(console), hasOwner,
+                                hasOwner && IsWindowVisible(owner)) switch
+                        {
+                            ConsoleChoice.Console => console,
+                            ConsoleChoice.Owner => owner,
+                            _ => IntPtr.Zero,
+                        };
+                        if (chosen != IntPtr.Zero)
+                        {
+                            GetWindowThreadProcessId(chosen, out uint cpid);
+                            return (chosen.ToInt64(), (int)cpid);
+                        }
                     }
                 }
 
@@ -298,6 +312,9 @@ namespace Roda
         [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr h);
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr h, uint cmd);
+        [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr h, uint flags);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, StringBuilder name, int max);
+        private const uint GA_ROOTOWNER = 3;
         [DllImport("user32.dll")] private static extern int GetWindowTextLength(IntPtr h);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
