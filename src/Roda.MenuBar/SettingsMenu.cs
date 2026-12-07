@@ -24,7 +24,8 @@ namespace Roda.MenuBar
 {
     internal sealed class SettingsMenu
     {
-        private const string ShellReason = "Windows Settings cannot open while Roda is the shell (card 484)";
+        // Roda addition (7 Dec 2026, 2049A): no card number in the text people see (Erlend, 7 Dec 2026)
+        private const string ShellReason = "Windows Settings cannot open while Roda is the shell";
         private const string GlyphFont = "Segoe Fluent Icons, Segoe MDL2 Assets";
 
         private readonly Settings _settings;
