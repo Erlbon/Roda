@@ -1,11 +1,13 @@
 // Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
 // The screen grabber's keys and its one ScreenGrabber (Roda.ScreenGrab), shared by the camera item on every menu bar
 // (920A): Print Screen = crop, Alt+Print Screen = the window in front, Ctrl+Print Screen = the whole screen the mouse
-// is on. Both builds (RodaPE since 4 Dec 2026, Erlend: "Publish it to the RodaPE build too"); the "Screen grabber"
-// tick in Settings turns the keys on and off at once.
+// is on, Ctrl+Shift+Print Screen = all screens (2217A), Win+Shift+S = crop (2216A). Both builds (RodaPE since 4 Dec
+// 2026, Erlend: "Publish it to the RodaPE build too"); the "Screen grabber" tick in Settings turns the keys on and off
+// at once.
 //
-// Not known yet (VM test list): whether Roda gets Print Screen while Windows' own setting "Use the Print screen key to
-// open screen capture" is on. If a key cannot be had, the log says so and the camera item still works.
+// Answered 7 Dec 2026: with Windows' own setting "Use the Print screen key to open screen capture" on (Windows 11's
+// default), Print Screen never reaches a registered hot key. The desktop build therefore holds the keys with its own key
+// watcher (GrabKeyWatcher, 2215A); RodaPE (no Snipping Tool, no Explorer) registers them as before.
 
 using Roda.Common;
 using ManagedShell.Common.Logging;
@@ -27,6 +29,14 @@ namespace Roda.MenuBarExtensions
         {
             if (_settings != null) return;
             _settings = settings;
+#if !RODAPE
+            // 2219A: once, a stored "save and copy" (the old default) becomes copy only
+            if (!_settings.ScreenGrabCopyOnlyMoved)
+            {
+                _settings.ScreenGrabAfter = GrabLogic.MovedToCopyOnly(_settings.ScreenGrabAfter);
+                _settings.ScreenGrabCopyOnlyMoved = true;
+            }
+#endif
             _grabber = new ScreenGrabber(ReadOptions,
                                          folder => _settings.ScreenGrabLastFolder = folder ?? "",
                                          line => ShellLogger.Warning(line));
@@ -99,17 +109,57 @@ namespace Roda.MenuBarExtensions
             else UnregisterKeys();
         }
 
+        // The grabber's keys (920A, 2216A, 2217A). Win+Shift+S is Windows' own crop key: beside Explorer only the key
+        // watcher can have it; in RodaPE (no Explorer) it is free to register.
+        private static readonly (Key key, HotKeyModifier mods, GrabKind kind, string label, Func<string> description)[] KeyList =
+        {
+            (Key.Snapshot, HotKeyModifier.NoRepeat, GrabKind.Crop, "Print Screen", () => Roda.Common.Localization.DisplayString.sKeys_GrabArea),
+            (Key.Snapshot, HotKeyModifier.Alt | HotKeyModifier.NoRepeat, GrabKind.Window, "Alt+Print Screen", () => Roda.Common.Localization.DisplayString.sKeys_GrabWindow),
+            (Key.Snapshot, HotKeyModifier.Ctrl | HotKeyModifier.NoRepeat, GrabKind.Screen, "Ctrl+Print Screen", () => Roda.Common.Localization.DisplayString.sKeys_GrabScreen),
+            (Key.Snapshot, HotKeyModifier.Ctrl | HotKeyModifier.Shift | HotKeyModifier.NoRepeat, GrabKind.AllScreens, "Ctrl+Shift+Print Screen", () => "Grab all screens"),
+            (Key.S, HotKeyModifier.Win | HotKeyModifier.Shift | HotKeyModifier.NoRepeat, GrabKind.Crop, "Win+Shift+S", () => "Grab an area (as Print Screen)"),
+        };
+
+        private static GrabKeyWatcher _watcher;
+
         private static void RegisterKeys()
         {
             UnregisterKeys();
-            Register(HotKeyModifier.NoRepeat, GrabKind.Crop, "Print Screen", Roda.Common.Localization.DisplayString.sKeys_GrabArea);
-            Register(HotKeyModifier.Alt | HotKeyModifier.NoRepeat, GrabKind.Window, "Alt+Print Screen", Roda.Common.Localization.DisplayString.sKeys_GrabWindow);
-            Register(HotKeyModifier.Ctrl | HotKeyModifier.NoRepeat, GrabKind.Screen, "Ctrl+Print Screen", Roda.Common.Localization.DisplayString.sKeys_GrabScreen);
+#if !RODAPE
+            // 2215A (7 Dec 2026): Roda's key watcher sees the keys before Windows, so Print Screen starts Roda's grab even
+            // with Windows' "Use the Print screen key to open screen capture" on (Windows 11's default), and Win+Shift+S
+            // does too (2216A). The keys go back to Windows when Roda ends or the tick is turned off.
+            _watcher = GrabKeyWatcher.Start(kind => Grab(kind, fromMenu: false), System.Windows.Threading.Dispatcher.CurrentDispatcher,
+                                            line => ShellLogger.Warning(line));
+            if (_watcher != null)
+            {
+                foreach (var k in KeyList)
+                {
+                    var held = new HotKey(k.key, k.mods, null, register: false, description: k.description());
+                    held.HoldWithoutRegistering();   // listed in "What is where"; the watcher does the work
+                    _keys.Add(held);
+                }
+                return;
+            }
+#endif
+            foreach (var k in KeyList)
+                Register(k.key, k.mods, k.kind, k.label, k.description());
         }
 
-        private static void Register(HotKeyModifier mods, GrabKind kind, string label, string description)
+        private static void Register(Key k, HotKeyModifier mods, GrabKind kind, string label, string description)
         {
-            var key = new HotKey(Key.Snapshot, mods, _ => Grab(kind, fromMenu: false), register: false, description: description);
+            var key = new HotKey(k, mods, _ => Grab(kind, fromMenu: false), register: false, description: description);
+#if !RODAPE
+            // Found 7 Dec 2026: while Windows' Print Screen setting is on, registering plain Print Screen succeeds but the
+            // key never comes (the Snipping Tool gets it). Without the key watcher, say so and list it as taken (1906A).
+            if (k == Key.Snapshot && mods == HotKeyModifier.NoRepeat && WindowsHoldsPrintScreen())
+            {
+                ShellLogger.Warning("Screen grabber: Print Screen is Windows' (its setting \"Use the Print screen key to open screen capture\" is on); use the camera item in the menu bar");
+                key.ListAsTaken();
+                _keys.Add(key);
+                return;
+            }
+#endif
             if (key.Register())
             {
                 _keys.Add(key);
@@ -120,8 +170,25 @@ namespace Roda.MenuBarExtensions
             }
         }
 
+#if !RODAPE
+        // Windows' "Use the Print screen key to open screen capture": HKCU\Control Panel\Keyboard
+        // PrintScreenKeyForSnippingEnabled; missing means on (Windows 11's default since 2023).
+        private static bool WindowsHoldsPrintScreen()
+        {
+            try
+            {
+                using var kb = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Keyboard");
+                object v = kb?.GetValue("PrintScreenKeyForSnippingEnabled");
+                return v == null || Convert.ToInt32(v) != 0;
+            }
+            catch (Exception) { return false; }
+        }
+#endif
+
         private static void UnregisterKeys()
         {
+            _watcher?.Dispose();
+            _watcher = null;
             foreach (var k in _keys) k.Dispose();
             _keys.Clear();
         }

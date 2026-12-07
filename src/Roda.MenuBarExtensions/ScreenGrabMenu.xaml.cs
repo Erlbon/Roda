@@ -28,6 +28,8 @@ namespace Roda.MenuBarExtensions
 
         private void Screen_Click(object sender, RoutedEventArgs e) => ScreenGrabService.Grab(GrabKind.Screen, fromMenu: true);
 
+        private void AllScreens_Click(object sender, RoutedEventArgs e) => ScreenGrabService.Grab(GrabKind.AllScreens, fromMenu: true);
+
         private void OpenFolder_Click(object sender, RoutedEventArgs e)
         {
             string folder = ScreenGrabService.LastFolder;

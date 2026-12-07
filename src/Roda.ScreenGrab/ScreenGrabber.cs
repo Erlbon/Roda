@@ -6,6 +6,8 @@
 //   4. copied to the clipboard, every time the setting says so (922C; Snipping Tool "only sometimes" copies);
 //   5. a Save As box (923: "It asks before saving, like a good tool should"), JPG by default, named
 //      "YYYY-MM-DD hhmmss - program/window name" (924), opening in the folder used last.
+// 7 Dec 2026: copy only is the default (Erlend; 2219A), and then a small picture in the corner offers "Save..." (2218B);
+// "All screens" grabs every screen at once (2217A).
 
 using System;
 using System.Drawing;
@@ -87,6 +89,11 @@ namespace Roda.ScreenGrab
                         area = GrabLogic.ScreenAt(snap.Screens, snap.Mouse);
                         name = snap.Front == null ? "" : GrabLogic.NameFor(snap.Front);
                         break;
+                    case GrabKind.AllScreens:
+                        // 2217A: the frozen picture already holds every screen as they lie
+                        area = snap.Virtual;
+                        name = "All screens";
+                        break;
                     default:
                         var picker = new RegionPickerWindow(snap);
                         picker.ShowDialog();
@@ -115,7 +122,9 @@ namespace Roda.ScreenGrab
 
                 if (!GrabLogic.Saves(o.After))
                 {
-                    if (copied) Note("Copied to the clipboard", noteAt);
+                    // 2218B (7 Dec 2026): with copy only (the default since 2219A), a small picture of the grab in the
+                    // bottom-right corner for 5 seconds, with "Save..." (the Save As box, as 923), like macOS
+                    if (copied) ShowCorner(image, name, o, noteAt);
                     return;
                 }
 
@@ -222,6 +231,33 @@ namespace Roda.ScreenGrab
             using var args = new EncoderParameters(1);
             args.Param[0] = new EncoderParameter(Encoder.Quality, (long)JpegQuality);
             image.Save(path, codec, args);
+        }
+
+        private CornerPicture _corner;
+
+        // 2218B: one corner picture at a time; a new grab replaces the last one. Its own copy of the picture, since the
+        // grab's is disposed when Grab ends.
+        private void ShowCorner(Bitmap image, string name, GrabOptions o, Point noteAt)
+        {
+            try
+            {
+                _corner?.Close();
+                var copy = new Bitmap(image);
+                var corner = new CornerPicture(copy, noteAt);
+                corner.SaveClicked += () =>
+                {
+                    string saved = AskAndSave(copy, name, o);
+                    if (saved != null) Note($"Saved: {Path.GetFileName(saved)}", null);
+                };
+                corner.Closed += (s, e) => { if (_corner == corner) _corner = null; copy.Dispose(); };
+                _corner = corner;
+                corner.ShowInCorner();
+            }
+            catch (Exception ex)
+            {
+                _log($"Screen grabber: corner picture failed: {ex.Message}");
+                Note("Copied to the clipboard", noteAt);
+            }
         }
 
         // A note at the mouse for a few seconds.
