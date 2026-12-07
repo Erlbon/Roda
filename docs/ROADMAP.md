@@ -133,6 +133,22 @@ Erlend's own design, in his words in `docs/action-centre-design.md`; ideas from 
 
 Links to program and hardware settings (Windows system and other settings) sit in their own strip of Windows tools, directly under the strip of Roda's own icons (1777, replaces the "same strip" answer 1776). The strip holds Settings, Windows Update and Display (1778); no Network link: a gap in network settings is fixed in Roda's own network item (486); 881 (Settings pages in search) uses the same list.
 
+The countdown timers, the stopwatch and the alarms (1911B, 1921B, 1922A; redone 7 Dec 2026, cards 2170-2184) are
+folded away behind a clock icon in the Windows tools strip. Clicking the icon opens a block with three tabs: Timer, Stopwatch and Alarms.
+While something is going, it has a small live card above the alerts, and the icon turns amber. Decision page:
+`C:\Temp\Claude\roda-stopwatch\index.html`.
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 2170A-2172A | The block opens in place above the alerts, on the tab used last, and folds itself after a timer starts, an alarm is added or the panel closes | small | - |
+| 2173A, 2175A | Several timers at once, each with a live card (name, time left, a thin line for how much is left, Pause, Stop); the stopwatch's card has Lap too | small | - |
+| 2174A, 2178A | Laps with lap time and total, the fastest and slowest marked; right-click copies the time or the laps (tab-separated, for Excel) | small | - |
+| 2177A | Timers and the stopwatch carry on through a restart; a timer that ended meanwhile says so | small | - |
+| 2179A | The mark beside the clock is filled while something runs and hollow while something is paused | small | - |
+| 2180A-2182B | "Other..." takes a length in the search box's words and a name; "Add alarm..." has a time, a name and day buttons; the three timer buttons are set in the Clock group of Settings | small | - |
+| 2183A, 2184A | "Again" on a timer's alert, "Snooze 10 min" on an alarm's | small | - |
+| - | Egg timer: "Egg..." on the Timer tab gives Soft, Medium and Hard (6, 8 and 10 min from when the water boils), each a named timer; the lengths are set in the Clock group of Settings | small | - |
+
 ## 3g. From the feature go-through (5 Dec 2026, cards 1611 and 1620-1659)
 
 Erlend went through every feature against the Windows 11 shell. Changes from his answers:
