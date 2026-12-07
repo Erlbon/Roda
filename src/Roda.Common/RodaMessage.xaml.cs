@@ -196,7 +196,30 @@ namespace Roda.Common
             msgDialog.ResultCallback = resultCallback;
             msgDialog.OkButton.Content = OkButtonText;
             msgDialog.CancelButton.Content = CancelButtonText;
-            
+
+            msgDialog.Show();
+        }
+
+        /// <summary>
+        /// Roda addition (7 Dec 2026): as ShowOkCancel, but centred over <paramref name="owner"/> (CenterScreen put the
+        /// update question on whichever screen held the mouse, away from the Settings window that asked).
+        /// </summary>
+        public static void ShowOkCancel(Window owner, string message, string title, RodaMessageImage image, string OkButtonText, string CancelButtonText, DialogResultDelegate resultCallback)
+        {
+            RodaMessage msgDialog = new RodaMessage();
+            msgDialog.Message = message;
+            msgDialog.Title = title;
+            msgDialog.Buttons = MessageBoxButton.OKCancel;
+            msgDialog.Image = image;
+            msgDialog.ResultCallback = resultCallback;
+            msgDialog.OkButton.Content = string.IsNullOrEmpty(OkButtonText) ? Localization.DisplayString.sInterface_OK : OkButtonText;
+            msgDialog.CancelButton.Content = string.IsNullOrEmpty(CancelButtonText) ? Localization.DisplayString.sInterface_Cancel : CancelButtonText;
+            if (owner != null && owner.IsVisible)
+            {
+                msgDialog.Owner = owner;
+                msgDialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            }
+
             msgDialog.Show();
         }
 
