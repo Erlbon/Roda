@@ -55,13 +55,16 @@ namespace Roda.Clock
         public bool Weekday { get; set; } = true;
         public bool Date { get; set; }
         public bool WeekNumber { get; set; }
+        /// <summary>The year after the date ("7 Dec 2026", 7 Dec 2026). The year belongs to the date, so Year
+        /// shows the date too; the Settings tick turns Date on with it.</summary>
+        public bool Year { get; set; }
 
         public string Compose()
         {
             var parts = new System.Collections.Generic.List<string>();
             if (WeekNumber) parts.Add("'w'W");
             if (Weekday) parts.Add("ddd");
-            if (Date) parts.Add("d MMM");
+            if (Date || Year) parts.Add(Year ? "d MMM yyyy" : "d MMM");
             string time = Hours24 ? "HH:mm" : "h:mm";
             if (Seconds) time += ":ss";
             if (!Hours24) time += " tt";
@@ -69,16 +72,19 @@ namespace Roda.Clock
             return string.Join(" ", parts);
         }
 
-        /// <summary>Reads ticks back from a format this class made; null when the string is someone's own (Custom).</summary>
+        /// <summary>Reads ticks back from a format this class made; null when the string is someone's own (Custom).
+        /// Year = false is tried first, so every format made before Year existed reads back exactly as before.</summary>
         public static ClockFormatOptions TryParse(string format)
         {
+            foreach (bool y in new[] { false, true })
             foreach (bool h in new[] { true, false })
             foreach (bool s in new[] { false, true })
             foreach (bool d in new[] { true, false })
             foreach (bool dt in new[] { false, true })
             foreach (bool w in new[] { false, true })
             {
-                var o = new ClockFormatOptions { Hours24 = h, Seconds = s, Weekday = d, Date = dt, WeekNumber = w };
+                if (y && !dt) continue;   // Year always comes with Date
+                var o = new ClockFormatOptions { Hours24 = h, Seconds = s, Weekday = d, Date = dt, WeekNumber = w, Year = y };
                 if (o.Compose() == format) return o;
             }
             return null;
