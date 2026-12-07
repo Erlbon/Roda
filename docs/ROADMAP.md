@@ -271,6 +271,7 @@ right-click entry, memory and processor use on hover, and site apps.
 | 2161B | The standard written up in the repository covers the profile format and a kind file (name, icon, default layout, list of profiles, the states it shows), with a version number in every file | small | - |
 | 2162A | Kinds and profiles from others come as files; Roda shows what one will do and asks first. No catalogue yet | small | - |
 | 2163A | The player that just started on the media screen takes the large place (the front in "one in front"), and the paused one goes to the strip, so the one you hear is the one you see and runs at full speed | small | - |
+| 2164A | A feature screen always gets its short menu bar (Roda, tray, clock), also when "menu bar on all screens" is off | small | - |
 
 ## 3n. Decided Yes: the AI desktop and one template for every kind (6 Dec 2026, cards 1975-1991)
 

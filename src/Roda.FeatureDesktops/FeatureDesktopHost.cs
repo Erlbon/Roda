@@ -187,6 +187,13 @@ namespace Roda.FeatureDesktops
             }
         }
 
+        /// <summary>2164A: the bars dock again, under a menu bar that opened on their screen after them.</summary>
+        public void RedockBars()
+        {
+            BuildBars();
+            ArrangeSoon();
+        }
+
         private void CloseBars()
         {
             foreach (FeatureBar b in _bars)
