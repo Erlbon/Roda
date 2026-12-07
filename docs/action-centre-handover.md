@@ -459,6 +459,9 @@ About menu into both builds); 1930A, 1980C and 2012 assume Places, so it comes b
   window counts for the screen it comes back on); a player with no window counts for the media desktop's screen, or
   the main screen when there is none. Erlend: "I do not want 'now playing' on the screens where the content is not
   shown."
+- 1927A and 2119A, 7 Dec: on the media desktop's screen, Now Playing shows only on the media desktop's secondary bar
+  (2142A), not on that screen's short menu bar (2119A: the Roda menu, clock and tray only). Erlend: "A, only on the
+  secondary bar".
 - 1928A a » button: what does not fit goes behind it, from the far left of the right side's order (tray first); the
   clock, the in-use sign and the action-centre button never go; the left side and stacks keep their room first.
 - 1929 Keep as is: no weather. Erlend: "I hate weather plugins. look out the window."
