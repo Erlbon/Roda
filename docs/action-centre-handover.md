@@ -676,6 +676,103 @@ sorted for a feature desktop like this" (card 1973).
 - The VM-support thread (local_adae0a0a) was told on 6 Dec that 1984B puts session states and "Send to AI" before the
   Machines menu in the order of 1942A.
 
+## AI states and "Send to AI" (7 Dec 2026, branch claude/ai-states-1108e5, not committed)
+
+Built (1977A, 1985C, 1988A), nothing the user sees yet except the alert:
+- `src/Roda.Ai` (plain C#, tests in `src/Roda.Ai.Tests`, 32 tests): `ClientProfile` (the format), `ProfileStore`
+  (shipped `AiClients\` beside Roda.exe, then `%LOCALAPPDATA%\Roda\AiClients\`, same id replaces), `AiStateMessage`
+  (the command's words, the hook's JSON on stdin or Codex's JSON argument), `AiSessions` (the list, states, names from
+  the project folder, at most 32, sessions of closed windows taken off), `AiHub` (the one shared instance).
+- Nine profiles in `src/Roda.Ai/AiClients` (Claude Code, Claude, ChatGPT, Copilot, Gemini, Codex CLI, Gemini CLI,
+  LM Studio, Ollama). Gemini CLI's hook lines are from its documentation, not tried.
+- `src/Roda/AiStateChannel.cs`: `Roda.exe --ai-state <session|-> <state> ...` and the listener (pipe
+  `Roda.AiState.<session id>`, current user only, on without Developer tools, never in RodaPE). The command finds the
+  session's window (a visible console, else the first parent process with a titled window), ends at once with 0 when
+  Roda is not running, about 0.3 s a call. "Waiting" posts a blue action-centre alert with "Show it"; it goes when the
+  session moves on. `Roda.exe /ctl ai` lists sessions and profiles.
+- Found: Git Bash (Claude Code's hook shell) turns `/ai-state` into `C:/Program Files/Git/ai-state`, which started a
+  whole Roda on 7 Dec (ended with /quit). Profiles write `--ai-state`; a mangled path still counts. The same trap
+  applies to `/quit` and `/ctl` from Git Bash (not changed).
+- Draft public text `docs/ai-client-profiles.md`: needs Erlend's yes (card 2141) before it is committed.
+- Tested: unit tests; the command against a stand-in listener from bash, cmd-free PowerShell and with the hook JSON on
+  stdin. Not tried in a running Roda (ask before starting one).
+- Erlend, 7 Dec 2026, in chat: "I don't want any of the feature desktop icons to take up top bar space at all. They
+  can have a secondary top bar, but I want to keep the top bar as unison as possible over all the desktops." So no
+  AI session icons and no feature-desktop icons or marks on the menu bar of any screen; this changes where 1977A,
+  1989A, 1965A and 1941B's marks show: on a secondary bar instead. Card 2131 (place on the top bar) withdrawn; the
+  secondary bar's cards are 2142-2143.
+- Answers of 7 Dec 2026 (page C:\Temp\Claude\roda-ai-states), with Erlend's notes in his words:
+  2130B with A: the client's own icon with a coloured state dot. "as for the other feature desktops, I would rather
+  not crowd the top bar, make a second bar underneath. Also we need one drop-down menu per feature desktop. Having the
+  sessions name is recipe for disaster. Sessions are autonamed and closed within 400k context." So sessions are not
+  told apart by their names (OPEN: the drop-down menu per feature desktop, a later card).
+  2131 withdrawn (his rule above). 2132B done icons stay, dim after 10 minutes. 2133B at most six icons, waiting first,
+  the rest behind "+n". 2142A the secondary bar is always there while it has anything in it and takes its height
+  from the screen: "remember this is for the dedicated feature desktop. it makes no sense to hide it." 2143 answered
+  "?" with "All the feature desktops": read as D, the secondary bar is on every feature desktop's screen (not on
+  ordinary screens). 2134A blue, normal alert. 2135A Shift+Print Screen crops and sends. 2136C
+  %LOCALAPPDATA%\Roda\AiPictures, 7 days, both changeable in settings. 2137B paste with Ctrl+V, then the old clipboard
+  back. 2138A the path typed into the terminal. 2139A no AI window used yet: the Shift list opens. 2140A an "AI" page
+  in Roda Settings. 2141A yes to docs/ai-client-profiles.md and the roadmap status line as shown (kind and media rows
+  added before he answered; shown on the page).
+- Asked in chat 7 Dec: where session states show before an AI desktop exists, since the secondary bar is on feature
+  desktops only and the menu bar carries none. Closed the same day (in thread 1): 7 Dec 2026, in chat: A, build the AI
+  desktop now (changes 1984B: the AI screen is built now, not in step 3; the session states show on its secondary bar;
+  no stopgap in the action centre). Erlend's words: "A, build the AI desktop now". Then: "we want to build these a
+  little bit in paralell, to see if the implementations differ, and then do a best-of-breed comparison later". So the
+  AI desktop gets its own feature-desktop base (the screen, the secondary bar, the layout button), built apart from the
+  media desktop's (branch claude/media-desktop-22c3b6), with its choices written down here for the comparison. The
+  client-profile format (Roda.Ai) stays shared. The roadmap 3n wording for this needs his yes to the exact text.
+
+Built 7 Dec 2026, second thread (2140A, 1978C, 1979A-1981C, 1986A, 2135A-2139A), not committed, not tried in a running
+Roda yet:
+- `Roda.Ai`: `HookConnector` (Connect/Disconnect as text in, text out: JSON objects merged key by key, Roda's hook
+  entries added after the user's own; Roda's entries are those running `ai-state` with `client=<id>`, so an old
+  Roda.exe path is replaced; a file with comments or bad JSON is refused; Codex: one `notify` line at the top, refused
+  when another program's notify line is there; line endings kept), `LineDiff` (the change shown), `AiPictures`
+  (`%LOCALAPPDATA%\Roda\AiPictures`, names "Roda AI yyyy-MM-dd HHmmss.png", only those deleted, after 1/3/7/14/30 days
+  or never), `SendTargets` (the window used last; the Shift list's order and the best guess: the session's full
+  project path in the grabbed title beats its folder name as a whole word; the grabbed window is never its own guess).
+  24 new tests (57 in Roda.Ai.Tests).
+- Settings: `Settings.Ai.cs` (AiPicturesFolder, AiPicturesDays, EnableSendToAiHotKey). An "AI" page before Advanced
+  (`SettingsAiPanel.cs`, hidden in RodaPE): one row per profile with what it takes and how it reports; hook and notify
+  clients get "Connect <name>", "Disconnect", "Show the lines" and "Copy the lines"; Connect and Disconnect open a
+  window with the change (+/- lines, far unchanged lines folded) and write only on yes; the first Connect keeps
+  `<file>.before-roda` (never overwritten later); writing goes through `<file>.roda-new` and File.Replace. Then the
+  pictures folder (Change, Open, Back to the default) and "Delete them", and "Open the profiles folder" / "Read the
+  profiles again". The Keys list (1906A) has a "Send to AI  Shift+Print Screen" tick, with "taken".
+- Send to AI (`SendToAi.cs`, `Commands\SendToAiCommand.cs`): the camera menu has a "Send to AI" submenu (Crop an
+  area, Window in front, Whole screen), hidden in RodaPE; Shift+Print Screen crops and sends; "Send to AI" on the
+  right-click menu of files and folders in Places and on the desktop (Roda's shell-item commands). Roda watches the
+  window in front (a WinEvent hook) and sends to the AI window used last; Shift held at the click, or no AI window used
+  yet, opens the list at the mouse ("matches the window you grabbed" under the guess). Apps: clipboard, window forward,
+  Ctrl+V once Shift/Ctrl/Alt/Win are up, the old clipboard back after 1.5 s unless something new was copied. Terminal
+  tools: the picture saved in AiPictures, the quoted path typed with SendInput, never Enter. A note at the mouse says
+  "Sent to <client>". Apps are found by program file or app id (the window's, else the packaged process's); terminal
+  tools by the sessions their hooks reported.
+- Live test, 7 Dec 2026 (x64, Erlend's go): the AI page, the Connect window, the camera menu and its submenu, the Shift
+  list (with a test session from the real `--ai-state` command: "Claude Code: Claude (roda)" first, "matches the
+  window you grabbed") and the Keys row (Shift+Print Screen registered, not taken) all drew as meant; pictures in
+  C:\Temp\Claude\roda-ai-states\live. Connect, Connect again (nothing written) and Disconnect on a copy of his
+  ~/.claude/settings.json gave the file back byte for byte, and `.before-roda` equalled the original. His real
+  ~/.codex/config.toml already has another program's notify line: the page shows it in red and Connect refuses. Roda
+  found the Claude app as an AI window. Not tried: a real send (it would paste into his open chat), Shift+Print Screen
+  pressed by hand, the right-click "Send to AI" in Places and on the desktop. Developer tools was ticked for the test
+  and the settings file put back as it was. Seen in passing: on the Menu bar page the Settings window's content is
+  about 3400 px wide (the Roda menu's entry ticks spread out); not from this work.
+- New control commands for testing (desktop build): `settings [page=desktop|menubar|ai] [scroll=<px>]` (opens Settings,
+  gives its hwnd), `picture target=wpf:<hwnd>` (a Roda window drawn from its own content, nothing in front of it),
+  `menu name=<x:Name> [action=close]` (opens a menu bar item's submenu, e.g. CameraMenuItem then SendToAiItem),
+  `ai action=targets` (the AI windows Send to AI finds, and the one it would use), `ai action=list [title=...]` (the
+  Shift list; picking sends nothing), `ai action=preview|connect|disconnect client=<id> file=<copy>` (refuses the
+  client's own settings file).
+- Not built: "Send to AI" in the app bar's right-click menu (its lines are programs and windows, not files) and
+  dropping on the AI screen or its mark (neither exists yet). Shift+Print Screen always goes to the window used last
+  (Shift is part of the key); the list comes from Shift at a menu click.
+- Cards 2130-2143 (page C:\Temp\Claude\roda-ai-states): icon look and place, done icons, many sessions, the alert,
+  the crop-and-send key, the pictures folder, pasting, the empty case, the settings page, the write-up. The menu-bar
+  icons, Connect/Disconnect and "Send to AI" wait for them.
+
 ## The app bar (built 6 Dec 2026, branch claude/app-bar-8e1505, merged into claude/action-centre-ab5678 the same day; 1798A-1800A, 1816A-1821A)
 
 - In `Roda.ActionCentre`, sharing the action centre's edge code: `EdgeGeometry` (which screens get a strip, where the
@@ -728,8 +825,9 @@ Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpa
 2003-2014 the first run (roadmap section 3q), 2015-2025 the info stamp (C:\Temp\Claude\roda-info-stamp).
 2100-2129 Roda VM support (claimed 6 Dec, when 1930-1959 filled up; its first claim of 2000-2019 clashed and is
 withdrawn): 1953-1959 and 2100-2104 containers, front and back ends, the Linux desktop in WSL
-(C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); next free 2112. Threads: write your claim here before you
-use a number.
+(C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); next free 2112.
+2130-2149 the AI states and "Send to AI" build (claimed 7 Dec 2026, branch claude/ai-states-1108e5; page
+C:\Temp\Claude\roda-ai-states). Threads: write your claim here before you use a number.
 
 ## Rules for the build (from Erlend's standing instructions)
 

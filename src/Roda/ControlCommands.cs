@@ -19,7 +19,7 @@ namespace Roda
 {
     internal static class ControlCommands
     {
-        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "alert", "picture", "log", "setting" };
+        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "alert", "picture", "log", "setting", "ai", "settings", "menu" };
 
         internal static object Run(string cmd, IDictionary<string, string> args, ControlServer server)
         {
@@ -33,8 +33,111 @@ namespace Roda
                 case "picture": return Picture(Arg(args, "target", Arg(args, "action", "panel")));
                 case "log": return Log(int.TryParse(Arg(args, "lines", "40"), out int n) ? n : 40, Arg(args, "errors", "false") == "true");
                 case "setting": return SettingCmd(args);
+                case "ai":
+                    // Roda addition (7 Dec 2026, 1981C): "targets" lists the AI windows Send to AI would use; "list" opens
+                    // the Shift list at the mouse for testing (picking from it sends nothing)
+                    switch (Arg(args, "action", "state"))
+                    {
+                        case "targets": return SendToAi.TargetsForControl();
+                        case "list": return SendToAi.ShowListForControl(Arg(args, "title", ""));
+                        // Connect/Disconnect against a file you name (a copy), never the client's own settings file:
+                        // "preview" opens the change window, "connect"/"disconnect" write it as the page's yes would
+                        case "preview":
+                        case "connect":
+                        case "disconnect": return AiFileCmd(Arg(args, "action", ""), Arg(args, "client", ""), Arg(args, "file", ""), Arg(args, "mode", "connect"));
+                        default: return AiCmd();
+                    }
+                case "settings": return SettingsCmd(Arg(args, "page", ""), double.TryParse(Arg(args, "scroll", "-1"), out double sc) ? sc : -1);
+                case "menu": return MenuCmd(Arg(args, "name", ""), Arg(args, "action", "open") != "close");
                 default: throw new ControlException($"Unknown command \"{cmd}\". Commands: {string.Join(", ", Names)}.");
             }
+        }
+
+        /// <summary>1977A: the AI sessions Roda knows of and the client profiles it read (reading only).</summary>
+        private static object AiCmd() => new
+        {
+            sessions = Roda.Ai.AiHub.Sessions.All.Select(s => new
+            {
+                id = s.Id, client = s.Client, name = s.Name, state = s.State.ToString().ToLowerInvariant(),
+                since = s.Since.ToString("s"), cwd = s.Cwd, hwnd = s.Hwnd, pid = s.Pid,
+            }).ToList(),
+            profiles = Roda.Ai.AiHub.Profiles.Profiles.Select(p => p.Id).ToList(),
+            problems = Roda.Ai.AiHub.Profiles.Problems,
+        };
+
+        /// <summary>Roda addition (7 Dec 2026): opens or closes a named menu item's submenu on the main screen's menu bar
+        /// (CameraMenuItem, then SendToAiItem once the camera menu is open), and lists Roda's popups for "picture".</summary>
+        private static object MenuCmd(string name, bool open)
+        {
+            if (string.IsNullOrEmpty(name)) throw new ControlException("name=<x:Name of a menu item>, for example CameraMenuItem.");
+            System.Windows.Controls.MenuItem found = null;
+            void Search(System.Windows.DependencyObject d)
+            {
+                if (found != null || d == null) return;
+                if (d is System.Windows.Controls.MenuItem mi && mi.Name == name) { found = mi; return; }
+                int n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(d);
+                for (int i = 0; i < n; i++) Search(System.Windows.Media.VisualTreeHelper.GetChild(d, i));
+                if (d is System.Windows.Controls.MenuItem parent && parent.IsSubmenuOpen)
+                    foreach (var item in parent.Items)
+                        if (parent.ItemContainerGenerator.ContainerFromItem(item) is System.Windows.DependencyObject c) Search(c);
+            }
+            var windows = System.Windows.Application.Current.Windows.OfType<System.Windows.Window>()
+                .OrderByDescending(w => w.Left == 0 && w.Top == 0).ToList();
+            foreach (var w in windows) Search(w);
+            if (found == null) throw new ControlException($"No open menu item named \"{name}\".");
+            found.IsSubmenuOpen = open;
+            return new { name, open, header = found.Header?.ToString() };
+        }
+
+        private static object AiFileCmd(string action, string client, string file, string mode)
+        {
+            var p = Roda.Ai.AiHub.Profiles.Find(client) ?? throw new ControlException("client=<profile id> (see ai).");
+            if (string.IsNullOrEmpty(file) || !Path.IsPathFullyQualified(file)) throw new ControlException("file=<full path of a test copy>.");
+            string real = Roda.Ai.HookConnector.ExpandFile(p.State.File, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+            if (real != null && string.Equals(Path.GetFullPath(real), Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase))
+                throw new ControlException("Not the client's own settings file: use the AI page for that.");
+            string exe = Environment.ProcessPath;
+            string before = File.Exists(file) ? File.ReadAllText(file) : null;
+            bool connect = action == "connect" || (action == "preview" && mode != "disconnect");
+            var plan = connect ? Roda.Ai.HookConnector.PlanConnect(p, before, exe) : Roda.Ai.HookConnector.PlanDisconnect(p, before, exe);
+            if (action == "preview")
+            {
+                var owner = System.Windows.Application.Current.Windows.OfType<SettingsUI>().FirstOrDefault() ?? System.Windows.Application.Current.MainWindow;
+                var w = new AiChangeWindow(owner, p.Name, file, plan, connect, before != null);
+                w.Show();
+                return new { shown = true, hwnd = new System.Windows.Interop.WindowInteropHelper(w).Handle.ToInt64(), plan.Changes, plan.Refusal };
+            }
+            if (plan.Refusal == null && plan.Changes) AiChangeWindow.Write(file, plan, before != null);
+            return new
+            {
+                written = plan.Refusal == null && plan.Changes, plan.Refusal,
+                state = Roda.Ai.HookConnector.StateOf(p, File.Exists(file) ? File.ReadAllText(file) : null, exe).ToString(),
+                backup = File.Exists(file + Roda.Ai.HookConnector.BackupSuffix),
+            };
+        }
+
+        /// <summary>Roda addition (7 Dec 2026): opens Roda Settings, on a page (desktop, menubar, ai), and gives its
+        /// window handle for "picture window:&lt;hwnd&gt;".</summary>
+        private static object SettingsCmd(string page, double scroll)
+        {
+            var ui = Program.Services?.GetService(typeof(Roda.Application.Interfaces.ISettingsUIService)) as Roda.Application.Interfaces.ISettingsUIService
+                ?? throw new ControlException("Roda's settings service is not ready.");
+            if (string.IsNullOrEmpty(page)) ui.Show(); else ui.Show(page.ToLowerInvariant());
+            var window = System.Windows.Application.Current?.Windows.OfType<SettingsUI>().FirstOrDefault();
+            if (window != null && scroll >= 0)
+            {
+                // the page's scroller: the last ScrollViewer drawn (the tab strip's comes first)
+                System.Windows.Controls.ScrollViewer sv = null;
+                void Find(System.Windows.DependencyObject d)
+                {
+                    if (d is System.Windows.Controls.ScrollViewer s && s.IsVisible && s.ScrollableHeight > 0) sv = s;
+                    for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(d); i++) Find(System.Windows.Media.VisualTreeHelper.GetChild(d, i));
+                }
+                Find(window);
+                sv?.ScrollToVerticalOffset(scroll);
+            }
+            long hwnd = window == null ? 0 : new System.Windows.Interop.WindowInteropHelper(window).Handle.ToInt64();
+            return new { opened = true, page, hwnd };
         }
 
         private static string Arg(IDictionary<string, string> args, string name, string fallback) =>
@@ -183,6 +286,33 @@ namespace Roda
             return new { id = posted.Id, held = posted.Held, note = "test alerts are removed with: alert clear" };
         }
 
+        private static object WpfPicture(IntPtr h, string t)
+        {
+            var window = System.Windows.Application.Current?.Windows.OfType<System.Windows.Window>()
+                .FirstOrDefault(w => new System.Windows.Interop.WindowInteropHelper(w).Handle == h)
+                ?? throw new ControlException("wpf: one of Roda's own WPF windows (see windows).");
+            // the window's own root visual (its template's border, at 0,0), so the content's margins are kept
+            var content = (System.Windows.Media.VisualTreeHelper.GetChildrenCount(window) > 0
+                              ? System.Windows.Media.VisualTreeHelper.GetChild(window, 0) as System.Windows.FrameworkElement : null)
+                          ?? throw new ControlException("That window has no content to draw.");
+            var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(window);
+            int w = (int)Math.Ceiling(content.ActualWidth * dpi.DpiScaleX), hgt = (int)Math.Ceiling(content.ActualHeight * dpi.DpiScaleY);
+            if (w <= 0 || hgt <= 0) throw new ControlException("The window has not been drawn yet.");
+            var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(w, hgt, dpi.PixelsPerInchX, dpi.PixelsPerInchY, System.Windows.Media.PixelFormats.Pbgra32);
+            var back = new System.Windows.Media.DrawingVisual();
+            using (var dc = back.RenderOpen())
+                dc.DrawRectangle(window.Background ?? System.Windows.Media.Brushes.White, null, new System.Windows.Rect(0, 0, content.ActualWidth, content.ActualHeight));
+            rtb.Render(back);
+            rtb.Render(content);
+            string dir = Path.Combine(Path.GetTempPath(), "Roda", "pictures");
+            Directory.CreateDirectory(dir);
+            string file = Path.Combine(dir, $"{DateTime.Now:yyyyMMdd-HHmmss-fff}-{Regex.Replace(t, "[^a-z0-9]+", "-")}.png");
+            var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+            using (var fs = File.Create(file)) enc.Save(fs);
+            return new { file, width = w, height = hgt, note = "drawn from the window's own content (nothing in front of it)" };
+        }
+
         private static object Picture(string target)
         {
             System.Drawing.Rectangle r;
@@ -210,6 +340,12 @@ namespace Roda
                 if (pid != (uint)Environment.ProcessId) throw new ControlException("window: only Roda's own windows (see windows).");
                 GetWindowRect(h, out RECT wr);
                 r = System.Drawing.Rectangle.FromLTRB(wr.Left, wr.Top, wr.Right, wr.Bottom);
+            }
+            else if (t.StartsWith("wpf:"))
+            {
+                // Roda addition (7 Dec 2026): a Roda window drawn from its own content, so windows in front of it are
+                // never in the picture (Settings and the dialogs it opens)
+                return WpfPicture(new IntPtr(long.Parse(t.Substring(4))), t);
             }
             else if (t.StartsWith("rect:"))
             {

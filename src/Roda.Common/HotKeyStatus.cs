@@ -13,6 +13,7 @@ namespace Roda.Common
         public const string Calendar = "Calendar";
         public const string Search = "Search";
         public const string ActionCentre = "ActionCentre";
+        public const string SendToAi = "SendToAi";   // Roda addition (7 Dec 2026, 2135A): Shift+Print Screen
 
         private static readonly Dictionary<string, bool> _taken = new Dictionary<string, bool>();
 

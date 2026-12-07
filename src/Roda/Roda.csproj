@@ -119,6 +119,12 @@
     <ProjectReference Include="..\Roda.Search.Host\Roda.Search.Host.csproj" />
   </ItemGroup>
 
+  <!-- Roda addition (7 Dec 2026, 1977A, 1985C): the AI pieces and their client profiles (AiClients beside Roda.exe);
+       never in RodaPE -->
+  <ItemGroup Condition="'$(RodaPE)'!='true'">
+    <ProjectReference Include="..\Roda.Ai\Roda.Ai.csproj" />
+  </ItemGroup>
+
   <!-- Roda change (4 Dec 2026, Ianitor VM round): the build copies both helpers' .deps.json beside Roda.exe, but
        publish copies only their runtimeconfig. Without its deps.json the .NET host in WinPE ran RodaFind as
        framework-dependent, found no installed .NET and quit with no window ("Find files does nothing"). So both
