@@ -76,6 +76,13 @@ namespace Roda.MenuBar
                 menu.Items.Add(item);
             }
             menu.Items.Add(new Separator());
+            // Roda addition (7 Dec 2026, 1960C): "Make this screen a feature desktop" (desktop build; empty in RodaPE)
+            if (ScreenRoles.FillScreenMenu != null && Screen != null)
+            {
+                int before = menu.Items.Count;
+                ScreenRoles.FillScreenMenu(menu, Screen.DeviceName);
+                if (menu.Items.Count > before) menu.Items.Add(new Separator());
+            }
             var settingsItem = new MenuItem { Header = "Menu bar settings..." };
             settingsItem.Click += (s2, e2) => _settingsUiService.Show("menubar");
             menu.Items.Add(settingsItem);

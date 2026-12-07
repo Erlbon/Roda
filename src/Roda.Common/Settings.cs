@@ -562,6 +562,16 @@ namespace Roda.Common
             set => Set(ref _appBarPinned, value);
         }
 
+        // Roda addition (7 Dec 2026, 1937C, 1960C): the feature desktops, as JSON text (Roda.FeatureDesktops'
+        // FeatureDesktopSet): each one's monitor id, kind, layout and "Hide Roda's bars here". Empty = none.
+        // Desktop build only.
+        private string _featureDesktops = "";
+        public string FeatureDesktops
+        {
+            get => _featureDesktops;
+            set => Set(ref _featureDesktops, value ?? "");
+        }
+
         private bool _enableMenuExtraClock = true;
         public bool EnableMenuExtraClock
         {

@@ -676,6 +676,72 @@ sorted for a feature desktop like this" (card 1973).
 - The VM-support thread (local_adae0a0a) was told on 6 Dec that 1984B puts session states and "Send to AI" before the
   Machines menu in the order of 1942A.
 
+Answers of 7 Dec 2026 on the media desktop (media desktop thread, branch claude/media-desktop-22c3b6; page
+C:\Temp\Claude\roda-media-desktop). Never ask these again:
+- 2150B the ready-made Media list is a fixed list of names, the same on every PC; ones not installed are greyed, with
+  no button to get them. Erlend: "there is almost nothing installed on this laptop, so it will only be a first draft.
+  You can do A to get inspiration, but we are going to end up with B."
+- 2151A a program on the media list always opens on the media screen, wherever it was started; the screen you were on
+  keeps the focus.
+- 2152B only running programs show as icons. Erlend: "I would rather have a new bar beneath for each feature desktop,
+  not to crowd the normal one." So the programs' icons (1965A) go on a second bar of the feature desktop's own, under
+  the menu bar on its screen, not on the menu bar itself.
+- 2153B in "one large with the others in a strip", the strip runs down the right side, a sixth of the width.
+- 2154A while a media desktop exists, its mark takes the Now Playing item's place (1927A): the title, and on click
+  previous / play-pause / next, "Bring the media screen forward" and the memory and CPU line.
+- 2155A "one player sounding at a time" covers only the media screen's own programs.
+- 2156A site apps live in the default browser if it is Edge or Chrome, otherwise Edge; Roda opens the site there and
+  shows the clicks that install it, then picks it up.
+- Erlend's ruling of 7 Dec in thread A (card 2130 and chat): "I don't want any of the feature desktop icons to take up
+  top bar space at all. They can have a secondary top bar, but I want to keep the top bar as unison as possible over
+  all the desktops", and "we need one drop-down menu per feature desktop". So 1965A's icons and 1989A's marks (media's
+  playing or paused included) go on the secondary bar, not the menu bar; this overrides the part of 2154A that put the
+  media mark on the menu bar. When and where the secondary bar shows: thread A's cards 2142 and 2143, answered 7 Dec
+  (relayed by thread A): 2142A the secondary bar is always there while it has anything in it, with its height from the
+  screen ("remember this is for the dedicated feature desktop. it makes no sense to hide it"); 2143 "All the feature
+  desktops": every feature desktop's screen gets one, ordinary screens none.
+- Erlend, 7 Dec (relayed by thread A): the AI desktop is built now (thread local_79761204, branch
+  claude/ai-states-1108e5), and media and AI are built "a little bit in paralell, to see if the implementations
+  differ, and then do a best-of-breed comparison later": each keeps its own feature-desktop base (screen, secondary bar,
+  layout button). Reusing thread A's client-profile format is still fine.
+- Erlend approved the drawing of the media desktop's bar (C:\Temp\Claude\roda-media-desktop\second-bar.html) on 7 Dec:
+  "Looks right, build it like the drawing".
+- 2157A nothing is started when Roda starts; the media screen shows its wallpaper and one line. Erlend: "we have to
+  make a new feature wallpaper for this."
+
+## The media feature desktop, first slice (built 7 Dec 2026, branch claude/media-desktop-22c3b6)
+
+Project `src/Roda.FeatureDesktops` (+ `Roda.FeatureDesktops.Tests`, 19 tests), started by
+`MenuBarExtensionsShellExtension.StartFeatureDesktops` behind `#if !RODAPE`. Built in parallel with the AI desktop on
+purpose (Erlend, 7 Dec), so it has its own base.
+
+- `FeatureDesktopSet` (saved as JSON in the `FeatureDesktops` setting): one per monitor, kept by the monitor's own id
+  (its device interface path, `EnumDisplayDevices` with `EDD_GET_DEVICE_INTERFACE_NAME`), never the last free screen.
+- `Layouts`: the three layouts; the strip down the right side, a sixth wide, 16:9 tiles (2153B).
+- `WindowRule` + the guard in `FeatureDesktopHost` (WinEvent hooks: show, move-size start/end, foreground): a stranger
+  opening on the feature screen goes to the screen last worked on, one dragged there goes back (1963B); a program on
+  the list opens on the feature screen (2151A).
+- `FeatureBar`: the secondary bar drawn as in C:\Temp\Claude\roda-media-desktop\second-bar.html (an app bar under the
+  menu bar; "Media ▾" menu, running programs including minimised ones, layout buttons, the hide tick).
+- `ScreenRoles` (in Roda.ActionCentre): tells the edge strips which screens are feature screens (no strip there, 1964B)
+  and adds "Make this screen a feature desktop" to the menu bar's right-click menu (1960C).
+- `KindPrograms`: the draft Media list (C:\Temp\Claude\roda-media-desktop\media-list-draft.md), in code until thread
+  A's client profiles (Roda.Ai, kind "media", MediaClients\ folder) are merged.
+- `OnePlayer`: the rule for 2155A, not wired yet.
+
+Tried live on 7 Dec on Erlend's laptop (second screen LEN T34w-20 as the media desktop): the bar shows; no app-bar or
+action-centre strip there; AIMP on the bar, a click restores it into the large place; a window opened on the screen was
+moved to the main screen; Erlend dragged Notepad there himself and it "popped right back". Pictures in
+C:\Temp\Claude\roda-media-desktop (test-bar-left.png, test-bar-right.png, test-media-screen.png). Settings put back
+afterwards (Developer tools off, no feature desktop).
+
+Not built yet: title bars and edges removed (1938D); media paused on unplug and the playing title (Windows' media
+controls need a Windows 10 target framework); one player sounding (2155A) and efficiency mode (1991B); memory and CPU
+on hover; site apps (need the window's app id and the profiles); the Settings page with the drawing of the screens
+(1960C); the desktop's right-click entry. Found in the test: a screen with no menu bar (menu bar on all screens off)
+has no place to right-click, so on this laptop the second screen can only be made a feature desktop from the desktop's
+right-click or the Settings page, neither built yet. Windows already on the screen when Roda starts are not moved.
+
 ## The app bar (built 6 Dec 2026, branch claude/app-bar-8e1505, merged into claude/action-centre-ab5678 the same day; 1798A-1800A, 1816A-1821A)
 
 - In `Roda.ActionCentre`, sharing the action centre's edge code: `EdgeGeometry` (which screens get a strip, where the
@@ -728,7 +794,8 @@ Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpa
 2003-2014 the first run (roadmap section 3q), 2015-2025 the info stamp (C:\Temp\Claude\roda-info-stamp).
 2100-2129 Roda VM support (claimed 6 Dec, when 1930-1959 filled up; its first claim of 2000-2019 clashed and is
 withdrawn): 1953-1959 and 2100-2104 containers, front and back ends, the Linux desktop in WSL
-(C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); next free 2112. Threads: write your claim here before you
+(C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); next free 2112. 2150-2169 the media feature desktop build (claimed 7 Dec 2026, branch
+claude/media-desktop-22c3b6; page C:\Temp\Claude\roda-media-desktop; 2130-2149 are thread A's, on its own branch). Threads: write your claim here before you
 use a number.
 
 ## Rules for the build (from Erlend's standing instructions)
