@@ -97,18 +97,26 @@ namespace Roda.FeatureDesktops
 
         /// <summary>Whether this screen may become a feature desktop: never the last free screen (1972A). A free
         /// screen is one that is connected and is not a feature desktop.</summary>
-        public bool CanMake(string monitorId, IEnumerable<string> connectedMonitorIds)
+        public bool CanMake(string monitorId, IEnumerable<string> connectedMonitorIds, string mainMonitorId = null) =>
+            WhyNot(monitorId, connectedMonitorIds, mainMonitorId) == null;
+
+        /// <summary>Why this screen may not become a feature desktop, in the words the settings page and the menus show;
+        /// null when it may. Never the main screen (2165A, 7 Dec 2026), never the last free screen (1972A).</summary>
+        public string WhyNot(string monitorId, IEnumerable<string> connectedMonitorIds, string mainMonitorId = null)
         {
-            if (string.IsNullOrEmpty(monitorId) || ForMonitor(monitorId) != null) return false;
+            if (string.IsNullOrEmpty(monitorId)) return "not a screen Roda knows";
+            if (ForMonitor(monitorId) != null) return "already a feature desktop";
+            if (!string.IsNullOrEmpty(mainMonitorId) && string.Equals(monitorId, mainMonitorId, StringComparison.OrdinalIgnoreCase))
+                return "not the main screen";
             int free = connectedMonitorIds.Count(id => ForMonitor(id) == null);
-            return free >= 2;
+            return free >= 2 ? null : "not the last free screen";
         }
 
         /// <summary>Makes the screen a feature desktop of the kind, with the kind's own layout. Returns null when
         /// <see cref="CanMake"/> says no.</summary>
-        public FeatureDesktop Make(string monitorId, string monitorName, string kind, IEnumerable<string> connectedMonitorIds)
+        public FeatureDesktop Make(string monitorId, string monitorName, string kind, IEnumerable<string> connectedMonitorIds, string mainMonitorId = null)
         {
-            if (!CanMake(monitorId, connectedMonitorIds)) return null;
+            if (!CanMake(monitorId, connectedMonitorIds, mainMonitorId)) return null;
             var d = new FeatureDesktop
             {
                 MonitorId = monitorId,

@@ -855,6 +855,34 @@ one? and documented by a standard, if other people want to build one?" Never ask
 - 2162A kinds and profiles from others come as files, added in Settings or dropped in Roda's folder; Roda shows what one
   will do and asks first. No catalogue yet.
 
+Answers of 7 Dec 2026 on the screen grabber's clipboard and keys (screen-capture thread, branch
+claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). Erlend's request: "missing screen capture to
+clipboard". Found first: Roda's grabber (3d) copies, but on Windows 11's default "Use the Print screen key to open screen
+capture", RegisterHotKey for Print Screen succeeds and the key never arrives (the Snipping Tool opens); Alt and
+Ctrl+Print Screen do arrive; Win+Shift+S cannot be registered; a low-level keyboard hook that swallows the key keeps
+the Snipping Tool closed. Erlend on the page's framing: "the ask is that Roda takes printscreen when roda is running,
+not when it is not." His words before the page: "default behaviour should really be to put the screengrab into the
+clipboard", and "Roadmap - feature wishlist - video capture. I guess that also contains audio capture at some point".
+At his request the Snipping Tool (Microsoft.ScreenSketch) was uninstalled for his account on erbo2 (7 Dec); the copy
+provisioned for new accounts needs administrator rights and was left.
+- Copy only is the default after a grab (his word; replaces 922C's "save and copy" default).
+- 2215A Roda's key watcher (a low-level keyboard hook on its own thread) catches Print Screen first while the grabber's
+  tick is on; Windows' setting is not touched. 2216A it takes Win+Shift+S too (crop). 2217A "All screens" in the camera
+  menu and Ctrl+Shift+Print Screen. 2218B after a copy-only grab, a small picture in the bottom-right corner for 5 s
+  with "Save...". 2219A every install with "save and copy" moves to copy only once. 2220B RodaPE keeps save and copy.
+  2221B two Later lines in docs/ROADMAP.md, as shown on the page.
+- Rule-decided (1906A): without the key watcher, Roda reads Windows' Print Screen setting and lists Print Screen as
+  taken instead of believing it holds it.
+- Built 7 Dec (not committed): `GrabKeyWatcher` (hook on its own thread; acts only on Print Screen and S; a dummy key
+  after Win+Shift+S so Start does not open), `GrabKind.AllScreens`, `CornerPicture`, `GrabLogic.KeyToGrab`,
+  `MovedToCopyOnly`, `CornerFor`, `FitInside` (+ tests), setting `ScreenGrabCopyOnlyMoved`,
+  `HotKey.HoldWithoutRegistering` (so the keys still show in "What is where"). RodaPE registers the keys as before.
+  Tried live 7 Dec on erbo2 beside Explorer (Snipping Tool uninstalled): the stored "save and copy" became copy only
+  at start; Ctrl+Print Screen copied the screen and showed the corner picture (C:\Temp\Claude\roda-screen-capture\
+  live-corner.png); Print Screen and Win+Shift+S each opened the crop picker in front (Erlend cropped with it), Esc
+  closed it, Start did not open; Ctrl+Shift+Print Screen copied all screens. Not tried: Alt+Print Screen with the
+  watcher, "Save..." in the corner picture, RodaPE, Roda as the shell.
+
 Answers of 7 Dec 2026 on the games desktop (gaming thread, branch claude/gaming-desktop-2c15f6; page
 C:\Temp\Claude\roda-gaming). Erlend's request: "feature screen gaming (read steam)". A sixth kind, "games". Roda never
 signs in to Steam, holds no Steam password or key and uses no Steam web service: it reads Steam's files on the PC and
@@ -889,6 +917,10 @@ non-Steam games, cached pictures, sort, download percent; 13 tests with a made-u
 aside), `ScreenRoles.BarsAside` (the menu bar hides itself; its place stays reserved). Tried live 7 Dec on the LEN
 T34w-20: the library shows as on the page (C:\Temp\Claude\roda-gaming\live\games-library.png). Not tried: starting a
 game, the bars stepping aside, the bar's running time and percent, Steam's windows, the alert (Erlend: at home).
+Merged with main 7 Dec (Norwegian, Machines, media slice 3, screen capture): Games is in `AllKinds`/`IsBuilt`, so the
+Settings page and the desktop's right-click offer it; a games screen gets its library, not the feature wallpaper; the
+games texts are in texts.json (nb_NO: spillskjermen's words, "Spill", "Sist spilt {0}" and so on; the facts line is
+one run per fact so AutoTranslate finds each).
 
 ## The media feature desktop, first slice (built 7 Dec 2026, branch claude/media-desktop-22c3b6)
 
@@ -969,6 +1001,49 @@ Not built yet: memory and CPU on hover; site apps (need the window's app id and 
 (1960C); the desktop's right-click entry. Found in the test: a screen with no menu bar (menu bar on all screens off)
 has no place to right-click, so on this laptop the second screen can only be made a feature desktop from the desktop's
 right-click or the Settings page, neither built yet. Windows already on the screen when Roda starts are not moved.
+
+### Third slice (7 Dec 2026, branch claude/media-desktop-slice3-e504f5)
+
+Decision page C:\Temp\Claude\roda-media-slice3\index.html; Erlend's answers, 7 Dec: 2165A 2166A 2167B 2168A 2169A
+2190B 2191A 2192A 2193A 2194B (all as recommended).
+- 2165A, 2166A: a "Feature desktops" tab in Roda Settings after Desktop (`FeatureDesktopsPage` in Roda.FeatureDesktops,
+  added in code by `SettingsFeatureDesktopsPanel.cs`, not in RodaPE): the screens drawn to scale as they stand, click
+  one, then its tick, kind (others greyed "(later)"), layout, "Hide them here" and the Media list (installed ones
+  bright, others greyed, 2150B). Changes take effect at once. The main screen and a last free screen cannot be ticked
+  and say why (`FeatureDesktopSet.WhyNot`; the main-screen rule is new and holds for the menu bar's entry too).
+- 2167B: "Make this screen a feature desktop..." on Roda's desktop menu, at the bottom by Display settings and
+  Personalise; Windows' menu has no submenus of ours, so the kinds open in Roda's menu after the click, for the screen
+  the menu was opened on. 2168A: nothing added to Windows' own desktop menu. The desktop reaches the feature desktops
+  through `Roda.Common.FeatureScreens` (set by the shell extension, empty in RodaPE).
+- 2169A: on a feature screen the right-click gives only the desktop's own menu, the same as "Media ▾" on its bar,
+  which now also has "Start a player" and "Feature desktops in Settings..." (`FillDesktopMenu`).
+- 2190B, 2191A: resting on a program on the media bar shows its name, "Memory · Processor" (private working set and
+  share of the whole PC, the window's process and all it started, `ProgramFigures`/`FigureReader`), and where it is
+  and its state ("In the strip, efficiency mode · paused"). Read each second while the box is open, not otherwise.
+  The bar no longer rebuilds its buttons when nothing changed, so the box stays open.
+- 2192A-2194B: `FeatureWallpaper`, Roda's own window over the feature screen's area under the bars, kept just above
+  the desktop (Roda's, or Windows' Progman/WorkerW), never activated: a field in the theme's bar colour, a large amber
+  ▶ and "Media", and one line of the installed players of the Media list (`ProgramFinder`: App Paths, Start menu
+  shortcuts, the user's Store packages, their app id read from the package's AppxManifest.xml); a click starts one.
+  Windows' wallpaper is not touched.
+- Tried live 7 Dec 12:47-12:52 (LEN T34w-20 as the media desktop, theme Metal Light, beside Explorer): the wallpaper
+  window lies under the two bars over the whole work area; drawn into a picture with PrintWindow, since Erlend's
+  Gemini window was already maximised there when Roda started and is not moved (C:\Temp\Claude\roda-media-slice3\
+  live-wallpaper-window2.png): light field, amber ▶, "Media", and Spotify, AIMP, Windows Media Player Legacy and IPTV
+  Expert. Three faults found and fixed in the test: the wallpaper was sized before the bars docked (now the work area
+  is read each time it is placed); under Metal Light the bar colour is a gradient, so the field fell back to dark navy
+  under dark text (now the field takes the gradient's colours and the text follows the field); IPTV Expert had no
+  icon (its app id is "expert", from its manifest, not "App"). Spotify's Store icon draws as a plain white disc.
+  The short menu bar came a moment after the full one at start (seen in the first picture, right in the second).
+- Tried live 7 Dec 12:54-12:59 (same setup; pictures 1-4 in C:\Temp\Claude\roda-media-slice3): the Settings tab draws
+  both screens, screen 2 "Media · One large with a strip", screen 1 "Main screen" with its tick greyed "(not the main
+  screen)"; the Media list "(20 programs, 4 installed)". One fault fixed: the intro line was wider than the settings
+  window (which sizes to its content) and ran off its edge; it and the footer now wrap at the drawing's width. The
+  hover box on the test player: "Memory 14 MB · Processor 0.3 %", "Minimised, efficiency mode · playing". The
+  right-click on the media screen's wallpaper gives Layout, Hide Roda's bars here, Start a player, The media list...
+  (later), Feature desktops in Settings..., Stop using this screen as a feature desktop; the "Start a player" submenu
+  opens but lay under masked windows in the test tool's picture. Not tried by the tool: the right-click on the main
+  screen's desktop (the tool may not right-click the shell) and starting a player from the wallpaper.
 
 ## The Machines menu (built 7 Dec 2026, branch claude/machines-menu-20ee48; 1942A step 1)
 
@@ -1064,14 +1139,44 @@ open points (C:\Temp\Claude\roda-machines-build, machines-menu thread, 7 Dec); 2
 where Machines shows (asked in chat, 7 Dec); next free 2121. 2170-2179 the light Roda mark and the exe's icon
 (claimed 7 Dec by the dark-title-bar thread; C:\Temp\Claude\roda-theme-titlebars; answered 7 Dec: 2170B a white
 square with a grey edge and a deeper amber wheel, ApplicationLight.ico, shown on Roda's windows under a light theme;
-2171 Keep as is, Roda.exe keeps the dark mark). 2150-2169 the media feature desktop build (claimed 7 Dec 2026, branch claude/media-desktop-22c3b6; page C:\Temp\Claude\roda-media-desktop; 2130-2149 are thread A's, on its own branch; 2163-2164 answered 7 Dec). 2170-2189 the action centre's stopwatch, timers and alarms (claimed
+2171 Keep as is, Roda.exe keeps the dark mark). 2150-2169 the media feature desktop build (claimed 7 Dec 2026, branch claude/media-desktop-22c3b6; page C:\Temp\Claude\roda-media-desktop; 2130-2149 are thread A's, on its own branch; 2163-2164 answered 7 Dec; 2165-2169 the third slice's page, C:\Temp\Claude\roda-media-slice3, answered 7 Dec). 2170-2189 the action centre's stopwatch, timers and alarms (claimed
 7 Dec by the stopwatch thread, branch claude/stopwatch-4bed05; page C:\Temp\Claude\roda-stopwatch; answered 7 Dec,
 2170A-2184A). The two claims were made the same day on separate branches, so 2170 and 2171 are used twice: say
-"light mark 2170B" or "stopwatch 2170A" where it matters. No number was changed, since he has answered both.
-2190-2234 were claimed on other branches (2190-2199 media slice 3, 2195-2214 virtual desktops, 2215-2234 screen
-capture). 2235-2254 the gaming feature desktop (claimed 7 Dec, branch claude/gaming-desktop-2c15f6; page
-C:\Temp\Claude\roda-gaming). Next free 2255. Threads: write your claim here before you
-use a number.
+"light mark 2170B" or "stopwatch 2170A" where it matters. No number was changed, since he has answered both. Next
+free 2190. 2190-2194 the media desktop's third slice (claimed as 2190-2199 on 7 Dec, branch
+claude/media-desktop-slice3-e504f5; only 2190-2194 used, answered 7 Dec on the same page; 2195-2199 left to virtual
+desktops). Claimed in other worktrees on 7 Dec (seen there, not yet here): 2195-2214 virtual desktops. 2215-2234 the screen grabber's clipboard and keys (claimed 7 Dec 2026 by the
+screen-capture thread, branch claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). 2235-2254 the
+gaming feature desktop (claimed 7 Dec on its branch, claude/gaming-desktop-2c15f6). 2255-2274 the Norwegian
+translation (claimed 7 Dec 2026 by the language thread, branch claude/language-6b3150; page
+C:\Temp\Claude\roda-language\index.html; 2255-2269 used and answered). Next free 2275.
+Threads: write your claim here before you use a number.
+
+## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
+
+Erlend: "please finish translation or set default language to english for testing. this half-norwegian version is
+driving me nuts". His settings file now says `"Language": "en_US"`, so every Roda here starts in English; Settings >
+General > Language switches back (or `Roda.exe /ctl setting set name=Language value=nb_NO`, then a restart).
+Builds on the Machines thread's texts.json (commit eae8fbe, copied unchanged into this branch: rebase drops it once
+the Machines branch is in main). `AutoTranslate` (Roda.Common/Localization), installed first thing in
+`RodaApplication.OnStartup`, puts every Roda element's plain texts (TextBlock text and runs, button and label content,
+menu and group headers, tooltips, window titles) in the chosen language when it loads, and again when code changes
+them while it is loaded. Bound texts are left alone. `AutoTranslate.Keep="True"` on a panel leaves everything in it as
+it is. `TextsFile.Translate` tries the whole text, then without outer spaces, then texts with {0} places ("3 min ago"
+finds "{0} min ago"), then line by line. texts.json "nb_NO" has 1,400 texts; "_keep" 500 that are not prose.
+Answered 7 Dec 2026 (page C:\Temp\Claude\roda-language\index.html): 2255A a new install starts in English
+(`Settings.DefaultLanguage`), other languages only when picked; 2256A with his word: feature desktop = temaskjerm (en
+temaskjerm, temaskjermen, temaskjermer; Erlend: "feature in english is not just function, but also theme - that is the
+meaning we will translate other languages to", so every language translates it as a theme screen; the English stays "feature desktop": "I like feature desktop"; each one is a "-skjerm" too: AI-skjermen,
+medieskjermen, his yes on 7 Dec, adding "None of them sound great, however"); 2257B AI, not KI; 2258A skjermbilde for a still grab (skjermopptak is kept for
+video); 2259A Logg; 2260A Avslutt for Shut down, Slå av for Turn off (as Hyper-V Manager); 2261B with his words: the
+new-programs group = Nylig installert; 2262A Bløtkokt, Middels, Hardkokt; 2263A Arbeidernes dag; 2264B Alltid øverst;
+2265A Visninger (clock faces); 2266B Shift; 2267B with his word: the Wi-Fi key = passordet; 2268B Hyper-V Quick Create
+stays English; 2269 Keep as is ("Found files" in every language). Erlend, 7 Dec: "one would think that someone
+not-norwegian made some of the suggestions": prefer the plain word a Norwegian would say over a literal translation.
+Not reached yet (need code): texts glued together in code ("_keep" value "fragment", about 100, among them
+"half past {0}" in the word clock, where Norwegian "halv fire" names the next hour); texts bound from view models
+(RodaBar's state tooltip, Find's column headers, which also serve as sort keys); message boxes and toasts outside WPF.
 
 ## Rules for the build (from Erlend's standing instructions)
 
@@ -1086,6 +1191,16 @@ use a number.
   without his explicit yes to that exact wording.
 - Never name anything of ours after Cairo. Never copy GPL/AGPL/LGPL code.
 - Show him a screenshot or render of anything that changes what he sees.
+- Every text the user sees comes in English and Norwegian (Bokmål), from 7 Dec 2026. Write the English in the code as
+  usual; add the same English, exactly as written ({0}, {1} for the holes of a $"..." string), with its Norwegian to
+  the "nb_NO" table in `src/Roda.Common/Localization/texts.json`. A text that is not shown as prose (a log line, a
+  name, a value compared in code, search keywords) goes in the "_keep" table instead. `LanguageTests` in
+  Roda.Settings.Tests fails and lists the file and line of every text that has neither. Use Microsoft's Norwegian
+  Windows words (Innstillinger, Oppgavelinje, Skrivebord, Filutforsker...) and Roda's own (handlingssenteret,
+  programlinjen, Roda-menyen). Roda shows the Norwegian by itself (`AutoTranslate`, below); a text bound from a view
+  model is not reached by it: wrap that one in `DisplayString.Translate(...)`.
+- Test runs share his settings file (`%LOCALAPPDATA%\Roda\settings.json`). `Language` is `en_US` there for testing
+  (his request, 7 Dec 2026); do not change it back.
 
 ## How to build and test
 

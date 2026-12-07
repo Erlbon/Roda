@@ -239,9 +239,17 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Clear();
             if (g == null) return;
             _line.Children.Add(new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Text });
-            _line.Children.Add(new TextBlock { Text = Facts(g), Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) });
+            // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
+            var facts = new TextBlock { Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) };
+            List<string> parts = FactParts(g);
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (i > 0) facts.Inlines.Add(new System.Windows.Documents.Run(" · "));
+                facts.Inlines.Add(new System.Windows.Documents.Run(parts[i]));
+            }
+            _line.Children.Add(facts);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            buttons.Children.Add(MakeButton("▶  Play", PlayBrush, g, GameAction.Play, g.FullyInstalled));
+            buttons.Children.Add(MakeButton("Play", PlayBrush, g, GameAction.Play, g.FullyInstalled));
             buttons.Children.Add(MakeButton("Open its folder", Line, g, GameAction.OpenFolder, Directory.Exists(g.InstallPath ?? "")));
             if (!g.IsShortcut)
             {
@@ -252,21 +260,26 @@ namespace Roda.FeatureDesktops.Games
         }
 
         /// <summary>"Last played 27 Apr 2026 · 206 h played · 15.0 GB on C:"; with "Updating 41%" while Steam works on it.</summary>
-        public static string Facts(SteamGame g)
+        public static string Facts(SteamGame g) => string.Join(" · ", FactParts(g));
+
+        /// <summary>The facts one by one, each a whole text with its {0} places filled, as texts.json lists them.</summary>
+        public static List<string> FactParts(SteamGame g)
         {
             var parts = new List<string>();
-            parts.Add(g.LastPlayed == null ? "Never played" : "Last played " + g.LastPlayed.Value.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture));
+            parts.Add(g.LastPlayed == null ? "Never played"
+                : string.Format(CultureInfo.InvariantCulture, "Last played {0}", g.LastPlayed.Value.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture)));
             if (!g.IsShortcut) parts.Add(GameText.Playtime(g.PlaytimeMinutes));
             string size = GameText.Size(g.SizeOnDisk);
             if (size != null)
             {
                 string drive = null;
                 try { drive = Path.GetPathRoot(g.LibraryPath)?.TrimEnd('\\').ToUpperInvariant(); } catch (ArgumentException) { }
-                parts.Add(string.IsNullOrEmpty(drive) ? size : size + " on " + drive);
+                parts.Add(string.IsNullOrEmpty(drive) ? size : string.Format(CultureInfo.InvariantCulture, "{0} on {1}", size, drive));
             }
             if (g.IsShortcut) parts.Add("Added in Steam");
-            if (g.Progress != null) parts.Add((g.FullyInstalled ? "Updating " : "Installing ") + Math.Round(g.Progress.Value * 100) + "%");
-            return string.Join(" · ", parts);
+            if (g.Progress != null)
+                parts.Add(string.Format(CultureInfo.InvariantCulture, g.FullyInstalled ? "Updating {0}%" : "Installing {0}%", Math.Round(g.Progress.Value * 100)));
+            return parts;
         }
 
         private Button MakeButton(string text, Brush back, SteamGame g, GameAction action, bool enabled)

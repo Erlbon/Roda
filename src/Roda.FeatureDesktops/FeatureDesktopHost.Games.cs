@@ -216,7 +216,7 @@ namespace Roda.FeatureDesktops
         }
 
         /// <summary>The Games menu's own lines (2238C, 2249A), above the layout lines.</summary>
-        private void FillGamesMenu(FeatureDesktop d, ContextMenu menu)
+        private void FillGamesMenu(FeatureDesktop d, ItemsControl menu)
         {
             var sort = new MenuItem { Header = "Sort" };
             foreach (var (by, text) in new[] { (GameSort.LastPlayed, "Last played"), (GameSort.Name, "Name"), (GameSort.Playtime, "Play time"), (GameSort.Size, "Size") })
@@ -315,7 +315,7 @@ namespace Roda.FeatureDesktops
             if (string.Equals(MonitorIdOf(Native.ScreenOf(hwnd).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)) return;
             d.ToldFullScreen.Add(g.AppId);
             Save();
-            Alert?.Invoke("games-fullscreen-" + g.AppId, g.Name + " chose another screen",
+            Alert?.Invoke("games-fullscreen-" + g.AppId, string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0} chose another screen", g.Name),
                 "It runs in exclusive full screen, so Roda cannot move it. Pick the games screen in the game's own display options.");
         }
 

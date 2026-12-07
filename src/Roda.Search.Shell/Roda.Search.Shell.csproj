@@ -15,6 +15,7 @@
     <ProjectReference Include="..\Roda.Application\Roda.Application.csproj" />
     <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
     <ProjectReference Include="..\Roda.Infrastructure\Roda.Infrastructure.csproj" />
+    <ProjectReference Include="..\Roda.Machines\Roda.Machines.csproj" />
     <ProjectReference Include="..\Roda.Search\Roda.Search.csproj" />
   </ItemGroup>
 
