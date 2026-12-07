@@ -66,6 +66,15 @@ namespace Roda.Ai.Tests
         }
 
         [Fact]
+        public void GeminiAppIsRecognisedInAnyVersionFolder()
+        {
+            // the Windows app (Sept 2026) installs per user, in a folder named after its version
+            var store = ProfileStore.Load(Shipped);
+            Assert.Equal("gemini", store.ForWindow(@"C:\Users\x\AppData\Local\Google\Gemini\app-1.24.1\Gemini.exe", null)?.Id);
+            Assert.Equal("gemini", store.ForWindow(@"C:\Users\x\AppData\Local\Google\Gemini\app-2.0.0\Gemini.exe", null)?.Id);
+        }
+
+        [Fact]
         public void LinesFillInRodaWithForwardSlashes()
         {
             var p = ProfileStore.Load(Shipped).Find("claude-code");
