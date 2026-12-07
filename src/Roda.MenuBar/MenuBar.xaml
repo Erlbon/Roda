@@ -23,7 +23,7 @@
                x:Name="RodaMenuBarContainer">
         <StackPanel Orientation="Horizontal"
                     VerticalAlignment="Top"
-                    Height="28"
+                    Height="29"
                     Width="Auto"
                     x:Name="RodaMenuBar">
             <Menu Style="{StaticResource RodaMenuBarMainContainerStyle}">
@@ -144,7 +144,7 @@
         <StackPanel Orientation="Horizontal"
                     DockPanel.Dock="Right"
                     VerticalAlignment="Top"
-                    Height="28"
+                    Height="29"
                     HorizontalAlignment="Right"
                     x:Name="MenuExtrasHost"
                     Margin="0,0,0,0">
