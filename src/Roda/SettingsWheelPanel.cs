@@ -1,4 +1,5 @@
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.DynamicDesktop.Wallpaper;
 using ManagedShell.Common.Helpers;
 using System;
@@ -42,7 +43,7 @@ namespace Roda
             var bars = new CheckBox
             {
                 Content = new Label { Content = "Light and dark bars follow the time of day (light 10-16, dark the rest)" },
-                ToolTip = "Like the light/dark switch: Windows' own light/dark mode goes with it, and Roda takes the theme from the \"when light\" or \"when dark\" list on the Appearance page.",
+                ToolTip = "Like the light/dark switch: Windows' own light/dark mode goes with it, and Roda takes the theme from the \"when light\" or \"when dark\" list in Appearance on the General page.",
                 IsChecked = DayCycle.IsOn(_settings.BarsFollowDay, shell),
             };
             bars.Click += (s, e) => _settings.BarsFollowDay = bars.IsChecked == true;
@@ -137,20 +138,26 @@ namespace Roda
             return row;
         }
 
-        /// <summary>"Now: evening (16-22), the dark barn. Next: night at 22:00."</summary>
+        /// <summary>"Now: evening (16-22), Dark shows Dark barn (torch lit). Next: night (22-04) at 22:00." Whole sentences
+        /// with holes, so AutoTranslate finds them in texts.json; the words in the holes are translated here.</summary>
         private void showWheelNow()
         {
             if (_txtWheelNow == null) return;
             DayShare share = DayClock.Shared.Share;
             DateTime next = DayCycle.NextChange(DayClock.Shared.Now);
-            string theme = ThemeNames.ToDisplay(_settings.Theme);
+            string theme = DisplayString.Translate(ThemeNames.ToDisplay(_settings.Theme));
             string picture = DayCycle.PictureNow(_settings.WheelPictures, _settings.Theme, share);
-            string name = DayCycle.IsOwnPicture(picture) ? Path.GetFileName(picture) : DayCycle.PictureName(picture);
+            string name = DayCycle.IsOwnPicture(picture) ? Path.GetFileName(picture) : DisplayString.Translate(DayCycle.PictureName(picture));
+            string shareNow = DisplayString.Translate(DayCycle.ShareName(share));
+            string shareNext = DisplayString.Translate(DayCycle.ShareName(DayCycle.ShareAt(next)));
+            string at = next.ToString("HH:mm");
             bool on = DayCycle.IsOn(_settings.WheelWallpaper, EnvironmentHelper.IsAppRunningAsShell);
-            _txtWheelNow.Text = $"Now: {DayCycle.ShareName(share)}" +
-                (on ? $", {theme} shows {name}" : ", the wheel is off") +
-                $". Next: {DayCycle.ShareName(DayCycle.ShareAt(next))} at {next:HH:mm}." +
-                (on && WheelPictureFiles.PathFor(picture) == null ? $" The picture is missing from {WheelPictureFiles.Folder}." : "");
+            string text = on
+                ? $"Now: {shareNow}, {theme} shows {name}. Next: {shareNext} at {at}."
+                : $"Now: {shareNow}, the wheel is off. Next: {shareNext} at {at}.";
+            if (on && WheelPictureFiles.PathFor(picture) == null)
+                text += "\n" + DisplayString.Translate($"The picture is missing from {WheelPictureFiles.Folder}.");
+            _txtWheelNow.Text = text;
         }
     }
 }

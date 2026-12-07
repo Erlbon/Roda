@@ -107,10 +107,11 @@ namespace Roda.DynamicDesktop.Wallpaper
             if (tookOver)
             {
                 var (before, _, _) = DayCycle.ParseBefore(_settings.WallpaperBefore);
-                Alert("wheel:on", "Roda's wheel is your wallpaper",
-                    $"Roda changes the picture at 04, 10, 16 and 22 o'clock. Your picture before ({(string.IsNullOrEmpty(before) ? "none" : before)}) " +
-                    "is kept and comes back when you turn the wheel off on the Desktop page of Roda's settings.",
-                    null, null);
+                // whole sentences, so the action centre finds them in texts.json (AutoTranslate)
+                string message = string.IsNullOrEmpty(before)
+                    ? "Roda changes the picture at 04, 10, 16 and 22 o'clock. Turn the wheel off on the Desktop page of Roda's settings."
+                    : $"Roda changes the picture at 04, 10, 16 and 22 o'clock. Your picture before ({before}) is kept and comes back when you turn the wheel off on the Desktop page of Roda's settings.";
+                Alert("wheel:on", "Roda's wheel is your wallpaper", message, null, null);
             }
         }
 
