@@ -1,0 +1,46 @@
+namespace Roda.Common
+{
+    // Roda addition (7 Dec 2026, 1995D 2032-2039): Roda's wheel wallpaper and its day cycle, in a file of their own.
+    // The settings are on the Desktop page (2036A) until the wallpaper page (1850B) is built.
+    public partial class Settings
+    {
+        #region Wheel wallpaper and the day cycle
+
+        // Roda's wheel as the wallpaper. Null = never set: on as the shell, off beside Explorer (2000A, DayCycle.IsOn).
+        private bool? _wheelWallpaper;
+        public bool? WheelWallpaper
+        {
+            get => _wheelWallpaper;
+            set => Set(ref _wheelWallpaper, value);
+        }
+
+        // The light and dark bars follow the time of day (2033A, 2038B: a tick of its own). Null = as WheelWallpaper's
+        // default: on as the shell, off beside Explorer.
+        private bool? _barsFollowDay;
+        public bool? BarsFollowDay
+        {
+            get => _barsFollowDay;
+            set => Set(ref _barsFollowDay, value);
+        }
+
+        // One "theme=choice" pair per theme whose picture was changed (DayCycle.ChoiceFor): "day", a picture key, or the
+        // path of a picture of one's own. Null = every theme at its start choice (2034A).
+        private string _wheelPictures;
+        public string WheelPictures
+        {
+            get => _wheelPictures;
+            set => Set(ref _wheelPictures, value);
+        }
+
+        // Beside Explorer: Windows' wallpaper as it was before the wheel took over ("style|tile|path",
+        // DayCycle.BeforeText). Put back when the wheel is turned off, then cleared. Null = nothing kept.
+        private string _wallpaperBefore;
+        public string WallpaperBefore
+        {
+            get => _wallpaperBefore;
+            set => Set(ref _wallpaperBefore, value);
+        }
+
+        #endregion
+    }
+}

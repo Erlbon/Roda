@@ -80,23 +80,25 @@ namespace Roda
         }
 
         /// <summary>
-        /// HOOK (2010; 1995D, 1997A): "Switch at sunrise and sunset" with a town picked from a list (or coordinates),
-        /// and "At fixed times" as the other choice, worked out by Roda itself with no location service. Roda has no
-        /// sun clock yet, so the line is not shown. When it is built, add its controls to pnlSunClock here, already at
-        /// their default (off).
+        /// 2010 2033A 2038B (7 Dec 2026): "Light and dark bars follow the time of day", a tick of its own. At its default
+        /// (unticked beside Explorer, ticked as the shell, DayCycle.IsOn); a click writes it.
         /// </summary>
         private void AddSunClockLine()
         {
+            chkBarsFollowDay.IsChecked = DayCycle.IsOn(_settings.BarsFollowDay, EnvironmentHelper.IsAppRunningAsShell);
+            chkBarsFollowDay.Click += (s, e) => _settings.BarsFollowDay = chkBarsFollowDay.IsChecked == true;
         }
 
         /// <summary>
-        /// HOOK (2010; 2000A): "Use Roda's wheel as the wallpaper", unticked beside Explorer (nothing changes unless
-        /// ticked); as the shell the wheel is already the default and Windows' wallpaper is one click away. Roda does not
-        /// ship its wallpapers yet (1995D, 1999A), so the line is not shown. When they ship, add the tick to pnlWallpaper
-        /// here, unticked when !EnvironmentHelper.IsAppRunningAsShell.
+        /// 2010 2000A 2038B (7 Dec 2026): "Use Roda's wheel as the wallpaper", unticked beside Explorer (nothing changes
+        /// unless ticked), ticked as the shell. The note says what Roda does with Windows' wallpaper.
         /// </summary>
         private void AddWallpaperLine()
         {
+            bool shell = EnvironmentHelper.IsAppRunningAsShell;
+            chkWheelWallpaper.IsChecked = DayCycle.IsOn(_settings.WheelWallpaper, shell);
+            chkWheelWallpaper.Click += (s, e) => _settings.WheelWallpaper = chkWheelWallpaper.IsChecked == true;
+            txtWheelNote.Text = shell ? DisplayString.sSetup_WheelShell : DisplayString.sSetup_WheelBeside;
         }
 
         /// <summary>2014: the Windows taskbar's pins are copied into the app bar's pins on the first start (the Programs

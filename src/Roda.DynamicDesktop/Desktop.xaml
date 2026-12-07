@@ -26,6 +26,11 @@
     <!-- Roda change (6 Dec 2026, 2019A): a root around the icons, so the info stamp's layer can lie under them; the
          layer spans the whole window (all screens), "grid" keeps the main screen's work area as before -->
     <Grid Name="root">
+        <!-- Roda addition (7 Dec 2026, 1998B): as the shell, the wheel's last picture lies here and fades out over a
+             minute, showing the next picture (the window's own background) under it -->
+        <Border Name="fadeLayer"
+                IsHitTestVisible="False"
+                Visibility="Collapsed" />
         <Canvas Name="stampLayer"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch" />
