@@ -265,6 +265,10 @@ for the programs not seen (1991B).
 page in Roda's settings with a drawing of the screens (1960C), "Make this screen a feature desktop..." on Roda's desktop
 menu, memory and processor use when resting on a program on the media bar, and the feature wallpaper with one line of
 the installed players (2157A). Still to come: site apps, changing the lists, and the other kinds.
+**The Web page kind built 7 Dec 2026** (PR #11): a list of pages, each in its own
+window that the three layouts arrange; Roda's own window with Edge's web engine, or your browser's app window for a
+page that needs your own sign-ins; Back and Reload on the bar; a quiet page that tries again when a page cannot be
+reached. Still to come: site apps, changing the lists, and the Machine, Hardware and AI kinds.
 
 | Card | What | Size | Source |
 |---|---|---|---|
@@ -274,7 +278,7 @@ the installed players (2157A). Still to come: site apps, changing the lists, and
 | 1963B | Other windows are kept off the screen: one that opens there moves to the screen you last worked on, and one dragged there goes back to where the drag began. The feature program's own windows are allowed | medium | - |
 | 1964B | No app bar or action centre on a feature desktop's screen; alerts show on the other screens. The menu bar stays, as a short bar (2119A) | small | - |
 | 1965A | The feature desktop's programs show as small icons on that screen's menu bar; a click brings one to the front. Each kind's icon also shows on the menu bar of every screen, with its state (1989A, section 3n) | small | - |
-| 1966D | A web page can fill a feature desktop in Roda's own window, with Edge's web engine (WebView2), which is part of Windows. Where your own sign-ins and extensions matter, a browser in kiosk mode fills it instead. Not in RodaPE | medium | - |
+| 1966D, 2277B | A web page can fill a feature desktop in Roda's own window, with Edge's web engine (WebView2), which is part of Windows. Where your own sign-ins and extensions matter, your browser's app window fills it instead (the page alone, in your everyday profile). Not in RodaPE | medium | - |
 | 1967B, 1968A | A hardware page: Roda's own page of tiles with the readings you pick (a large number, a small graph, a colour as a limit comes near). Built from Ianitor's Hardware tool: thermal zones without a driver, and detailed sensors through LibreHardwareMonitorLib with the PawnIO driver, which is installed only when you press its button, read by a small helper with administrator rights. The same helper gives the action centre a real CPU temperature (1770) | medium | Ianitor's `owntools/ianitor-hardware.ps1` (ours, MIT); LibreHardwareMonitorLib (MPL-2.0) |
 | 1969B | When a feature desktop's screen is unplugged, media is paused and its windows minimised, and other kinds move to the main screen. All go back when the screen returns | small | - |
 | 1970 | Do not disturb turns on by itself only when a program is truly full screen, not because media is playing (unchanged) | - | - |
@@ -294,6 +298,16 @@ the installed players (2157A). Still to come: site apps, changing the lists, and
 | 2162A | Kinds and profiles from others come as files; Roda shows what one will do and asks first. No catalogue yet | small | - |
 | 2163A | The player that just started on the media screen takes the large place (the front in "one in front"), and the paused one goes to the strip, so the one you hear is the one you see and runs at full speed | small | - |
 | 2164A | A feature screen always gets its short menu bar (Roda, tray, clock), also when "menu bar on all screens" is off | small | - |
+| 2275B | A Web page desktop holds a list of pages, each in its own window; they show on its bar like programs, and the three layouts arrange them | small | - |
+| 2276A | Each page has a tick, "My browser (my sign-ins and extensions)"; ticked, it opens in your default browser if it is Edge or Chrome, otherwise in Edge | small | - |
+| 2278A | All of Roda's web pages share one sign-in store, kept apart from your browser's | small | - |
+| 2279A | The bar shows the page names with the site's icon, and Back and Reload for the one in front; no address | small | - |
+| 2280B | A link you click to another site opens in your browser; moves the site makes by itself, such as a sign-in, stay in the window | small | - |
+| 2281A | A page that cannot be reached shows Roda's own quiet page with the reason and Try now, and tries again every 30 seconds | small | - |
+| 2282B | Each page can be reloaded every 1, 5, 15 or 60 minutes (never by default), not while you are typing in it | small | - |
+| 2283B | Pages are added and changed on the Settings page and from the bar's menu; the list starts empty | small | - |
+| 2284A | Camera, microphone, location and notifications are asked for each site, remembered, and listed in Settings with Forget | small | - |
+| 2285B | Downloads from a page in Roda's window open in your browser | small | - |
 
 ## 3n. Decided Yes: the AI desktop and one template for every kind (6 Dec 2026, cards 1975-1991)
 
