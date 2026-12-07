@@ -217,5 +217,43 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal(new[] { spotify }, p);
             Assert.Empty(OnePlayer.ToPause(work, new[] { spotify, nrk, work }));
         }
+
+        [Fact]
+        public void A_desktop_players_app_id_is_its_file_name() // 2155A
+        {
+            Assert.True(OnePlayer.Belongs("vlc.exe", @"C:\Program Files\VideoLAN\VLC\vlc.exe", KindPrograms.All));
+            Assert.True(OnePlayer.Belongs("Spotify", @"C:\Users\x\AppData\Roaming\Spotify\Spotify.exe", KindPrograms.All));
+            Assert.False(OnePlayer.Belongs("vlc.exe", @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
+        }
+
+        [Fact]
+        public void A_store_players_app_id_comes_from_the_media_list() // 2155A
+        {
+            Assert.True(OnePlayer.Belongs("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", @"C:\Program Files\WindowsApps\SpotifyAB\Spotify.exe", KindPrograms.All));
+            Assert.False(OnePlayer.Belongs("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
+            Assert.False(OnePlayer.Belongs(null, @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
+        }
+    }
+
+    public class EfficiencyTests
+    {
+        private static readonly IntPtr A = new IntPtr(1), B = new IntPtr(2), C = new IntPtr(3);
+        private static readonly IntPtr[] Three = { A, B, C };
+
+        [Fact]
+        public void Front_keeps_only_the_one_in_front_at_full_speed() // 1991B
+            => Assert.Equal(new[] { B }, FeatureDesktopHost.FullSpeed(FeatureLayout.Front, Three, B, A));
+
+        [Fact]
+        public void The_strip_layout_keeps_the_large_one_at_full_speed() // 1991B
+            => Assert.Equal(new[] { A }, FeatureDesktopHost.FullSpeed(FeatureLayout.LargeWithStrip, Three, B, A));
+
+        [Fact]
+        public void In_the_grid_every_program_is_seen_so_none_is_slowed() // 1991B
+            => Assert.Equal(Three, FeatureDesktopHost.FullSpeed(FeatureLayout.Grid, Three, B, A));
+
+        [Fact]
+        public void No_window_means_none_at_full_speed()
+            => Assert.Empty(FeatureDesktopHost.FullSpeed(FeatureLayout.Front, Array.Empty<IntPtr>(), IntPtr.Zero, IntPtr.Zero));
     }
 }

@@ -239,8 +239,10 @@ A feature desktop gives one screen to one task (media, a machine, hardware readi
 
 **First slice built 7 Dec 2026** (branch `claude/media-desktop-22c3b6`, not merged): the media desktop on a whole
 screen, with its own bar, the guard that keeps other windows off, and the three layouts; tried on a second screen.
-Still to come: title bars and edges hidden (1938D), Windows' media controls (the playing title, pausing on unplug, one
-player sounding), efficiency mode, the Settings page with the drawing of the screens, and site apps.
+**Second slice built 7 Dec 2026** (same branch, tried live 7 Dec with two test players; the unplug pause not yet): title bars and edges hidden (1938D), Windows'
+media controls (the playing title on that screen's bar only, one player sounding, pausing on unplug), efficiency mode
+for the programs not seen (1991B). Still to come: the Settings page with the drawing of the screens, the desktop's
+right-click entry, memory and processor use on hover, and site apps.
 
 | Card | What | Size | Source |
 |---|---|---|---|

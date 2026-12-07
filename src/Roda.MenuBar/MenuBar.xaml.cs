@@ -1,4 +1,5 @@
-﻿using Roda.AppGrabber;
+﻿using Roda.ActionCentre;
+using Roda.AppGrabber;
 using Roda.Application.Interfaces;
 using Roda.Application.Structs;
 using Roda.Common;
@@ -105,13 +106,15 @@ namespace Roda.MenuBar
 
             setupPlacesMenu();
             setupProgramsMenu();
+            ScreenRoles.Changed += ScreenRoles_Changed;   // 2119A: a feature screen's bar is short
+            stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
         }
 
         // RodaPE change: Places is replaced by the About menu. The EnablePlacesMenu setting now shows/hides About, and
         // About is also hidden when about-menu.txt has no entries.
         private void setupPlacesMenu()
         {
-            AboutMenu.Visibility = _settings.EnablePlacesMenu && ReadAboutMenuEntries().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            AboutMenu.Visibility = _settings.EnablePlacesMenu && !IsFeatureBar && ReadAboutMenuEntries().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private static string AboutMenuFile => System.IO.Path.Combine(AppContext.BaseDirectory, "about-menu.txt");
@@ -432,7 +435,7 @@ namespace Roda.MenuBar
         #region Programs menu
         private void setupProgramsMenu()
         {
-            ProgramsMenu.Visibility = _settings.EnableProgramsMenu ? Visibility.Visible : Visibility.Collapsed;
+            ProgramsMenu.Visibility = _settings.EnableProgramsMenu && !IsFeatureBar ? Visibility.Visible : Visibility.Collapsed;
         }
 
         internal void OpenProgramsMenu()
@@ -528,6 +531,7 @@ namespace Roda.MenuBar
 
             closeShadow();
             _settings.PropertyChanged -= Settings_PropertyChanged;
+            ScreenRoles.Changed -= ScreenRoles_Changed;
             if (_fullScreenApps != null && _fullScreenAppsChanged != null)
             {
                 _fullScreenApps.CollectionChanged -= _fullScreenAppsChanged; // RodaPE change (2 Dec 2026, card 427)
