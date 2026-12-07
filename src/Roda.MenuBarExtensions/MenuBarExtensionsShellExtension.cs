@@ -210,7 +210,30 @@ namespace Roda.MenuBarExtensions
                 get => _settings.FeatureDesktops;
                 set => _settings.FeatureDesktops = value;
             }
+
+            // 2295A: the AI desktop's old settings, read once into FeatureDesktops and then cleared
+            public string LegacyAiScreen
+            {
+                get => _settings.AiScreen;
+                set => _settings.AiScreen = value;
+            }
+
+            public string LegacyAiLayout
+            {
+                get => _settings.AiLayout;
+                set => _settings.AiLayout = value;
+            }
+
+            public string LegacyAiStripSide
+            {
+                get => _settings.AiStripSide;
+                set => _settings.AiStripSide = value;
+            }
         }
+
+        /// <summary>The action-centre notes the feature desktops put up (a window Roda may not move), by key, so they
+        /// can be taken away again.</summary>
+        private readonly System.Collections.Generic.Dictionary<string, System.Guid> _featureNotes = new System.Collections.Generic.Dictionary<string, System.Guid>();
 
         private void StartFeatureDesktops()
         {
@@ -238,6 +261,24 @@ namespace Roda.MenuBarExtensions
                     Message = message,
                     Colour = Roda.ActionCentre.AlertColour.Yellow,
                 });
+                // 2295A: a window Roda may not move off a feature screen (an administrator's window) gets one note,
+                // taken away once it has gone or been moved off by hand (folded from the AI desktop)
+                host.Note += (key, source, title, message) =>
+                {
+                    var alert = Roda.ActionCentre.ActionCentreHost.Instance?.Center.Post(new Roda.ActionCentre.Alert
+                    {
+                        Key = key,
+                        Source = source,
+                        Title = title,
+                        Message = message,
+                        Colour = Roda.ActionCentre.AlertColour.Neutral,
+                    });
+                    if (alert != null) _featureNotes[key] = alert.Id;
+                };
+                host.NoteGone += key =>
+                {
+                    if (_featureNotes.Remove(key, out System.Guid id)) Roda.ActionCentre.ActionCentreHost.Instance?.Center.Dismiss(id);
+                };
                 Roda.ActionCentre.ScreenRoles.RaiseChanged();
             }
             catch (System.Exception ex)

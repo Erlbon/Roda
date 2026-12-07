@@ -1,8 +1,10 @@
 // Roda addition (new file, 7 Dec 2026, 2152B and Erlend's ruling of 7 Dec: "a secondary top bar", "one drop-down menu
 // per feature desktop"). Licensed under the Apache License 2.0.
-// The feature desktop's own bar: 24 px under the menu bar on the feature desktop's screen, a shade darker. Left: the
-// desktop's menu ("Media ▾"), what is playing, and each running program with its icon and name (the one in front lit).
-// Right: the three layout buttons and the "Hide Roda's bars here" tick. Drawn as in
+// The feature desktop's own bar: 22 px under the menu bar on the feature desktop's screen, a shade darker. Left: the
+// desktop's menu ("Media ▾"), what is playing, and each running program with its icon and name (the one in front lit);
+// the AI kind shows one icon per session and AI window instead (2149A). Right: one layout button showing the layout in
+// use, which opens the list of the three with their pictures (the AI desktop's 2148B, for every kind: 2299A; the
+// "Hide Roda's bars here" tick moved into the desktop's menu, and the bar is 22 px, as on card 2142). First drawn as in
 // C:\Temp\Claude\roda-media-desktop\second-bar.html, which Erlend approved on 7 Dec ("build it like the drawing").
 
 using System;
@@ -32,26 +34,26 @@ namespace Roda.FeatureDesktops
 
         /// <summary>When set, the hover box's lines come from here instead of <see cref="FeatureBar.HoverLines"/>.</summary>
         public Func<string[]> Hover { get; set; }
+
+        /// <summary>When set, drawn instead of the icon and the name (the AI kind's client mark with its state dot,
+        /// 2149A); the name is still the hover box's title. Its Tag says what it shows, so the bar knows a change.</summary>
+        public FrameworkElement Picture { get; set; }
     }
 
     public sealed class FeatureBar : AppBarWindow
     {
-        public const double BarHeightDip = 24;
+        public const double BarHeightDip = 22;
 
         private readonly TextBlock _playing = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
         private readonly TextBlock _note = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
         private readonly StackPanel _programs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        private readonly Dictionary<FeatureLayout, ToggleButton> _layoutButtons = new Dictionary<FeatureLayout, ToggleButton>();
-        private readonly CheckBox _hideBars;
+        private readonly Button _layoutButton;
         private readonly Button _menuButton;
 
         public FeatureDesktop Desktop { get; }
 
-        /// <summary>A layout button was clicked.</summary>
-        public event Action<FeatureBar, FeatureLayout> LayoutPicked;
-
-        /// <summary>The "Hide Roda's bars here" tick changed.</summary>
-        public event Action<FeatureBar, bool> HideBarsChanged;
+        /// <summary>Called when the layout button's list opens, to fill it (2299A).</summary>
+        public event Action<FeatureBar, ContextMenu> LayoutMenuOpening;
 
         /// <summary>A program on the bar was clicked: bring it to the large place.</summary>
         public event Action<FeatureBar, IntPtr> ProgramPicked;
@@ -86,28 +88,12 @@ namespace Roda.FeatureDesktops
             var dock = new DockPanel { LastChildFill = true, Margin = new Thickness(6, 0, 6, 0) };
             veil.Child = dock;
 
-            // right side first (DockPanel): layout buttons and the tick
-            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            DockPanel.SetDock(right, Dock.Right);
-            foreach (var (layout, glyph, tip) in new[]
-            {
-                (FeatureLayout.Front, "▭", "The one in front fills it"),
-                (FeatureLayout.Grid, "⊞", "Grid"),
-                (FeatureLayout.LargeWithStrip, "◧", "One large with a strip"),
-            })
-            {
-                var b = new ToggleButton { Content = glyph, ToolTip = tip, Width = 20, Height = 18, Margin = new Thickness(1, 0, 1, 0), Padding = new Thickness(0), Focusable = false };
-                StyleFlat(b);
-                FeatureLayout captured = layout;
-                b.Click += (s, e) => LayoutPicked?.Invoke(this, captured);
-                _layoutButtons[layout] = b;
-                right.Children.Add(b);
-            }
-            _hideBars = new CheckBox { Content = "Hide Roda's bars here", Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Focusable = false };
-            _hideBars.SetResourceReference(ForegroundProperty, "RodaBarText");
-            _hideBars.Click += (s, e) => HideBarsChanged?.Invoke(this, _hideBars.IsChecked == true);
-            right.Children.Add(_hideBars);
-            dock.Children.Add(right);
+            // right side first (DockPanel): the layout button (2299A)
+            _layoutButton = new Button { Height = 18, Padding = new Thickness(6, 0, 6, 0), Focusable = false };
+            StyleFlat(_layoutButton);
+            _layoutButton.Click += (s, e) => OpenLayoutMenu();
+            DockPanel.SetDock(_layoutButton, Dock.Right);
+            dock.Children.Add(_layoutButton);
 
             // left: the desktop's menu, what is playing, the programs
             var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -186,18 +172,66 @@ namespace Roda.FeatureDesktops
             c.VerticalAlignment = VerticalAlignment.Center;
         }
 
-        private void OpenMenu()
+        private ContextMenu _openMenu;
+
+        /// <summary>Opens the desktop's menu under its button (also for the "+n" of the AI kind's icons).</summary>
+        public void OpenMenu()
         {
             var menu = new ContextMenu { PlacementTarget = _menuButton, Placement = PlacementMode.Bottom };
             MenuOpening?.Invoke(this, menu);
-            if (menu.Items.Count > 0) menu.IsOpen = true;
+            if (menu.Items.Count > 0) { menu.IsOpen = true; _openMenu = menu; }
         }
 
-        /// <summary>Lights the layout in use and sets the tick.</summary>
+        private void OpenLayoutMenu()
+        {
+            var menu = new ContextMenu { PlacementTarget = _layoutButton, Placement = PlacementMode.Bottom };
+            LayoutMenuOpening?.Invoke(this, menu);
+            if (menu.Items.Count > 0) { menu.IsOpen = true; _openMenu = menu; }
+        }
+
+        /// <summary>Opens the desktop's menu or the layout list as a click would ("close" closes it), for the control
+        /// channel's screenshots.</summary>
+        public void OpenMenuForTest(string which)
+        {
+            if (_openMenu != null) _openMenu.IsOpen = false;
+            _openMenu = null;
+            if (which == "layout") OpenLayoutMenu();
+            else if (which != "close") OpenMenu();
+        }
+
+        /// <summary>Shows the layout in use on the layout button. The hide tick is in the desktop's menu now (2299A).</summary>
         public void ShowLayout(FeatureLayout layout, bool hideBars)
         {
-            foreach (var pair in _layoutButtons) pair.Value.IsChecked = pair.Key == layout;
-            _hideBars.IsChecked = hideBars;
+            _layoutButton.Content = LayoutPicture(layout, 12);
+            _layoutButton.ToolTip = "Layout: " + Layouts.Name(layout);
+        }
+
+        /// <summary>A small picture of a layout (2148B), drawn in the bar's text colour.</summary>
+        public static FrameworkElement LayoutPicture(FeatureLayout layout, double size)
+        {
+            var c = new Canvas { Width = size * 1.5, Height = size, VerticalAlignment = VerticalAlignment.Center };
+            void Box(double x, double y, double w, double h)
+            {
+                var r = new System.Windows.Shapes.Rectangle { Width = w, Height = h, RadiusX = 1, RadiusY = 1, StrokeThickness = 1 };
+                r.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "RodaBarText");
+                Canvas.SetLeft(r, x);
+                Canvas.SetTop(r, y);
+                c.Children.Add(r);
+            }
+            double W = c.Width, H = size;
+            switch (layout)
+            {
+                case FeatureLayout.Front: Box(0, 0, W, H); break;
+                case FeatureLayout.Grid:
+                    Box(0, 0, W / 2 - 1, H / 2 - 1); Box(W / 2 + 1, 0, W / 2 - 1, H / 2 - 1);
+                    Box(0, H / 2 + 1, W / 2 - 1, H / 2 - 1); Box(W / 2 + 1, H / 2 + 1, W / 2 - 1, H / 2 - 1);
+                    break;
+                default:
+                    Box(0, 0, W * 0.7, H);
+                    Box(W * 0.75, 0, W * 0.25, H / 2 - 1); Box(W * 0.75, H / 2 + 1, W * 0.25, H / 2 - 1);
+                    break;
+            }
+            return c;
         }
 
         /// <summary>What is playing (1989A), from Windows' media controls; null hides it.</summary>
@@ -224,16 +258,22 @@ namespace Roda.FeatureDesktops
         /// nothing changed, so an open hover box stays open.</summary>
         public void SetPrograms(IReadOnlyList<BarProgram> programs)
         {
-            string key = string.Join("|", programs.Select(p => p.Window.ToInt64() + ":" + p.Name + ":" + p.Front + ":" + p.Dim + ":" + (p.Icon?.GetHashCode() ?? 0)));
+            string key = string.Join("|", programs.Select(p => p.Window.ToInt64() + ":" + p.Name + ":" + p.Front + ":" + p.Dim + ":" + (p.Icon?.GetHashCode() ?? 0) + ":" + (p.Picture?.Tag ?? "")));
             if (key == _shown) return;
             _shown = key;
             _programs.Children.Clear();
             foreach (BarProgram p in programs)
             {
-                var row = new StackPanel { Orientation = Orientation.Horizontal };
-                if (p.Icon != null) row.Children.Add(new Image { Source = p.Icon, Width = 16, Height = 16, Margin = new Thickness(0, 0, 5, 0) });
-                row.Children.Add(new TextBlock { Text = p.Name, VerticalAlignment = VerticalAlignment.Center });
-                var b = new Button { Content = row, Padding = new Thickness(4, 1, 8, 1), Margin = new Thickness(0, 0, 4, 0), Focusable = false, ToolTip = HoverBox(p) };
+                object content;
+                if (p.Picture != null) content = p.Picture;
+                else
+                {
+                    var row = new StackPanel { Orientation = Orientation.Horizontal };
+                    if (p.Icon != null) row.Children.Add(new Image { Source = p.Icon, Width = 16, Height = 16, Margin = new Thickness(0, 0, 5, 0) });
+                    row.Children.Add(new TextBlock { Text = p.Name, VerticalAlignment = VerticalAlignment.Center });
+                    content = row;
+                }
+                var b = new Button { Content = content, Padding = p.Picture != null ? new Thickness(3, 0, 3, 0) : new Thickness(4, 1, 8, 1), Margin = new Thickness(0, 0, 4, 0), Focusable = false, ToolTip = HoverBox(p) };
                 ToolTipService.SetShowDuration(b, int.MaxValue);
                 StyleFlat(b);
                 if (p.Front)

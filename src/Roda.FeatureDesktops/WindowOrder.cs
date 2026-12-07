@@ -5,7 +5,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Roda.AiDesktop
+namespace Roda.FeatureDesktops
 {
     public sealed class WindowOrder
     {

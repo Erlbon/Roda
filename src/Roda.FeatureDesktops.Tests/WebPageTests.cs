@@ -145,7 +145,8 @@ namespace Roda.FeatureDesktops.Tests
         public void Web_page_is_built() // 1966D
         {
             Assert.True(FeatureDesktopHost.IsBuilt(FeatureKinds.Web));
-            Assert.False(FeatureDesktopHost.IsBuilt(FeatureKinds.Ai));
+            Assert.True(FeatureDesktopHost.IsBuilt(FeatureKinds.Ai));        // 2295A: the AI desktop folded in as a kind
+            Assert.False(FeatureDesktopHost.IsBuilt(FeatureKinds.Machine));
         }
     }
 }

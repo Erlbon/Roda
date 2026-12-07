@@ -1,5 +1,5 @@
 // Roda addition (new file, 7 Dec 2026). Licensed under the Apache License 2.0.
-// The Win32 calls the AI desktop needs: finding and describing windows, moving them, their title bars, DWM live
+// The Win32 calls the feature desktops took over from the AI desktop (folded in, 2295A): finding and describing windows, moving them, title bars, DWM live
 // pictures, efficiency mode, and the monitors' EDID ids.
 
 using System;
@@ -9,9 +9,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
 
-namespace Roda.AiDesktop
+namespace Roda.FeatureDesktops
 {
-    internal static class Native
+    internal static class WinApi
     {
         // ---- windows ----
 
