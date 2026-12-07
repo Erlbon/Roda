@@ -611,6 +611,14 @@ Answers of 7 Dec 2026 on the first Machines menu (machines-menu thread, branch c
   2118A "Open its files" on each WSL distribution (\\wsl.localhost\name).
 - Settled by rule, no card (7 Dec): stopping Windows Sandbox asks first, as Turn off does (1933A); stopping a machine
   that is still starting asks nothing (1931A); the Machines menu has a tick beside Places (1900B).
+- Answers of 7 Dec 2026 in chat (machines-menu thread), on his question "Does the feature desktops really need
+  "Programs" and some of the other options?": 2119A a feature desktop's screen gets a short bar: the Roda menu, the
+  clock and the tray; Programs, Places and Machines go; its secondary bar stays (2142A, 2143). This changes "the menu
+  bar stays the same on every desktop" in 2142A and "The menu bar stays" in 1964B. His words with it: "Machines is only
+  supposed to show for the machines desktop". 2120 Keep as is: the Machines menu stays on the main desktop's bar too;
+  when the machines desktop comes (1942A step 3) it also shows there, and on no other feature desktop. In
+  docs/ROADMAP.md (row 1964B and section 3t) on his yes to the wording, 7 Dec. He added: "keep in mind that the
+  feature desktops are coming fast".
 
 Answers of 6 Dec 2026 on feature desktops (feature desktops thread local_4901ca22; page
 C:\Temp\Claude\roda-feature-desktops; code check and open-source survey in the shared session notes,
@@ -826,7 +834,8 @@ Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpa
 2100-2129 Roda VM support (claimed 6 Dec, when 1930-1959 filled up; its first claim of 2000-2019 clashed and is
 withdrawn): 1953-1959 and 2100-2104 containers, front and back ends, the Linux desktop in WSL
 (C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); 2112-2118 the first Machines menu's
-open points (C:\Temp\Claude\roda-machines-build, machines-menu thread, 7 Dec); next free 2119. Threads: write your claim here before you
+open points (C:\Temp\Claude\roda-machines-build, machines-menu thread, 7 Dec); 2119-2120 the short bar on feature desktops and
+where Machines shows (asked in chat, 7 Dec); next free 2121. Threads: write your claim here before you
 use a number.
 
 ## Rules for the build (from Erlend's standing instructions)
