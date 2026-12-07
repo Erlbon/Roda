@@ -6,6 +6,28 @@ using Xunit;
 
 namespace Roda.Ai.Tests
 {
+    public class SessionWindowRuleTests
+    {
+        [Fact]
+        public void AWindowsTerminalTabRecordsTheTerminalWindow() =>
+            Assert.Equal(ConsoleChoice.Owner, SessionWindowRule.Choose("PseudoConsoleWindow", true, true, true));
+
+        [Fact]
+        public void AClassicConsoleRecordsItself() =>
+            Assert.Equal(ConsoleChoice.Console, SessionWindowRule.Choose("ConsoleWindowClass", true, false, false));
+
+        [Fact]
+        public void APseudoConsoleWithNoOwnerAsksTheParents() =>
+            Assert.Equal(ConsoleChoice.Parents, SessionWindowRule.Choose("PseudoConsoleWindow", true, false, false));
+
+        [Fact]
+        public void AHiddenConsoleOrHiddenOwnerAsksTheParents()
+        {
+            Assert.Equal(ConsoleChoice.Parents, SessionWindowRule.Choose("ConsoleWindowClass", false, false, false));
+            Assert.Equal(ConsoleChoice.Parents, SessionWindowRule.Choose("PseudoConsoleWindow", true, true, false));
+        }
+    }
+
     public class ProfileTests
     {
         private static string Shipped => Path.Combine(AppContext.BaseDirectory, ProfileStore.FolderName);
