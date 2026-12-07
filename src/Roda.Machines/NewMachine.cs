@@ -154,13 +154,13 @@ Write-Output ('ID=' + $vm.Id.Guid)
             if (!p.WaitForExit(180000))
             {
                 try { p.Kill(); } catch { }
-                throw new InvalidOperationException("Hyper-V did not finish making the machine within 3 minutes.");
+                throw new InvalidOperationException(MachinesText.L("Hyper-V did not finish making the machine within 3 minutes."));
             }
             string id = stdout.Result.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("ID="))?.Substring(3);
             if (p.ExitCode != 0 || string.IsNullOrEmpty(id))
             {
                 string err = stderr.Result.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0 && !l.StartsWith("+") && !l.StartsWith("At line"));
-                throw new InvalidOperationException(string.IsNullOrEmpty(err) ? "Hyper-V did not make the machine." : err);
+                throw new InvalidOperationException(string.IsNullOrEmpty(err) ? MachinesText.L("Hyper-V did not make the machine.") : err);
             }
             return id.ToLowerInvariant();
         }

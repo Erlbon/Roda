@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using Roda.Machines;
+using static Roda.Machines.MachinesText;
 
 namespace Roda.MenuBar
 {
@@ -23,9 +24,9 @@ namespace Roda.MenuBar
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Topmost = true;
             _box.Text = text ?? "";
-            var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+            var ok = new Button { Content = L("OK"), IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
             ok.Click += (s, e) => DialogResult = true;
-            var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80 };
+            var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
@@ -60,7 +61,10 @@ namespace Roda.MenuBar
         private readonly ComboBox _disk = new ComboBox { Width = 290 };
         private readonly ComboBox _secureBoot = new ComboBox { Width = 290 };
         private readonly TextBlock _problem = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 420 };
-        private readonly Button _make = new Button { Content = "Make and start", IsDefault = true, MinWidth = 110, Margin = new Thickness(0, 0, 8, 0) };
+        private static readonly int[] MemoryGb = { 1, 2, 4, 8, 16, 32 };
+        private static readonly int[] DiskGb = { 32, 64, 128, 256, 512 };
+        private static readonly string[] SecureBootValues = { "Windows", "Linux", "Off" };   // what NewMachine takes
+        private readonly Button _make = new Button { Content = L("Make and start"), IsDefault = true, MinWidth = 110, Margin = new Thickness(0, 0, 8, 0) };
         private readonly List<FrameworkElement> _diskRow = new List<FrameworkElement>();
         private readonly List<FrameworkElement> _secureRow = new List<FrameworkElement>();
 
@@ -75,7 +79,7 @@ namespace Roda.MenuBar
 
         private NewMachineWindow()
         {
-            Title = "New machine from a disk or disc";
+            Title = L("New machine from a disk or disc");
             SetResourceReference(StyleProperty, "RodaDialogWindow");
             SizeToContent = SizeToContent.WidthAndHeight;
             ResizeMode = ResizeMode.NoResize;
@@ -83,22 +87,21 @@ namespace Roda.MenuBar
             ShowInTaskbar = true;
             Topmost = true;
 
-            foreach (var gb in new[] { 1, 2, 4, 8, 16, 32 }) _memory.Items.Add(gb + " GB");
-            _memory.SelectedItem = "4 GB";
+            // the lists show translated words; the values are taken by position (MemoryGb, DiskGb, SecureBootValues)
+            foreach (var gb in MemoryGb) _memory.Items.Add(L("{0} GB", gb));
+            _memory.SelectedIndex = Array.IndexOf(MemoryGb, 4);
             for (int i = 1; i <= Math.Max(1, Environment.ProcessorCount); i++) _cpu.Items.Add(i.ToString());
             _cpu.SelectedItem = Math.Min(2, Environment.ProcessorCount).ToString();
             foreach (var sw in NewMachine.Switches()) _switch.Items.Add(sw);
-            _switch.Items.Add("No network");
+            _switch.Items.Add(L("No network"));   // always the last item
             _switch.SelectedIndex = 0;
-            _generation.Items.Add("Generation 2 (UEFI)");
-            _generation.Items.Add("Generation 1 (BIOS; old disks and systems)");
+            _generation.Items.Add(L("Generation 2 (UEFI)"));
+            _generation.Items.Add(L("Generation 1 (BIOS; old disks and systems)"));
             _generation.SelectedIndex = 0;
             _generation.SelectionChanged += (s, e) => ShowRows();
-            foreach (var gb in new[] { 32, 64, 128, 256, 512 }) _disk.Items.Add(gb + " GB, grows as it fills");
-            _disk.SelectedIndex = 2;
-            _secureBoot.Items.Add("Windows");
-            _secureBoot.Items.Add("Linux");
-            _secureBoot.Items.Add("Off");
+            foreach (var gb in DiskGb) _disk.Items.Add(L("{0} GB, grows as it fills", gb));
+            _disk.SelectedIndex = Array.IndexOf(DiskGb, 128);
+            foreach (var v in SecureBootValues) _secureBoot.Items.Add(L(v));
             _secureBoot.SelectedIndex = 0;
 
             var browse = new Button { Content = "...", Width = 32, Margin = new Thickness(8, 0, 0, 0) };
@@ -122,25 +125,25 @@ namespace Roda.MenuBar
                 grid.Children.Add(content);
                 return new List<FrameworkElement> { l, content };
             }
-            Row(0, "Disk or disc", fileRow);
-            Row(1, "Name", _name);
-            Row(2, "Memory", _memory);
-            Row(3, "Processors", _cpu);
-            Row(4, "Network", _switch);
-            Row(5, "Kind", _generation);
-            _diskRow.AddRange(Row(6, "New disk", _disk));
-            _secureRow.AddRange(Row(7, "Secure Boot", _secureBoot));
+            Row(0, L("Disk or disc"), fileRow);
+            Row(1, L("Name"), _name);
+            Row(2, L("Memory"), _memory);
+            Row(3, L("Processors"), _cpu);
+            Row(4, L("Network"), _switch);
+            Row(5, L("Kind"), _generation);
+            _diskRow.AddRange(Row(6, L("New disk"), _disk));
+            _secureRow.AddRange(Row(7, L("Secure Boot"), _secureBoot));
 
             var panel = new StackPanel { Margin = new Thickness(14) };
             panel.Children.Add(grid);
             panel.Children.Add(new TextBlock
             {
-                Text = "Made in Hyper-V's own folders; change anything later in Hyper-V Manager.",
+                Text = L("Made in Hyper-V's own folders; change anything later in Hyper-V Manager."),
                 Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 420,
             });
             panel.Children.Add(_problem);
             _make.Click += (s, e) => Make();
-            var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80 };
+            var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             buttons.Children.Add(_make);
             buttons.Children.Add(cancel);
@@ -166,8 +169,8 @@ namespace Roda.MenuBar
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
-                Title = "A disk or disc for the new machine",
-                Filter = "Disks and discs (*.vhdx;*.vhd;*.iso)|*.vhdx;*.vhd;*.iso|Other programs' disks, converted with qemu-img (*.vmdk;*.qcow2;*.vdi;*.img;*.raw)|*.vmdk;*.qcow2;*.vdi;*.img;*.raw",
+                Title = L("A disk or disc for the new machine"),
+                Filter = L("Disks and discs") + " (*.vhdx;*.vhd;*.iso)|*.vhdx;*.vhd;*.iso|" + L("Other programs' disks, converted with qemu-img") + " (*.vmdk;*.qcow2;*.vdi;*.img;*.raw)|*.vmdk;*.qcow2;*.vdi;*.img;*.raw",
             };
             if (dlg.ShowDialog(this) != true) return;
             string file = dlg.FileName;
@@ -179,10 +182,10 @@ namespace Roda.MenuBar
                 string qemuImg = NewMachine.FindQemuImg();
                 if (qemuImg == null)
                 {
-                    Problem("Hyper-V cannot use this kind of disk as it is, and no converter is on this PC (qemu-img, part of QEMU). Roda brings none.");
+                    Problem(L("Hyper-V cannot use this kind of disk as it is, and no converter is on this PC (qemu-img, part of QEMU). Roda brings none."));
                     return;
                 }
-                if (MessageBox.Show(this, $"Hyper-V cannot use this disk as it is. Convert it with qemu-img to a new .vhdx file beside it? The original is not changed.",
+                if (MessageBox.Show(this, L("Hyper-V cannot use this disk as it is. Convert it with qemu-img to a new .vhdx file beside it? The original is not changed."),
                         Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
                 try
                 {
@@ -204,7 +207,7 @@ namespace Roda.MenuBar
             _file.ToolTip = file;
             _name.Text = NewMachine.SuggestName(file, MachinesMenu.Service.Current.VirtualMachines.Select(m => m.InternalName));
             _generation.SelectedIndex = converted || NewMachine.GenerationFor(file) == 1 ? 1 : 0;
-            _secureBoot.SelectedItem = NewMachine.GuessSecureBoot(file);
+            _secureBoot.SelectedIndex = Math.Max(0, Array.IndexOf(SecureBootValues, NewMachine.GuessSecureBoot(file)));
             ShowRows();
         }
 
@@ -212,26 +215,26 @@ namespace Roda.MenuBar
         {
             string file = _file.Text;
             string name = _name.Text.Trim();
-            if (string.IsNullOrEmpty(file) || !System.IO.File.Exists(file)) { Problem("Pick a disk or disc first."); return; }
-            if (name.Length == 0) { Problem("Give the machine a name."); return; }
+            if (string.IsNullOrEmpty(file) || !System.IO.File.Exists(file)) { Problem(L("Pick a disk or disc first.")); return; }
+            if (name.Length == 0) { Problem(L("Give the machine a name.")); return; }
             if (MachinesMenu.Service.Current.VirtualMachines.Any(m => string.Equals(m.InternalName, name, StringComparison.OrdinalIgnoreCase)))
             {
-                Problem("A machine with this name exists already.");
+                Problem(L("A machine with this name exists already."));
                 return;
             }
             var request = new NewMachineRequest
             {
                 Name = name,
                 File = file,
-                MemoryGb = int.Parse(((string)_memory.SelectedItem).Split(' ')[0]),
+                MemoryGb = MemoryGb[Math.Max(0, _memory.SelectedIndex)],
                 Processors = int.Parse((string)_cpu.SelectedItem),
-                Switch = _switch.SelectedItem as string == "No network" ? null : _switch.SelectedItem as string,
+                Switch = _switch.SelectedIndex == _switch.Items.Count - 1 ? null : _switch.SelectedItem as string,
                 Generation = _generation.SelectedIndex == 1 ? 1 : 2,
-                NewDiskGb = int.Parse(((string)_disk.SelectedItem).Split(' ')[0]),
-                SecureBoot = _secureBoot.SelectedItem as string,
+                NewDiskGb = DiskGb[Math.Max(0, _disk.SelectedIndex)],
+                SecureBoot = SecureBootValues[Math.Max(0, _secureBoot.SelectedIndex)],
             };
             _make.IsEnabled = false;
-            _make.Content = "Making...";
+            _make.Content = L("Making...");
             Problem(null);
             System.Threading.Tasks.Task.Run(() =>
             {
@@ -250,7 +253,7 @@ namespace Roda.MenuBar
                     {
                         Problem(ex.Message);
                         _make.IsEnabled = true;
-                        _make.Content = "Make and start";
+                        _make.Content = L("Make and start");
                     }));
                 }
             });
@@ -285,7 +288,7 @@ namespace Roda.MenuBar
         {
             _store = store;
             _editing = editing;
-            Title = editing == null ? "Add a remote computer" : "Edit remote computer";
+            Title = editing == null ? L("Add a remote computer") : L("Edit remote computer");
             SetResourceReference(StyleProperty, "RodaDialogWindow");
             SizeToContent = SizeToContent.WidthAndHeight;
             ResizeMode = ResizeMode.NoResize;
@@ -293,8 +296,8 @@ namespace Roda.MenuBar
             ShowInTaskbar = true;
             Topmost = true;
 
-            _protocol.Items.Add("Remote Desktop (opens Remote Desktop Connection)");
-            _protocol.Items.Add("SSH (opens Windows Terminal)");
+            _protocol.Items.Add(L("Remote Desktop (opens Remote Desktop Connection)"));
+            _protocol.Items.Add(L("SSH (opens Windows Terminal)"));
             _protocol.SelectedIndex = editing?.Kind == MachineKind.Ssh ? 1 : 0;
             _name.Text = editing?.Name ?? "";
             _address.Text = editing?.Address ?? "";
@@ -315,14 +318,14 @@ namespace Roda.MenuBar
                 Grid.SetColumn(content, 1);
                 grid.Children.Add(content);
             }
-            Row(0, "Name in Roda", _name);
-            Row(1, "Address", _address);
-            Row(2, "User name", _user);
-            Row(3, "Connect with", _protocol);
+            Row(0, L("Name in Roda"), _name);
+            Row(1, L("Address"), _address);
+            Row(2, L("User name"), _user);
+            Row(3, L("Connect with"), _protocol);
             panel.Children.Add(grid);
             panel.Children.Add(new TextBlock
             {
-                Text = "No password here: Windows asks for it when you connect, and keeps it in Credential Manager if you tick \"Remember me\".",
+                Text = L("No password here: Windows asks for it when you connect, and keeps it in Credential Manager if you tick \"Remember me\"."),
                 TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0),
             });
 
@@ -332,14 +335,14 @@ namespace Roda.MenuBar
                 var found = RemoteImport.FindAll().Where(f => !already.Contains(f.Computer.Protocol + "|" + f.Computer.Address)).ToList();
                 if (found.Count > 0)
                 {
-                    panel.Children.Add(new TextBlock { Text = "Found on this PC: tick the ones to add", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 14, 0, 4) });
+                    panel.Children.Add(new TextBlock { Text = L("Found on this PC: tick the ones to add"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 14, 0, 4) });
                     var list = new StackPanel();
                     foreach (var f in found)
                     {
                         var pc = f.Computer;
-                        string who = string.IsNullOrWhiteSpace(pc.User) ? "" : pc.User + " at ";
-                        string kind = pc.Kind == MachineKind.Ssh ? "SSH" : "Remote Desktop";
-                        var box = new CheckBox { Content = $"{pc.Name}  ({kind}: {who}{pc.Address}; from {f.Source})", Margin = new Thickness(0, 2, 0, 2) };
+                        string where = string.IsNullOrWhiteSpace(pc.User) ? pc.Address : L("{0} at {1}", pc.User, pc.Address);
+                        string kind = pc.Kind == MachineKind.Ssh ? "SSH" : L("Remote Desktop");
+                        var box = new CheckBox { Content = L("{0}  ({1}: {2}; from {3})", pc.Name, kind, where, L(f.Source)), Margin = new Thickness(0, 2, 0, 2) };
                         _found.Add((box, pc));
                         list.Children.Add(box);
                     }
@@ -348,9 +351,9 @@ namespace Roda.MenuBar
             }
 
             panel.Children.Add(_problem);
-            var ok = new Button { Content = editing == null ? "Add" : "Save", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+            var ok = new Button { Content = editing == null ? L("Add") : L("Save"), IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
             ok.Click += (s, e) => Save();
-            var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80 };
+            var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
@@ -365,7 +368,7 @@ namespace Roda.MenuBar
             bool typed = !string.IsNullOrWhiteSpace(_address.Text);
             if (!typed && ticked.Count == 0)
             {
-                _problem.Text = "Type an address, or tick a computer found on this PC.";
+                _problem.Text = L("Type an address, or tick a computer found on this PC.");
                 _problem.Visibility = Visibility.Visible;
                 return;
             }

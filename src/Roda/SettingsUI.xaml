@@ -616,7 +616,7 @@
                                       IsEditable="False"
                                       SelectedIndex="{Binding Path=ScreenGrabAfter, UpdateSourceTrigger=PropertyChanged}"
                                       Width="260"
-                                      ToolTip="Saving always asks where, with a Save As box that opens in the folder used last.">
+                                      ToolTip="Saving always asks where, with a Save As box that opens in the folder used last. With copy only, a small picture of the grab shows in the corner for a few seconds, with Save...">
                                 <ComboBoxItem Content="Save (asks where) and copy" />
                                 <ComboBoxItem Content="Save (asks where) only" />
                                 <ComboBoxItem Content="Copy to the clipboard only" />
