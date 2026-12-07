@@ -2539,15 +2539,29 @@
                         <!-- Role = TopLevelHeader : this is the root menu item in a menu; the Popup expands down -->
                         <Trigger Property="Role"
                                  Value="TopLevelHeader">
+                            <!-- Roda change (7 Dec 2026): the same frame as the other menu-bar menus (Programs, Places;
+                                 the MenuHeaderButton* resources), so a folder dropped on the bar is not plain text -->
                             <Setter Property="Padding"
-                                    Value="13,1,13,0" />
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonPadding}" />
                             <Setter Property="Margin"
-                                    Value="0,-2,0,0" />
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonMargin}" />
+                            <Setter Property="Background"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonBackground}" />
+                            <Setter Property="BorderBrush"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonBorder}" />
+                            <Setter Property="BorderThickness"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonBorderThickness}" />
+                            <Setter Property="CornerRadius"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonCornerRadius}" />
                             <Setter Property="Placement"
                                     Value="Bottom"
                                     TargetName="SubMenuPopup" />
                             <Setter Property="Height"
-                                    Value="22" />
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonHeight}" />
                             <Setter Property="FontSize"
                                     Value="{DynamicResource ResourceKey=LargeFontSize}" />
                             <Setter Property="Effect"
@@ -2565,6 +2579,9 @@
                             <Setter Property="Background"
                                     TargetName="Border"
                                     Value="{DynamicResource ResourceKey=MenuHeaderPressedGradient}" />
+                            <Setter Property="BorderBrush"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonOpenBorder}" />
                             <Setter Property="Foreground"
                                     Value="{DynamicResource ResourceKey=MenuItemForeground}" />
                         </MultiTrigger>
@@ -2580,6 +2597,9 @@
                             <Setter Property="Background"
                                     TargetName="Border"
                                     Value="{DynamicResource ResourceKey=MenuHeaderHoverBackground}" />
+                            <Setter Property="BorderBrush"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonHoverBorder}" />
                         </MultiTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
