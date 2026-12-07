@@ -26,7 +26,23 @@ namespace Roda.MenuBar.Services
 
             EnableMultiMon = _settings.EnableMenuBarMultiMon;
             EnableService = _settings.EnableMenuBar;
+            Roda.ActionCentre.ScreenRoles.Changed += ScreenRoles_Changed;
         }
+
+        public override void Dispose()
+        {
+            Roda.ActionCentre.ScreenRoles.Changed -= ScreenRoles_Changed;
+            base.Dispose();
+        }
+
+        // Roda addition (7 Dec 2026, 2164A): a screen that becomes a feature desktop gets its short menu bar, and loses
+        // it again when it stops being one (unless its own mode keeps a bar there)
+        private void ScreenRoles_Changed(object sender, System.EventArgs e) =>
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(ApplyScreenModes));
+
+        private bool Wanted(AppBarScreen screen) =>
+            MenuBarScreenModes.ModeFor(_settings.MenuBarScreenModes, screen.DeviceName, screen.Primary, _settings.EnableMenuBarMultiMon) != MenuBarScreenMode.Off
+            || Roda.ActionCentre.ScreenRoles.IsFeature(screen.DeviceName);   // 2164A: a feature screen always has its short bar
 
         protected override void HandleSettingChange(string setting)
         {
@@ -49,7 +65,7 @@ namespace Roda.MenuBar.Services
         protected override bool WantsScreen(AppBarScreen screen)
         {
             if (WindowFor(screen.DeviceName) != null) return false;
-            return MenuBarScreenModes.ModeFor(_settings.MenuBarScreenModes, screen.DeviceName, screen.Primary, _settings.EnableMenuBarMultiMon) != MenuBarScreenMode.Off;
+            return Wanted(screen);
         }
 
         protected override bool HasWindowsPerScreen => EnableMultiMon || Windows.Count > 1;
@@ -68,7 +84,7 @@ namespace Roda.MenuBar.Services
             if (!EnableService) return;
             foreach (AppBarScreen screen in _windowManager.ScreenState)
             {
-                bool wanted = MenuBarScreenModes.ModeFor(_settings.MenuBarScreenModes, screen.DeviceName, screen.Primary, _settings.EnableMenuBarMultiMon) != MenuBarScreenMode.Off;
+                bool wanted = Wanted(screen);
                 bool open = WindowFor(screen.DeviceName) != null;
                 if (wanted && !open) HandleScreenAdded(screen);
                 else if (!wanted && open) CloseScreenWindow(screen.DeviceName);
@@ -80,6 +96,10 @@ namespace Roda.MenuBar.Services
             MenuBar newMenuBar = new MenuBar(_rodaApplication, _appBarEventService, _shellManager, _windowManager, _host, _appGrabber, _updateService, _settingsUiService, _commandService, _settings, screen, _settings.MenuBarEdge, _settings.EnableMenuBarAutoHide ? AppBarMode.AutoHide : AppBarMode.Normal);
             Windows.Add(newMenuBar);
             newMenuBar.Show();
+
+            // 2164A: on a feature screen the feature bar must sit under the menu bar, so it docks again after this one
+            if (Roda.ActionCentre.ScreenRoles.IsFeature(screen.DeviceName) && Roda.ActionCentre.ScreenRoles.RedockFeatureBars != null)
+                newMenuBar.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, Roda.ActionCentre.ScreenRoles.RedockFeatureBars);
         }
     }
 }

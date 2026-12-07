@@ -67,6 +67,7 @@ namespace Roda.ActionCentre
             _windows.IconsArrived += MarkDirty;
             _edges.Build(_options.Pinned, AppBarPanel.PanelWidthDip);
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+            ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
             _timer.Tick += OnTick;
             _timer.Start();
             if (_options.Pinned) Open(manual: true);
@@ -76,6 +77,7 @@ namespace Roda.ActionCentre
         {
             _timer.Stop();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            ScreenRoles.Changed -= OnDisplaySettingsChanged;
             _programs.PinnedChanged -= OnPinnedChanged;
             _windows.IconsArrived -= MarkDirty;
             _panel?.Close();

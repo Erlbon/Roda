@@ -749,6 +749,149 @@ sorted for a feature desktop like this" (card 1973).
 - The VM-support thread (local_adae0a0a) was told on 6 Dec that 1984B puts session states and "Send to AI" before the
   Machines menu in the order of 1942A.
 
+
+Answers of 7 Dec 2026 on the media desktop (media desktop thread, branch claude/media-desktop-22c3b6; page
+C:\Temp\Claude\roda-media-desktop). Never ask these again:
+- 2150B the ready-made Media list is a fixed list of names, the same on every PC; ones not installed are greyed, with
+  no button to get them. Erlend: "there is almost nothing installed on this laptop, so it will only be a first draft.
+  You can do A to get inspiration, but we are going to end up with B."
+- 2151A a program on the media list always opens on the media screen, wherever it was started; the screen you were on
+  keeps the focus.
+- 2152B only running programs show as icons. Erlend: "I would rather have a new bar beneath for each feature desktop,
+  not to crowd the normal one." So the programs' icons (1965A) go on a second bar of the feature desktop's own, under
+  the menu bar on its screen, not on the menu bar itself.
+- 2153B in "one large with the others in a strip", the strip runs down the right side, a sixth of the width.
+- 2154A while a media desktop exists, its mark takes the Now Playing item's place (1927A): the title, and on click
+  previous / play-pause / next, "Bring the media screen forward" and the memory and CPU line.
+- 2155A "one player sounding at a time" covers only the media screen's own programs.
+- 2156A site apps live in the default browser if it is Edge or Chrome, otherwise Edge; Roda opens the site there and
+  shows the clicks that install it, then picks it up.
+- Erlend's ruling of 7 Dec in thread A (card 2130 and chat): "I don't want any of the feature desktop icons to take up
+  top bar space at all. They can have a secondary top bar, but I want to keep the top bar as unison as possible over
+  all the desktops", and "we need one drop-down menu per feature desktop". So 1965A's icons and 1989A's marks (media's
+  playing or paused included) go on the secondary bar, not the menu bar; this overrides the part of 2154A that put the
+  media mark on the menu bar. When and where the secondary bar shows: thread A's cards 2142 and 2143, answered 7 Dec
+  (relayed by thread A): 2142A the secondary bar is always there while it has anything in it, with its height from the
+  screen ("remember this is for the dedicated feature desktop. it makes no sense to hide it"); 2143 "All the feature
+  desktops": every feature desktop's screen gets one, ordinary screens none.
+- Erlend, 7 Dec (relayed by thread A): the AI desktop is built now (thread local_79761204, branch
+  claude/ai-states-1108e5), and media and AI are built "a little bit in paralell, to see if the implementations
+  differ, and then do a best-of-breed comparison later": each keeps its own feature-desktop base (screen, secondary bar,
+  layout button). Reusing thread A's client-profile format is still fine.
+- Erlend approved the drawing of the media desktop's bar (C:\Temp\Claude\roda-media-desktop\second-bar.html) on 7 Dec:
+  "Looks right, build it like the drawing".
+- 2157A nothing is started when Roda starts; the media screen shows its wallpaper and one line. Erlend: "we have to
+  make a new feature wallpaper for this."
+
+Answers of 7 Dec 2026 on apps and modules for feature desktops (media desktop thread; page
+C:\Temp\Claude\roda-media-desktop\apps.html). Erlend's question: "Do we want web-only apps, do we want stuff that can
+be embedded, or can we write them ourselves? Should the feature desktops be modular, so users can install them one by
+one? and documented by a standard, if other people want to build one?" Never ask these again:
+- 2158C other people's apps first (desktop programs and site apps); Roda's own code only where nothing good exists or
+  where it clearly saves resources: the Hardware and Web page kinds' own pages as decided, and a player of Roda's own
+  for local music and video later. Erlend: "We can use the Pluteus player for a test case here. It is pretty good."
+  (Pluteus: his own server, C:\Dev\pluteus, MIT, with a web player for music, audiobooks and video.)
+- 2159A keep as is: Roda places and guards the programs' own windows; it never adopts another program's window into a
+  frame of its own.
+- 2160C data modules now, code later: Roda's own kinds stay built in, each switched on or off in Settings; a kind made
+  only of data, and any profile, can be added from a file. Code plug-ins wait until Media and AI are built and
+  compared, and then run in a separate process, so a broken one cannot take Roda down (source for later: GyroShell's
+  plug-in loader, BSD-3, 910).
+- 2161B the written standard covers the profile format and a kind file (name, icon, default layout, list of profiles,
+  which of Roda's states it shows), with a version number in every file. Public wording only with his yes.
+- Roadmap wording for 2150-2162 (C:\Temp\Claude\roda-media-desktop\roadmap-draft.md) approved 7 Dec ("yes, put it in
+  as written"): a status line and twelve rows in section 3m. 2154A is left out until its Now Playing point is settled.
+- 2154, 7 Dec in chat: first A ("I think now playing is fine"), then at once changed by Erlend: "I do not want 'now
+  playing' on the screens where the content is not shown." So Now Playing (1927A) shows only on the screen where the
+  playing program's window is; with a media desktop, only on the media screen. A minimised window still belongs to the
+  screen it comes back on (Erlend: "if the window is minimized, it still belongs to a screen, right?"; Roda reads the
+  window's restore place). A player with no window at all (closed to the tray, sound in the background): Erlend, "The
+  idea is that the media desktop will take the place of those things. So in theory, we will never have such a player."
+  So such a player counts as the media screen's; without a media desktop it falls back to the main screen. The part of 2154A that put the media mark on the menu bar in
+  Now Playing's place is void (Erlend's ruling of 7 Dec). The top-bar thread (1927A) must be told once confirmed.
+- 2162A kinds and profiles from others come as files, added in Settings or dropped in Roda's folder; Roda shows what one
+  will do and asks first. No catalogue yet.
+
+## The media feature desktop, first slice (built 7 Dec 2026, branch claude/media-desktop-22c3b6)
+
+Project `src/Roda.FeatureDesktops` (+ `Roda.FeatureDesktops.Tests`, 19 tests), started by
+`MenuBarExtensionsShellExtension.StartFeatureDesktops` behind `#if !RODAPE`. Built in parallel with the AI desktop on
+purpose (Erlend, 7 Dec), so it has its own base.
+
+- `FeatureDesktopSet` (saved as JSON in the `FeatureDesktops` setting): one per monitor, kept by the monitor's own id
+  (its device interface path, `EnumDisplayDevices` with `EDD_GET_DEVICE_INTERFACE_NAME`), never the last free screen.
+- `Layouts`: the three layouts; the strip down the right side, a sixth wide, 16:9 tiles (2153B).
+- `WindowRule` + the guard in `FeatureDesktopHost` (WinEvent hooks: show, move-size start/end, foreground): a stranger
+  opening on the feature screen goes to the screen last worked on, one dragged there goes back (1963B); a program on
+  the list opens on the feature screen (2151A).
+- `FeatureBar`: the secondary bar drawn as in C:\Temp\Claude\roda-media-desktop\second-bar.html (an app bar under the
+  menu bar; "Media ▾" menu, running programs including minimised ones, layout buttons, the hide tick).
+- `ScreenRoles` (in Roda.ActionCentre): tells the edge strips which screens are feature screens (no strip there, 1964B)
+  and adds "Make this screen a feature desktop" to the menu bar's right-click menu (1960C).
+- `KindPrograms`: the draft Media list (C:\Temp\Claude\roda-media-desktop\media-list-draft.md), in code until thread
+  A's client profiles (Roda.Ai, kind "media", MediaClients\ folder) are merged.
+- `OnePlayer`: the rule for 2155A, and which player a program is (the media controls name a desktop player by its
+  file name, a Store player by its app id).
+
+Second slice (7 Dec 2026, same branch, tried live the same day; see below the list):
+- `FeatureDesktopHost.Frames.cs` (1938D): the programs laid out on a feature screen lose WS_CAPTION and WS_THICKFRAME;
+  Roda gives back only those two bits when a window leaves the screen, the screen stops being a feature desktop or is
+  unplugged, and when Roda stops. Store apps (ApplicationFrameWindow) and programs that draw their own frame (Spotify,
+  browsers) are left alone. If Roda crashes, the windows stay frameless until the program restarts.
+- `FeatureDesktopHost.Efficiency.cs` (1991B): programs not seen (behind the one in front in Front, in the strip in
+  One large with a strip; none in the grid) get Task Manager's efficiency mode (idle priority and EcoQoS), full speed
+  back when they come forward, leave, or Roda stops. Programs run as administrator are left as they are.
+- `MediaSessions.cs`: Windows' media controls through raw COM (RoGetActivationFactory and vtable slots from
+  Windows.Media.winmd) instead of the Windows 10 target framework, which adds Microsoft.Windows.SDK.NET.dll (25 MB; the
+  release is 162 MB) to Roda and RodaPE for a handful of calls. Reads once a second on its own thread, only while a media
+  desktop is set up. Checked against the SDK's own reading with a silent test player: same app id, title, artist and
+  state, and the pause works. AIMP does not report to Windows' media controls, so it gets no title and is never paused.
+- `FeatureDesktopHost.Media.cs`: the bar shows "▶ Artist - Title" (or ⏸ when paused) of a player whose window is on
+  that screen, minimised included; no title on any other screen. When a media-screen player starts, the other playing
+  media-screen players are paused (2155A); players elsewhere are left alone. On unplug, the screen's players are
+  paused before their windows are minimised (1969B).
+- Short menu bar on a feature screen (2119A, relayed 7 Dec from the Machines thread, on main as 4071113): the menu bar
+  there keeps the Roda menu, the clock and the tray; Programs, Places (About in RodaPE) and the stacks are hidden, and
+  come back when the screen stops being a feature desktop (`ScreenRoles.Changed`). `MenuBar.Items.cs` IsFeatureBar.
+  This branch has no Machines menu; when the Machines work is merged, that menu follows 2120 (main desktop's bar and
+  the machines desktop only). 2164A (7 Dec): a feature screen always gets its short menu bar, also with "menu bar
+  on all screens" off; `MenuBarWindowService.Wanted` adds it and `ScreenRoles.Changed` opens or closes it. A menu
+  bar that opens after the feature bar would dock under it, so the feature bars dock again after it
+  (`ScreenRoles.RedockFeatureBars`, `FeatureDesktopHost.RedockBars`). Tried live at 11:40 with "menu bar on all
+  screens" off: the short bar on top, the media bar under it (live-2164A.png). The hotkeys for the Roda and Programs
+  menus still go to the main screen's bar (the first window).
+
+Second slice tried live on 7 Dec (10:40-10:45, LEN T34w-20 as the media desktop, menu bar on all screens on). Test
+players: a small silent WinForms player (C:\Temp\Claude\roda-media-desktop\test-player) built as mpv.exe and copied as
+vlc.exe, so Roda takes them for players on the Media list. Seen: the short menu bar (Roda; tray and clock); the players
+moved there without title bar or edges; the bar showed "▶ Test player - Silence mpv", then vlc's title; starting vlc
+paused mpv while a Chrome video on the main screen kept playing; mpv (large) at normal priority, vlc (strip) at idle.
+Two faults found and fixed in the same test:
+- Roda's exit never calls the extensions' Stop (`ExtensionService.Stop` has no caller anywhere), so the frames and the
+  full speed were not given back when Roda quit. The host now does that on `Application.Exit` (`OnAppExit`). Checked:
+  after quit both players had their frames and normal priority again. The missing `ExtensionService.Stop` call is older
+  than this branch and touches every extension; it is left as it is here.
+- A new player is heard in Windows' media controls before its window is moved to the media screen, so it was not "on
+  the media screen" at its first reading and nothing was paused (it happened in the second round). "Started" now means
+  playing on the media screen and not before; checked in a third round (vlc paused mpv).
+Not tried: the pause on unplug (needs the cable pulled). The test also showed that the player that just started landed in
+the strip, so the one sounding was the one on efficiency mode. Erlend's answer, 2163A (7 Dec): the player that just
+started takes the large place (in Front it is raised to the front), and the paused one goes to the strip. Built
+(`PlayerToLarge` in `FeatureDesktopHost.Media.cs`; no focus taken, a minimised player stays minimised). Tried live at 11:13:
+vlc started, took the large place at normal priority, mpv was paused and went to the strip at idle (live-2163A.png). Pictures: live-media-screen.png, live-short-bar-left.png,
+live-short-bar-right.png in C:\Temp\Claude\roda-media-desktop.
+
+Tried live on 7 Dec on Erlend's laptop (second screen LEN T34w-20 as the media desktop): the bar shows; no app-bar or
+action-centre strip there; AIMP on the bar, a click restores it into the large place; a window opened on the screen was
+moved to the main screen; Erlend dragged Notepad there himself and it "popped right back". Pictures in
+C:\Temp\Claude\roda-media-desktop (test-bar-left.png, test-bar-right.png, test-media-screen.png). Settings put back
+afterwards (Developer tools off, no feature desktop).
+
+Not built yet: memory and CPU on hover; site apps (need the window's app id and the profiles); the Settings page with the drawing of the screens
+(1960C); the desktop's right-click entry. Found in the test: a screen with no menu bar (menu bar on all screens off)
+has no place to right-click, so on this laptop the second screen can only be made a feature desktop from the desktop's
+right-click or the Settings page, neither built yet. Windows already on the screen when Roda starts are not moved.
+
 ## The Machines menu (built 7 Dec 2026, branch claude/machines-menu-20ee48; 1942A step 1)
 
 - `src/Roda.Machines` (with `Roda.Machines.Tests`, 37 tests): `Machine`/`RemoteComputer` (the model), `Parsing.cs`
@@ -782,6 +925,7 @@ sorted for a feature desktop like this" (card 1973).
   machines, WSL distributions or Docker.
 - Roadmap: the 3l status line went in on Erlend's yes to its wording (7 Dec 2026); rows for 2112-2118 are not in
   docs/ROADMAP.md (wording needs his yes on a page).
+
 
 ## The app bar (built 6 Dec 2026, branch claude/app-bar-8e1505, merged into claude/action-centre-ab5678 the same day; 1798A-1800A, 1816A-1821A)
 
@@ -842,7 +986,7 @@ open points (C:\Temp\Claude\roda-machines-build, machines-menu thread, 7 Dec); 2
 where Machines shows (asked in chat, 7 Dec); next free 2121. 2170-2179 the light Roda mark and the exe's icon
 (claimed 7 Dec by the dark-title-bar thread; C:\Temp\Claude\roda-theme-titlebars; answered 7 Dec: 2170B a white
 square with a grey edge and a deeper amber wheel, ApplicationLight.ico, shown on Roda's windows under a light theme;
-2171 Keep as is, Roda.exe keeps the dark mark; next free 2172). Threads: write your claim here before you
+2171 Keep as is, Roda.exe keeps the dark mark; next free 2172). 2150-2169 the media feature desktop build (claimed 7 Dec 2026, branch claude/media-desktop-22c3b6; page C:\Temp\Claude\roda-media-desktop; 2130-2149 are thread A's, on its own branch; 2163-2164 answered 7 Dec; next free 2165). Threads: write your claim here before you
 use a number.
 
 ## Rules for the build (from Erlend's standing instructions)

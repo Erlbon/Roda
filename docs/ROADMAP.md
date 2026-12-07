@@ -239,6 +239,13 @@ Built in this order (1942A): 1. the Machines menu, then containers in it (3r), t
 
 A feature desktop gives one screen to one task (media, a machine, hardware readings, a web page, an AI) and keeps every other window off it. It is step 3 of the order in 1942A, on a whole screen first; feature desktops on virtual desktops come with 494.
 
+**First slice built 7 Dec 2026** (branch `claude/media-desktop-22c3b6`, not merged): the media desktop on a whole
+screen, with its own bar, the guard that keeps other windows off, and the three layouts; tried on a second screen.
+**Second slice built 7 Dec 2026** (same branch, tried live 7 Dec with two test players; the unplug pause not yet): title bars and edges hidden (1938D), Windows'
+media controls (the playing title on that screen's bar only, one player sounding, pausing on unplug), efficiency mode
+for the programs not seen (1991B). Still to come: the Settings page with the drawing of the screens, the desktop's
+right-click entry, memory and processor use on hover, and site apps.
+
 | Card | What | Size | Source |
 |---|---|---|---|
 | 1960C | A feature desktop is made from the screen itself (right-click its menu bar or desktop, "Make this screen a feature desktop", then the kind) or on a "Feature desktops" page in Roda's settings, with a drawing of the screens | small | - |
@@ -253,6 +260,20 @@ A feature desktop gives one screen to one task (media, a machine, hardware readi
 | 1970 | Do not disturb turns on by itself only when a program is truly full screen, not because media is playing (unchanged) | - | - |
 | 1972A | Never on the last free screen; a PC with one screen uses a feature desktop on a virtual desktop (with 494) | small | - |
 | 1973C | Small USB screens that Windows sees as a monitor (USB-C, DisplayLink, the long bar screens) can hold a feature desktop; its pages fit small and narrow screens | small | - |
+| 2150B | The ready-made Media list is a fixed list, the same on every PC; a program that is not installed is greyed | small | - |
+| 2151A | A program on a kind's list always opens on that kind's screen, wherever it was started; the screen you were on keeps the focus | small | - |
+| 2152B, 2142A, 2143 | Each feature desktop has a bar of its own under the menu bar on its screen, always there: the desktop's menu, its state, its running programs and the layout buttons. No feature desktop puts icons on the menu bar, which stays the same on every screen | small | - |
+| 2153B | In "one large with a strip", the strip runs down the right side, a sixth of the width | small | - |
+| 2155A | One player sounding at a time covers only the media screen's own programs | small | - |
+| 2156A | Site apps live in your default browser if it is Edge or Chrome, otherwise in Edge | small | - |
+| 2157A | Nothing is started when Roda starts: the media screen shows a feature wallpaper of its own (still to be made) and one line | small | - |
+| 2158C | Other people's apps first, desktop programs and site apps; Roda's own code only where nothing good exists or where it clearly saves resources. A player for local music and video comes later, tried first with the Pluteus player | - | Pluteus (ours, MIT) |
+| 2159A | Roda places and guards the programs' own windows; it never takes another program's window into a frame of its own | - | - |
+| 2160C | Kinds made only of data, and profiles, can be added from a file; Roda's own kinds are built in and switched on or off in Settings. Plug-ins with code come after Media and AI are compared, and run in a separate process | medium | GyroShell's plug-in loader (BSD-3), as for 910 |
+| 2161B | The standard written up in the repository covers the profile format and a kind file (name, icon, default layout, list of profiles, the states it shows), with a version number in every file | small | - |
+| 2162A | Kinds and profiles from others come as files; Roda shows what one will do and asks first. No catalogue yet | small | - |
+| 2163A | The player that just started on the media screen takes the large place (the front in "one in front"), and the paused one goes to the strip, so the one you hear is the one you see and runs at full speed | small | - |
+| 2164A | A feature screen always gets its short menu bar (Roda, tray, clock), also when "menu bar on all screens" is off | small | - |
 
 ## 3n. Decided Yes: the AI desktop and one template for every kind (6 Dec 2026, cards 1975-1991)
 

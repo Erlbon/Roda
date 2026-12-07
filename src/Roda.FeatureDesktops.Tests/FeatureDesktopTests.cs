@@ -1,0 +1,259 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Xunit;
+
+namespace Roda.FeatureDesktops.Tests
+{
+    public class FeatureDesktopSetTests
+    {
+        private static readonly string[] Two = { "MON-A", "MON-B" };
+
+        [Fact]
+        public void Never_the_last_free_screen() // 1972A
+        {
+            var set = new FeatureDesktopSet();
+            Assert.False(set.CanMake("MON-A", new[] { "MON-A" }));
+            Assert.NotNull(set.Make("MON-B", "Dell", FeatureKinds.Media, Two));
+            Assert.False(set.CanMake("MON-A", Two));
+            Assert.True(set.CanMake("MON-A", new[] { "MON-A", "MON-B", "MON-C" }));
+        }
+
+        [Fact]
+        public void Media_starts_with_one_large_and_a_strip() // 1987A
+        {
+            var set = new FeatureDesktopSet();
+            FeatureDesktop d = set.Make("MON-B", "Dell", FeatureKinds.Media, Two);
+            Assert.Equal(FeatureLayout.LargeWithStrip, d.Layout);
+            Assert.Equal(FeatureLayout.Grid, FeatureKinds.DefaultLayout(FeatureKinds.Hardware));
+            Assert.Equal(FeatureLayout.Front, FeatureKinds.DefaultLayout(FeatureKinds.Machine));
+        }
+
+        [Fact]
+        public void Saved_and_read_back_by_monitor_id()
+        {
+            var set = new FeatureDesktopSet();
+            FeatureDesktop d = set.Make("\\\\?\\DISPLAY#DEL4321#5&1", "Dell", FeatureKinds.Media, new[] { "\\\\?\\DISPLAY#DEL4321#5&1", "MON-A" });
+            d.HideBars = true;
+            FeatureDesktopSet back = FeatureDesktopSet.FromText(set.ToText());
+            FeatureDesktop r = back.ForMonitor("\\\\?\\display#del4321#5&1");
+            Assert.NotNull(r);
+            Assert.True(r.HideBars);
+            Assert.Equal(FeatureLayout.LargeWithStrip, r.Layout);
+            Assert.Equal("Dell", r.MonitorName);
+        }
+
+        [Fact]
+        public void A_broken_setting_gives_no_desktops()
+        {
+            Assert.Empty(FeatureDesktopSet.FromText("{not json").Desktops);
+            Assert.Empty(FeatureDesktopSet.FromText("").Desktops);
+            Assert.Single(FeatureDesktopSet.FromText("[{\"monitor\":\"X\"},{\"monitor\":\"x\"},{\"kind\":\"media\"}]").Desktops);
+        }
+
+        [Fact]
+        public void An_unplugged_monitor_keeps_its_desktop_until_it_returns() // 1969B
+        {
+            var set = new FeatureDesktopSet();
+            set.Make("MON-B", "Dell", FeatureKinds.Media, Two);
+            Assert.Empty(set.Present(new[] { "MON-A" }));
+            Assert.Single(set.Present(Two));
+            Assert.Single(set.Desktops);
+        }
+    }
+
+    public class LayoutTests
+    {
+        private static readonly Box Screen = new Box(1920, 0, 1920, 1080);
+
+        [Fact]
+        public void Bars_take_the_top_unless_hidden() // 1938D, 2152B
+        {
+            Assert.Equal(new Box(1920, 53, 1920, 1027), Layouts.ProgramArea(Screen, 53, false));
+            Assert.Equal(Screen, Layouts.ProgramArea(Screen, 53, true));
+        }
+
+        [Fact]
+        public void The_strip_runs_down_the_right_side_a_sixth_wide() // 2153B
+        {
+            Box area = new Box(0, 0, 1920, 1080);
+            IReadOnlyList<Box> b = Layouts.Arrange(FeatureLayout.LargeWithStrip, area, 4, large: 1);
+            Assert.Equal(new Box(0, 0, 1600, 1080), b[1]);
+            Assert.Equal(new Box(1600, 0, 320, 180), b[0]);
+            Assert.Equal(new Box(1600, 180, 320, 180), b[2]);
+            Assert.Equal(new Box(1600, 360, 320, 180), b[3]);
+            Assert.Equal((1600, 900), Layouts.Fit(b[1], 16, 9));
+        }
+
+        [Fact]
+        public void Too_many_small_ones_share_the_height()
+        {
+            IReadOnlyList<Box> b = Layouts.Arrange(FeatureLayout.LargeWithStrip, new Box(0, 0, 1920, 1000), 11);
+            Assert.All(b.Skip(1), x => Assert.Equal(100, x.Height));
+            Assert.Equal(1000, b.Last().Bottom);
+        }
+
+        [Fact]
+        public void One_program_in_the_strip_layout_fills_the_area()
+        {
+            Box area = new Box(0, 29, 1920, 1051);
+            Assert.Equal(area, Layouts.Arrange(FeatureLayout.LargeWithStrip, area, 1).Single());
+        }
+
+        [Fact]
+        public void The_grid_tiles_cover_the_area_without_overlap()
+        {
+            Box area = new Box(0, 0, 1921, 1081);
+            IReadOnlyList<Box> b = Layouts.Arrange(FeatureLayout.Grid, area, 5);
+            Assert.Equal(5, b.Count);
+            Assert.Equal(new Box(0, 0, 640, 540), b[0]);
+            Assert.Equal(1921, b[2].Right);
+            Assert.Equal(1081, b[4].Bottom);
+            Assert.Equal(b[0].Right, b[1].Left);
+        }
+
+        [Fact]
+        public void Front_gives_everyone_the_whole_area()
+        {
+            Box area = new Box(0, 0, 800, 600);
+            Assert.All(Layouts.Arrange(FeatureLayout.Front, area, 3), x => Assert.Equal(area, x));
+        }
+    }
+
+    public class WindowRuleTests
+    {
+        private sealed class Prog : IFeatureProgram
+        {
+            public string Kind { get; set; } = FeatureKinds.Media;
+            public string File { get; set; }
+            public string AppId { get; set; }
+            public bool Matches(string programPath, string appId) =>
+                (File != null && programPath != null && string.Equals(System.IO.Path.GetFileName(programPath), File, StringComparison.OrdinalIgnoreCase))
+                || (AppId != null && string.Equals(appId, AppId, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static readonly FeatureDesktop Media = new FeatureDesktop { MonitorId = "MON-B", Kind = FeatureKinds.Media };
+        private static readonly FeatureDesktop[] Present = { Media };
+        private static readonly IFeatureProgram[] Programs =
+        {
+            new Prog { File = "Spotify.exe" },
+            new Prog { AppId = "Chrome._crx_youtube" },
+        };
+
+        private static WindowDecision D(WindowFacts w, WindowEvent e, string dragStart = null) =>
+            WindowRule.Decide(w, e, Present, Programs, "MON-A", dragStart);
+
+        [Fact]
+        public void A_stranger_opening_on_the_media_screen_goes_to_the_last_screen() // 1963B
+        {
+            WindowDecision d = D(new WindowFacts { ProgramPath = @"C:\Windows\notepad.exe", MonitorId = "MON-B" }, WindowEvent.Opened);
+            Assert.Equal(WindowVerdict.ToLastScreen, d.Verdict);
+            Assert.Equal("MON-A", d.TargetMonitorId);
+        }
+
+        [Fact]
+        public void A_stranger_dragged_there_goes_back_to_where_the_drag_began() // 1963B
+        {
+            WindowDecision d = D(new WindowFacts { ProgramPath = "notepad.exe", MonitorId = "MON-B" }, WindowEvent.Moved, "MON-C");
+            Assert.Equal(WindowVerdict.BackToDragStart, d.Verdict);
+            Assert.Equal("MON-C", d.TargetMonitorId);
+        }
+
+        [Fact]
+        public void A_media_program_started_elsewhere_opens_on_the_media_screen() // 2151A
+        {
+            WindowDecision d = D(new WindowFacts { ProgramPath = @"C:\Users\x\Spotify.exe", MonitorId = "MON-A" }, WindowEvent.Opened);
+            Assert.Equal(WindowVerdict.ToFeatureScreen, d.Verdict);
+            Assert.Equal("MON-B", d.TargetMonitorId);
+        }
+
+        [Fact]
+        public void A_site_app_is_known_by_its_app_id_not_by_the_browser() // 1962A
+        {
+            Assert.Equal(WindowVerdict.ToFeatureScreen,
+                D(new WindowFacts { ProgramPath = "chrome.exe", AppId = "Chrome._crx_youtube", MonitorId = "MON-A" }, WindowEvent.Opened).Verdict);
+            Assert.Equal(WindowVerdict.ToLastScreen,
+                D(new WindowFacts { ProgramPath = "chrome.exe", AppId = "Chrome", MonitorId = "MON-B" }, WindowEvent.Opened).Verdict);
+        }
+
+        [Fact]
+        public void The_programs_own_windows_and_dialogs_stay()
+        {
+            Assert.Equal(WindowVerdict.Stay, D(new WindowFacts { ProgramPath = "spotify.exe", MonitorId = "MON-B" }, WindowEvent.Opened).Verdict);
+            Assert.Equal(WindowVerdict.Stay, D(new WindowFacts
+            {
+                ProgramPath = @"C:\Windows\explorer.exe", OwnerProgramPath = "Spotify.exe", MonitorId = "MON-B",
+            }, WindowEvent.Opened).Verdict);
+        }
+
+        [Fact]
+        public void Roda_and_other_screens_are_left_alone()
+        {
+            Assert.Equal(WindowVerdict.Stay, D(new WindowFacts { IsRodaWindow = true, MonitorId = "MON-B" }, WindowEvent.Opened).Verdict);
+            Assert.Equal(WindowVerdict.Stay, D(new WindowFacts { ProgramPath = "notepad.exe", MonitorId = "MON-A" }, WindowEvent.Opened).Verdict);
+            Assert.Equal(WindowVerdict.Stay, D(new WindowFacts { ProgramPath = "spotify.exe", MonitorId = "MON-A" }, WindowEvent.Moved).Verdict);
+        }
+
+        [Fact]
+        public void Without_a_present_media_desktop_nothing_moves() // 1969B
+        {
+            WindowDecision d = WindowRule.Decide(new WindowFacts { ProgramPath = "spotify.exe", MonitorId = "MON-A" },
+                WindowEvent.Opened, Array.Empty<FeatureDesktop>(), Programs, "MON-A");
+            Assert.Equal(WindowVerdict.Stay, d.Verdict);
+        }
+    }
+
+    public class OnePlayerTests
+    {
+        [Fact]
+        public void Only_the_media_screens_players_are_paused() // 1991B, 2155A
+        {
+            var spotify = new PlayerFacts { SourceAppId = "Spotify", Playing = true, OnMediaScreen = true };
+            var nrk = new PlayerFacts { SourceAppId = "msedge._crx_nrk", Playing = true, OnMediaScreen = true };
+            var work = new PlayerFacts { SourceAppId = "msedge", Playing = true, OnMediaScreen = false };
+            var paused = new PlayerFacts { SourceAppId = "vlc", Playing = false, OnMediaScreen = true };
+
+            IReadOnlyList<PlayerFacts> p = OnePlayer.ToPause(nrk, new[] { spotify, nrk, work, paused });
+            Assert.Equal(new[] { spotify }, p);
+            Assert.Empty(OnePlayer.ToPause(work, new[] { spotify, nrk, work }));
+        }
+
+        [Fact]
+        public void A_desktop_players_app_id_is_its_file_name() // 2155A
+        {
+            Assert.True(OnePlayer.Belongs("vlc.exe", @"C:\Program Files\VideoLAN\VLC\vlc.exe", KindPrograms.All));
+            Assert.True(OnePlayer.Belongs("Spotify", @"C:\Users\x\AppData\Roaming\Spotify\Spotify.exe", KindPrograms.All));
+            Assert.False(OnePlayer.Belongs("vlc.exe", @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
+        }
+
+        [Fact]
+        public void A_store_players_app_id_comes_from_the_media_list() // 2155A
+        {
+            Assert.True(OnePlayer.Belongs("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", @"C:\Program Files\WindowsApps\SpotifyAB\Spotify.exe", KindPrograms.All));
+            Assert.False(OnePlayer.Belongs("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
+            Assert.False(OnePlayer.Belongs(null, @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
+        }
+    }
+
+    public class EfficiencyTests
+    {
+        private static readonly IntPtr A = new IntPtr(1), B = new IntPtr(2), C = new IntPtr(3);
+        private static readonly IntPtr[] Three = { A, B, C };
+
+        [Fact]
+        public void Front_keeps_only_the_one_in_front_at_full_speed() // 1991B
+            => Assert.Equal(new[] { B }, FeatureDesktopHost.FullSpeed(FeatureLayout.Front, Three, B, A));
+
+        [Fact]
+        public void The_strip_layout_keeps_the_large_one_at_full_speed() // 1991B
+            => Assert.Equal(new[] { A }, FeatureDesktopHost.FullSpeed(FeatureLayout.LargeWithStrip, Three, B, A));
+
+        [Fact]
+        public void In_the_grid_every_program_is_seen_so_none_is_slowed() // 1991B
+            => Assert.Equal(Three, FeatureDesktopHost.FullSpeed(FeatureLayout.Grid, Three, B, A));
+
+        [Fact]
+        public void No_window_means_none_at_full_speed()
+            => Assert.Empty(FeatureDesktopHost.FullSpeed(FeatureLayout.Front, Array.Empty<IntPtr>(), IntPtr.Zero, IntPtr.Zero));
+    }
+}
