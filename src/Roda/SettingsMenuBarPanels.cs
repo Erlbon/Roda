@@ -280,9 +280,62 @@ namespace Roda
             addKeyRow("Search box", HotKeyStatus.Search, () => _settings.EnableSearchHotKey, v => _settings.EnableSearchHotKey = v, () => _settings.SearchHotKey, v => _settings.SearchHotKey = v);
 #if !RODAPE
             addKeyRow("Action centre", HotKeyStatus.ActionCentre, () => _settings.EnableActionCentreHotKey, v => _settings.EnableActionCentreHotKey = v, () => _settings.ActionCentreHotKey, v => _settings.ActionCentreHotKey = v);
+            // Roda addition (7 Dec 2026, 2040A): the Settings menu's key, off by default
+            addKeyRow("Settings menu", HotKeyStatus.SettingsMenu, () => _settings.EnableSettingsMenuHotKey, v => _settings.EnableSettingsMenuHotKey = v, () => _settings.SettingsMenuHotKey, v => _settings.SettingsMenuHotKey = v);
+            // Roda addition (7 Dec 2026, 2198B): the desktop keys; only the move pair starts on
+            addKeyRow("Desktop list", HotKeyStatus.DesktopList, () => _settings.EnableDesktopListHotKey, v => _settings.EnableDesktopListHotKey = v, () => _settings.DesktopListHotKey, v => _settings.DesktopListHotKey = v);
+            addModifierRow("Go to desktop", "1 to 9", HotKeyStatus.GoToDesktop, () => _settings.EnableGoToDesktopHotKeys, v => _settings.EnableGoToDesktopHotKeys = v, () => _settings.GoToDesktopHotKeyModifiers, v => _settings.GoToDesktopHotKeyModifiers = v);
+            addModifierRow("Move window to desktop", "Left / Right", HotKeyStatus.MoveWindowDesktop, () => _settings.EnableMoveWindowDesktopHotKeys, v => _settings.EnableMoveWindowDesktopHotKeys = v, () => _settings.MoveWindowDesktopHotKeyModifiers, v => _settings.MoveWindowDesktopHotKeyModifiers = v);
+            showDesktopReach();
+            addFixedKeyRow("Send to AI", "Shift+Print Screen", "Crops an area of the screen and sends it to the AI window you used last.",
+                           HotKeyStatus.SendToAi, () => _settings.EnableSendToAiHotKey, v => _settings.EnableSendToAiHotKey = v);
 #endif
             showTakenKeys();
         }
+
+#if !RODAPE
+        // 2196A: say what works with this Windows' desktops
+        private void showDesktopReach()
+        {
+            var service = Roda.VirtualDesktops.DesktopService.Instance;
+            txtDesktopReach.Text = service == null ? "" : service.ReachText;
+        }
+
+        /// <summary>A key row whose key is fixed (the digits, the arrows): up to three modifiers to pick.</summary>
+        private void addModifierRow(string label, string keysText, string statusName, Func<bool> getOn, Action<bool> setOn, Func<string[]> getMods, Action<string[]> setMods)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            var tick = new CheckBox { IsChecked = getOn(), Content = new Label { Content = label }, MinWidth = 160, VerticalAlignment = VerticalAlignment.Center };
+            tick.Click += (s, e) => setOn(tick.IsChecked == true);
+            row.Children.Add(tick);
+
+            string[] mods = getMods() ?? new string[0];
+            var boxes = new List<ComboBox>();
+            for (int i = 0; i < 3; i++)
+            {
+                var box = new ComboBox { Width = 55, Margin = new Thickness(5, -1, 0, 0), IsEditable = false };
+                if (i > 0) box.Items.Add("None");
+                foreach (string m in KeyModifiers) box.Items.Add(m);
+                box.SelectedItem = mods.Length > i ? mods[i] : (i > 0 ? "None" : null);
+                box.IsEnabled = tick.IsChecked == true;
+                tick.Click += (s, e) => box.IsEnabled = tick.IsChecked == true;
+                boxes.Add(box);
+                row.Children.Add(box);
+            }
+            SelectionChangedEventHandler save = (s, e) =>
+            {
+                var picked = boxes.Select(b => b.SelectedItem as string).Where(m => !string.IsNullOrEmpty(m) && m != "None").Distinct().ToArray();
+                if (picked.Length > 0) setMods(picked);
+            };
+            foreach (ComboBox b in boxes) b.SelectionChanged += save;
+            row.Children.Add(new TextBlock { Text = "+ " + keysText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) });
+
+            var taken = new TextBlock { Text = "taken", Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+            row.Children.Add(taken);
+            _takenMarks.Add((statusName, taken));
+            pnlKeys.Children.Add(row);
+        }
+#endif
 
         private void addKeyRow(string label, string statusName, Func<bool> getOn, Action<bool> setOn, Func<string[]> getKeys, Action<string[]> setKeys)
         {
@@ -312,6 +365,20 @@ namespace Roda
             };
             mod1.SelectionChanged += save; mod2.SelectionChanged += save; key.SelectionChanged += save;
 
+            var taken = new TextBlock { Text = "taken", Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+            row.Children.Add(taken);
+            _takenMarks.Add((statusName, taken));
+            pnlKeys.Children.Add(row);
+        }
+
+        // Roda addition (7 Dec 2026, 2135A): a key that cannot be changed, only switched on and off
+        private void addFixedKeyRow(string label, string keys, string tip, string statusName, Func<bool> getOn, Action<bool> setOn)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, ToolTip = tip };
+            var tick = new CheckBox { IsChecked = getOn(), Content = new Label { Content = label }, MinWidth = 160, VerticalAlignment = VerticalAlignment.Center };
+            tick.Click += (s, e) => setOn(tick.IsChecked == true);
+            row.Children.Add(tick);
+            row.Children.Add(new TextBlock { Text = keys, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
             var taken = new TextBlock { Text = "taken", Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
             row.Children.Add(taken);
             _takenMarks.Add((statusName, taken));

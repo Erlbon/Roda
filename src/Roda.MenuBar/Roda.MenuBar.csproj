@@ -14,6 +14,10 @@
 		<ProjectReference Include="..\Roda.Infrastructure\Roda.Infrastructure.csproj" />
 		<!-- Roda change (5 Dec 2026, 1765): the bar accepts objects dragged out of the action centre -->
 		<ProjectReference Include="..\Roda.ActionCentre\Roda.ActionCentre.csproj" />
+		<!-- Roda addition (7 Dec 2026, 1930A): the Machines menu's model (used only outside RodaPE) -->
+		<ProjectReference Include="..\Roda.Machines\Roda.Machines.csproj" />
+		<!-- Roda addition (7 Dec 2026, 2195A): the current desktop and the desktop list (used only outside RodaPE) -->
+		<ProjectReference Include="..\Roda.VirtualDesktops\Roda.VirtualDesktops.csproj" />
 	</ItemGroup>
 
 </Project>

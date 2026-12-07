@@ -46,6 +46,16 @@ namespace Roda.MenuBarExtensions
             set => _settings.Alarms = value;
         }
 
+        // 2177A, 2182B (7 Dec 2026)
+        public string[] ClockTimerState
+        {
+            get => _settings.ClockTimerState;
+            set => _settings.ClockTimerState = value;
+        }
+
+        public string[] TimerPresets => _settings.TimerPresets;
+        public string[] EggTimes => _settings.EggTimes;
+
         public bool TimeSyncCheck => _settings.EnableTimeSyncCheck;
     }
 }

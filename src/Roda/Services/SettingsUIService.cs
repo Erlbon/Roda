@@ -58,6 +58,12 @@ namespace Roda.Services
                 case "menubar": // Roda addition (6 Dec 2026, 1900B): "Menu bar settings..." on the bar's right-click
                     SettingsUi.TabMenuBar.IsSelected = true;
                     break;
+                case "featuredesktops": // Roda addition (7 Dec 2026, 2169A): "Feature desktops in Settings..." on a feature desktop's menu
+                    if (SettingsUi.TabFeatureDesktops != null) SettingsUi.TabFeatureDesktops.IsSelected = true;
+                    break;
+                case "ai": // Roda addition (7 Dec 2026, 2140A): the AI page (hidden in RodaPE)
+                    if (SettingsUi.TabAi.Visibility == System.Windows.Visibility.Visible) SettingsUi.TabAi.IsSelected = true;
+                    break;
             }
         }
     }

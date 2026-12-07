@@ -59,11 +59,23 @@ namespace Roda.Common.Localization
             if (choice.Table.TryGetValue(stringName, out string text))
                 return text;
 
+            // Roda addition (7 Dec 2026): a key the language's table lacks may be in texts.json
+            if (!choice.IsDefault && TextsFile.Lookup(key, stringName) is string extra)
+                return extra;
+
             // default is en_US - return string from there if not found in set language
             if (!choice.IsDefault && Language.en_US.TryGetValue(stringName, out text))
                 return text;
 
             return stringName;
+        }
+
+        /// <summary>Roda addition (7 Dec 2026): a text written in English in the code, in the chosen language when
+        /// texts.json has it, otherwise the English as it is.</summary>
+        public static string Translate(string english)
+        {
+            if (string.IsNullOrEmpty(english)) return english;
+            return TextsFile.Translate(Settings.Instance.Language, english);
         }
 
         private static Dictionary<string, string> pickTable(string language, out bool isDefault)

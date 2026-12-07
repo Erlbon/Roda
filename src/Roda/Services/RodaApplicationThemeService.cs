@@ -48,6 +48,27 @@ namespace Roda.Services
             FollowDay();
 #endif
             _settings.PropertyChanged += Settings_PropertyChanged;
+            RegisterNewWindowTitleBars();
+        }
+
+        private static bool _titleBarHandlerRegistered;
+
+        /// <summary>
+        /// Roda change (7 Dec 2026, dark title bars): a bordered window opened after the theme was applied (Settings,
+        /// for one) gets the current title bar mode when it loads; SetTitleBars only reaches the windows already open.
+        /// _appPartsDark is the mode Roda's open windows and menus are in, so new windows match them.
+        /// </summary>
+        private void RegisterNewWindowTitleBars()
+        {
+            if (_titleBarHandlerRegistered) return;
+            _titleBarHandlerRegistered = true;
+            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, e) =>
+            {
+                if (sender is not Window window || window.WindowStyle == WindowStyle.None) return;
+                if (!EnvironmentHelper.IsWindows10DarkModeSupported) return;
+                IntPtr hwnd = new WindowInteropHelper(window).Handle;
+                if (hwnd != IntPtr.Zero) WindowsMode.SetTitleBar(hwnd, _appPartsDark);
+            }));
         }
 
         #region Follow Windows' light/dark mode, the light/dark switch (1875B 1876A 1877B 1887C 1892C)
@@ -177,6 +198,8 @@ namespace Roda.Services
             ApplyCodeValues();
             CheckForDynamicColor();
             SetDarkMode();
+            // Roda change (7 Dec 2026, 2170B): the window icon is the light or dark Roda mark, as the theme is
+            RodaMark.Apply(RodaApplication.Current.TryFindResource("EnableDarkMode") as bool? != false);
         }
 
         /// <summary>

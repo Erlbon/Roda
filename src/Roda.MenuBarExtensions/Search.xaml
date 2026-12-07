@@ -60,6 +60,11 @@
                     </StackPanel.Style>
                 </StackPanel>
                 <DockPanel>
+                    <!-- Roda addition (7 Dec 2026, 1813B, 2117A): machines and remote computers whose names match come
+                         first; Enter connects to the first one. Filled in code; empty and collapsed in RodaPE. -->
+                    <StackPanel Name="machineMatches"
+                                DockPanel.Dock="Top"
+                                Visibility="Collapsed" />
                     <Button Style="{StaticResource RodaSearchResultsButtonStyle}"
                             Name="btnViewResults"
                             Click="btnViewResults_Click"

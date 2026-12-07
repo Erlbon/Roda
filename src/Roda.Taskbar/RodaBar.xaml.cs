@@ -140,8 +140,19 @@ namespace Roda.Taskbar
             // Never take the focus, like Cairo's dock: the window in front stays the user's window.
             NativeMethods.SetWindowLong(Handle, NativeMethods.WindowLongFlags.GWL_EXSTYLE,
                 NativeMethods.GetWindowLong(Handle, NativeMethods.WindowLongFlags.GWL_EXSTYLE) | (int)NativeMethods.ExtendedWindowStyles.WS_EX_NOACTIVATE);
+#if !RODAPE
+            if (_settings != null)   // not in the preview harness
+            {
+                Desktops.Changed -= Desktops_Changed;
+                Desktops.Changed += Desktops_Changed;   // 2199A: the list follows a desktop switch at once
+            }
+#endif
             Refresh();
         }
+
+#if !RODAPE
+        private void Desktops_Changed(object sender, EventArgs e) => QueueRefresh();
+#endif
 
         protected override void OnSourceInitialized(object sender, EventArgs e)
         {
@@ -199,6 +210,9 @@ namespace Roda.Taskbar
                 Bars.Remove(this);
                 TitleBarPins.Stop();    // the last bar to close takes the pins away
                 if (_settings != null) _settings.PropertyChanged -= Settings_PropertyChanged;
+#if !RODAPE
+                if (Roda.VirtualDesktops.DesktopService.Instance != null) Roda.VirtualDesktops.DesktopService.Instance.Changed -= Desktops_Changed;
+#endif
             }
         }
 
@@ -252,6 +266,9 @@ namespace Roda.Taskbar
                 }
                 // Roda change (2 Dec 2026, card 491): with a bar on every screen, each bar keeps the windows of its own
                 // screen (Cairo's "Taskbar multi-monitor mode" setting, which Cairo's old taskbar used and RodaBar ignored).
+#if !RODAPE
+                DesktopFilter(wanted);   // Roda addition (7 Dec 2026, 2199A): Windows' "this desktop only / all desktops"
+#endif
                 wanted.RemoveAll(h => !ShowsWindow(h));
                 var wantedSet = new HashSet<IntPtr>(wanted);
 
@@ -316,6 +333,9 @@ namespace Roda.Taskbar
 
                     entry.State = ComputeState(entry, mw, fgIsOurs ? _lastActive : fg, fgIsOurs ? RootOf(_lastActive) : fgRoot);
                     entry.IsTopmost = RodaBarNative.IsTopmost(entry.Handle);
+#if !RODAPE
+                    UpdateDesktopMark(entry);   // 2199A
+#endif
 
                     if (entry.IsNew && DateTime.Now - entry.FirstSeen > NewRingTime) entry.IsNew = false;
                 }
@@ -490,6 +510,20 @@ namespace Roda.Taskbar
         }
 
         private void Activate(RodaBarEntry entry)
+        {
+#if !RODAPE
+            // 2199A: a window on another desktop: go to that desktop first
+            var desktops = Roda.VirtualDesktops.DesktopService.Instance;
+            if (desktops != null && entry.DesktopNumber > 0)
+            {
+                desktops.GoToWindow(entry.Handle, () => ActivateHere(entry));
+                return;
+            }
+#endif
+            ActivateHere(entry);
+        }
+
+        private void ActivateHere(RodaBarEntry entry)
         {
             entry.AttentionLatched = false;
             if (entry.Window != null)
