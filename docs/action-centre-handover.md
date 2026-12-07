@@ -551,6 +551,20 @@ Answers of 6 Dec 2026 on containers and the Linux desktop in WSL (VM-support thr
 - Numbers: the page first showed 2000-2004, which the wallpaper and first-run threads had already used (2000-2014),
   and the info-stamp page uses 2015-2025. Renumbered on 6 Dec: 2000-2004 of this page are 2100-2104.
 
+Answers of 7 Dec 2026 on the first Machines menu (machines-menu thread, branch claude/machines-menu-20ee48):
+- Answers of 7 Dec 2026 on the first Machines menu's open points (page C:\Temp\Claude\roda-machines-build), all as
+  recommended: 2112A his own folders at the top of the menu, above the sections. 2113A a coloured dot on every machine
+  (green running, amber on its way, blue saved, grey off), a word only for starting, stopping, saving, saved, paused.
+  2114A Roda keeps a small .rdp file per remote computer in its own folder (address, user name, no password) and opens
+  that; one added from an .rdp file in Documents keeps opening that file. 2115A drop alerts for remote sessions wait for
+  Roda's own remote desktop window (1942A step 2); in step 1 alerts cover virtual machines only. 2116A "New machine from
+  a disk or disc..." is one small window with values to change (4 GB, 2 processors, Default Switch, generation 2 or 1
+  for a .vhd, a new 128 GB growing disk for an .iso, Secure Boot Windows/Linux/Off), "Make and start" opens VMConnect.
+  2117A a matching machine comes first in the search box and Enter connects to it; no match, Enter searches as before.
+  2118A "Open its files" on each WSL distribution (\\wsl.localhost\name).
+- Settled by rule, no card (7 Dec): stopping Windows Sandbox asks first, as Turn off does (1933A); stopping a machine
+  that is still starting asks nothing (1931A); the Machines menu has a tick beside Places (1900B).
+
 Answers of 6 Dec 2026 on feature desktops (feature desktops thread local_4901ca22; page
 C:\Temp\Claude\roda-feature-desktops; code check and open-source survey in the shared session notes,
 feature-desktops-survey.md). Erlend's own ideas first, in his words: "I want one desktop that is dedicated to a certain
@@ -676,6 +690,40 @@ sorted for a feature desktop like this" (card 1973).
 - The VM-support thread (local_adae0a0a) was told on 6 Dec that 1984B puts session states and "Send to AI" before the
   Machines menu in the order of 1942A.
 
+## The Machines menu (built 7 Dec 2026, branch claude/machines-menu-20ee48; 1942A step 1)
+
+- `src/Roda.Machines` (with `Roda.Machines.Tests`, 37 tests): `Machine`/`RemoteComputer` (the model), `Parsing.cs`
+  (Hyper-V states, WSL names and the hidden list, wsb ids, .ssh\config and .rdp files, Roda's own .rdp text, engine
+  tags), `MachineAlertRule` (1936B), `MachinesStore` (machines.json beside settings.json: remote computers, folders,
+  Roda names, "Show hidden ones"; never a password), `HyperV` (WMI root\virtualization\v2: reading, RequestStateChange,
+  Msvm_ShutdownComponent, VMConnect, Hyper-V Manager, "Allow my account" through Add-LocalGroupMember by the group's
+  SID), `Launchers.cs` (Windows Terminal, WSL, wsb, Remote Desktop Connection, ssh), `RemoteImport` (what "Add a remote
+  computer..." offers to tick), `NewMachine` (2116A, Hyper-V's own PowerShell commands, values passed in environment
+  variables; qemu-img only if it is on the PC), `MachinesService` (readings, actions, alerts), `MachinesHost` (one
+  service per run) and `MachineSearch` (2117A).
+- In Roda: `Roda.MenuBar/MachinesMenu.cs` (the menu, lines, right-click menus, Turn off and Sandbox questions),
+  `MachinesDialogs.cs` (name prompt, New machine window, Add a remote computer window); the menu is inserted after
+  the About/Places menu in `MenuBar.xaml.cs`; `Search.xaml(.cs)` shows matching machines first. Setting
+  `EnableMachinesMenu` (tick beside Places, hidden in RodaPE). Everything under `#if !RODAPE`.
+- Reading: a full reading (WSL, Sandbox) when Roda starts and each time the menu opens; every 10 s only Hyper-V's
+  states, and only when the account can read them (for the 1936B alerts). wsl.exe is not run in the background.
+- This laptop (read only, 7 Dec): Hyper-V runs, the account is not in Hyper-V Administrators (WMI shows only the host;
+  Windows is Norwegian, so Msvm_ComputerSystem.Caption is translated and VMs are told by their GUID Name); WSL has
+  Ubuntu and docker-desktop, both stopped; Windows Sandbox is off; wt and OpenSSH are there; no .rdp files in Documents.
+- First live look, 7 Dec 2026 (64-bit, beside Explorer, Erlend's yes): "Machines" sits after Programs (About is
+  hidden without about-menu.txt); the menu shows Virtual machines with "Your account may not use Hyper-V", "Allow my
+  account to use Hyper-V...", Hyper-V Manager; WSL with Ubuntu (grey dot) and "Show hidden ones (1)"; "Add a remote
+  computer...". Pictures in C:\Temp\Claude\roda-machines-build. Added for it: "/ctl machines open|close|state" (the
+  bar takes no focus, so a click tool cannot reach it while another window is in front). Note: the RodaPE build
+  writes to the same bin folder as x64; build x64 again before starting a test Roda. "Machines" and its lines are
+  English only, like the action centre's texts (the other menus come from the language tables).
+- Not yet tried live: clicking a line, the submenus, right-click, the windows, the search box. The actions need a
+  throwaway VM (his yes to
+  make it, and to add his account to Hyper-V Administrators first). Never start, stop, save or change his existing
+  machines, WSL distributions or Docker.
+- Roadmap: a 3l status line saying step 1 is built is drafted in the working copy but not committed (its wording
+  needs his yes); rows for 2112-2118 are not in docs/ROADMAP.md either (wording needs his yes on a page).
+
 ## The app bar (built 6 Dec 2026, branch claude/app-bar-8e1505, merged into claude/action-centre-ab5678 the same day; 1798A-1800A, 1816A-1821A)
 
 - In `Roda.ActionCentre`, sharing the action centre's edge code: `EdgeGeometry` (which screens get a strip, where the
@@ -728,7 +776,8 @@ Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpa
 2003-2014 the first run (roadmap section 3q), 2015-2025 the info stamp (C:\Temp\Claude\roda-info-stamp).
 2100-2129 Roda VM support (claimed 6 Dec, when 1930-1959 filled up; its first claim of 2000-2019 clashed and is
 withdrawn): 1953-1959 and 2100-2104 containers, front and back ends, the Linux desktop in WSL
-(C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); next free 2112. Threads: write your claim here before you
+(C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); 2112-2118 the first Machines menu's
+open points (C:\Temp\Claude\roda-machines-build, machines-menu thread, 7 Dec); next free 2119. Threads: write your claim here before you
 use a number.
 
 ## Rules for the build (from Erlend's standing instructions)
@@ -778,6 +827,8 @@ The control channel needs "Developer tools" ticked (Roda Settings, Advanced) and
 & "<path>\Roda.exe" /ctl panel open              # open | close | pin | unpin | state
 & "<path>\Roda.exe" /ctl alert post title=Hi message=Test colour=red
 & "<path>\Roda.exe" /ctl appbar open             # the app bar: open | close | pin | unpin | state
+& "<path>\Roda.exe" /ctl machines open           # the Machines menu: open | close | state (lines, machines, menuWindow
+                                                 # for "picture window:<menuWindow>"); opening starts nothing
 & "<path>\Roda.exe" /ctl picture panel           # panel | appbar | screen | screen:N | window:<hwnd> | rect:x,y,w,h
 & "<path>\Roda.exe" /ctl log lines=50            # add errors=true for errors only
 & "<path>\Roda.exe" /ctl setting get name=EnableDeveloperTools

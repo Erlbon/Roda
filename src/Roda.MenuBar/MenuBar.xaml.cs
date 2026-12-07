@@ -105,6 +105,39 @@ namespace Roda.MenuBar
 
             setupPlacesMenu();
             setupProgramsMenu();
+            setupMachinesMenu();
+        }
+
+#if !RODAPE
+        private MachinesMenu _machinesMenu;
+#endif
+
+        // Roda addition (7 Dec 2026, 1930A): the word menu "Machines" right after Places (the About menu here), before
+        // the stacks; always there while its tick is on, whatever the PC has. Not in RodaPE.
+        private void setupMachinesMenu()
+        {
+#if !RODAPE
+            if (_machinesMenu == null)
+            {
+                _machinesMenu = new MachinesMenu();
+                _ = MachinesMenu.Service;   // starts the reading now, so 1936B alerts come even before the menu opens
+                if (Screen.Primary)
+                {
+                    // developer tools: "/ctl machines open|close|state" opens this bar's menu (1804A)
+                    var menu = _machinesMenu;
+                    Roda.Machines.MachinesHost.Control = action => menu.Control(action, () =>
+                    {
+                        NativeMethods.SetForegroundWindow(Handle);
+                        UnAutoHideBeforeAction(() => menu.Root.IsSubmenuOpen = true);
+                    });
+                }
+                if (AboutMenu.Parent is Menu left)
+                {
+                    left.Items.Insert(left.Items.IndexOf(AboutMenu) + 1, _machinesMenu.Root);
+                }
+            }
+            _machinesMenu.Root.Visibility = _settings.EnableMachinesMenu ? Visibility.Visible : Visibility.Collapsed;
+#endif
         }
 
         // RodaPE change: Places is replaced by the About menu. The EnablePlacesMenu setting now shows/hides About, and
@@ -658,6 +691,9 @@ namespace Roda.MenuBar
                         break;
                     case nameof(_settings.EnableProgramsMenu):
                         setupProgramsMenu();
+                        break;
+                    case nameof(_settings.EnableMachinesMenu):
+                        setupMachinesMenu();
                         break;
                 }
             }
