@@ -36,4 +36,10 @@
     <Resource Include="Resources\InvertShader\shader_invert.ps" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Roda addition (7 Dec 2026): translations looked up by their English text, and the Norwegian table's missing
+         keys; read by DisplayString.Translate -->
+    <EmbeddedResource Include="Localization\texts.json" LogicalName="Roda.Common.Localization.texts.json" />
+  </ItemGroup>
+
 </Project>

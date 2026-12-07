@@ -148,14 +148,14 @@ namespace Roda.Search.Shell
         {
             var found = FindMachines(text);
             if (found.Count == 0) return;
-            _rows.Add(SearchRow.Header("Machines"));
+            _rows.Add(SearchRow.Header(Roda.Common.Localization.DisplayString.Translate("Machines")));
             foreach (var m in found)
             {
                 _rows.Add(new SearchRow
                 {
                     Kind = SearchRowKind.Machine,
                     Title = Roda.Machines.MachineSearch.Label(m),
-                    Subtitle = "Enter: connect",
+                    Subtitle = Roda.Common.Localization.DisplayString.Translate("Enter: connect"),
                     ToolTip = m.DisplayName != m.InternalName ? m.InternalName : m.DisplayName,
                     Payload = m
                 });
