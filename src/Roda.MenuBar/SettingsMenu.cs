@@ -63,6 +63,7 @@ namespace Roda.MenuBar
             _root.SubmenuClosed += (s, e) =>
             {
                 if (e.OriginalSource != _root) return;
+                _closedAt = DateTime.UtcNow;
                 WindowsLinesRead -= OnWindowsLinesRead;
                 PartsRead -= OnPartsRead;
                 EndPinDrag();
@@ -87,9 +88,30 @@ namespace Roda.MenuBar
         /// <summary>Opens or closes the menu (the Settings menu's key, 1906A).</summary>
         public void Toggle(Action open)
         {
-            if (_root.IsSubmenuOpen) _root.IsSubmenuOpen = false;
-            else open();
+            // Roda addition (7 Dec 2026, 1906A): Alt pressed and let go is the menu key in WPF, so the Alt of the
+            // key (Win+Alt+I) would close the menu again the moment it opens, or close an open menu before the key
+            // arrives. So: note whether the menu is open (or just closed), wait until Alt and Win are let go, then act.
+            bool wasOpen = _root.IsSubmenuOpen || DateTime.UtcNow - _closedAt < TimeSpan.FromMilliseconds(500);
+            var started = DateTime.UtcNow;
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+            timer.Tick += (s, e) =>
+            {
+                bool held = KeyboardUtilities.IsKeyDown(System.Windows.Forms.Keys.Menu)
+                    || KeyboardUtilities.IsKeyDown(System.Windows.Forms.Keys.LWin)
+                    || KeyboardUtilities.IsKeyDown(System.Windows.Forms.Keys.RWin);
+                if (held && DateTime.UtcNow - started < TimeSpan.FromSeconds(3)) return;
+                timer.Stop();
+                // let WPF finish with the Alt release first
+                _root.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+                {
+                    if (wasOpen) _root.IsSubmenuOpen = false;
+                    else open();
+                }));
+            };
+            timer.Start();
         }
+
+        private DateTime _closedAt = DateTime.MinValue;
 
         private void Open()
         {
