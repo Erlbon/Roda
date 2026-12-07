@@ -676,7 +676,7 @@ sorted for a feature desktop like this" (card 1973).
 - The VM-support thread (local_adae0a0a) was told on 6 Dec that 1984B puts session states and "Send to AI" before the
   Machines menu in the order of 1942A.
 
-## AI states and "Send to AI" (7 Dec 2026, branch claude/ai-states-1108e5, not committed)
+## AI states and "Send to AI" (7 Dec 2026, branch claude/ai-states-1108e5, committed in 3f90b2a)
 
 Built (1977A, 1985C, 1988A), nothing the user sees yet except the alert:
 - `src/Roda.Ai` (plain C#, tests in `src/Roda.Ai.Tests`, 32 tests): `ClientProfile` (the format), `ProfileStore`
@@ -817,6 +817,7 @@ rest was tried in a `wt` tab: a task that ran a tool gave working, working (afte
 interactive session asked to write a file with --permission-mode default gave working, then waiting at the permission
 question; every one with the Windows Terminal window. (Without --permission-mode default this Claude Code wrote the
 file and ran `echo hi` without asking, so no waiting came.)
+
 Second live test, 7 Dec 2026 (x64, Erlend's go, B again: the Claude app left out with the temporary profile; three
 real Claude Code sessions, each in its own `wt -w new` window, with the profile's hooks in a settings file of their
 own): all three windows were taken onto the AI screen and the bar showed them waiting (the permission question),
@@ -838,7 +839,9 @@ back on top with HWND_TOP does nothing while Roda is not the program in use (Win
 front, and within a second of switching to another screen's window Gemini was above it again, the focus unmoved.
 Pictures E-grid-filled.png and F-console-behind.png in C:\Temp\Claude\roda-ai-desktop-2\live2. Settings put back
 byte for byte; the test profile deleted; Roda quit. Roda.Search.Tests' HostAnswersOnThePipeAndStops failed in these
-runs because a RodaSearchHost not started by this thread (since 11:32) held the search pipe; nothing here touches it.
+runs because a RodaSearchHost not started by this thread (since 11:32) held the search pipe; nothing here touches it
+(it passed again once that host had gone).
+
 Windows Terminal's tab row (Erlend's A, 7 Dec 2026): it has no outside switch to hide it (focus mode is only inside
 the terminal, in its settings, or a flag for a new window), so on the AI screen Roda clips it away with a window
 region: the tab row's bottom is found with UI Automation (the Tab element; 56 px below the visible top on the wide
@@ -850,22 +853,23 @@ Built and tested (22 AiDesktop tests). Seen live the same day (B, Erlend's go, t
 the terminals from their first line with no tab row or buttons, the strip's pictures left the tab row out, and Stop
 gave each window its whole shape back (no region left). Pictures G-grid-no-tabrow.png, H-strip-no-tabrow.png and
 I-after-stop.png in C:\Temp\Claude\roda-ai-desktop-2\live2. Seen in passing, not changed: the 6 px gaps between
-places show whatever lies behind (here the administrator console). Settings put back byte for byte; profile deleted.
-Pictures: C:\Temp\Claude\roda-ai-desktop-2\live2. Settings put back byte for byte (SHA-256 checked); the test profile
-deleted; Roda quit.
-Not tried: the menu bar's and desktop's
-right-click lines (only through the control command), a click on a strip picture by hand, unplugging the screen,
-efficiency mode's effect (Roda listed the two processes behind as in it). Pictures: C:\Temp\Claude\roda-ai-desktop-2\live.
-Developer tools ticked for the test; settings.json put back byte for byte (SHA-256 checked); the test profile deleted.
-The Roda from the silly-ptolemy-63412f worktree was quit with /quit for the test (Erlend's yes) and not started again.
+places show whatever lies behind (here the administrator console); Erlend, 7 Dec: "the gap is not important right
+now". Settings put back byte for byte; profile deleted; Roda quit.
 
-Built 7 Dec 2026 (third thread), not committed. Each choice is written so it can be
+Not tried in any of the live tests: the menu bar's and desktop's right-click lines (only through the control command),
+a click on a strip picture by hand, unplugging the screen, efficiency mode's effect (Roda listed the processes behind
+as in it), the Stop hook with a real Claude Code session that was then answered by hand. Pictures of the first test:
+C:\Temp\Claude\roda-ai-desktop-2\live; of the later ones: C:\Temp\Claude\roda-ai-desktop-2\live2. In every test
+Developer tools were ticked only for the test and settings.json was put back byte for byte (SHA-256 checked). The
+Roda from the silly-ptolemy-63412f worktree was quit with /quit for the first test (Erlend's yes) and not started again.
+
+Built 7 Dec 2026 (third thread), committed on claude/ai-states-1108e5 (commits at the end of this section). Each choice is written so it can be
 set against the media thread's base (its own FeatureDesktopSet, Layouts, WindowRule, OnePlayer):
 - Projects: `src/Roda.AiDesktop` (WPF + WinForms, desktop build only, referenced by Roda.csproj under the same
   not-RodaPE condition as Roda.Ai) and `src/Roda.AiDesktop.Tests` (20 tests). Shares only Roda.Ai (profiles, sessions).
 - The pure parts, tested: `Layouts` (the three layouts as rectangles in physical pixels; the strip is a fifth of the
   width or height, 6 px gaps, slots no larger than the large window's proportions; the grid picks the column count whose
-  tiles come closest to 16:10, a short last row centred; `Fit` scales a picture whole), `BarIcons` (2149A, 2133B,
+  tiles come closest to 16:10, a short last row sharing the whole width; `Fit` scales a picture whole), `BarIcons` (2149A, 2133B,
   2132B), `WindowOrder` (most recently used first; the first is the large one; a new window goes behind and does not
   take the large place by itself), `ScreenKey` (the setting "monitor|\\.\DISPLAYn"; the monitor id is EDID bytes 8-15
   plus the 0xFF serial text; found again on another port; a different monitor on the old name is not the AI screen;
@@ -876,8 +880,9 @@ set against the media thread's base (its own FeatureDesktopSet, Layouts, WindowR
   profile), or a window an AI session reported from; minimised ones leave the layout until restored. Taking a window:
   title bar and edges off (WS_CAPTION and WS_THICKFRAME, only when it has a caption) and back when it leaves, when the
   AI desktop stops and at Roda's end (also on ProcessExit). Other windows on the AI screen move, centred and shrunk to
-  fit, to the screen last worked on (else the main screen); one that cannot be moved (an administrator's window) is
-  left and not tried again; a window dragged there goes back to where the drag began. Windows are placed by what the
+  fit, to the screen last worked on (else the main screen); one that cannot be moved (an administrator's window) gets
+  one action-centre note, the AI windows are kept above it while it is not in use, and it is tried again once it has
+  left and comes back; Windows Terminal windows lose their tab row by a window region (see above); a window dragged there goes back to where the drag began. Windows are placed by what the
   eye sees (DWM extended frame bounds), so the invisible borders fall outside; a window that will not take its size is
   tried three times, then left. Front and strip layouts stack the windows behind exactly under the large one (z-order
   right under it), so a click on a picture, alt-tab or an icon swaps one in without moving the others. Grid: no
@@ -901,9 +906,20 @@ set against the media thread's base (its own FeatureDesktopSet, Layouts, WindowR
 - Settings: `AiScreen`, `AiLayout` (null = one large with a strip), `AiStripSide` (null = by the screen's shape).
 - Control command for tests: `aidesktop [action=state|make screen=\\.\DISPLAY2|stop|layout name=front|grid|largestrip|
   side name=auto|side|bottom|menu which=ai|layout|close|bring hwnd=N]`.
-- Known limits: a crash of Roda leaves taken windows without title bars until they are restarted; Windows Terminal is
-  one window per process, so taking a terminal with an AI session takes all its tabs; the Claude app keeps whatever
-  frame Electron draws.
+- Known limits: a crash of Roda leaves taken windows without title bars (and Windows Terminal windows without their
+  tab row) until they are restarted; the tabs of one Windows Terminal window share it, so taking a terminal with an AI
+  session takes all its tabs, and their sessions all point at that window; the Claude app keeps whatever frame
+  Electron draws; an administrator's window cannot be moved off the AI screen (it gets a note instead); the 6 px gaps
+  between places show what lies behind (not important now, Erlend 7 Dec).
+- Commits on claude/ai-states-1108e5, none pushed: 6653771 the AI desktop base (2144A-2149A); e164af3 and 22d7c1a the
+  session finds Windows Terminal's window, also with real Claude Code hooks; 34ae5c6 and c1542c8 handover notes of the
+  hook and live tests; 23d5027 the grid fills every row, administrator windows get a note and stay behind; d03d459
+  Windows Terminal's tab row clipped away; a2e790c roadmap 3n status (Erlend's approved wording). Two files changed by
+  another session are left uncommitted in this worktree: src/Roda.Ai/AiClients/gemini.json and
+  src/Roda.Ai.Tests/AiTests.cs.
+- Where it stands (7 Dec 2026, end of the third thread): everything Erlend asked is built, tried live and committed.
+  Open, nothing started: the comparison with the media desktop's base (claude/media-desktop-22c3b6) and, after it, the
+  Feature desktops settings page (2144A); the "Not tried" list above; the gaps. Nothing waits on a card.
 
 ## The app bar (built 6 Dec 2026, branch claude/app-bar-8e1505, merged into claude/action-centre-ab5678 the same day; 1798A-1800A, 1816A-1821A)
 
