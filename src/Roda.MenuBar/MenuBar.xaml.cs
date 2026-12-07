@@ -109,10 +109,63 @@ namespace Roda.MenuBar
             ScreenRoles.Changed += ScreenRoles_Changed;   // 2119A: a feature screen's bar is short
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
             setupMachinesMenu();
+            setupSettingsMenu();
         }
 
 #if !RODAPE
         private MachinesMenu _machinesMenu;
+        private SettingsMenu _settingsMenu;
+        private HotKey _settingsMenuHotKey;
+#endif
+
+        // Roda addition (7 Dec 2026, 2040A): the word menu "Settings" right after Machines (or after Places, the About
+        // menu here, while Machines is not on the bar), before the stacks. Its tick is EnableSettingsMenu; its key
+        // (1906A, off by default) is held by the main screen's bar. Not in RodaPE (2050).
+        private void setupSettingsMenu()
+        {
+#if !RODAPE
+            if (_settingsMenu == null)
+            {
+                _settingsMenu = new SettingsMenu(_settings);
+                if (AboutMenu.Parent is Menu left)
+                {
+                    int after = _machinesMenu != null && left.Items.Contains(_machinesMenu.Root)
+                        ? left.Items.IndexOf(_machinesMenu.Root)
+                        : left.Items.IndexOf(AboutMenu);
+                    left.Items.Insert(after + 1, _settingsMenu.Root);
+                }
+                if (Screen.Primary)
+                {
+                    // developer tools: "/ctl settingsmenu open|close|state|type|submenu" opens this bar's menu (1804A)
+                    var menu = _settingsMenu;
+                    SettingsMenuHost.Control = (action, text) => menu.Control(action, text, OpenSettingsMenu);
+                }
+            }
+            _settingsMenu.Root.Visibility = _settings.EnableSettingsMenu ? Visibility.Visible : Visibility.Collapsed;
+            registerSettingsMenuHotKey();
+#endif
+        }
+
+#if !RODAPE
+        private void OpenSettingsMenu()
+        {
+            if (_settingsMenu == null || !_settings.EnableSettingsMenu) return;
+            NativeMethods.SetForegroundWindow(Handle);
+            UnAutoHideBeforeAction(() => _settingsMenu.Root.IsSubmenuOpen = true);
+        }
+
+        private void registerSettingsMenuHotKey()
+        {
+            if (!Screen.Primary) return;
+            HotKeyManager.UnregisterHotKey(_settingsMenuHotKey);
+            _settingsMenuHotKey = null;
+            if (_settingsMenu != null && _settings.EnableSettingsMenu && _settings.EnableSettingsMenuHotKey)
+            {
+                _settingsMenuHotKey = HotKeyManager.RegisterHotKey(_settings.SettingsMenuHotKey,
+                    k => _settingsMenu?.Toggle(OpenSettingsMenu), "Settings menu");
+            }
+            HotKeyStatus.Report(HotKeyStatus.SettingsMenu, _settingsMenuHotKey);
+        }
 #endif
 
         // Roda addition (7 Dec 2026, 1930A): the word menu "Machines" right after Places (the About menu here), before
@@ -659,6 +712,20 @@ namespace Roda.MenuBar
             }
             StopMenuBarExtensions();
             ClearCommandHandlers();
+#if !RODAPE
+            // Roda addition (7 Dec 2026, 2040A): this bar's Settings menu lets go of the settings, its key and the channel
+            if (_settingsMenu != null)
+            {
+                _settingsMenu.Detach();
+                if (Screen.Primary)
+                {
+                    HotKeyManager.UnregisterHotKey(_settingsMenuHotKey);
+                    _settingsMenuHotKey = null;
+                    HotKeyStatus.Report(HotKeyStatus.SettingsMenu, null);
+                    SettingsMenuHost.Control = null;
+                }
+            }
+#endif
         }
 
         private void UnAutoHideBeforeAction(Action action)
@@ -785,6 +852,11 @@ namespace Roda.MenuBar
                         break;
                     case nameof(_settings.EnableMachinesMenu):
                         setupMachinesMenu();
+                        break;
+                    case nameof(_settings.EnableSettingsMenu):        // Roda addition (7 Dec 2026, 2040A)
+                    case nameof(_settings.EnableSettingsMenuHotKey):
+                    case nameof(_settings.SettingsMenuHotKey):
+                        setupSettingsMenu();
                         break;
                 }
             }

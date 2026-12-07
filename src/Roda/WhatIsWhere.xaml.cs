@@ -78,7 +78,9 @@ namespace Roda
             yield return new Part { Text = DisplayString.sWhatIsWhere_RodaMenu, Shown = menuBar, X = 46, Y = 62 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_Programs, Shown = menuBar && _settings.EnableProgramsMenu, X = 150, Y = 62 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_Places, Shown = menuBar && _settings.EnablePlacesMenu, X = 252, Y = 62 };
-            yield return new Part { Text = DisplayString.sWhatIsWhere_Stacks, Shown = menuBar, X = 352, Y = 62 };
+            // Roda addition (7 Dec 2026, 2040A): the Settings menu (English only for now, like its menu)
+            yield return new Part { Text = "Settings: Windows Settings' pages by category, Control Panel and the Windows tools; type to find a page, right-click a line to pin it to the top.", Shown = menuBar && _settings.EnableSettingsMenu, X = 340, Y = 62 };
+            yield return new Part { Text = DisplayString.sWhatIsWhere_Stacks, Shown = menuBar, X = 452, Y = 62 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_ScreenGrabber, Shown = menuBar && _settings.EnableScreenGrabber && _settings.EnableMenuExtraScreenGrab, X = 1262, Y = 62 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_Search, Shown = menuBar && _settings.EnableMenuExtraSearch, X = 1366, Y = 62 };
             yield return new Part { Text = DisplayString.sWhatIsWhere_ActionCentre, Shown = menuBar && _settings.EnableMenuExtraActionCenter, X = 1570, Y = 62 };
@@ -155,7 +157,8 @@ namespace Roda
             Text(18, 7, "◎ Roda", text, 17, true);
             Text(120, 7, "Programs", text, 17);
             Text(222, 7, "Places", text, 17);
-            Text(318, 7, "▤ Projects", text, 17);
+            Text(310, 7, "Settings", text, 17);   // 2040A (7 Dec 2026)
+            Text(418, 7, "▤ Projects", text, 17);
             Text(1250, 6, "📷", text, 17);
             Rect(1300, 6, 140, 24, rise, line, 4);
             Text(1310, 8, "Search", muted, 15);
