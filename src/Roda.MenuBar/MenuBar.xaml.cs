@@ -1,4 +1,5 @@
-﻿using Roda.AppGrabber;
+﻿using Roda.ActionCentre;
+using Roda.AppGrabber;
 using Roda.Application.Interfaces;
 using Roda.Application.Structs;
 using Roda.Common;
@@ -105,6 +106,8 @@ namespace Roda.MenuBar
 
             setupPlacesMenu();
             setupProgramsMenu();
+            ScreenRoles.Changed += ScreenRoles_Changed;   // 2119A: a feature screen's bar is short
+            stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
             setupMachinesMenu();
         }
 
@@ -136,7 +139,8 @@ namespace Roda.MenuBar
                     left.Items.Insert(left.Items.IndexOf(AboutMenu) + 1, _machinesMenu.Root);
                 }
             }
-            _machinesMenu.Root.Visibility = _settings.EnableMachinesMenu ? Visibility.Visible : Visibility.Collapsed;
+            // 2120: not on a feature desktop's short bar (2119A); the machines desktop, when it comes, shows it there
+            _machinesMenu.Root.Visibility = _settings.EnableMachinesMenu && !IsFeatureBar ? Visibility.Visible : Visibility.Collapsed;
 #endif
         }
 
@@ -146,12 +150,13 @@ namespace Roda.MenuBar
         // EnablePlacesMenu tick shows and hides it) and never About.
         private void setupPlacesMenu()
         {
+            // 2119A: neither on a feature desktop's short bar
 #if RODAPE
             PlacesMenu.Visibility = Visibility.Collapsed;
-            AboutMenu.Visibility = _settings.EnablePlacesMenu && ReadAboutMenuEntries().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            AboutMenu.Visibility = _settings.EnablePlacesMenu && !IsFeatureBar && ReadAboutMenuEntries().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 #else
             AboutMenu.Visibility = Visibility.Collapsed;
-            PlacesMenu.Visibility = _settings.EnablePlacesMenu ? Visibility.Visible : Visibility.Collapsed;
+            PlacesMenu.Visibility = _settings.EnablePlacesMenu && !IsFeatureBar ? Visibility.Visible : Visibility.Collapsed;
 #endif
         }
 
@@ -550,7 +555,7 @@ namespace Roda.MenuBar
         #region Programs menu
         private void setupProgramsMenu()
         {
-            ProgramsMenu.Visibility = _settings.EnableProgramsMenu ? Visibility.Visible : Visibility.Collapsed;
+            ProgramsMenu.Visibility = _settings.EnableProgramsMenu && !IsFeatureBar ? Visibility.Visible : Visibility.Collapsed;
         }
 
         internal void OpenProgramsMenu()
@@ -646,6 +651,7 @@ namespace Roda.MenuBar
 
             closeShadow();
             _settings.PropertyChanged -= Settings_PropertyChanged;
+            ScreenRoles.Changed -= ScreenRoles_Changed;
             if (_fullScreenApps != null && _fullScreenAppsChanged != null)
             {
                 _fullScreenApps.CollectionChanged -= _fullScreenAppsChanged; // RodaPE change (2 Dec 2026, card 427)

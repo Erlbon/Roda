@@ -91,6 +91,9 @@ namespace Roda.MenuBarExtensions
                 // Roda change (6 Dec 2026, 1798A, 1821A): the app bar at the left edge, following the "App bar" tick
                 _settings.PropertyChanged += AppBarSettingChanged;
                 ApplyAppBarSetting();
+                // Roda addition (7 Dec 2026, 1937C, 1960C, 1964B): feature desktops. Started after the strips, then
+                // the strips are told which screens are feature screens (none there) and rebuilt.
+                StartFeatureDesktops();
             });
 #endif
 
@@ -195,6 +198,44 @@ namespace Roda.MenuBarExtensions
             _appBarPrograms?.Detach();
             _appBarPrograms = null;
         }
+
+        // Roda addition (7 Dec 2026, 1937C, 1960C, 1964B): feature desktops, a whole screen given to one task.
+        private sealed class FeatureDesktopSettingsAdapter : Roda.FeatureDesktops.IFeatureDesktopOptions
+        {
+            private readonly Settings _settings;
+            public FeatureDesktopSettingsAdapter(Settings settings) => _settings = settings;
+
+            public string FeatureDesktops
+            {
+                get => _settings.FeatureDesktops;
+                set => _settings.FeatureDesktops = value;
+            }
+        }
+
+        private void StartFeatureDesktops()
+        {
+            try
+            {
+                var host = Roda.FeatureDesktops.FeatureDesktopHost.Start(new FeatureDesktopSettingsAdapter(_settings), _shellManager);
+                Roda.ActionCentre.ScreenRoles.IsFeatureScreen = host.IsFeatureScreen;
+                Roda.ActionCentre.ScreenRoles.FillScreenMenu = host.FillScreenMenu;
+                Roda.ActionCentre.ScreenRoles.RedockFeatureBars = host.RedockBars;
+                host.Changed += (s, e) => Roda.ActionCentre.ScreenRoles.RaiseChanged();
+                Roda.ActionCentre.ScreenRoles.RaiseChanged();
+            }
+            catch (System.Exception ex)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Error("Feature desktops did not start: " + ex.Message);
+            }
+        }
+
+        private static void StopFeatureDesktops()
+        {
+            Roda.ActionCentre.ScreenRoles.IsFeatureScreen = null;
+            Roda.ActionCentre.ScreenRoles.FillScreenMenu = null;
+            Roda.ActionCentre.ScreenRoles.RedockFeatureBars = null;
+            Roda.FeatureDesktops.FeatureDesktopHost.Stop();
+        }
 #endif
 
         public void Stop()
@@ -204,6 +245,7 @@ namespace Roda.MenuBarExtensions
             StopActionCentre();
             _settings.PropertyChanged -= AppBarSettingChanged;
             StopAppBar();
+            StopFeatureDesktops();
 #endif
 
             if (_findFilesMenuItem != null)
