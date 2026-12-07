@@ -67,6 +67,28 @@ namespace Roda.AiDesktop
             finally { CloseHandle(p); }
         }
 
+        /// <summary>Whether a process runs as administrator (elevated): null when Windows will not say.</summary>
+        internal static bool? IsElevated(uint pid)
+        {
+            IntPtr p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+            if (p == IntPtr.Zero) return null;
+            try
+            {
+                if (!OpenProcessToken(p, TOKEN_QUERY, out IntPtr token)) return null;
+                try
+                {
+                    return GetTokenInformation(token, TokenElevation, out int elevated, 4, out _) ? elevated != 0 : (bool?)null;
+                }
+                finally { CloseHandle(token); }
+            }
+            finally { CloseHandle(p); }
+        }
+
+        private const uint TOKEN_QUERY = 0x0008;
+        private const int TokenElevation = 20;
+        [DllImport("advapi32.dll", SetLastError = true)] private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+        [DllImport("advapi32.dll", SetLastError = true)] private static extern bool GetTokenInformation(IntPtr token, int cls, out int info, int length, out int returned);
+
         internal static string ProcessAppId(uint pid)
         {
             IntPtr p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
@@ -131,6 +153,18 @@ namespace Roda.AiDesktop
 
         internal static void Raise(IntPtr h) =>
             SetWindowPos(h, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+
+        /// <summary>Puts a window on top of the ordinary windows even when Roda is not the program in use: HWND_TOP is
+        /// then quietly ignored, but "always on top" and straight back is not (tried live, 7 Dec 2026, against an
+        /// administrator's console). The window stays an ordinary one; the focus does not move.</summary>
+        internal static void RaiseFromBehind(IntPtr h)
+        {
+            const uint flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
+            SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, flags);
+            SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, flags);
+        }
+
+        private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1), HWND_NOTOPMOST = new IntPtr(-2);
 
         internal static void Forward(IntPtr h)
         {

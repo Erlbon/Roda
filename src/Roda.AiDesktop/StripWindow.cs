@@ -85,6 +85,12 @@ namespace Roda.AiDesktop
             Invalidate();
         }
 
+        /// <summary>Back on top of the windows on the AI screen, without taking the focus.</summary>
+        public void RaiseStrip()
+        {
+            if (Visible) Native.RaiseFromBehind(Handle);
+        }
+
         public void HideStrip()
         {
             if (!Visible) return;

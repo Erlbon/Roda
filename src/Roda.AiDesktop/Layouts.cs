@@ -86,10 +86,11 @@ namespace Roda.AiDesktop
             for (int i = 0; i < count; i++)
             {
                 int row = i / c, col = i % c;
-                // the last row, when short, is centred so the tiles stay equal
+                // the last row, when short, shares the whole width, so no corner is left empty (Erlend, 7 Dec 2026:
+                // with four windows the 3 + 1 rows showed the desktop, and any window behind, in two corners)
                 int inRow = row == rowsN - 1 ? count - row * c : c;
-                int offset = (c - inRow) * (tileW + Gap) / 2;
-                r.Tiles.Add(new Rectangle(area.Left + offset + col * (tileW + Gap), area.Top + row * (tileH + Gap), tileW, tileH));
+                int w = inRow == c ? tileW : (area.Width - Gap * (inRow - 1)) / inRow;
+                r.Tiles.Add(new Rectangle(area.Left + col * (w + Gap), area.Top + row * (tileH + Gap), w, tileH));
             }
         }
 
