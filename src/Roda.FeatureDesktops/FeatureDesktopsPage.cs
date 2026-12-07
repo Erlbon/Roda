@@ -155,6 +155,14 @@ namespace Roda.FeatureDesktops
                 kind.Items.Add(new ComboBoxItem { Content = FeatureKinds.DisplayName(k) + (built ? "" : " (later)"), Tag = k, IsEnabled = built });
             }
             kind.SelectedIndex = Math.Max(0, FeatureDesktopHost.AllKinds.ToList().IndexOf(d?.Kind ?? FeatureKinds.Media));
+#if !RODAPE
+            kind.SelectionChanged += (o, e) =>
+            {
+                if (_filling || d == null || !(kind.SelectedItem is ComboBoxItem item)) return;
+                _host.SetKind(d, (string)item.Tag);
+                Fill();
+            };
+#endif
             _details.Children.Add(Row("Kind", kind));
 
             var layout = new ComboBox { Width = 220, IsEnabled = d != null };
@@ -172,6 +180,13 @@ namespace Roda.FeatureDesktops
             hide.Click += (o, e) => { if (d != null) _host.SetHideBars(d, hide.IsChecked == true); };
             _details.Children.Add(Row("Roda's bars", hide));
 
+#if !RODAPE
+            if (d != null && string.Equals(d.Kind, FeatureKinds.Web, StringComparison.OrdinalIgnoreCase))
+            {
+                WebPages(d);
+                return;
+            }
+#endif
             // the kind's list (2150B: a program that is not installed is greyed)
             IReadOnlyList<KindProgram> list = KindPrograms.Media;
             IReadOnlyList<InstalledProgram> installed = ProgramFinder.Installed(list);
@@ -190,7 +205,7 @@ namespace Roda.FeatureDesktops
             _details.Children.Add(Row("Programs", programs));
             _details.Children.Add(new TextBlock
             {
-                Text = "Changing the list comes later. Kinds other than Media come in later builds.",
+                Text = "Changing the list comes later. Machine, Hardware and AI come in later builds.",
                 Opacity = 0.65,
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = DrawingWidth,
@@ -198,5 +213,102 @@ namespace Roda.FeatureDesktops
                 Margin = new Thickness(0, 8, 0, 0),
             });
         }
+
+#if !RODAPE
+        /// <summary>2283B: a Web page screen's pages (the list starts empty), and 2284A: what sites were allowed or
+        /// blocked in Roda's windows, with Forget.</summary>
+        private void WebPages(FeatureDesktop d)
+        {
+            var table = new Grid { Margin = new Thickness(0, 2, 0, 0) };
+            foreach (GridLength w in new[] { new GridLength(110), new GridLength(190), new GridLength(95), GridLength.Auto })
+                table.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
+            int row = 0;
+            void Cell(UIElement e, int col, double opacity = 1)
+            {
+                if (e is FrameworkElement fe) { fe.Margin = new Thickness(0, 2, 8, 2); fe.VerticalAlignment = VerticalAlignment.Center; }
+                if (e is TextBlock tb) { tb.TextTrimming = TextTrimming.CharacterEllipsis; tb.Opacity = opacity; tb.ToolTip = tb.Text; }
+                Grid.SetRow(e, row);
+                Grid.SetColumn(e, col);
+                table.Children.Add(e);
+            }
+            table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Cell(new TextBlock { Text = "Name" }, 0, 0.65);
+            Cell(new TextBlock { Text = "Address" }, 1, 0.65);
+            Cell(new TextBlock { Text = "Opens in" }, 2, 0.65);
+            row++;
+            foreach (WebPage p in d.Pages.ToList())
+            {
+                table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Cell(new TextBlock { Text = p.Shown }, 0);
+                Cell(new TextBlock { Text = p.Address }, 1);
+                Cell(new TextBlock { Text = p.InBrowser ? "My browser" : "Roda's window" }, 2);
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+                var change = new Button { Content = "Change", Padding = new Thickness(8, 0, 8, 0), Margin = new Thickness(0, 0, 4, 0) };
+                var remove = new Button { Content = "Remove", Padding = new Thickness(8, 0, 8, 0) };
+                WebPage page = p;
+                change.Click += (o, e) =>
+                {
+                    string address = page.Address;
+                    bool inBrowser = page.InBrowser;
+                    if (_host.AskPage(page, $"Change {page.Shown}", Window.GetWindow(this))) _host.ChangePage(d, page, address, inBrowser);
+                    Fill();
+                };
+                remove.Click += (o, e) => { _host.RemovePage(d, page); Fill(); };
+                buttons.Children.Add(change);
+                buttons.Children.Add(remove);
+                Cell(buttons, 3);
+                row++;
+            }
+            var pages = new StackPanel();
+            if (d.Pages.Count == 0) pages.Children.Add(new TextBlock { Text = "No pages yet.", Opacity = 0.65, Margin = new Thickness(0, 2, 0, 4) });
+            else pages.Children.Add(table);
+            var add = new Button { Content = "Add a page...", Padding = new Thickness(10, 1, 10, 1), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
+            add.Click += (o, e) =>
+            {
+                var p = new WebPage();
+                if (_host.AskPage(p, "Add a page", Window.GetWindow(this))) _host.AddPage(d, p);
+                Fill();
+            };
+            pages.Children.Add(add);
+            _details.Children.Add(Row("Pages", pages));
+
+            var answers = new Expander { Header = "Allowed and blocked for sites", IsExpanded = false };
+            var answerList = new StackPanel { Margin = new Thickness(4, 4, 0, 0) };
+            answers.Content = answerList;
+            answers.Expanded += async (o, e) =>
+            {
+                answerList.Children.Clear();
+                var list = await _host.SiteAnswers();
+                if (list == null) { answerList.Children.Add(new TextBlock { Text = "Open a page in Roda's window to see them.", Opacity = 0.65 }); return; }
+                if (list.Count == 0) { answerList.Children.Add(new TextBlock { Text = "No site has asked yet.", Opacity = 0.65 }); return; }
+                foreach (var a in list)
+                {
+                    var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 1, 0, 1) };
+                    line.Children.Add(new TextBlock { Text = a.Site + ": " + a.Kind + ", " + (a.Allowed ? "allowed" : "blocked"), Width = 330, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+                    var forget = new Button { Content = "Forget", Padding = new Thickness(8, 0, 8, 0) };
+                    var captured = a;
+                    forget.Click += async (o2, e2) => { await captured.Forget(); answerList.Children.Remove(line); };
+                    line.Children.Add(forget);
+                    answerList.Children.Add(line);
+                }
+            };
+            _details.Children.Add(Row("Sites", answers));
+
+            var (browser, path) = FeatureDesktopHost.PagesBrowser();
+            _details.Children.Add(new TextBlock
+            {
+                // two whole lines, so Roda's translation finds each
+                Text = "Pages in Roda's window share one sign-in store, apart from your browser's." + "\n"
+                       + (path == null ? "\"My browser\" pages need Edge or Chrome, and neither was found."
+                          : browser == WebBrowser.Chrome ? "\"My browser\" pages open in Chrome, your default browser, with your own sign-ins and extensions."
+                          : "\"My browser\" pages open in Edge, with your own sign-ins and extensions."),
+                Opacity = 0.65,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = DrawingWidth,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 8, 0, 0),
+            });
+        }
+#endif
     }
 }

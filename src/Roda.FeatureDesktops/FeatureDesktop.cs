@@ -70,6 +70,10 @@ namespace Roda.FeatureDesktops
         /// <summary>"Hide Roda's bars here": the program is truly full screen (1938D).</summary>
         [JsonPropertyName("hideBars")] public bool HideBars { get; set; }
 
+        /// <summary>The Web page kind's pages (2275B, 2283B: the list starts empty). Kept when the kind changes, so a
+        /// screen switched to Media and back has its pages again.</summary>
+        [JsonPropertyName("pages")] public List<WebPage> Pages { get; set; } = new List<WebPage>();
+
         /// <summary>The games desktop's order (2238C), kept; last played first by default.</summary>
         [JsonPropertyName("sort")] public Games.GameSort Sort { get; set; } = Games.GameSort.LastPlayed;
 
@@ -155,6 +159,7 @@ namespace Roda.FeatureDesktops
                 {
                     if (d == null || string.IsNullOrWhiteSpace(d.MonitorId) || set.ForMonitor(d.MonitorId) != null) continue;
                     if (string.IsNullOrWhiteSpace(d.Kind)) d.Kind = FeatureKinds.Media;
+                    d.Pages = (d.Pages ?? new List<WebPage>()).Where(p => p != null && !string.IsNullOrWhiteSpace(p.Address)).ToList();
                     set._desktops.Add(d);
                 }
             }

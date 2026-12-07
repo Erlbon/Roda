@@ -23,6 +23,15 @@ namespace Roda.FeatureDesktops
         public string Name { get; set; }
         public ImageSource Icon { get; set; }
         public bool Front { get; set; }
+
+        /// <summary>Not running (a web page that is not open): drawn faint; a click opens it.</summary>
+        public bool Dim { get; set; }
+
+        /// <summary>When set, a click does this instead of <see cref="FeatureBar.ProgramPicked"/>.</summary>
+        public Action Click { get; set; }
+
+        /// <summary>When set, the hover box's lines come from here instead of <see cref="FeatureBar.HoverLines"/>.</summary>
+        public Func<string[]> Hover { get; set; }
     }
 
     public sealed class FeatureBar : AppBarWindow
@@ -49,6 +58,14 @@ namespace Roda.FeatureDesktops
 
         /// <summary>Called when the desktop's menu opens, to fill it.</summary>
         public event Action<FeatureBar, ContextMenu> MenuOpening;
+
+        /// <summary>2279A: Back and Reload for the page in front (Web page desktops only).</summary>
+        public event Action<FeatureBar> BackPicked;
+        public event Action<FeatureBar> ReloadPicked;
+
+        private readonly StackPanel _webButtons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), Visibility = Visibility.Collapsed };
+
+        public void ShowWebButtons(bool show) => _webButtons.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
 
         public FeatureBar(AppBarManager appBarManager, ExplorerHelper explorerHelper, FullScreenHelper fullScreenHelper,
             AppBarScreen screen, FeatureDesktop desktop)
@@ -105,6 +122,15 @@ namespace Roda.FeatureDesktops
             StyleFlat(_menuButton);
             _menuButton.Click += (s, e) => OpenMenu();
             left.Children.Add(_menuButton);
+            foreach (var (glyph, tip, goesBack) in new[] { ("←", "Back (Alt+Left)", true), ("⟳", "Reload (F5)", false) })
+            {
+                var b = new Button { Content = glyph, ToolTip = tip, Width = 22, Height = 18, Padding = new Thickness(0), Margin = new Thickness(0, 0, 2, 0), Focusable = false };
+                StyleFlat(b);
+                bool isBack = goesBack;
+                b.Click += (s, e) => { if (isBack) BackPicked?.Invoke(this); else ReloadPicked?.Invoke(this); };
+                _webButtons.Children.Add(b);
+            }
+            left.Children.Add(_webButtons);
             _playing.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             _playing.Opacity = 0.7;
             left.Children.Add(_playing);
@@ -198,7 +224,7 @@ namespace Roda.FeatureDesktops
         /// nothing changed, so an open hover box stays open.</summary>
         public void SetPrograms(IReadOnlyList<BarProgram> programs)
         {
-            string key = string.Join("|", programs.Select(p => p.Window.ToInt64() + ":" + p.Name + ":" + p.Front));
+            string key = string.Join("|", programs.Select(p => p.Window.ToInt64() + ":" + p.Name + ":" + p.Front + ":" + p.Dim + ":" + (p.Icon?.GetHashCode() ?? 0)));
             if (key == _shown) return;
             _shown = key;
             _programs.Children.Clear();
@@ -216,8 +242,10 @@ namespace Roda.FeatureDesktops
                     b.BorderBrush = new SolidColorBrush(Color.FromRgb(0x6f, 0xb3, 0xff));
                     b.BorderThickness = new Thickness(0, 0, 0, 2);
                 }
+                if (p.Dim) b.Opacity = 0.5;
                 IntPtr hwnd = p.Window;
-                b.Click += (s, e) => ProgramPicked?.Invoke(this, hwnd);
+                Action click = p.Click;
+                b.Click += (s, e) => { if (click != null) click(); else ProgramPicked?.Invoke(this, hwnd); };
                 _programs.Children.Add(b);
             }
         }
@@ -230,12 +258,13 @@ namespace Roda.FeatureDesktops
             var figures = new TextBlock();
             var state = new TextBlock { Opacity = 0.75 };
             var tip = new ToolTip { Content = new StackPanel { Children = { name, figures, state } } };
-            if (HoverLines == null) return tip;
+            if (HoverLines == null && p.Hover == null) return tip;
             var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             IntPtr hwnd = p.Window;
+            Func<string[]> own = p.Hover;
             void Fill()
             {
-                string[] lines = HoverLines(hwnd) ?? Array.Empty<string>();
+                string[] lines = (own != null ? own() : HoverLines(hwnd)) ?? Array.Empty<string>();
                 figures.Text = lines.Length > 0 ? lines[0] : "";
                 state.Text = lines.Length > 1 ? lines[1] : "";
                 state.Visibility = string.IsNullOrEmpty(state.Text) ? Visibility.Collapsed : Visibility.Visible;

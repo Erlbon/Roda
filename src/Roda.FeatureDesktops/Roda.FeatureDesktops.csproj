@@ -18,6 +18,12 @@
     <PackageReference Include="ManagedShell" Version="0.0.374" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(RodaPE)'!='true'">
+    <!-- 1966D, 1991B: Roda's own web window for the Web page kind, with Edge's web engine (WebView2, part of Windows;
+         Microsoft's SDK licence allows it to be shipped). Not in RodaPE: the web code is behind #if !RODAPE. -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Roda addition (7 Dec 2026, 2202A): a feature screen's programs are shown on every virtual desktop -->
     <ProjectReference Include="..\Roda.VirtualDesktops\Roda.VirtualDesktops.csproj" />

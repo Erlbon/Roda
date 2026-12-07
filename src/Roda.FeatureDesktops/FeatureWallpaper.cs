@@ -90,7 +90,13 @@ namespace Roda.FeatureDesktops
 
             // the one line (2194B)
             var line = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center };
-            if (players.Count == 0)
+            if (string.Equals(Desktop.Kind, FeatureKinds.Web, StringComparison.OrdinalIgnoreCase))
+            {
+                // the pages cover the field once they are open; until the first one is added it says how
+                if (Desktop.Pages.Count == 0)
+                    line.Children.Add(new TextBlock { Text = "No pages yet. Add one from the Web page menu on the bar, or right-click here.", Foreground = text, Opacity = 0.7, FontSize = 14 });
+            }
+            else if (players.Count == 0)
                 line.Children.Add(new TextBlock { Text = "No program from the " + FeatureKinds.DisplayName(Desktop.Kind) + " list is installed on this PC.", Foreground = text, Opacity = 0.7, FontSize = 14 });
             foreach (InstalledProgram p in players)
             {
@@ -168,8 +174,20 @@ namespace Roda.FeatureDesktops
 
         /// <summary>The window to go under so that this one lies just above the desktop: Roda's desktop if it is
         /// there, else Windows' (Progman or the WorkerW behind the icons).</summary>
+        /// <summary>Roda's own windows that must stay above the wallpaper (a Web page desktop's pages; live test of
+        /// 7 Dec 2026: they lay under it). The wallpaper keeps just under the lowest of them.</summary>
+        public Func<IReadOnlyCollection<IntPtr>> KeepUnder { get; set; }
+
         private IntPtr InsertAfter()
         {
+            IReadOnlyCollection<IntPtr> keep = KeepUnder?.Invoke();
+            if (keep != null && keep.Count > 0)
+            {
+                IntPtr lowest = IntPtr.Zero;
+                for (IntPtr w = Native.GetWindow(_hwnd, GW_HWNDFIRST); w != IntPtr.Zero; w = Native.GetWindow(w, GW_HWNDNEXT))
+                    if (keep.Contains(w)) lowest = w;
+                if (lowest != IntPtr.Zero) return lowest;
+            }
             IntPtr anchor = RodaDesktopWindow?.Invoke() ?? IntPtr.Zero;
             if (anchor == IntPtr.Zero || !IsWindow(anchor) || !IsWindowVisible(anchor))
                 anchor = ManagedShell.Common.Helpers.WindowHelper.GetLowestDesktopParentHwnd();
@@ -218,7 +236,7 @@ namespace Roda.FeatureDesktops
         private const int GWL_EXSTYLE = -20;
         private const long WS_EX_NOACTIVATE = 0x08000000, WS_EX_TOOLWINDOW = 0x00000080;
         private const int WM_WINDOWPOSCHANGING = 0x0046, WM_MOUSEACTIVATE = 0x0021, MA_NOACTIVATE = 3;
-        private const uint SWP_NOACTIVATE = 0x0010, SWP_NOZORDER = 0x0004, GW_HWNDPREV = 3;
+        private const uint SWP_NOACTIVATE = 0x0010, SWP_NOZORDER = 0x0004, GW_HWNDPREV = 3, GW_HWNDFIRST = 0, GW_HWNDNEXT = 2;
         private static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
 
         [DllImport("user32.dll")] private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
