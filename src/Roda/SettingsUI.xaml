@@ -1061,6 +1061,13 @@
                 </StackPanel>
             </TabItem>
 
+            <!-- Roda addition (7 Dec 2026, 2140A, 1978C, 2136C): the AI page, built in code (SettingsAiPanel.cs);
+                 desktop build only, hidden in RodaPE -->
+            <TabItem Header="AI"
+                     Name="TabAi">
+                <StackPanel Name="pnlAi" Orientation="Vertical" />
+            </TabItem>
+
             <TabItem Header="{Binding Path=(l10n:DisplayString.sSettings_Advanced)}">
                 <StackPanel Orientation="Vertical">
                     <StackPanel Orientation="Horizontal">

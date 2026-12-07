@@ -601,7 +601,8 @@ namespace Roda.DynamicDesktop
                 });
             }
 
-            var desktopCommands = new string[] { "OpenDisplayControlPanel", "OpenPersonalizeControlPanel" };
+            // Roda change (7 Dec 2026, 2144A): "AiScreen", the AI desktop's line (registered in the desktop build only)
+            var desktopCommands = new string[] { "OpenDisplayControlPanel", "OpenPersonalizeControlPanel", "AiScreen" };
 
             foreach (var identifier in desktopCommands)
             {
