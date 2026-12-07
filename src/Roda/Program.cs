@@ -124,10 +124,6 @@ namespace Roda
                     services.AddSingleton<IDesktopManager, DesktopManager>();
                     services.AddSingleton<IWindowService, MenuBarWindowService>();
                     services.AddSingleton<IWindowService, TaskbarWindowService>();
-#if !RODAPE
-                    // 2142A-2149A: the AI desktop's secondary bar, after the menu bar's service so it sits under it
-                    services.AddSingleton<IWindowService, Roda.AiDesktop.AiDesktopBarService>();
-#endif
 
 #if ENABLEFIRSTRUN
                     services.AddHostedService<FirstRunService>();
@@ -179,7 +175,6 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, AddToProgramsCommand>();
 #if !RODAPE
                     services.AddSingleton<IRodaCommand, SendToAiCommand>();   // 1980C: right-click in Places and on the desktop
-                    services.AddSingleton<IRodaCommand, AiScreenCommand>();   // 2144A: the desktop's AI desktop line
 #endif
                     // RodaPE change (2 Dec 2026, card 413b): AddToQuickLaunchCommand deleted (it added to a category nothing shows)
                     services.AddSingleton<IRodaCommand, ToggleRodaMenuCommand>();
@@ -233,17 +228,13 @@ namespace Roda
             AiStateChannel.Listen(app.Dispatch);
             // 1979A-1981C: Send to AI (the window used last, the camera menu's submenu, Shift+Print Screen)
             app.Dispatch(() => SendToAi.Start(Settings.Instance));
-            // 2145A: the AI desktop's menu opens the AI page of Roda's settings
+            // 2145A: the AI feature desktop's menu opens the AI page of Roda's settings (the AI desktop is one kind of
+            // the feature desktops since 2295A; they start with the menu bar's extensions)
             var settingsUi = _host.Services.GetRequiredService<ISettingsUIService>();
-            app.Dispatch(() =>
-            {
-                Roda.AiDesktop.AiDesktopHost.Start(Settings.Instance);
-                Roda.AiDesktop.AiDesktopHost.Instance.OpenAiSettings = () => settingsUi.Show("ai");
-            });
+            Roda.FeatureDesktops.FeatureDesktopHost.OpenAiSettings = () => settingsUi.Show("ai");
 #endif
             int exitCode = app.Run();
 #if !RODAPE
-            Roda.AiDesktop.AiDesktopHost.Instance?.Shutdown();   // title bars back, efficiency mode off
             TaskbarNote.AtCleanEnd();   // 1807A: Roda put Explorer's taskbar setting back itself
 #endif
             return exitCode;

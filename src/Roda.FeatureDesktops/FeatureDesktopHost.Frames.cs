@@ -1,6 +1,9 @@
 // Roda addition (new file, 7 Dec 2026, 1938D). Licensed under the Apache License 2.0.
 // The programs laid out on a feature screen lose their title bars and edges; they get them back when they leave that
-// screen, when the screen stops being a feature desktop, when it is unplugged, and when Roda stops.
+// screen, when the screen stops being a feature desktop, when it is unplugged, and when Roda stops. Store apps keep
+// theirs. Windows Terminal draws its own tab row with its own buttons, so taking the title bar leaves it: it is clipped
+// away with a window region instead (Erlend's A for the AI desktop, 7 Dec 2026; folded into every kind, 2295A) and the
+// whole window given back with the frame.
 
 using System;
 using System.Collections.Generic;
@@ -28,6 +31,11 @@ namespace Roda.FeatureDesktops
         {
             foreach (IntPtr w in laidOut)
             {
+                if (!_cuts.ContainsKey(w) && Native.ClassOf(w) == WinApi.TerminalClass)
+                {
+                    _cuts[w] = WinApi.TabRowCut(w);
+                    Debug.WriteLine("Feature desktops: tab row of a terminal clipped: " + _cuts[w] + " px");
+                }
                 if (_framesTaken.ContainsKey(w) || KeepFrameClasses.Contains(Native.ClassOf(w))) continue;
                 long style = Native.Style(w);
                 long without = style & ~(Native.WS_CAPTION | Native.WS_THICKFRAME);
@@ -42,6 +50,7 @@ namespace Roda.FeatureDesktops
         /// (the kind's windows on a feature screen now, minimised ones included).</summary>
         private void GiveFramesBackExcept(ISet<IntPtr> keep)
         {
+            foreach (IntPtr w in _cuts.Keys.Where(w => !keep.Contains(w)).ToList()) GiveTabRowBack(w);
             foreach (IntPtr w in _framesTaken.Keys.Where(w => !keep.Contains(w)).ToList())
                 GiveFrameBack(w);
         }
@@ -64,8 +73,22 @@ namespace Roda.FeatureDesktops
             catch (Exception ex) { Debug.WriteLine("Feature desktops: giving a frame back: " + ex.Message); }
         }
 
+        /// <summary>Windows Terminal windows: how much of the top (the tab row) is clipped away; 0 when it was not found.</summary>
+        private readonly Dictionary<IntPtr, int> _cuts = new Dictionary<IntPtr, int>();
+
+        /// <summary>How much of a window's top is clipped away (the strip's picture leaves it out too).</summary>
+        internal int TabRowCutOf(long hwnd) => _cuts.TryGetValue(new IntPtr(hwnd), out int cut) ? cut : 0;
+
+        private void GiveTabRowBack(IntPtr w)
+        {
+            if (!_cuts.Remove(w, out int cut) || cut <= 0 || !IsWindow(w)) return;
+            try { WinApi.ClipTop(w, 0); }
+            catch (Exception ex) { Debug.WriteLine("Feature desktops: giving a tab row back: " + ex.Message); }
+        }
+
         private void GiveAllFramesBack()
         {
+            foreach (IntPtr w in _cuts.Keys.ToList()) GiveTabRowBack(w);
             foreach (IntPtr w in _framesTaken.Keys.ToList()) GiveFrameBack(w);
         }
     }

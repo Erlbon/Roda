@@ -74,23 +74,27 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
-        public void The_strip_runs_down_the_right_side_a_sixth_wide() // 2153B
+        public void The_strip_runs_down_the_right_side_a_sixth_wide() // 2153B, with 2297A and 2301A
         {
             Box area = new Box(0, 0, 1920, 1080);
-            IReadOnlyList<Box> b = Layouts.Arrange(FeatureLayout.LargeWithStrip, area, 4, large: 1);
-            Assert.Equal(new Box(0, 0, 1600, 1080), b[1]);
-            Assert.Equal(new Box(1600, 0, 320, 180), b[0]);
-            Assert.Equal(new Box(1600, 180, 320, 180), b[2]);
-            Assert.Equal(new Box(1600, 360, 320, 180), b[3]);
-            Assert.Equal((1600, 900), Layouts.Fit(b[1], 16, 9));
+            LayoutPlan p = Layouts.Compute(FeatureLayout.LargeWithStrip, area, 4, StripSide.Side, 6);
+            Assert.Equal(new Box(1600, 0, 320, 1080), p.Strip);
+            Assert.Equal(new Box(0, 0, 1594, 1080), p.Large);   // 6 px before the strip
+            Assert.Equal(3, p.Slots.Count);
+            Assert.All(p.Slots, s => Assert.Equal(1600, s.Left));
+            // 2297A: every window waits at the large place; the strip shows live pictures of the ones behind
+            Assert.All(Layouts.Arrange(FeatureLayout.LargeWithStrip, area, 4), b => Assert.Equal(p.Large, b));
+            Assert.Equal((1594, 896), Layouts.Fit(p.Large, 16, 9));
         }
 
         [Fact]
         public void Too_many_small_ones_share_the_height()
         {
-            IReadOnlyList<Box> b = Layouts.Arrange(FeatureLayout.LargeWithStrip, new Box(0, 0, 1920, 1000), 11);
-            Assert.All(b.Skip(1), x => Assert.Equal(100, x.Height));
-            Assert.Equal(1000, b.Last().Bottom);
+            LayoutPlan p = Layouts.Compute(FeatureLayout.LargeWithStrip, new Box(0, 0, 1920, 1000), 11, StripSide.Side, 6);
+            Assert.Equal(10, p.Slots.Count);
+            Assert.Single(p.Slots.Select(x => x.Height).Distinct());
+            Assert.True(p.Slots.Last().Bottom <= 1000);
+            for (int i = 1; i < p.Slots.Count; i++) Assert.Equal(Layouts.Gap, p.Slots[i].Top - p.Slots[i - 1].Bottom);
         }
 
         [Fact]
@@ -101,15 +105,17 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
-        public void The_grid_tiles_cover_the_area_without_overlap()
+        public void The_grid_tiles_cover_the_area_without_overlap() // the AI desktop's filled grid for every kind
         {
             Box area = new Box(0, 0, 1921, 1081);
             IReadOnlyList<Box> b = Layouts.Arrange(FeatureLayout.Grid, area, 5);
             Assert.Equal(5, b.Count);
-            Assert.Equal(new Box(0, 0, 640, 540), b[0]);
-            Assert.Equal(1921, b[2].Right);
-            Assert.Equal(1081, b[4].Bottom);
-            Assert.Equal(b[0].Right, b[1].Left);
+            Assert.All(b, x => Assert.True(x.Left >= 0 && x.Top >= 0 && x.Right <= 1921 && x.Bottom <= 1081));
+            for (int i = 0; i < 5; i++)
+                for (int j = i + 1; j < 5; j++)
+                    Assert.False(b[i].Left < b[j].Right && b[j].Left < b[i].Right && b[i].Top < b[j].Bottom && b[j].Top < b[i].Bottom);
+            foreach (var row in b.GroupBy(x => x.Top))   // no empty cell: every row reaches across
+                Assert.InRange(1921 - row.Max(x => x.Right), 0, 8);
         }
 
         [Fact]

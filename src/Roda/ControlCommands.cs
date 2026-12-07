@@ -19,7 +19,7 @@ namespace Roda
 {
     internal static class ControlCommands
     {
-        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "desktops", "timers", "alert", "picture", "log", "setting", "ai", "settings", "menu", "aidesktop" };
+        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "desktops", "timers", "alert", "picture", "log", "setting", "ai", "settings", "menu", "featuredesktops" };
 
         internal static object Run(string cmd, IDictionary<string, string> args, ControlServer server)
         {
@@ -53,45 +53,70 @@ namespace Roda
                     }
                 case "settings": return SettingsCmd(Arg(args, "page", ""), double.TryParse(Arg(args, "scroll", "-1"), out double sc) ? sc : -1);
                 case "menu": return MenuCmd(Arg(args, "name", ""), Arg(args, "action", "open") != "close");
-                case "aidesktop": return AiDesktopCmd(args);
+                case "featuredesktops": return FeatureDesktopsCmd(args);   // 2295A: was "aidesktop"
                 default: throw new ControlException($"Unknown command \"{cmd}\". Commands: {string.Join(", ", Names)}.");
             }
         }
 
-        /// <summary>Roda addition (7 Dec 2026, 2144A-2149A): the AI desktop for testing. action=state (default): its
-        /// screen, layout, windows in order, icons, processes in efficiency mode. action=make screen=\\.\DISPLAY2,
-        /// action=stop, action=layout name=front|grid|largestrip, action=side name=auto|side|bottom,
-        /// action=menu which=ai|layout|close (opens the bar's menus), action=bring hwnd=N.</summary>
-        private static object AiDesktopCmd(IDictionary<string, string> args)
+        /// <summary>Roda addition (7 Dec 2026; the AI desktop's "aidesktop" command made one for every kind when the AI
+        /// desktop was folded into the feature desktops, 2295A): the feature desktops for testing. action=state
+        /// (default): each one plugged in, with its screen, kind, layout, strip side, windows in order (the large one
+        /// first), the AI icons, and the processes in efficiency mode. action=make screen=\\.\DISPLAY2 kind=ai|media|...,
+        /// action=stop screen=..., action=layout screen=... name=front|grid|largewithstrip, action=side screen=...
+        /// name=auto|side|bottom, action=menu screen=... which=desktop|layout|close (opens the bar's menus),
+        /// action=bring hwnd=N (a click on its picture in the strip).</summary>
+        private static object FeatureDesktopsCmd(IDictionary<string, string> args)
         {
-            var host = Roda.AiDesktop.AiDesktopHost.Instance ?? throw new ControlException("The AI desktop is not started");
+            var host = Roda.FeatureDesktops.FeatureDesktopHost.Instance ?? throw new ControlException("The feature desktops are not started");
+            string screen = Arg(args, "screen", "");
+            Roda.FeatureDesktops.FeatureDesktop Desktop() =>
+                host.PresentDesktops().FirstOrDefault(p => string.Equals(p.DeviceName, screen, StringComparison.OrdinalIgnoreCase)).Desktop
+                ?? throw new ControlException("No feature desktop on " + screen);
             switch (Arg(args, "action", "state"))
             {
                 case "make":
-                    if (!host.MakeAiScreen(Arg(args, "screen", ""), out string reason)) throw new ControlException(reason);
+                    if (host.Make(screen, Arg(args, "kind", "ai")) == null)
+                        throw new ControlException(host.WhyNot(host.PageScreens().FirstOrDefault(p => p.DeviceName == screen)?.MonitorId) ?? "That screen is not there");
                     break;
-                case "stop": host.StopAiScreen(); break;
-                case "layout": host.SetLayout(Roda.AiDesktop.Layouts.Parse(Arg(args, "name", ""))); break;
-                case "side": host.SetSide(Roda.AiDesktop.Layouts.ParseSide(Arg(args, "name", ""))); break;
-                case "bring": host.BringForward(long.TryParse(Arg(args, "hwnd", "0"), out long hw) ? hw : 0); break;
+                case "stop": host.Unmake(Desktop().MonitorId); break;
+                case "layout":
+                    host.SetLayout(Desktop(), Enum.TryParse(Arg(args, "name", ""), true, out Roda.FeatureDesktops.FeatureLayout l) ? l : throw new ControlException("name is front, grid or largewithstrip"));
+                    break;
+                case "side":
+                    host.SetStripSide(Desktop(), Enum.TryParse(Arg(args, "name", ""), true, out Roda.FeatureDesktops.StripSide sd) ? sd : throw new ControlException("name is auto, side or bottom"));
+                    break;
                 case "menu":
-                    var bar = Roda.AiDesktop.AiDesktopBar.Current ?? throw new ControlException("No AI bar is open");
-                    bar.OpenMenuForTest(Arg(args, "which", "ai"));
+                    var bar = host.BarFor(Desktop()) ?? throw new ControlException("No bar is open there");
+                    bar.OpenMenuForTest(Arg(args, "which", "desktop"));
                     break;
+                case "bring": host.BringForward(long.TryParse(Arg(args, "hwnd", "0"), out long hw) ? hw : 0); break;
                 case "state": break;
-                default: throw new ControlException("action is state, make, stop, layout, side, bring or menu");
+                default: throw new ControlException("action is state, make, stop, layout, side, menu or bring");
             }
             return new
             {
-                screen = host.ScreenDevice,
-                setting = Settings.Instance.AiScreen,
-                layout = host.Layout.ToString(),
-                side = host.Side.ToString(),
-                windows = host.Order.All.Select(h => new { hwnd = h, title = Roda.AiDesktop.AiDesktopHost.TitleOf(h) }).ToList(),
-                icons = host.Icons().Select(i => new { hwnd = i.Hwnd, client = i.Client, state = i.State?.ToString(), dim = i.Dim, label = i.Label }).ToList(),
-                efficiencyMode = host.Throttled,
-                bar = Roda.AiDesktop.AiDesktopBar.Current == null ? 0 : new System.Windows.Interop.WindowInteropHelper(Roda.AiDesktop.AiDesktopBar.Current).Handle.ToInt64(),
+                desktops = host.PresentDesktops().Select(p => new
+                {
+                    screen = p.DeviceName,
+                    monitor = p.Desktop.MonitorId,
+                    kind = p.Desktop.Kind,
+                    layout = p.Desktop.Layout.ToString(),
+                    side = p.Desktop.StripSideInUse.ToString(),
+                    hideBars = p.Desktop.HideBars,
+                    windows = host.OrderOfDesktop(p.Desktop).Select(h => new { hwnd = h, title = WindowTitle(new IntPtr(h)) }).ToList(),
+                    bar = host.BarFor(p.Desktop) == null ? 0 : new System.Windows.Interop.WindowInteropHelper(host.BarFor(p.Desktop)).Handle.ToInt64(),
+                }).ToList(),
+                aiIcons = host.AiIconsForControl().Select(i => new { hwnd = i.Hwnd, client = i.Client, state = i.State?.ToString(), dim = i.Dim, label = i.Label }).ToList(),
+                efficiencyMode = host.Slowed,
+                setting = Settings.Instance.FeatureDesktops,
             };
+        }
+
+        private static string WindowTitle(IntPtr hwnd)
+        {
+            var sb = new System.Text.StringBuilder(256);
+            GetWindowText(hwnd, sb, sb.Capacity);
+            return sb.ToString();
         }
 
         /// <summary>1977A: the AI sessions Roda knows of and the client profiles it read (reading only).</summary>

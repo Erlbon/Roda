@@ -52,12 +52,31 @@ namespace Roda.FeatureDesktops
             Games => "Games",
             _ => kind,
         };
+
+        /// <summary>Where the kind's strip goes (2147C AI by the screen's shape; 2153B the others down the right side).</summary>
+        public static StripSide DefaultStripSide(string kind) => kind == Ai ? StripSide.Auto : StripSide.Side;
+
+        /// <summary>The strip takes 1/n of the width or height: a fifth for AI (2147C), a sixth for the others (2153B).</summary>
+        public static int StripFraction(string kind) => kind == Ai ? 5 : 6;
+
+        /// <summary>The last line of every kind's menu (2300A, 2144A's wording per kind).</summary>
+        public static string StopText(string kind) => kind switch
+        {
+            Media => "Stop using this screen for Media",
+            Machine => "Stop using this screen for Machine",
+            Hardware => "Stop using this screen for Hardware",
+            Web => "Stop using this screen for Web page",
+            Ai => "Stop using this screen for AI",
+            Games => "Stop using this screen for Games",
+            _ => "Stop using this screen as a feature desktop",
+        };
     }
 
     public sealed class FeatureDesktop
     {
-        /// <summary>The monitor's own id (its device path from Windows), not its place in the screen list, so the
-        /// desktop finds its screen again after the monitor is unplugged and plugged back in (1969B).</summary>
+        /// <summary>The monitor's own key, "EDID id|screen name" (ScreenKey, from the AI desktop, 2295A), not its place
+        /// in the screen list, so the desktop finds its screen again after the monitor is unplugged and plugged back in
+        /// (1969B), also on another port. A device path saved by an older Roda is read once and rewritten (Rekey).</summary>
         [JsonPropertyName("monitor")] public string MonitorId { get; set; }
 
         /// <summary>The monitor's friendly name, for the settings page only.</summary>
@@ -69,6 +88,14 @@ namespace Roda.FeatureDesktops
 
         /// <summary>"Hide Roda's bars here": the program is truly full screen (1938D).</summary>
         [JsonPropertyName("hideBars")] public bool HideBars { get; set; }
+
+        /// <summary>Where the strip goes, picked in the layout list (2147C); null is the kind's own side.</summary>
+        [JsonPropertyName("stripSide")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public StripSide? Strip { get; set; }
+
+        /// <summary>The side in use: the one picked, else the kind's own.</summary>
+        [JsonIgnore] public StripSide StripSideInUse => Strip ?? FeatureKinds.DefaultStripSide(Kind);
 
         /// <summary>The Web page kind's pages (2275B, 2283B: the list starts empty). Kept when the kind changes, so a
         /// screen switched to Media and back has its pages again.</summary>
@@ -130,6 +157,47 @@ namespace Roda.FeatureDesktops
             };
             _desktops.Add(d);
             return d;
+        }
+
+        /// <summary>Takes in a desktop made before (the AI desktop's old setting, 2295A) without asking WhyNot: it was
+        /// allowed when it was made. False when its screen already has one.</summary>
+        public bool Adopt(FeatureDesktop d)
+        {
+            if (d == null || string.IsNullOrWhiteSpace(d.MonitorId) || ForMonitor(d.MonitorId) != null) return false;
+            _desktops.Add(d);
+            return true;
+        }
+
+        /// <summary>One connected screen for <see cref="Rekey"/>: its id now and the device path an older Roda saved.</summary>
+        public sealed class ScreenNow
+        {
+            public ScreenId Id { get; set; }
+            public string OldPath { get; set; }
+            public string Key => ScreenKey.Format(Id);
+        }
+
+        /// <summary>Points each desktop at its screen's key now: a device path saved by an older Roda becomes the
+        /// key (read once and rewritten), and a key whose monitor moved to another port or name follows it
+        /// (ScreenKey.Find). True when anything changed, so the caller saves.</summary>
+        public bool Rekey(IReadOnlyList<ScreenNow> screens)
+        {
+            if (screens == null || screens.Count == 0) return false;
+            bool changed = false;
+            List<ScreenId> ids = screens.Select(s => s.Id).ToList();
+            foreach (FeatureDesktop d in _desktops)
+            {
+                if (screens.Any(s => string.Equals(s.Key, d.MonitorId, StringComparison.OrdinalIgnoreCase))) continue;
+                ScreenNow now = screens.FirstOrDefault(s => !string.IsNullOrEmpty(s.OldPath) && string.Equals(s.OldPath, d.MonitorId, StringComparison.OrdinalIgnoreCase));
+                if (now == null && d.MonitorId != null && d.MonitorId.Contains('|'))
+                {
+                    string device = ScreenKey.Find(ScreenKey.Parse(d.MonitorId), ids);
+                    now = device == null ? null : screens.FirstOrDefault(s => string.Equals(s.Id.DeviceName, device, StringComparison.OrdinalIgnoreCase));
+                }
+                if (now == null || ForMonitor(now.Key) != null) continue;
+                d.MonitorId = now.Key;
+                changed = true;
+            }
+            return changed;
         }
 
         public bool Remove(string monitorId)

@@ -115,13 +115,6 @@ namespace Roda.MenuBar
             var settingsItem = new MenuItem { Header = "Menu bar settings..." };
             settingsItem.Click += (s2, e2) => _settingsUiService.Show("menubar");
             menu.Items.Add(settingsItem);
-            // 2144A: "Make this screen a feature desktop" (or "Stop using this screen for AI") for this bar's screen
-            var featureLines = Roda.ActionCentre.FeatureScreens.MenuLines(Screen?.DeviceName);
-            if (featureLines.Count > 0)
-            {
-                menu.Items.Add(new Separator());
-                foreach (object line in featureLines) menu.Items.Add(line);
-            }
 
             menu.PlacementTarget = this;
             menu.Placement = PlacementMode.MousePoint;

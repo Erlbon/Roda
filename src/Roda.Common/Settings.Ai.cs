@@ -20,7 +20,8 @@ namespace Roda.Common
             set => Set(ref _aiPicturesDays, value);
         }
 
-        // The AI desktop's screen (2144A): "monitor id|device name" (Roda.AiDesktop.ScreenKey). Null = no AI desktop.
+        // The AI desktop's old screen setting (2144A): "monitor id|device name". Since the AI desktop became a kind of the
+        // feature desktops (2295A) this and the next two are only read once, into FeatureDesktops, and then cleared.
         private string _aiScreen;
         public string AiScreen
         {
