@@ -212,13 +212,24 @@ namespace Roda.MenuBar
         private void Build(bool keepSearch)
         {
             string typed = keepSearch ? _search?.Text ?? "" : "";
-            _root.Items.Clear();
+            // Roda addition (7 Dec 2026): a rebuild while the menu is open (the Control Panel lines or the PC's parts
+            // just read, which happens on the first opening after a start) keeps the same search line. A new one
+            // took the focus away from the old, WPF dropped the focus to nothing, and that closed the menu.
+            bool reuse = keepSearch && _searchLine != null && _root.Items.Count > 0 && _root.Items[0] == _searchLine;
+            if (reuse)
+            {
+                while (_root.Items.Count > 1) _root.Items.RemoveAt(1);
+            }
+            else
+            {
+                _root.Items.Clear();
+            }
             _results.Clear();
             _lines.Clear();
             _pinLines.Clear();
             EndPinDrag();
 
-            _root.Items.Add(SearchLine(typed));
+            if (!reuse) _root.Items.Add(_searchLine = SearchLine(typed));
 
             if (_shellMode)
             {
@@ -277,6 +288,8 @@ namespace Roda.MenuBar
             Header = new TextBlock { Text = text, FontStyle = FontStyles.Italic, TextWrapping = TextWrapping.NoWrap },
             IsEnabled = false,
         };
+
+        private MenuItem _searchLine;
 
         private MenuItem SearchLine(string typed)
         {
