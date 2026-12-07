@@ -1097,7 +1097,7 @@ Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpa
 withdrawn): 1953-1959 and 2100-2104 containers, front and back ends, the Linux desktop in WSL
 (C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); 2112-2118 the first Machines menu's
 open points (C:\Temp\Claude\roda-machines-build, machines-menu thread, 7 Dec); 2119-2120 the short bar on feature desktops and
-where Machines shows (asked in chat, 7 Dec); next free 2121. 2170-2179 the light Roda mark and the exe's icon
+where Machines shows (asked in chat, 7 Dec); 2121A databases in the Machines menu (asked in chat, 7 Dec); next free 2122. 2170-2179 the light Roda mark and the exe's icon
 (claimed 7 Dec by the dark-title-bar thread; C:\Temp\Claude\roda-theme-titlebars; answered 7 Dec: 2170B a white
 square with a grey edge and a deeper amber wheel, ApplicationLight.ico, shown on Roda's windows under a light theme;
 2171 Keep as is, Roda.exe keeps the dark mark). 2150-2169 the media feature desktop build (claimed 7 Dec 2026, branch claude/media-desktop-22c3b6; page C:\Temp\Claude\roda-media-desktop; 2130-2149 are thread A's, on its own branch; 2163-2164 answered 7 Dec; 2165-2169 the third slice's page, C:\Temp\Claude\roda-media-slice3, answered 7 Dec). 2170-2189 the action centre's stopwatch, timers and alarms (claimed
