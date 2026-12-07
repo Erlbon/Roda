@@ -479,7 +479,9 @@ namespace Roda.Common
             set => Set(ref _enableMenuBarBlur, value);
         }
 
-        private bool _enableMenuBarMultiMon;
+        // Roda change (7 Dec 2026, Erlend: "short bar on the other screens by default"): on for a new install, so the
+        // other screens get the short bar (MenuBarScreenModes.ModeFor); a saved setting is kept.
+        private bool _enableMenuBarMultiMon = true;
         public bool EnableMenuBarMultiMon
         {
             get => _enableMenuBarMultiMon;

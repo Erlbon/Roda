@@ -557,6 +557,11 @@
                                       Name="chkEnableMachinesMenu">
                                 <Label Content="Machines" />
                             </CheckBox>
+                            <!-- Roda addition (7 Dec 2026, 2040A): hidden in RodaPE (SettingsUI.xaml.cs) -->
+                            <CheckBox IsChecked="{Binding Path=EnableSettingsMenu, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableSettingsMenu">
+                                <Label Content="Settings" />
+                            </CheckBox>
                         </StackPanel>
                         <StackPanel Orientation="Vertical" Margin="10,0,0,0">
                             <CheckBox IsChecked="{Binding Path=EnableProgramsMenu, UpdateSourceTrigger=PropertyChanged}"
