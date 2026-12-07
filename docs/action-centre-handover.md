@@ -1085,6 +1085,9 @@ The control channel needs "Developer tools" ticked (Roda Settings, Advanced) and
 & "<path>\Roda.exe" /ctl appbar open             # the app bar: open | close | pin | unpin | state
 & "<path>\Roda.exe" /ctl machines open           # the Machines menu: open | close | state (lines, machines, menuWindow
                                                  # for "picture window:<menuWindow>"); opening starts nothing
+& "<path>\Roda.exe" /ctl timers open tab=timer egg=true   # the timers block: open [tab=timer|stopwatch|alarms]
+                                                 # [egg=true] | close | start length=8 name=... | stopwatch | lap | state.
+                                                 # Running timers are saved (ClockTimerState): stop test ones before /quit
 & "<path>\Roda.exe" /ctl picture panel           # panel | appbar | screen | screen:N | window:<hwnd> | rect:x,y,w,h
 & "<path>\Roda.exe" /ctl log lines=50            # add errors=true for errors only
 & "<path>\Roda.exe" /ctl setting get name=EnableDeveloperTools

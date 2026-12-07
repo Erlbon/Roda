@@ -43,6 +43,17 @@ namespace Roda.ActionCentre
             }
         }
 
+        /// <summary>Developer tools (1804A, "/ctl timers"): opens the panel and its timers block on a tab.</summary>
+        public void ShowTimersTab(string tab, bool egg)
+        {
+            if (_panel == null) return;
+            Open(manual: true);
+            _panel.ShowTimersTab(tab, egg);
+        }
+
+        /// <summary>Developer tools: whether the timers block is open, and on which tab.</summary>
+        public (bool Open, string Tab) TimersBlockState => _panel == null ? (false, "") : (_panel.TimersBlockOpen, _panel.TimersTabName);
+
         private void StopClock()
         {
             ClockHub.ShowTimers = null;

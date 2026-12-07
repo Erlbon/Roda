@@ -19,7 +19,7 @@ namespace Roda
 {
     internal static class ControlCommands
     {
-        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "alert", "picture", "log", "setting" };
+        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "timers", "alert", "picture", "log", "setting" };
 
         internal static object Run(string cmd, IDictionary<string, string> args, ControlServer server)
         {
@@ -31,6 +31,7 @@ namespace Roda
                 case "appbar": return AppBarCmd(Arg(args, "action", "state"));
                 case "machines": return MachinesCmd(Arg(args, "action", "state"));   // 7 Dec 2026, 1930A
                 case "settingsmenu": return SettingsMenuCmd(Arg(args, "action", "state"), Arg(args, "text", ""));   // 7 Dec 2026, 2040A
+                case "timers": return TimersCmd(args);   // 7 Dec 2026, 2170A
                 case "alert": return AlertCmd(args);
                 case "picture": return Picture(Arg(args, "target", Arg(args, "action", "panel")));
                 case "log": return Log(int.TryParse(Arg(args, "lines", "40"), out int n) ? n : 40, Arg(args, "errors", "false") == "true");
@@ -121,6 +122,38 @@ namespace Roda
                 default: throw new ControlException("panel: open, close, pin, unpin or state.");
             }
             return new { panelShown = h.PanelShown, pinned = h.Pinned, note = action == "open" || action == "close" ? "the panel slides for about 0.2 seconds" : null };
+        }
+
+        // The action centre's timers (7 Dec 2026, 2170A-2184A): open [tab=timer|stopwatch|alarms] [egg=true], close,
+        // start length=8 [name=Soft egg], stopwatch (starts or pauses it), lap, or state.
+        private static object TimersCmd(IDictionary<string, string> args)
+        {
+            ActionCentreHost h = Host;
+            var t = Roda.Clock.ClockHub.Timers;
+            string action = Arg(args, "action", "state").ToLowerInvariant();
+            switch (action)
+            {
+                case "open": h.ShowTimersTab(Arg(args, "tab", "timer"), Arg(args, "egg", "false") == "true"); break;
+                case "close": h.ClosePanel(); break;
+                case "start":
+                    if (!Roda.Clock.ClockRequests.TryLength(Arg(args, "length", ""), out TimeSpan length))
+                        throw new ControlException("timers start: length=25 (min), 1:30, 90s or 2h.");
+                    t.StartCountdown(length, Arg(args, "name", ""));
+                    break;
+                case "stopwatch": if (t.StopwatchRunning) t.PauseStopwatch(); else t.StartStopwatch(); break;
+                case "lap": t.Lap(); break;
+                case "state": break;
+                default: throw new ControlException("timers: open, close, start, stopwatch, lap or state.");
+            }
+            var block = h.TimersBlockState;
+            return new
+            {
+                panelShown = h.PanelShown,
+                blockOpen = block.Open,
+                tab = block.Tab,
+                timers = t.Countdowns.Select(c => new { title = c.Title, running = c.Running }).ToList(),
+                stopwatch = new { running = t.StopwatchRunning, laps = t.Laps.Count },
+            };
         }
 
         // The app bar (6 Dec 2026, 1798A): open, close, pin, unpin or state; the state lists its lines.

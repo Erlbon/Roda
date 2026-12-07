@@ -109,6 +109,19 @@ namespace Roda.ActionCentre
             TimersHost.BringIntoView();
         }
 
+        /// <summary>Developer tools ("/ctl timers open tab=... egg=true"): opens the block on a tab, the egg row if asked.</summary>
+        internal void ShowTimersTab(string tab, bool egg)
+        {
+            if (Enum.TryParse(tab ?? "", true, out TimersTab t)) _tab = t;
+            _otherOpen = false;
+            _eggOpen = egg && _tab == TimersTab.Timer;
+            _editing = null;
+            OpenTimersBlock();
+        }
+
+        internal bool TimersBlockOpen => _blockOpen;
+        internal string TimersTabName => _tab.ToString();
+
         private void FoldTimersBlock()
         {
             _blockOpen = false;
