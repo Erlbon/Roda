@@ -45,6 +45,18 @@ namespace Roda.MenuBarExtensions
 
         internal static void Grab(GrabKind kind, bool fromMenu) => _grabber?.Grab(kind, fromMenu);
 
+        // Roda addition (7 Dec 2026, 1979A, 2135A): grab and send to AI (camera menu, Shift+Print Screen)
+        internal static bool CanSendToAi => SendToAiHook.Picture != null;
+
+        internal static void GrabAndSend(GrabKind kind, bool fromMenu)
+        {
+            var send = SendToAiHook.Picture;
+            if (send == null) return;
+            // Shift held at the menu click opens the list of AI windows; Shift+Print Screen's own Shift does not
+            bool pick = fromMenu && (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            _grabber?.Grab(kind, fromMenu, p => { p.PickWindow = pick; send(p); });
+        }
+
         internal static string LastFolder => _settings?.ScreenGrabLastFolder ?? "";
 
         private static GrabOptions ReadOptions() => new GrabOptions
@@ -94,7 +106,7 @@ namespace Roda.MenuBarExtensions
 
         private static void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e?.PropertyName != nameof(Settings.EnableScreenGrabber)) return;
+            if (e?.PropertyName != nameof(Settings.EnableScreenGrabber) && e?.PropertyName != nameof(Settings.EnableSendToAiHotKey)) return;
             if (_settings.EnableScreenGrabber) RegisterKeys();
             else UnregisterKeys();
         }
@@ -105,6 +117,18 @@ namespace Roda.MenuBarExtensions
             Register(HotKeyModifier.NoRepeat, GrabKind.Crop, "Print Screen", Roda.Common.Localization.DisplayString.sKeys_GrabArea);
             Register(HotKeyModifier.Alt | HotKeyModifier.NoRepeat, GrabKind.Window, "Alt+Print Screen", Roda.Common.Localization.DisplayString.sKeys_GrabWindow);
             Register(HotKeyModifier.Ctrl | HotKeyModifier.NoRepeat, GrabKind.Screen, "Ctrl+Print Screen", Roda.Common.Localization.DisplayString.sKeys_GrabScreen);
+#if !RODAPE
+            // 2135A: Shift+Print Screen crops and sends to AI; its tick is in the Keys list (1906A)
+            if (_settings.EnableSendToAiHotKey)
+            {
+                var send = new HotKey(Key.Snapshot, HotKeyModifier.Shift | HotKeyModifier.NoRepeat, _ => GrabAndSend(GrabKind.Crop, fromMenu: false),
+                                      register: false, description: "Crop an area and send it to AI");
+                if (send.Register()) _keys.Add(send);
+                else ShellLogger.Warning("Screen grabber: Shift+Print Screen is taken by another program; use Send to AI in the camera menu");
+                HotKeyStatus.Report(HotKeyStatus.SendToAi, send);
+            }
+            else HotKeyStatus.Report(HotKeyStatus.SendToAi, null);
+#endif
         }
 
         private static void Register(HotKeyModifier mods, GrabKind kind, string label, string description)

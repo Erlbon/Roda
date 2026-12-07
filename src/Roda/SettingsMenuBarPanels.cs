@@ -280,6 +280,8 @@ namespace Roda
             addKeyRow("Search box", HotKeyStatus.Search, () => _settings.EnableSearchHotKey, v => _settings.EnableSearchHotKey = v, () => _settings.SearchHotKey, v => _settings.SearchHotKey = v);
 #if !RODAPE
             addKeyRow("Action centre", HotKeyStatus.ActionCentre, () => _settings.EnableActionCentreHotKey, v => _settings.EnableActionCentreHotKey = v, () => _settings.ActionCentreHotKey, v => _settings.ActionCentreHotKey = v);
+            addFixedKeyRow("Send to AI", "Shift+Print Screen", "Crops an area of the screen and sends it to the AI window you used last.",
+                           HotKeyStatus.SendToAi, () => _settings.EnableSendToAiHotKey, v => _settings.EnableSendToAiHotKey = v);
 #endif
             showTakenKeys();
         }
@@ -312,6 +314,20 @@ namespace Roda
             };
             mod1.SelectionChanged += save; mod2.SelectionChanged += save; key.SelectionChanged += save;
 
+            var taken = new TextBlock { Text = "taken", Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+            row.Children.Add(taken);
+            _takenMarks.Add((statusName, taken));
+            pnlKeys.Children.Add(row);
+        }
+
+        // Roda addition (7 Dec 2026, 2135A): a key that cannot be changed, only switched on and off
+        private void addFixedKeyRow(string label, string keys, string tip, string statusName, Func<bool> getOn, Action<bool> setOn)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, ToolTip = tip };
+            var tick = new CheckBox { IsChecked = getOn(), Content = new Label { Content = label }, MinWidth = 160, VerticalAlignment = VerticalAlignment.Center };
+            tick.Click += (s, e) => setOn(tick.IsChecked == true);
+            row.Children.Add(tick);
+            row.Children.Add(new TextBlock { Text = keys, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
             var taken = new TextBlock { Text = "taken", Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
             row.Children.Add(taken);
             _takenMarks.Add((statusName, taken));

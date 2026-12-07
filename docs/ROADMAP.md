@@ -258,6 +258,8 @@ An AI desktop is the fifth kind of feature desktop (3m). It works with any AI pr
 
 Order of the work (1984B): session states and "Send to AI" come first, before the Machines menu (step 1 of 1942A), because they need no feature desktop. The AI screen itself comes with the other feature desktops in step 3, and Roda's MCP server after that.
 
+Status (7 Dec 2026): the client profiles (nine shipped), the state command and Roda's listener for it, and the "waiting for you" alert are built. The menu-bar icons, the Connect buttons and "Send to AI" wait for cards 2130-2141.
+
 | Card | What | Size | Source |
 |---|---|---|---|
 | 1975B | The AI kind's ready-made list holds any AI: Claude first (the Claude app, claude.ai as a site app, Claude Code in a terminal), then ChatGPT, Copilot and Gemini (apps or site apps), LM Studio, Ollama's app, and terminals running an AI tool | small | - |

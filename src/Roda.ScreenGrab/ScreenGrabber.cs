@@ -34,6 +34,21 @@ namespace Roda.ScreenGrab
         public string SaveFolder { get; set; } = "";
     }
 
+    /// <summary>Roda addition (7 Dec 2026, 1979A, 2135A): a grab for "Send to AI": the picture, never copied or saved
+    /// here. The receiver owns Image and disposes it.</summary>
+    public sealed class GrabbedPicture
+    {
+        public Bitmap Image { get; set; }
+        /// <summary>The grabbed window's title (the window under a crop's centre), for the best guess (1986A).</summary>
+        public string Title { get; set; }
+        /// <summary>The grabbed window, or zero.</summary>
+        public IntPtr Window { get; set; }
+        /// <summary>The mouse when the picture was taken, in screen pixels.</summary>
+        public Point Mouse { get; set; }
+        /// <summary>Shift was held when the grab was asked for: the list of AI windows opens (1981C).</summary>
+        public bool PickWindow { get; set; }
+    }
+
     public sealed class ScreenGrabber
     {
         public const int JpegQuality = 90;
@@ -57,7 +72,9 @@ namespace Roda.ScreenGrab
         /// Takes one grab. <paramref name="fromMenu"/> is true when the camera item started it: then Roda's own menu is
         /// in front, and "the window in front" means the first window of another program. Must run on the UI thread.
         /// </summary>
-        public async void Grab(GrabKind kind, bool fromMenu)
+        /// <remarks>Roda change (7 Dec 2026, 1979A): with <paramref name="send"/>, the picture goes to it instead of the
+        /// clipboard and the Save As box ("Send to AI").</remarks>
+        public async void Grab(GrabKind kind, bool fromMenu, Action<GrabbedPicture> send = null)
         {
             if (_busy) return;
             _busy = true;
@@ -77,21 +94,26 @@ namespace Roda.ScreenGrab
 
                 Rectangle? area;
                 string name;
+                WindowInfo grabbed;
                 switch (kind)
                 {
                     case GrabKind.Window:
                         area = snap.Front == null ? (Rectangle?)null : GrabLogic.Clip(snap.Front.Bounds, snap.Virtual);
                         name = GrabLogic.NameFor(snap.Front);
+                        grabbed = snap.Front;
                         break;
                     case GrabKind.Screen:
                         area = GrabLogic.ScreenAt(snap.Screens, snap.Mouse);
                         name = snap.Front == null ? "" : GrabLogic.NameFor(snap.Front);
+                        grabbed = snap.Front;
                         break;
                     default:
                         var picker = new RegionPickerWindow(snap);
                         picker.ShowDialog();
                         area = picker.Picked;
                         name = area == null ? "" : GrabLogic.NameForArea(snap.Windows, area.Value);
+                        grabbed = area == null ? null : GrabLogic.WindowAt(snap.Windows,
+                            new Point(area.Value.X + area.Value.Width / 2, area.Value.Y + area.Value.Height / 2));
                         break;
                 }
 
@@ -105,6 +127,13 @@ namespace Roda.ScreenGrab
                 if (image == null) return;
                 Point noteAt = snap.Mouse;
                 snap.Dispose();
+
+                if (send != null)
+                {
+                    // 1979A: "Send to AI" takes the picture itself; nothing is copied or saved here
+                    send(new GrabbedPicture { Image = new Bitmap(image), Title = name, Window = grabbed?.Handle ?? IntPtr.Zero, Mouse = noteAt });
+                    return;
+                }
 
                 bool copied = false;
                 if (GrabLogic.Copies(o.After))
@@ -223,6 +252,9 @@ namespace Roda.ScreenGrab
             args.Param[0] = new EncoderParameter(Encoder.Quality, (long)JpegQuality);
             image.Save(path, codec, args);
         }
+
+        /// <summary>Roda addition (7 Dec 2026): the grabber's note at the mouse, for "Send to AI" ("Sent to Claude Code").</summary>
+        public static void ShowNote(string text, Point? at = null) => Note(text, at);
 
         // A note at the mouse for a few seconds.
         private static void Note(string text, Point? at)
