@@ -892,6 +892,49 @@ Not built yet: memory and CPU on hover; site apps (need the window's app id and 
 has no place to right-click, so on this laptop the second screen can only be made a feature desktop from the desktop's
 right-click or the Settings page, neither built yet. Windows already on the screen when Roda starts are not moved.
 
+### Third slice (7 Dec 2026, branch claude/media-desktop-slice3-e504f5)
+
+Decision page C:\Temp\Claude\roda-media-slice3\index.html; Erlend's answers, 7 Dec: 2165A 2166A 2167B 2168A 2169A
+2190B 2191A 2192A 2193A 2194B (all as recommended).
+- 2165A, 2166A: a "Feature desktops" tab in Roda Settings after Desktop (`FeatureDesktopsPage` in Roda.FeatureDesktops,
+  added in code by `SettingsFeatureDesktopsPanel.cs`, not in RodaPE): the screens drawn to scale as they stand, click
+  one, then its tick, kind (others greyed "(later)"), layout, "Hide them here" and the Media list (installed ones
+  bright, others greyed, 2150B). Changes take effect at once. The main screen and a last free screen cannot be ticked
+  and say why (`FeatureDesktopSet.WhyNot`; the main-screen rule is new and holds for the menu bar's entry too).
+- 2167B: "Make this screen a feature desktop..." on Roda's desktop menu, at the bottom by Display settings and
+  Personalise; Windows' menu has no submenus of ours, so the kinds open in Roda's menu after the click, for the screen
+  the menu was opened on. 2168A: nothing added to Windows' own desktop menu. The desktop reaches the feature desktops
+  through `Roda.Common.FeatureScreens` (set by the shell extension, empty in RodaPE).
+- 2169A: on a feature screen the right-click gives only the desktop's own menu, the same as "Media ▾" on its bar,
+  which now also has "Start a player" and "Feature desktops in Settings..." (`FillDesktopMenu`).
+- 2190B, 2191A: resting on a program on the media bar shows its name, "Memory · Processor" (private working set and
+  share of the whole PC, the window's process and all it started, `ProgramFigures`/`FigureReader`), and where it is
+  and its state ("In the strip, efficiency mode · paused"). Read each second while the box is open, not otherwise.
+  The bar no longer rebuilds its buttons when nothing changed, so the box stays open.
+- 2192A-2194B: `FeatureWallpaper`, Roda's own window over the feature screen's area under the bars, kept just above
+  the desktop (Roda's, or Windows' Progman/WorkerW), never activated: a field in the theme's bar colour, a large amber
+  ▶ and "Media", and one line of the installed players of the Media list (`ProgramFinder`: App Paths, Start menu
+  shortcuts, the user's Store packages, their app id read from the package's AppxManifest.xml); a click starts one.
+  Windows' wallpaper is not touched.
+- Tried live 7 Dec 12:47-12:52 (LEN T34w-20 as the media desktop, theme Metal Light, beside Explorer): the wallpaper
+  window lies under the two bars over the whole work area; drawn into a picture with PrintWindow, since Erlend's
+  Gemini window was already maximised there when Roda started and is not moved (C:\Temp\Claude\roda-media-slice3\
+  live-wallpaper-window2.png): light field, amber ▶, "Media", and Spotify, AIMP, Windows Media Player Legacy and IPTV
+  Expert. Three faults found and fixed in the test: the wallpaper was sized before the bars docked (now the work area
+  is read each time it is placed); under Metal Light the bar colour is a gradient, so the field fell back to dark navy
+  under dark text (now the field takes the gradient's colours and the text follows the field); IPTV Expert had no
+  icon (its app id is "expert", from its manifest, not "App"). Spotify's Store icon draws as a plain white disc.
+  The short menu bar came a moment after the full one at start (seen in the first picture, right in the second).
+- Tried live 7 Dec 12:54-12:59 (same setup; pictures 1-4 in C:\Temp\Claude\roda-media-slice3): the Settings tab draws
+  both screens, screen 2 "Media · One large with a strip", screen 1 "Main screen" with its tick greyed "(not the main
+  screen)"; the Media list "(20 programs, 4 installed)". One fault fixed: the intro line was wider than the settings
+  window (which sizes to its content) and ran off its edge; it and the footer now wrap at the drawing's width. The
+  hover box on the test player: "Memory 14 MB · Processor 0.3 %", "Minimised, efficiency mode · playing". The
+  right-click on the media screen's wallpaper gives Layout, Hide Roda's bars here, Start a player, The media list...
+  (later), Feature desktops in Settings..., Stop using this screen as a feature desktop; the "Start a player" submenu
+  opens but lay under masked windows in the test tool's picture. Not tried by the tool: the right-click on the main
+  screen's desktop (the tool may not right-click the shell) and starting a player from the wallpaper.
+
 ## The Machines menu (built 7 Dec 2026, branch claude/machines-menu-20ee48; 1942A step 1)
 
 - `src/Roda.Machines` (with `Roda.Machines.Tests`, 37 tests): `Machine`/`RemoteComputer` (the model), `Parsing.cs`
@@ -986,7 +1029,7 @@ open points (C:\Temp\Claude\roda-machines-build, machines-menu thread, 7 Dec); 2
 where Machines shows (asked in chat, 7 Dec); next free 2121. 2170-2179 the light Roda mark and the exe's icon
 (claimed 7 Dec by the dark-title-bar thread; C:\Temp\Claude\roda-theme-titlebars; answered 7 Dec: 2170B a white
 square with a grey edge and a deeper amber wheel, ApplicationLight.ico, shown on Roda's windows under a light theme;
-2171 Keep as is, Roda.exe keeps the dark mark; next free 2172). 2150-2169 the media feature desktop build (claimed 7 Dec 2026, branch claude/media-desktop-22c3b6; page C:\Temp\Claude\roda-media-desktop; 2130-2149 are thread A's, on its own branch; 2163-2164 answered 7 Dec; next free 2165). Threads: write your claim here before you
+2171 Keep as is, Roda.exe keeps the dark mark; next free 2172). 2150-2169 the media feature desktop build (claimed 7 Dec 2026, branch claude/media-desktop-22c3b6; page C:\Temp\Claude\roda-media-desktop; 2130-2149 are thread A's, on its own branch; 2163-2164 answered 7 Dec; 2165-2169 the third slice's page, C:\Temp\Claude\roda-media-slice3). 2190-2199 also the media desktop's third slice (claimed 7 Dec, branch claude/media-desktop-slice3-e504f5, when 2150-2169 filled up; 2190-2194 on the same page; next free 2195). Threads: write your claim here before you
 use a number.
 
 ## Rules for the build (from Erlend's standing instructions)
