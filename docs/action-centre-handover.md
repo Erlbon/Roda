@@ -444,6 +444,10 @@ Settings app").
 - 2050 Keep as is: desktop build only; RodaPE unchanged.
 - 2051A Windows' own category icons (Segoe Fluent Icons) at the top level, in the theme's highlight colour; pages
   below are words only.
+- Roadmap text (page C:\Temp\Claude\roda-topbar\roadmap.html), all four A: 2052A two sections, 2053A section 3t (what
+  the menu bar is for, with the Places fix), 2054A section 3u (the Settings menu), 2055A pointers added to card 935's
+  note and to 893 in section 4. 3t also follows Erlend's ruling in the AI-states thread: no feature-desktop or
+  AI-session icons on the menu bar; a secondary bar under it on feature desktops' screens only (2142A, 2143).
 
 Answers of 6 Dec 2026 on the Machines menu and feature desktops (VM-support thread; page C:\Temp\Claude\roda-machines).
 Erlend opened the thread with "new thread Roda VM support" and picked A, "build the first Machines menu", adding: "but I
@@ -767,7 +771,7 @@ C:\Temp\Claude\roda-feature-desktops-roadmap; next free in it 1975), and 1980-19
 (claimed 6 Dec; 1975-1985 the AI desktop page, C:\Temp\Claude\roda-ai-desktop, answered; 1986A in chat; 1987-1991 one template for
 every feature desktop, C:\Temp\Claude\roda-desktop-template, answered; 1992-1994 the roadmap text for 1975-1991,
 C:\Temp\Claude\roda-feature-desktops-roadmap-2, answered; next free 1995). The menu bar range is full: 1924-1929 the
-top-bar survey page (C:\Temp\Claude\roda-topbar, answered 7 Dec). 2040-2059 the Settings menu (2040-2051 used and answered; next free 2052; claimed 7 Dec by the
+top-bar survey page (C:\Temp\Claude\roda-topbar, answered 7 Dec). 2040-2059 the Settings menu (2040-2055 used and answered, 2052-2055 the roadmap text; next free 2056; claimed 7 Dec by the
 top-bar thread; page C:\Temp\Claude\roda-topbar\settings.html).
 Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpapers (C:\Temp\Claude\roda-wallpaper),
 2003-2014 the first run (roadmap section 3q), 2015-2025 the info stamp (C:\Temp\Claude\roda-info-stamp).
