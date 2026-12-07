@@ -72,6 +72,7 @@ namespace Roda
             Step("categories", loadCategories);
             Step("desktop background", loadDesktopBackgroundSettings);
             Step("info stamp", loadInfoStamp);   // Roda addition (6 Dec 2026, 2015-2025): SettingsInfoStampPanel.cs
+            Step("feature desktops", loadFeatureDesktops);   // Roda addition (7 Dec 2026, 2165A): SettingsFeatureDesktopsPanel.cs
             Step("hot keys", loadHotKeys);
             Step("logging levels", loadLoggingLevels);
             Step("notification area", loadNotificationSettings);
@@ -415,6 +416,7 @@ namespace Roda
             chkEnableDeveloperTools.Visibility = Visibility.Collapsed;   // 1806B: never in RodaPE (it runs as SYSTEM)
             chkEnableAppBar.Visibility = Visibility.Collapsed;           // the app bar is desktop-build only (1798A)
             chkEnableMachinesMenu.Visibility = Visibility.Collapsed;     // no Machines menu in RodaPE (1930A)
+            chkEnableSettingsMenu.Visibility = Visibility.Collapsed;     // no Settings menu in RodaPE (2050)
             // RodaPE change (2 Dec 2026, card 418): the Volume item is not in the PE build, and (1179B) the network item
             // is always on there: the "Menu bar items" list greys both in the PE (MenuBarItemSwitches, 6 Dec 2026)
             // Roda change (4 Dec 2026, 3B): the PE has no Action Center item, so no tick for it

@@ -17,7 +17,9 @@ namespace Roda.ScreenGrab
     {
         Crop,
         Window,
-        Screen
+        Screen,
+        /// <summary>2217A (7 Dec 2026): every screen in one picture, as they lie; the gaps between screens black.</summary>
+        AllScreens
     }
 
     /// <summary>What happens after a grab (922C). "Save" always means a Save As box (923).</summary>
@@ -49,6 +51,14 @@ namespace Roda.ScreenGrab
         public static bool Saves(AfterGrab after) => after != AfterGrab.CopyOnly;
 
         public static bool Copies(AfterGrab after) => after != AfterGrab.SaveOnly;
+
+        /// <summary>
+        /// 2219A (7 Dec 2026): Erlend: "default behaviour should really be to put the screengrab into the clipboard". At
+        /// the first start of the build that made copy only the default, a stored "save and copy" (the old default, which
+        /// every install had) becomes copy only; any other choice stays. The desktop build only (2220B: RodaPE keeps
+        /// save and copy, since there saving asks nothing and the stick outlives the restart).
+        /// </summary>
+        public static int MovedToCopyOnly(int stored) => stored == (int)AfterGrab.SaveAndCopy ? (int)AfterGrab.CopyOnly : stored;
 
         /// <summary>A stored setting turned into one of the three choices; anything unknown is the default.</summary>
         public static AfterGrab AfterFromSetting(int value) =>
@@ -135,6 +145,42 @@ namespace Roda.ScreenGrab
         {
             var centre = new Point(area.X + area.Width / 2, area.Y + area.Height / 2);
             return NameFor(WindowAt(zOrder, centre));
+        }
+
+        public const int VkSnapshot = 0x2C;
+        public const int VkS = 0x53;
+
+        /// <summary>
+        /// 2215A, 2216A, 2217A (7 Dec 2026): which grab a key press starts when Roda's key watcher sees it first, or null
+        /// to let the key pass on untouched. Print Screen = crop, Alt = the window in front, Ctrl = the screen under the
+        /// mouse, Ctrl+Shift = all screens, Win+Shift+S = crop (Windows' own crop key). Shift+Print Screen alone is left
+        /// to "Send to AI" (2135A, its own hot key) and Win+Print Screen to Windows.
+        /// </summary>
+        public static GrabKind? KeyToGrab(int vk, bool ctrl, bool alt, bool shift, bool win)
+        {
+            if (vk == VkS)
+                return win && shift && !ctrl && !alt ? GrabKind.Crop : (GrabKind?)null;
+            if (vk != VkSnapshot || win) return null;
+            if (!ctrl && !alt && !shift) return GrabKind.Crop;
+            if (alt && !ctrl && !shift) return GrabKind.Window;
+            if (ctrl && !alt && !shift) return GrabKind.Screen;
+            if (ctrl && shift && !alt) return GrabKind.AllScreens;
+            return null;
+        }
+
+        /// <summary>
+        /// 2218B: where the small picture after a copy sits: the bottom-right corner of the work area (which already
+        /// leaves out a pinned action centre and the menu bar), <paramref name="margin"/> pixels in.
+        /// </summary>
+        public static Point CornerFor(Rectangle workArea, Size size, int margin) =>
+            new Point(workArea.Right - size.Width - margin, workArea.Bottom - size.Height - margin);
+
+        /// <summary>2218B: the small picture's size: the grab scaled to fit <paramref name="box"/>, never enlarged.</summary>
+        public static Size FitInside(Size picture, Size box)
+        {
+            if (picture.Width <= 0 || picture.Height <= 0) return new Size(1, 1);
+            double s = Math.Min(1.0, Math.Min((double)box.Width / picture.Width, (double)box.Height / picture.Height));
+            return new Size(Math.Max(1, (int)Math.Round(picture.Width * s)), Math.Max(1, (int)Math.Round(picture.Height * s)));
         }
 
         /// <summary>The rectangle two drag points span, whichever way the mouse went.</summary>

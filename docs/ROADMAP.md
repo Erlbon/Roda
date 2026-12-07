@@ -133,6 +133,22 @@ Erlend's own design, in his words in `docs/action-centre-design.md`; ideas from 
 
 Links to program and hardware settings (Windows system and other settings) sit in their own strip of Windows tools, directly under the strip of Roda's own icons (1777, replaces the "same strip" answer 1776). The strip holds Settings, Windows Update and Display (1778); no Network link: a gap in network settings is fixed in Roda's own network item (486); 881 (Settings pages in search) uses the same list.
 
+The countdown timers, the stopwatch and the alarms (1911B, 1921B, 1922A; redone 7 Dec 2026, cards 2170-2184) are
+folded away behind a clock icon in the Windows tools strip. Clicking the icon opens a block with three tabs: Timer, Stopwatch and Alarms.
+While something is going, it has a small live card above the alerts, and the icon turns amber. Decision page:
+`C:\Temp\Claude\roda-stopwatch\index.html`.
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 2170A-2172A | The block opens in place above the alerts, on the tab used last, and folds itself after a timer starts, an alarm is added or the panel closes | small | - |
+| 2173A, 2175A | Several timers at once, each with a live card (name, time left, a thin line for how much is left, Pause, Stop); the stopwatch's card has Lap too | small | - |
+| 2174A, 2178A | Laps with lap time and total, the fastest and slowest marked; right-click copies the time or the laps (tab-separated, for Excel) | small | - |
+| 2177A | Timers and the stopwatch carry on through a restart; a timer that ended meanwhile says so | small | - |
+| 2179A | The mark beside the clock is filled while something runs and hollow while something is paused | small | - |
+| 2180A-2182B | "Other..." takes a length in the search box's words and a name; "Add alarm..." has a time, a name and day buttons; the three timer buttons are set in the Clock group of Settings | small | - |
+| 2183A, 2184A | "Again" on a timer's alert, "Snooze 10 min" on an alarm's | small | - |
+| - | Egg timer: "Egg..." on the Timer tab gives Soft, Medium and Hard (6, 8 and 10 min from when the water boils), each a named timer; the lengths are set in the Clock group of Settings | small | - |
+
 ## 3g. From the feature go-through (5 Dec 2026, cards 1611 and 1620-1659)
 
 Erlend went through every feature against the Windows 11 shell. Changes from his answers:
@@ -239,6 +255,16 @@ Built in this order (1942A): 1. the Machines menu, then containers in it (3r), t
 
 A feature desktop gives one screen to one task (media, a machine, hardware readings, a web page, an AI) and keeps every other window off it. It is step 3 of the order in 1942A, on a whole screen first; feature desktops on virtual desktops come with 494.
 
+**First slice built 7 Dec 2026** (branch `claude/media-desktop-22c3b6`, not merged): the media desktop on a whole
+screen, with its own bar, the guard that keeps other windows off, and the three layouts; tried on a second screen.
+**Second slice built 7 Dec 2026** (same branch, tried live 7 Dec with two test players; the unplug pause not yet): title bars and edges hidden (1938D), Windows'
+media controls (the playing title on that screen's bar only, one player sounding, pausing on unplug), efficiency mode
+for the programs not seen (1991B).
+**Third slice built 7 Dec 2026** (branch `claude/media-desktop-slice3-e504f5`, tried live 7 Dec): a "Feature desktops"
+page in Roda's settings with a drawing of the screens (1960C), "Make this screen a feature desktop..." on Roda's desktop
+menu, memory and processor use when resting on a program on the media bar, and the feature wallpaper with one line of
+the installed players (2157A). Still to come: site apps, changing the lists, and the other kinds.
+
 | Card | What | Size | Source |
 |---|---|---|---|
 | 1960C | A feature desktop is made from the screen itself (right-click its menu bar or desktop, "Make this screen a feature desktop", then the kind) or on a "Feature desktops" page in Roda's settings, with a drawing of the screens | small | - |
@@ -253,6 +279,20 @@ A feature desktop gives one screen to one task (media, a machine, hardware readi
 | 1970 | Do not disturb turns on by itself only when a program is truly full screen, not because media is playing (unchanged) | - | - |
 | 1972A | Never on the last free screen; a PC with one screen uses a feature desktop on a virtual desktop (with 494) | small | - |
 | 1973C | Small USB screens that Windows sees as a monitor (USB-C, DisplayLink, the long bar screens) can hold a feature desktop; its pages fit small and narrow screens | small | - |
+| 2150B | The ready-made Media list is a fixed list, the same on every PC; a program that is not installed is greyed | small | - |
+| 2151A | A program on a kind's list always opens on that kind's screen, wherever it was started; the screen you were on keeps the focus | small | - |
+| 2152B, 2142A, 2143 | Each feature desktop has a bar of its own under the menu bar on its screen, always there: the desktop's menu, its state, its running programs and the layout buttons. No feature desktop puts icons on the menu bar, which stays the same on every screen | small | - |
+| 2153B | In "one large with a strip", the strip runs down the right side, a sixth of the width | small | - |
+| 2155A | One player sounding at a time covers only the media screen's own programs | small | - |
+| 2156A | Site apps live in your default browser if it is Edge or Chrome, otherwise in Edge | small | - |
+| 2157A | Nothing is started when Roda starts: the media screen shows a feature wallpaper of its own (still to be made) and one line | small | - |
+| 2158C | Other people's apps first, desktop programs and site apps; Roda's own code only where nothing good exists or where it clearly saves resources. A player for local music and video comes later, tried first with the Pluteus player | - | Pluteus (ours, MIT) |
+| 2159A | Roda places and guards the programs' own windows; it never takes another program's window into a frame of its own | - | - |
+| 2160C | Kinds made only of data, and profiles, can be added from a file; Roda's own kinds are built in and switched on or off in Settings. Plug-ins with code come after Media and AI are compared, and run in a separate process | medium | GyroShell's plug-in loader (BSD-3), as for 910 |
+| 2161B | The standard written up in the repository covers the profile format and a kind file (name, icon, default layout, list of profiles, the states it shows), with a version number in every file | small | - |
+| 2162A | Kinds and profiles from others come as files; Roda shows what one will do and asks first. No catalogue yet | small | - |
+| 2163A | The player that just started on the media screen takes the large place (the front in "one in front"), and the paused one goes to the strip, so the one you hear is the one you see and runs at full speed | small | - |
+| 2164A | A feature screen always gets its short menu bar (Roda, tray, clock), also when "menu bar on all screens" is off | small | - |
 
 ## 3n. Decided Yes: the AI desktop and one template for every kind (6 Dec 2026, cards 1975-1991)
 
@@ -380,7 +420,7 @@ The menu bar's job (1924A): go somewhere, and see the state of things. The left 
 | - | The desktop build gets its Places menu back. The rename (22c0213) carried RodaPE's About menu into both builds in its place; 1930A, 1980C and 2012 assume Places. RodaPE keeps About | small | - |
 | 1925A | The front program's name in bold after the left side, on the screen where that window is. A click opens a window menu: minimise, maximise, move to another screen or desktop, close. A tick in the menu bar items list (1900B), on by default | small | - |
 | 1926B | The in-use sign (935A) covers the microphone, the camera, location and, where Windows records it, screen capture. Where Windows does not record it, that line is left out and Roda's settings say so | small | - |
-| 1927A | A Now Playing item from Windows' media controls, shown only while something plays or is paused: a note sign and the title (or the title on hover only, a tick); a click gives previous, play-pause, next and the player's name. A sixth movable item, on the bar or in the action centre (1761). Brings the now-playing part of 893 forward. It shows only on the menu bar of the screen where the playing program's window is; a minimised window counts for the screen it comes back on. A player with no window counts for the media desktop's screen, or the main screen when there is none | small | MediaFlyout (MIT) |
+| 1927A | A Now Playing item from Windows' media controls, shown only while something plays or is paused: a note sign and the title (or the title on hover only, a tick); a click gives previous, play-pause, next and the player's name. A sixth movable item, on the bar or in the action centre (1761). Brings the now-playing part of 893 forward. It shows only on the menu bar of the screen where the playing program's window is; a minimised window counts for the screen it comes back on. A player with no window counts for the media desktop's screen, or the main screen when there is none. On the media desktop's screen it shows only on that desktop's secondary bar, not on the short menu bar there | small | MediaFlyout (MIT) |
 | 1928A | When the right side does not fit, a » button holds what does not, starting from the far left of the right side's order (the tray first). The clock, the in-use sign and the action-centre button never go behind it; the left side and the stacks keep their room first | small | - |
 
 Not on the bar: weather (1929).
@@ -422,6 +462,8 @@ A word menu "Settings" on the left of the menu bar, after Machines (2040A), with
 - Tools that act, for Roda's MCP server for users (1982C): open a program, move a window or bring it forward, post an alert. Each is off until it is ticked in Roda's settings.
 - A Linux virtual machine's desktop in Roda's own remote desktop window (xrdp on the Linux side), as for WSL (3r, 2101B-2104B). Ask again when the second step of 1810C is planned.
 - Roda on Linux (idea, 6 Dec 2026): Roda as the desktop on Linux too. Today it is built on parts that exist only on Windows: WPF for its windows, and ManagedShell for the taskbar, the tray and the space kept free at the screen edges. A Linux Roda needs a user interface that runs on both systems, such as Avalonia (MIT), and its own Linux side for the bars, the tray and the window list (Wayland's layer-shell, the StatusNotifierItem tray). The parts of Roda with no Windows code in them could be shared. Large. Ask again after the first release.
+- Screen recording with the screen grabber: an area, a window or a screen saved as a video file (MP4), with the mouse pointer if set (Erlend, 7 Dec 2026). Built on Windows' own screen capture (Windows.Graphics.Capture) and Media Foundation; ShareX and OBS are GPL, ideas only.
+- Sound recording: the PC's own sound, the microphone or both, saved as a sound file on its own or with a screen recording.
 - Small USB sensor panels that Windows does not see as a monitor (Turing Smart Screen and the like): Roda would draw its page and send it as a picture, with a driver of its own for each model (1973C).
 
 ## 5. Platform

@@ -19,7 +19,23 @@ namespace Roda.Common
         private bool _registered;
 
         // Roda addition (6 Dec 2026, 1906A): false when Windows or another program already holds the key ("taken").
-        public bool IsRegistered => _registered;
+        public bool IsRegistered => _registered || _held;
+
+        // Roda addition (7 Dec 2026, 2215A, 2216A): a key Roda holds through its own key watcher (the screen grabber's
+        // Print Screen keys and Win+Shift+S) instead of RegisterHotKey. Listed in "What is where" like a registered key.
+        private bool _held;
+
+        /// <summary>Lists the key as taken without asking Windows for it: Windows is known to hold it, though
+        /// RegisterHotKey would say yes (Print Screen while Windows' own Print Screen setting is on).</summary>
+        public void ListAsTaken() => HotKeyManager.List(this);
+
+        public void HoldWithoutRegistering()
+        {
+            int virtualKeyCode = KeyInterop.VirtualKeyFromKey(Key);
+            Id = virtualKeyCode + ((int)KeyModifiers * 0x10000);
+            _held = true;
+            HotKeyManager.List(this);
+        }
 
         // Roda addition (6 Dec 2026, 2013): what the key does, in the user's words. A key with a description is listed
         // in "What is where" (HotKeyManager.Listed) from its first Register() until Unregister(), so the list is read
@@ -62,6 +78,7 @@ namespace Roda.Common
         public void Unregister()
         {
             HotKeyManager.Unlist(this);   // 2013
+            _held = false;
 
             if (_registered)
             {

@@ -29,6 +29,11 @@
                       InputGestureText="Ctrl+Print Screen"
                       Click="Screen_Click"
                       Style="{StaticResource {x:Type MenuItem}}" />
+            <!-- Roda addition (7 Dec 2026, 2217A): every screen in one picture -->
+            <MenuItem Header="All screens"
+                      InputGestureText="Ctrl+Shift+Print Screen"
+                      Click="AllScreens_Click"
+                      Style="{StaticResource {x:Type MenuItem}}" />
             <Separator />
             <MenuItem x:Name="OpenFolderItem"
                       Header="Open the folder of the last grab"
