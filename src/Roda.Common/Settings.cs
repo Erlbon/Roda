@@ -405,6 +405,15 @@ namespace Roda.Common
             set => Set(ref _enablePlacesMenu, value);
         }
 
+        // Roda addition (7 Dec 2026, 1930A): the Machines menu after Places, on by default; like the left side's other
+        // menus it has a tick (1900B: the left side keeps its ticks). Desktop build only.
+        private bool _enableMachinesMenu = true;
+        public bool EnableMachinesMenu
+        {
+            get => _enableMachinesMenu;
+            set => Set(ref _enableMachinesMenu, value);
+        }
+
         private bool _enableProgramsMenu = true;
         public bool EnableProgramsMenu
         {
