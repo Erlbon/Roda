@@ -817,6 +817,16 @@ rest was tried in a `wt` tab: a task that ran a tool gave working, working (afte
 interactive session asked to write a file with --permission-mode default gave working, then waiting at the permission
 question; every one with the Windows Terminal window. (Without --permission-mode default this Claude Code wrote the
 file and ran `echo hi` without asking, so no waiting came.)
+Second live test, 7 Dec 2026 (x64, Erlend's go, B again: the Claude app left out with the temporary profile; three
+real Claude Code sessions, each in its own `wt -w new` window, with the profile's hooks in a settings file of their
+own): all three windows were taken onto the AI screen and the bar showed them waiting (the permission question),
+working (a 4-minute command) and done, in that order, with the Gemini window that was open; the strip and the grid drew
+them. Closing a window took its session off within 3 seconds; Stop gave the title bars back, and Gemini came out of
+efficiency mode. Found, not fixed: an elevated window (an "Administrator: Windows PowerShell" console) stays on the AI
+screen, because Windows does not let a Roda that is not elevated move it; Windows Terminal keeps its own tab row with
+its buttons, since it draws its own title bar; with four windows the grid's 3 + 1 rows leave two corners empty.
+Pictures: C:\Temp\Claude\roda-ai-desktop-2\live2. Settings put back byte for byte (SHA-256 checked); the test profile
+deleted; Roda quit.
 Not tried: the menu bar's and desktop's
 right-click lines (only through the control command), a click on a strip picture by hand, unplugging the screen,
 efficiency mode's effect (Roda listed the two processes behind as in it). Pictures: C:\Temp\Claude\roda-ai-desktop-2\live.
