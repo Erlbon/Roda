@@ -30,7 +30,7 @@ Muelle (github.com/crafter-station/Muelle, MIT) is a macOS-style dock for Window
 |---|---|---|---|
 | 933 | "Hide only when needed": the bar hides only while the active window reaches under it | medium | A third mode beside always visible and auto-hide. |
 | 934 | Replace a bar that has stopped responding (hung, not crashed) | medium | Extends the 482 watchdog: a timed check that Roda's windows answer, then the crash rule. |
-| 935 | Menu bar: a sign when the microphone or camera is in use (and by which program); battery levels of wireless mice and headsets that report them | medium | Both parts Yes (935A). |
+| 935 | Menu bar: a sign when the microphone or camera is in use (and by which program); battery levels of wireless mice and headsets that report them | medium | Both parts Yes (935A). 1926B adds location and screen capture (section 3t). |
 
 ## 3b. Decided Yes, from the shell survey (4 Dec 2026)
 
@@ -369,12 +369,43 @@ Roda draws its own stamp of facts about the PC on the desktop, and W11PPI's info
 | 2024B | In RodaPE too, with the network, Tailscale, memory, CPU, graphics and disk rows; off unless Ianitor writes `"InfoStampOn": true` in settings.json | small | Done 6 Dec. Tell Ianitor |
 | 2025D | W11PPI's panel steps aside by itself, for each user: while the stamp is on, Roda keeps `%LOCALAPPDATA%\Roda\info-stamp.json` naming its running process, and W11PPI's `Show-Info.ps1` (changed in `D:\Dev\w11ppi`) draws nothing while that process runs, and puts its clean picture back once. It comes back by itself when Roda exits, the stamp is off, or Roda is removed. On a PC whose W11PPI is older, Roda offers to switch the panel's task off for the whole PC (administrator, `Roda.exe /w11ppi-panel off`, noted in `%ProgramData%\Roda\w11ppi-panel-off.txt`); "Give the panel back to W11PPI" on the settings page and Roda's uninstaller switch it on again | medium | Done 6 Dec. W11PPI's change needs a redeploy to reach a PC (erbo2 has it) |
 
+## 3t. Decided Yes: what the menu bar is for (7 Dec 2026, cards 1924-1929)
+
+The menu bar's job (1924A): go somewhere, and see the state of things. The left side holds places to go (the Roda menu, Programs, Places, Machines, Settings, the stacks, the current desktop). The right side shows what is happening now (time, sound, network, battery, what is recording you, what is downloading). Work that takes longer goes into a menu, the box beneath the clock or the action centre; open windows stay in the app bar. Feature desktops' icons, states and programs are not on the menu bar, which stays the same on every desktop; they go on a secondary bar under it, on each feature desktop's screen only, always there while it holds anything (2142A, 2143). Ordinary screens get neither. Survey of other systems' top bars: `C:\Temp\Claude\roda-topbar\survey.md`. Decision page: `C:\Temp\Claude\roda-topbar\index.html`.
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| - | The desktop build gets its Places menu back. The rename (22c0213) carried RodaPE's About menu into both builds in its place; 1930A, 1980C and 2012 assume Places. RodaPE keeps About | small | - |
+| 1925A | The front program's name in bold after the left side, on the screen where that window is. A click opens a window menu: minimise, maximise, move to another screen or desktop, close. A tick in the menu bar items list (1900B), on by default | small | - |
+| 1926B | The in-use sign (935A) covers the microphone, the camera, location and, where Windows records it, screen capture. Where Windows does not record it, that line is left out and Roda's settings say so | small | - |
+| 1927A | A Now Playing item from Windows' media controls, shown only while something plays or is paused: a note sign and the title (or the title on hover only, a tick); a click gives previous, play-pause, next and the player's name. A sixth movable item, on the bar or in the action centre (1761). Brings the now-playing part of 893 forward | small | MediaFlyout (MIT) |
+| 1928A | When the right side does not fit, a » button holds what does not, starting from the far left of the right side's order (the tray first). The clock, the in-use sign and the action-centre button never go behind it; the left side and the stacks keep their room first | small | - |
+
+Not on the bar: weather (1929).
+
+## 3u. Decided Yes: the Settings menu (7 Dec 2026, cards 2040-2051)
+
+A word menu "Settings" on the left of the menu bar, after Machines (2040A), with Windows Settings' own hierarchy and links: each page opens with its `ms-settings:` address (Microsoft's list: "Launch the Windows Settings app" on learn.microsoft.com). Desktop build only; RodaPE is unchanged (2050). Decision page: `C:\Temp\Claude\roda-topbar\settings.html`.
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 2041C | Windows' twelve categories in Windows' own order (Home, System, Bluetooth & devices, Network & internet, Personalisation, Apps, Accounts, Time & language, Gaming, Accessibility, Privacy & security, Windows Update), each a submenu of its pages; then Control Panel and Windows tools. Roda Settings stays in the Roda menu | medium | - |
+| 2042B | Three levels where Windows has a link for a sub-page (System, Display, Night light); the page itself is the first line of its submenu. A page with no sub-pages stays a plain line | small | - |
+| 2043C | A search line at the top of the menu filters every page by name and by Roda's own list of extra words; Enter opens the first. The smart search box (1923B) learns the same list | small | - |
+| 2044A | Pages the PC lacks are hidden where Roda can tell: battery, touchpad, pen and touch, Wi-Fi, Bluetooth | small | - |
+| 2045A | A Control Panel submenu: every applet this Windows has, A to Z, with "All Control Panel items" at the top | small | - |
+| 2046A | A Windows tools submenu: the administrative tools this Windows has, A to Z (Computer Management, Device Manager, Disk Management, Services, Event Viewer, Task Scheduler, Registry Editor and others) | small | - |
+| 2047A | Your own pins at the top: right-click a line, "Pin to top"; drag to order; right-click to unpin. A new install starts with Control Panel and Windows Update pinned | small | - |
+| 2048A | On a new install, Windows Settings and Control Panel are unticked in the Roda menu (their ticks stay in the 1902B list; an existing install keeps what it has). Roda Settings stays | small | - |
+| 2049A | Built now, before the VM test. While Roda is the logon shell and Windows Settings will not open, its categories are greyed with the reason (484); Control Panel and the tools work | - | - |
+| 2051A | Windows' own category icons (Segoe Fluent Icons) at the top level, in the theme's highlight colour; the pages below are words only | small | - |
+
 ## 4. Later (ask again when this list is planned)
 
 - 930 jump lists: right-click a program on RodaBar for its recent files and its tasks (1624B; mockups first). Source: 1302.
 - 931 window previews on hover, with a full-size peek (1623B). Bring Cairo's own preview code (`TaskThumbWindow`, `TaskThumbnail`) back from the parent of `c968d87` (413).
 - 1766 sound effects on alerts (action centre).
-- From the shell survey (4 Dec): 875 mouse wheel on bar buttons; 876 Show desktop per screen; 880 typo-tolerant matching; 882 App Paths and PATH programs; 884 Explorer's right-click menu on Programs entries; 886 Update and restart, Advanced restart; 893 media keys (now playing came forward with 1989A); 895 keep awake; 899 power mode; 904 window grid; 905 saved layouts; 909 RodaBar's words in the language tables; 910 script-driven menu-bar items.
+- From the shell survey (4 Dec): 875 mouse wheel on bar buttons; 876 Show desktop per screen; 880 typo-tolerant matching; 882 App Paths and PATH programs; 884 Explorer's right-click menu on Programs entries; 886 Update and restart, Advanced restart; 893 media keys (now playing came forward with 1989A and 1927A); 895 keep awake; 899 power mode; 904 window grid; 905 saved layouts; 909 RodaBar's words in the language tables; 910 script-driven menu-bar items.
 - From PowerToys (4 Dec): 914 unit converter; 916 hold Win for a shortcut card (its 44 shortcut lists, `ShortcutGuide\...\Manifests`); 917 Space for a quick file preview (Peek's preview-handler hosting). MIT sources for Later cards: 892 PowerDisplay (`powerdisplay\PowerDisplay.Lib\Drivers\DDC`, `WMI`); 895 Awake (`awake\Awake\Core\Manager.cs:141-151`); 896 Windows' own clipboard history API (`cmdpal\ext\Microsoft.CmdPal.Ext.ClipboardHistory`); 904 FancyZones' layout maths (`fancyzones\FancyZonesLib\LayoutConfigurator.cpp:107-192`); 905 Workspaces (`Workspaces\WorkspacesLib\WorkspacesData.h`, `WindowArranger.cpp`); 496 LightSwitch's sunset/sunrise switch (`LightSwitch\LightSwitchService\ThemeScheduler.cpp`).
 - From the GitHub sweep (4 Dec): 1300 = 494 stays Later (sources when it comes up: PearUI `Native/VirtualDesktopApi.cs`, MaximizeToVirtualDesktop's try-then-fall-back `Interop/DesktopManagerAdapter.cs`, WinJump's per-build files; the sources disagree on the interface number for build 26100+, so try it on the VM's build first); 1301 = 893 stays Later (source: MediaFlyout, MIT); 1307 hot corners (PearUI `Shell/HotCorners.cs`). Sources for other Later cards: 884 Files' `ClassicContextMenuBackend.cs` and `ModernContextMenuBackend.cs`; 892 twinkle-tray's DDC/CI code (MIT; its `node-active-window` module is GPL, not taken); 896 PearUI `Core/ClipboardHistory.cs`; 904 Rectangle's layouts (ideas); 910 GyroShell's plug-in loader `PluginManager.cs` (BSD-3).
 - Wallpaper tinted in a colour (1852). The stamp of information about the PC came forward with 2002C (section 3p) and is built (section 3s).
