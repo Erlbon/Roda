@@ -855,6 +855,34 @@ one? and documented by a standard, if other people want to build one?" Never ask
 - 2162A kinds and profiles from others come as files, added in Settings or dropped in Roda's folder; Roda shows what one
   will do and asks first. No catalogue yet.
 
+Answers of 7 Dec 2026 on the screen grabber's clipboard and keys (screen-capture thread, branch
+claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). Erlend's request: "missing screen capture to
+clipboard". Found first: Roda's grabber (3d) copies, but on Windows 11's default "Use the Print screen key to open screen
+capture", RegisterHotKey for Print Screen succeeds and the key never arrives (the Snipping Tool opens); Alt and
+Ctrl+Print Screen do arrive; Win+Shift+S cannot be registered; a low-level keyboard hook that swallows the key keeps
+the Snipping Tool closed. Erlend on the page's framing: "the ask is that Roda takes printscreen when roda is running,
+not when it is not." His words before the page: "default behaviour should really be to put the screengrab into the
+clipboard", and "Roadmap - feature wishlist - video capture. I guess that also contains audio capture at some point".
+At his request the Snipping Tool (Microsoft.ScreenSketch) was uninstalled for his account on erbo2 (7 Dec); the copy
+provisioned for new accounts needs administrator rights and was left.
+- Copy only is the default after a grab (his word; replaces 922C's "save and copy" default).
+- 2215A Roda's key watcher (a low-level keyboard hook on its own thread) catches Print Screen first while the grabber's
+  tick is on; Windows' setting is not touched. 2216A it takes Win+Shift+S too (crop). 2217A "All screens" in the camera
+  menu and Ctrl+Shift+Print Screen. 2218B after a copy-only grab, a small picture in the bottom-right corner for 5 s
+  with "Save...". 2219A every install with "save and copy" moves to copy only once. 2220B RodaPE keeps save and copy.
+  2221B two Later lines in docs/ROADMAP.md, as shown on the page.
+- Rule-decided (1906A): without the key watcher, Roda reads Windows' Print Screen setting and lists Print Screen as
+  taken instead of believing it holds it.
+- Built 7 Dec (not committed): `GrabKeyWatcher` (hook on its own thread; acts only on Print Screen and S; a dummy key
+  after Win+Shift+S so Start does not open), `GrabKind.AllScreens`, `CornerPicture`, `GrabLogic.KeyToGrab`,
+  `MovedToCopyOnly`, `CornerFor`, `FitInside` (+ tests), setting `ScreenGrabCopyOnlyMoved`,
+  `HotKey.HoldWithoutRegistering` (so the keys still show in "What is where"). RodaPE registers the keys as before.
+  Tried live 7 Dec on erbo2 beside Explorer (Snipping Tool uninstalled): the stored "save and copy" became copy only
+  at start; Ctrl+Print Screen copied the screen and showed the corner picture (C:\Temp\Claude\roda-screen-capture\
+  live-corner.png); Print Screen and Win+Shift+S each opened the crop picker in front (Erlend cropped with it), Esc
+  closed it, Start did not open; Ctrl+Shift+Print Screen copied all screens. Not tried: Alt+Print Screen with the
+  watcher, "Save..." in the corner picture, RodaPE, Roda as the shell.
+
 ## The media feature desktop, first slice (built 7 Dec 2026, branch claude/media-desktop-22c3b6)
 
 Project `src/Roda.FeatureDesktops` (+ `Roda.FeatureDesktops.Tests`, 19 tests), started by
@@ -1033,8 +1061,10 @@ square with a grey edge and a deeper amber wheel, ApplicationLight.ico, shown on
 7 Dec by the stopwatch thread, branch claude/stopwatch-4bed05; page C:\Temp\Claude\roda-stopwatch; answered 7 Dec,
 2170A-2184A). The two claims were made the same day on separate branches, so 2170 and 2171 are used twice: say
 "light mark 2170B" or "stopwatch 2170A" where it matters. No number was changed, since he has answered both. Next
-free 2190. Threads: write your claim here before you
-use a number.
+free 2190. Claimed in other worktrees on 7 Dec (seen there, not yet here): 2190-2199 the media desktop's third slice,
+2195-2214 virtual desktops. 2215-2234 the screen grabber's clipboard and keys (claimed 7 Dec 2026 by the
+screen-capture thread, branch claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). Next free 2235.
+Threads: write your claim here before you use a number.
 
 ## Rules for the build (from Erlend's standing instructions)
 
