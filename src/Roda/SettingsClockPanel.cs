@@ -36,7 +36,8 @@ namespace Roda
             Tick("24 hours", o.Hours24, v => o.Hours24 = v);
             Tick("Seconds", o.Seconds, v => o.Seconds = v);
             Tick("Weekday", o.Weekday, v => o.Weekday = v);
-            Tick("Date", o.Date, v => o.Date = v);
+            Tick("Date", o.Date, v => { o.Date = v; if (!v) o.Year = false; });
+            Tick("Year", o.Year, v => { o.Year = v; if (v) o.Date = true; });   // the year belongs to the date (7 Dec 2026)
             Tick("Week number", o.WeekNumber, v => o.WeekNumber = v);
             pnlClock.Children.Add(row);
 
