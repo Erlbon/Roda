@@ -38,6 +38,40 @@ namespace Roda.Clock.Tests
             Assert.Null(ClockFormatOptions.TryParse("yyyy HH"));
             Assert.Equal("h:mm tt", new ClockFormatOptions { Hours24 = false, Weekday = false }.Compose());
         }
+
+        [Fact]
+        public void YearComposesAndReadsBack()
+        {
+            var o = new ClockFormatOptions { Weekday = true, Date = true, Year = true };
+            string f = o.Compose();
+            Assert.Equal("ddd d MMM yyyy HH:mm", f);
+            Assert.Equal("Mon 7 Dec 2026 14:05", new DateTime(2026, 12, 7, 14, 5, 0).ToString(f, CultureInfo.InvariantCulture));
+            var back = ClockFormatOptions.TryParse(f);
+            Assert.NotNull(back);
+            Assert.True(back.Year && back.Date && back.Weekday);
+            Assert.Equal(f, back.Compose());
+            // Year without Date still shows the date: the year belongs to it
+            Assert.Equal("d MMM yyyy HH:mm", new ClockFormatOptions { Weekday = false, Year = true }.Compose());
+        }
+
+        [Fact]
+        public void EveryFormatMadeBeforeYearReadsBackTheSame()
+        {
+            foreach (bool h in new[] { true, false })
+            foreach (bool s in new[] { false, true })
+            foreach (bool d in new[] { true, false })
+            foreach (bool dt in new[] { false, true })
+            foreach (bool w in new[] { false, true })
+            {
+                var old = new ClockFormatOptions { Hours24 = h, Seconds = s, Weekday = d, Date = dt, WeekNumber = w };
+                var back = ClockFormatOptions.TryParse(old.Compose());
+                Assert.NotNull(back);
+                Assert.False(back.Year);
+                Assert.Equal((h, s, d, dt, w), (back.Hours24, back.Seconds, back.Weekday, back.Date, back.WeekNumber));
+            }
+            Assert.False(ClockFormatOptions.TryParse("ddd HH:mm").Year);   // the default
+            Assert.Null(ClockFormatOptions.TryParse("ddd yyyy HH:mm"));      // a year alone is someone's own
+        }
     }
 
     public class FaceTests
