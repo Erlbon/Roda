@@ -30,6 +30,9 @@ namespace Roda.FeatureDesktops
         public const string Web = "web";
         public const string Ai = "ai";
 
+        /// <summary>The games desktop (7 Dec 2026, 2250A: "Games"), which reads the local Steam install.</summary>
+        public const string Games = "games";
+
         /// <summary>The layout each kind starts with (1987A).</summary>
         public static FeatureLayout DefaultLayout(string kind) => kind switch
         {
@@ -46,6 +49,7 @@ namespace Roda.FeatureDesktops
             Hardware => "Hardware",
             Web => "Web page",
             Ai => "AI",
+            Games => "Games",
             _ => kind,
         };
     }
@@ -65,6 +69,12 @@ namespace Roda.FeatureDesktops
 
         /// <summary>"Hide Roda's bars here": the program is truly full screen (1938D).</summary>
         [JsonPropertyName("hideBars")] public bool HideBars { get; set; }
+
+        /// <summary>The games desktop's order (2238C), kept; last played first by default.</summary>
+        [JsonPropertyName("sort")] public Games.GameSort Sort { get; set; } = Games.GameSort.LastPlayed;
+
+        /// <summary>The games already told about once that they chose another screen in exclusive full screen (2243C).</summary>
+        [JsonPropertyName("toldFullScreen")] public List<uint> ToldFullScreen { get; set; } = new List<uint>();
     }
 
     /// <summary>The feature desktops, one per monitor at most.</summary>

@@ -46,6 +46,19 @@ namespace Roda.MenuBar
             SetupMenuBarExtensions();
         }));
 
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr hwnd, int cmd);
+
+        /// <summary>2245B (7 Dec 2026): on a games screen the bar steps aside while a game is in front, and comes back
+        /// when the library is in front or the pointer rests at the top edge. Only hidden, never closed: its place on
+        /// the screen stays reserved, so nothing moves when it comes back.</summary>
+        private void ScreenRoles_BarsAside(string deviceName, bool aside) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (Screen == null || !string.Equals(Screen.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase)) return;
+            IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            if (hwnd != IntPtr.Zero) ShowWindow(hwnd, aside ? 0 /* hide */ : 4 /* show, no activate */);
+        }));
+
         private IEnumerable<UserControlMenuBarExtension> OrderedMenuBarExtensions()
         {
             var order = MenuBarItemOrder.Parse(_settings.MenuBarItemOrder);

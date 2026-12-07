@@ -107,6 +107,7 @@ namespace Roda.MenuBar
             setupPlacesMenu();
             setupProgramsMenu();
             ScreenRoles.Changed += ScreenRoles_Changed;   // 2119A: a feature screen's bar is short
+            ScreenRoles.BarsAside += ScreenRoles_BarsAside;   // 2245B: steps aside while a game is in front
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
             setupMachinesMenu();
             setupSettingsMenu();
@@ -706,6 +707,7 @@ namespace Roda.MenuBar
             closeShadow();
             _settings.PropertyChanged -= Settings_PropertyChanged;
             ScreenRoles.Changed -= ScreenRoles_Changed;
+            ScreenRoles.BarsAside -= ScreenRoles_BarsAside;
             if (_fullScreenApps != null && _fullScreenAppsChanged != null)
             {
                 _fullScreenApps.CollectionChanged -= _fullScreenAppsChanged; // RodaPE change (2 Dec 2026, card 427)

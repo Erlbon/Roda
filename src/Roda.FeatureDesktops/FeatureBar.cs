@@ -30,6 +30,7 @@ namespace Roda.FeatureDesktops
         public const double BarHeightDip = 24;
 
         private readonly TextBlock _playing = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+        private readonly TextBlock _note = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
         private readonly StackPanel _programs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         private readonly Dictionary<FeatureLayout, ToggleButton> _layoutButtons = new Dictionary<FeatureLayout, ToggleButton>();
         private readonly CheckBox _hideBars;
@@ -108,6 +109,9 @@ namespace Roda.FeatureDesktops
             _playing.Opacity = 0.7;
             left.Children.Add(_playing);
             left.Children.Add(_programs);
+            _note.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            _note.Opacity = 0.7;
+            left.Children.Add(_note);
             dock.Children.Add(left);
 
             FontSize = 12;
@@ -175,6 +179,13 @@ namespace Roda.FeatureDesktops
         {
             _playing.Text = string.IsNullOrEmpty(title) ? "" : (playing ? "▶ " : "⏸ ") + title;
             _playing.Visibility = string.IsNullOrEmpty(title) ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        /// <summary>A dim line after the programs, such as a game Steam is updating (2247B); null hides it.</summary>
+        public void SetNote(string text)
+        {
+            _note.Text = text ?? "";
+            _note.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
         }
 
         /// <summary>2190B: the lines under a program's name in its hover box (memory and processor, then where it is
