@@ -105,6 +105,23 @@
                         </MenuItem.Header>
                     </MenuItem>
                 </MenuItem>
+				<!-- Roda change (7 Dec 2026, roadmap 3t): the desktop build has its Places menu back (the user's folders,
+				     as Cairo had it); RodaPE keeps it collapsed and shows About instead. Code: setupPlacesMenu. -->
+				<MenuItem Name="PlacesMenu"
+						  SubmenuOpened="PlacesMenu_Opened"
+                          TextBlock.FontWeight="SemiBold">
+                    <MenuItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M1.5,3.5 h4.5 l1.5,1.5 h7 v8.5 h-13 z"
+                                  Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+                                  StrokeThickness="1.3" Width="16" Height="16" Stretch="None" SnapsToDevicePixels="True"
+                                  VerticalAlignment="Center" Margin="0,0,6,0"
+                                  Visibility="{DynamicResource ResourceKey=MenuHeaderIconVisibility}" />
+                            <TextBlock Text="{Binding Path=(l10n:DisplayString.sPlacesMenu)}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </MenuItem.Header>
+					<MenuItem />
+				</MenuItem>
 				<!-- RodaPE change: the Places menu (user shell folders a WinPE does not have) is replaced by an About
 				     menu filled from about-menu.txt next to the exe; hidden when that file has no entries. -->
 				<MenuItem Name="AboutMenu"
