@@ -125,6 +125,44 @@ namespace Roda.AiDesktop
             return r.ToRectangle();
         }
 
+        public const string TerminalClass = "CASCADIA_HOSTING_WINDOW_CLASS";
+
+        /// <summary>How far below the visible top of a Windows Terminal window its tab row ends, in pixels (0 when it
+        /// cannot be found). Windows Terminal draws its tab row itself, so taking the title bar away leaves it; UI
+        /// Automation says where it is (its Tab element).</summary>
+        internal static int TabRowCut(IntPtr h)
+        {
+            try
+            {
+                var root = System.Windows.Automation.AutomationElement.FromHandle(h);
+                var tab = root?.FindFirst(System.Windows.Automation.TreeScope.Descendants,
+                    new System.Windows.Automation.PropertyCondition(System.Windows.Automation.AutomationElement.ControlTypeProperty,
+                        System.Windows.Automation.ControlType.Tab));
+                if (tab == null) return 0;
+                System.Windows.Rect b = tab.Current.BoundingRectangle;
+                if (b.IsEmpty) return 0;
+                Rectangle seen = VisibleRect(h);
+                int cut = (int)Math.Round(b.Bottom) - seen.Top;
+                return cut > 0 && cut < seen.Height / 3 ? cut : 0;   // a tab row is a thin band at the top
+            }
+            catch (Exception) { return 0; }
+        }
+
+        /// <summary>Shows only what lies more than cut pixels below the window's visible top: the rest is neither drawn
+        /// nor clicked (a window region). cut 0 gives the whole window back.</summary>
+        internal static void ClipTop(IntPtr h, int cut)
+        {
+            if (cut <= 0) { SetWindowRgn(h, IntPtr.Zero, true); return; }
+            Rectangle outer = WindowRect(h), seen = VisibleRect(h);
+            IntPtr rgn = CreateRectRgn(seen.Left - outer.Left, seen.Top - outer.Top + cut, seen.Right - outer.Left, seen.Bottom - outer.Top);
+            if (rgn == IntPtr.Zero) return;
+            if (SetWindowRgn(h, rgn, true) == 0) DeleteObject(rgn);   // on success Windows owns the region
+        }
+
+        [DllImport("gdi32.dll")] private static extern IntPtr CreateRectRgn(int l, int t, int r, int b);
+        [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr o);
+        [DllImport("user32.dll")] private static extern int SetWindowRgn(IntPtr h, IntPtr rgn, bool redraw);
+
         internal static Rectangle WindowRect(IntPtr h)
         {
             GetWindowRect(h, out RECT r);
@@ -248,17 +286,29 @@ namespace Roda.AiDesktop
         internal static Size ThumbnailSourceSize(IntPtr thumb) =>
             DwmQueryThumbnailSourceSize(thumb, out SIZE s) == 0 ? new Size(s.cx, s.cy) : Size.Empty;
 
-        internal static void ShowThumbnail(IntPtr thumb, Rectangle dest, bool visible)
+        /// <summary>source: the part of the window to show (in the window's own pixels), or empty for all of it.</summary>
+        internal static void ShowThumbnail(IntPtr thumb, Rectangle dest, bool visible, Rectangle source = default)
         {
             var props = new DWM_THUMBNAIL_PROPERTIES
             {
-                dwFlags = DWM_TNP_RECTDESTINATION | DWM_TNP_VISIBLE | DWM_TNP_OPACITY | DWM_TNP_SOURCECLIENTAREAONLY,
+                dwFlags = DWM_TNP_RECTDESTINATION | DWM_TNP_VISIBLE | DWM_TNP_OPACITY | DWM_TNP_SOURCECLIENTAREAONLY
+                          | (source.IsEmpty ? 0 : DWM_TNP_RECTSOURCE),
                 rcDestination = new RECT { Left = dest.Left, Top = dest.Top, Right = dest.Right, Bottom = dest.Bottom },
+                rcSource = new RECT { Left = source.Left, Top = source.Top, Right = source.Right, Bottom = source.Bottom },
                 opacity = 255,
                 fVisible = visible,
                 fSourceClientAreaOnly = false,
             };
             DwmUpdateThumbnailProperties(thumb, ref props);
+        }
+
+        /// <summary>The part of a window below its clipped top, in its own pixels (empty when nothing is clipped).</summary>
+        internal static Rectangle BelowCut(IntPtr h, Size source, int cut)
+        {
+            if (cut <= 0 || source.IsEmpty) return Rectangle.Empty;
+            Rectangle outer = WindowRect(h), seen = VisibleRect(h);
+            int top = Math.Max(0, seen.Top - outer.Top) + cut;
+            return top < source.Height ? new Rectangle(0, top, source.Width, source.Height - top) : Rectangle.Empty;
         }
 
         // ---- events ----
@@ -299,7 +349,7 @@ namespace Roda.AiDesktop
         private const uint EDD_GET_DEVICE_INTERFACE_NAME = 1;
         private const uint WINEVENT_OUTOFCONTEXT = 0, WINEVENT_SKIPOWNPROCESS = 2;
         private const ushort VT_LPWSTR = 31;
-        private const uint DWM_TNP_RECTDESTINATION = 0x1, DWM_TNP_OPACITY = 0x4, DWM_TNP_VISIBLE = 0x8, DWM_TNP_SOURCECLIENTAREAONLY = 0x10;
+        private const uint DWM_TNP_RECTDESTINATION = 0x1, DWM_TNP_RECTSOURCE = 0x2, DWM_TNP_OPACITY = 0x4, DWM_TNP_VISIBLE = 0x8, DWM_TNP_SOURCECLIENTAREAONLY = 0x10;
 
         private delegate bool EnumWindowsProc(IntPtr h, IntPtr l);
 

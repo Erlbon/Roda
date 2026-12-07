@@ -122,6 +122,11 @@ namespace Roda.AiDesktop
             }
         }
 
+        /// <summary>Where to put a window whose top cut pixels are clipped away (Windows Terminal's tab row), so that
+        /// what is left fills the place: the window reaches cut pixels higher, its clipped band out of sight.</summary>
+        public static Rectangle WithCutAbove(Rectangle place, int cut) =>
+            cut <= 0 ? place : new Rectangle(place.Left, place.Top - cut, place.Width, place.Height + cut);
+
         /// <summary>A picture of a window of this size, as large as fits in the slot, centred, proportions kept.</summary>
         public static Rectangle Fit(Size source, Rectangle slot)
         {

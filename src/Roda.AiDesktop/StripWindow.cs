@@ -107,7 +107,10 @@ namespace Roda.AiDesktop
             {
                 if (!_thumbs.TryGetValue(hwnd, out IntPtr t)) continue;
                 Size source = Native.ThumbnailSourceSize(t);
-                Native.ShowThumbnail(t, Layouts.Fit(source, Rectangle.Inflate(slot, -3, -3)), true);
+                // a Windows Terminal window shows without its tab row in the picture too
+                Rectangle part = Native.BelowCut(new IntPtr(hwnd), source, _host.TabRowCutOf(hwnd));
+                Size shown = part.IsEmpty ? source : part.Size;
+                Native.ShowThumbnail(t, Layouts.Fit(shown, Rectangle.Inflate(slot, -3, -3)), true, part);
             }
         }
 

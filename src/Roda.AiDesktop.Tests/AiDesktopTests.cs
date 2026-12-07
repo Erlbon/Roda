@@ -98,6 +98,16 @@ namespace Roda.AiDesktop.Tests
         }
 
         [Fact]
+        public void A_clipped_tab_row_goes_above_the_place()
+        {
+            var place = new Rectangle(10, 100, 800, 600);
+            Assert.Equal(place, Layouts.WithCutAbove(place, 0));
+            var moved = Layouts.WithCutAbove(place, 56);
+            Assert.Equal(new Rectangle(10, 44, 800, 656), moved);
+            Assert.Equal(place.Bottom, moved.Bottom);   // what is left below the cut fills the place exactly
+        }
+
+        [Fact]
         public void Fit_keeps_the_proportions_and_centres()
         {
             var fit = Layouts.Fit(new Size(2000, 1000), new Rectangle(0, 0, 200, 200));
