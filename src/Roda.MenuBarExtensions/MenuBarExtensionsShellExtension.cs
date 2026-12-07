@@ -221,6 +221,17 @@ namespace Roda.MenuBarExtensions
                 Roda.ActionCentre.ScreenRoles.FillScreenMenu = host.FillScreenMenu;
                 Roda.ActionCentre.ScreenRoles.RedockFeatureBars = host.RedockBars;
                 host.Changed += (s, e) => Roda.ActionCentre.ScreenRoles.RaiseChanged();
+                // the games desktop (7 Dec 2026): its bars step aside while a game is in front (2245B), and its one-time
+                // note about a game in exclusive full screen on another screen goes to the action centre (2243C)
+                Roda.FeatureDesktops.FeatureDesktopHost.MenuBarsAside = Roda.ActionCentre.ScreenRoles.RaiseBarsAside;
+                host.Alert += (key, title, message) => Roda.ActionCentre.ActionCentreHost.Instance?.Center.Post(new Roda.ActionCentre.Alert
+                {
+                    Key = key,
+                    Source = "Games",
+                    Title = title,
+                    Message = message,
+                    Colour = Roda.ActionCentre.AlertColour.Yellow,
+                });
                 Roda.ActionCentre.ScreenRoles.RaiseChanged();
             }
             catch (System.Exception ex)
@@ -234,6 +245,7 @@ namespace Roda.MenuBarExtensions
             Roda.ActionCentre.ScreenRoles.IsFeatureScreen = null;
             Roda.ActionCentre.ScreenRoles.FillScreenMenu = null;
             Roda.ActionCentre.ScreenRoles.RedockFeatureBars = null;
+            Roda.FeatureDesktops.FeatureDesktopHost.MenuBarsAside = null;
             Roda.FeatureDesktops.FeatureDesktopHost.Stop();
         }
 #endif
