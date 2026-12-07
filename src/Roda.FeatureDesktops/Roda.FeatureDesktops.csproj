@@ -9,6 +9,8 @@
     <UseWPF>True</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <Nullable>disable</Nullable>
+    <!-- MediaSessions.cs calls Windows' media controls through raw COM interfaces (no 25 MB Windows SDK library) -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

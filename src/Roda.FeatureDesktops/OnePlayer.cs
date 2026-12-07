@@ -23,6 +23,19 @@ namespace Roda.FeatureDesktops
 
     public static class OnePlayer
     {
+        /// <summary>True when the media-controls app id belongs to this program: the program's file name with or
+        /// without ".exe" (how Windows names desktop players), or one of its Store app ids.</summary>
+        public static bool Belongs(string appId, string programPath, IEnumerable<IFeatureProgram> programs)
+        {
+            if (string.IsNullOrEmpty(appId) || string.IsNullOrEmpty(programPath)) return false;
+            string file = System.IO.Path.GetFileName(programPath);
+            if (appId.Equals(file, StringComparison.OrdinalIgnoreCase)
+                || appId.Equals(System.IO.Path.GetFileNameWithoutExtension(file), StringComparison.OrdinalIgnoreCase))
+                return true;
+            IFeatureProgram p = programs.FirstOrDefault(x => x.Matches(programPath, null));
+            return p != null && p.Matches(null, appId);
+        }
+
         /// <summary>The players to pause because <paramref name="started"/> just started playing.</summary>
         public static IReadOnlyList<PlayerFacts> ToPause(PlayerFacts started, IEnumerable<PlayerFacts> all)
         {

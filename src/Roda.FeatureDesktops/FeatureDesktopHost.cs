@@ -27,7 +27,7 @@ namespace Roda.FeatureDesktops
         string FeatureDesktops { get; set; }
     }
 
-    public sealed class FeatureDesktopHost
+    public sealed partial class FeatureDesktopHost
     {
         private static FeatureDesktopHost _instance;
 
@@ -85,14 +85,30 @@ namespace Roda.FeatureDesktops
             Hook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND);
             Hook(Native.EVENT_SYSTEM_MOVESIZESTART, Native.EVENT_SYSTEM_MOVESIZEEND);
             Hook(0x8001 /* destroy */, 0x8003 /* hide */);   // show is 0x8002
+            // Roda's exit never calls the extensions' Stop (ExtensionService.Stop has no caller), so the frames and the
+            // full speed are given back here when Roda quits; found in the live test of 7 Dec 2026
+            if (System.Windows.Application.Current != null) System.Windows.Application.Current.Exit += OnAppExit;
             ArrangeSoon();
+        }
+
+        /// <summary>Roda is quitting: other programs' windows get their frames and full speed back.</summary>
+        private void OnAppExit(object sender, ExitEventArgs e)
+        {
+            try { GiveAllFramesBack(); } catch (Exception ex) { Debug.WriteLine("Feature desktops: frames on exit: " + ex.Message); }
+            try { AllFullSpeedBack(); } catch (Exception ex) { Debug.WriteLine("Feature desktops: speed on exit: " + ex.Message); }
+            try { StopMedia(); } catch (Exception ex) { Debug.WriteLine("Feature desktops: media on exit: " + ex.Message); }
         }
 
         private void End()
         {
+            if (System.Windows.Application.Current != null) System.Windows.Application.Current.Exit -= OnAppExit;
             foreach (IntPtr h in _hooks) Native.UnhookWinEvent(h);
             _hooks.Clear();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            _arrangeSoon.Stop();
+            GiveAllFramesBack();
+            AllFullSpeedBack();
+            StopMedia();
             CloseBars();
         }
 
@@ -124,11 +140,15 @@ namespace Roda.FeatureDesktops
             List<string> before = _bars.Select(b => b.Desktop.MonitorId).ToList();
             List<string> now = Present().Select(d => d.MonitorId).ToList();
 
-            // 1969B: a feature screen that went away: its programs are minimised (media is paused through Windows'
-            // media controls in a later slice); they come back when that monitor returns
+            // 1969B: a feature screen that went away: its players are paused through Windows' media controls and its
+            // programs minimised; they come back (not playing) when that monitor returns
             foreach (string gone in before.Except(now, StringComparer.OrdinalIgnoreCase))
-                foreach (IntPtr w in WindowsOfDesktopAnywhere(_set.ForMonitor(gone)))
+            {
+                List<IntPtr> windows = WindowsOfDesktopAnywhere(_set.ForMonitor(gone)).ToList();
+                PausePlayersOf(windows);
+                foreach (IntPtr w in windows)
                     if (Native.ShowWindow(w, Native.SW_MINIMIZE)) _minimisedForUnplug.Add(w);
+            }
 
             BuildBars();
             Changed?.Invoke(this, EventArgs.Empty);
@@ -252,6 +272,7 @@ namespace Roda.FeatureDesktops
             Save();
             BuildBars();
             Changed?.Invoke(this, EventArgs.Empty);
+            ArrangeSoon();   // gives the frames back (1938D)
             return true;
         }
 
@@ -401,6 +422,9 @@ namespace Roda.FeatureDesktops
         {
             List<(AppBarScreen Screen, string MonitorId, string MonitorName)> screens = Screens();
             List<IntPtr> top = TopWindows();
+            var keepFrameless = new HashSet<IntPtr>();
+            var slow = new HashSet<uint>();
+            var fastAnywhere = new HashSet<uint>();
             _arranging = true;
             try
             {
@@ -422,6 +446,7 @@ namespace Roda.FeatureDesktops
                     System.Drawing.Rectangle wa = d.HideBars ? s.Screen.Bounds : s.Screen.WorkingArea;
                     var area = new Box(wa.Left, wa.Top, wa.Width, wa.Height);
                     IReadOnlyList<Box> boxes = Layouts.Arrange(d.Layout, area, mine.Count, mine.IndexOf(large));
+                    TakeFrames(mine);   // 1938D: no title bars or edges here; before the sizes are set
                     for (int i = 0; i < mine.Count; i++)
                     {
                         if (Native.IsZoomed(mine[i])) Native.ShowWindow(mine[i], Native.SW_RESTORE);
@@ -441,7 +466,23 @@ namespace Roda.FeatureDesktops
                     }).ToList();
                     foreach (FeatureBar bar in _bars.Where(x => x.Desktop == d))
                         bar.SetPrograms(onBar.Select(w => ProgramOnBar(w, w == lit)).ToList());
+
+                    // windows of the kind still on this screen keep their frame off, minimised ones too
+                    List<IntPtr> here = onBar.Where(w => string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)).ToList();
+                    keepFrameless.UnionWith(here);
+
+                    // 1991B: the ones not seen run in efficiency mode; a process with a window at full speed is not slowed
+                    var fast = new HashSet<uint>(FullSpeed(d.Layout, mine, front, large).Select(ProcessOf));
+                    slow.UnionWith(here.Select(ProcessOf).Where(p => p != 0 && !fast.Contains(p)));
+                    fastAnywhere.UnionWith(fast);
                 }
+                GiveFramesBackExcept(keepFrameless);   // left the screen, screen stopped or unplugged
+                slow.ExceptWith(fastAnywhere);
+                SetEfficiency(slow);
+
+                // read while a media desktop is set up, plugged in or not (an unplug pause must still go out)
+                MediaWhenNeeded(_set.Desktops.Any(d => string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)));
+                RefreshPlaying();
             }
             finally { _arranging = false; }
         }

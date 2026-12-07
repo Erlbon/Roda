@@ -756,7 +756,49 @@ purpose (Erlend, 7 Dec), so it has its own base.
   and adds "Make this screen a feature desktop" to the menu bar's right-click menu (1960C).
 - `KindPrograms`: the draft Media list (C:\Temp\Claude\roda-media-desktop\media-list-draft.md), in code until thread
   A's client profiles (Roda.Ai, kind "media", MediaClients\ folder) are merged.
-- `OnePlayer`: the rule for 2155A, not wired yet.
+- `OnePlayer`: the rule for 2155A, and which player a program is (the media controls name a desktop player by its
+  file name, a Store player by its app id).
+
+Second slice (7 Dec 2026, same branch, tried live the same day; see below the list):
+- `FeatureDesktopHost.Frames.cs` (1938D): the programs laid out on a feature screen lose WS_CAPTION and WS_THICKFRAME;
+  Roda gives back only those two bits when a window leaves the screen, the screen stops being a feature desktop or is
+  unplugged, and when Roda stops. Store apps (ApplicationFrameWindow) and programs that draw their own frame (Spotify,
+  browsers) are left alone. If Roda crashes, the windows stay frameless until the program restarts.
+- `FeatureDesktopHost.Efficiency.cs` (1991B): programs not seen (behind the one in front in Front, in the strip in
+  One large with a strip; none in the grid) get Task Manager's efficiency mode (idle priority and EcoQoS), full speed
+  back when they come forward, leave, or Roda stops. Programs run as administrator are left as they are.
+- `MediaSessions.cs`: Windows' media controls through raw COM (RoGetActivationFactory and vtable slots from
+  Windows.Media.winmd) instead of the Windows 10 target framework, which adds Microsoft.Windows.SDK.NET.dll (25 MB; the
+  release is 162 MB) to Roda and RodaPE for a handful of calls. Reads once a second on its own thread, only while a media
+  desktop is set up. Checked against the SDK's own reading with a silent test player: same app id, title, artist and
+  state, and the pause works. AIMP does not report to Windows' media controls, so it gets no title and is never paused.
+- `FeatureDesktopHost.Media.cs`: the bar shows "▶ Artist - Title" (or ⏸ when paused) of a player whose window is on
+  that screen, minimised included; no title on any other screen. When a media-screen player starts, the other playing
+  media-screen players are paused (2155A); players elsewhere are left alone. On unplug, the screen's players are
+  paused before their windows are minimised (1969B).
+- Short menu bar on a feature screen (2119A, relayed 7 Dec from the Machines thread, on main as 4071113): the menu bar
+  there keeps the Roda menu, the clock and the tray; Programs, Places (About in RodaPE) and the stacks are hidden, and
+  come back when the screen stops being a feature desktop (`ScreenRoles.Changed`). `MenuBar.Items.cs` IsFeatureBar.
+  This branch has no Machines menu; when the Machines work is merged, that menu follows 2120 (main desktop's bar and
+  the machines desktop only). Open: a feature screen with no menu bar at all (menu bar on all screens off) still gets
+  none; whether 2119A means it should get the short bar anyway is not decided.
+
+Second slice tried live on 7 Dec (10:40-10:45, LEN T34w-20 as the media desktop, menu bar on all screens on). Test
+players: a small silent WinForms player (C:\Temp\Claude\roda-media-desktop\test-player) built as mpv.exe and copied as
+vlc.exe, so Roda takes them for players on the Media list. Seen: the short menu bar (Roda; tray and clock); the players
+moved there without title bar or edges; the bar showed "▶ Test player - Silence mpv", then vlc's title; starting vlc
+paused mpv while a Chrome video on the main screen kept playing; mpv (large) at normal priority, vlc (strip) at idle.
+Two faults found and fixed in the same test:
+- Roda's exit never calls the extensions' Stop (`ExtensionService.Stop` has no caller anywhere), so the frames and the
+  full speed were not given back when Roda quit. The host now does that on `Application.Exit` (`OnAppExit`). Checked:
+  after quit both players had their frames and normal priority again. The missing `ExtensionService.Stop` call is older
+  than this branch and touches every extension; it is left as it is here.
+- A new player is heard in Windows' media controls before its window is moved to the media screen, so it was not "on
+  the media screen" at its first reading and nothing was paused (it happened in the second round). "Started" now means
+  playing on the media screen and not before; checked in a third round (vlc paused mpv).
+Not tried: the pause on unplug (needs the cable pulled). Noticed, not decided: the player that just started lands in the
+strip, so the one sounding is the one on efficiency mode. Pictures: live-media-screen.png, live-short-bar-left.png,
+live-short-bar-right.png in C:\Temp\Claude\roda-media-desktop.
 
 Tried live on 7 Dec on Erlend's laptop (second screen LEN T34w-20 as the media desktop): the bar shows; no app-bar or
 action-centre strip there; AIMP on the bar, a click restores it into the large place; a window opened on the screen was
@@ -764,9 +806,7 @@ moved to the main screen; Erlend dragged Notepad there himself and it "popped ri
 C:\Temp\Claude\roda-media-desktop (test-bar-left.png, test-bar-right.png, test-media-screen.png). Settings put back
 afterwards (Developer tools off, no feature desktop).
 
-Not built yet: title bars and edges removed (1938D); media paused on unplug and the playing title (Windows' media
-controls need a Windows 10 target framework); one player sounding (2155A) and efficiency mode (1991B); memory and CPU
-on hover; site apps (need the window's app id and the profiles); the Settings page with the drawing of the screens
+Not built yet: memory and CPU on hover; site apps (need the window's app id and the profiles); the Settings page with the drawing of the screens
 (1960C); the desktop's right-click entry. Found in the test: a screen with no menu bar (menu bar on all screens off)
 has no place to right-click, so on this laptop the second screen can only be made a feature desktop from the desktop's
 right-click or the Settings page, neither built yet. Windows already on the screen when Roda starts are not moved.
