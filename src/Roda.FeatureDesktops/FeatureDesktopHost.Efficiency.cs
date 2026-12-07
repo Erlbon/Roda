@@ -42,6 +42,16 @@ namespace Roda.FeatureDesktops
             }
         }
 
+        /// <summary>1991B, the AI desktop's rule for every kind (Throttle.Plan): a process is slowed only when every
+        /// window it shows, on any screen, waits behind the large one of a feature desktop. So a browser that also has a
+        /// window in use elsewhere is never slowed. Roda itself never is.</summary>
+        private void Efficiency(List<IntPtr> top, ISet<long> behind)
+        {
+            var visible = top.Where(w => !Native.IsIconic(w)).Select(w => ((int)ProcessOf(w), w.ToInt64())).ToList();
+            HashSet<int> plan = Throttle.Plan(visible, behind.ToList(), Environment.ProcessId);
+            SetEfficiency(new HashSet<uint>(plan.Select(p => (uint)p)));
+        }
+
         /// <summary>Sets efficiency mode on the processes in <paramref name="slow"/> and gives full speed back to every
         /// other process Roda slowed. A process with one window at full speed is not slowed.</summary>
         private void SetEfficiency(ISet<uint> slow)

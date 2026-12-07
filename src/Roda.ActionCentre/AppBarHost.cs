@@ -68,7 +68,6 @@ namespace Roda.ActionCentre
             _edges.Build(_options.Pinned, AppBarPanel.PanelWidthDip);
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
-            FeatureScreens.Changed += OnFeatureScreensChanged;   // 1964B: the AI desktop's screen (until 2295A folds it in)
             _timer.Tick += OnTick;
             _timer.Start();
             // 1845B, 2195A: the list follows the desktop you are on
@@ -92,7 +91,6 @@ namespace Roda.ActionCentre
             if (_desktops != null) _desktops.Changed -= OnDesktopsChanged;
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             ScreenRoles.Changed -= OnDisplaySettingsChanged;
-            FeatureScreens.Changed -= OnFeatureScreensChanged;
             _programs.PinnedChanged -= OnPinnedChanged;
             _windows.IconsArrived -= MarkDirty;
             _panel?.Close();
@@ -102,7 +100,6 @@ namespace Roda.ActionCentre
 
         private void MarkDirty() => _listDirty = true;
 
-        private void OnFeatureScreensChanged() => OnDisplaySettingsChanged(null, EventArgs.Empty);
 
         private void OnPinnedChanged(object sender, EventArgs e) =>
             _panel?.Dispatcher.BeginInvoke(new Action(() => { _listDirty = true; RefreshList(); }), DispatcherPriority.Background);

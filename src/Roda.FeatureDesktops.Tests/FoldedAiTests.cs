@@ -1,36 +1,48 @@
+// Roda addition (7 Dec 2026): the AI desktop's tests, moved into the shared base with its parts (2295A). The layouts
+// are the AI desktop's for every kind now (1987A, 2297A, 2301A); the strip's side and size come from the kind.
 using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.Linq;
+#if !RODAPE
 using Roda.Ai;
-using Roda.AiDesktop;
+#endif
+using Roda.FeatureDesktops;
 using Xunit;
 
-namespace Roda.AiDesktop.Tests
+namespace Roda.FeatureDesktops.Tests
 {
-    public class LayoutTests
+    public class FoldedLayoutTests
     {
-        private static readonly Size Wide = new Size(2752, 1152);    // Erlend's wide screen (2.39:1)
-        private static readonly Size Laptop = new Size(1646, 1029);  // 1.6:1
-        private static readonly Rectangle WideArea = new Rectangle(0, 52, 2752, 1100);
+        private const int WideW = 2752, WideH = 1152;       // Erlend's wide screen (2.39:1)
+        private const int LaptopW = 1646, LaptopH = 1029;   // 1.6:1
+        private static readonly Box WideArea = new Box(0, 52, 2752, 1100);
+
+        private static bool Inside(Box outer, Box inner) =>
+            inner.Left >= outer.Left && inner.Top >= outer.Top && inner.Right <= outer.Right && inner.Bottom <= outer.Bottom;
+
+        private static bool Overlap(Box a, Box b) =>
+            a.Left < b.Right && b.Left < a.Right && a.Top < b.Bottom && b.Top < a.Bottom;
+
+        private static LayoutPlan Ai(Box area, int n, FeatureLayout l, int w, int h) =>
+            Layouts.Compute(l, area, n, FeatureKinds.DefaultStripSide(FeatureKinds.Ai), FeatureKinds.StripFraction(FeatureKinds.Ai), w, h);
 
         [Fact]
         public void Strip_goes_to_the_side_on_a_screen_wider_than_16_by_9()
         {
-            Assert.Equal(StripSide.Side, Layouts.Resolve(StripSide.Auto, Wide));
-            Assert.Equal(StripSide.Bottom, Layouts.Resolve(StripSide.Auto, Laptop));
-            Assert.Equal(StripSide.Bottom, Layouts.Resolve(StripSide.Auto, new Size(1920, 1080)));
-            Assert.Equal(StripSide.Bottom, Layouts.Resolve(StripSide.Bottom, Wide));
-            Assert.Equal(StripSide.Side, Layouts.Resolve(StripSide.Side, Laptop));
+            Assert.Equal(StripSide.Side, Layouts.Resolve(StripSide.Auto, WideW, WideH));
+            Assert.Equal(StripSide.Bottom, Layouts.Resolve(StripSide.Auto, LaptopW, LaptopH));
+            Assert.Equal(StripSide.Bottom, Layouts.Resolve(StripSide.Auto, 1920, 1080));
+            Assert.Equal(StripSide.Bottom, Layouts.Resolve(StripSide.Bottom, WideW, WideH));
+            Assert.Equal(StripSide.Side, Layouts.Resolve(StripSide.Side, LaptopW, LaptopH));
         }
 
         [Fact]
         public void One_window_fills_the_area_in_every_layout()
         {
-            foreach (AiLayout l in Enum.GetValues(typeof(AiLayout)))
+            foreach (FeatureLayout l in Enum.GetValues(typeof(FeatureLayout)))
             {
-                var r = Layouts.Compute(WideArea, 1, l, StripSide.Auto, Wide);
-                Assert.Equal(WideArea, l == AiLayout.Grid ? r.Tiles.Single() : r.Large);
+                var r = Ai(WideArea, 1, l, WideW, WideH);
+                Assert.Equal(WideArea, l == FeatureLayout.Grid ? r.Tiles.Single() : r.Large);
                 Assert.Empty(r.Slots);
             }
         }
@@ -38,40 +50,41 @@ namespace Roda.AiDesktop.Tests
         [Fact]
         public void Large_and_strip_side_by_side_on_the_wide_screen()
         {
-            var r = Layouts.Compute(WideArea, 4, AiLayout.LargeStrip, StripSide.Auto, Wide);
+            var r = Ai(WideArea, 4, FeatureLayout.LargeWithStrip, WideW, WideH);
             Assert.Equal(StripSide.Side, r.SideUsed);
             Assert.Equal(WideArea.Height, r.Large.Height);
             Assert.Equal(WideArea.Right, r.Strip.Right);
             Assert.True(r.Large.Right + Layouts.Gap <= r.Strip.Left);
+            Assert.Equal((int)Math.Round(WideArea.Width / 5.0), r.Strip.Width);   // 2147C: a fifth
             Assert.Equal(3, r.Slots.Count);
-            Assert.All(r.Slots, s => Assert.True(r.Strip.Contains(s)));
-            for (int i = 1; i < r.Slots.Count; i++) Assert.False(r.Slots[i].IntersectsWith(r.Slots[i - 1]));
+            Assert.All(r.Slots, s => Assert.True(Inside(r.Strip, s)));
+            for (int i = 1; i < r.Slots.Count; i++) Assert.False(Overlap(r.Slots[i], r.Slots[i - 1]));
         }
 
         [Fact]
         public void Strip_along_the_bottom_on_the_laptop()
         {
-            var area = new Rectangle(0, 52, 1646, 977);
-            var r = Layouts.Compute(area, 3, AiLayout.LargeStrip, StripSide.Auto, Laptop);
+            var area = new Box(0, 52, 1646, 977);
+            var r = Ai(area, 3, FeatureLayout.LargeWithStrip, LaptopW, LaptopH);
             Assert.Equal(StripSide.Bottom, r.SideUsed);
             Assert.Equal(area.Width, r.Large.Width);
             Assert.Equal(area.Bottom, r.Strip.Bottom);
             Assert.Equal(2, r.Slots.Count);
-            Assert.All(r.Slots, s => Assert.True(r.Strip.Contains(s)));
+            Assert.All(r.Slots, s => Assert.True(Inside(r.Strip, s)));
         }
 
         [Fact]
         public void Grid_tiles_fill_every_row_inside_the_area()
         {
-            foreach (var (area, screen) in new[] { (WideArea, Wide), (new Rectangle(0, 52, 1646, 977), Laptop) })
+            foreach (var (area, w, h) in new[] { (WideArea, WideW, WideH), (new Box(0, 52, 1646, 977), LaptopW, LaptopH) })
                 for (int n = 2; n <= 9; n++)
                 {
-                    var r = Layouts.Compute(area, n, AiLayout.Grid, StripSide.Auto, screen);
+                    var r = Ai(area, n, FeatureLayout.Grid, w, h);
                     Assert.Equal(n, r.Tiles.Count);
                     Assert.Single(r.Tiles.Select(t => t.Height).Distinct());
-                    Assert.All(r.Tiles, t => Assert.True(area.Contains(t), $"{n}: {t}"));
+                    Assert.All(r.Tiles, t => Assert.True(Inside(area, t), $"{n}: {t}"));
                     for (int i = 0; i < n; i++)
-                        for (int j = i + 1; j < n; j++) Assert.False(r.Tiles[i].IntersectsWith(r.Tiles[j]));
+                        for (int j = i + 1; j < n; j++) Assert.False(Overlap(r.Tiles[i], r.Tiles[j]));
                     // no empty corner: every row starts at the left edge and ends within a few pixels of the right one
                     foreach (var row in r.Tiles.GroupBy(t => t.Top))
                     {
@@ -84,8 +97,8 @@ namespace Roda.AiDesktop.Tests
         [Fact]
         public void Four_windows_on_the_wide_screen_leave_no_corner_empty()
         {
-            var r = Layouts.Compute(WideArea, 4, AiLayout.Grid, StripSide.Auto, Wide);
-            Rectangle last = r.Tiles[3];
+            var r = Ai(WideArea, 4, FeatureLayout.Grid, WideW, WideH);
+            Box last = r.Tiles[3];
             Assert.Equal(WideArea.Left, last.Left);
             Assert.InRange(WideArea.Right - last.Right, 0, 8);
         }
@@ -93,38 +106,40 @@ namespace Roda.AiDesktop.Tests
         [Fact]
         public void Two_windows_on_a_wide_screen_sit_side_by_side_in_the_grid()
         {
-            var r = Layouts.Compute(WideArea, 2, AiLayout.Grid, StripSide.Auto, Wide);
+            var r = Ai(WideArea, 2, FeatureLayout.Grid, WideW, WideH);
             Assert.Equal(r.Tiles[0].Top, r.Tiles[1].Top);
         }
 
         [Fact]
         public void A_clipped_tab_row_goes_above_the_place()
         {
-            var place = new Rectangle(10, 100, 800, 600);
+            var place = new Box(10, 100, 800, 600);
             Assert.Equal(place, Layouts.WithCutAbove(place, 0));
             var moved = Layouts.WithCutAbove(place, 56);
-            Assert.Equal(new Rectangle(10, 44, 800, 656), moved);
+            Assert.Equal(new Box(10, 44, 800, 656), moved);
             Assert.Equal(place.Bottom, moved.Bottom);   // what is left below the cut fills the place exactly
         }
 
         [Fact]
         public void Fit_keeps_the_proportions_and_centres()
         {
-            var fit = Layouts.Fit(new Size(2000, 1000), new Rectangle(0, 0, 200, 200));
-            Assert.Equal(new Rectangle(0, 50, 200, 100), fit);
+            Assert.Equal(new Box(0, 50, 200, 100), Layouts.FitPicture(2000, 1000, new Box(0, 0, 200, 200)));
         }
 
         [Fact]
-        public void Layout_names_parse_with_the_AI_default()
+        public void Each_kind_keeps_its_own_strip() // 2147C, 2153B
         {
-            Assert.Equal(AiLayout.Grid, Layouts.Parse("grid"));
-            Assert.Equal(AiLayout.LargeStrip, Layouts.Parse(null));
-            Assert.Equal(AiLayout.LargeStrip, Layouts.Parse("nonsense"));
-            Assert.Equal(StripSide.Auto, Layouts.ParseSide(""));
-            Assert.Equal(StripSide.Bottom, Layouts.ParseSide("Bottom"));
+            Assert.Equal(StripSide.Auto, FeatureKinds.DefaultStripSide(FeatureKinds.Ai));
+            Assert.Equal(5, FeatureKinds.StripFraction(FeatureKinds.Ai));
+            Assert.Equal(StripSide.Side, FeatureKinds.DefaultStripSide(FeatureKinds.Media));
+            Assert.Equal(6, FeatureKinds.StripFraction(FeatureKinds.Media));
+            var media = new FeatureDesktop { Kind = FeatureKinds.Media };
+            Assert.Equal(StripSide.Side, media.StripSideInUse);
+            media.Strip = StripSide.Bottom;
+            Assert.Equal(StripSide.Bottom, media.StripSideInUse);
         }
     }
-
+#if !RODAPE   // the AI sessions (Roda.Ai) are not in RodaPE
     public class BarIconTests
     {
         private static readonly DateTime T0 = new DateTime(2026, 12, 7, 12, 0, 0);
@@ -173,6 +188,7 @@ namespace Roda.AiDesktop.Tests
         }
     }
 
+#endif
     public class WindowOrderTests
     {
         [Fact]
@@ -289,6 +305,76 @@ namespace Roda.AiDesktop.Tests
             var behind = new HashSet<long> { 1, 2, 5 };
             var plan = Throttle.Plan(windows, behind, self: 7);
             Assert.Equal(new[] { 100 }, plan.OrderBy(p => p));   // 200 also has window 3 in view; 7 is Roda
+        }
+    }
+
+    /// <summary>2295A: the screen key in the shared base, the AI desktop's old setting folded in, and a window an AI
+    /// session reported from belonging to the AI kind.</summary>
+    public class FoldTests
+    {
+        private static FeatureDesktopSet.ScreenNow Screen(string device, string edid, string oldPath) =>
+            new FeatureDesktopSet.ScreenNow { Id = new ScreenId { DeviceName = device, Monitor = edid }, OldPath = oldPath };
+
+        [Fact]
+        public void An_old_device_path_is_rewritten_to_the_screen_key_once()
+        {
+            var set = FeatureDesktopSet.FromText("[{\"monitor\":\"PATH-B\",\"kind\":\"media\"}]");
+            var screens = new[] { Screen("D1", "EDID-A", "PATH-A"), Screen("D2", "EDID-B", "PATH-B") };
+            Assert.True(set.Rekey(screens));
+            Assert.Equal("EDID-B|D2", set.Desktops.Single().MonitorId);
+            Assert.False(set.Rekey(screens));   // nothing left to rewrite
+        }
+
+        [Fact]
+        public void The_desktop_follows_its_monitor_to_another_port()
+        {
+            var set = FeatureDesktopSet.FromText("[{\"monitor\":\"EDID-B|D2\",\"kind\":\"ai\"}]");
+            Assert.True(set.Rekey(new[] { Screen("D1", "EDID-B", "P1"), Screen("D3", "EDID-A", "P3") }));
+            Assert.Equal("EDID-B|D1", set.Desktops.Single().MonitorId);
+        }
+
+        [Fact]
+        public void Another_monitor_on_the_old_name_is_not_the_desktop()
+        {
+            var set = FeatureDesktopSet.FromText("[{\"monitor\":\"EDID-B|D2\",\"kind\":\"ai\"}]");
+            Assert.False(set.Rekey(new[] { Screen("D1", "EDID-A", "P1"), Screen("D2", "EDID-C", "P2") }));
+            Assert.Empty(set.Present(new[] { "EDID-A|D1", "EDID-C|D2" }));
+        }
+
+        [Fact]
+        public void An_old_AI_screen_is_adopted_with_its_strip_side_and_saved()
+        {
+            var set = new FeatureDesktopSet();
+            Assert.True(set.Adopt(new FeatureDesktop { MonitorId = "EDID-B|D2", Kind = FeatureKinds.Ai, Strip = StripSide.Bottom }));
+            Assert.False(set.Adopt(new FeatureDesktop { MonitorId = "EDID-B|D2", Kind = FeatureKinds.Media }));
+            FeatureDesktop back = FeatureDesktopSet.FromText(set.ToText()).Desktops.Single();
+            Assert.Equal(FeatureKinds.Ai, back.Kind);
+            Assert.Equal(StripSide.Bottom, back.StripSideInUse);
+            Assert.Equal(StripSide.Auto, new FeatureDesktop { Kind = FeatureKinds.Ai }.StripSideInUse);
+            Assert.DoesNotContain("stripSide", FeatureDesktopSet.FromText("[{\"monitor\":\"X\",\"kind\":\"media\"}]").ToText());
+        }
+
+        [Fact]
+        public void A_terminal_with_an_AI_session_belongs_to_the_AI_screen() // 2298A
+        {
+            var ai = new FeatureDesktop { MonitorId = "AI", Kind = FeatureKinds.Ai };
+            var terminal = new WindowFacts { ProgramPath = @"C:\Program Files\WindowsApps\WindowsTerminal.exe", MonitorId = "FREE", SessionKind = FeatureKinds.Ai };
+            WindowDecision opened = WindowRule.Decide(terminal, WindowEvent.Opened, new[] { ai }, Array.Empty<IFeatureProgram>(), "FREE");
+            Assert.Equal(WindowVerdict.ToFeatureScreen, opened.Verdict);
+            Assert.Equal("AI", opened.TargetMonitorId);
+            // dragged away by hand afterwards: it may stay there
+            Assert.Equal(WindowVerdict.Stay, WindowRule.Decide(terminal, WindowEvent.Moved, new[] { ai }, Array.Empty<IFeatureProgram>(), "FREE", "AI").Verdict);
+            // the same terminal without a session is a stranger on the AI screen
+            var plain = new WindowFacts { ProgramPath = terminal.ProgramPath, MonitorId = "AI" };
+            Assert.Equal(WindowVerdict.ToLastScreen, WindowRule.Decide(plain, WindowEvent.Opened, new[] { ai }, Array.Empty<IFeatureProgram>(), "FREE").Verdict);
+        }
+
+        [Fact]
+        public void Every_kind_ends_its_menu_with_its_own_stop_line() // 2300A
+        {
+            Assert.Equal("Stop using this screen for AI", FeatureKinds.StopText(FeatureKinds.Ai));
+            Assert.Equal("Stop using this screen for Media", FeatureKinds.StopText(FeatureKinds.Media));
+            Assert.Equal("Stop using this screen for Web page", FeatureKinds.StopText(FeatureKinds.Web));
         }
     }
 }

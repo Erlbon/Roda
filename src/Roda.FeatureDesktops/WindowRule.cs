@@ -53,6 +53,18 @@ namespace Roda.FeatureDesktops
         /// <summary>For a window owned by another (a dialog), the owner's program decides, not the dialog's.</summary>
         public string OwnerProgramPath { get; set; }
         public string OwnerAppId { get; set; }
+
+        /// <summary>The kind of a session that reported from this window (an AI session in a terminal: "ai"), or
+        /// null. A way of belonging besides the program lists (2298A, folded from the AI desktop).</summary>
+        public string SessionKind { get; set; }
+    }
+
+    /// <summary>The program a reported session makes of its window (a terminal running an AI tool).</summary>
+    public sealed class SessionProgram : IFeatureProgram
+    {
+        public SessionProgram(string kind) => Kind = kind;
+        public string Kind { get; }
+        public bool Matches(string programPath, string appId) => false;
     }
 
     public sealed class WindowDecision
@@ -70,6 +82,7 @@ namespace Roda.FeatureDesktops
         /// <summary>The program a window belongs to, or null when it is on no kind's list.</summary>
         public static IFeatureProgram ProgramOf(WindowFacts w, IEnumerable<IFeatureProgram> programs)
         {
+            if (!string.IsNullOrEmpty(w.SessionKind)) return new SessionProgram(w.SessionKind);
             bool owned = !string.IsNullOrEmpty(w.OwnerProgramPath) || !string.IsNullOrEmpty(w.OwnerAppId);
             string path = owned ? w.OwnerProgramPath : w.ProgramPath;
             string appId = owned ? w.OwnerAppId : w.AppId;

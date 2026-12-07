@@ -2,6 +2,8 @@
 // The strip in "one large with the others in a strip": live pictures of the windows waiting behind the large one,
 // drawn by Windows (DWM thumbnails, as in Alt+Tab), scaled down whole with their proportions kept. A click on a
 // picture swaps that window into the large place. The window never takes the focus and has no taskbar button.
+// Moved from the AI desktop into the shared base on 7 Dec 2026 (2297A): every kind's strip holds live pictures; one
+// strip window per feature desktop.
 
 using System;
 using System.Collections.Generic;
@@ -9,11 +11,11 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 
-namespace Roda.AiDesktop
+namespace Roda.FeatureDesktops
 {
     internal sealed class StripWindow : Form
     {
-        private readonly AiDesktopHost _host;
+        private readonly FeatureDesktopHost _host;
         private readonly Dictionary<long, IntPtr> _thumbs = new Dictionary<long, IntPtr>();
         private List<(long Hwnd, Rectangle Slot)> _slots = new List<(long, Rectangle)>();
         private int _hover = -1;
@@ -24,14 +26,14 @@ namespace Roda.AiDesktop
         private static readonly Color Frame = Color.FromArgb(0x3A, 0x4D, 0x7A);
         private static readonly Color FrameHover = Color.FromArgb(0x8A, 0xB4, 0xF8);
 
-        public StripWindow(AiDesktopHost host)
+        public StripWindow(FeatureDesktopHost host)
         {
             _host = host;
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
             BackColor = Back;
-            Text = "Roda AI strip";
+            Text = "Roda feature desktop strip";
             DoubleBuffered = true;
             AutoScaleMode = AutoScaleMode.None;   // sizes are physical pixels, from the layout
             _refit.Tick += (s, e) => Fit();   // a window behind that changed its size gets its picture fitted again
@@ -55,27 +57,27 @@ namespace Roda.AiDesktop
         {
             bool first = !Visible;
             if (first) base.Show();
-            if (first || strip != _bounds || Native.WindowRect(Handle) != strip)
+            if (first || strip != _bounds || WinApi.WindowRect(Handle) != strip)
             {
                 // WinForms keeps its own idea of the size (300 x 300 at first): set both, then Windows' own
                 _bounds = strip;
                 Bounds = strip;
-                Native.SetBounds(Handle, strip);
+                WinApi.SetBounds(Handle, strip);
             }
-            Native.Raise(Handle);
+            WinApi.Raise(Handle);
             var wanted = new List<(long, Rectangle)>();
             for (int i = 0; i < windows.Count && i < slots.Count; i++)
                 wanted.Add((windows[i], new Rectangle(slots[i].Left - strip.Left, slots[i].Top - strip.Top, slots[i].Width, slots[i].Height)));
             foreach (long gone in _thumbs.Keys.Where(k => !windows.Contains(k)).ToList())
             {
-                Native.UnregisterThumbnail(_thumbs[gone]);
+                WinApi.UnregisterThumbnail(_thumbs[gone]);
                 _thumbs.Remove(gone);
             }
             foreach (long w in windows)
             {
                 if (!_thumbs.ContainsKey(w))
                 {
-                    IntPtr t = Native.RegisterThumbnail(Handle, new IntPtr(w));
+                    IntPtr t = WinApi.RegisterThumbnail(Handle, new IntPtr(w));
                     if (t != IntPtr.Zero) _thumbs[w] = t;
                 }
             }
@@ -88,14 +90,14 @@ namespace Roda.AiDesktop
         /// <summary>Back on top of the windows on the AI screen, without taking the focus.</summary>
         public void RaiseStrip()
         {
-            if (Visible) Native.RaiseFromBehind(Handle);
+            if (Visible) WinApi.RaiseFromBehind(Handle);
         }
 
         public void HideStrip()
         {
             if (!Visible) return;
             _refit.Stop();
-            foreach (IntPtr t in _thumbs.Values) Native.UnregisterThumbnail(t);
+            foreach (IntPtr t in _thumbs.Values) WinApi.UnregisterThumbnail(t);
             _thumbs.Clear();
             _slots.Clear();
             Hide();
@@ -106,11 +108,13 @@ namespace Roda.AiDesktop
             foreach (var (hwnd, slot) in _slots)
             {
                 if (!_thumbs.TryGetValue(hwnd, out IntPtr t)) continue;
-                Size source = Native.ThumbnailSourceSize(t);
+                Size source = WinApi.ThumbnailSourceSize(t);
                 // a Windows Terminal window shows without its tab row in the picture too
-                Rectangle part = Native.BelowCut(new IntPtr(hwnd), source, _host.TabRowCutOf(hwnd));
+                Rectangle part = WinApi.BelowCut(new IntPtr(hwnd), source, _host.TabRowCutOf(hwnd));
                 Size shown = part.IsEmpty ? source : part.Size;
-                Native.ShowThumbnail(t, Layouts.Fit(shown, Rectangle.Inflate(slot, -3, -3)), true, part);
+                Rectangle inner = Rectangle.Inflate(slot, -3, -3);
+                Box fit = Layouts.FitPicture(shown.Width, shown.Height, new Box(inner.Left, inner.Top, inner.Width, inner.Height));
+                WinApi.ShowThumbnail(t, new Rectangle(fit.Left, fit.Top, fit.Width, fit.Height), true, part);
             }
         }
 
@@ -153,7 +157,7 @@ namespace Roda.AiDesktop
             if (disposing)
             {
                 _refit.Dispose();
-                foreach (IntPtr t in _thumbs.Values) Native.UnregisterThumbnail(t);
+                foreach (IntPtr t in _thumbs.Values) WinApi.UnregisterThumbnail(t);
                 _thumbs.Clear();
             }
             base.Dispose(disposing);

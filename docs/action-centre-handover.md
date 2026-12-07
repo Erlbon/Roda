@@ -1488,6 +1488,67 @@ same day. Never ask these again:
   folding, the menu bar's right-click shows two "Make this screen a feature desktop" entries: the shared one (AI greyed
   "(later)") and the AI desktop's own. x64 and RodaPE built clean; all 12 test projects passed (670 tests), 7 Dec.
 
+#### The folding (7 Dec 2026, branch claude/fold-ai-into-feature-desktops from main at 8c8e8f2; 2295A, 2297A-2302A)
+
+The second pull request of 2296B. AI is now one kind of `Roda.FeatureDesktops`; `src/Roda.AiDesktop`,
+`src/Roda.AiDesktop.Tests`, `Roda.ActionCentre.FeatureScreens` and `AiScreenCommand` are gone. Built and tried live
+(below).
+- Where the AI desktop's parts went: `ScreenKey` (with `Throttle`), `WindowOrder`, `BarIcons` (file AiBarIcons.cs, not
+  in RodaPE), `StripWindow` (one per feature desktop) and the Win32 calls (class `WinApi`, file WinApi.cs) moved into
+  the shared base; its layouts merged into the shared `Layouts`; `AiDesktopHost` became `FeatureDesktopHost.Ai.cs`
+  (the AI kind) plus `FeatureDesktopHost.Placing.cs` (for every kind); `AiDesktopBar` went, its icons and menu lines
+  into the shared bar and menu. Its 22 tests moved to Roda.FeatureDesktops.Tests (FoldedAiTests.cs, the layout ones on
+  the shared `Box`), with new ones for the fold.
+- For every kind now (2297A-2301A): the strip holds live pictures (DWM thumbnails) of the windows waiting behind the
+  large one, which run in efficiency mode; a click on a picture, alt-tab or the bar swaps one into the large place
+  (the AI desktop's most-recently-used order, `WindowOrder`, one per desktop; media's player that just started still
+  takes the large place, 2163A). One layout button on the bar showing the layout in use, opening the list of the three
+  with pictures and the strip's side ("Strip by the screen's shape / at the side / at the bottom"; saved per desktop as
+  `stripSide`, null = the kind's own); "Hide Roda's bars here" is in the menu only; the bar is 22 px. One menu order:
+  the kind's own lines, Layout, Hide Roda's bars here, Feature desktops in Settings..., "Stop using this screen for
+  (kind)" (also on the menu bar's right-click). 6 px gaps, the feature wallpaper behind them.
+- Each kind's own: strip side and size (AI by the screen's shape and a fifth; the others down the right side and a
+  sixth: `FeatureKinds.DefaultStripSide`, `StripFraction`); a new AI window goes behind the large one.
+- The AI kind (2298A, 2302A, 2145A, 2149A, 1981C): its windows are the client profiles of kind "ai" that are apps
+  (`AiPrograms`, read live from `AiHub.Profiles`) and any window an AI session reported from (`WindowFacts.SessionKind`
+  in the pure `WindowRule`). Such a window comes to the AI screen when it opens and when its session first reports, and
+  may stay where it is dragged afterwards (the AI desktop's "always pulled back" went). Its bar shows one icon per
+  session with the state dot, then plain icons for AI windows with no session, six at most and "+n" (which opens the
+  menu); hover gives the memory and processor lines like every kind. Its menu lines: the sessions and AI windows, Send
+  to AI (three grabs), AI settings... Send to AI with an AI desktop on lands in the AI desktop's large window. Its
+  wallpaper shows its mark, "AI" and the installed AI apps from the profiles; a click starts one.
+- Taken over for every kind ("no real alternative" list): the screen is remembered by `ScreenKey` ("EDID id|screen
+  name"); a saved device path from an older Roda, or a key whose monitor moved to another port, is rewritten when that
+  screen is plugged in (`FeatureDesktopSet.Rekey`, tests). Placing by the visible frame (DWM extended frame bounds),
+  three tries, then left. Store apps' frames left alone; Windows Terminal's tab row clipped by a window region and left
+  out of its picture, given back with the frame. Frames back on `Application.Exit` and `ProcessExit`. A window Roda may
+  not move (an administrator's window) gets one action-centre note (`Note`/`NoteGone`, posted by the shell extension),
+  the kind's windows and strip are kept above it while it is not in use, and it is forgotten once gone or moved off by
+  hand. Efficiency mode by `Throttle.Plan`: a process is slowed only when every window it shows, on any screen, waits
+  behind (games and the web page's browser never wait behind). A safety scan every 3 seconds besides the window events,
+  also once at Roda's start, so strangers already there are moved. Unplugging (1969B): media paused and minimised;
+  the other kinds' windows left to Windows as normal windows (frames back) and moved back when the monitor returns.
+  Window app ids are now read, so a Store app on a kind's list (Media's app ids, the Claude app) is recognised.
+- Settings: `AiScreen`, `AiLayout`, `AiStripSide` are read once into `FeatureDesktops` as an AI desktop and then
+  cleared (`IFeatureDesktopOptions.LegacyAi...`). `ScreenRoles` is the one screen register; the edge strips and the
+  menu bar ask only it.
+- Control command for tests: `featuredesktops [action=state|make screen=\\.\DISPLAY2 kind=ai|stop screen=...|layout
+  screen=... name=front|grid|largewithstrip|side screen=... name=auto|side|bottom|menu screen=... which=desktop|layout|
+  close|bring hwnd=N]` (was `aidesktop`).
+- Not done in this pull request: 1988A's move of media's list (`KindPrograms`) into profile files of kind "media"; the
+  AI list already comes from the profiles.
+- Live test, 7 Dec 2026 (x64, Erlend's go; the Claude app left out with a temporary user profile, three conhost
+  windows reporting test sessions with `--ai-state`): the wide screen became the AI screen by its EDID key; the empty
+  screen showed the 22 px bar ("AI ▾", the layout button) and the wallpaper's mark and "AI"; the three consoles came to
+  it on their first report, title bars off, with the bar's three icons in their state colours; the two behind were
+  slowed. `bring` swapped one into the large place; the grid put the three side by side with the gaps; the AI menu
+  followed the 2300A order; the layout list drew with its pictures, the strip lines greyed in the grid; the strip at
+  the bottom drew both pictures; Stop gave the title bars and full speed back and closed the bar. Found and fixed: the
+  strip lay under the kind's wallpaper (its pictures hidden); the wallpaper now keeps under the strip too
+  (`KeepUnder`). Seen, not changed: on the layout line in use WPF's tick takes the place of its picture. Not tried:
+  a click on a strip picture by hand, unplugging the screen, the media, web and games kinds after the fold. Settings
+  put back byte for byte (SHA-256); the temporary profile deleted; Roda quit.
+
 ## The app bar (built 6 Dec 2026, branch claude/app-bar-8e1505, merged into claude/action-centre-ab5678 the same day; 1798A-1800A, 1816A-1821A)
 
 - In `Roda.ActionCentre`, sharing the action centre's edge code: `EdgeGeometry` (which screens get a strip, where the

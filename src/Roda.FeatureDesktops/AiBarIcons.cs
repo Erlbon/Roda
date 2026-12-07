@@ -3,12 +3,15 @@
 // state dot), waiting first, then working, then done; done ones dim after 10 minutes. Then one plain icon per AI
 // window that has no session. At most six; the rest behind "+n". Plain C#, tested.
 
+// Moved from the AI desktop into the shared base, 7 Dec 2026 (2295A). Not in RodaPE.
+
+#if !RODAPE
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using Roda.Ai;
 
-namespace Roda.AiDesktop
+namespace Roda.FeatureDesktops
 {
     public sealed class BarIcon
     {
@@ -87,3 +90,4 @@ namespace Roda.AiDesktop
         }
     }
 }
+#endif
