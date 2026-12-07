@@ -146,6 +146,28 @@ namespace Roda.Machines.Tests
         }
     }
 
+    public class TextTests
+    {
+        [Fact]
+        public void TranslationAndItsFallbacks()
+        {
+            var before = MachinesText.Translate;
+            try
+            {
+                MachinesText.Translate = s => s == "Save" ? "Lagre" : s == "Connect to {0} ({1})" ? "Koble til {0}" : s == "Bad {0}" ? "Feil {1}" : s;
+                Assert.Equal("Lagre", MachinesText.L("Save"));
+                Assert.Equal("Koble til PC", MachinesText.L("Connect to {0} ({1})", "PC", "SSH"));
+                Assert.Equal("Bad x", MachinesText.L("Bad {0}", "x"));   // a translation whose places do not fit
+                MachinesText.Translate = s => throw new InvalidOperationException();
+                Assert.Equal("Save", MachinesText.L("Save"));
+            }
+            finally
+            {
+                MachinesText.Translate = before;
+            }
+        }
+    }
+
     public class AlertRuleTests
     {
         private static Machine Vm(MachineState s) => new Machine { Id = "hyperv:1", Kind = MachineKind.HyperV, InternalName = "Test", State = s };

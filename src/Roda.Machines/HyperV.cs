@@ -160,7 +160,7 @@ namespace Roda.Machines
                 // "Hyper-V failed (code 32768)". Said in plain words instead.
                 uint code = Convert.ToUInt32(result["ReturnValue"] ?? 0u);
                 if (code == 32768 || code == 32775)
-                    return "The machine did not answer: no system is running inside yet, or its shutdown service is off. Turn off stops it at once.";
+                    return MachinesText.L("The machine did not answer: no system is running inside yet, or its shutdown service is off. Turn off stops it at once.");
                 return FollowResult(result, jobFailed);
             }
             catch (Exception ex)
@@ -189,12 +189,12 @@ namespace Roda.Machines
             }
             return code switch
             {
-                32775 => "The machine is not in a state that allows this.",
-                32768 => "Hyper-V failed (code 32768).",
-                32769 => "Hyper-V refused: access denied.",
-                32770 => "Hyper-V does not support this.",
-                32772 => "Hyper-V timed out.",
-                _ => $"Hyper-V returned code {code}.",
+                32775 => MachinesText.L("The machine is not in a state that allows this."),
+                32768 => MachinesText.L("Hyper-V failed (code {0}).", code),
+                32769 => MachinesText.L("Hyper-V refused: access denied."),
+                32770 => MachinesText.L("Hyper-V does not support this."),
+                32772 => MachinesText.L("Hyper-V timed out."),
+                _ => MachinesText.L("Hyper-V returned code {0}.", code),
             };
         }
 
@@ -214,7 +214,7 @@ namespace Roda.Machines
                     if (state >= 8)
                     {
                         string text = job["ErrorDescription"] as string;
-                        return string.IsNullOrWhiteSpace(text) ? $"Hyper-V's job ended in state {state}." : text.Trim();
+                        return string.IsNullOrWhiteSpace(text) ? MachinesText.L("Hyper-V's job ended in state {0}.", state) : text.Trim();
                     }
                 }
                 catch (Exception ex)
