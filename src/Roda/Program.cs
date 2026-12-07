@@ -220,6 +220,23 @@ namespace Roda
                 });
                 return true;
             };
+            // 1995D 2039A (7 Dec 2026): the wheel wallpaper tells what it changes in Windows' wallpaper
+            Roda.DynamicDesktop.Wallpaper.WheelWallpaperService.PostAlert = (key, title, message, actionText, act) =>
+            {
+                var host = Roda.ActionCentre.ActionCentreHost.Instance;
+                if (host == null) return false;
+                host.Center.Post(new Roda.ActionCentre.Alert
+                {
+                    Key = key,
+                    Source = "Wallpaper",
+                    Title = title,
+                    Message = message,
+                    Colour = Roda.ActionCentre.AlertColour.Blue,
+                    ActionText = actionText,
+                    Act = act,
+                });
+                return true;
+            };
 #endif
 #if !RODAPE
             // 1804A, 1806B: the control channel, open while "Developer tools" is ticked

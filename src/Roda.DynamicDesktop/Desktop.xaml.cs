@@ -356,6 +356,14 @@ namespace Roda.DynamicDesktop
 
         private Brush GetRodaBackgroundBrush()
         {
+            // 1995D 2032: Roda's wheel through the day, while it is on (its picture fills the screen)
+            string wheel = _desktopManager.Wheel?.DrawnPicture;
+            if (!string.IsNullOrEmpty(wheel))
+            {
+                Brush brush = GetRodaBackgroundBrush_Image(wheel, RodaWallpaperStyle.Fill);
+                if (brush != null) return brush;
+            }
+
             switch (_settings.DesktopBackgroundType)
             {
                 case "imageWallpaper":
@@ -519,6 +527,33 @@ namespace Roda.DynamicDesktop
         {
             BackgroundBrush = null;
             setBackground();
+        }
+
+        /// <summary>
+        /// 1998B: as the shell, the wheel's next picture (or the usual background when the wheel goes off) fades in over
+        /// about a minute: the old picture lies on top and fades out.
+        /// </summary>
+        public void ShowWheel()
+        {
+            if (_desktopManager.ShellWindow == null) return;
+            Brush old = Background;
+            ReloadBackground();
+            if (old == null || ReferenceEquals(old, Background)) return;
+
+            fadeLayer.BeginAnimation(OpacityProperty, null);
+            fadeLayer.Background = old;
+            fadeLayer.Opacity = 1;
+            fadeLayer.Visibility = Visibility.Visible;
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromSeconds(60));
+            System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(fade, 10);   // a slow fade needs few frames
+            fade.Completed += (s, e) =>
+            {
+                if (fadeLayer.Background != old) return;   // a newer fade took over
+                fadeLayer.BeginAnimation(OpacityProperty, null);
+                fadeLayer.Visibility = Visibility.Collapsed;
+                fadeLayer.Background = null;
+            };
+            fadeLayer.BeginAnimation(OpacityProperty, fade);
         }
         #endregion
 

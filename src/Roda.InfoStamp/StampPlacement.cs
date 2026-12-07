@@ -42,6 +42,8 @@ namespace Roda.InfoStamp
             { "Roda_desktop_dark", StampSpot.RightMiddle },
             { "Roda_desktop_bright", StampSpot.RightMiddle },
             { "Roda_desktop_black", StampSpot.RightMiddle },
+            { "Roda_desktop_dawn", StampSpot.RightMiddle },    // 2032: the day cycle's two more barn pictures
+            { "Roda_desktop_night", StampSpot.RightMiddle },
         };
 
         /// <summary>The spot to use: the setting's, or for Auto the picture's own (right middle when it has none).</summary>
