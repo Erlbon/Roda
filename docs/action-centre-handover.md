@@ -1087,6 +1087,91 @@ Decision page C:\Temp\Claude\roda-media-slice3\index.html; Erlend's answers, 7 D
   opens but lay under masked windows in the test tool's picture. Not tried by the tool: the right-click on the main
   screen's desktop (the tool may not right-click the shell) and starting a player from the wallpaper.
 
+## The Web page kind of feature desktops (1966D; branch claude/feature-web-page-1be034, 7 Dec 2026)
+
+Decision page C:\Temp\Claude\roda-web-page\index.html; Erlend's answers, 7 Dec: 2275B 2276A 2277B 2278A 2279A 2280B
+2281A 2282B 2283B 2284A 2285B (all as recommended).
+- 2275B: a list of pages, each in its own Roda window; they show on the feature bar like programs and the three
+  layouts arrange them.
+- 2276A: a tick on each page, "My browser (my sign-ins and extensions)", off by default; ticked, the page opens in the
+  default browser if it is Edge or Chrome, otherwise Edge (as 2156A).
+- 2277B: the browser's app window (`--app=`) in the everyday profile, placed and framed by Roda like any program on a
+  feature screen, not kiosk mode. The words of 1966D change from "kiosk mode" to "an app window of your browser".
+- 2278A: one WebView2 profile for all of Roda's web pages, kept in Roda's own folder.
+- 2279A: the feature bar shows the page names with the site's icon, and Back and Reload for the one in front; no address.
+- 2280B: a link clicked to another site opens in the browser; moves the site makes itself (a sign-in) stay; links that
+  ask for a new window open in the browser too.
+- 2281A: Roda's own quiet page when a page cannot be reached, with the reason and Try now; it tries again every 30 s.
+- 2282B: "Reload every: never / 1 / 5 / 15 / 60 minutes" on each page, never by default; not while you are typing.
+- 2283B: pages are added on the Settings page, and from the bar's menu (Add a page..., Change..., Remove for the one in
+  front). The list starts empty.
+- 2284A: camera, microphone, location and notifications are asked, remembered per site, listed in Settings with Forget.
+- 2285B: no downloads in Roda's window; the link opens in the browser.
+
+Built (same branch, 7 Dec 2026), all behind `#if !RODAPE`; the WebView2 package (Microsoft.Web.WebView2 1.0.4370.26)
+is referenced only outside RodaPE:
+- `WebPages.cs` (pure, tested in `WebPageTests`): `WebPage` (name, address, inBrowser, reloadMinutes, zoom), saved in
+  the `pages` list of each `FeatureDesktop` (kept when the kind changes); `WebRules`: the address made whole (https://,
+  or http:// for localhost, home-network names and private addresses), the site of a host (bbc.co.uk, grafana.home),
+  the link rule of 2280B (a sign-in page by its words stays, so "Sign in with ..." buttons work), the reload rule, the
+  browser (Chrome when it is the default, otherwise Edge) and its `--app=` arguments.
+- `WebPageWindow.cs`: Roda's window, no frame, one engine and profile in %LOCALAPPDATA%\Roda\Web; links, new windows
+  and downloads to the browser; Roda's quiet page with Try now and a retry every 30 s (the engine's window is hidden
+  while it shows, since a WPF element cannot lie over it); a site's question in a strip on top, saved in the profile;
+  zoom saved with the page; "Copy address of this page" added to the right-click menu; memory level Low when not seen.
+- `FeatureDesktopHost.Web.cs`: the pages open with Roda (a Web page desktop is for showing them; not asked, see below),
+  when the screen is made one, and when a page is added; a page ticked "My browser" starts the browser with --app and
+  claims the browser's next new top window within 20 s (oldest waiting page first). The layouts arrange the pages'
+  windows; the bar lists every page (faint when not open, a click opens it) with ← and ⟳ for the one in front (Alt+Left
+  and F5 sent to a browser window); the menu has Add a page..., Change..., Remove; unplugging hides Roda's windows and
+  minimises the browser's, which come back with the screen. The browser's app windows are never slowed (their process
+  is the whole everyday browser) and keep the title bar the browser draws.
+- `WebPageDialog.cs`: the box for a page (Address, Name on the bar, Open it in: My browser, Reload every).
+- Settings: the Kind box now changes the kind (`SetKind`); a Web page screen shows its pages with Change and Remove,
+  Add a page..., and "Allowed and blocked for sites" with Forget (read from the profile through an open page).
+- The wallpaper on a Web page screen with no pages says how to add one.
+
+Defaults chosen without asking (confirm with Erlend): the pages open when Roda starts, the browser ones too (unlike
+2157A for Media, where nothing starts); a page left without a name shows its host on the bar.
+
+Tried live 7 Dec 13:44-13:57 (LEN T34w-20 as a Web page desktop, layout Grid; pages House on a local test server,
+Down at an address that refuses, Weather = yr.no ticked "My browser", Chrome being the default). The PC was locked the
+whole time, so the screen pictures are black and Roda's WPF windows drew black with PrintWindow; the state was read
+with UI Automation and window positions instead (scripts in C:\Temp\Claude\roda-web-page\live). Seen: House and Down
+in Roda's windows and Chrome's Yr app window claimed and laid out as the grid's three tiles, also when Roda starts;
+the bar with ←, ⟳ and House, Down, Weather; Down showing "Down cannot be reached ... Trying again every 30 seconds"
+with Try now; Try now and "Weather" on the bar work through UI Automation; with House's server stopped, House showed
+the quiet page, retried every 30 s, and came back by itself at the first retry after the server started. Picture of
+House drawn: C:\Temp\Claude\roda-web-page\live\grid-1.png. Two faults found and fixed in the test:
+- The engine reports a refused connection as status Unknown with no HTTP code (found with a trace), which was taken
+  for "the site answered with its own error page": no quiet page after a retry and no more retries. Now Unknown with
+  no answer counts as unreachable ("no answer").
+- Taking WS_CAPTION and WS_THICKFRAME off Chrome's app window left its own drawn title bar anyway; the browser's
+  windows are now left as they are.
+Chromium refuses port 9 outright, so Down never heals; that is the test address, not Roda.
+
+Tried again unlocked, 7 Dec 14:03-14:20. Three more faults found and fixed:
+- Roda's page windows lay under the feature wallpaper (the wallpaper keeps itself just above the desktop, and Roda's
+  own windows were below it). FeatureWallpaper has a KeepUnder hook now: on a Web page desktop it sits under the
+  lowest of the open pages. Picture: C:\Temp\Claude\roda-web-page\live\live-grid.png.
+- The page box from the bar's menu opened on the main screen; it now opens on the desktop's own screen (moved there
+  once drawn). From Settings it stays over Settings.
+- The page box's Reload list stood centred under the fields; it lines up on the left now.
+Seen working: a link to another site opened in Chrome and the page stayed; a link asking for a new window opened a
+Chrome tab; a download went to the browser and landed in Downloads; "Ask for the camera" showed the strip
+"127.0.0.1 wants to use your camera. Allow / Block" (C:\Temp\Claude\roda-web-page\live\camera-strip.png), and Block
+gave the page NotAllowedError; a same-site link stayed in the page and ← on the bar went back; the bar's menu (Add a page..., Change House...,
+Remove House, Layout, Hide Roda's bars here, Feature desktops in Settings..., Stop using this screen); Add a page made a
+fourth tile and a bar button and was saved; Remove took it away again; the Settings section shows the pages table with
+Opens in, Change and Remove. The USB-C cable to the second screen was pulled by accident: when it came back, the pages
+were laid out again in their tiles and Roda stayed up. Two layout notes, as built: the grid puts the last-used page
+first, as on the other kinds; a removal from the menu has no "are you sure".
+Not tried: zoom (Ctrl+wheel saved per page), Back and Reload sent to a browser window, the typing check before a
+reload, the Allowed and blocked list's Forget.
+Norwegian (merged with main after the language thread, 7 Dec): every text above is in texts.json "nb_NO". Texts that
+were glued together in code are whole sentences with {0} places now (the quiet page's reason and "Trying again" are two
+lines, the hover box has one line per fact, the ask strip has one sentence per kind). Not looked at live in Norwegian.
+
 ## The Machines menu (built 7 Dec 2026, branch claude/machines-menu-20ee48; 1942A step 1)
 
 - `src/Roda.Machines` (with `Roda.Machines.Tests`, 37 tests): `Machine`/`RemoteComputer` (the model), `Parsing.cs`
@@ -1191,7 +1276,9 @@ desktops). Claimed in other worktrees on 7 Dec (seen there, not yet here): 2195-
 screen-capture thread, branch claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). 2235-2254 the
 gaming feature desktop (claimed 7 Dec on its branch, claude/gaming-desktop-2c15f6). 2255-2274 the Norwegian
 translation (claimed 7 Dec 2026 by the language thread, branch claude/language-6b3150; page
-C:\Temp\Claude\roda-language\index.html; 2255-2269 used and answered). Next free 2275.
+C:\Temp\Claude\roda-language\index.html; 2255-2269 used and answered). 2275-2294 the Web page kind of feature desktops
+(claimed 7 Dec 2026, branch claude/feature-web-page-1be034; page C:\Temp\Claude\roda-web-page; 2275-2285 used and
+answered). Next free 2295.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)

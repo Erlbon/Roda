@@ -98,6 +98,9 @@ namespace Roda.FeatureDesktops
             // Roda's exit never calls the extensions' Stop (ExtensionService.Stop has no caller), so the frames and the
             // full speed are given back here when Roda quits; found in the live test of 7 Dec 2026
             if (System.Windows.Application.Current != null) System.Windows.Application.Current.Exit += OnAppExit;
+#if !RODAPE
+            SyncWebPages();   // a Web page desktop is for showing its pages: they open with Roda
+#endif
             ArrangeSoon();
         }
 
@@ -121,6 +124,9 @@ namespace Roda.FeatureDesktops
             GiveAllDesktopsBack();   // 2202A
             AllFullSpeedBack();
             StopMedia();
+#if !RODAPE
+            CloseAllPages();
+#endif
             CloseLibraries();
             CloseBars();
         }
@@ -157,6 +163,9 @@ namespace Roda.FeatureDesktops
             // programs minimised; they come back (not playing) when that monitor returns
             foreach (string gone in before.Except(now, StringComparer.OrdinalIgnoreCase))
             {
+#if !RODAPE
+                if (IsWeb(_set.ForMonitor(gone))) { WebScreenGone(_set.ForMonitor(gone)); continue; }
+#endif
                 List<IntPtr> windows = WindowsOfDesktopAnywhere(_set.ForMonitor(gone)).ToList();
                 PausePlayersOf(windows);
                 foreach (IntPtr w in windows)
@@ -170,7 +179,14 @@ namespace Roda.FeatureDesktops
             {
                 foreach (IntPtr w in _minimisedForUnplug) Native.ShowWindow(w, Native.SW_SHOWNOACTIVATE);
                 _minimisedForUnplug.Clear();
+#if !RODAPE
+                foreach (string back in now.Except(before, StringComparer.OrdinalIgnoreCase))
+                    if (IsWeb(_set.ForMonitor(back))) WebScreenBack(_set.ForMonitor(back));
+#endif
             }
+#if !RODAPE
+            SyncWebPages();
+#endif
             ArrangeSoon();
         }));
 
@@ -194,6 +210,14 @@ namespace Roda.FeatureDesktops
                     bar.ProgramPicked += (b, hwnd) => BringToLarge(b.Desktop, hwnd);
                     bar.MenuOpening += (b, menu) => FillDesktopMenu(b.Desktop, menu);
                     bar.HoverLines = hwnd => HoverLines(d, hwnd);
+#if !RODAPE
+                    if (IsWeb(d))
+                    {
+                        bar.ShowWebButtons(true);   // 2279A: Back and Reload for the page in front
+                        bar.BackPicked += b => WebBack(b.Desktop);
+                        bar.ReloadPicked += b => WebReload(b.Desktop);
+                    }
+#endif
                     bar.Show();
                     _bars.Add(bar);
                 }
@@ -215,6 +239,9 @@ namespace Roda.FeatureDesktops
                         ? ProgramFinder.Installed(KindPrograms.Media) : Array.Empty<InstalledProgram>();
                     var wall = new FeatureWallpaper(s.Screen, d, players);
                     wall.MenuWanted += (w, p) => OpenMenu(m => FillDesktopMenu(w.Desktop, m));
+#if !RODAPE
+                    if (IsWeb(d)) wall.KeepUnder = () => _open.Where(o => o.Desktop == d && o.Live).Select(o => o.Hwnd).ToList();
+#endif
                     wall.Show();
                     _walls.Add(wall);
                 }
@@ -265,6 +292,13 @@ namespace Roda.FeatureDesktops
         /// <summary>The desktop's own menu: "Media ▾" on its bar, and the right-click on its wallpaper (2169A).</summary>
         private void FillDesktopMenu(FeatureDesktop d, ItemsControl menu)
         {
+#if !RODAPE
+            if (IsWeb(d))
+            {
+                FillWebMenu(d, menu);   // 2283B
+                menu.Items.Add(new Separator());
+            }
+#endif
             if (IsGames(d)) FillGamesMenu(d, menu);   // 2238C, 2249A
             var layouts = new MenuItem { Header = "Layout" };
             foreach (var (layout, text) in new[] { (FeatureLayout.Front, "The one in front fills it"), (FeatureLayout.Grid, "Grid"), (FeatureLayout.LargeWithStrip, "One large with a strip") })
@@ -293,7 +327,7 @@ namespace Roda.FeatureDesktops
                 if (start.Items.Count == 0) start.Items.Add(new MenuItem { Header = "No player from the list is installed", IsEnabled = false });
                 menu.Items.Add(start);
             }
-            if (!IsGames(d))
+            if (!IsGames(d) && !string.Equals(d.Kind, FeatureKinds.Web, StringComparison.OrdinalIgnoreCase))
                 menu.Items.Add(new MenuItem { Header = "The " + FeatureKinds.DisplayName(d.Kind).ToLowerInvariant() + " list... (later)", IsEnabled = false });
             menu.Items.Add(new Separator());
             if (OpenSettings != null)
@@ -387,8 +421,12 @@ namespace Roda.FeatureDesktops
 
         public static readonly IReadOnlyList<string> AllKinds = new[] { FeatureKinds.Media, FeatureKinds.Games, FeatureKinds.Machine, FeatureKinds.Hardware, FeatureKinds.Web, FeatureKinds.Ai };
 
-        /// <summary>Media and Games are built; the other kinds come in later builds.</summary>
+        /// <summary>Media, Games and Web page are built; the other kinds come in later builds.</summary>
+#if !RODAPE
+        public static bool IsBuilt(string kind) => kind == FeatureKinds.Media || kind == FeatureKinds.Games || kind == FeatureKinds.Web;
+#else
         public static bool IsBuilt(string kind) => kind == FeatureKinds.Media || kind == FeatureKinds.Games;
+#endif
 
         private static string MainMonitorId() =>
             System.Windows.Forms.Screen.PrimaryScreen == null ? null : MonitorIdOf(System.Windows.Forms.Screen.PrimaryScreen.DeviceName);
@@ -444,6 +482,9 @@ namespace Roda.FeatureDesktops
             // 1963B: the windows already there that are not the kind's move to the screen last worked on; the
             // kind's programs elsewhere come over (2151A)
             foreach (IntPtr w in TopWindows()) Guard(w, WindowEvent.Opened);
+#if !RODAPE
+            SyncWebPages();
+#endif
             BuildBars();
             Changed?.Invoke(this, EventArgs.Empty);
             ArrangeSoon();
@@ -454,6 +495,9 @@ namespace Roda.FeatureDesktops
         {
             if (!_set.Remove(monitorId)) return false;
             Save();
+#if !RODAPE
+            SyncWebPages();   // its pages close
+#endif
             BuildBars();
             Changed?.Invoke(this, EventArgs.Empty);
             ArrangeSoon();   // gives the frames back (1938D)
@@ -555,6 +599,9 @@ namespace Roda.FeatureDesktops
         {
             List<FeatureDesktop> present = Present();
             if (present.Count == 0 || _arranging) return;
+#if !RODAPE
+            if (GuardWeb(hwnd, what)) return;   // a page's app window in the browser
+#endif
 
             WindowFacts facts = FactsOf(hwnd);
             if (facts == null) return;
@@ -656,7 +703,17 @@ namespace Roda.FeatureDesktops
                 foreach (FeatureDesktop d in _set.Present(screens.Select(s => s.MonitorId)))
                 {
                     var s = screens.First(x => string.Equals(x.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase));
-                    List<IntPtr> mine = top.Where(w =>
+                    bool web = false;
+#if !RODAPE
+                    web = IsWeb(d);
+#endif
+                    List<IntPtr> mine = web
+#if !RODAPE
+                        ? WebLaidOut(d, top)   // 2275B: each page its own window
+#else
+                        ? new List<IntPtr>()
+#endif
+                        : top.Where(w =>
                     {
                         WindowFacts f = FactsOf(w);
                         return f != null && string.Equals(f.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase)
@@ -672,7 +729,10 @@ namespace Roda.FeatureDesktops
                     System.Drawing.Rectangle wa = d.HideBars ? s.Screen.Bounds : s.Screen.WorkingArea;
                     var area = new Box(wa.Left, wa.Top, wa.Width, wa.Height);
                     IReadOnlyList<Box> boxes = Layouts.Arrange(d.Layout, area, mine.Count, mine.IndexOf(large));
-                    TakeFrames(mine);   // 1938D: no title bars or edges here; before the sizes are set
+                    // 1938D: no title bars or edges here; before the sizes are set. On a Web page desktop Roda's windows
+                    // have none, and the browser's app window keeps the title bar it draws itself (taking the style
+                    // bits off left it drawn anyway, live test 7 Dec 2026)
+                    if (!web) TakeFrames(mine);
                     for (int i = 0; i < mine.Count; i++)
                     {
                         if (Native.IsZoomed(mine[i])) Native.ShowWindow(mine[i], Native.SW_RESTORE);
@@ -684,6 +744,17 @@ namespace Roda.FeatureDesktops
                     // one back); the one in front (or the large one) is lit
                     IntPtr front = top.FirstOrDefault(mine.Contains);
                     IntPtr lit = d.Layout == FeatureLayout.LargeWithStrip ? large : front;
+#if !RODAPE
+                    if (web)
+                    {
+                        // the bar lists every page, open or not (2279A); Roda's pages not seen use less memory (1991B)
+                        foreach (FeatureBar bar in _bars.Where(x => x.Desktop == d))
+                            bar.SetPrograms(WebBarPrograms(d, lit));
+                        keepFrameless.UnionWith(mine);
+                        WebSetSeen(d, new HashSet<IntPtr>(FullSpeed(d.Layout, mine, front, large)));
+                        continue;
+                    }
+#endif
                     List<IntPtr> onBar = top.Where(w =>
                     {
                         WindowFacts f = FactsOf(w);
