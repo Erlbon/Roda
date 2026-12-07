@@ -414,7 +414,11 @@ About menu into both builds); 1930A, 1980C and 2012 assume Places, so it comes b
   it does not, that line is left out and Settings says so.
 - 1927A a Now Playing item from Windows' media controls, shown only while something plays or is paused: note sign,
   title (or hover only, a tick), click for previous / play-pause / next and the player's name. A sixth movable item, on
-  the bar or in the action centre (1761's rule). Brings the now-playing part of 893 forward.
+  the bar or in the action centre (1761's rule). Brings the now-playing part of 893 forward. Changed 7 Dec (media
+  desktop thread): it shows only on the menu bar of the screen where the playing program's window is (a minimised
+  window counts for the screen it comes back on); a player with no window counts for the media desktop's screen, or
+  the main screen when there is none. Erlend: "I do not want 'now playing' on the screens where the content is not
+  shown."
 - 1928A a » button: what does not fit goes behind it, from the far left of the right side's order (tray first); the
   clock, the in-use sign and the action-centre button never go; the left side and stacks keep their room first.
 - 1929 Keep as is: no weather. Erlend: "I hate weather plugins. look out the window."
