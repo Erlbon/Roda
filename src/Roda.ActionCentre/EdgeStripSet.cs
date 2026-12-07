@@ -40,7 +40,8 @@ namespace Roda.ActionCentre
             if (_shell == null) return;
             List<AppBarScreen> screens = AppBarScreen.FromAllScreens();
             List<System.Drawing.Rectangle> wanted = EdgeGeometry.ScreensWithStrip(Side, screens.Select(s => s.Bounds).ToList());
-            foreach (AppBarScreen s in screens.Where(s => wanted.Contains(s.Bounds)))
+            // 1964B: no app bar or action centre on a feature desktop's screen
+            foreach (AppBarScreen s in screens.Where(s => wanted.Contains(s.Bounds) && !FeatureScreens.IsFeatureScreen(s.DeviceName)))
             {
                 try
                 {

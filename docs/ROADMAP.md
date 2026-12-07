@@ -258,7 +258,7 @@ An AI desktop is the fifth kind of feature desktop (3m). It works with any AI pr
 
 Order of the work (1984B): session states and "Send to AI" come first, before the Machines menu (step 1 of 1942A), because they need no feature desktop. The AI screen itself comes with the other feature desktops in step 3, and Roda's MCP server after that.
 
-Status (7 Dec 2026): the client profiles (nine shipped), the state command and Roda's listener for it, and the "waiting for you" alert are built. The menu-bar icons, the Connect buttons and "Send to AI" wait for cards 2130-2141.
+Status (7 Dec 2026): built: the client profiles (nine shipped), the state command and Roda's listener for it, the "waiting for you" alert, the AI page in Roda's settings with Connect and Disconnect, "Send to AI" (the camera menu, Shift+Print Screen, and right-click in Places and on the desktop), and the AI desktop, before the Machines menu, which replaces the order in 1984B. A screen becomes the AI screen from its right-click menu; its second bar holds the AI menu, the session icons and the layout button; the strip shows live pictures of the windows behind it (cards 2144-2149).
 
 | Card | What | Size | Source |
 |---|---|---|---|
@@ -273,6 +273,7 @@ Status (7 Dec 2026): the client profiles (nine shipped), the state command and R
 | 1981C, 1986A | A send lands in the session in front on the AI screen (without an AI desktop: the AI window used last). With Shift held, a list of open sessions to pick from; Roda's best guess, from the session's project folder and the grabbed window's title, comes first, marked "matches the window you grabbed". Roda never sends there by itself. Apps get a pasted picture; terminal tools get a file's path, the picture saved first in a folder shown in Roda's settings | small | - |
 | 1982C | An MCP server of Roda's for users, for any MCP program, reading only at first: open windows and screens, action-centre alerts, hardware readings, what is playing. Never the clipboard or what is inside windows; Roda's settings warn that window titles can hold private things. Separate from the developer tools (1804A) and Roda.Mcp (1805A) | medium | - |
 | 1991B | A feature desktop costs less than its programs side by side: programs behind the one in front, or in the strip, run in Windows' efficiency mode (low priority and power, never frozen; full speed when brought forward); one WebView2 engine for all of Roda's web pages, and media sites as site apps of one browser; one media player sounding at a time, the others paused; one sensor helper for the hardware page and the action centre. Resting the pointer on a desktop's mark shows its memory and processor use, its programs added up | medium | - |
+| 2144A-2149A | The AI desktop as built: made from a screen's right-click menu (the Feature desktops settings page after the comparison with the media desktop); an "AI" menu at the left of its second bar (sessions, Send to AI, Layout, AI settings, Stop); live pictures in the strip; the strip down the side of a screen wider than 16:9, else along the bottom; the layout button opens the three layouts; one icon per session, then one for each AI window without one | medium | - |
 
 ## 3o. Decided Yes: Roda's own themes (6 Dec 2026, cards 1873-1892)
 

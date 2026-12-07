@@ -67,6 +67,7 @@ namespace Roda.ActionCentre
             _windows.IconsArrived += MarkDirty;
             _edges.Build(_options.Pinned, AppBarPanel.PanelWidthDip);
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+            FeatureScreens.Changed += OnFeatureScreensChanged;   // 1964B: no strip on a feature desktop's screen
             _timer.Tick += OnTick;
             _timer.Start();
             if (_options.Pinned) Open(manual: true);
@@ -76,6 +77,7 @@ namespace Roda.ActionCentre
         {
             _timer.Stop();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            FeatureScreens.Changed -= OnFeatureScreensChanged;
             _programs.PinnedChanged -= OnPinnedChanged;
             _windows.IconsArrived -= MarkDirty;
             _panel?.Close();
@@ -84,6 +86,8 @@ namespace Roda.ActionCentre
         }
 
         private void MarkDirty() => _listDirty = true;
+
+        private void OnFeatureScreensChanged() => OnDisplaySettingsChanged(null, EventArgs.Empty);
 
         private void OnPinnedChanged(object sender, EventArgs e) =>
             _panel?.Dispatcher.BeginInvoke(new Action(() => { _listDirty = true; RefreshList(); }), DispatcherPriority.Background);
