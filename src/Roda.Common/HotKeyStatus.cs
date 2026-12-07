@@ -17,6 +17,7 @@ namespace Roda.Common
         public const string DesktopList = "DesktopList";     // Roda addition (7 Dec 2026, 2198B)
         public const string GoToDesktop = "GoToDesktop";
         public const string MoveWindowDesktop = "MoveWindowDesktop";
+        public const string SendToAi = "SendToAi";   // Roda addition (7 Dec 2026, 2135A): Shift+Print Screen
 
         private static readonly Dictionary<string, bool> _taken = new Dictionary<string, bool>();
 

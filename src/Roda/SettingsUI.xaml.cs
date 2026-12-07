@@ -73,6 +73,7 @@ namespace Roda
             Step("desktop background", loadDesktopBackgroundSettings);
             Step("info stamp", loadInfoStamp);   // Roda addition (6 Dec 2026, 2015-2025): SettingsInfoStampPanel.cs
             Step("feature desktops", loadFeatureDesktops);   // Roda addition (7 Dec 2026, 2165A): SettingsFeatureDesktopsPanel.cs
+            Step("ai", loadAiPage);              // Roda addition (7 Dec 2026, 2140A): SettingsAiPanel.cs
             Step("hot keys", loadHotKeys);
             Step("logging levels", loadLoggingLevels);
             Step("notification area", loadNotificationSettings);

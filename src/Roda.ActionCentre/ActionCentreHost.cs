@@ -111,6 +111,7 @@ namespace Roda.ActionCentre
             BuildStrips();
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
+            FeatureScreens.Changed += OnFeatureScreensChanged;   // 1964B: the AI desktop's screen (until 2295A folds it in)
             _timer.Tick += OnTick;
             _timer.Start();
 
@@ -130,6 +131,7 @@ namespace Roda.ActionCentre
             _timer.Stop();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             ScreenRoles.Changed -= OnDisplaySettingsChanged;
+            FeatureScreens.Changed -= OnFeatureScreensChanged;
             _sources?.Stop();
             StopClock();
             Center.ToastRequested -= OnToast;
@@ -141,6 +143,8 @@ namespace Roda.ActionCentre
         private void BuildStrips() => _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip);
 
         private void CloseStrips() => _edges.Close();
+
+        private void OnFeatureScreensChanged() => OnDisplaySettingsChanged(null, EventArgs.Empty);
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e)
         {

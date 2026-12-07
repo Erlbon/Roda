@@ -1206,6 +1206,287 @@ lines, the hover box has one line per fact, the ask strip has one sentence per k
 - Roadmap: the 3l status line went in on Erlend's yes to its wording (7 Dec 2026); rows for 2112-2118 are not in
   docs/ROADMAP.md (wording needs his yes on a page).
 
+## AI states and "Send to AI" (7 Dec 2026, branch claude/ai-states-1108e5, committed in 3f90b2a)
+
+Built (1977A, 1985C, 1988A), nothing the user sees yet except the alert:
+- `src/Roda.Ai` (plain C#, tests in `src/Roda.Ai.Tests`, 32 tests): `ClientProfile` (the format), `ProfileStore`
+  (shipped `AiClients\` beside Roda.exe, then `%LOCALAPPDATA%\Roda\AiClients\`, same id replaces), `AiStateMessage`
+  (the command's words, the hook's JSON on stdin or Codex's JSON argument), `AiSessions` (the list, states, names from
+  the project folder, at most 32, sessions of closed windows taken off), `AiHub` (the one shared instance).
+- Nine profiles in `src/Roda.Ai/AiClients` (Claude Code, Claude, ChatGPT, Copilot, Gemini, Codex CLI, Gemini CLI,
+  LM Studio, Ollama). Gemini CLI's hook lines are from its documentation, not tried.
+- `src/Roda/AiStateChannel.cs`: `Roda.exe --ai-state <session|-> <state> ...` and the listener (pipe
+  `Roda.AiState.<session id>`, current user only, on without Developer tools, never in RodaPE). The command finds the
+  session's window (a visible console, else the first parent process with a titled window), ends at once with 0 when
+  Roda is not running, about 0.3 s a call. "Waiting" posts a blue action-centre alert with "Show it"; it goes when the
+  session moves on. `Roda.exe /ctl ai` lists sessions and profiles.
+- Found: Git Bash (Claude Code's hook shell) turns `/ai-state` into `C:/Program Files/Git/ai-state`, which started a
+  whole Roda on 7 Dec (ended with /quit). Profiles write `--ai-state`; a mangled path still counts. The same trap
+  applies to `/quit` and `/ctl` from Git Bash (not changed).
+- Draft public text `docs/ai-client-profiles.md`: needs Erlend's yes (card 2141) before it is committed.
+- Tested: unit tests; the command against a stand-in listener from bash, cmd-free PowerShell and with the hook JSON on
+  stdin. Not tried in a running Roda (ask before starting one).
+- Erlend, 7 Dec 2026, in chat: "I don't want any of the feature desktop icons to take up top bar space at all. They
+  can have a secondary top bar, but I want to keep the top bar as unison as possible over all the desktops." So no
+  AI session icons and no feature-desktop icons or marks on the menu bar of any screen; this changes where 1977A,
+  1989A, 1965A and 1941B's marks show: on a secondary bar instead. Card 2131 (place on the top bar) withdrawn; the
+  secondary bar's cards are 2142-2143.
+- Answers of 7 Dec 2026 (page C:\Temp\Claude\roda-ai-states), with Erlend's notes in his words:
+  2130B with A: the client's own icon with a coloured state dot. "as for the other feature desktops, I would rather
+  not crowd the top bar, make a second bar underneath. Also we need one drop-down menu per feature desktop. Having the
+  sessions name is recipe for disaster. Sessions are autonamed and closed within 400k context." So sessions are not
+  told apart by their names (OPEN: the drop-down menu per feature desktop, a later card).
+  2131 withdrawn (his rule above). 2132B done icons stay, dim after 10 minutes. 2133B at most six icons, waiting first,
+  the rest behind "+n". 2142A the secondary bar is always there while it has anything in it and takes its height
+  from the screen: "remember this is for the dedicated feature desktop. it makes no sense to hide it." 2143 answered
+  "?" with "All the feature desktops": read as D, the secondary bar is on every feature desktop's screen (not on
+  ordinary screens). 2134A blue, normal alert. 2135A Shift+Print Screen crops and sends. 2136C
+  %LOCALAPPDATA%\Roda\AiPictures, 7 days, both changeable in settings. 2137B paste with Ctrl+V, then the old clipboard
+  back. 2138A the path typed into the terminal. 2139A no AI window used yet: the Shift list opens. 2140A an "AI" page
+  in Roda Settings. 2141A yes to docs/ai-client-profiles.md and the roadmap status line as shown (kind and media rows
+  added before he answered; shown on the page).
+- Asked in chat 7 Dec: where session states show before an AI desktop exists, since the secondary bar is on feature
+  desktops only and the menu bar carries none. Closed the same day (in thread 1): 7 Dec 2026, in chat: A, build the AI
+  desktop now (changes 1984B: the AI screen is built now, not in step 3; the session states show on its secondary bar;
+  no stopgap in the action centre). Erlend's words: "A, build the AI desktop now". Then: "we want to build these a
+  little bit in paralell, to see if the implementations differ, and then do a best-of-breed comparison later". So the
+  AI desktop gets its own feature-desktop base (the screen, the secondary bar, the layout button), built apart from the
+  media desktop's (branch claude/media-desktop-22c3b6), with its choices written down here for the comparison. The
+  client-profile format (Roda.Ai) stays shared. The roadmap 3n wording for this needs his yes to the exact text.
+
+Built 7 Dec 2026, second thread (2140A, 1978C, 1979A-1981C, 1986A, 2135A-2139A), not committed, not tried in a running
+Roda yet:
+- `Roda.Ai`: `HookConnector` (Connect/Disconnect as text in, text out: JSON objects merged key by key, Roda's hook
+  entries added after the user's own; Roda's entries are those running `ai-state` with `client=<id>`, so an old
+  Roda.exe path is replaced; a file with comments or bad JSON is refused; Codex: one `notify` line at the top, refused
+  when another program's notify line is there; line endings kept), `LineDiff` (the change shown), `AiPictures`
+  (`%LOCALAPPDATA%\Roda\AiPictures`, names "Roda AI yyyy-MM-dd HHmmss.png", only those deleted, after 1/3/7/14/30 days
+  or never), `SendTargets` (the window used last; the Shift list's order and the best guess: the session's full
+  project path in the grabbed title beats its folder name as a whole word; the grabbed window is never its own guess).
+  24 new tests (57 in Roda.Ai.Tests).
+- Settings: `Settings.Ai.cs` (AiPicturesFolder, AiPicturesDays, EnableSendToAiHotKey). An "AI" page before Advanced
+  (`SettingsAiPanel.cs`, hidden in RodaPE): one row per profile with what it takes and how it reports; hook and notify
+  clients get "Connect <name>", "Disconnect", "Show the lines" and "Copy the lines"; Connect and Disconnect open a
+  window with the change (+/- lines, far unchanged lines folded) and write only on yes; the first Connect keeps
+  `<file>.before-roda` (never overwritten later); writing goes through `<file>.roda-new` and File.Replace. Then the
+  pictures folder (Change, Open, Back to the default) and "Delete them", and "Open the profiles folder" / "Read the
+  profiles again". The Keys list (1906A) has a "Send to AI  Shift+Print Screen" tick, with "taken".
+- Send to AI (`SendToAi.cs`, `Commands\SendToAiCommand.cs`): the camera menu has a "Send to AI" submenu (Crop an
+  area, Window in front, Whole screen), hidden in RodaPE; Shift+Print Screen crops and sends; "Send to AI" on the
+  right-click menu of files and folders in Places and on the desktop (Roda's shell-item commands). Roda watches the
+  window in front (a WinEvent hook) and sends to the AI window used last; Shift held at the click, or no AI window used
+  yet, opens the list at the mouse ("matches the window you grabbed" under the guess). Apps: clipboard, window forward,
+  Ctrl+V once Shift/Ctrl/Alt/Win are up, the old clipboard back after 1.5 s unless something new was copied. Terminal
+  tools: the picture saved in AiPictures, the quoted path typed with SendInput, never Enter. A note at the mouse says
+  "Sent to <client>". Apps are found by program file or app id (the window's, else the packaged process's); terminal
+  tools by the sessions their hooks reported.
+- Live test, 7 Dec 2026 (x64, Erlend's go): the AI page, the Connect window, the camera menu and its submenu, the Shift
+  list (with a test session from the real `--ai-state` command: "Claude Code: Claude (roda)" first, "matches the
+  window you grabbed") and the Keys row (Shift+Print Screen registered, not taken) all drew as meant; pictures in
+  C:\Temp\Claude\roda-ai-states\live. Connect, Connect again (nothing written) and Disconnect on a copy of his
+  ~/.claude/settings.json gave the file back byte for byte, and `.before-roda` equalled the original. His real
+  ~/.codex/config.toml already has another program's notify line: the page shows it in red and Connect refuses. Roda
+  found the Claude app as an AI window. Not tried: a real send (it would paste into his open chat), Shift+Print Screen
+  pressed by hand, the right-click "Send to AI" in Places and on the desktop. Developer tools was ticked for the test
+  and the settings file put back as it was. Seen in passing: on the Menu bar page the Settings window's content is
+  about 3400 px wide (the Roda menu's entry ticks spread out); not from this work.
+- New control commands for testing (desktop build): `settings [page=desktop|menubar|ai] [scroll=<px>]` (opens Settings,
+  gives its hwnd), `picture target=wpf:<hwnd>` (a Roda window drawn from its own content, nothing in front of it),
+  `menu name=<x:Name> [action=close]` (opens a menu bar item's submenu, e.g. CameraMenuItem then SendToAiItem),
+  `ai action=targets` (the AI windows Send to AI finds, and the one it would use), `ai action=list [title=...]` (the
+  Shift list; picking sends nothing), `ai action=preview|connect|disconnect client=<id> file=<copy>` (refuses the
+  client's own settings file).
+- Not built: "Send to AI" in the app bar's right-click menu (its lines are programs and windows, not files) and
+  dropping on the AI screen or its mark (neither exists yet). Shift+Print Screen always goes to the window used last
+  (Shift is part of the key); the list comes from Shift at a menu click.
+- Cards 2130-2143 (page C:\Temp\Claude\roda-ai-states): icon look and place, done icons, many sessions, the alert,
+  the crop-and-send key, the pictures folder, pasting, the empty case, the settings page, the write-up. The menu-bar
+  icons, Connect/Disconnect and "Send to AI" wait for them.
+
+### The AI desktop (7 Dec 2026, third thread; cards 2144-2149)
+
+Erlend, 7 Dec: "A, build the AI desktop now" (before the Machines menu; replaces the order in 1984B), built as its own
+feature-desktop base apart from the media thread's (claude/media-desktop-22c3b6, src/Roda.FeatureDesktops), so the two
+can be compared ("best-of-breed comparison later"). Only Roda.Ai is shared.
+- Answers of 7 Dec 2026 (page C:\Temp\Claude\roda-ai-desktop-2), all as recommended: 2144A a screen becomes the AI
+  screen by right-clicking its menu bar or desktop, "Make this screen a feature desktop" > AI, and "Stop using this
+  screen for AI" there afterwards; the Feature desktops settings page (1960C) comes after the comparison, built once
+  for all kinds. 2145A the AI desktop's own drop-down menu "AI" at the secondary bar's left end: the sessions with
+  their states (click brings forward), Send to AI (Crop an area, Window in front, Whole screen), Layout, AI settings,
+  Stop using this screen for AI. 2146B the strip shows live pictures of the windows (Windows' DWM thumbnails); the
+  windows wait behind the large one in efficiency mode; a click swaps one into the large place. 2147C the strip is down
+  the right side on a screen wider than 16:9, along the bottom on others, changeable in the layout list. 2148B the
+  layout button opens a list of the three layouts with pictures, the one in use ticked (the same list under Layout in
+  the AI menu). 2149A one icon per session (client icon with state dot, waiting first, 2133B), then one plain icon per
+  AI window with no session; a click on either brings its window forward.
+- Decided without a card (no choice under his cards): AI programs go to the AI screen (1939C with 1975B; a terminal
+  once its session reports); the secondary bar is 22 px as shown on card 2142; the AI screen is remembered by the
+  monitor's own id (model and serial) with the screen name as a fallback.
+
+Live test, 7 Dec 2026 (x64, Erlend's go, his choice B: the Claude app left out with a temporary user profile, three
+conhost windows reporting test sessions with `--ai-state`): the wide screen (DISPLAY2, EDID id 30AEF3614750525A-V307ZRPG)
+became the AI screen; Outlook and Teams moved off it to the laptop screen; the three terminals were taken, title bars
+off; the bar showed "AI ▾", three Claude icons (amber, blue, green) and the layout button; the strip down the side
+showed the two windows behind as live pictures; the grid put the three side by side; the AI menu and the layout list
+drew as meant; Stop gave the title bars back and closed the bar. Found and fixed: the strip window kept WinForms' first
+300 x 300 size (now Bounds and SetWindowPos both, AutoScaleMode None). Found, then fixed (thread 2's code, asked for
+7 Dec): in Windows Terminal, direct or through Windows' default-terminal hand-off, `--ai-state` recorded the tab's
+hidden "PseudoConsoleWindow" (a ConPTY window that Windows Terminal owns), not a real window, so the session was
+dropped and the AI desktop could not match it to a window. It now records the window that owns the pseudo console (the
+Windows Terminal window, rule in Roda.Ai/SessionWindowRule.cs, 4 tests); a classic console still records itself; a
+pseudo console with no visible owner (an editor's terminal) falls back to the parent processes. Checked with a stand-in
+listener on the pipe, no Roda: a `wt` tab and a hand-off tab both gave CASCADIA_HOSTING_WINDOW_CLASS (WindowsTerminal),
+a conhost console gave ConsoleWindowClass. Limit: tabs in one Windows Terminal window share that window, so their
+sessions show the same window. Then tried with real Claude Code hooks (claude -p with the profile's hooks in a
+settings file of its own, the stand-in listener on the pipe, no Roda): Claude Code runs a hook with a hidden console
+of its own, so the hand-off tab was matched to the Claude app's window. Fixed the same day: each parent process's
+console is now asked on the way up (claude.exe's is the terminal's), before its top-level windows. After the fix a `wt`
+tab and a hand-off tab gave the Windows Terminal window, a conhost console its own window, and a hook from a Claude
+Code session inside the Claude app still gave the Claude app. Once Erlend had logged the command-line claude in, the
+rest was tried in a `wt` tab: a task that ran a tool gave working, working (after the tool), done and ended; an
+interactive session asked to write a file with --permission-mode default gave working, then waiting at the permission
+question; every one with the Windows Terminal window. (Without --permission-mode default this Claude Code wrote the
+file and ran `echo hi` without asking, so no waiting came.)
+
+Second live test, 7 Dec 2026 (x64, Erlend's go, B again: the Claude app left out with the temporary profile; three
+real Claude Code sessions, each in its own `wt -w new` window, with the profile's hooks in a settings file of their
+own): all three windows were taken onto the AI screen and the bar showed them waiting (the permission question),
+working (a 4-minute command) and done, in that order, with the Gemini window that was open; the strip and the grid drew
+them. Closing a window took its session off within 3 seconds; Stop gave the title bars back, and Gemini came out of
+efficiency mode. Found: an elevated window (an "Administrator: Windows PowerShell" console) stays on the AI screen;
+Windows Terminal keeps its own tab row with its buttons, since it draws its own title bar (not fixed); with four
+windows the grid's 3 + 1 rows left two corners empty, where the desktop and the elevated console showed.
+Fixed the same day (Erlend asked): the grid's short last row now shares the whole width (no empty corner; tiles in a
+row keep one height, the last row's are wider; tests). An elevated window cannot be moved, sent back or minimised by
+a Roda that is not elevated (tried: SetWindowPos and ShowWindow both give "access denied"), so Roda now says once in
+the action centre that it stays, and why when Windows says it runs as administrator (the token's elevation), keeps
+the AI windows and the strip above it while it is not the window in use, and forgets it (and takes the alert away)
+once it is closed or moved off by hand, so it is tried again if it comes back. Tried live (B again, Erlend's go): the
+grid put the three terminals on top and Gemini across the whole bottom row; the action centre showed "\"Administrator:
+Windows PowerShell\" stays on the AI screen" with the administrator reason. Found in that test: putting the AI windows
+back on top with HWND_TOP does nothing while Roda is not the program in use (Windows answers yes and changes nothing);
+"always on top" and straight back does work (Native.RaiseFromBehind), and then, with the console in use, it stayed in
+front, and within a second of switching to another screen's window Gemini was above it again, the focus unmoved.
+Pictures E-grid-filled.png and F-console-behind.png in C:\Temp\Claude\roda-ai-desktop-2\live2. Settings put back
+byte for byte; the test profile deleted; Roda quit. Roda.Search.Tests' HostAnswersOnThePipeAndStops failed in these
+runs because a RodaSearchHost not started by this thread (since 11:32) held the search pipe; nothing here touches it
+(it passed again once that host had gone).
+
+Windows Terminal's tab row (Erlend's A, 7 Dec 2026): it has no outside switch to hide it (focus mode is only inside
+the terminal, in its settings, or a flag for a new window), so on the AI screen Roda clips it away with a window
+region: the tab row's bottom is found with UI Automation (the Tab element; 56 px below the visible top on the wide
+screen), the window is placed that much higher (Layouts.WithCutAbove, test) so what is left fills its place, the
+region is set again after every move, and the strip's picture leaves the tab row out too (the thumbnail's source
+rectangle). Release gives the whole window back. Tabs still change with Ctrl+Tab; the AI bar names the sessions.
+Built and tested (22 AiDesktop tests). Seen live the same day (B, Erlend's go, three real Claude Code sessions in
+`wt -w new` windows): each got a 71 px cut (the tab row and the band above it), the grid and the large place showed
+the terminals from their first line with no tab row or buttons, the strip's pictures left the tab row out, and Stop
+gave each window its whole shape back (no region left). Pictures G-grid-no-tabrow.png, H-strip-no-tabrow.png and
+I-after-stop.png in C:\Temp\Claude\roda-ai-desktop-2\live2. Seen in passing, not changed: the 6 px gaps between
+places show whatever lies behind (here the administrator console); Erlend, 7 Dec: "the gap is not important right
+now". Settings put back byte for byte; profile deleted; Roda quit.
+
+Not tried in any of the live tests: the menu bar's and desktop's right-click lines (only through the control command),
+a click on a strip picture by hand, unplugging the screen, efficiency mode's effect (Roda listed the processes behind
+as in it), the Stop hook with a real Claude Code session that was then answered by hand. Pictures of the first test:
+C:\Temp\Claude\roda-ai-desktop-2\live; of the later ones: C:\Temp\Claude\roda-ai-desktop-2\live2. In every test
+Developer tools were ticked only for the test and settings.json was put back byte for byte (SHA-256 checked). The
+Roda from the silly-ptolemy-63412f worktree was quit with /quit for the first test (Erlend's yes) and not started again.
+
+Built 7 Dec 2026 (third thread), committed on claude/ai-states-1108e5 (commits at the end of this section). Each choice is written so it can be
+set against the media thread's base (its own FeatureDesktopSet, Layouts, WindowRule, OnePlayer):
+- Projects: `src/Roda.AiDesktop` (WPF + WinForms, desktop build only, referenced by Roda.csproj under the same
+  not-RodaPE condition as Roda.Ai) and `src/Roda.AiDesktop.Tests` (20 tests). Shares only Roda.Ai (profiles, sessions).
+- The pure parts, tested: `Layouts` (the three layouts as rectangles in physical pixels; the strip is a fifth of the
+  width or height, 6 px gaps, slots no larger than the large window's proportions; the grid picks the column count whose
+  tiles come closest to 16:10, a short last row sharing the whole width; `Fit` scales a picture whole), `BarIcons` (2149A, 2133B,
+  2132B), `WindowOrder` (most recently used first; the first is the large one; a new window goes behind and does not
+  take the large place by itself), `ScreenKey` (the setting "monitor|\\.\DISPLAYn"; the monitor id is EDID bytes 8-15
+  plus the 0xFF serial text; found again on another port; a different monitor on the old name is not the AI screen;
+  two alike monitors fall back to the name), `Throttle.Plan` (a process goes into efficiency mode only when every
+  visible window it has waits behind, so a browser that also runs a site app elsewhere is never slowed).
+- `AiDesktopHost` (one per Roda, window thread): watches four WinEvents (foreground, move/size start and end, restore,
+  show) and scans all top-level windows once a second. AI windows: an app its profile recognises (not a terminal
+  profile), or a window an AI session reported from; minimised ones leave the layout until restored. Taking a window:
+  title bar and edges off (WS_CAPTION and WS_THICKFRAME, only when it has a caption) and back when it leaves, when the
+  AI desktop stops and at Roda's end (also on ProcessExit). Other windows on the AI screen move, centred and shrunk to
+  fit, to the screen last worked on (else the main screen); one that cannot be moved (an administrator's window) gets
+  one action-centre note, the AI windows are kept above it while it is not in use, and it is tried again once it has
+  left and comes back; Windows Terminal windows lose their tab row by a window region (see above); a window dragged there goes back to where the drag began. Windows are placed by what the
+  eye sees (DWM extended frame bounds), so the invisible borders fall outside; a window that will not take its size is
+  tried three times, then left. Front and strip layouts stack the windows behind exactly under the large one (z-order
+  right under it), so a click on a picture, alt-tab or an icon swaps one in without moving the others. Grid: no
+  efficiency mode (all are in view).
+- The strip (`StripWindow`): a WinForms window with no focus and no taskbar button over the strip, one DWM thumbnail
+  per window behind (the whole window, proportions kept, refitted each second), a frame per slot, a lit frame on
+  hover, a click swaps it in.
+- The secondary bar (`AiDesktopBar`, `AiDesktopBarService`): a ManagedShell app bar on the top edge of the AI screen
+  only, registered after the menu bar so Windows stacks it under it, 22 px, in the menu bar's theme colours. "AI ▾"
+  menu (2145A): sessions and AI windows (click brings forward), Send to AI (the camera menu's three grabs, through
+  `SendToAiHook.GrabAndSend`), Layout, AI settings..., Stop using this screen for AI. Icons: the client's colour with
+  its first letter (Claude orange C, ChatGPT green, Copilot and Gemini blue) and a state dot (working blue, waiting
+  amber, done green), dim at 45 % after ten minutes done. Layout button: a drawn picture of the layout in use; its
+  list has the three layouts and "Strip by the screen's shape / at the side / at the bottom".
+- `FeatureScreens` (Roda.ActionCentre): kinds register "is this screen mine" and their right-click lines; the action
+  centre and app bar strips skip such screens and are made again when one changes (1964B). The menu bar's right-click
+  shows "Make this screen a feature desktop > AI" (or "AI (moves the AI desktop here)", or greyed "needs a second
+  screen"), and on the AI screen "Stop using this screen for AI". The desktop's menu is Windows' own and flat, so
+  there it is one line, "Make this screen a feature desktop: AI" (`AiScreenCommand`).
+- Send to AI with an AI desktop on: the window in front on the AI screen is the target (1981C), unless Shift is held.
+- Settings: `AiScreen`, `AiLayout` (null = one large with a strip), `AiStripSide` (null = by the screen's shape).
+- Control command for tests: `aidesktop [action=state|make screen=\\.\DISPLAY2|stop|layout name=front|grid|largestrip|
+  side name=auto|side|bottom|menu which=ai|layout|close|bring hwnd=N]`.
+- Known limits: a crash of Roda leaves taken windows without title bars (and Windows Terminal windows without their
+  tab row) until they are restarted; the tabs of one Windows Terminal window share it, so taking a terminal with an AI
+  session takes all its tabs, and their sessions all point at that window; the Claude app keeps whatever frame
+  Electron draws; an administrator's window cannot be moved off the AI screen (it gets a note instead); the 6 px gaps
+  between places show what lies behind (not important now, Erlend 7 Dec).
+- Commits on claude/ai-states-1108e5, none pushed: 6653771 the AI desktop base (2144A-2149A); e164af3 and 22d7c1a the
+  session finds Windows Terminal's window, also with real Claude Code hooks; 34ae5c6 and c1542c8 handover notes of the
+  hook and live tests; 23d5027 the grid fills every row, administrator windows get a note and stay behind; d03d459
+  Windows Terminal's tab row clipped away; a2e790c roadmap 3n status (Erlend's approved wording). Two files changed by
+  another session are left uncommitted in this worktree: src/Roda.Ai/AiClients/gemini.json and
+  src/Roda.Ai.Tests/AiTests.cs.
+- Where it stands (7 Dec 2026, end of the third thread): everything Erlend asked is built, tried live and committed.
+  Open, nothing started: the comparison with the media desktop's base (claude/media-desktop-22c3b6) and, after it, the
+  Feature desktops settings page (2144A); the "Not tried" list above; the gaps. Nothing waits on a card.
+
+### One base for every feature desktop (7 Dec 2026; cards 2295-2302)
+
+The AI desktop compared with the media desktop part by part (Erlend: "compare it with the media desktop", and
+"remember that there are other feature desktops too"): C:\Temp\Claude\roda-compare-ai-media\comparison.md, page
+C:\Temp\Claude\roda-compare-ai-media\index.html. Erlend's answers, 7 Dec, all as recommended, one changed later the
+same day. Never ask these again:
+- 2295A the media desktop's code (`Roda.FeatureDesktops`) is the shared base; AI becomes one kind in it, the AI
+  desktop's better parts move into the base for every kind, and `Roda.AiDesktop` goes.
+- 2296B (first A; changed by Erlend: "Can we finish all the merges before we build?", then "b"): the AI branch goes
+  into main first as it is, so main has two bases side by side for a while; the folding comes as a second pull request.
+  Until then, do not make one screen both the AI screen and a feature desktop.
+- 2297A the strip holds live pictures for every kind; the windows wait behind the large one, slowed.
+- 2298A a kind's window comes to its screen when it opens (AI: also when its session first reports), and may stay
+  where it is dragged afterwards.
+- 2299A one layout button with the list of pictures for every kind; "Hide Roda's bars here" in each kind's menu; the
+  bar is 22 px.
+- 2300A one menu order for every kind: the kind's own lines, then Layout, Hide Roda's bars here, Feature desktops in
+  Settings..., and "Stop using this screen for <kind>".
+- 2301A 6 px gaps for every kind, with the feature screen's own background behind.
+- 2302A the feature wallpaper for AI too: its mark, "AI" and the installed AI programs, a click starts one.
+- Decided without a card (his cards, or no real alternative), to do in the folding: AI set up like every kind from
+  Roda's desktop menu and the Feature desktops tab, never the main screen (2144A, 2165A, 2167B, 2168A); the short menu
+  bar and the hide tick on the AI screen (2119A, 2164A, 1938D); every virtual desktop (2202A); hover figures (1991B);
+  profile files for every kind's list (1988A); each kind's own strip side and size (2147C, 2153B); unplugging by 1969B
+  (media paused and minimised, other kinds as normal windows); texts in texts.json (2255A); the EDID screen key, placing
+  by the visible frame with three tries, the filled grid, the administrator-window note, AI's efficiency rule, Store
+  apps' frames left alone, Windows Terminal's tab row clipped, strangers moved off at Roda's start; `ScreenRoles`
+  kept and the AI branch's `FeatureScreens` removed.
+- The merge into main (2296B, branch claude/ai-desktop-into-main): both screen registers kept for now. The edge strips
+  skip a screen that either `ScreenRoles` (feature desktops) or `FeatureScreens` (the AI desktop) names, and both
+  hosts listen to both. Shift+Print Screen (Send to AI) is registered before the screen grabber's key watcher, which
+  leaves that key alone (`GrabLogic.KeyToGrab`). "All screens" (2217A) sends to the AI window used last, since no one
+  window was grabbed. `AiDesktopHost` names `Roda.ActionCentre.FeatureScreens` with a using alias (main has a
+  `Roda.Common.FeatureScreens` of its own). One log line of the AI desktop went into texts.json's "_keep". Until the
+  folding, the menu bar's right-click shows two "Make this screen a feature desktop" entries: the shared one (AI greyed
+  "(later)") and the AI desktop's own. x64 and RodaPE built clean; all 12 test projects passed (670 tests), 7 Dec.
 
 ## The app bar (built 6 Dec 2026, branch claude/app-bar-8e1505, merged into claude/action-centre-ab5678 the same day; 1798A-1800A, 1816A-1821A)
 
@@ -1278,7 +1559,9 @@ gaming feature desktop (claimed 7 Dec on its branch, claude/gaming-desktop-2c15f
 translation (claimed 7 Dec 2026 by the language thread, branch claude/language-6b3150; page
 C:\Temp\Claude\roda-language\index.html; 2255-2269 used and answered). 2275-2294 the Web page kind of feature desktops
 (claimed 7 Dec 2026, branch claude/feature-web-page-1be034; page C:\Temp\Claude\roda-web-page; 2275-2285 used and
-answered). Next free 2295.
+answered). 2130-2149 the AI states and "Send to AI" build (claimed 7 Dec 2026, branch claude/ai-states-1108e5; page
+C:\Temp\Claude\roda-ai-states; 2144-2149 the AI desktop). 2295-2314 the comparison of the AI desktop with the media
+desktop (claimed 7 Dec 2026, page C:\Temp\Claude\roda-compare-ai-media; 2295-2302 used and answered). Next free 2315.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
