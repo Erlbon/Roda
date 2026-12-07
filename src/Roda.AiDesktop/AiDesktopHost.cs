@@ -60,7 +60,12 @@ namespace Roda.AiDesktop
             public string Client;
             public Rectangle Target;
             public int Tries;
+            /// <summary>Windows Terminal: how much of its top (the tab row) is clipped away on the AI screen; 0 for others.</summary>
+            public int Cut;
         }
+
+        /// <summary>How much of a window's top is clipped away (Windows Terminal's tab row, Erlend's A, 7 Dec 2026).</summary>
+        internal int TabRowCutOf(long hwnd) => _managed.TryGetValue(hwnd, out Managed m) ? m.Cut : 0;
 
         private readonly Dictionary<long, Managed> _managed = new Dictionary<long, Managed>();
         private readonly Dictionary<long, (uint Pid, string Client)> _kinds = new Dictionary<long, (uint, string)>();
@@ -222,6 +227,10 @@ namespace Roda.AiDesktop
             if (!_managed.TryGetValue(hwnd, out Managed m)) return;
             _managed.Remove(hwnd);
             var h = new IntPtr(hwnd);
+            if (m.Cut > 0 && Native.IsWindow(h))
+            {
+                try { Native.ClipTop(h, 0); } catch (Exception) { }   // the tab row back
+            }
             if (m.StyleBefore != null && Native.IsWindow(h))
             {
                 try { Native.GiveTitleBarBack(h, m.StyleBefore.Value); } catch (Exception) { }
@@ -372,6 +381,14 @@ namespace Roda.AiDesktop
             var m = new Managed { Client = client };
             try { m.StyleBefore = Native.TakeTitleBar(h); }   // 1938D
             catch (Exception ex) { ShellLogger.Debug($"AI desktop: title bar stays on {Native.Title(h)}: {ex.Message}"); }
+            // Windows Terminal draws its own tab row, with its own buttons, so taking the title bar leaves it: it is
+            // clipped away instead (Erlend's A, 7 Dec 2026). Tabs still change with Ctrl+Tab; the AI bar names the sessions.
+            if (Native.ClassName(h) == Native.TerminalClass)
+            {
+                m.Cut = Native.TabRowCut(h);
+                ShellLogger.Info(m.Cut > 0 ? $"AI desktop: the tab row of \"{Native.Title(h)}\" is clipped ({m.Cut} px)"
+                                           : $"AI desktop: could not find the tab row of \"{Native.Title(h)}\"");
+            }
             _managed[k] = m;
             Order.Add(k);
             if (Native.GetForegroundWindow() == h) Order.Bring(k);
@@ -503,7 +520,7 @@ namespace Roda.AiDesktop
             {
                 var h = new IntPtr(windows[i]);
                 if (!_managed.TryGetValue(windows[i], out Managed m)) continue;
-                Rectangle target = Layout == AiLayout.Grid ? r.Tiles[i] : r.Large;
+                Rectangle target = Layouts.WithCutAbove(Layout == AiLayout.Grid ? r.Tiles[i] : r.Large, m.Cut);
                 if (target != m.Target) { m.Target = target; m.Tries = 0; }
                 bool off = Distance(Native.VisibleRect(h), target) > 4;
                 if (!changed && !off) continue;
@@ -511,7 +528,11 @@ namespace Roda.AiDesktop
                 // the large one on top, the ones behind it right under it, in their order
                 bool stack = (changed || zOrder) && Layout != AiLayout.Grid;
                 IntPtr after = i == 0 ? IntPtr.Zero : new IntPtr(windows[i - 1]);
-                try { Native.Place(h, target, after, stack); }
+                try
+                {
+                    Native.Place(h, target, after, stack);
+                    if (m.Cut > 0) Native.ClipTop(h, m.Cut);   // the region follows the new size
+                }
                 catch (Exception ex) { ShellLogger.Debug($"AI desktop: could not place a window: {ex.Message}"); }
             }
 

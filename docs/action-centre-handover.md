@@ -839,6 +839,18 @@ front, and within a second of switching to another screen's window Gemini was ab
 Pictures E-grid-filled.png and F-console-behind.png in C:\Temp\Claude\roda-ai-desktop-2\live2. Settings put back
 byte for byte; the test profile deleted; Roda quit. Roda.Search.Tests' HostAnswersOnThePipeAndStops failed in these
 runs because a RodaSearchHost not started by this thread (since 11:32) held the search pipe; nothing here touches it.
+Windows Terminal's tab row (Erlend's A, 7 Dec 2026): it has no outside switch to hide it (focus mode is only inside
+the terminal, in its settings, or a flag for a new window), so on the AI screen Roda clips it away with a window
+region: the tab row's bottom is found with UI Automation (the Tab element; 56 px below the visible top on the wide
+screen), the window is placed that much higher (Layouts.WithCutAbove, test) so what is left fills its place, the
+region is set again after every move, and the strip's picture leaves the tab row out too (the thumbnail's source
+rectangle). Release gives the whole window back. Tabs still change with Ctrl+Tab; the AI bar names the sessions.
+Built and tested (22 AiDesktop tests). Seen live the same day (B, Erlend's go, three real Claude Code sessions in
+`wt -w new` windows): each got a 71 px cut (the tab row and the band above it), the grid and the large place showed
+the terminals from their first line with no tab row or buttons, the strip's pictures left the tab row out, and Stop
+gave each window its whole shape back (no region left). Pictures G-grid-no-tabrow.png, H-strip-no-tabrow.png and
+I-after-stop.png in C:\Temp\Claude\roda-ai-desktop-2\live2. Seen in passing, not changed: the 6 px gaps between
+places show whatever lies behind (here the administrator console). Settings put back byte for byte; profile deleted.
 Pictures: C:\Temp\Claude\roda-ai-desktop-2\live2. Settings put back byte for byte (SHA-256 checked); the test profile
 deleted; Roda quit.
 Not tried: the menu bar's and desktop's
