@@ -145,6 +145,8 @@ namespace Roda.Services
             ApplyCodeValues();
             CheckForDynamicColor();
             SetDarkMode();
+            // Roda change (7 Dec 2026, 2170B): the window icon is the light or dark Roda mark, as the theme is
+            RodaMark.Apply(RodaApplication.Current.TryFindResource("EnableDarkMode") as bool? != false);
         }
 
         /// <summary>

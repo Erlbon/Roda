@@ -134,6 +134,8 @@
 
   <ItemGroup>
     <Resource Include="Application.ico" />
+    <!-- Roda change (7 Dec 2026, 2170B): the light mark, Roda's window icon under a light theme (RodaMark) -->
+    <Resource Include="ApplicationLight.ico" />
     <Resource Include="Resources\searchDefault.png" />
     <Resource Include="Resources\menubarShadow.png" />
     <Resource Include="Resources\dateTimeIcon.png" />
