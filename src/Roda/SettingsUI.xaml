@@ -1073,6 +1073,13 @@
                 <StackPanel Name="pnlAi" Orientation="Vertical" />
             </TabItem>
 
+            <!-- Roda addition (7 Dec 2026, 2315C-2320A; its own page, Erlend 7 Dec): Updates, built in code
+                 (SettingsUpdatesPanel.cs); desktop build only, hidden in RodaPE -->
+            <TabItem Header="Updates"
+                     Name="TabUpdates">
+                <StackPanel Name="pnlUpdates" Orientation="Vertical" />
+            </TabItem>
+
             <TabItem Header="{Binding Path=(l10n:DisplayString.sSettings_Advanced)}">
                 <StackPanel Orientation="Vertical">
                     <StackPanel Orientation="Horizontal">
