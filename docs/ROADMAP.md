@@ -459,6 +459,8 @@ A word menu "Settings" on the left of the menu bar, after Machines (2040A), with
 - Tools that act, for Roda's MCP server for users (1982C): open a program, move a window or bring it forward, post an alert. Each is off until it is ticked in Roda's settings.
 - A Linux virtual machine's desktop in Roda's own remote desktop window (xrdp on the Linux side), as for WSL (3r, 2101B-2104B). Ask again when the second step of 1810C is planned.
 - Roda on Linux (idea, 6 Dec 2026): Roda as the desktop on Linux too. Today it is built on parts that exist only on Windows: WPF for its windows, and ManagedShell for the taskbar, the tray and the space kept free at the screen edges. A Linux Roda needs a user interface that runs on both systems, such as Avalonia (MIT), and its own Linux side for the bars, the tray and the window list (Wayland's layer-shell, the StatusNotifierItem tray). The parts of Roda with no Windows code in them could be shared. Large. Ask again after the first release.
+- Screen recording with the screen grabber: an area, a window or a screen saved as a video file (MP4), with the mouse pointer if set (Erlend, 7 Dec 2026). Built on Windows' own screen capture (Windows.Graphics.Capture) and Media Foundation; ShareX and OBS are GPL, ideas only.
+- Sound recording: the PC's own sound, the microphone or both, saved as a sound file on its own or with a screen recording.
 - Small USB sensor panels that Windows does not see as a monitor (Turing Smart Screen and the like): Roda would draw its page and send it as a picture, with a driver of its own for each model (1973C).
 
 ## 5. Platform

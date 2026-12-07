@@ -614,12 +614,28 @@ namespace Roda.Common
             set => Set(ref _enableScreenGrabber, value);
         }
 
-        // 922C: 0 = save and copy (default), 1 = save only, 2 = copy only. "Save" is always a Save As box (923).
-        private int _screenGrabAfter;
+        // 922C: 0 = save and copy, 1 = save only, 2 = copy only. "Save" is always a Save As box (923).
+        // Roda change (7 Dec 2026, Erlend: "default behaviour should really be to put the screengrab into the
+        // clipboard"): copy only is the default in the desktop build; RodaPE keeps save and copy (2220B: there saving
+        // asks nothing and goes to the stick, which outlives the restart).
+#if RODAPE
+        private int _screenGrabAfter = 0;
+#else
+        private int _screenGrabAfter = 2;
+#endif
         public int ScreenGrabAfter
         {
             get => _screenGrabAfter;
             set => Set(ref _screenGrabAfter, value);
+        }
+
+        // 2219A (7 Dec 2026): true once a stored "save and copy" (the old default) has been moved to copy only, so the
+        // move happens once and a later choice of "save and copy" stays. Desktop build only.
+        private bool _screenGrabCopyOnlyMoved;
+        public bool ScreenGrabCopyOnlyMoved
+        {
+            get => _screenGrabCopyOnlyMoved;
+            set => Set(ref _screenGrabCopyOnlyMoved, value);
         }
 
         // 925B: the delay before a grab, in seconds: 0, 3, 5 or 10.
