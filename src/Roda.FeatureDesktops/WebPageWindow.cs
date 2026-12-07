@@ -128,7 +128,7 @@ namespace Roda.FeatureDesktops
             catch (Exception ex)
             {
                 Debug.WriteLine("Web page: no engine: " + ex.Message);
-                ShowOffline(Page.Shown + " cannot be shown", "Edge's web engine (WebView2) could not be started: " + ex.Message, retry: false);
+                ShowOffline($"{Page.Shown} cannot be shown", $"Edge's web engine (WebView2) could not be started: {ex.Message}", retry: false);
                 return;
             }
             CoreWebView2 core = _view.CoreWebView2;
@@ -153,7 +153,7 @@ namespace Roda.FeatureDesktops
             if (_view.CoreWebView2 == null || string.IsNullOrEmpty(address)) return;
             _going = address;
             try { _view.CoreWebView2.Navigate(address); }
-            catch (Exception ex) { ShowOffline(Page.Shown + " cannot be shown", ex.Message, retry: false); }
+            catch (Exception ex) { ShowOffline($"{Page.Shown} cannot be shown", ex.Message, retry: false); }
         }
 
         #region Going places (2280B, 2285B)
@@ -216,21 +216,23 @@ namespace Roda.FeatureDesktops
                 // Unknown with no answer at all: a refused connection comes back so (trace, live test 7 Dec 2026)
             }
             string host = WebRules.HostOf(_going ?? Page.Address) ?? Page.Address;
-            ShowOffline(Page.Shown + " cannot be reached", host + ": " + Reason(e.WebErrorStatus) + ". Trying again every " + (int)WebRules.RetryAfter.TotalSeconds + " seconds.", retry: true);
+            // two whole lines, so Roda's translation finds each
+            ShowOffline($"{Page.Shown} cannot be reached",
+                Reason(e.WebErrorStatus, host) + "\n" + $"Trying again every {(int)WebRules.RetryAfter.TotalSeconds} seconds.", retry: true);
         }
 
-        public static string Reason(CoreWebView2WebErrorStatus s) => s switch
+        public static string Reason(CoreWebView2WebErrorStatus s, string host) => s switch
         {
-            CoreWebView2WebErrorStatus.HostNameNotResolved => "the name was not found",
-            CoreWebView2WebErrorStatus.CannotConnect or CoreWebView2WebErrorStatus.ServerUnreachable => "no answer",
-            CoreWebView2WebErrorStatus.Timeout => "no answer in time",
-            CoreWebView2WebErrorStatus.Disconnected => "no network",
-            CoreWebView2WebErrorStatus.Unknown => "no answer",   // a refused connection (a server that is down)
-            CoreWebView2WebErrorStatus.ConnectionAborted or CoreWebView2WebErrorStatus.ConnectionReset => "the connection broke",
+            CoreWebView2WebErrorStatus.HostNameNotResolved => $"{host}: the name was not found.",
+            CoreWebView2WebErrorStatus.CannotConnect or CoreWebView2WebErrorStatus.ServerUnreachable => $"{host}: no answer.",
+            CoreWebView2WebErrorStatus.Timeout => $"{host}: no answer in time.",
+            CoreWebView2WebErrorStatus.Disconnected => $"{host}: no network.",
+            CoreWebView2WebErrorStatus.Unknown => $"{host}: no answer.",   // a refused connection (a server that is down)
+            CoreWebView2WebErrorStatus.ConnectionAborted or CoreWebView2WebErrorStatus.ConnectionReset => $"{host}: the connection broke.",
             CoreWebView2WebErrorStatus.CertificateCommonNameIsIncorrect or CoreWebView2WebErrorStatus.CertificateExpired
                 or CoreWebView2WebErrorStatus.ClientCertificateContainsErrors or CoreWebView2WebErrorStatus.CertificateRevoked
-                or CoreWebView2WebErrorStatus.CertificateIsInvalid => "its certificate is not valid",
-            _ => "it did not load (" + s + ")",
+                or CoreWebView2WebErrorStatus.CertificateIsInvalid => $"{host}: its certificate is not valid.",
+            _ => $"{host}: it did not load ({s}).",
         };
 
         private void ShowOffline(string title, string reason, bool retry)
@@ -367,9 +369,20 @@ namespace Roda.FeatureDesktops
         private void ShowAsk(CoreWebView2PermissionRequestedEventArgs e)
         {
             _asking = e;
-            _askText.Text = (WebRules.HostOf(e.Uri) ?? "This page") + " wants to use your " + KindWords(e.PermissionKind) + ".";
+            _askText.Text = AskText(WebRules.HostOf(e.Uri) ?? e.Uri, e.PermissionKind);
             _askStrip.Visibility = Visibility.Visible;
         }
+
+        /// <summary>The strip's question, a whole sentence for each kind, so Roda's translation finds it.</summary>
+        public static string AskText(string site, CoreWebView2PermissionKind k) => k switch
+        {
+            CoreWebView2PermissionKind.Camera => $"{site} wants to use your camera.",
+            CoreWebView2PermissionKind.Microphone => $"{site} wants to use your microphone.",
+            CoreWebView2PermissionKind.Geolocation => $"{site} wants to know your location.",
+            CoreWebView2PermissionKind.Notifications => $"{site} wants to show notifications.",
+            CoreWebView2PermissionKind.ClipboardRead => $"{site} wants to read the clipboard.",
+            _ => $"{site} asks for {k}.",
+        };
 
         private void Answer(CoreWebView2PermissionState state)
         {

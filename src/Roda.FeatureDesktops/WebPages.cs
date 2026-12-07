@@ -149,7 +149,15 @@ namespace Roda.FeatureDesktops
             0 => "Never",
             1 => "Every minute",
             60 => "Every hour",
-            _ => "Every " + minutes + " minutes",
+            _ => $"Every {minutes} minutes",
+        };
+
+        /// <summary>The hover box's line for a page that reloads itself (a whole text, for the translation).</summary>
+        public static string ReloadsLine(int minutes) => minutes switch
+        {
+            1 => "Reloads every minute",
+            60 => "Reloads every hour",
+            _ => $"Reloads every {minutes} minutes",
         };
 
         /// <summary>2281A: how long to wait before trying an unreachable page again.</summary>

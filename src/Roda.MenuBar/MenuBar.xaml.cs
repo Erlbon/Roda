@@ -110,6 +110,7 @@ namespace Roda.MenuBar
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
             setupMachinesMenu();
             setupSettingsMenu();
+            setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A)
         }
 
 #if !RODAPE
@@ -725,6 +726,7 @@ namespace Roda.MenuBar
                     SettingsMenuHost.Control = null;
                 }
             }
+            closeDesktopMenu();   // Roda addition (7 Dec 2026, 2195A): the desktop item and its keys
 #endif
         }
 
@@ -857,6 +859,15 @@ namespace Roda.MenuBar
                     case nameof(_settings.EnableSettingsMenuHotKey):
                     case nameof(_settings.SettingsMenuHotKey):
                         setupSettingsMenu();
+                        break;
+                    case nameof(_settings.EnableDesktopMenu):         // Roda addition (7 Dec 2026, 2195A, 2198B)
+                    case nameof(_settings.EnableDesktopListHotKey):
+                    case nameof(_settings.DesktopListHotKey):
+                    case nameof(_settings.EnableGoToDesktopHotKeys):
+                    case nameof(_settings.GoToDesktopHotKeyModifiers):
+                    case nameof(_settings.EnableMoveWindowDesktopHotKeys):
+                    case nameof(_settings.MoveWindowDesktopHotKeyModifiers):
+                        setupDesktopMenu();
                         break;
                 }
             }

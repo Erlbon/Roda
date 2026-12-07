@@ -855,6 +855,48 @@ one? and documented by a standard, if other people want to build one?" Never ask
 - 2162A kinds and profiles from others come as files, added in Settings or dropped in Roda's folder; Roda shows what one
   will do and asks first. No catalogue yet.
 
+Answers of 7 Dec 2026 on virtual desktops (virtual-desktops thread, branch claude/virtual-desktops-adb49c; page
+C:\Temp\Claude\roda-virtual-desktops), all nine as recommended. Erlend's request: "missing virtual desktop function".
+Found first: Roda had no virtual-desktop code; the app bar and RodaBar skipped cloaked windows, so they showed only the
+current desktop's windows by accident. Never ask these again:
+- 2195A the first build is the base: Roda follows Windows' desktops (current, list, names), the icon and name on the
+  menu bar with the desktop list, the app bar's "this desktop only" with "Show all desktops", the desktop icon beside
+  each program in the app bar, moving windows and "on every desktop", the keys, feature screens kept on every desktop.
+  Later builds: pins per desktop (1844B, 1846A), wallpaper per desktop (1852A), machines' own desktops (1849A), feature
+  desktops on a virtual desktop.
+- 2196A Roda's own C# code on Windows' undocumented desktop interface, one table per Windows build (layout as kept by
+  the MIT project VirtualDesktopAccessor), tried on build 26200; on a build Roda does not know, it falls back to the
+  published part (registry for the list and names, Win+Ctrl+arrow for switching) and says so in Settings.
+- 2197B the desktop list: icon, name, how many windows; a click goes there; New desktop, Rename this desktop..., Close
+  this desktop (asks first when windows are on it), Task View. The mouse wheel over the menu-bar icon goes to the
+  next or previous desktop.
+- 2198B the Keys list gets "Desktop list", "Go to desktop 1-9" and "Move the window to the next / previous desktop";
+  all Off except the move pair, on Win+Ctrl+Shift+Right / Left.
+- 2199A RodaBar follows Windows' own "show windows from this desktop only / all desktops" setting; a window from
+  another desktop gets the small desktop icon, and a click goes to that desktop.
+- 2200A "Show this window on every desktop" and "Show <program> on every desktop" on the app bar's right-click and in
+  the window menu (1925A); such a program gets an "all" mark in place of the desktop icon.
+- 2201A "Move to desktop" on the app bar's right-click (each other desktop and "New desktop"); no dragging.
+- 2202A a feature screen stays the same on every desktop: its programs are shown on every desktop, given back when the
+  screen stops being a feature desktop or Roda ends. The AI desktop thread gets the same rule.
+- 2203A a program that always opens on one desktop: a Later line on the roadmap (wording needs his yes).
+
+### Virtual desktops, first build (7 Dec 2026, branch claude/virtual-desktops-adb49c, commit 9522be6, pushed, not in main)
+
+- `src/Roda.VirtualDesktops` (+ `Roda.VirtualDesktops.Tests`, 11 tests): `Interop.cs` (the COM layout for builds
+  26100+, MIT notice for VirtualDesktopAccessor), `Backends.cs` (`InternalBackend` checks itself against the registry
+  and throws on a mismatch; `PublicBackend` = registry + Win+Ctrl+arrow), `DesktopService` (300 ms poll, `Changed`,
+  switch/new/rename/close, move, every desktop, `GoToWindow`), `DesktopIcon` (circle, line, triangle, square...; "all").
+- Menu bar: `DesktopMenu.cs` + `MenuBar.Desktops.cs` (the item after Settings/Machines/About; wheel; the keys).
+- App bar: "This desktop" / "Show all desktops" row (`AppBarAllDesktops`), desktop marks, right-click "Move to
+  desktop" and the two "on every desktop" items (`AppBarPanel.Desktops.cs`); cloaked windows on other desktops kept.
+- RodaBar: `RodaBar.Desktops.cs` follows `VirtualDesktopTaskbarFilter`; marks and goes to other desktops' windows.
+- Feature desktops: `FeatureDesktopHost.EveryDesktop.cs` (2202A), given back on stop and exit.
+- Settings: the "Desktop" menu-bar tick with the reach line; three key rows. Control channel: `/ctl desktops ...`.
+- Everything is under `#if !RODAPE`. Not built: the window-menu half of 2200A (the 1925A window menu does not exist yet).
+- Tried live on build 26200 (reach Full): new desktop, rename, move a window to it, the app bar's "this desktop" and
+  "all desktops" lists with marks, the desktop list, close desktop. Switching and the keys were not tried live.
+
 Answers of 7 Dec 2026 on the screen grabber's clipboard and keys (screen-capture thread, branch
 claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). Erlend's request: "missing screen capture to
 clipboard". Found first: Roda's grabber (3d) copies, but on Windows 11's default "Use the Print screen key to open screen
@@ -1087,6 +1129,9 @@ were laid out again in their tiles and Roda stayed up. Two layout notes, as buil
 first, as on the other kinds; a removal from the menu has no "are you sure".
 Not tried: zoom (Ctrl+wheel saved per page), Back and Reload sent to a browser window, the typing check before a
 reload, the Allowed and blocked list's Forget.
+Norwegian (merged with main after the language thread, 7 Dec): every text above is in texts.json "nb_NO". Texts that
+were glued together in code are whole sentences with {0} places now (the quiet page's reason and "Trying again" are two
+lines, the hover box has one line per fact, the ask strip has one sentence per kind). Not looked at live in Norwegian.
 
 ## The Machines menu (built 7 Dec 2026, branch claude/machines-menu-20ee48; 1942A step 1)
 
@@ -1179,7 +1224,7 @@ Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpa
 withdrawn): 1953-1959 and 2100-2104 containers, front and back ends, the Linux desktop in WSL
 (C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); 2112-2118 the first Machines menu's
 open points (C:\Temp\Claude\roda-machines-build, machines-menu thread, 7 Dec); 2119-2120 the short bar on feature desktops and
-where Machines shows (asked in chat, 7 Dec); next free 2121. 2170-2179 the light Roda mark and the exe's icon
+where Machines shows (asked in chat, 7 Dec); 2121A databases in the Machines menu (asked in chat, 7 Dec); next free 2122. 2170-2179 the light Roda mark and the exe's icon
 (claimed 7 Dec by the dark-title-bar thread; C:\Temp\Claude\roda-theme-titlebars; answered 7 Dec: 2170B a white
 square with a grey edge and a deeper amber wheel, ApplicationLight.ico, shown on Roda's windows under a light theme;
 2171 Keep as is, Roda.exe keeps the dark mark). 2150-2169 the media feature desktop build (claimed 7 Dec 2026, branch claude/media-desktop-22c3b6; page C:\Temp\Claude\roda-media-desktop; 2130-2149 are thread A's, on its own branch; 2163-2164 answered 7 Dec; 2165-2169 the third slice's page, C:\Temp\Claude\roda-media-slice3, answered 7 Dec). 2170-2189 the action centre's stopwatch, timers and alarms (claimed
@@ -1189,11 +1234,39 @@ square with a grey edge and a deeper amber wheel, ApplicationLight.ico, shown on
 free 2190. 2190-2194 the media desktop's third slice (claimed as 2190-2199 on 7 Dec, branch
 claude/media-desktop-slice3-e504f5; only 2190-2194 used, answered 7 Dec on the same page; 2195-2199 left to virtual
 desktops). Claimed in other worktrees on 7 Dec (seen there, not yet here): 2195-2214 virtual desktops. 2215-2234 the screen grabber's clipboard and keys (claimed 7 Dec 2026 by the
-screen-capture thread, branch claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). Next free 2235.
-Claimed in other worktrees on 7 Dec (seen in their notes, not yet here): 2235-2254 the gaming desktop, 2255-2274 the
-language thread. 2275-2294 the Web page kind of feature desktops (claimed 7 Dec 2026, branch
-claude/feature-web-page-1be034; page C:\Temp\Claude\roda-web-page). Next free 2295.
+screen-capture thread, branch claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). 2235-2254 the
+gaming feature desktop (claimed 7 Dec on its branch, claude/gaming-desktop-2c15f6). 2255-2274 the Norwegian
+translation (claimed 7 Dec 2026 by the language thread, branch claude/language-6b3150; page
+C:\Temp\Claude\roda-language\index.html; 2255-2269 used and answered). 2275-2294 the Web page kind of feature desktops
+(claimed 7 Dec 2026, branch claude/feature-web-page-1be034; page C:\Temp\Claude\roda-web-page; 2275-2285 used and
+answered). Next free 2295.
 Threads: write your claim here before you use a number.
+
+## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
+
+Erlend: "please finish translation or set default language to english for testing. this half-norwegian version is
+driving me nuts". His settings file now says `"Language": "en_US"`, so every Roda here starts in English; Settings >
+General > Language switches back (or `Roda.exe /ctl setting set name=Language value=nb_NO`, then a restart).
+Builds on the Machines thread's texts.json (commit eae8fbe, copied unchanged into this branch: rebase drops it once
+the Machines branch is in main). `AutoTranslate` (Roda.Common/Localization), installed first thing in
+`RodaApplication.OnStartup`, puts every Roda element's plain texts (TextBlock text and runs, button and label content,
+menu and group headers, tooltips, window titles) in the chosen language when it loads, and again when code changes
+them while it is loaded. Bound texts are left alone. `AutoTranslate.Keep="True"` on a panel leaves everything in it as
+it is. `TextsFile.Translate` tries the whole text, then without outer spaces, then texts with {0} places ("3 min ago"
+finds "{0} min ago"), then line by line. texts.json "nb_NO" has 1,400 texts; "_keep" 500 that are not prose.
+Answered 7 Dec 2026 (page C:\Temp\Claude\roda-language\index.html): 2255A a new install starts in English
+(`Settings.DefaultLanguage`), other languages only when picked; 2256A with his word: feature desktop = temaskjerm (en
+temaskjerm, temaskjermen, temaskjermer; Erlend: "feature in english is not just function, but also theme - that is the
+meaning we will translate other languages to", so every language translates it as a theme screen; the English stays "feature desktop": "I like feature desktop"; each one is a "-skjerm" too: AI-skjermen,
+medieskjermen, his yes on 7 Dec, adding "None of them sound great, however"); 2257B AI, not KI; 2258A skjermbilde for a still grab (skjermopptak is kept for
+video); 2259A Logg; 2260A Avslutt for Shut down, Slå av for Turn off (as Hyper-V Manager); 2261B with his words: the
+new-programs group = Nylig installert; 2262A Bløtkokt, Middels, Hardkokt; 2263A Arbeidernes dag; 2264B Alltid øverst;
+2265A Visninger (clock faces); 2266B Shift; 2267B with his word: the Wi-Fi key = passordet; 2268B Hyper-V Quick Create
+stays English; 2269 Keep as is ("Found files" in every language). Erlend, 7 Dec: "one would think that someone
+not-norwegian made some of the suggestions": prefer the plain word a Norwegian would say over a literal translation.
+Not reached yet (need code): texts glued together in code ("_keep" value "fragment", about 100, among them
+"half past {0}" in the word clock, where Norwegian "halv fire" names the next hour); texts bound from view models
+(RodaBar's state tooltip, Find's column headers, which also serve as sort keys); message boxes and toasts outside WPF.
 
 ## Rules for the build (from Erlend's standing instructions)
 
@@ -1208,6 +1281,16 @@ Threads: write your claim here before you use a number.
   without his explicit yes to that exact wording.
 - Never name anything of ours after Cairo. Never copy GPL/AGPL/LGPL code.
 - Show him a screenshot or render of anything that changes what he sees.
+- Every text the user sees comes in English and Norwegian (Bokmål), from 7 Dec 2026. Write the English in the code as
+  usual; add the same English, exactly as written ({0}, {1} for the holes of a $"..." string), with its Norwegian to
+  the "nb_NO" table in `src/Roda.Common/Localization/texts.json`. A text that is not shown as prose (a log line, a
+  name, a value compared in code, search keywords) goes in the "_keep" table instead. `LanguageTests` in
+  Roda.Settings.Tests fails and lists the file and line of every text that has neither. Use Microsoft's Norwegian
+  Windows words (Innstillinger, Oppgavelinje, Skrivebord, Filutforsker...) and Roda's own (handlingssenteret,
+  programlinjen, Roda-menyen). Roda shows the Norwegian by itself (`AutoTranslate`, below); a text bound from a view
+  model is not reached by it: wrap that one in `DisplayString.Translate(...)`.
+- Test runs share his settings file (`%LOCALAPPDATA%\Roda\settings.json`). `Language` is `en_US` there for testing
+  (his request, 7 Dec 2026); do not change it back.
 
 ## How to build and test
 

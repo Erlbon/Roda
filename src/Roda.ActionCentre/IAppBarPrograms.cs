@@ -37,5 +37,8 @@ namespace Roda.ActionCentre
     {
         /// <summary>The pin: the app bar stays open and keeps its width free (1796A).</summary>
         bool Pinned { get; set; }
+
+        /// <summary>"Show all desktops" at the bottom (1845B); off = only this desktop's programs.</summary>
+        bool AllDesktops { get; set; }
     }
 }

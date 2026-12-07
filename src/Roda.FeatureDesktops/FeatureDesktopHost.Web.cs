@@ -279,18 +279,19 @@ namespace Roda.FeatureDesktops
         {
             OpenPage o = _open.FirstOrDefault(x => x.Page == p);
             string address = o?.Window?.Address ?? p.Address;
-            string where;
+            // each line a whole text, so Roda's translation finds it
+            var lines = new List<string> { address };
             if (o == null || !o.Live)
-                where = o != null && o.Waiting ? "Opening in your browser..." : "Not open: click to open";
+                lines.Add(o != null && o.Waiting ? "Opening in your browser..." : "Not open: click to open");
             else if (o.Window != null)
             {
-                where = "In Roda's window";
-                if (o.Window.Unreachable) where += " · cannot be reached, trying again";
-                else if (!o.Window.Seen) where += " · not seen, using less memory";
+                lines.Add("In Roda's window");
+                if (o.Window.Unreachable) lines.Add("Cannot be reached, trying again");
+                else if (!o.Window.Seen) lines.Add("Not seen, using less memory");
             }
-            else where = "In your browser (" + Path.GetFileNameWithoutExtension(o.BrowserPath) + ")";
-            if (p.ReloadMinutes > 0) where += " · reloads " + WebRules.ReloadText(p.ReloadMinutes).ToLowerInvariant();
-            return new[] { address, where };
+            else lines.Add($"In your browser ({Path.GetFileNameWithoutExtension(o.BrowserPath)})");
+            if (p.ReloadMinutes > 0) lines.Add(WebRules.ReloadsLine(p.ReloadMinutes));
+            return lines.ToArray();
         }
 
         private OpenPage FrontPage(FeatureDesktop d)
@@ -409,7 +410,7 @@ namespace Roda.FeatureDesktops
         {
             string address = p.Address;
             bool inBrowser = p.InBrowser;
-            if (AskPage(p, "Change " + p.Shown, on: d)) ChangePage(d, p, address, inBrowser);
+            if (AskPage(p, $"Change {p.Shown}", on: d)) ChangePage(d, p, address, inBrowser);
         }
 
         /// <summary>The Web page desktop's lines in its menu (on the bar and on the wallpaper).</summary>
@@ -422,10 +423,10 @@ namespace Roda.FeatureDesktops
             if (front != null)
             {
                 WebPage p = front.Page;
-                var change = new MenuItem { Header = "Change " + p.Shown + "..." };
+                var change = new MenuItem { Header = $"Change {p.Shown}..." };
                 change.Click += (s, e) => ChangePageFromMenu(d, p);
                 menu.Items.Add(change);
-                var remove = new MenuItem { Header = "Remove " + p.Shown };
+                var remove = new MenuItem { Header = $"Remove {p.Shown}" };
                 remove.Click += (s, e) => RemovePage(d, p);
                 menu.Items.Add(remove);
             }
