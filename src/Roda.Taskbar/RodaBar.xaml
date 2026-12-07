@@ -135,6 +135,9 @@
                                    Foreground="{DynamicResource RodaBarMuted}" Margin="0,-1,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Roda addition (7 Dec 2026, 2199A): the desktop icon of a window on another desktop -->
+                        <ContentControl Content="{Binding DesktopMark}" Focusable="False" IsHitTestVisible="False" Margin="3,0,0,0"
+                                        VerticalAlignment="Center" />
                         <!-- RodaPE addition (3 Dec 2026): the pin mark, shown while the window is kept on top. -->
                         <Path x:Name="pin" Data="{StaticResource IconPin}" Style="{StaticResource RodaBarGlyph}" Stroke="{DynamicResource RodaBarAmber}"
                               Margin="3,0,0,0" Visibility="Collapsed" ToolTip="Kept on top of other windows" />

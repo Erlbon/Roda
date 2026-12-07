@@ -562,6 +562,12 @@
                                       Name="chkEnableSettingsMenu">
                                 <Label Content="Settings" />
                             </CheckBox>
+                            <!-- Roda addition (7 Dec 2026, 2195A): the current desktop and the desktop list; hidden in RodaPE -->
+                            <CheckBox IsChecked="{Binding Path=EnableDesktopMenu, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableDesktopMenu">
+                                <Label Content="Desktop" />
+                            </CheckBox>
+                            <TextBlock Name="txtDesktopReach" TextWrapping="Wrap" MaxWidth="330" Margin="24,0,0,4" FontSize="11.5" Opacity="0.75" />
                         </StackPanel>
                         <StackPanel Orientation="Vertical" Margin="10,0,0,0">
                             <CheckBox IsChecked="{Binding Path=EnableProgramsMenu, UpdateSourceTrigger=PropertyChanged}"
@@ -610,7 +616,7 @@
                                       IsEditable="False"
                                       SelectedIndex="{Binding Path=ScreenGrabAfter, UpdateSourceTrigger=PropertyChanged}"
                                       Width="260"
-                                      ToolTip="Saving always asks where, with a Save As box that opens in the folder used last.">
+                                      ToolTip="Saving always asks where, with a Save As box that opens in the folder used last. With copy only, a small picture of the grab shows in the corner for a few seconds, with Save...">
                                 <ComboBoxItem Content="Save (asks where) and copy" />
                                 <ComboBoxItem Content="Save (asks where) only" />
                                 <ComboBoxItem Content="Copy to the clipboard only" />

@@ -19,7 +19,7 @@ namespace Roda
 {
     internal static class ControlCommands
     {
-        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "timers", "alert", "picture", "log", "setting" };
+        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "desktops", "timers", "alert", "picture", "log", "setting" };
 
         internal static object Run(string cmd, IDictionary<string, string> args, ControlServer server)
         {
@@ -31,6 +31,7 @@ namespace Roda
                 case "appbar": return AppBarCmd(Arg(args, "action", "state"));
                 case "machines": return MachinesCmd(Arg(args, "action", "state"));   // 7 Dec 2026, 1930A
                 case "settingsmenu": return SettingsMenuCmd(Arg(args, "action", "state"), Arg(args, "text", ""));   // 7 Dec 2026, 2040A
+                case "desktops": return DesktopsCmd(args);   // 7 Dec 2026, 2195A
                 case "timers": return TimersCmd(args);   // 7 Dec 2026, 2170A
                 case "alert": return AlertCmd(args);
                 case "picture": return Picture(Arg(args, "target", Arg(args, "action", "panel")));
@@ -186,6 +187,48 @@ namespace Roda
             catch (ArgumentException ex)
             {
                 throw new ControlException(ex.Message);
+            }
+        }
+
+        // Virtual desktops (7 Dec 2026, 2195A-2202A): state (the list, window counts, what works on this Windows); the
+        // menu bar's desktop list "menu open|close"; switch number=N; new; rename number=N name=...; close number=N;
+        // move hwnd=H number=N; every hwnd=H on=true|false (the window); program hwnd=H on=true|false.
+        private static object DesktopsCmd(IDictionary<string, string> args)
+        {
+            var service = Roda.VirtualDesktops.DesktopService.Instance
+                ?? throw new ControlException("Virtual desktops are not started (no menu bar, app bar or RodaBar yet).");
+            string action = Arg(args, "action", "state").ToLowerInvariant();
+            Roda.VirtualDesktops.DesktopInfo Numbered()
+            {
+                if (!int.TryParse(Arg(args, "number", ""), out int n)) throw new ControlException("number=N is needed.");
+                return service.Desktops.FirstOrDefault(d => d.Number == n) ?? throw new ControlException($"No desktop {n}.");
+            }
+            IntPtr Hwnd() => long.TryParse(Arg(args, "hwnd", ""), out long h) ? new IntPtr(h) : throw new ControlException("hwnd=H is needed.");
+            bool On() => Arg(args, "on", "true") != "false";
+            switch (action)
+            {
+                case "state":
+                    var counts = service.WindowCounts();
+                    return new
+                    {
+                        service = service.State(),
+                        reachText = service.ReachText,
+                        taskbarShowsAll = service.TaskbarShowsAllDesktops,
+                        windows = service.Desktops.Select(d => new { d.Number, count = counts.TryGetValue(d.Id, out int c) ? c : 0 }).ToList(),
+                    };
+                case "menu":
+                    var control = Roda.MenuBar.DesktopsHost.Control
+                        ?? throw new ControlException("The desktop item is off (Roda Settings, Menu Bar, \"Desktop\").");
+                    try { return control(Arg(args, "do", "state")); }
+                    catch (ArgumentException ex) { throw new ControlException(ex.Message); }
+                case "switch": return new { done = service.Switch(Numbered()), state = service.State() };
+                case "new": return new { made = service.Create(switchTo: false)?.Number, state = service.State() };
+                case "rename": return new { done = service.Rename(Numbered(), Arg(args, "name", "")), state = service.State() };
+                case "close": return new { done = service.Close(Numbered()), state = service.State() };
+                case "move": return new { done = service.MoveWindow(Hwnd(), Numbered()), desktop = service.DesktopInfoOf(Hwnd())?.Number };
+                case "every": return new { done = service.SetWindowOnEveryDesktop(Hwnd(), On()), on = service.IsWindowOnEveryDesktop(Hwnd()) };
+                case "program": return new { done = service.SetProgramOnEveryDesktop(Hwnd(), On()), on = service.IsProgramOnEveryDesktop(Hwnd()) };
+                default: throw new ControlException("desktops: state, menu do=open|close|state, switch, new, rename, close, move, every, program.");
             }
         }
 

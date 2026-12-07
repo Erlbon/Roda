@@ -85,6 +85,12 @@ namespace Roda.Taskbar
 
         private ImageSource _icon;
         public ImageSource Icon { get => _icon; set => Set(ref _icon, value, nameof(Icon), nameof(HasIcon)); }
+
+        // Roda addition (7 Dec 2026, 2199A): the desktop a window on another desktop is on (0 = this desktop or none),
+        // and its icon on the button.
+        public int DesktopNumber { get; set; }
+        private object _desktopMark;
+        public object DesktopMark { get => _desktopMark; set => Set(ref _desktopMark, value, nameof(DesktopMark)); }
         public bool HasIcon => _icon != null;
 
         private RodaBarState _state;

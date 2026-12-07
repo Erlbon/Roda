@@ -44,18 +44,21 @@ namespace Roda.Machines
 
                 if (m.State == MachineState.Off && before == MachineState.Starting && !asked)
                 {
-                    alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = $"{m.DisplayName} did not start", Message = "It went from starting to off without a request from Roda.", IsFailure = true });
+                    alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} did not start", m.DisplayName), Message = MachinesText.L("It went from starting to off without a request from Roda."), IsFailure = true });
                 }
                 else if (m.State == MachineState.Off && wasUp && !asked)
                 {
-                    alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = $"{m.DisplayName} stopped", Message = "It stopped without a request from Roda (shut down inside, or by another program)." });
+                    alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} stopped", m.DisplayName), Message = MachinesText.L("It stopped without a request from Roda (shut down inside, or by another program).") });
                 }
                 else if (m.State == MachineState.Saved && wasUp && !asked)
                 {
-                    alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = $"{m.DisplayName} was saved", Message = "It was saved without a request from Roda (Windows or another program saved it)." });
+                    alerts.Add(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} was saved", m.DisplayName), Message = MachinesText.L("It was saved without a request from Roda (Windows or another program saved it).") });
                 }
 
-                if (asked && (m.State == req.target || m.State == MachineState.Off)) _requests.Remove(m.Id);
+                // Live test, 7 Dec 2026: a Save from Roda gave "saved without a request", because a reading of Off on
+                // the way dropped the request. A request now ends only when its own target is reached (or its window
+                // runs out), so a passing state never loses it.
+                if (asked && m.State == req.target) _requests.Remove(m.Id);
             }
             return alerts;
         }
@@ -64,8 +67,8 @@ namespace Roda.Machines
         public static MachineAlert StartFailed(Machine m, string reason) => new MachineAlert
         {
             Key = "machine:" + m.Id,
-            Title = $"{m.DisplayName} did not start",
-            Message = string.IsNullOrWhiteSpace(reason) ? "Hyper-V gave no reason." : reason,
+            Title = MachinesText.L("{0} did not start", m.DisplayName),
+            Message = string.IsNullOrWhiteSpace(reason) ? MachinesText.L("Hyper-V gave no reason.") : reason,
             IsFailure = true,
         };
     }
