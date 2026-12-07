@@ -247,6 +247,7 @@ Built in this order (1942A): 1. the Machines menu, then containers in it (3r), t
 | 1948B | "New machine from a disk or disc...": a Hyper-V machine from a .vhdx or .vhd file, or one that starts from an .iso; other formats only through a converter already on the PC | small | - |
 | 1949A | WSL distributions that belong to other programs, such as Docker's, are hidden, with "Show hidden ones" | small | - |
 | 1951B | Your own folders in the menu ("Work", "Home lab") for remote computers and virtual machines alike | small | - |
+| 2121A | Databases in the Machines menu, as their own group at the bottom under a "Databases" heading. A click opens one in the program chosen for it (for example SQL Server Management Studio or DBeaver). Roda stores no passwords; they stay in that program or in Windows' own credential store | small | - |
 | 1944D | VirtualBox, then VMware Workstation, after the containers (1958B) | small each | - |
 | 1950A | Roda's own remote desktop window starts on Windows' own remote desktop part. FreeRDP is tried against it first, and Roda will probably move to a FreeRDP client of its own that can be improved, for example for the black screen after repeated drops | large | FreeRDP (Apache 2.0) |
 | 1937C-1941B | Feature desktops: a desktop given over to one program or one kind of program, which fills it as part of the desktop (a media desktop, a machine's desktop). On a whole screen or on a virtual desktop; between Roda's bars, or truly full screen with a tick; machines only through Roda's own remote desktop window; the desktop's icon keeps its number, with a small mark for the kind | large | - |
@@ -259,8 +260,11 @@ A feature desktop gives one screen to one task (media, a machine, hardware readi
 screen, with its own bar, the guard that keeps other windows off, and the three layouts; tried on a second screen.
 **Second slice built 7 Dec 2026** (same branch, tried live 7 Dec with two test players; the unplug pause not yet): title bars and edges hidden (1938D), Windows'
 media controls (the playing title on that screen's bar only, one player sounding, pausing on unplug), efficiency mode
-for the programs not seen (1991B). Still to come: the Settings page with the drawing of the screens, the desktop's
-right-click entry, memory and processor use on hover, and site apps.
+for the programs not seen (1991B).
+**Third slice built 7 Dec 2026** (branch `claude/media-desktop-slice3-e504f5`, tried live 7 Dec): a "Feature desktops"
+page in Roda's settings with a drawing of the screens (1960C), "Make this screen a feature desktop..." on Roda's desktop
+menu, memory and processor use when resting on a program on the media bar, and the feature wallpaper with one line of
+the installed players (2157A). Still to come: site apps, changing the lists, and the other kinds.
 
 | Card | What | Size | Source |
 |---|---|---|---|
@@ -459,6 +463,8 @@ A word menu "Settings" on the left of the menu bar, after Machines (2040A), with
 - Tools that act, for Roda's MCP server for users (1982C): open a program, move a window or bring it forward, post an alert. Each is off until it is ticked in Roda's settings.
 - A Linux virtual machine's desktop in Roda's own remote desktop window (xrdp on the Linux side), as for WSL (3r, 2101B-2104B). Ask again when the second step of 1810C is planned.
 - Roda on Linux (idea, 6 Dec 2026): Roda as the desktop on Linux too. Today it is built on parts that exist only on Windows: WPF for its windows, and ManagedShell for the taskbar, the tray and the space kept free at the screen edges. A Linux Roda needs a user interface that runs on both systems, such as Avalonia (MIT), and its own Linux side for the bars, the tray and the window list (Wayland's layer-shell, the StatusNotifierItem tray). The parts of Roda with no Windows code in them could be shared. Large. Ask again after the first release.
+- Screen recording with the screen grabber: an area, a window or a screen saved as a video file (MP4), with the mouse pointer if set (Erlend, 7 Dec 2026). Built on Windows' own screen capture (Windows.Graphics.Capture) and Media Foundation; ShareX and OBS are GPL, ideas only.
+- Sound recording: the PC's own sound, the microphone or both, saved as a sound file on its own or with a screen recording.
 - Small USB sensor panels that Windows does not see as a monitor (Turing Smart Screen and the like): Roda would draw its page and send it as a picture, with a driver of its own for each model (1973C).
 
 ## 5. Platform

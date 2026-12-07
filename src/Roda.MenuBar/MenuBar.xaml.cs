@@ -107,9 +107,11 @@ namespace Roda.MenuBar
             setupPlacesMenu();
             setupProgramsMenu();
             ScreenRoles.Changed += ScreenRoles_Changed;   // 2119A: a feature screen's bar is short
+            ScreenRoles.BarsAside += ScreenRoles_BarsAside;   // 2245B: steps aside while a game is in front
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
             setupMachinesMenu();
             setupSettingsMenu();
+            setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A)
         }
 
 #if !RODAPE
@@ -705,6 +707,7 @@ namespace Roda.MenuBar
             closeShadow();
             _settings.PropertyChanged -= Settings_PropertyChanged;
             ScreenRoles.Changed -= ScreenRoles_Changed;
+            ScreenRoles.BarsAside -= ScreenRoles_BarsAside;
             if (_fullScreenApps != null && _fullScreenAppsChanged != null)
             {
                 _fullScreenApps.CollectionChanged -= _fullScreenAppsChanged; // RodaPE change (2 Dec 2026, card 427)
@@ -725,6 +728,7 @@ namespace Roda.MenuBar
                     SettingsMenuHost.Control = null;
                 }
             }
+            closeDesktopMenu();   // Roda addition (7 Dec 2026, 2195A): the desktop item and its keys
 #endif
         }
 
@@ -857,6 +861,15 @@ namespace Roda.MenuBar
                     case nameof(_settings.EnableSettingsMenuHotKey):
                     case nameof(_settings.SettingsMenuHotKey):
                         setupSettingsMenu();
+                        break;
+                    case nameof(_settings.EnableDesktopMenu):         // Roda addition (7 Dec 2026, 2195A, 2198B)
+                    case nameof(_settings.EnableDesktopListHotKey):
+                    case nameof(_settings.DesktopListHotKey):
+                    case nameof(_settings.EnableGoToDesktopHotKeys):
+                    case nameof(_settings.GoToDesktopHotKeyModifiers):
+                    case nameof(_settings.EnableMoveWindowDesktopHotKeys):
+                    case nameof(_settings.MoveWindowDesktopHotKeyModifiers):
+                        setupDesktopMenu();
                         break;
                 }
             }

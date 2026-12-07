@@ -34,6 +34,16 @@ namespace Roda.ActionCentre
             }
         }
 
+        /// <summary>2245B (7 Dec 2026): the bars on a games screen step aside while a game is in front (true) and come
+        /// back (false). The device name says which screen; the menu bar of that screen hides or shows itself.</summary>
+        public static event Action<string, bool> BarsAside;
+
+        public static void RaiseBarsAside(string deviceName, bool aside)
+        {
+            try { BarsAside?.Invoke(deviceName, aside); }
+            catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Feature desktops: bars aside on " + deviceName + ": " + ex.Message); }
+        }
+
         public static void RaiseChanged()
         {
             ManagedShell.Common.Logging.ShellLogger.Info("Feature desktops: the feature screens changed; the edge strips are made again");

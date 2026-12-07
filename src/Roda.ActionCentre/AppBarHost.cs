@@ -70,12 +70,25 @@ namespace Roda.ActionCentre
             ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
             _timer.Tick += OnTick;
             _timer.Start();
+            // 1845B, 2195A: the list follows the desktop you are on
+            _desktops = Roda.VirtualDesktops.DesktopService.Start();
+            _desktops.Changed += OnDesktopsChanged;
+            _panel.AllDesktopsChanged += OnDesktopsChanged;
             if (_options.Pinned) Open(manual: true);
+        }
+
+        private Roda.VirtualDesktops.DesktopService _desktops;
+
+        private void OnDesktopsChanged(object sender, EventArgs e)
+        {
+            _listDirty = true;
+            if (_panel != null && _panel.IsShown) RefreshList();
         }
 
         private void End()
         {
             _timer.Stop();
+            if (_desktops != null) _desktops.Changed -= OnDesktopsChanged;
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             ScreenRoles.Changed -= OnDisplaySettingsChanged;
             _programs.PinnedChanged -= OnPinnedChanged;
@@ -176,6 +189,8 @@ namespace Roda.ActionCentre
             try
             {
                 List<OpenWindow> windows = _windows.Read();
+                bool many = _desktops != null && _desktops.Desktops.Count > 1;
+                windows = AppBarLines.OnDesktop(windows, _desktops?.Current?.Id, _options.AllDesktops || !many);
                 _lines = AppBarLines.Build(_programs.Pinned, windows);
                 _panel.SetLines(_lines, _windows.Foreground);
                 _listDirty = false;

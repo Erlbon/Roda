@@ -105,6 +105,9 @@ namespace Roda
 
         protected override void OnStartup(StartupEventArgs e)
         {
+            // Roda addition (7 Dec 2026): Roda's own English texts shown in the chosen language (texts.json)
+            Roda.Common.Localization.AutoTranslate.Install();
+
             // Initialize current shell information here, since it won't be accurate if we wait until after we create our own windows
             _initializationService.SetIsRodaRunningAsShell();
 

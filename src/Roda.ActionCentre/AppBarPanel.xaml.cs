@@ -154,7 +154,8 @@ namespace Roda.ActionCentre
         public void SetLines(IReadOnlyList<ProgramLine> lines, IntPtr foreground)
         {
             if (MenuOpen) return;
-            string sig = Signature(lines, foreground);
+            UpdateDesktopsRow();
+            string sig = Signature(lines, foreground) + DesktopSignature();
             if (sig == _signature) return;
             _signature = sig;
 
@@ -193,7 +194,7 @@ namespace Roda.ActionCentre
             foreach (ProgramLine l in lines)
             {
                 sb.Append(l.Key).Append(';').Append(l.Name).Append(';').Append(l.IsPinned).Append(';').Append(l.Icon != null).Append('[');
-                foreach (OpenWindow w in l.Windows) sb.Append(w.Handle.ToInt64()).Append(':').Append(w.Title).Append(',');
+                foreach (OpenWindow w in l.Windows) sb.Append(w.Handle.ToInt64()).Append(':').Append(w.Title).Append(':').Append(w.DesktopId).Append(w.OnEveryDesktop ? "*" : "").Append(',');
                 sb.Append(']');
             }
             return sb.ToString();
@@ -223,11 +224,14 @@ namespace Roda.ActionCentre
 
             if (line.IsRunning)
             {
+                var end = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                AddDesktopMarks(end, line);   // 1824B, 2200A
                 // the "running" mark on the line's inner end
                 var mark = new Rectangle { Width = 4, Height = 16, RadiusX = 2, RadiusY = 2, Margin = new Thickness(8, 0, 2, 0) };
                 mark.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
-                Grid.SetColumn(mark, 2);
-                grid.Children.Add(mark);
+                end.Children.Add(mark);
+                Grid.SetColumn(end, 2);
+                grid.Children.Add(end);
             }
 
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = grid, Tag = line, Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 1, 0, 1) };
@@ -254,7 +258,7 @@ namespace Roda.ActionCentre
             text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = text, Tag = w, ToolTip = w.Title,
                                  Padding = new Thickness(40, 2, 8, 2), Margin = new Thickness(0, 0, 0, 1) };
-            b.Click += (s, e) => WindowWatcher.BringToFront(w.Handle);
+            b.Click += (s, e) => GoTo(w);
             b.MouseRightButtonUp += (s, e) => { e.Handled = true; ShowMenu(b, WindowMenu(w)); };
             return b;
         }
@@ -267,7 +271,7 @@ namespace Roda.ActionCentre
             {
                 case ClickAction.BringForward:
                     OpenWindow w = _pickWindow(line);
-                    if (w != null) WindowWatcher.BringToFront(w.Handle);
+                    if (w != null) GoTo(w);
                     break;
                 case ClickAction.Start:
                     Start(line);
@@ -319,6 +323,7 @@ namespace Roda.ActionCentre
             {
                 items.Add(Item("Pin to the app bar", line.ExePath != null || line.AppId != null, () => _programs.Pin(line.ExePath, line.AppId)));
             }
+            if (line.IsRunning) AddDesktopItems(items, line.Windows.ToList(), line.Name);   // 2200A, 2201A
             if (line.IsRunning)
             {
                 items.Add(new Separator());
@@ -329,13 +334,18 @@ namespace Roda.ActionCentre
             return items;
         }
 
-        private static List<object> WindowMenu(OpenWindow w) => new List<object>
+        private List<object> WindowMenu(OpenWindow w)
         {
-            Item("Bring forward", true, () => WindowWatcher.BringToFront(w.Handle)),
-            Item("Minimise", true, () => WindowWatcher.Minimize(w.Handle)),
-            new Separator(),
-            Item("Close", true, () => WindowWatcher.Close(w.Handle)),
-        };
+            var items = new List<object>
+            {
+                Item("Bring forward", true, () => GoTo(w)),
+                Item("Minimise", true, () => WindowWatcher.Minimize(w.Handle)),
+            };
+            AddDesktopItems(items, new List<OpenWindow> { w }, null);   // 2200A, 2201A
+            items.Add(new Separator());
+            items.Add(Item("Close", true, () => WindowWatcher.Close(w.Handle)));
+            return items;
+        }
 
         private static MenuItem Item(string text, bool enabled, Action action)
         {
