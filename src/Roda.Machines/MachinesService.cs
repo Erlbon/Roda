@@ -157,7 +157,7 @@ namespace Roda.Machines
                         {
                             MarkPending(m, MachineState.Starting, TimeSpan.FromMinutes(2));
                             id = Sandbox.Start();
-                            if (id == null) { Post(MachineAlertRule.StartFailed(m, "wsb start gave no sandbox id.")); return; }
+                            if (id == null) { Post(MachineAlertRule.StartFailed(m, MachinesText.L("Windows Sandbox did not start (wsb gave no sandbox id)."))); return; }
                         }
                         Sandbox.Connect(id);
                         break;
@@ -168,7 +168,7 @@ namespace Roda.Machines
             }
             catch (Exception ex)
             {
-                Post(new MachineAlert { Key = "machine:" + m.Id, Title = $"Could not connect to {m.DisplayName}", Message = ex.Message, IsFailure = true });
+                Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = ex.Message, IsFailure = true });
             }
             Refresh();
         });
@@ -180,7 +180,7 @@ namespace Roda.Machines
             else if (m.Kind == MachineKind.Sandbox)
             {
                 MarkPending(m, MachineState.Starting, TimeSpan.FromMinutes(2));
-                if (Sandbox.Start() == null) Post(MachineAlertRule.StartFailed(m, "wsb start gave no sandbox id."));
+                if (Sandbox.Start() == null) Post(MachineAlertRule.StartFailed(m, MachinesText.L("Windows Sandbox did not start (wsb gave no sandbox id).")));
             }
             Refresh();
         });
@@ -204,7 +204,7 @@ namespace Roda.Machines
             {
                 case MachineKind.HyperV:
                     _alertRule.NoteRequest(m.Id, MachineState.Off, DateTime.Now);
-                    Report(m, "stop", HyperV.RequestState(m, HyperVStates.RequestTurnOff));
+                    Report(m, "Could not stop {0}", HyperV.RequestState(m, HyperVStates.RequestTurnOff));
                     break;
                 case MachineKind.Wsl:
                     lock (_lock) _pending.Remove(m.Id);
@@ -225,7 +225,7 @@ namespace Roda.Machines
             {
                 case MachineKind.HyperV:
                     _alertRule.NoteRequest(m.Id, MachineState.Off, DateTime.Now);
-                    Report(m, "shut down", HyperV.ShutDown(m, reason => Report(m, "shut down", reason)));
+                    Report(m, "Could not shut down {0}", HyperV.ShutDown(m, reason => Report(m, "Could not shut down {0}", reason)));
                     break;
                 case MachineKind.Wsl:
                     Wsl.Stop(m);
@@ -240,7 +240,7 @@ namespace Roda.Machines
         public void Save(Machine m) => Task.Run(() =>
         {
             _alertRule.NoteRequest(m.Id, MachineState.Saved, DateTime.Now);
-            Report(m, "save", HyperV.RequestState(m, HyperVStates.RequestSave, reason => Report(m, "save", reason)));
+            Report(m, "Could not save {0}", HyperV.RequestState(m, HyperVStates.RequestSave, reason => Report(m, "Could not save {0}", reason)));
             Refresh();
         });
 
@@ -248,13 +248,14 @@ namespace Roda.Machines
         public void TurnOff(Machine m) => Task.Run(() =>
         {
             _alertRule.NoteRequest(m.Id, MachineState.Off, DateTime.Now);
-            Report(m, "turn off", HyperV.RequestState(m, HyperVStates.RequestTurnOff));
+            Report(m, "Could not turn off {0}", HyperV.RequestState(m, HyperVStates.RequestTurnOff));
             Refresh();
         });
 
-        private void Report(Machine m, string what, string failure)
+        // titleFormat is one whole English sentence with {0} for the machine, so each language can place the name
+        private void Report(Machine m, string titleFormat, string failure)
         {
-            if (failure != null) Post(new MachineAlert { Key = "machine:" + m.Id, Title = $"Could not {what} {m.DisplayName}", Message = failure, IsFailure = true });
+            if (failure != null) Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L(titleFormat, m.DisplayName), Message = failure, IsFailure = true });
         }
 
         public void Dispose()

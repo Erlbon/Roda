@@ -400,8 +400,8 @@ namespace Roda.FeatureDesktops.Games
     {
         public static string Playtime(int minutes) =>
             minutes <= 0 ? "Not played"
-            : minutes < 60 ? minutes + " min played"
-            : (minutes / 60.0).ToString(minutes < 600 ? "0.#" : "0", CultureInfo.InvariantCulture) + " h played";
+            : minutes < 60 ? string.Format(CultureInfo.InvariantCulture, "{0} min played", minutes)
+            : string.Format(CultureInfo.InvariantCulture, "{0} h played", (minutes / 60.0).ToString(minutes < 600 ? "0.#" : "0", CultureInfo.InvariantCulture));
 
         public static string Size(long bytes) =>
             bytes <= 0 ? null : (bytes / 1073741824.0).ToString("0.0", CultureInfo.InvariantCulture) + " GB";

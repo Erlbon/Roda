@@ -85,6 +85,7 @@ namespace Roda.Search.Shell
 
             _rows.Clear();
             ClockRow(text);
+            MachineRows(text);
             if (programRows.Count > 0)
             {
                 _rows.Add(SearchRow.Header("Programs"));
@@ -127,6 +128,44 @@ namespace Roda.Search.Shell
             };
             _rows.Add(row);
             return row;
+        }
+
+        // Roda addition (7 Dec 2026, 1813B, 2117A): machines and remote computers whose names match come next, under
+        // the clock; the first one is chosen, so Enter connects to it. Desktop build only (RodaPE has no Machines).
+        private static List<Roda.Machines.Machine> FindMachines(string text)
+        {
+#if RODAPE
+            return new List<Roda.Machines.Machine>();
+#else
+            var service = Roda.Machines.MachinesHost.Service;
+            return service == null
+                ? new List<Roda.Machines.Machine>()
+                : Roda.Machines.MachineSearch.Match(text, service.Current.All);
+#endif
+        }
+
+        private void MachineRows(string text)
+        {
+            var found = FindMachines(text);
+            if (found.Count == 0) return;
+            _rows.Add(SearchRow.Header(Roda.Common.Localization.DisplayString.Translate("Machines")));
+            foreach (var m in found)
+            {
+                _rows.Add(new SearchRow
+                {
+                    Kind = SearchRowKind.Machine,
+                    Title = Roda.Machines.MachineSearch.Label(m),
+                    Subtitle = Roda.Common.Localization.DisplayString.Translate("Enter: connect"),
+                    ToolTip = m.DisplayName != m.InternalName ? m.InternalName : m.DisplayName,
+                    Payload = m
+                });
+            }
+        }
+
+        private void ConnectMachine(Roda.Machines.Machine m)
+        {
+            Close();
+            Roda.Machines.MachinesHost.Service?.Connect(m);
         }
 
         private static void RunClockRequest(ClockRequest request)
@@ -324,6 +363,10 @@ namespace Roda.Search.Shell
                     RunClockRequest((ClockRequest)row.Payload);
                     searchStr.Text = "";   // done; a file search keeps its text (Erlend, 6 Dec 2026)
                     break;
+
+                case SearchRowKind.Machine:
+                    ConnectMachine((Roda.Machines.Machine)row.Payload);
+                    break;
             }
         }
 
@@ -385,6 +428,10 @@ namespace Roda.Search.Shell
                             RunClockRequest(quick);
                             searchStr.Text = "";
                         }
+                        else if (FindMachines(searchStr.Text.Trim()) is { Count: > 0 } machines)
+                        {
+                            ConnectMachine(machines[0]);   // 2117A: a matching machine first
+                        }
                         else OpenWindow(searchStr.Text.Trim());
                     }
                     else if (lstResults.SelectedItem is SearchRow row && row.CanActivate)
@@ -408,7 +455,12 @@ namespace Roda.Search.Shell
             // Roda change (6 Dec 2026, 1923B): a clock request stays chosen when the files arrive, so Enter acts on it
             foreach (SearchRow r in _rows)
             {
-                if (r.Kind == SearchRowKind.Clock && r.CanActivate) { lstResults.SelectedItem = r; break; }
+                if (r.Kind == SearchRowKind.Clock && r.CanActivate) { lstResults.SelectedItem = r; return; }
+            }
+            // 2117A: otherwise the first matching machine, so Enter connects to it
+            foreach (SearchRow r in _rows)
+            {
+                if (r.Kind == SearchRowKind.Machine) { lstResults.SelectedItem = r; return; }
             }
         }
 
