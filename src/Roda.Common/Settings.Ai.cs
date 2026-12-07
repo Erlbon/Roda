@@ -20,6 +20,30 @@ namespace Roda.Common
             set => Set(ref _aiPicturesDays, value);
         }
 
+        // The AI desktop's screen (2144A): "monitor id|device name" (Roda.AiDesktop.ScreenKey). Null = no AI desktop.
+        private string _aiScreen;
+        public string AiScreen
+        {
+            get => _aiScreen;
+            set => Set(ref _aiScreen, value);
+        }
+
+        // The AI desktop's layout (1976D): Front, Grid or LargeStrip. Null = LargeStrip, the AI default (1987A).
+        private string _aiLayout;
+        public string AiLayout
+        {
+            get => _aiLayout;
+            set => Set(ref _aiLayout, value);
+        }
+
+        // Where the strip goes (2147C): Auto, Side or Bottom. Null = Auto (the side on a screen wider than 16:9).
+        private string _aiStripSide;
+        public string AiStripSide
+        {
+            get => _aiStripSide;
+            set => Set(ref _aiStripSide, value);
+        }
+
         // Shift+Print Screen crops and sends to AI (2135A); a tick in the Keys list (1906A). On by default.
         private bool _enableSendToAiHotKey = true;
         public bool EnableSendToAiHotKey

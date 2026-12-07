@@ -32,6 +32,7 @@ namespace Roda.MenuBarExtensions
                                          line => ShellLogger.Warning(line));
             _settings.PropertyChanged += Settings_PropertyChanged;
             if (_settings.EnableScreenGrabber) RegisterKeys();
+            SendToAiHook.GrabAndSend = kind => GrabAndSend(kind, fromMenu: true);   // 2145A: the AI desktop's menu
         }
 
         internal static void Stop()

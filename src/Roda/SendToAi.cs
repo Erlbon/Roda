@@ -192,7 +192,11 @@ namespace Roda
                 ScreenGrabber.ShowNote("No AI window is open");
                 return;
             }
-            SendTarget last = pick ? null : SendTargets.LastUsed(targets.Where(t => t.Hwnd != grabbedHwnd || grabbedHwnd == 0));
+            // 1981C: with an AI desktop, the send lands in the window in front on the AI screen
+            long front = SendToAiHook.AiDesktopFront?.Invoke() ?? 0;
+            SendTarget onAiScreen = pick || front == 0 ? null
+                : targets.Where(t => t.Hwnd == front && t.Hwnd != grabbedHwnd).OrderByDescending(t => t.LastUsed ?? DateTime.MinValue).FirstOrDefault();
+            SendTarget last = pick ? null : onAiScreen ?? SendTargets.LastUsed(targets.Where(t => t.Hwnd != grabbedHwnd || grabbedHwnd == 0));
             if (last != null)
             {
                 Run(last, deliver);

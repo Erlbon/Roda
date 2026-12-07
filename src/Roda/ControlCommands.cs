@@ -19,7 +19,7 @@ namespace Roda
 {
     internal static class ControlCommands
     {
-        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "alert", "picture", "log", "setting", "ai", "settings", "menu" };
+        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "alert", "picture", "log", "setting", "ai", "settings", "menu", "aidesktop" };
 
         internal static object Run(string cmd, IDictionary<string, string> args, ControlServer server)
         {
@@ -49,8 +49,45 @@ namespace Roda
                     }
                 case "settings": return SettingsCmd(Arg(args, "page", ""), double.TryParse(Arg(args, "scroll", "-1"), out double sc) ? sc : -1);
                 case "menu": return MenuCmd(Arg(args, "name", ""), Arg(args, "action", "open") != "close");
+                case "aidesktop": return AiDesktopCmd(args);
                 default: throw new ControlException($"Unknown command \"{cmd}\". Commands: {string.Join(", ", Names)}.");
             }
+        }
+
+        /// <summary>Roda addition (7 Dec 2026, 2144A-2149A): the AI desktop for testing. action=state (default): its
+        /// screen, layout, windows in order, icons, processes in efficiency mode. action=make screen=\\.\DISPLAY2,
+        /// action=stop, action=layout name=front|grid|largestrip, action=side name=auto|side|bottom,
+        /// action=menu which=ai|layout|close (opens the bar's menus), action=bring hwnd=N.</summary>
+        private static object AiDesktopCmd(IDictionary<string, string> args)
+        {
+            var host = Roda.AiDesktop.AiDesktopHost.Instance ?? throw new ControlException("The AI desktop is not started");
+            switch (Arg(args, "action", "state"))
+            {
+                case "make":
+                    if (!host.MakeAiScreen(Arg(args, "screen", ""), out string reason)) throw new ControlException(reason);
+                    break;
+                case "stop": host.StopAiScreen(); break;
+                case "layout": host.SetLayout(Roda.AiDesktop.Layouts.Parse(Arg(args, "name", ""))); break;
+                case "side": host.SetSide(Roda.AiDesktop.Layouts.ParseSide(Arg(args, "name", ""))); break;
+                case "bring": host.BringForward(long.TryParse(Arg(args, "hwnd", "0"), out long hw) ? hw : 0); break;
+                case "menu":
+                    var bar = Roda.AiDesktop.AiDesktopBar.Current ?? throw new ControlException("No AI bar is open");
+                    bar.OpenMenuForTest(Arg(args, "which", "ai"));
+                    break;
+                case "state": break;
+                default: throw new ControlException("action is state, make, stop, layout, side, bring or menu");
+            }
+            return new
+            {
+                screen = host.ScreenDevice,
+                setting = Settings.Instance.AiScreen,
+                layout = host.Layout.ToString(),
+                side = host.Side.ToString(),
+                windows = host.Order.All.Select(h => new { hwnd = h, title = Roda.AiDesktop.AiDesktopHost.TitleOf(h) }).ToList(),
+                icons = host.Icons().Select(i => new { hwnd = i.Hwnd, client = i.Client, state = i.State?.ToString(), dim = i.Dim, label = i.Label }).ToList(),
+                efficiencyMode = host.Throttled,
+                bar = Roda.AiDesktop.AiDesktopBar.Current == null ? 0 : new System.Windows.Interop.WindowInteropHelper(Roda.AiDesktop.AiDesktopBar.Current).Handle.ToInt64(),
+            };
         }
 
         /// <summary>1977A: the AI sessions Roda knows of and the client profiles it read (reading only).</summary>
