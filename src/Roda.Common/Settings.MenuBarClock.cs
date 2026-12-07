@@ -86,7 +86,7 @@ namespace Roda.Common
         #region Screens (1905C)
 
         // "\\.\DISPLAY2=Short;\\.\DISPLAY3=Off"; the main screen is always Full; unlisted screens follow
-        // EnableMenuBarMultiMon.
+        // EnableMenuBarMultiMon (on: the short bar, 7 Dec 2026; off: no bar).
         private string _menuBarScreenModes = "";
         public string MenuBarScreenModes
         {
