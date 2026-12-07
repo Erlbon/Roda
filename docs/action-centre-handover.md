@@ -925,6 +925,45 @@ provisioned for new accounts needs administrator rights and was left.
   closed it, Start did not open; Ctrl+Shift+Print Screen copied all screens. Not tried: Alt+Print Screen with the
   watcher, "Save..." in the corner picture, RodaPE, Roda as the shell.
 
+Answers of 7 Dec 2026 on the games desktop (gaming thread, branch claude/gaming-desktop-2c15f6; page
+C:\Temp\Claude\roda-gaming). Erlend's request: "feature screen gaming (read steam)". A sixth kind, "games". Roda never
+signs in to Steam, holds no Steam password or key and uses no Steam web service: it reads Steam's files on the PC and
+starts games through steam:// links. Never ask these again:
+- 2235C installed games now; games owned but not installed a Later line (their names are in Steam's binary
+  appinfo.vdf, whose layout Steam changes).
+- 2236B Steam now; Epic, GOG and Xbox one Later line, each shown only when that launcher is on the PC. Erlend: "Also
+  keep emulators in mind."
+- 2237B the selected game's backdrop large with its logo, wide pictures in a row under it.
+- 2238C last played first, with "Sort" in the Games menu (last played, name, play time, size), kept.
+- 2239A the library is the screen's background, under everything, between the bars.
+- 2240B one click selects and shows the game's line (last played, play time, size, Play, Open its folder, Store page,
+  Properties in Steam); Play, a double click or Enter starts it; the same on right-click.
+- 2241A Steam is on the Games list: its windows open on the games screen.
+- 2242B programs inside a Steam library folder, plus the non-Steam games added in Steam (shortcuts.vdf).
+- 2243C Roda moves a game's window to the games screen when it opens, leaves exclusive full-screen games alone, and
+  the first time one opens elsewhere in exclusive full screen, an alert says to pick the screen in the game's options.
+- 2244A games keep their own size and frame; the layouts place Steam's windows and the rest, never a game.
+- 2245B the two bars on the games screen step aside while a game is in front, back when the library is in front or
+  the pointer rests at the top edge.
+- 2246B games never get efficiency mode; Steam's windows and other programs there do.
+- 2247B the games bar: the Games menu, the running game with how long it has run, a game Steam is downloading or
+  updating with its percent, the layout buttons.
+- 2248A pictures from Steam's local cache only; a drawn card with the name when there is none.
+- 2249A mouse and keyboard first; "Open Big Picture" in the Games menu; a controller for Roda's library a Later line.
+- 2250A the kind is called "Games".
+Build status (7 Dec 2026, built on main, not on media slice 3): `FeatureKinds.Games`; `Games/Vdf.cs` (Steam's text
+and binary key-value files), `Games/SteamLibrary.cs` (libraries, manifests, play time of the account last signed in,
+non-Steam games, cached pictures, sort, download percent; 13 tests with a made-up Steam folder in a temp directory),
+`Games/GameLibraryWindow.cs` (the library, kept just above the desktop in the z-order), `FeatureDesktopHost.Games.cs`
+(reading Steam every 3 s while a games desktop exists, steam:// links, MoveGame, the one-time alert, the bars stepping
+aside), `ScreenRoles.BarsAside` (the menu bar hides itself; its place stays reserved). Tried live 7 Dec on the LEN
+T34w-20: the library shows as on the page (C:\Temp\Claude\roda-gaming\live\games-library.png). Not tried: starting a
+game, the bars stepping aside, the bar's running time and percent, Steam's windows, the alert (Erlend: at home).
+Merged with main 7 Dec (Norwegian, Machines, media slice 3, screen capture): Games is in `AllKinds`/`IsBuilt`, so the
+Settings page and the desktop's right-click offer it; a games screen gets its library, not the feature wallpaper; the
+games texts are in texts.json (nb_NO: spillskjermen's words, "Spill", "Sist spilt {0}" and so on; the facts line is
+one run per fact so AutoTranslate finds each).
+
 ## The media feature desktop, first slice (built 7 Dec 2026, branch claude/media-desktop-22c3b6)
 
 Project `src/Roda.FeatureDesktops` (+ `Roda.FeatureDesktops.Tests`, 19 tests), started by

@@ -68,6 +68,7 @@ namespace Roda.FeatureDesktops
             _shell = shell;
             _dispatcher = Dispatcher.CurrentDispatcher;
             _set = FeatureDesktopSet.FromText(options.FeatureDesktops);
+            _programs.Add(new GamePrograms(() => _steam));   // the Games list (2241A, 2242B)
             _winEvent = OnWinEvent;
             _arrangeSoon = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
             _arrangeSoon.Tick += (s, e) => { _arrangeSoon.Stop(); ArrangeAll(); };
@@ -126,6 +127,7 @@ namespace Roda.FeatureDesktops
 #if !RODAPE
             CloseAllPages();
 #endif
+            CloseLibraries();
             CloseBars();
         }
 
@@ -230,7 +232,7 @@ namespace Roda.FeatureDesktops
             foreach (var s in Screens())
             {
                 FeatureDesktop d = _set.ForMonitor(s.MonitorId);
-                if (d == null) continue;
+                if (d == null || IsGames(d)) continue;   // a games screen has its library instead (2239A)
                 try
                 {
                     IReadOnlyList<InstalledProgram> players = string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)
@@ -297,6 +299,7 @@ namespace Roda.FeatureDesktops
                 menu.Items.Add(new Separator());
             }
 #endif
+            if (IsGames(d)) FillGamesMenu(d, menu);   // 2238C, 2249A
             var layouts = new MenuItem { Header = "Layout" };
             foreach (var (layout, text) in new[] { (FeatureLayout.Front, "The one in front fills it"), (FeatureLayout.Grid, "Grid"), (FeatureLayout.LargeWithStrip, "One large with a strip") })
             {
@@ -324,7 +327,7 @@ namespace Roda.FeatureDesktops
                 if (start.Items.Count == 0) start.Items.Add(new MenuItem { Header = "No player from the list is installed", IsEnabled = false });
                 menu.Items.Add(start);
             }
-            if (!string.Equals(d.Kind, FeatureKinds.Web, StringComparison.OrdinalIgnoreCase))
+            if (!IsGames(d) && !string.Equals(d.Kind, FeatureKinds.Web, StringComparison.OrdinalIgnoreCase))
                 menu.Items.Add(new MenuItem { Header = "The " + FeatureKinds.DisplayName(d.Kind).ToLowerInvariant() + " list... (later)", IsEnabled = false });
             menu.Items.Add(new Separator());
             if (OpenSettings != null)
@@ -416,13 +419,13 @@ namespace Roda.FeatureDesktops
             }
         }
 
-        public static readonly IReadOnlyList<string> AllKinds = new[] { FeatureKinds.Media, FeatureKinds.Machine, FeatureKinds.Hardware, FeatureKinds.Web, FeatureKinds.Ai };
+        public static readonly IReadOnlyList<string> AllKinds = new[] { FeatureKinds.Media, FeatureKinds.Games, FeatureKinds.Machine, FeatureKinds.Hardware, FeatureKinds.Web, FeatureKinds.Ai };
 
-        /// <summary>Media and Web page are built; the other kinds come in later builds.</summary>
+        /// <summary>Media, Games and Web page are built; the other kinds come in later builds.</summary>
 #if !RODAPE
-        public static bool IsBuilt(string kind) => kind == FeatureKinds.Media || kind == FeatureKinds.Web;
+        public static bool IsBuilt(string kind) => kind == FeatureKinds.Media || kind == FeatureKinds.Games || kind == FeatureKinds.Web;
 #else
-        public static bool IsBuilt(string kind) => kind == FeatureKinds.Media;
+        public static bool IsBuilt(string kind) => kind == FeatureKinds.Media || kind == FeatureKinds.Games;
 #endif
 
         private static string MainMonitorId() =>
@@ -572,6 +575,7 @@ namespace Roda.FeatureDesktops
                         string dev = Native.ScreenOf(hwnd).Device;
                         if (dev != null && !IsFeatureScreen(dev)) _lastWorkedMonitor = MonitorIdOf(dev);
                         if (_bars.Count > 0) RefreshBarsSoon();
+                        GamesOnForeground(hwnd);   // 2243C, 2245B
                         break;
                     case Native.EVENT_SYSTEM_MOVESIZESTART:
                         _dragStart[hwnd] = MonitorIdOf(Native.ScreenOf(hwnd).Device);
@@ -608,7 +612,9 @@ namespace Roda.FeatureDesktops
                 if (present.Any(p => string.Equals(p.MonitorId, facts.MonitorId, StringComparison.OrdinalIgnoreCase))) ArrangeSoon();
                 return;
             }
-            MoveToMonitor(hwnd, d.TargetMonitorId);
+            // games keep their own size and frame (2244A); exclusive full screen is left where it is (2243C)
+            if (d.Verdict == WindowVerdict.ToFeatureScreen && IsGame(facts.ProgramPath)) MoveGame(hwnd, d.TargetMonitorId);
+            else MoveToMonitor(hwnd, d.TargetMonitorId);
             if (d.Verdict == WindowVerdict.ToFeatureScreen) ArrangeSoon();
         }
 
@@ -711,7 +717,8 @@ namespace Roda.FeatureDesktops
                     {
                         WindowFacts f = FactsOf(w);
                         return f != null && string.Equals(f.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase)
-                               && f.OwnerProgramPath == null && WindowRule.ProgramOf(f, _programs) != null && !Native.IsIconic(w);
+                               && f.OwnerProgramPath == null && WindowRule.ProgramOf(f, _programs) != null && !Native.IsIconic(w)
+                               && !IsGame(f.ProgramPath);   // 2244A: the layouts never place a game
                     }).ToList();
 
                     if (!_large.TryGetValue(d.MonitorId, out IntPtr large) || !mine.Contains(large))
@@ -755,7 +762,10 @@ namespace Roda.FeatureDesktops
                         return p != null && string.Equals(p.Kind, d.Kind, StringComparison.OrdinalIgnoreCase);
                     }).ToList();
                     foreach (FeatureBar bar in _bars.Where(x => x.Desktop == d))
+                    {
                         bar.SetPrograms(onBar.Select(w => ProgramOnBar(w, w == lit)).ToList());
+                        if (IsGames(d)) bar.SetNote(GamesNote());   // 2247B
+                    }
 
                     // windows of the kind still on this screen keep their frame off, minimised ones too
                     List<IntPtr> here = onBar.Where(w => string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -763,7 +773,8 @@ namespace Roda.FeatureDesktops
 
                     // 1991B: the ones not seen run in efficiency mode; a process with a window at full speed is not slowed
                     var fast = new HashSet<uint>(FullSpeed(d.Layout, mine, front, large).Select(ProcessOf));
-                    slow.UnionWith(here.Select(ProcessOf).Where(p => p != 0 && !fast.Contains(p)));
+                    // 2246B: a game is never slowed; Steam's windows and the rest are
+                    slow.UnionWith(here.Where(w => !IsGameWindow(w)).Select(ProcessOf).Where(p => p != 0 && !fast.Contains(p)));
                     fastAnywhere.UnionWith(fast);
                 }
                 GiveFramesBackExcept(keepFrameless);   // left the screen, screen stopped or unplugged
@@ -774,6 +785,7 @@ namespace Roda.FeatureDesktops
                 // read while a media desktop is set up, plugged in or not (an unplug pause must still go out)
                 MediaWhenNeeded(_set.Desktops.Any(d => string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)));
                 RefreshPlaying();
+                GamesWhenNeeded();
                 PlaceWalls();   // 2192A: back just above the desktop, over the area under the bars
             }
             finally { _arranging = false; }
@@ -794,10 +806,11 @@ namespace Roda.FeatureDesktops
 
         private BarProgram ProgramOnBar(IntPtr hwnd, bool front)
         {
-            string path = Native.ProgramPath(hwnd, out _);
+            string path = Native.ProgramPath(hwnd, out uint pid);
             string name = path == null ? "?" : System.IO.Path.GetFileNameWithoutExtension(path);
             IFeatureProgram known = path == null ? null : _programs.FirstOrDefault(p => p.Matches(path, null));
             if (known is KindProgram kp) name = kp.Name;
+            else if (known is GamePrograms) name = GameNameOnBar(path, pid) ?? (_steam != null && _steam.IsSteamClient(path) ? "Steam" : name);   // 2247B
             return new BarProgram { Window = hwnd, Name = name, Icon = IconOf(path), Front = front };
         }
 
