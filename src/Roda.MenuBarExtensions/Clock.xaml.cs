@@ -161,8 +161,15 @@ namespace Roda.MenuBarExtensions
             if (extrasText.Text != joined) extrasText.Text = joined;
             extrasText.Visibility = extras.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            bool mark = ClockHub.TimersAvailable && ClockHub.Timers.AnyRunning;
-            timerMark.Visibility = mark ? Visibility.Visible : Visibility.Collapsed;
+            // 1921B filled while a timer or the stopwatch runs; 2179A hollow while something is paused and nothing runs
+            bool running = ClockHub.TimersAvailable && ClockHub.Timers.AnyRunning;
+            bool paused = ClockHub.TimersAvailable && !running && ClockHub.Timers.AnyPaused;
+            timerMark.Visibility = running || paused ? Visibility.Visible : Visibility.Collapsed;
+            if (running) timerMarkPath.Fill = timerMarkPath.Stroke;
+            else timerMarkPath.ClearValue(System.Windows.Shapes.Shape.FillProperty);
+            string tip = running ? "A timer or the stopwatch is running. Click to see it in the action centre."
+                                 : "A timer or the stopwatch is paused. Click to see it in the action centre.";
+            if (!Equals(timerMark.ToolTip, tip)) timerMark.ToolTip = tip;
 
             double? progress = _settings.ShowWorkingDayLine ? WorkingDay.Progress(now, _settings.WorkingHours, _week) : null;
             if (progress is double p && workLine.Parent is FrameworkElement row && row.ActualWidth > 0)

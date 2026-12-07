@@ -402,6 +402,46 @@ the clock; the converter is its own window.
 - 1923B the smart search box is its own roadmap item and thread (his ideas and a launcher survey first); this build
   teaches it the clock's requests only: "timer 25", "stopwatch", "until 24.12", "since 1.1.2026", "25.10.1917 os".
 
+Answers of 7 Dec 2026 on the action centre's timers, stopwatch and alarms (stopwatch thread, branch
+claude/stopwatch-4bed05, page C:\Temp\Claude\roda-stopwatch). Ruled first, in the main thread, on a screenshot of the
+6 Dec block ("It looks like a settings page"): "A plus B". A: the block is folded away behind one clock icon in the
+panel's second strip; while something runs, a live card above the alerts (time, Pause, Stop) until it ends or is
+stopped; nothing when nothing runs; a pinned panel keeps the cards in view. B: the open block redone to look good,
+buttons only ("5 / 10 / 25 / Other..." and "Add alarm..." open a small box). Erlend had no stopwatch ideas of his own
+beyond that. All fifteen as recommended:
+- 2170A the open block has three tabs (Timer, Stopwatch, Alarms), one part at a time; it opens on the tab used last.
+- 2171A it opens in place, between do not disturb and the alerts; a second click on the icon folds it.
+- 2172A it folds itself after a timer starts, an alarm is added, or the panel closes; the stopwatch tab stays open
+  while in use.
+- 2173A the live card: time, name, Pause, Stop, a thin amber line for a timer's time left, and Lap on the stopwatch's.
+- 2174A a lap list: number, lap time, total, newest on top, fastest green and slowest amber from three laps.
+- 2175A several timers at once, each its own live card, soonest to end on top; "Other..." can name one.
+- 2176 Keep as is: one stopwatch.
+- 2177A timers and the stopwatch are saved and carry on through a restart; a timer that ended while Roda was off
+  gives its alert at start ("ended at 14:05, while Roda was not running").
+- 2178A right-click: Copy time, Copy laps (tab-separated, pastes into Excel as columns).
+- 2179A a hollow mark beside the clock while something is paused and nothing runs.
+- 2180A "Other..." is a box for the length in the search box's words ("25", "1:30", "90s", "2h") and an optional name.
+- 2181A "Add alarm..." is one box: time, optional name, seven day buttons (none = once); a click on an alarm edits it,
+  right-click removes it.
+- 2182B the three presets are set in the Clock group of Settings (5, 10, 25 to begin with).
+- 2183A the "timer has ended" alert has "Again".
+- 2184A an alarm's alert has "Snooze 10 min" (a live card counts down to it).
+Fixed without a card (plain faults): the timers counted by the wall clock (summer time moved them an hour), Lap while
+paused added the same lap again, and the display ticked while the panel was closed.
+Then, on the page: "these previews are beautiful". He asked for egg settings on the timer (and "there was something
+else", not yet named). He chose an "Egg..." button with Soft / Medium / Hard (7 Dec 2026): it sits between the presets
+and "Other..." on the Timer tab and opens a row of three chips and Back; each starts a timer named "Soft egg" and so on.
+The lengths (default 6, 8 and 10 min, counted from when the water boils) are set on the "Eggs" line under "Timer
+buttons" in Settings, Clock (Settings.EggTimes). An egg length reads "6:30" as 6 min 30 s, unlike the timer box, where
+1:30 is 1 h 30 min (ClockRequests.TryEggLength, Eggs).
+Build status (7 Dec 2026, branch claude/stopwatch-4bed05, not committed yet): all fifteen built. Roda.Clock:
+ClockTimers keeps a list of ClockCountdown (UTC times), the stopwatch with lap totals (ClockLap, MarkedLaps, LapsText),
+Snooze, StateLines/LoadState; ClockRequests.TryLength/TryPreset. Settings: ClockTimerState and TimerPresets (Clock group
+"Timer buttons"). Action centre: TimersButton in the tools strip, TimersHost (tabs) and LiveCards in PanelWindow.xaml,
+PanelWindow.Timers.cs rewritten; alerts carry "Again" / "Snooze 10 min" (ActionCentreHost.Clock.cs); the bar's mark is
+filled or hollow (Clock.xaml.cs). The tick runs only while the panel shows. Not tried live yet.
+
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
 About menu into both builds); 1930A, 1980C and 2012 assume Places, so it comes back on the desktop build (not built yet).
@@ -419,6 +459,9 @@ About menu into both builds); 1930A, 1980C and 2012 assume Places, so it comes b
   window counts for the screen it comes back on); a player with no window counts for the media desktop's screen, or
   the main screen when there is none. Erlend: "I do not want 'now playing' on the screens where the content is not
   shown."
+- 1927A and 2119A, 7 Dec: on the media desktop's screen, Now Playing shows only on the media desktop's secondary bar
+  (2142A), not on that screen's short menu bar (2119A: the Roda menu, clock and tray only). Erlend: "A, only on the
+  secondary bar".
 - 1928A a » button: what does not fit goes behind it, from the far left of the right side's order (tray first); the
   clock, the in-use sign and the action-centre button never go; the left side and stacks keep their room first.
 - 1929 Keep as is: no weather. Erlend: "I hate weather plugins. look out the window."
@@ -812,6 +855,34 @@ one? and documented by a standard, if other people want to build one?" Never ask
 - 2162A kinds and profiles from others come as files, added in Settings or dropped in Roda's folder; Roda shows what one
   will do and asks first. No catalogue yet.
 
+Answers of 7 Dec 2026 on the screen grabber's clipboard and keys (screen-capture thread, branch
+claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). Erlend's request: "missing screen capture to
+clipboard". Found first: Roda's grabber (3d) copies, but on Windows 11's default "Use the Print screen key to open screen
+capture", RegisterHotKey for Print Screen succeeds and the key never arrives (the Snipping Tool opens); Alt and
+Ctrl+Print Screen do arrive; Win+Shift+S cannot be registered; a low-level keyboard hook that swallows the key keeps
+the Snipping Tool closed. Erlend on the page's framing: "the ask is that Roda takes printscreen when roda is running,
+not when it is not." His words before the page: "default behaviour should really be to put the screengrab into the
+clipboard", and "Roadmap - feature wishlist - video capture. I guess that also contains audio capture at some point".
+At his request the Snipping Tool (Microsoft.ScreenSketch) was uninstalled for his account on erbo2 (7 Dec); the copy
+provisioned for new accounts needs administrator rights and was left.
+- Copy only is the default after a grab (his word; replaces 922C's "save and copy" default).
+- 2215A Roda's key watcher (a low-level keyboard hook on its own thread) catches Print Screen first while the grabber's
+  tick is on; Windows' setting is not touched. 2216A it takes Win+Shift+S too (crop). 2217A "All screens" in the camera
+  menu and Ctrl+Shift+Print Screen. 2218B after a copy-only grab, a small picture in the bottom-right corner for 5 s
+  with "Save...". 2219A every install with "save and copy" moves to copy only once. 2220B RodaPE keeps save and copy.
+  2221B two Later lines in docs/ROADMAP.md, as shown on the page.
+- Rule-decided (1906A): without the key watcher, Roda reads Windows' Print Screen setting and lists Print Screen as
+  taken instead of believing it holds it.
+- Built 7 Dec (not committed): `GrabKeyWatcher` (hook on its own thread; acts only on Print Screen and S; a dummy key
+  after Win+Shift+S so Start does not open), `GrabKind.AllScreens`, `CornerPicture`, `GrabLogic.KeyToGrab`,
+  `MovedToCopyOnly`, `CornerFor`, `FitInside` (+ tests), setting `ScreenGrabCopyOnlyMoved`,
+  `HotKey.HoldWithoutRegistering` (so the keys still show in "What is where"). RodaPE registers the keys as before.
+  Tried live 7 Dec on erbo2 beside Explorer (Snipping Tool uninstalled): the stored "save and copy" became copy only
+  at start; Ctrl+Print Screen copied the screen and showed the corner picture (C:\Temp\Claude\roda-screen-capture\
+  live-corner.png); Print Screen and Win+Shift+S each opened the crop picker in front (Erlend cropped with it), Esc
+  closed it, Start did not open; Ctrl+Shift+Print Screen copied all screens. Not tried: Alt+Print Screen with the
+  watcher, "Save..." in the corner picture, RodaPE, Roda as the shell.
+
 ## The media feature desktop, first slice (built 7 Dec 2026, branch claude/media-desktop-22c3b6)
 
 Project `src/Roda.FeatureDesktops` (+ `Roda.FeatureDesktops.Tests`, 19 tests), started by
@@ -1029,8 +1100,15 @@ open points (C:\Temp\Claude\roda-machines-build, machines-menu thread, 7 Dec); 2
 where Machines shows (asked in chat, 7 Dec); next free 2121. 2170-2179 the light Roda mark and the exe's icon
 (claimed 7 Dec by the dark-title-bar thread; C:\Temp\Claude\roda-theme-titlebars; answered 7 Dec: 2170B a white
 square with a grey edge and a deeper amber wheel, ApplicationLight.ico, shown on Roda's windows under a light theme;
-2171 Keep as is, Roda.exe keeps the dark mark; next free 2172). 2150-2169 the media feature desktop build (claimed 7 Dec 2026, branch claude/media-desktop-22c3b6; page C:\Temp\Claude\roda-media-desktop; 2130-2149 are thread A's, on its own branch; 2163-2164 answered 7 Dec; 2165-2169 the third slice's page, C:\Temp\Claude\roda-media-slice3). 2190-2199 also the media desktop's third slice (claimed 7 Dec, branch claude/media-desktop-slice3-e504f5, when 2150-2169 filled up; 2190-2194 on the same page; next free 2195). Threads: write your claim here before you
-use a number.
+2171 Keep as is, Roda.exe keeps the dark mark). 2150-2169 the media feature desktop build (claimed 7 Dec 2026, branch claude/media-desktop-22c3b6; page C:\Temp\Claude\roda-media-desktop; 2130-2149 are thread A's, on its own branch; 2163-2164 answered 7 Dec; 2165-2169 the third slice's page, C:\Temp\Claude\roda-media-slice3, answered 7 Dec). 2170-2189 the action centre's stopwatch, timers and alarms (claimed
+7 Dec by the stopwatch thread, branch claude/stopwatch-4bed05; page C:\Temp\Claude\roda-stopwatch; answered 7 Dec,
+2170A-2184A). The two claims were made the same day on separate branches, so 2170 and 2171 are used twice: say
+"light mark 2170B" or "stopwatch 2170A" where it matters. No number was changed, since he has answered both. Next
+free 2190. 2190-2194 the media desktop's third slice (claimed as 2190-2199 on 7 Dec, branch
+claude/media-desktop-slice3-e504f5; only 2190-2194 used, answered 7 Dec on the same page; 2195-2199 left to virtual
+desktops). Claimed in other worktrees on 7 Dec (seen there, not yet here): 2195-2214 virtual desktops. 2215-2234 the screen grabber's clipboard and keys (claimed 7 Dec 2026 by the
+screen-capture thread, branch claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). Next free 2235.
+Threads: write your claim here before you use a number.
 
 ## Rules for the build (from Erlend's standing instructions)
 

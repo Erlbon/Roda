@@ -28,8 +28,9 @@
                                 Margin="0,0,6,0"
                                 ToolTip="A timer or the stopwatch is running. Click to see it in the action centre."
                                 PreviewMouseLeftButtonDown="TimerMark_Click">
-                            <!-- a small stopwatch: the ring and its button, no numbers (1921B) -->
-                            <Path Data="M6,3.5 A4.5,4.5 0 1 1 5.99,3.5 z M6,3.5 V1.5 M4.5,1 H7.5 M6,8 V5.5"
+                            <!-- a small stopwatch: the ring and its button, no numbers (1921B); filled while one runs,
+                                 hollow while all are paused (2179A, set in Clock.xaml.cs) -->
+                            <Path x:Name="timerMarkPath" Data="M6,3.5 A4.5,4.5 0 1 1 5.99,3.5 z M6,3.5 V1.5 M4.5,1 H7.5 M6,8 V5.5"
                                   Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
                                   StrokeThickness="1.2" Width="12" Height="14" Stretch="None" />
                         </Border>

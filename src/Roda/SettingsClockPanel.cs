@@ -55,6 +55,8 @@ namespace Roda
             buildWorkingDay();
             buildIcsFiles();
             buildClockChecks();
+            buildTimerPresets();   // 2182B (7 Dec 2026)
+            buildEggTimes();       // the egg timer (7 Dec 2026)
         }
 
         private TextBlock ClockSubHeader(string text, string note = null)
@@ -365,6 +367,69 @@ namespace Roda
             sync.IsEnabled = false;
 #endif
             pnlClock.Children.Add(sync);
+        }
+
+        #endregion
+
+        #region Timer presets (2182B)
+
+        /// <summary>The action centre's three timer buttons: a length as in the search box, then an optional name
+        /// ("25", "4 Tea", "1:30 Bread").</summary>
+        private void buildTimerPresets()
+        {
+            ClockSubHeader("Timer buttons", "the three buttons on the action centre's Timer tab");
+            var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 5, 0) };
+            line.Children.Add(RowLabel("Buttons", 100));
+            string[] presets = _settings.TimerPresets ?? new string[0];
+            var boxes = new TextBox[3];
+            var wrong = new TextBlock { Text = "write a length, then a name if you like: 25, 4 Tea, 1:30 Bread", Opacity = 0.75, Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+            for (int i = 0; i < 3; i++)
+            {
+                boxes[i] = new TextBox
+                {
+                    Width = 90, Margin = new Thickness(0, 0, 6, 0), VerticalContentAlignment = VerticalAlignment.Center,
+                    Text = i < presets.Length ? presets[i] : "", ToolTip = "A length (25 = 25 min, 1:30, 90s, 2h), then a name if you like"
+                };
+                boxes[i].TextChanged += (s, e) =>
+                {
+                    string[] texts = boxes.Select(b => b.Text.Trim()).ToArray();
+                    bool ok = texts.All(t => t.Length == 0 || ClockRequests.TryPreset(t, out _, out _));
+                    wrong.Visibility = ok ? Visibility.Collapsed : Visibility.Visible;
+                    if (ok) _settings.TimerPresets = texts.Where(t => t.Length > 0).ToArray();
+                };
+                line.Children.Add(boxes[i]);
+            }
+            line.Children.Add(wrong);
+            pnlClock.Children.Add(line);
+        }
+
+        /// <summary>The egg timer's three lengths (7 Dec 2026): Soft, Medium, Hard, minutes in boiling water.</summary>
+        private void buildEggTimes()
+        {
+            var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 5, 0) };
+            line.Children.Add(RowLabel("Eggs", 100));
+            string[] times = _settings.EggTimes ?? new string[0];
+            var boxes = new TextBox[3];
+            var wrong = new TextBlock { Text = "minutes, or minutes and seconds: 6, 6:30", Opacity = 0.75, Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+            for (int i = 0; i < 3; i++)
+            {
+                line.Children.Add(new TextBlock { Text = ClockRequests.EggKinds[i], VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) });
+                boxes[i] = new TextBox
+                {
+                    Width = 44, Margin = new Thickness(0, 0, 10, 0), VerticalContentAlignment = VerticalAlignment.Center,
+                    Text = i < times.Length ? times[i] : "", ToolTip = "Minutes in boiling water (6), or minutes and seconds (6:30)"
+                };
+                boxes[i].TextChanged += (s, e) =>
+                {
+                    string[] texts = boxes.Select(b => b.Text.Trim()).ToArray();
+                    bool ok = texts.All(t => t.Length == 0 || ClockRequests.TryEggLength(t, out _));
+                    wrong.Visibility = ok ? Visibility.Collapsed : Visibility.Visible;
+                    if (ok) _settings.EggTimes = texts;   // kept in place: the second box is always Medium
+                };
+                line.Children.Add(boxes[i]);
+            }
+            line.Children.Add(wrong);
+            pnlClock.Children.Add(line);
         }
 
         #endregion
