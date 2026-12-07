@@ -92,38 +92,16 @@ namespace Roda
             return new string(buffer, 0, n);
         }
 
-        /// <summary>The window the session runs in: the console window when it is a visible one (a classic console),
-        /// the window that owns it when it is a pseudo console (a Windows Terminal tab; SessionWindowRule), else the first process up the line of parents that owns a visible top-level window with a title (Windows
-        /// Terminal, the Claude app, an editor's terminal). Explorer and Roda itself are skipped.</summary>
+        /// <summary>The window the session runs in. Up the line of parent processes, for each one: its console window
+        /// when that is a visible one (a classic console), the window that owns it when it is a pseudo console (a
+        /// Windows Terminal tab; SessionWindowRule), else a visible top-level window with a title that it owns (Windows
+        /// Terminal, the Claude app, an editor). Explorer and Roda itself are skipped. Each parent's console is asked,
+        /// not only the first one's: Claude Code runs its hooks with a hidden console of their own, so the terminal's
+        /// console is the one of claude.exe further up (found 7 Dec 2026 with real hooks in Windows Terminal).</summary>
         private static (long hwnd, int pid) FindSessionWindow()
         {
             try
             {
-                if (AttachConsole(ATTACH_PARENT_PROCESS))
-                {
-                    IntPtr console = GetConsoleWindow();
-                    FreeConsole();
-                    if (console != IntPtr.Zero)
-                    {
-                        var cls = new StringBuilder(64);
-                        GetClassName(console, cls, cls.Capacity);
-                        IntPtr owner = GetAncestor(console, GA_ROOTOWNER);
-                        bool hasOwner = owner != IntPtr.Zero && owner != console;
-                        IntPtr chosen = SessionWindowRule.Choose(cls.ToString(), IsWindowVisible(console), hasOwner,
-                                hasOwner && IsWindowVisible(owner)) switch
-                        {
-                            ConsoleChoice.Console => console,
-                            ConsoleChoice.Owner => owner,
-                            _ => IntPtr.Zero,
-                        };
-                        if (chosen != IntPtr.Zero)
-                        {
-                            GetWindowThreadProcessId(chosen, out uint cpid);
-                            return (chosen.ToInt64(), (int)cpid);
-                        }
-                    }
-                }
-
                 Dictionary<int, int> parents = ParentTable();
                 var windows = TopWindowsByProcess();
                 int pid = Environment.ProcessId;
@@ -132,11 +110,36 @@ namespace Roda
                 while (parents.TryGetValue(pid, out int parent) && parent > 4 && seen.Add(parent))
                 {
                     pid = parent;
+                    IntPtr chosen = ConsoleWindowOf(pid);
+                    if (chosen != IntPtr.Zero)
+                    {
+                        GetWindowThreadProcessId(chosen, out uint cpid);
+                        return (chosen.ToInt64(), (int)cpid);
+                    }
                     if (windows.TryGetValue(pid, out IntPtr hwnd) && !IsSkipped(pid, me)) return (hwnd.ToInt64(), pid);
                 }
             }
             catch { }
             return (0, 0);
+        }
+
+        /// <summary>The window to record for a process's console, or zero when it has none worth recording.</summary>
+        private static IntPtr ConsoleWindowOf(int pid)
+        {
+            if (!AttachConsole(pid)) return IntPtr.Zero;
+            IntPtr console = GetConsoleWindow();
+            FreeConsole();
+            if (console == IntPtr.Zero) return IntPtr.Zero;
+            var cls = new StringBuilder(64);
+            GetClassName(console, cls, cls.Capacity);
+            IntPtr owner = GetAncestor(console, GA_ROOTOWNER);
+            bool hasOwner = owner != IntPtr.Zero && owner != console;
+            return SessionWindowRule.Choose(cls.ToString(), IsWindowVisible(console), hasOwner, hasOwner && IsWindowVisible(owner)) switch
+            {
+                ConsoleChoice.Console => console,
+                ConsoleChoice.Owner => owner,
+                _ => IntPtr.Zero,
+            };
         }
 
         private static bool IsSkipped(int pid, int me)

@@ -807,7 +807,14 @@ Windows Terminal window, rule in Roda.Ai/SessionWindowRule.cs, 4 tests); a class
 pseudo console with no visible owner (an editor's terminal) falls back to the parent processes. Checked with a stand-in
 listener on the pipe, no Roda: a `wt` tab and a hand-off tab both gave CASCADIA_HOSTING_WINDOW_CLASS (WindowsTerminal),
 a conhost console gave ConsoleWindowClass. Limit: tabs in one Windows Terminal window share that window, so their
-sessions show the same window. Real Claude Code hooks in Windows Terminal were not tried. Not tried: the menu bar's and desktop's
+sessions show the same window. Then tried with real Claude Code hooks (claude -p with the profile's hooks in a
+settings file of its own, the stand-in listener on the pipe, no Roda): Claude Code runs a hook with a hidden console
+of its own, so the hand-off tab was matched to the Claude app's window. Fixed the same day: each parent process's
+console is now asked on the way up (claude.exe's is the terminal's), before its top-level windows. After the fix a `wt`
+tab and a hand-off tab gave the Windows Terminal window, a conhost console its own window, and a hook from a Claude
+Code session inside the Claude app still gave the Claude app. Only UserPromptSubmit and SessionEnd fired: the
+command-line claude is not logged in on this PC, so no tool ran and no Stop came (the same code sends every state).
+Not tried: the menu bar's and desktop's
 right-click lines (only through the control command), a click on a strip picture by hand, unplugging the screen,
 efficiency mode's effect (Roda listed the two processes behind as in it). Pictures: C:\Temp\Claude\roda-ai-desktop-2\live.
 Developer tools ticked for the test; settings.json put back byte for byte (SHA-256 checked); the test profile deleted.
