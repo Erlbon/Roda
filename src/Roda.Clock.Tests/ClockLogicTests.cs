@@ -219,23 +219,60 @@ namespace Roda.Clock.Tests
         public void CountdownEndsOnceAndPauses()
         {
             var t = new ClockTimers(() => _now);
-            t.StartCountdown(TimeSpan.FromMinutes(25), "Tea");
+            var tea = t.StartCountdown(TimeSpan.FromMinutes(25), "Tea");
             Assert.True(t.AnyRunning);
             _now = _now.AddMinutes(10);
-            t.PauseCountdown();
-            Assert.True(t.CountdownPaused);
+            t.Pause(tea);
+            Assert.True(tea.Paused);
+            Assert.True(t.AnyPaused);
             Assert.False(t.AnyRunning);
             _now = _now.AddHours(1);
-            Assert.Equal(TimeSpan.FromMinutes(15), t.CountdownLeft);
-            t.ResumeCountdown();
+            Assert.Equal(TimeSpan.FromMinutes(15), t.Left(tea));
+            Assert.Equal(0.6, t.FractionLeft(tea), 3);
+            t.Resume(tea);
             _now = _now.AddMinutes(14);
             Assert.Empty(t.Poll());
             _now = _now.AddMinutes(1);
             var ended = t.Poll();
             Assert.Single(ended);
             Assert.Equal("Tea has ended", ended[0].Title);
-            Assert.False(t.CountdownActive);
+            Assert.Equal("Tea", ended[0].Name);
+            Assert.Equal(TimeSpan.FromMinutes(25), ended[0].Length);   // for "Again" (2183A)
+            Assert.False(t.AnyActive);
             Assert.Empty(t.Poll());
+        }
+
+        [Fact]
+        public void SeveralTimersSoonestFirst()
+        {
+            var t = new ClockTimers(() => _now);
+            var work = t.StartCountdown(TimeSpan.FromMinutes(25));
+            var tea = t.StartCountdown(TimeSpan.FromMinutes(4), "Tea");
+            Assert.Equal(new[] { tea, work }, t.Countdowns.ToArray());
+            Assert.Equal("25 min timer", work.Title);
+            _now = _now.AddMinutes(5);
+            var ended = t.Poll();
+            Assert.Single(ended);
+            Assert.Equal("Tea has ended", ended[0].Title);
+            Assert.NotEqual(ended[0].Key, "clock-timer:" + work.Id);
+            Assert.Equal(new[] { work }, t.Countdowns.ToArray());
+            t.Cancel(work);
+            Assert.Empty(t.Countdowns);
+            Assert.Equal("0:01", ClockTimers.Show(TimeSpan.FromMilliseconds(300)));   // a timer shows 0:01 until it ends
+        }
+
+        [Fact]
+        public void SummerTimeDoesNotMoveTimers()
+        {
+            // local time jumps back an hour (end of summer time); UTC runs on
+            DateTime local = new DateTime(2026, 10, 25, 2, 50, 0), utc = new DateTime(2026, 10, 25, 0, 50, 0, DateTimeKind.Utc);
+            var t = new ClockTimers(() => local, () => utc);
+            var c = t.StartCountdown(TimeSpan.FromMinutes(20));
+            t.StartStopwatch();
+            local = local.AddMinutes(10).AddHours(-1);
+            utc = utc.AddMinutes(10);
+            Assert.Equal(TimeSpan.FromMinutes(10), t.Left(c));
+            Assert.Equal(TimeSpan.FromMinutes(10), t.StopwatchElapsed);
         }
 
         [Fact]
@@ -245,6 +282,8 @@ namespace Roda.Clock.Tests
             t.StartStopwatch();
             _now = _now.AddSeconds(30);
             t.PauseStopwatch();
+            Assert.True(t.StopwatchPaused);
+            Assert.True(t.AnyPaused);
             _now = _now.AddMinutes(5);
             t.StartStopwatch();
             _now = _now.AddSeconds(15);
@@ -255,6 +294,109 @@ namespace Roda.Clock.Tests
             Assert.False(t.StopwatchActive);
             Assert.Equal("1:02:03", ClockTimers.Show(new TimeSpan(1, 2, 3)));
             Assert.Equal("4:05.6", ClockTimers.Show(new TimeSpan(0, 0, 4, 5, 600), tenths: true));
+        }
+
+        [Fact]
+        public void LapsTimesMarksAndCopy()
+        {
+            var t = new ClockTimers(() => _now);
+            t.StartStopwatch();
+            foreach (int s in new[] { 210, 220, 240 })
+            {
+                _now = _now.AddSeconds(s);
+                t.Lap();
+            }
+            _now = _now.AddSeconds(5);
+            t.PauseStopwatch();
+            t.Lap();   // paused: no lap
+            Assert.Equal(3, t.Laps.Count);
+            Assert.Equal(TimeSpan.FromSeconds(220), t.Laps[1].LapTime);
+            Assert.Equal(TimeSpan.FromSeconds(430), t.Laps[1].Total);
+            Assert.Equal(4, t.CurrentLap.Number);
+            Assert.Equal(TimeSpan.FromSeconds(5), t.CurrentLap.LapTime);
+            Assert.Equal((1, 3), t.MarkedLaps());
+            string[] lines = t.LapsText().Split(Environment.NewLine);
+            Assert.Equal("Lap\tLap time\tTotal", lines[0]);
+            Assert.Equal("2\t3:40.0\t7:10.0", lines[2]);
+            Assert.Equal(5, lines.Length);
+        }
+
+        [Fact]
+        public void StateSurvivesARestart()
+        {
+            var t = new ClockTimers(() => _now);
+            var tea = t.StartCountdown(TimeSpan.FromMinutes(4), "Tea");
+            var work = t.StartCountdown(TimeSpan.FromMinutes(25), "Work|x");
+            t.Pause(work);
+            t.StartStopwatch();
+            _now = _now.AddMinutes(1);
+            t.Lap();
+            string[] saved = t.StateLines();
+
+            _now = _now.AddMinutes(10);   // Roda was off; Tea ended meanwhile
+            var back = new ClockTimers(() => _now);
+            back.LoadState(saved);
+            Assert.Equal(TimeSpan.FromMinutes(11), back.StopwatchElapsed);
+            Assert.Single(back.Laps);
+            var ended = back.Poll();
+            Assert.Single(ended);
+            Assert.Equal("Tea has ended", ended[0].Title);
+            Assert.Contains("ended at 06:04, while Roda was not running", ended[0].Message);
+            var left = back.Countdowns.Single();
+            Assert.Equal("Work/x", left.Name);
+            Assert.True(left.Paused);
+            Assert.Equal(TimeSpan.FromMinutes(25), back.Left(left));
+            back.LoadState(new[] { "rubbish", "timer|x|nope", "" });
+            Assert.False(back.AnyActive);
+        }
+
+        [Fact]
+        public void PresetsAndTypedLengths()
+        {
+            Assert.True(ClockRequests.TryPreset("4 Tea", out TimeSpan len, out string name));
+            Assert.Equal(TimeSpan.FromMinutes(4), len);
+            Assert.Equal("Tea", name);
+            Assert.True(ClockRequests.TryPreset("1:30 Bread rising", out len, out name));
+            Assert.Equal(TimeSpan.FromMinutes(90), len);
+            Assert.Equal("Bread rising", name);
+            Assert.True(ClockRequests.TryLength("90s", out len));
+            Assert.Equal(TimeSpan.FromSeconds(90), len);
+            Assert.False(ClockRequests.TryLength("tea", out _));
+            Assert.False(ClockRequests.TryPreset("", out _, out _));
+            Assert.Equal("Tea 4 min", ClockRequests.PresetText(TimeSpan.FromMinutes(4), "Tea"));
+        }
+
+        [Fact]
+        public void EggsFromTheSettingsLengths()
+        {
+            var eggs = ClockRequests.Eggs(new[] { "6", "8", "10" });
+            Assert.Equal(new[] { "Soft", "Medium", "Hard" }, eggs.Select(e => e.Kind).ToArray());
+            Assert.Equal(TimeSpan.FromMinutes(8), eggs[1].Length);
+            // a wrong or missing length leaves that kind out; the others stay
+            eggs = ClockRequests.Eggs(new[] { "6:30", "soft", "" });
+            Assert.Single(eggs);
+            Assert.Equal(new TimeSpan(0, 6, 30), eggs[0].Length);   // 6 min 30 s, not 6 hours
+            Assert.True(ClockRequests.TryEggLength("390s", out TimeSpan len));
+            Assert.Equal(new TimeSpan(0, 6, 30), len);
+            Assert.False(ClockRequests.TryEggLength("0:00", out _));
+            Assert.Empty(ClockRequests.Eggs(null));
+            // the timer carries the egg's name through to its card and alert
+            var t = new ClockTimers(() => _now);
+            t.StartCountdown(TimeSpan.FromMinutes(6), "Soft egg");
+            Assert.Equal("Soft egg", t.Countdowns.Single().Title);
+        }
+
+        [Fact]
+        public void SnoozeBringsTheAlarmBack()
+        {
+            var t = new ClockTimers(() => _now);
+            t.Snooze("Work");
+            Assert.True(t.Countdowns.Single().IsSnooze);
+            _now = _now.AddMinutes(10);
+            var e = t.Poll().Single();
+            Assert.True(e.IsAlarm);
+            Assert.Equal("Work", e.Title);
+            Assert.Equal("clock-alarm:Work", e.Key);
         }
 
         [Fact]
