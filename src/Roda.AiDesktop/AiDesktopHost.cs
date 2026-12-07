@@ -332,7 +332,8 @@ namespace Roda.AiDesktop
             if (screen == null) { if (ScreenDevice != null) Resolve(); return; }
             var alive = new HashSet<long>();
             var visible = new List<(int, long)>();
-            foreach (IntPtr h in Native.TopWindows())
+            List<IntPtr> top = Native.TopWindows();
+            foreach (IntPtr h in top)
             {
                 if (!Native.IsAppWindow(h)) continue;
                 uint pid = Native.Pid(h);
@@ -353,8 +354,14 @@ namespace Roda.AiDesktop
             }
             foreach (long gone in Order.All.Where(k => !alive.Contains(k)).ToList()) Release(gone);
             Order.Keep(alive);
-            foreach (long dead in _kinds.Keys.Where(k => !Native.IsWindow(new IntPtr(k))).ToList()) { _kinds.Remove(dead); _cannotMove.Remove(dead); }
+            foreach (long dead in _kinds.Keys.Where(k => !Native.IsWindow(new IntPtr(k))).ToList()) _kinds.Remove(dead);
+            foreach (long k in _cannotMove.ToList())
+            {
+                var h = new IntPtr(k);
+                if (!Native.IsWindow(h) || !OnAiScreen(h)) ForgetCannotMove(k);   // gone, or moved off by hand
+            }
             ApplyLayout(zOrder: false);
+            KeepAboveUnmovable(top);
             Efficiency(visible);
             RaiseIcons(force: false);
         }
@@ -390,8 +397,60 @@ namespace Roda.AiDesktop
             {
                 _cannotMove.Add(k);   // an administrator's window, or one that refuses: Windows' own cannot be stopped
                 ShellLogger.Info($"AI desktop: could not move \"{Native.Title(h)}\" off the AI screen");
+                TellCannotMove(h);
             }
             else ShellLogger.Info($"AI desktop: moved \"{Native.Title(h)}\" to {target.DeviceName}");
+        }
+
+        // ---- windows Roda may not move (7 Dec 2026) ----
+        // A window that runs as administrator cannot be moved, sent back or minimised by a Roda that does not: Windows
+        // refuses with "access denied" (tried live with an elevated console). Roda says so once in the action centre,
+        // keeps the AI windows and the strip above it while it is not the window in use, and tries again once it has
+        // left the AI screen and comes back.
+
+        private readonly Dictionary<long, Guid> _cannotMoveAlerts = new Dictionary<long, Guid>();
+
+        private void TellCannotMove(IntPtr h)
+        {
+            var center = ActionCentreHost.Instance?.Center;
+            if (center == null) return;
+            long k = h.ToInt64();
+            string title = Native.Title(h);
+            if (string.IsNullOrWhiteSpace(title)) title = "A window";
+            var alert = center.Post(new Alert
+            {
+                Key = "ai-desktop-cannot-move:" + k,
+                Source = "AI desktop",
+                Title = "\"" + title + "\" stays on the AI screen",
+                Message = Native.IsElevated(Native.Pid(h)) == true
+                    ? "It runs as administrator, so Windows does not let Roda move it. Drag it to another screen or minimise it; the AI windows stay in front of it meanwhile."
+                    : "Windows did not let Roda move it. Drag it to another screen or minimise it; the AI windows stay in front of it meanwhile.",
+                Colour = AlertColour.Neutral,
+            });
+            if (alert != null) _cannotMoveAlerts[k] = alert.Id;
+        }
+
+        /// <summary>Forgets a window Roda could not move once it is gone or off the AI screen, and takes its alert away.</summary>
+        private void ForgetCannotMove(long k)
+        {
+            _cannotMove.Remove(k);
+            if (_cannotMoveAlerts.Remove(k, out Guid id)) ActionCentreHost.Instance?.Center.Dismiss(id);
+        }
+
+        /// <summary>Puts the AI windows (front first) and the strip back above a window Roda could not move, when that
+        /// window has come above them and is not the one in use. windowsTopDown is every window, topmost first.</summary>
+        private void KeepAboveUnmovable(List<IntPtr> windowsTopDown)
+        {
+            if (_cannotMove.Count == 0 || Order.Count == 0) return;
+            IntPtr fg = Native.GetForegroundWindow();
+            if (_cannotMove.Contains(fg.ToInt64())) return;   // in use: it may be in front
+            int front = windowsTopDown.IndexOf(new IntPtr(Order.Front));
+            bool covered = windowsTopDown.Take(front < 0 ? 0 : front)
+                .Any(w => _cannotMove.Contains(w.ToInt64()) && !Native.IsIconic(w) && OnAiScreen(w));
+            if (!covered) return;
+            List<long> all = Order.All.ToList();
+            for (int i = all.Count - 1; i >= 0; i--) Native.RaiseFromBehind(new IntPtr(all[i]));   // the front one last, so it ends on top
+            _strip?.RaiseStrip();
         }
 
         // ---- the layout ----

@@ -61,17 +61,33 @@ namespace Roda.AiDesktop.Tests
         }
 
         [Fact]
-        public void Grid_tiles_are_equal_and_inside_the_area()
+        public void Grid_tiles_fill_every_row_inside_the_area()
         {
-            for (int n = 2; n <= 9; n++)
-            {
-                var r = Layouts.Compute(WideArea, n, AiLayout.Grid, StripSide.Auto, Wide);
-                Assert.Equal(n, r.Tiles.Count);
-                Assert.Single(r.Tiles.Select(t => t.Size).Distinct());
-                Assert.All(r.Tiles, t => Assert.True(WideArea.Contains(t), $"{n}: {t}"));
-                for (int i = 0; i < n; i++)
-                    for (int j = i + 1; j < n; j++) Assert.False(r.Tiles[i].IntersectsWith(r.Tiles[j]));
-            }
+            foreach (var (area, screen) in new[] { (WideArea, Wide), (new Rectangle(0, 52, 1646, 977), Laptop) })
+                for (int n = 2; n <= 9; n++)
+                {
+                    var r = Layouts.Compute(area, n, AiLayout.Grid, StripSide.Auto, screen);
+                    Assert.Equal(n, r.Tiles.Count);
+                    Assert.Single(r.Tiles.Select(t => t.Height).Distinct());
+                    Assert.All(r.Tiles, t => Assert.True(area.Contains(t), $"{n}: {t}"));
+                    for (int i = 0; i < n; i++)
+                        for (int j = i + 1; j < n; j++) Assert.False(r.Tiles[i].IntersectsWith(r.Tiles[j]));
+                    // no empty corner: every row starts at the left edge and ends within a few pixels of the right one
+                    foreach (var row in r.Tiles.GroupBy(t => t.Top))
+                    {
+                        Assert.Equal(area.Left, row.Min(t => t.Left));
+                        Assert.InRange(area.Right - row.Max(t => t.Right), 0, 8);
+                    }
+                }
+        }
+
+        [Fact]
+        public void Four_windows_on_the_wide_screen_leave_no_corner_empty()
+        {
+            var r = Layouts.Compute(WideArea, 4, AiLayout.Grid, StripSide.Auto, Wide);
+            Rectangle last = r.Tiles[3];
+            Assert.Equal(WideArea.Left, last.Left);
+            Assert.InRange(WideArea.Right - last.Right, 0, 8);
         }
 
         [Fact]

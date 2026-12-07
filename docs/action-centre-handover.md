@@ -822,9 +822,23 @@ real Claude Code sessions, each in its own `wt -w new` window, with the profile'
 own): all three windows were taken onto the AI screen and the bar showed them waiting (the permission question),
 working (a 4-minute command) and done, in that order, with the Gemini window that was open; the strip and the grid drew
 them. Closing a window took its session off within 3 seconds; Stop gave the title bars back, and Gemini came out of
-efficiency mode. Found, not fixed: an elevated window (an "Administrator: Windows PowerShell" console) stays on the AI
-screen, because Windows does not let a Roda that is not elevated move it; Windows Terminal keeps its own tab row with
-its buttons, since it draws its own title bar; with four windows the grid's 3 + 1 rows leave two corners empty.
+efficiency mode. Found: an elevated window (an "Administrator: Windows PowerShell" console) stays on the AI screen;
+Windows Terminal keeps its own tab row with its buttons, since it draws its own title bar (not fixed); with four
+windows the grid's 3 + 1 rows left two corners empty, where the desktop and the elevated console showed.
+Fixed the same day (Erlend asked): the grid's short last row now shares the whole width (no empty corner; tiles in a
+row keep one height, the last row's are wider; tests). An elevated window cannot be moved, sent back or minimised by
+a Roda that is not elevated (tried: SetWindowPos and ShowWindow both give "access denied"), so Roda now says once in
+the action centre that it stays, and why when Windows says it runs as administrator (the token's elevation), keeps
+the AI windows and the strip above it while it is not the window in use, and forgets it (and takes the alert away)
+once it is closed or moved off by hand, so it is tried again if it comes back. Tried live (B again, Erlend's go): the
+grid put the three terminals on top and Gemini across the whole bottom row; the action centre showed "\"Administrator:
+Windows PowerShell\" stays on the AI screen" with the administrator reason. Found in that test: putting the AI windows
+back on top with HWND_TOP does nothing while Roda is not the program in use (Windows answers yes and changes nothing);
+"always on top" and straight back does work (Native.RaiseFromBehind), and then, with the console in use, it stayed in
+front, and within a second of switching to another screen's window Gemini was above it again, the focus unmoved.
+Pictures E-grid-filled.png and F-console-behind.png in C:\Temp\Claude\roda-ai-desktop-2\live2. Settings put back
+byte for byte; the test profile deleted; Roda quit. Roda.Search.Tests' HostAnswersOnThePipeAndStops failed in these
+runs because a RodaSearchHost not started by this thread (since 11:32) held the search pipe; nothing here touches it.
 Pictures: C:\Temp\Claude\roda-ai-desktop-2\live2. Settings put back byte for byte (SHA-256 checked); the test profile
 deleted; Roda quit.
 Not tried: the menu bar's and desktop's
