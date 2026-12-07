@@ -92,7 +92,9 @@ namespace Roda.Common
     /// <summary>
     /// Roda addition (6 Dec 2026, 1905C): which screens get a menu bar, full or short. Saved as
     /// "\\.\DISPLAY2=Short;\\.\DISPLAY3=Off". The main screen is always Full; a screen not in the list follows
-    /// EnableMenuBarMultiMon (Full if on, Off if not).
+    /// EnableMenuBarMultiMon (Short if on, Off if not).
+    /// Roda change (7 Dec 2026, Erlend: "short bar on the other screens by default"): an unpicked screen gets the
+    /// short bar, was the full bar.
     /// </summary>
     public static class MenuBarScreenModes
     {
@@ -118,7 +120,7 @@ namespace Roda.Common
         {
             if (primary) return MenuBarScreenMode.Full;
             if (deviceName != null && Parse(saved).TryGetValue(deviceName, out MenuBarScreenMode mode)) return mode;
-            return multiMon ? MenuBarScreenMode.Full : MenuBarScreenMode.Off;
+            return multiMon ? MenuBarScreenMode.Short : MenuBarScreenMode.Off;
         }
 
         /// <summary>Full, then Short, then Off, then Full (a click on a screen in the drawing).</summary>

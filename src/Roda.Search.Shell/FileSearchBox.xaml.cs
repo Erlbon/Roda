@@ -174,7 +174,7 @@ namespace Roda.Search.Shell
             {
                 case ClockRequestKind.Timer:
                     ClockHub.Timers.StartCountdown(request.Duration);
-                    ClockHub.ShowTimers?.Invoke();
+                    ClockHub.ShowTimers?.Invoke();   // the live card shows it (2175A)
                     break;
                 case ClockRequestKind.Stopwatch:
                     ClockHub.Timers.StartStopwatch();

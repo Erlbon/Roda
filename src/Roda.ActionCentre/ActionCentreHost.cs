@@ -110,6 +110,7 @@ namespace Roda.ActionCentre
             Center.ToastRequested += OnToast;
             BuildStrips();
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+            ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
             _timer.Tick += OnTick;
             _timer.Start();
 
@@ -128,6 +129,7 @@ namespace Roda.ActionCentre
         {
             _timer.Stop();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            ScreenRoles.Changed -= OnDisplaySettingsChanged;
             _sources?.Stop();
             StopClock();
             Center.ToastRequested -= OnToast;
