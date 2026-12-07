@@ -214,6 +214,16 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void NewInstall_givesTheOtherScreensTheShortBar_andASavedTickIsKept()
+        {
+            var s = new Roda.Common.Settings();
+            Assert.True(s.EnableMenuBarMultiMon);
+            Assert.Equal(MenuBarScreenMode.Short, MenuBarScreenModes.ModeFor(s.MenuBarScreenModes, @"\\.\DISPLAY2", false, s.EnableMenuBarMultiMon));
+            var saved = System.Text.Json.JsonSerializer.Deserialize<Roda.Common.Settings>("{\"EnableMenuBarMultiMon\":false}");
+            Assert.False(saved.EnableMenuBarMultiMon);
+        }
+
+        [Fact]
         public void ExistingInstall_keepsItsSavedRodaMenuList()
         {
             var s = System.Text.Json.JsonSerializer.Deserialize<Roda.Common.Settings>("{\"RodaMenuHidden\":[]}");

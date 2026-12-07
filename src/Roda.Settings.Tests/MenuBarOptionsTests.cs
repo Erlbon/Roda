@@ -46,7 +46,7 @@ namespace Roda.Settings.Tests
             Assert.Equal(MenuBarScreenMode.Full, MenuBarScreenModes.ModeFor(saved, @"\\.\DISPLAY3", true, false));
             Assert.Equal(MenuBarScreenMode.Short, MenuBarScreenModes.ModeFor(saved, @"\\.\DISPLAY2", false, false));
             Assert.Equal(MenuBarScreenMode.Off, MenuBarScreenModes.ModeFor(saved, @"\\.\display3", false, true));
-            Assert.Equal(MenuBarScreenMode.Full, MenuBarScreenModes.ModeFor(saved, @"\\.\DISPLAY4", false, true));
+            Assert.Equal(MenuBarScreenMode.Short, MenuBarScreenModes.ModeFor(saved, @"\\.\DISPLAY4", false, true));   // 7 Dec 2026: short by default
             Assert.Equal(MenuBarScreenMode.Off, MenuBarScreenModes.ModeFor(saved, @"\\.\DISPLAY4", false, false));
         }
 
