@@ -243,8 +243,11 @@ A feature desktop gives one screen to one task (media, a machine, hardware readi
 screen, with its own bar, the guard that keeps other windows off, and the three layouts; tried on a second screen.
 **Second slice built 7 Dec 2026** (same branch, tried live 7 Dec with two test players; the unplug pause not yet): title bars and edges hidden (1938D), Windows'
 media controls (the playing title on that screen's bar only, one player sounding, pausing on unplug), efficiency mode
-for the programs not seen (1991B). Still to come: the Settings page with the drawing of the screens, the desktop's
-right-click entry, memory and processor use on hover, and site apps.
+for the programs not seen (1991B).
+**Third slice built 7 Dec 2026** (branch `claude/media-desktop-slice3-e504f5`, tried live 7 Dec): a "Feature desktops"
+page in Roda's settings with a drawing of the screens (1960C), "Make this screen a feature desktop..." on Roda's desktop
+menu, memory and processor use when resting on a program on the media bar, and the feature wallpaper with one line of
+the installed players (2157A). Still to come: site apps, changing the lists, and the other kinds.
 
 | Card | What | Size | Source |
 |---|---|---|---|
