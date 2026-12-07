@@ -402,6 +402,49 @@ the clock; the converter is its own window.
 - 1923B the smart search box is its own roadmap item and thread (his ideas and a launcher survey first); this build
   teaches it the clock's requests only: "timer 25", "stopwatch", "until 24.12", "since 1.1.2026", "25.10.1917 os".
 
+Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
+survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
+About menu into both builds); 1930A, 1980C and 2012 assume Places, so it comes back on the desktop build (not built yet).
+- 1924A the bar's job: go somewhere, and see the state of things. Left: places to go (Roda menu, Programs, Places,
+  Machines, stacks, the current desktop). Right: what is happening now. Longer work goes into a menu, the box beneath
+  the clock or the action centre; open windows stay in the app bar.
+- 1925A the front program's name in bold after the left side, on that window's screen; a click opens a window menu
+  (minimise, maximise, move to another screen or desktop, close). A tick in the 1900B list, on by default.
+- 1926B the in-use sign (935A) covers microphone, camera, location and, where Windows records it, screen capture; where
+  it does not, that line is left out and Settings says so.
+- 1927A a Now Playing item from Windows' media controls, shown only while something plays or is paused: note sign,
+  title (or hover only, a tick), click for previous / play-pause / next and the player's name. A sixth movable item, on
+  the bar or in the action centre (1761's rule). Brings the now-playing part of 893 forward.
+- 1928A a » button: what does not fit goes behind it, from the far left of the right side's order (tray first); the
+  clock, the in-use sign and the action-centre button never go; the left side and stacks keep their room first.
+- 1929 Keep as is: no weather. Erlend: "I hate weather plugins. look out the window."
+
+Answers of 7 Dec 2026 on the Settings menu (page C:\Temp\Claude\roda-topbar\settings.html). Erlend asked why none of
+1924-1929 added Settings, then: "I want a full-fledged settings, and we are going to build a Windows Settings hierarchy
+with links." Links are Windows' ms-settings: addresses (Microsoft's list: learn.microsoft.com, "Launch the Windows
+Settings app").
+- 2040A a word menu "Settings" on the left, after Machines.
+- 2041C Windows only: Windows' twelve categories in Windows' own order (Home, System, Bluetooth & devices, Network &
+  internet, Personalisation, Apps, Accounts, Time & language, Gaming, Accessibility, Privacy & security, Windows
+  Update), each a submenu of its pages, then Control Panel and Windows tools. Roda Settings stays in the Roda menu.
+- 2042B three levels where Windows has a link for the sub-page (System, Display, Night light); the page itself is the
+  first line of its submenu; a page with no sub-pages stays a plain line.
+- 2043C a search line at the top of the Settings menu (filters every page by name and Roda's own list of extra words;
+  Enter opens the first), and the smart search box (1923B) learns the same list.
+- 2044A pages the PC lacks are hidden where Roda can tell (battery, touchpad, pen and touch, Wi-Fi, Bluetooth).
+- 2045A "Control Panel" submenu: every applet this Windows has, A to Z, with "All Control Panel items" at the top.
+- 2046A "Windows tools" submenu: the administrative tools this Windows has, A to Z (Computer Management, Device
+  Manager, Disk Management, Services, Event Viewer, Task Scheduler, Registry Editor ...).
+- 2047A pins you set: right-click a line, "Pin to top"; drag to order; right-click to unpin. Erlend: "keep control
+  panel and windows update pinned on top to start with", so a new install starts with those two pinned.
+- 2048A Windows Settings and Control Panel are unticked in the Roda menu on a new install (ticks stay in the 1902B
+  list; an existing install keeps what it has). Roda Settings stays.
+- 2049A built now; while Roda is the shell and Windows Settings will not open, its categories are greyed with the
+  reason (card 484); Control Panel and the tools work.
+- 2050 Keep as is: desktop build only; RodaPE unchanged.
+- 2051A Windows' own category icons (Segoe Fluent Icons) at the top level, in the theme's highlight colour; pages
+  below are words only.
+
 Answers of 6 Dec 2026 on the Machines menu and feature desktops (VM-support thread; page C:\Temp\Claude\roda-machines).
 Erlend opened the thread with "new thread Roda VM support" and picked A, "build the first Machines menu", adding: "but I
 want to do some roadmapping. Also - I want to explore the idea of feature desktops, of running real or virtual desktops
@@ -723,7 +766,9 @@ in it 1953), 1960-1979 Roda feature desktops (thread local_4901ca22, started 6 D
 C:\Temp\Claude\roda-feature-desktops-roadmap; next free in it 1975), and 1980-1999 also to the feature desktops thread
 (claimed 6 Dec; 1975-1985 the AI desktop page, C:\Temp\Claude\roda-ai-desktop, answered; 1986A in chat; 1987-1991 one template for
 every feature desktop, C:\Temp\Claude\roda-desktop-template, answered; 1992-1994 the roadmap text for 1975-1991,
-C:\Temp\Claude\roda-feature-desktops-roadmap-2, answered; next free 1995). Next free in the menu bar range: 1924.
+C:\Temp\Claude\roda-feature-desktops-roadmap-2, answered; next free 1995). The menu bar range is full: 1924-1929 the
+top-bar survey page (C:\Temp\Claude\roda-topbar, answered 7 Dec). 2040-2059 the Settings menu (2040-2051 used and answered; next free 2052; claimed 7 Dec by the
+top-bar thread; page C:\Temp\Claude\roda-topbar\settings.html).
 Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpapers (C:\Temp\Claude\roda-wallpaper),
 2003-2014 the first run (roadmap section 3q), 2015-2025 the info stamp (C:\Temp\Claude\roda-info-stamp).
 2100-2129 Roda VM support (claimed 6 Dec, when 1930-1959 filled up; its first claim of 2000-2019 clashed and is
