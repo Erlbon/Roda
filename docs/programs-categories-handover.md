@@ -82,9 +82,10 @@ Rough cover on erbo2 if the folder rules, the Chocolatey tags and a bigger built
 4. The same test against the Uninstall keys (HKLM, HKLM WOW6432Node, HKCU; `InstallLocation` and the folder of
    `DisplayIcon`) gives the uninstall-entry match.
 
-The scratch scripts were in `C:\Temp\Claude\roda-programs` on erbo2 (`match.py`, `targets.ps1`, `icons.ps1`,
-note is `findings-note.md` there). They read and write `C:TempClaudeoda-programs`; run `targets.ps1` first. Their output (`match.txt`, a list of the PC's installed programs) is not in the repo, which is public. Mind the backslash trap: write such scripts as files,
-not with inline `python -c` or heredocs.
+The scripts are in `docs/programs-categories/` (`targets.ps1`, `match.py`, `folders.py`, `icons.ps1`; the original
+findings note is `findings-note.md` there). They read and write `C:\Temp\Claude\roda-programs`; run `targets.ps1`
+first. Their output (`match.txt`, a list of the PC's installed programs) is not in the repo, which is public. Mind the
+backslash trap: write such scripts as files, not with inline `python -c` or heredocs.
 
 ## Rules that apply
 
