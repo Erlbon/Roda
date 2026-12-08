@@ -528,4 +528,13 @@ power buttons with words and the user's picture).
   3. Its code lives apart, in a repository of its own (Erlend, 8 Dec 2026: "Ok, we will add new repos"), with its own LICENSE file, and Roda's notices name it. Never a project reference from Roda's solution to an engine.
   4. Shipped beside Roda (installer, RodaPE stick) as a separate program, with its source published as its licence asks.
   5. Roda works without it: a missing engine greys out that feature, as a missing program does today (2150B).
-- Roda's engines are named Spoke-something (Erlend, 8 Dec 2026: "All the Roda engines will be named Spoke-something"): the spokes of Roda's wheel, one repository each, for example Spoke-SoMe for the SoMe desktop's engine. None exists yet.
+- Roda's engines are named Spoke-something (Erlend, 8 Dec 2026: "All the Roda engines will be named Spoke-something"): the spokes of Roda's wheel, one repository each, with one licence each (so group only code whose licences fit: a retooled Pidgin makes its whole Spoke GPL). None exists yet. The Spokes (Erlend, 8 Dec 2026):
+  - Spoke-Interact: social media and messaging (the SoMe desktop).
+  - Spoke-Consume: media, video, music and reading (the media desktop; the local player, 2158C).
+  - Spoke-Leisure: games (the games desktop).
+  - Spoke-Work: work programs.
+  - Spoke-Code: the AI desktop as it becomes the Code desktop, with programming tools, Roda's MCP server for users (1982C) and the AI agent in a machine (1983A). Kept apart from Work.
+  - Spoke-Machines: the Machines menu, virtual machines, containers, WSL, Roda's own remote desktop window, VNC and QEMU later (3l, 3r).
+  - Spoke-Hardware: the hardware desktop's readings and the sensor helper with administrator rights (1967B, 1968A, 1770), carrying LibreHardwareMonitorLib (MPL-2.0); small USB sensor panels later (1973C).
+  Open: a Spoke-Capture of its own for the screen grabber and screen and sound recording, or part of Spoke-Work; creative work (image and video editing) under Spoke-Work or a Spoke-Create of its own.
+  Stay in Roda (Erlend, 8 Dec 2026, "I think you are right" to these): search (RodaFind, RodaSearchHost), Roda's own Apache code with no reason to move; and the Web page desktop with Roda's one shared web engine, which several desktops use.
