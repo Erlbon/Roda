@@ -23,6 +23,7 @@ namespace Roda.ActionCentre
                 case BarObject.Volume: return "Volume";
                 case BarObject.Battery: return "Battery";
                 case BarObject.Bluetooth: return "Bluetooth";
+                case BarObject.Keyboard: return "Keyboard layout";
                 default: return "Brightness";
             }
         }
@@ -36,6 +37,7 @@ namespace Roda.ActionCentre
                 case BarObject.Volume: return "M6 15H3V9h3l5-4v14l-5-4z M15.5 8.5a5 5 0 0 1 0 7 M18.5 5.5a9 9 0 0 1 0 13";
                 case BarObject.Battery: return "M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M22 11v2 M6 10v4 M9 10v4";
                 case BarObject.Bluetooth: return "M7 8l10 8-5 4V4l5 4-10 8";
+                case BarObject.Keyboard: return "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 10h.01 M10 10h.01 M14 10h.01 M18 10h.01 M8 14h8";
                 default: return "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4";
             }
         }

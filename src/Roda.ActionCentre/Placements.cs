@@ -5,7 +5,7 @@ using System.Linq;
 namespace Roda.ActionCentre
 {
     /// <summary>The five objects that can sit in the menu bar or in the action centre (1761).</summary>
-    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness }
+    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard }   // Keyboard: 7 Dec 2026
 
     public enum BarPlace { Panel, MenuBar }
 
@@ -15,7 +15,7 @@ namespace Roda.ActionCentre
     /// </summary>
     public sealed class Placements
     {
-        public static readonly BarObject[] All = { BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness };
+        public static readonly BarObject[] All = { BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard };
 
         private readonly Dictionary<BarObject, BarPlace> _places = new Dictionary<BarObject, BarPlace>();
 

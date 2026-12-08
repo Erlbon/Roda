@@ -889,6 +889,19 @@
                             <Setter Property="Placement"
                                     Value="Bottom"
                                     TargetName="SubMenuPopup" />
+                            <!-- Roda change (7 Dec 2026): the menu opens in line with its button (Programs, Places,
+                                 Machines, Settings). It was placed at the grid inside the 1 px frame, and its frame
+                                 keeps 5 px on the left for the shadow (RodaMenuBorderStyle), so it stood 6 px right of
+                                 the button and began 2 px up in the bar (MenuHeaderButtonMargin's 2 px below). -->
+                            <Setter Property="PlacementTarget"
+                                    Value="{Binding ElementName=Border}"
+                                    TargetName="SubMenuPopup" />
+                            <Setter Property="HorizontalOffset"
+                                    Value="-5"
+                                    TargetName="SubMenuPopup" />
+                            <Setter Property="VerticalOffset"
+                                    Value="2"
+                                    TargetName="SubMenuPopup" />
                             <Setter Property="MinWidth"
                                     Value="0"
                                     TargetName="Col0" />
@@ -1143,6 +1156,18 @@
                                     Value="0,2,0,2" />
 							<Setter Property="Placement"
                                     Value="Bottom"
+                                    TargetName="SubMenuPopup" />
+							<!-- Roda change (7 Dec 2026): the menu opens in line with its button: placed at the frame
+							     (not the grid inside its 1 px line), 11 px back for the shadow margin on the left of
+							     SubMenuBorderTop, and 2 px down to the bar's lower edge (the button's margin below). -->
+							<Setter Property="PlacementTarget"
+                                    Value="{Binding ElementName=Border}"
+                                    TargetName="SubMenuPopup" />
+							<Setter Property="HorizontalOffset"
+                                    Value="-11"
+                                    TargetName="SubMenuPopup" />
+							<Setter Property="VerticalOffset"
+                                    Value="2"
                                     TargetName="SubMenuPopup" />
 							<Setter Property="Height"
                                     Value="{DynamicResource ResourceKey=MenuHeaderButtonHeight}" />
@@ -2559,6 +2584,13 @@
                                     Value="{DynamicResource ResourceKey=MenuHeaderButtonCornerRadius}" />
                             <Setter Property="Placement"
                                     Value="Bottom"
+                                    TargetName="SubMenuPopup" />
+                            <!-- in line with the button, like the menus above (this popup has no shadow margin on the left) -->
+                            <Setter Property="PlacementTarget"
+                                    Value="{Binding ElementName=Border}"
+                                    TargetName="SubMenuPopup" />
+                            <Setter Property="VerticalOffset"
+                                    Value="2"
                                     TargetName="SubMenuPopup" />
                             <Setter Property="Height"
                                     Value="{DynamicResource ResourceKey=MenuHeaderButtonHeight}" />

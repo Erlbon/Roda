@@ -1622,7 +1622,10 @@ C:\Temp\Claude\roda-language\index.html; 2255-2269 used and answered). 2275-2294
 (claimed 7 Dec 2026, branch claude/feature-web-page-1be034; page C:\Temp\Claude\roda-web-page; 2275-2285 used and
 answered). 2130-2149 the AI states and "Send to AI" build (claimed 7 Dec 2026, branch claude/ai-states-1108e5; page
 C:\Temp\Claude\roda-ai-states; 2144-2149 the AI desktop). 2295-2314 the comparison of the AI desktop with the media
-desktop (claimed 7 Dec 2026, page C:\Temp\Claude\roda-compare-ai-media; 2295-2302 used and answered). Next free 2315.
+desktop (claimed 7 Dec 2026, page C:\Temp\Claude\roda-compare-ai-media; 2295-2302 used and answered). 2315-2324 the update buttons; 2325-2339 the info stamp's second page; 2340-2359
+per-screen desktops (branch claude/per-screen-desktops-2ab96a). 2360-2369 the menu bar's pop-ups, toasts and roadmap
+lines (claimed 7 Dec 2026, branch claude/menubar-look-fixes-c1fa9f; page C:\Temp\Claude\roda-menubar-look; 2360-2363 used and answered 7 Dec: 2360A 2361A 2362A 2363A, see ROADMAP
+3v). Next free 2370.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)

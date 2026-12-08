@@ -40,6 +40,7 @@ namespace Roda.Search.Shell
         public FileSearchBox(IMenuBar host, IAppGrabber appGrabber)
         {
             InitializeComponent();
+            Roda.Common.PanelColumn.Follow(RodaSearchMenu);   // 2360A (7 Dec 2026): opens in the action centre's column
             Host = host;
             _appGrabber = appGrabber;
             if (appGrabber != null)

@@ -48,10 +48,10 @@ namespace Roda.ActionCentre
             _center.Changed += (s, e) => Refresh();
             _slideTimer.Tick += SlideTick;
 
-            DndSwitch.IsChecked = _options.DoNotDisturb;
             BuildTimers();   // 1922A (6 Dec 2026), PanelWindow.Timers.cs
             Refresh();
             UpdatePinLook();
+            LoadUser();   // 7 Dec 2026: who is signed in, in the footer (PanelWindow.User.cs)
 
             // The movable objects (1761): those placed in the panel; a dragged object may be dropped here (1765).
             BarObjectUi.AcceptDrops(this, BarPlace.Panel);
@@ -69,7 +69,10 @@ namespace Roda.ActionCentre
                 try { live = host.CreateObject(o); }
                 catch (Exception ex) { Debug.WriteLine("Action centre: could not make the " + o + " item: " + ex.Message); }
 
-                FrameworkElement content = live as FrameworkElement ?? BarObjectUi.CreatePlaceholder(o, 22, "MenuItemForeground");
+                // Roda change (7 Dec 2026): an object with nothing behind it (Bluetooth and brightness until they are
+                // built, the battery on a PC without one) is not shown; Erlend: "Why are we showing icons with functions
+                // we don't have?"
+                if (!(live is FrameworkElement content)) continue;
                 var slot = new Border
                 {
                     MinWidth = 44, Height = 40, Margin = new Thickness(2, 0, 2, 0),
@@ -171,11 +174,15 @@ namespace Roda.ActionCentre
             }
 
             DndState s = _center.Dnd;
-            DndSwitch.IsChecked = s.Manual;
             if (s.Fullscreen) DndStatus.Text = "On automatically: a fullscreen app is running";
             else if (s.ScreenSharing) DndStatus.Text = "On automatically: screen sharing";
             else if (s.Manual) DndStatus.Text = _center.HeldCount > 0 ? _center.HeldCount + " held back; urgent alerts still show" : "Urgent alerts still show";
             else DndStatus.Text = "Off";
+            // 7 Dec 2026: the small button (was a card with a switch): amber while on, by hand or automatically
+            bool dndOn = s.Manual || s.Fullscreen || s.ScreenSharing;
+            Brush amber = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
+            DndIcon.Stroke = dndOn ? amber : (Brush)TryFindResource("RodaBarText");
+            SetSelected(DndButton, s.Manual);
         }
 
         private void UpdatePinLook()
@@ -184,6 +191,23 @@ namespace Roda.ActionCentre
             PinIcon.Stroke = _options.Pinned ? on : (Brush)TryFindResource("RodaBarText");
             PinIcon.Fill = _options.Pinned ? on : Brushes.Transparent;
             PinButton.ToolTip = _options.Pinned ? "Unpin: close when the pointer leaves" : "Keep the panel open";
+            SetSelected(PinButton, _options.Pinned);
+        }
+
+        /// <summary>7 Dec 2026: the panel's buttons are flat; one that is switched on (the pin, do not disturb, the open
+        /// timers block) looks pushed. Erlend: "keep all flat default, and then show as pushed when they are selected".</summary>
+        private void SetSelected(Button button, bool on)
+        {
+            if (on)
+            {
+                button.SetResourceReference(Control.BackgroundProperty, "RodaBarActive");
+                button.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
+            }
+            else
+            {
+                button.Background = Brushes.Transparent;
+                button.BorderBrush = Brushes.Transparent;
+            }
         }
 
         private void Pin_Click(object sender, RoutedEventArgs e) => SetPinned(!_options.Pinned);
@@ -214,9 +238,10 @@ namespace Roda.ActionCentre
 
         private void Dnd_Click(object sender, RoutedEventArgs e)
         {
-            bool on = DndSwitch.IsChecked == true;
+            bool on = !_center.Dnd.Manual;   // 7 Dec 2026: a button now, so each click switches it
             _options.DoNotDisturb = on;
             _center.SetManualDnd(on);
+            Refresh();
         }
 
         private void Dismiss_Click(object sender, RoutedEventArgs e)
