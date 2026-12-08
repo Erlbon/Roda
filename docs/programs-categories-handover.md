@@ -1,0 +1,148 @@
+# Programs menu: slow first open and automatic categories (handover, 8 Dec 2026)
+
+For whoever continues this on another machine or in a fresh session. **Research only so far: no code is changed.**
+Branch `claude/programs-categories-main` (cut from `main`). This file is the only change on it.
+
+Erlend's words (7 Dec 2026): "the programs took a long time to open first. Do we really have no way to automatically
+categorise programs? check their categories in choco/winget/pinget or something?"
+
+## Where it stands
+
+1. Research is done (both parts below). The numbers are from erbo2, installed Roda 0.4.610.
+2. Erlend's answers, 8 Dec 2026 (in chat):
+   - No ideas of his own: "build the decision page".
+   - winget has no classification. Checked: its newest manifest schema (v1.28) has only free-form Tags and a Moniker.
+   - So programs get a hierarchy that **slots into the Dewey Decimal Classification**: every program gets a real DDC
+     number and the tree "reasonably follows some of the (highly questionable DDC) logic". Not a look-alike tree of
+     our own (that was option A, not taken).
+   - DDC has no ready list of program kinds; 005 and 006 are subjects for books about computing. The numbers are
+     checked against OCLC's DDC 23 summaries (three digits) and LibraryThing's Melvil pages (decimals).
+   - Copyright: OCLC owns the current DDC wording; the 12th edition (1927) is public domain in the US. Roda's menu uses
+     its own names on the numbers. OCLC claims "Dewey", "DDC" and "Dewey Decimal Classification" as trademarks, so
+     none of them is used in Roda's menus.
+   - He proposed a name for the scheme, BSC or BSDC. Neither is in the Library of Congress register of
+     classification-scheme codes (nearest: "bsbddc"). Not asked; parked with the Dewey numbers.
+   - **Later the same day the Dewey numbers were parked** (Erlend: "fuck the dewey numbers right now after that
+     debacle"; I had claimed, unchecked, that Dewey had numbers for kinds of software). Parked, not dropped.
+3. **Decided in chat, 8 Dec 2026: the class list is freedesktop's categories as they are** (Desktop Menu
+   Specification 1.1, appendix A: the main categories become the menu's columns, the additional categories its
+   groups). Erlend: "Good standards are made to follow". Rescue and repair tools go under System ("Rescue is
+   obviously system. That is what you are repairing"). Reading rules, not changes to the list: toolkit categories
+   (GTK, Qt, KDE, GNOME...) are ignored; a program with several main categories is shown once, under its first.
+4. Proposed, not decided: the sources are layers, not alternatives; a program gets the first sure answer from
+   (1) Windows' own registrations (`HKLM\SOFTWARE\Clients\StartMenuInternet`, `Clients\Mail`, `Clients\Media`) and
+   the file types it registers (`RegisteredApplications`, `Capabilities\FileAssociations`), plus the Start Menu
+   folder and its exe's FileDescription; (2) a table built once and shipped in Roda, from Flathub/Debian categories,
+   Wikidata (CC0), winget-pkgs and Chocolatey tags, mapped to freedesktop names; (3) a classification text per
+   category (keywords, file types, examples) matched against the program's own text; (4) only if Erlend allows the
+   network: Store categories or the AI.
+5. **Answered 8 Dec 2026** on the decision page `C:\Temp\Claude\roda-programs-decisions\index.html` (all as
+   recommended; the layers in point 4 are therefore decided too):
+   - 2370C: one shared program list read once in the background at start, icons fetched right after it at low
+     priority, and the menu built hidden at start, so the first open is instant. No icon cache on disk.
+   - 2371A: the list is read again only when something changes: watch both Start Menu folders and Windows' install
+     and uninstall messages for Store apps.
+   - 2372A: all three offline layers now (Windows' registrations and file types; Roda's own table; a classification
+     text per category matched against the program's own words).
+   - 2373B: Roda's table is generated once from open data (Flathub and Debian categories, Wikidata, winget and
+     Chocolatey tags, mapped to freedesktop names), checked by hand, plus hand lines for Windows-only programs.
+   - 2374A: no network to place a program. What nothing places goes under "Uncategorized".
+   - 2375B: main categories stacked in a few columns under their amber headings, columns filled evenly, within the
+     768-pixel rule. Only categories that have programs are shown. (Erlend admired this mockup.)
+   - 2376C: finer categories become grey group headings only when a main category has more than eight programs.
+   - 2377A: category names in plain words, translated like the rest of Roda. **Condition: Erlend goes over the whole
+     Norwegian list (freedesktop name, English word, proposed Norwegian) before any Norwegian name is written.**
+   - 2378B: a newly installed program goes straight into its category with a small blue dot until first opened;
+     only programs nothing could place go into "New".
+   - 2379A: "Uncategorized" stays, at the end.
+   - 2380B: shortcuts that are not programs (Uninstall, Help, readme, website links) are hidden from the menu; search
+     still finds them.
+   - 2381C: lines for Erlend's own programs in Roda's table, and Roda also reads a .desktop-style file next to an
+     exe (`Categories=...`), so any program can state its own category.
+   - 2382C: the existing menu is re-sorted once when the update arrives, except programs in a group Erlend named
+     himself (any group that is not one of the old seven); from then on every hand move is recorded and never undone.
+   - Also 8 Dec: every category has a DDC number (`docs/programs-categories/freedesktop-ddc.md`; 005.5 for Office
+     and the default). **Where freedesktop and DDC disagree, freedesktop decides** (Erlend: "everything inside 005.5
+     is made by people that don't work with programming for a living. freedesktop is").
+   - Next: build it (branch from main; build x64 and RodaPE and run all tests before any code commit).
+6. Nothing is built, nothing is committed apart from this file. No commits or pushes of code without his go.
+   Build x64 and RodaPE and run all tests before any code commit.
+
+## 1. Why the first open is slow
+
+From the code and `%LOCALAPPDATA%\Roda\Logs\12-07-2026.log` on erbo2:
+
+- **Each read of the installed programs costs 1.1 to 1.5 s**: user Start Menu 170-270 ms, all-users Start Menu
+  230-390 ms, Store apps 360-710 ms (logged by `AppGrabberService.GetAppsUnlocked`).
+- **It is read again and again, and nothing is kept.** Three callers each read it themselves:
+  `ProgramsMenu.RefreshInstalled` (`src/Roda.MenuBar/ProgramsMenu.xaml.cs`), the search box's `StaReader`
+  (`src/Roda.Search.Shell/FileSearchBox.xaml.cs`) and `ProgramsMenuFillService` (`src/Roda/Services/`). The
+  `_readLock` makes them take turns, so later callers wait. At start it ran twice in a row; one menu open at 19:28:24
+  read it three times back to back (about 2.5 s).
+- **The menu is built only on its first open.** `UserControl_Loaded` runs when the popup first opens: it builds every
+  group, then starts the read. The "All programs" column appears only after the read (1.5 s or more), so the menu is
+  rebuilt and grows while it is open.
+- **Icons load one at a time, on first sight.** `ApplicationInfo.Icon` queues each icon on ManagedShell's single
+  `IconHelper.IconScheduler` thread. Measured: SHGetFileInfo on all 154 Start Menu shortcuts took 2.7 s cold, 1.6 s
+  warm.
+- Not measured inside Roda itself (the roda MCP server did not connect then). The numbers are the log's and the
+  stand-alone measurement's.
+
+Fix ideas (not built, to go on the decision page):
+
+- **A. One shared, cached list** in `AppGrabberService`, read once in the background at start (the fill service already
+  reads it 5 s after start). The menu, the search box and the "New" check all use it. It is refreshed when the Start
+  Menu folders change (FileSystemWatcher on both, plus the package catalog's install and uninstall events for Store
+  apps), not on every open.
+- **B. Build the menu before it is first opened**: create the popup content hidden at start.
+- **C. Fetch the icons ahead of time**: after the list is read, load every item's icon in the background at low
+  priority. Optionally an icon cache on disk (one PNG per target path plus a timestamp).
+- A alone removes the 1.5-2.5 s wait and the jumping menu. A and C together make the first open instant.
+
+## 2. Automatic categories
+
+**Today:** `ProgramSorter.GroupFor` (`src/Roda.AppGrabber/ProgramSorter.cs`) matches the shortcut's file name against
+Cairo's old built-in list (about 75 names, 7 groups). On the first run on erbo2 it sorted 14 programs: Accessories 6,
+Internet 6, Media 1, Productivity 1. Everything else got no group.
+
+erbo2 has 144 Start Menu shortcuts (about 100 real programs once help, uninstall and readme entries are left out) and
+12 Store apps. The sources, tried on erbo2:
+
+| Source | Offline? | What it gives | On erbo2 |
+|---|---|---|---|
+| The Start Menu folder the shortcut sits in | yes | Windows' own groups: Administrative Tools, System Tools, Accessibility, Accessories, Windows PowerShell, Windows Kits, Visual Studio | about 45 shortcuts get a sure group for free (Administrative Tools alone has 22) |
+| Chocolatey (`C:\ProgramData\chocolatey`) | yes | free-form tags per package in `lib\<pkg>\<pkg>.nuspec` (`browser`, `media player`, `editor`, `disk`, `sql`...) | choco 2.7.5, 65 packages. `.chocolatey\<pkg>.<ver>\.registry` stores each package's InstallLocation and DisplayIcon, so a shortcut's target can be traced to its package: 35 shortcuts (about 17 programs) matched. The tags need a small tag-to-group table |
+| Windows Uninstall registry entries | yes | name, publisher, install folder; **no category** | 102 of 144 shortcuts matched to an entry. Useful only as a key into a table |
+| winget | needs the network | manifests have Tags and a Moniker, **no category field** | **not installed on erbo2** (LTSC IoT has no App Installer). Its index (source.msix, a few MB) would have to be downloaded |
+| Scoop | yes, if installed | the bucket name only (main, extras, games...): very rough | not installed on erbo2 |
+| Microsoft Store category | needs the network | a real category per Store product, from the Store's catalog service | 12 Store apps (Claude, WhatsApp, Terminal, WinDbg, Unity Hub, NVIDIA, Realtek...). Nothing on disk: the AppxManifest has no category |
+| freedesktop / Flathub categories | offline if copied in | the standard Linux categories (AudioVideo, Development, Graphics, Network, Office, System, Utility, Game) | covers the cross-platform apps (Firefox, VLC, Blender, Sigil, Git, Python, Opera, Chrome). Could be copied once into Roda's built-in table, license noted; no network at run time |
+| A bigger built-in table of well-known apps | yes | whatever we write | the best cover for common apps |
+| Nothing | - | - | Erlend's own apps (Dossier, PhotoCraft, WordCraft, PdfCraft, GridCraft, ArtCraft, JustManager, uniTerm, VMCreate) are in no catalog. They could carry their own category (a file next to the exe, or a shortcut property), or be sorted once by hand |
+
+Rough cover on erbo2 if the folder rules, the Chocolatey tags and a bigger built-in table are combined: about 80 of the
+~100 real programs, all offline. Store categories and winget would add only a few more here, and both need the network.
+
+### How the Chocolatey match was done (to redo it on another machine)
+
+1. List every `.lnk` under both Start Menu folders with its target (WScript.Shell `CreateShortcut(path).TargetPath`).
+2. For each package in `C:\ProgramData\chocolatey\lib`, read `<tags>` from its `.nuspec`. Its install folders are
+   `lib\<pkg>` plus every `InstallLocation`, and the folder of every `DisplayIcon`, from
+   `.chocolatey\<pkg>.<version>\.registry` (XML, `<key>` elements).
+3. A shortcut belongs to a package when its target lies inside one of those folders.
+4. The same test against the Uninstall keys (HKLM, HKLM WOW6432Node, HKCU; `InstallLocation` and the folder of
+   `DisplayIcon`) gives the uninstall-entry match.
+
+The scripts are in `docs/programs-categories/` (`targets.ps1`, `match.py`, `folders.py`, `icons.ps1`; the original
+findings note is `findings-note.md` there). They read and write `C:\Temp\Claude\roda-programs`; run `targets.ps1`
+first. Their output (`match.txt`, a list of the PC's installed programs) is not in the repo, which is public. Mind the
+backslash trap: write such scripts as files, not with inline `python -c` or heredocs.
+
+## Rules that apply
+
+- Ask Erlend in plain text, one point at a time; two or more choices go on a decision page, not in chat.
+- Nothing that installs, downloads or changes something without showing what (winget's index or the Store catalog
+  would be network fetches: ask first).
+- Temp files in `C:\Temp\Claude\roda-programs`. No commits or pushes of code without his go.
+- Another session worked on the menu bar's looks (`menubar-look-fixes`, merged as PR #20). Check `ProgramsMenu.xaml`
+  for its changes before editing.
