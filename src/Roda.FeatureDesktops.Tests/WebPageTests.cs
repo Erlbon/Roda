@@ -20,6 +20,27 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal(whole, WebRules.Normalise(typed));
         }
 
+        // 8 Dec 2026: "vg" became http://vg/; a bare name is looked up before it is saved
+        [Theory]
+        [InlineData("http://vg/", "vg")]
+        [InlineData("http://nas:5000/", "nas")]
+        [InlineData("https://vg.no/", null)]
+        [InlineData("http://localhost:3000/", null)]
+        [InlineData("http://192.168.1.5:8123/", null)]
+        public void A_bare_name_is_checked(string whole, string bare)
+        {
+            Assert.Equal(bare, WebRules.BareHostToCheck(whole));
+        }
+
+        [Fact]
+        public void Full_name_guesses_country_first_then_com()
+        {
+            Assert.Equal(new[] { "vg.no", "vg.com" }, WebRules.FullNameGuesses("vg", "NO"));
+            Assert.Equal(new[] { "bbc.uk", "bbc.com" }, WebRules.FullNameGuesses("bbc", "GB"));
+            Assert.Equal(new[] { "vg.com" }, WebRules.FullNameGuesses("vg", ""));
+            Assert.Equal("https://vg.no/nyheter", WebRules.WithHost("http://vg/nyheter", "vg.no"));
+        }
+
         [Theory]
         [InlineData("")]
         [InlineData("not an address")]

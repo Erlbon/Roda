@@ -963,6 +963,11 @@
                               Name="chkShowRodaBarButtonNames">
                         <Label Content="Show button names on RodaBar (Show desktop, Window list, Switch, On top)" />
                     </CheckBox>
+                    <!-- 8 Dec 2026: the Switch button, off by default until Roda's own task switcher is built -->
+                    <CheckBox IsChecked="{Binding Path=ShowRodaBarSwitch, UpdateSourceTrigger=PropertyChanged}"
+                              Name="chkShowRodaBarSwitch">
+                        <Label Content="Show the Switch button on RodaBar (all windows as big tiles)" />
+                    </CheckBox>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Under each window title on RodaBar"
                                    MinWidth="160"

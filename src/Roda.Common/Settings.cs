@@ -320,6 +320,15 @@ namespace Roda.Common
             set => Set(ref _showRodaBarButtonNames, value);
         }
 
+        // Roda addition (8 Dec 2026, Erlend: "Switch off by default (it's not doing anything right now, need to build a task
+        // switcher for Roda later)"): the Switch button on RodaBar. Off by default; Settings > Taskbar turns it on.
+        private bool _showRodaBarSwitch = false;
+        public bool ShowRodaBarSwitch
+        {
+            get => _showRodaBarSwitch;
+            set => Set(ref _showRodaBarSwitch, value);
+        }
+
         // Roda addition (3 Dec 2026, 842B): the line under each window title on RodaBar.
         // 0 = nothing, 1 = the program's file name (dossier.exe, the old behaviour), 2 = its full path.
         // The tooltip and the Window list always show the full path. Settings > Taskbar.
