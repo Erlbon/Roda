@@ -117,10 +117,23 @@ categorise programs? check their categories in choco/winget/pinget or something?
      Business (cancelled; edit mode kept), and "Change category" listing the main categories as submenus.
      Not tried live (the desktop was shared with another session's VM work): the "Uninstall N programs..."
      question itself, dragging, a finer heading's tick, and the finer submenus' contents. No program was uninstalled.
-8. **Still to put to Erlend (2377A)**: one table of every category (freedesktop code, English name, proposed
-   Norwegian) in chat. No Norwegian category name is written until he has gone over it. Proposed for the main
-   categories: Lyd og video, Lyd, Video, Programmering, Læring, Spill, Bilder, Internett, Kontor, Vitenskap,
-   Innstillinger, System, Verktøy, Helse. The finer ones still need proposals.
+8. **Norwegian category names (2377A), done 8 Dec 2026** on branch `claude/programs-categories-nb`. Erlend went over
+   the whole table (code, English, proposed Norwegian) in chat. He changed 15 rows and kept the rest as proposed ("just
+   put it in. No glaring mistakes, at least"). His words, as he wrote them:
+   AudioVideo Lyd og Bilde, Education Utdannelse, Building Programmeringsverktøy, IDE Programmeringsklienter, Profiling
+   Profileringsverktøy, WebDevelopment Nettutvikling, PDA Mobile enheter, WordProcessor Tekstbehandling,
+   RasterGraphics Billed- og Fotoredigering, Dialup Modem, Feed Strømming og podcaster, Languages Språk,
+   DataVisualization Datavisualisering, ParallelComputing Paralellprosessering, GUIDesigner Grafisk designer.
+   - The names are in texts.json "nb_NO", keyed by the English in categories.tsv. Nine were there already with the same
+     word (Lyd, Spill, Bilder, Innstillinger, System, E-post, Meldinger, Sikkerhet, Tilgjengelighet).
+   - "Sleep" (already "Hvilemodus") and "History" (already "Logg") have their own keys, "Programs menu category: Sleep"
+     = Søvn and "Programs menu category: History" = Historie. `FreedesktopCategories.DisplayName` tries that key first
+     (`AutoTranslate.Exact`), then the English.
+   - `LanguageTests.Every_programs_menu_category_has_Norwegian` fails when a category in categories.tsv has no
+     Norwegian: a new or renamed category needs its Norwegian in the same change.
+   - Asked after the build: the capitals in "Lyd og Bilde" and "Billed- og Fotoredigering", and the spelling
+     "Paralellprosessering". He chose A (8 Dec 2026): lowercase inside a name, like the rest of Roda's Norwegian, and
+     the dictionary spelling. Written as "Lyd og bilde", "Billed- og fotoredigering", "Parallellprosessering".
 
 ## 1. Why the first open is slow
 
