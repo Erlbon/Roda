@@ -160,6 +160,7 @@ namespace Roda.FeatureDesktops
                     if (w != null) { try { w.Close(); } catch (Exception) { } }
                     w = new GameLibraryWindow(d);
                     w.ActionAsked += (g, a) => Act(g, a);
+                    w.SteamAsked += store => OpenSteamLink(store ? SteamStoreLink : SteamOpenLink);
                     w.CameForward += lib => SetAside(lib.Desktop, false);
                     _libraries[d.MonitorId] = w;
                     ShowGames(w);
@@ -174,7 +175,7 @@ namespace Roda.FeatureDesktops
             SteamLibrary lib = _steam;
             string empty = lib == null || !lib.Found ? "Steam is not installed on this PC."
                 : "No games are installed in Steam yet.";
-            w.SetGames(lib == null ? new List<SteamGame>() : SteamLibrary.Sorted(lib.Games, w.Desktop.Sort), empty);
+            w.SetGames(lib == null ? new List<SteamGame>() : SteamLibrary.Sorted(lib.Games, w.Desktop.Sort), empty, lib?.Found == true);
         }
 
         private void CloseLibraries()
@@ -237,9 +238,57 @@ namespace Roda.FeatureDesktops
             big.Click += (s, e) => OpenSteamLink("steam://open/bigpicture");
             menu.Items.Add(big);
             var open = new MenuItem { Header = "Open Steam", IsEnabled = steam };
-            open.Click += (s, e) => OpenSteamLink("steam://open/games");
+            open.Click += (s, e) => OpenSteamLink(SteamOpenLink);
             menu.Items.Add(open);
+            var store = new MenuItem { Header = "Steam Store", IsEnabled = steam };
+            store.Click += (s, e) => OpenSteamLink(SteamStoreLink);
+            menu.Items.Add(store);
             menu.Items.Add(new Separator());
+        }
+
+        /// <summary>Steam's library window (Valve's documented steam://open/games).</summary>
+        internal const string SteamOpenLink = "steam://open/games";
+
+        /// <summary>Steam's store inside Steam's own window, where games are bought and installed (steam://openurl with
+        /// the store's address; Valve documents openurl, not a name for the store's front page).</summary>
+        internal const string SteamStoreLink = "steam://openurl/https://store.steampowered.com/";
+
+        /// <summary>The games bar's programs (Erlend, 8 Dec 2026: "We need to open steam and install games from there. It
+        /// was not present in the game desktop"). Steam comes first and is always there while Steam is on the PC: its
+        /// open windows, or one faint "Steam" button that opens it; then "Store", which opens Steam's store to buy and
+        /// install games; then the running games. Roda still only opens Steam's links: Steam does the installing.</summary>
+        private List<BarProgram> GamesBarPrograms(IEnumerable<IntPtr> onBar, IntPtr large)
+        {
+            SteamLibrary lib = _steam;
+            var steamWindows = new List<BarProgram>();
+            var rest = new List<BarProgram>();
+            foreach (IntPtr w in onBar)
+            {
+                BarProgram p = ProgramOnBar(w, w == large);
+                if (lib != null && lib.IsSteamClient(Native.ProgramPath(w, out _))) steamWindows.Add(p);
+                else rest.Add(p);
+            }
+            var list = new List<BarProgram>();
+            if (lib?.Found == true)
+            {
+                if (steamWindows.Count > 0) list.AddRange(steamWindows);
+                else list.Add(new BarProgram
+                {
+                    Name = "Steam",
+                    Icon = IconOf(Path.Combine(lib.SteamPath, "steam.exe")),
+                    Dim = true,
+                    Click = () => OpenSteamLink(SteamOpenLink),
+                    Hover = () => new[] { "Not open", "Click to open Steam" },
+                });
+                list.Add(new BarProgram
+                {
+                    Name = "Store",
+                    Click = () => OpenSteamLink(SteamStoreLink),
+                    Hover = () => new[] { "Steam's store, in Steam", "Buy and install games" },
+                });
+            }
+            list.AddRange(rest);
+            return list;
         }
 
         #endregion

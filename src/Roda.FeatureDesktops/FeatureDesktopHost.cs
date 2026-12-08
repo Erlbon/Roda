@@ -999,8 +999,13 @@ namespace Roda.FeatureDesktops
 #if !RODAPE
                         if (IsAi(d)) { bar.SetPrograms(AiBarPrograms(d, windows, bar)); continue; }
 #endif
+                        if (IsGames(d))
+                        {
+                            bar.SetPrograms(GamesBarPrograms(onBar, large));   // Steam and its store always first
+                            bar.SetNote(GamesNote());   // 2247B
+                            continue;
+                        }
                         bar.SetPrograms(onBar.Select(w => ProgramOnBar(w, w == large)).ToList());
-                        if (IsGames(d)) bar.SetNote(GamesNote());   // 2247B
                     }
 
                     // windows of the kind still on this screen keep their frame off, minimised ones too
