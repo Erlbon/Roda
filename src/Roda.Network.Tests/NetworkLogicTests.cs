@@ -89,9 +89,34 @@ namespace Roda.Network.Tests
         [InlineData("Tailscale Tunnel", "169.254.9.9", null, false)]
         [InlineData("Microsoft Hyper-V Network Adapter", "169.254.3.4", null, true)]
         [InlineData("Microsoft Hyper-V Network Adapter", "172.20.4.17", "172.20.0.1", true)]
+        // 8 Dec 2026, a real PC: Windows' hidden filter layers and WAN Miniports showed as "Wired: no address"
+        [InlineData("Intel(R) I211 Gigabit Network Connection-WFP Native MAC Layer LightWeight Filter-0000", null, null, false)]
+        [InlineData("Intel(R) I211 Gigabit Network Connection-QoS Packet Scheduler-0000", null, null, false)]
+        [InlineData("WAN Miniport (IP)", null, null, false)]
+        [InlineData("WAN Miniport (Network Monitor)-QoS Packet Scheduler-0000", null, null, false)]
+        [InlineData("Intel(R) Wi-Fi 7 BE201 320MHz-Native WiFi Filter Driver-0000", null, null, false)]
         public void Which_adapters_show_as_wired(string description, string address, string gateway, bool shown)
         {
             Assert.Equal(shown, NetworkLogic.ShowAsWired(description, address, gateway));
+        }
+
+        private static NetworkLogic.AdapterFlags Flags(bool hardware, bool filter, bool connector) =>
+            new NetworkLogic.AdapterFlags { Hardware = hardware, Filter = filter, ConnectorPresent = connector };
+
+        [Fact]
+        public void Windows_flags_decide_when_read()
+        {
+            // a filter layer never shows, not even with an address and a gateway
+            Assert.False(NetworkLogic.ShowAsWired("Some Filter", "192.168.1.96", "192.168.1.1", Flags(false, true, false)));
+            // a working link shows whatever its flags (a tethered phone, a VM's NIC)
+            Assert.True(NetworkLogic.ShowAsWired("Remote NDIS Compatible Device", "192.168.42.10", "192.168.42.129", Flags(false, false, false)));
+            // a failed address: only a real adapter with a port shows
+            Assert.True(NetworkLogic.ShowAsWired("Realtek USB GbE Family Controller", null, null, Flags(true, false, true)));
+            Assert.True(NetworkLogic.ShowAsWired("Intel(R) I211 Gigabit Network Connection", "169.254.3.4", null, Flags(true, false, true)));
+            Assert.False(NetworkLogic.ShowAsWired("Some Unknown Virtual Thing", null, null, Flags(false, false, false)));
+            Assert.False(NetworkLogic.ShowAsWired("A Name With No Telling Words", null, null, Flags(false, false, false)));
+            // the VM's own NIC still shows when its address failed
+            Assert.True(NetworkLogic.ShowAsWired("Microsoft Hyper-V Network Adapter", "169.254.3.4", null, Flags(false, false, false)));
         }
 
         [Fact]
