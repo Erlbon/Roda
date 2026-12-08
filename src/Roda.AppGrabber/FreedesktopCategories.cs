@@ -70,12 +70,21 @@ namespace Roda.AppGrabber
                                          c.Columns.Contains(column, StringComparer.OrdinalIgnoreCase))
                              .OrderBy(c => c.Order);
 
+        /// <summary>The start of a category's own key in texts.json. Used where the English word already has another
+        /// meaning in Roda ("Sleep" is the power state "Hvilemodus", "History" a list's "Logg"): the key
+        /// "Programs menu category: Sleep" holds the category's word instead (2377A, 8 Dec 2026).</summary>
+        public const string OwnKeyPrefix = "Programs menu category: ";
+
         /// <summary>The name shown for a category, in the chosen language (English until a translation exists).</summary>
         public static string DisplayName(string code)
         {
             CategoryInfo c = Get(code);
             if (c == null) return code;
-            try { return Roda.Common.Localization.AutoTranslate.Text(c.English); }
+            try
+            {
+                return Roda.Common.Localization.AutoTranslate.Exact(OwnKeyPrefix + c.English)
+                    ?? Roda.Common.Localization.AutoTranslate.Text(c.English);
+            }
             catch { return c.English; }
         }
 
