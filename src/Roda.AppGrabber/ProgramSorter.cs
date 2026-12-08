@@ -253,6 +253,8 @@ namespace Roda.AppGrabber
         {
             if (FreedesktopCategories.IsColumn(name)) return MainGroup(list, name);
             Category cat = list.GetCategory(name);
+            // Roda (8 Dec 2026, 2389A): a program dragged into "Uncategorized" by hand stays there
+            if (cat != null && cat.Type == AppCategoryType.Uncategorized) return cat;
             if (cat == null || cat.Type != AppCategoryType.Standard)
             {
                 cat = new Category(name, true);

@@ -171,6 +171,20 @@ namespace Roda.AppGrabber {
                     catTypeAttribute.Value = ((int)cat.Type).ToString();
                     catElement.Attributes.Append(catTypeAttribute);
 
+                    // Roda addition (8 Dec 2026, 2385A): a hidden group, and the finer categories hidden inside it
+                    if (cat.IsHidden)
+                    {
+                        XmlAttribute hiddenAttribute = doc.CreateAttribute("Hidden");
+                        hiddenAttribute.Value = "True";
+                        catElement.Attributes.Append(hiddenAttribute);
+                    }
+                    if (cat.HiddenFiner.Count > 0)
+                    {
+                        XmlAttribute hiddenSubAttribute = doc.CreateAttribute("HiddenSub");
+                        hiddenSubAttribute.Value = string.Join(";", cat.HiddenFiner.OrderBy(h => h, StringComparer.OrdinalIgnoreCase));
+                        catElement.Attributes.Append(hiddenSubAttribute);
+                    }
+
                     root.AppendChild(catElement);
                     // RodaPE change (2 Dec 2026, card 424): the entries hidden because their program was missing at
                     // start are written back too, so a save never deletes them.
@@ -197,6 +211,13 @@ namespace Roda.AppGrabber {
                             XmlAttribute subAttribute = doc.CreateAttribute("Sub");
                             subAttribute.Value = app.SubCategory;
                             appElement.Attributes.Append(subAttribute);
+                        }
+                        if (app.IsHidden)
+                        {
+                            // Roda addition (8 Dec 2026, 2383A)
+                            XmlAttribute appHiddenAttribute = doc.CreateAttribute("Hidden");
+                            appHiddenAttribute.Value = "True";
+                            appElement.Attributes.Append(appHiddenAttribute);
                         }
                         if (app.IsNew)
                         {
@@ -256,6 +277,13 @@ namespace Roda.AppGrabber {
                         cat.ShowInMenu = false;
                 }
 
+                // Roda addition (8 Dec 2026, 2385A)
+                if (catElement.Attributes["Hidden"] != null)
+                    cat.IsHidden = string.Equals(catElement.Attributes["Hidden"].Value, "True", StringComparison.OrdinalIgnoreCase);
+                if (catElement.Attributes["HiddenSub"] != null)
+                    foreach (string sub in catElement.Attributes["HiddenSub"].Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        cat.HiddenFiner.Add(sub);
+
                 catList.Add(cat);
 
                 foreach (XmlElement appElement in catElement.ChildNodes.OfType<XmlElement>()) {
@@ -281,6 +309,8 @@ namespace Roda.AppGrabber {
                     // Roda addition (8 Dec 2026, 2376C 2378B)
                     if (appElement.Attributes["Sub"] != null)
                         app.SubCategory = appElement.Attributes["Sub"].Value;
+                    if (appElement.Attributes["Hidden"] != null)
+                        app.IsHidden = string.Equals(appElement.Attributes["Hidden"].Value, "True", StringComparison.OrdinalIgnoreCase);
                     if (appElement.Attributes["New"] != null)
                         app.IsNew = string.Equals(appElement.Attributes["New"].Value, "True", StringComparison.OrdinalIgnoreCase);
 

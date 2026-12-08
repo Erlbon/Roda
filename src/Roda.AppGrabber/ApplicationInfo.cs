@@ -275,6 +275,82 @@ namespace Roda.AppGrabber
         /// readme, a web link). Hidden from the Programs menu; the search still finds it. Not saved.</summary>
         public bool IsHelper { get; set; }
 
+        private bool isHidden;
+        /// <summary>Roda addition (8 Dec 2026, 2383A 2384B): hidden by the user in the menu's edit mode: gone from the
+        /// category columns and from All programs, still found by the search. Saved in the Programs list.</summary>
+        public bool IsHidden
+        {
+            get { return isHidden; }
+            set
+            {
+                if (isHidden == value) return;
+                isHidden = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsShownInMenu));
+            }
+        }
+
+        private bool isGroupHidden;
+        /// <summary>Roda addition (8 Dec 2026, 2385A): the heading the program sits under is hidden, so the program is
+        /// too. Worked out by the menu; not saved.</summary>
+        public bool IsGroupHidden
+        {
+            get { return isGroupHidden; }
+            set
+            {
+                if (isGroupHidden == value) return;
+                isGroupHidden = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsShownInMenu));
+            }
+        }
+
+        /// <summary>Roda addition (8 Dec 2026): neither the program nor its heading is hidden.</summary>
+        public bool IsShownInMenu => !isHidden && !isGroupHidden;
+
+        private bool isMarkedForRemoval;
+        /// <summary>Roda addition (8 Dec 2026, 2387B): marked with the bin in edit mode, to be uninstalled. Not saved.</summary>
+        public bool IsMarkedForRemoval
+        {
+            get { return isMarkedForRemoval; }
+            set
+            {
+                if (isMarkedForRemoval == value) return;
+                isMarkedForRemoval = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private bool? isOftenRemoved;
+        /// <summary>Roda addition (8 Dec 2026, 2388A): on Roda's offline list of programs people usually remove
+        /// (OftenRemoved); the menu shows a small tag in edit mode. Not saved.</summary>
+        public bool IsOftenRemoved
+        {
+            get
+            {
+                if (isOftenRemoved == null)
+                {
+                    try { isOftenRemoved = OftenRemoved.Shipped.Matches(this); }
+                    catch { isOftenRemoved = false; }
+                }
+                return isOftenRemoved.Value;
+            }
+        }
+
+        private bool canHide = true;
+        /// <summary>Roda addition (8 Dec 2026): false for a row of All programs whose program is in no category, so
+        /// there is nothing in the menu to hide. Worked out by the menu; not saved.</summary>
+        public bool CanHide
+        {
+            get { return canHide; }
+            set
+            {
+                if (canHide == value) return;
+                canHide = value;
+                OnPropertyChanged();
+            }
+        }
+
         private Category category;
         /// <summary>
         /// The Category object to which this ApplicationInfo object belongs.
