@@ -26,6 +26,8 @@ namespace Roda.DynamicDesktop.InfoStamp
     /// action-centre alert (2016B). While it is on, W11PPI's info panel is asked to step aside (2025D, W11ppiHandover).
     /// Everything it changes outside Roda is logged and shown: the file in the user's folder, the clean wallpaper put
     /// back once, the task switched off (only by the user's click, with administrator rights).
+    /// 7 Dec 2026 (cards 2325-2339): the CPU, memory and temperatures every 5 seconds (2337A, 2338B); the header with the
+    /// user (2339B); and the guard that never lets W11PPI's panel and the stamp show together (2325C, CheckPanel).
     /// </summary>
     public sealed class InfoStampService : IDisposable
     {
@@ -55,7 +57,12 @@ namespace Roda.DynamicDesktop.InfoStamp
         private readonly DispatcherTimer _quickTimer;
         private readonly DispatcherTimer _slowTimer;
         private readonly DispatcherTimer _netDebounce;
+        private readonly DispatcherTimer _loadTimer;
+        private readonly DispatcherTimer _guardTimer;
         private readonly string _markerPath;
+        private readonly string _w11ppiCache;
+        private DateTime _onSince;
+        private bool _steppedBack;   // 2325C: W11PPI's panel is drawing, so the stamp is not shown
 
         private Canvas _desktopLayer;                     // the layer in Roda's desktop window, when there is one
         private Func<double> _desktopDpi;
@@ -69,8 +76,14 @@ namespace Roda.DynamicDesktop.InfoStamp
         public InfoStampService(Settings settings)
         {
             _settings = settings;
-            _reader = new StampReader(RodaVersion());
+            string full = RodaVersionFull();
+            _reader = new StampReader(ShortVersion(full), full);
             _markerPath = W11ppiHandover.MarkerPath(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+            _w11ppiCache = W11ppiHandover.W11ppiCacheFolder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+            _loadTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+            _loadTimer.Tick += (s, e) => RefreshLoad();
+            _guardTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+            _guardTimer.Tick += (s, e) => CheckPanel();
             _quickTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
             _quickTimer.Tick += (s, e) => Refresh(slow: false);
             _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(10) };
@@ -101,9 +114,13 @@ namespace Roda.DynamicDesktop.InfoStamp
             if (_running) return;
             _running = true;
             ShellLogger.Info("InfoStamp: on");
+            _onSince = DateTime.Now;
+            _steppedBack = false;
             StepW11ppiAside();
             _quickTimer.Start();
             _slowTimer.Start();
+            _loadTimer.Start();
+            if (!Pe) _guardTimer.Start();
             NetworkChange.NetworkAddressChanged += NetworkChanged;
             NetworkChange.NetworkAvailabilityChanged += NetworkChanged;
             SystemEvents.PowerModeChanged += PowerModeChanged;
@@ -117,6 +134,8 @@ namespace Roda.DynamicDesktop.InfoStamp
             ShellLogger.Info("InfoStamp: off; W11PPI's panel may come back");
             _quickTimer.Stop();
             _slowTimer.Stop();
+            _loadTimer.Stop();
+            _guardTimer.Stop();
             _netDebounce.Stop();
             NetworkChange.NetworkAddressChanged -= NetworkChanged;
             NetworkChange.NetworkAvailabilityChanged -= NetworkChanged;
@@ -192,6 +211,78 @@ namespace Roda.DynamicDesktop.InfoStamp
         }
 
         /// <summary>
+        /// 2325C (7 Dec 2026): never both. Every 30 seconds: if W11PPI has drawn its panel since the stamp came on, it did
+        /// not see Roda's file (on erbo2 on 7 Dec because Roda had been started from inside the Claude app, whose writes to
+        /// AppData go to that app's own folder). The stamp then steps back at once, so the two are never shown together, and
+        /// one alert says why and offers to switch W11PPI's panel off for the PC; once that is done, the stamp comes back.
+        /// It also comes back by itself when W11PPI has stopped drawing (W11ppiHandover.PanelGone). Roda does not touch the
+        /// wallpaper here: W11PPI would only draw again, and the two would fight.
+        /// </summary>
+        private void CheckPanel()
+        {
+            if (!_running || Pe) return;
+            DateTime? newest = W11ppiHandover.NewestPanelPicture(_w11ppiCache);
+            if (!_steppedBack && W11ppiHandover.PanelDrawnSince(newest, _onSince))
+            {
+                _steppedBack = true;
+                string why = PackagedProcess()
+                    ? " Roda was started from inside another app, so its note to W11PPI (" + _markerPath + ") went to that app's own folder, where W11PPI cannot see it."
+                    : " W11PPI did not see Roda's note to it (" + _markerPath + ").";
+                ShellLogger.Warning($"InfoStamp: W11PPI drew its panel at {newest:HH:mm:ss} although the stamp is on; the stamp steps back (2325C).{why}");
+                ClearViews();
+                Alert("stamp:w11ppi-drawing", "W11PPI's info panel is on the wallpaper, so Roda's stamp has stepped back",
+                    "W11PPI's panel drew over the wallpaper at " + newest.Value.ToString("HH:mm") + " although Roda's stamp is on." + why +
+                    " So the two are not shown together, the stamp waits until the panel stops. Switching W11PPI's panel off is for every user on this PC and asks for administrator rights; " +
+                    "the stamp then comes back. \"Give the panel back to W11PPI\" in Roda's desktop settings undoes it.",
+                    false, "Switch W11PPI's panel off", SwitchOffAndComeBack);
+            }
+            else if (_steppedBack && W11ppiHandover.PanelGone(newest, DateTime.Now, CurrentWallpaper(), _w11ppiCache))
+            {
+                ShellLogger.Info("InfoStamp: W11PPI's panel has stopped drawing; the stamp comes back (2325C)");
+                ComeBack();
+            }
+        }
+
+        private void SwitchOffAndComeBack()
+        {
+            Task.Run(() => SwitchW11ppiPanel(false)).ContinueWith(t =>
+            {
+                if (!t.Result || !_running) return;
+                // the panel's picture may still be the wallpaper: its clean picture goes back once, as when the stamp came on
+                string clean = Path.Combine(_w11ppiCache, "base.jpg");
+                string current = CurrentWallpaper();
+                if (W11ppiHandover.IsPanelPicture(current, _w11ppiCache) && File.Exists(clean))
+                {
+                    ShellLogger.Info($"InfoStamp: W11PPI's panel is off; the wallpaper {current} set back to its clean picture {clean}");
+                    SetWallpaper(clean);
+                }
+                ComeBack();
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        private void ComeBack()
+        {
+            _steppedBack = false;
+            _onSince = DateTime.Now;
+            Render();
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetCurrentPackageFullName(ref int length, System.Text.StringBuilder name);
+
+        /// <summary>True when this Roda runs inside an app package (started from such an app): its AppData writes are redirected.</summary>
+        private static bool PackagedProcess()
+        {
+            try
+            {
+                int length = 0;
+                const int AppModelErrorNoPackage = 15700;
+                return GetCurrentPackageFullName(ref length, null) != AppModelErrorNoPackage;
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>
         /// A: switches W11PPI's panel task off or on for the whole PC, with administrator rights: runs this Roda.exe with
         /// "/w11ppi-panel off" (or "on"), which Windows asks about first. Returns false when it did not start.
         /// </summary>
@@ -229,8 +320,12 @@ namespace Roda.DynamicDesktop.InfoStamp
             retry.Start();
         }
 
-        private static string CurrentWallpaper()
-            => Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallPaper", "") as string;
+        /// <summary>
+        /// The picture Windows shows, asked of Windows itself (the day cycle's WindowsWallpaper.Current, IDesktopWallpaper):
+        /// Windows 11 does not always write the registry's WallPaper value (on erbo2, 7 Dec 2026, it still named W11PPI's
+        /// clean picture while W11PPI's panel picture was up).
+        /// </summary>
+        private static string CurrentWallpaper() => Wallpaper.WindowsWallpaper.Current();
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern bool SystemParametersInfo(uint action, uint param, string value, uint flags);
@@ -264,6 +359,7 @@ namespace Roda.DynamicDesktop.InfoStamp
                     if (slow || !_haveSlow)
                     {
                         _reader.ReadSlow(_facts);
+                        _reader.ReadLoad(_facts);
                         _haveSlow = true;
                     }
                     return StampRows.Build(_facts, DateTime.Now, Pe);
@@ -274,6 +370,25 @@ namespace Roda.DynamicDesktop.InfoStamp
                 _rows = t.Result;
                 Render();
                 AlertNewlyRed();
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        /// <summary>2337A, 2338B: every 5 seconds, the CPU's load, the memory and the temperatures, and the stamp redrawn.</summary>
+        private void RefreshLoad()
+        {
+            if (!_running || !_haveSlow) return;
+            Task.Run(() =>
+            {
+                lock (_readLock)
+                {
+                    _reader.ReadLoad(_facts);
+                    return StampRows.Build(_facts, DateTime.Now, Pe);
+                }
+            }).ContinueWith(t =>
+            {
+                if (t.IsFaulted || !_running) return;
+                _rows = t.Result;
+                Render();
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
@@ -318,9 +433,14 @@ namespace Roda.DynamicDesktop.InfoStamp
         private void Render()
         {
             if (!_running || _disposed) return;
+            if (_steppedBack)
+            {
+                ClearViews();   // 2325C: W11PPI's panel is drawing
+                return;
+            }
             List<StampRow> rows = VisibleRows();
             StampSpot spot = StampPlacement.Resolve(StampPlacement.ParseSpot(_settings.InfoStampSpot), CurrentWallpaper());
-            string title = _facts.HostName ?? Environment.MachineName;
+            string title = StampRows.Title(_facts.HostName == null ? null : _facts, StampRows.HiddenKinds(_settings.InfoStampHiddenRows));
             var wanted = WinForms.Screen.AllScreens.Where(s => StampPlacement.ShowOn(s.DeviceName, s.Primary, _settings.InfoStampScreens)).ToList();
             var names = new HashSet<string>(wanted.Select(s => s.DeviceName), StringComparer.OrdinalIgnoreCase);
 
@@ -405,7 +525,7 @@ namespace Roda.DynamicDesktop.InfoStamp
             StampRow row = view.RowAt(at);
             var menu = new ContextMenu { PlacementTarget = view };
             menu.Items.Add(Item("Copy all", () => Copy(view.AsText())));
-            var copyRow = Item("Copy this row", () => Copy(row?.Value ?? ""));
+            var copyRow = Item("Copy this row", () => Copy(row?.CopyText ?? ""));
             copyRow.IsEnabled = row != null;
             menu.Items.Add(copyRow);
             menu.Items.Add(new Separator());
@@ -427,13 +547,20 @@ namespace Roda.DynamicDesktop.InfoStamp
             catch (Exception ex) { ShellLogger.Warning($"InfoStamp: copy failed: {ex.Message}"); }
         }
 
-        private static string RodaVersion()
+        /// <summary>Roda's full version, with the source hash .NET adds ("0.4.605+b12c0edb60"), for Copy (2334A).</summary>
+        private static string RodaVersionFull()
         {
             Assembly a = Assembly.GetEntryAssembly();
             string v = a?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? a?.GetName().Version?.ToString();
-            if (string.IsNullOrEmpty(v)) return null;
-            int plus = v.IndexOf('+');   // the source hash .NET adds
-            return plus > 0 ? v.Substring(0, plus) : v;
+            return string.IsNullOrEmpty(v) ? null : v;
+        }
+
+        /// <summary>The version as the stamp shows it, without the source hash.</summary>
+        private static string ShortVersion(string full)
+        {
+            if (string.IsNullOrEmpty(full)) return null;
+            int plus = full.IndexOf('+');
+            return plus > 0 ? full.Substring(0, plus) : full;
         }
 
         public void Dispose()
@@ -441,6 +568,7 @@ namespace Roda.DynamicDesktop.InfoStamp
             if (_disposed) return;
             _settings.PropertyChanged -= Settings_PropertyChanged;
             Stop();
+            _reader.Dispose();
             _disposed = true;
             if (Current == this) Current = null;
         }

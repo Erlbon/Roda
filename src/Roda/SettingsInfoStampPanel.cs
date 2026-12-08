@@ -107,29 +107,65 @@ namespace Roda
             _stampDetails.Children.Add(row);
         }
 
+        // 2335A (7 Dec 2026): the rows under their groups; a group's own tick ticks all its rows on or off, and shows
+        // half-ticked when only some are on.
         private void buildStampRows()
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(new TextBlock { Text = "Rows:", VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(5, 3, 5, 4),
-                ToolTip = "Rows marked W11PPI show only on a PC W11PPI has set up (they read its status files)." });
-            var grid = new WrapPanel { Orientation = Orientation.Vertical, MaxHeight = 260 };
-            foreach (StampKind kind in StampRows.Kinds.Where(k => !StampPanelPe || k.InPe))
+                ToolTip = "Access check, unexpected restarts, disk errors, install passwords and updates show only on a PC W11PPI has set up (they read W11PPI's status files)." });
+            var columns = new WrapPanel { Orientation = Orientation.Vertical, MaxHeight = 330 };
+            var kindBoxes = new System.Collections.Generic.Dictionary<string, CheckBox>();
+            var groupBoxes = new System.Collections.Generic.Dictionary<string, CheckBox>();
+
+            void syncGroups()
+            {
+                var hidden = StampRows.HiddenKinds(_settings.InfoStampHiddenRows);
+                foreach (var kv in kindBoxes) kv.Value.IsChecked = !hidden.Contains(kv.Key);
+                foreach (var kv in groupBoxes)
+                {
+                    var keys = StampRows.KindsOf(kv.Key).Where(kindBoxes.ContainsKey).ToList();
+                    int on = keys.Count(k => !hidden.Contains(k));
+                    kv.Value.IsChecked = on == keys.Count ? true : on == 0 ? false : (bool?)null;
+                }
+            }
+
+            CheckBox kindBox(StampKind kind, double indent)
             {
                 string key = kind.Key;
-                var box = new CheckBox
-                {
-                    Content = new Label { Content = kind.Name },
-                    IsChecked = !StampRows.HiddenKinds(_settings.InfoStampHiddenRows).Contains(key),
-                    MinWidth = 220,
-                };
+                var box = new CheckBox { Content = new Label { Content = kind.Name }, MinWidth = 240, Margin = new Thickness(indent, 0, 0, 0) };
                 box.Click += (o, e) =>
                 {
                     string next = StampRows.WithKind(_settings.InfoStampHiddenRows, key, box.IsChecked == true);
                     _settings.InfoStampHiddenRows = next.Length == 0 ? null : next;
+                    syncGroups();
                 };
-                grid.Children.Add(box);
+                kindBoxes[key] = box;
+                return box;
             }
-            row.Children.Add(grid);
+
+            // the header's user first, then each group with its rows
+            foreach (StampKind kind in StampRows.Kinds.Where(k => k.Group.Length == 0 && (!StampPanelPe || k.InPe)))
+                columns.Children.Add(kindBox(kind, 0));
+            foreach (string group in StampRows.Groups)
+            {
+                var kinds = StampRows.Kinds.Where(k => k.Group == group && (!StampPanelPe || k.InPe)).ToList();
+                if (kinds.Count == 0) continue;
+                var groupBox = new CheckBox { Content = new Label { Content = group, FontWeight = FontWeights.SemiBold }, MinWidth = 240 };
+                groupBox.Click += (o, e) =>
+                {
+                    // a click on a half-ticked group ticks all its rows on
+                    bool show = groupBox.IsChecked != false;
+                    string next = StampRows.WithKinds(_settings.InfoStampHiddenRows, kinds.Select(k => k.Key), show);
+                    _settings.InfoStampHiddenRows = next.Length == 0 ? null : next;
+                    syncGroups();
+                };
+                groupBoxes[group] = groupBox;
+                columns.Children.Add(groupBox);
+                foreach (StampKind kind in kinds) columns.Children.Add(kindBox(kind, 20));
+            }
+            syncGroups();
+            row.Children.Add(columns);
             _stampDetails.Children.Add(row);
         }
 

@@ -100,6 +100,41 @@ namespace Roda.InfoStamp
                 && name.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>
+        /// 2325C (7 Dec 2026): W11PPI drew its panel although the stamp is on, so it does not see Roda's file (for example
+        /// because Roda was started from inside another app, whose writes to AppData go to that app's own folder). The sign
+        /// is a panel picture (info-*.png in W11PPI's folder) written after the stamp came on; a minute of slack covers a
+        /// drawing that was under way when it did. The wallpaper's registry value is not used: Windows does not always
+        /// write it.
+        /// </summary>
+        public static bool PanelDrawnSince(DateTime? newestPanelPicture, DateTime stampOnSince)
+            => newestPanelPicture.HasValue && newestPanelPicture.Value > stampOnSince.AddMinutes(1);
+
+        /// <summary>
+        /// 2325C: the stamp may come back once W11PPI has stopped drawing: no new panel picture for 15 minutes (it draws every
+        /// 10) and the wallpaper is no longer one of them.
+        /// </summary>
+        public static bool PanelGone(DateTime? newestPanelPicture, DateTime now, string wallpaperPath, string w11ppiCacheFolder)
+            => !IsPanelPicture(wallpaperPath, w11ppiCacheFolder)
+               && (!newestPanelPicture.HasValue || now - newestPanelPicture.Value > TimeSpan.FromMinutes(15));
+
+        /// <summary>When W11PPI last wrote a panel picture in this folder, or null when there is none.</summary>
+        public static DateTime? NewestPanelPicture(string w11ppiCacheFolder)
+        {
+            try
+            {
+                if (!Directory.Exists(w11ppiCacheFolder)) return null;
+                DateTime? newest = null;
+                foreach (string file in Directory.EnumerateFiles(w11ppiCacheFolder, "info-*.png"))
+                {
+                    DateTime t = File.GetLastWriteTime(file);
+                    if (!newest.HasValue || t > newest.Value) newest = t;
+                }
+                return newest;
+            }
+            catch (Exception) { return null; }
+        }
+
         /// <summary>schtasks.exe's arguments to switch the panel's task on or off.</summary>
         public static string TaskSwitchArguments(bool on) => $"/Change /TN \"{TaskName}\" /{(on ? "ENABLE" : "DISABLE")}";
 
