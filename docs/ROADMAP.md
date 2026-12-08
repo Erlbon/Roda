@@ -529,15 +529,15 @@ power buttons with words and the user's picture).
   4. Shipped beside Roda (installer, RodaPE stick) as a separate program, with its source published as its licence asks.
   5. Roda works without it: a missing engine greys out that feature, as a missing program does today (2150B).
 - Roda's engines are named Spoke-something (Erlend, 8 Dec 2026: "All the Roda engines will be named Spoke-something"): the spokes of Roda's wheel, one repository each, with one licence each (so group only code whose licences fit: a retooled Pidgin makes its whole Spoke GPL). None exists yet. The Spokes (Erlend, 8 Dec 2026):
-  - Spoke-Interact: social media and messaging (the SoMe desktop).
-  - Spoke-Consume: media, video, music and reading (the media desktop; the local player, 2158C).
-  - Spoke-Leisure: games (the games desktop).
-  - Spoke-Work: work programs.
-  - Spoke-Code: the AI desktop as it becomes the Code desktop, with programming tools, Roda's MCP server for users (1982C) and the AI agent in a machine (1983A). Kept apart from Work.
+  The first five were renamed on 8 Dec 2026 (Erlend: "we need to rename the first spokes I started on, I think"; cards 2400A-2404A on page C:\Temp\Claude\roda-spoke-names):
+  - Spoke-Garrio (first Spoke-Interact; 2400A, "I chatter"): social media and messaging (the SoMe desktop).
+  - Spoke-Fruor (first Spoke-Consume; 2401A, "I enjoy"): media, video, music and reading (the media desktop; the local player, 2158C).
+  - Spoke-Otium (first Spoke-Leisure; 2402B, "leisure"): games (the games desktop). Pairs with Negotium.
+  - Spoke-Negotium (first Spoke-Work; 2403B, "business", literally "not leisure"): work programs.
+  - Spoke-Struo (first Spoke-Code; 2404A, "I build, I arrange"): the AI desktop as it becomes the Code desktop, with programming tools, Roda's MCP server for users (1982C) and the AI agent in a machine (1983A). Kept apart from Work.
   - Spoke-Quadrum (Erlend, 8 Dec 2026: "I think Spoke-Desktop handles the machines part. Everything happens through a desktop", then "spoke-Quadrum for Desktop"): the Machines menu, virtual machines, containers, WSL, Roda's own remote desktop window, VNC and QEMU later (3l, 3r). Every machine is reached through a desktop.
   - Spoke-Sincere (Erlend, 8 Dec 2026: "Spoke-Sincere for hardware"): the hardware desktop's readings and the sensor helper with administrator rights (1967B, 1968A, 1770), carrying LibreHardwareMonitorLib (MPL-2.0); small USB sensor panels later (1973C).
   - Spoke-Percipio: the screen grabber, with screen and sound recording later (Erlend, 8 Dec 2026: "Yes, Screen grabber is a spoke", then "ok, go percipio"). Percipio is Latin for "I take hold of, I perceive"; "Percy" was dropped because BrowserStack's screenshot-testing tool is called Percy.
   - Spoke-Fingo: creative work, image and video editing (Erlend, 8 Dec 2026: "Spoke-Creo ?", then "Spoke-Fingo is fine"). Fingo is Latin for "I shape, I mould"; Creo is PTC's well-known CAD program.
-  Open (cards 2400-2409): Latin names for the first five, Interact, Consume, Leisure, Work and Code (Erlend, 8 Dec 2026: "we need to rename the first spokes I started on, I think").
   - Spoke-Indago: search (RodaFind, RodaSearchHost), which Erlend has plans for (8 Dec 2026: "in my head it is seeker", then "Spoke-Indago then"; "Seeker" is taken by other Windows search tools and Solana's phone). Indago is Latin for "I track down, I search out".
   Stays in Roda (Erlend, 8 Dec 2026, "I think you are right"): the Web page desktop with Roda's one shared web engine, which several desktops use.
