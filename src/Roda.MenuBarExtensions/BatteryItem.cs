@@ -34,6 +34,16 @@ namespace Roda.MenuBarExtensions
             _timer.Tick += (s, e) => Refresh();
         }
 
+        /// <summary>False on a PC without a battery (Roda change, 7 Dec 2026: then the item is not shown at all).</summary>
+        public static bool HasBattery()
+        {
+            try
+            {
+                return (System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus & System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) == 0;
+            }
+            catch { return true; }
+        }
+
         private void Refresh()
         {
             try

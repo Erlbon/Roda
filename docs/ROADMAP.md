@@ -460,6 +460,26 @@ A word menu "Settings" on the left of the menu bar, after Machines (2040A), with
 | 2049A | Built now, before the VM test. While Roda is the logon shell and Windows Settings will not open, its categories are greyed with the reason (484); Control Panel and the tools work | - | - |
 | 2051A | Windows' own category icons (Segoe Fluent Icons) at the top level, in the theme's highlight colour; the pages below are words only | small | - |
 
+## 3v. Decided Yes: the action centre and the menu bar's pop-ups (7 Dec 2026, cards 2360-2363)
+
+Decision page: `C:\Temp\Claude\roda-menubar-look\index.html`. Built on 7 Dec in branch claude/menubar-look-fixes-c1fa9f
+(with Erlend's change requests of the same evening: the keyboard item in the action centre, no icons without a
+function, no Windows tool buttons in the panel, the pin on the left, flat buttons, a small do-not-disturb button, the
+power buttons with words and the user's picture).
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 2360A | Everything opened from the menu bar's icons and from the action centre (the search box's results too) is exactly the action centre's width (380 px) and sits in its column: right edge to the screen edge, top under the menu bar | small | - |
+| 2361A | While the action centre is open, Windows' own pop-up banners are off (Windows' setting "Show notification banners"), back on when it closes or Roda ends; the notifications still land in Windows' own list. Tried on erbo2 on 7 Dec and taken out again: Windows does not apply that setting (NOC_GLOBAL_SETTING_TOASTS_ENABLED) while it runs, so a Claude toast still showed beside the open panel. Open: another way is needed | small | - |
+
+### Near future
+
+- 2361A, second half: Roda reads Windows' notifications and shows them as cards in the action centre (needs a package
+  identity from the installer and "Notification access" allowed once).
+- 2362A: Bluetooth and brightness in the action centre: Bluetooth on and off, and the paired devices to connect with
+  one click; brightness as a slider for each screen, a laptop's own screen through Windows and external screens through
+  their own controls (DDC/CI). Until then neither icon is shown. Sources: 892's PowerDisplay and twinkle-tray (above).
+
 ## 4. Later (ask again when this list is planned)
 
 - 930 jump lists: right-click a program on RodaBar for its recent files and its tasks (1624B; mockups first). Source: 1302.

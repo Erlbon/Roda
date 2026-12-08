@@ -14,6 +14,7 @@ namespace Roda.MenuBarExtensions
         public ScreenGrabMenu()
         {
             InitializeComponent();
+            Roda.Common.PanelColumn.Follow(CameraMenuItem);   // 2360A (7 Dec 2026): opens in the action centre's column
         }
 
         private void CameraMenuItem_SubmenuOpened(object sender, RoutedEventArgs e)

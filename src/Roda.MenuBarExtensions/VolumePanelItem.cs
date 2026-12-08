@@ -56,6 +56,7 @@ namespace Roda.MenuBarExtensions
             box.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
 
             _popup = new Popup { PlacementTarget = _hit, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = false, Child = box };
+            Roda.Common.PanelColumn.Fit(_popup, _hit);   // 2360A (7 Dec 2026): in the action centre's column
 
             Content = _hit;
             ToolTip = "Volume";
