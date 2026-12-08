@@ -113,7 +113,7 @@ namespace Roda
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(new TextBlock { Text = "Rows:", VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(5, 3, 5, 4),
-                ToolTip = "The W11PPI group shows only on a PC W11PPI has set up (it reads W11PPI's status files)." });
+                ToolTip = "Access check, unexpected restarts, disk errors, install passwords and updates show only on a PC W11PPI has set up (they read W11PPI's status files)." });
             var columns = new WrapPanel { Orientation = Orientation.Vertical, MaxHeight = 330 };
             var kindBoxes = new System.Collections.Generic.Dictionary<string, CheckBox>();
             var groupBoxes = new System.Collections.Generic.Dictionary<string, CheckBox>();
