@@ -56,10 +56,23 @@ namespace Roda.FeatureDesktops
             Row("Name on the bar", _name);
             Row("Open it in", _browser);
             Row("Reload", _reload);
-            _browser.Click += (s, e) => _reload.IsEnabled = _browser.IsChecked != true;
-            _reload.IsEnabled = !page.InBrowser;
+            // 8 Dec 2026 (Erlend: "Reload for web feature page can't be changed"): greyed while the page opens in the browser,
+            // and now it says why, on hover and in the hint below
+            const string reloadWhy = "Roda can reload a page only in its own window. Untick \"My browser\" to set Reload.";
+            ToolTipService.SetShowOnDisabled(_reload, true);
+            void ShowReload()
+            {
+                bool inBrowser = _browser.IsChecked == true;
+                _reload.IsEnabled = !inBrowser;
+                _reload.ToolTip = inBrowser ? reloadWhy : null;
+            }
+            _browser.Click += (s, e) => ShowReload();
+            ShowReload();
 
             var hint = new TextBlock { Text = "Unticked, the page opens in Roda's own window. Ticked, in your browser's app window.", Opacity = 0.65, TextWrapping = TextWrapping.Wrap, MaxWidth = 440, Margin = new Thickness(0, 2, 0, 0) };
+            var reloadHint = new TextBlock { Text = reloadWhy, Opacity = 0.65, TextWrapping = TextWrapping.Wrap, MaxWidth = 440, Margin = new Thickness(0, 2, 0, 0) };
+            reloadHint.Visibility = _browser.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            _browser.Click += (s, e) => reloadHint.Visibility = _browser.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
             var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80 };
@@ -71,6 +84,7 @@ namespace Roda.FeatureDesktops
             outer.Children.Add(grid);
             var under = new StackPanel { Margin = new Thickness(14, 0, 14, 0) };
             under.Children.Add(hint);
+            under.Children.Add(reloadHint);
             under.Children.Add(_error);
             under.Children.Add(buttons);
             outer.Children.Add(under);
@@ -78,20 +92,75 @@ namespace Roda.FeatureDesktops
             Loaded += (s, e) => { _address.Focus(); Keyboard.Focus(_address); _address.SelectAll(); };
         }
 
-        private void Done()
+        private bool _checking;
+
+        private async void Done()
         {
+            if (_checking) return;
             string address = WebRules.Normalise(_address.Text);
             if (address == null)
             {
-                _error.Text = "That is not a web address. Type one like grafana.home/d/house or https://yr.no.";
-                _error.Visibility = Visibility.Visible;
+                ShowError("That is not a web address. Type one like grafana.home/d/house or https://yr.no.");
                 return;
             }
+
+            // 8 Dec 2026: a bare name ("vg") is kept only when it is a machine on this network; otherwise the whole
+            // name is looked for (vg.no, vg.com) and offered, never saved as http://vg/
+            string bare = WebRules.BareHostToCheck(address);
+            if (bare != null)
+            {
+                _checking = true;
+                ShowError($"Looking for \"{bare}\"...", checking: true);
+                string found = null;
+                bool onNetwork = await Resolves(bare);
+                if (!onNetwork)
+                {
+                    foreach (string guess in WebRules.FullNameGuesses(bare, System.Globalization.RegionInfo.CurrentRegion.TwoLetterISORegionName))
+                    {
+                        if (await Resolves(guess)) { found = guess; break; }
+                    }
+                }
+                _checking = false;
+                if (!onNetwork)
+                {
+                    if (found != null)
+                    {
+                        _address.Text = WebRules.WithHost(address, found) ?? found;
+                        ShowError($"There is no \"{bare}\" on your network. Did you mean {found}? It is filled in above: press OK to use it.");
+                    }
+                    else
+                    {
+                        ShowError($"There is no \"{bare}\" on your network or the internet. Type the whole address, like vg.no or https://yr.no.");
+                    }
+                    return;
+                }
+                _error.Visibility = Visibility.Collapsed;
+            }
+
             _page.Address = address;
             _page.Name = string.IsNullOrWhiteSpace(_name.Text) ? null : _name.Text.Trim();
             _page.InBrowser = _browser.IsChecked == true;
             _page.ReloadMinutes = _reload.SelectedItem is ComboBoxItem item && item.Tag is int m && !_page.InBrowser ? m : 0;
             DialogResult = true;
+        }
+
+        private void ShowError(string text, bool checking = false)
+        {
+            _error.Text = text;
+            _error.Foreground = checking ? System.Windows.SystemColors.GrayTextBrush : System.Windows.Media.Brushes.Firebrick;
+            _error.Visibility = Visibility.Visible;
+        }
+
+        /// <summary>Whether Windows can find the name (on the network or the internet), within three seconds.</summary>
+        private static async System.Threading.Tasks.Task<bool> Resolves(string host)
+        {
+            try
+            {
+                var lookup = System.Net.Dns.GetHostAddressesAsync(host);
+                if (await System.Threading.Tasks.Task.WhenAny(lookup, System.Threading.Tasks.Task.Delay(3000)) != lookup) return false;
+                return lookup.Result.Length > 0;
+            }
+            catch (System.Exception) { return false; }
         }
     }
 }
