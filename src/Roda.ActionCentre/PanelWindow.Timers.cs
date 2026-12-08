@@ -160,6 +160,7 @@ namespace Roda.ActionCentre
             else TimersButton.ClearValue(BackgroundProperty);
 
             TimersHost.Visibility = _blockOpen ? Visibility.Visible : Visibility.Collapsed;
+            SetSelected(TimersButton, _blockOpen);   // 7 Dec 2026: pushed while the block is open
             if (_blockOpen)
             {
                 foreach (var pair in _tabButtons) pair.Value.Tag = pair.Key == _tab ? "sel" : null;

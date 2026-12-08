@@ -17,6 +17,7 @@ namespace Roda.MenuBarExtensions
         public Search(IMenuBar host, ObjectDataProvider provider)
         {
             InitializeComponent();
+            Roda.Common.PanelColumn.Follow(RodaSearchMenu);   // 2360A (7 Dec 2026): opens in the action centre's column
 
             Host = host;
 

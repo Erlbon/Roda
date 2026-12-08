@@ -41,6 +41,7 @@ namespace Roda.MenuBarExtensions
         public Clock(IMenuBar host, ICommandService commandService, Settings settings, Func<IReadOnlyList<System.Drawing.Rectangle>> fullscreen = null)
         {
             InitializeComponent();
+            Roda.Common.PanelColumn.Follow(ClockMenuItem);   // 2360A (7 Dec 2026): opens in the action centre's column
 
             Host = host;
 

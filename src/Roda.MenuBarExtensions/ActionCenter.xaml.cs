@@ -19,6 +19,7 @@ namespace Roda.MenuBarExtensions
         public ActionCenter(IMenuBar host)
         {
             InitializeComponent();
+            Roda.Common.FlatMenuButton.Apply(miOpenActionCenter);   // 7 Dec 2026: flat until hovered
 
             _parentHwnd = host.GetHandle();
         }
