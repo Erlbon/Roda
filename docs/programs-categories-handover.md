@@ -65,8 +65,23 @@ categorise programs? check their categories in choco/winget/pinget or something?
      and the default). **Where freedesktop and DDC disagree, freedesktop decides** (Erlend: "everything inside 005.5
      is made by people that don't work with programming for a living. freedesktop is").
    - Next: build it (branch from main; build x64 and RodaPE and run all tests before any code commit).
-6. Nothing is built, nothing is committed apart from this file. No commits or pushes of code without his go.
-   Build x64 and RodaPE and run all tests before any code commit.
+6. **Built 8 Dec 2026** on branch `claude/programs-menu-build-4ed81d` (2370C-2382C), tried in a running Roda on the
+   laptop:
+   - One shared list (`AppGrabberService.StartInstalledRead`), read once at start on a thread of its own, then again
+     only when a Start Menu folder or the Store-app registrations change. At start: about 1.6 s for both Start Menu
+     folders and 2.9 s for the Store apps (Debug build); before, the Store apps were read three times at every start.
+     A below-normal thread priority made the Start Menu read 5 to 10 times slower inside Roda, so the thread runs
+     at normal priority.
+   - The layers (`ProgramClassifier`): own `.desktop` file, Windows' registrations and file types, the Start Menu
+     folder, Roda's table, the words of each category. Data in `src/Roda.AppGrabber/Categories/` (categories.tsv
+     with every DDC number; programs.tsv by hand; programs-generated.tsv from Wikidata and Flathub, see
+     programs-sources.md; the generator is in `docs/programs-categories/generate-table/`). On the laptop: 218
+     programs sorted in 0.3 s, 33 left unplaced.
+   - StrategyGame was missing from the games row of freedesktop-ddc.md; added with the other games' 794.8.
+   - Norwegian category names are not written yet (2377A's condition).
+7. **Asked 8 Dec 2026, not yet answered**: an Edit toggle in the menu (his words: one click on a blue tick per program
+   to show or hide it, no right-click), uninstalling from the menu, dragging between categories, picking a finer
+   category. Questions 2383-2389 on `C:\Temp\Claude\roda-programs-edit\index.html`.
 
 ## 1. Why the first open is slow
 

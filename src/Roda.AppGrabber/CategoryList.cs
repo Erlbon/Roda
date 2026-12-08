@@ -82,6 +82,15 @@ namespace Roda.AppGrabber {
             category.CollectionChanged += Category_CollectionChanged;
         }
 
+        /// <summary>Roda addition (8 Dec 2026): adds a category at a place in the list (as Add does, at an index).</summary>
+        public void InsertCategory(int index, Category category)
+        {
+            index = Math.Max(0, Math.Min(index, Count));
+            base.InsertItem(index, category);
+            category.ParentCategoryList = this;
+            category.CollectionChanged += Category_CollectionChanged;
+        }
+
         /// <summary>
         /// Removes a Category object from this CategoryList.
         /// </summary>
@@ -182,6 +191,20 @@ namespace Roda.AppGrabber {
                         appAllowRunAsAdminAttribute.Value = app.AllowRunAsAdmin.ToString();
                         appElement.Attributes.Append(appAllowRunAsAdminAttribute);
 
+                        // Roda addition (8 Dec 2026, 2376C 2378B): the finer category and the blue "new" dot
+                        if (!string.IsNullOrEmpty(app.SubCategory))
+                        {
+                            XmlAttribute subAttribute = doc.CreateAttribute("Sub");
+                            subAttribute.Value = app.SubCategory;
+                            appElement.Attributes.Append(subAttribute);
+                        }
+                        if (app.IsNew)
+                        {
+                            XmlAttribute newAttribute = doc.CreateAttribute("New");
+                            newAttribute.Value = "True";
+                            appElement.Attributes.Append(newAttribute);
+                        }
+
                         XmlElement appNameElement = doc.CreateElement("Name");
                         appNameElement.InnerText = app.Name;
                         appElement.AppendChild(appNameElement);
@@ -254,6 +277,12 @@ namespace Roda.AppGrabber {
 
                     if (appElement.Attributes["AlwaysAdmin"] != null)
                         app.AlwaysAdmin = Convert.ToBoolean(appElement.Attributes["AlwaysAdmin"].Value);
+
+                    // Roda addition (8 Dec 2026, 2376C 2378B)
+                    if (appElement.Attributes["Sub"] != null)
+                        app.SubCategory = appElement.Attributes["Sub"].Value;
+                    if (appElement.Attributes["New"] != null)
+                        app.IsNew = string.Equals(appElement.Attributes["New"].Value, "True", StringComparison.OrdinalIgnoreCase);
 
                     bool missing = !app.IsStoreApp && !ShellHelper.Exists(app.Path) && (!app.Path.EndsWith(".lnk") || string.IsNullOrEmpty(app.Target) || !ShellHelper.Exists(app.Target));
 
