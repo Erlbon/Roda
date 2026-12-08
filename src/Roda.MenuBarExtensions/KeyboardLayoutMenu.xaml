@@ -26,7 +26,7 @@
                            TextAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
-            <DockPanel Width="440">
+            <DockPanel><!-- 2360A (7 Dec 2026): the action centre's width from PanelColumn (was 440) -->
                 <StackPanel DockPanel.Dock="Top"
                             Background="{DynamicResource ResourceKey=SearchTitleBackground}">
                     <TextBlock Margin="15,12,15,2"

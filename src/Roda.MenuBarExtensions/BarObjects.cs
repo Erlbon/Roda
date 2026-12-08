@@ -30,7 +30,10 @@ namespace Roda.MenuBarExtensions
             {
                 case BarObject.WiFi: return new NetworkMenu();
                 case BarObject.Volume: return new VolumePanelItem();
-                case BarObject.Battery: return new BatteryItem();
+                // Roda change (7 Dec 2026): no battery item on a PC without a battery (nothing behind the icon)
+                case BarObject.Battery: return BatteryItem.HasBattery() ? new BatteryItem() : null;
+                // 7 Dec 2026: the keyboard layout item moves too; Erlend: "Keyboard doesn't need to be on the top bar"
+                case BarObject.Keyboard: return Settings.Instance.EnableMenuExtraKeyboardLayout ? new KeyboardLayoutMenu() : null;
                 default: return null;
             }
         }
@@ -63,7 +66,8 @@ namespace Roda.MenuBarExtensions
         public override UserControl StartControl(IMenuBar host)
         {
             if (!BarObjects.PanelOn(_settings) || !BarObjects.InMenuBar(_settings, _object)) return null;
-            return BarObjects.ForMenuBar(_object, BarObjects.CreateControl(_object));
+            UIElement live = BarObjects.CreateControl(_object);
+            return live == null ? null : BarObjects.ForMenuBar(_object, live);   // 7 Dec 2026: nothing behind it, no icon
         }
     }
 }

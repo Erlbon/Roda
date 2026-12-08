@@ -1,0 +1,21 @@
+{
+  "id": "gemini-cli",
+  "name": "Gemini CLI",
+  "kind": "ai",
+  "windows": { "terminal": true, "programs": [], "appIds": [], "sites": [] },
+  "takes": "path",
+  "state": {
+    "report": "hooks",
+    "file": "~/.gemini/settings.json",
+    "format": "json",
+    "note": "Gemini CLI 0.26 and later. BeforeAgent: working. Notification (a tool confirmation, or waiting for input): waiting. AfterAgent: done. SessionEnd: the icon goes. Not yet tried with Roda.",
+    "lines": {
+      "hooks": {
+        "BeforeAgent": [ { "matcher": "*", "hooks": [ { "type": "command", "command": "\"{roda}\" --ai-state - working client=gemini-cli" } ] } ],
+        "Notification": [ { "matcher": "*", "hooks": [ { "type": "command", "command": "\"{roda}\" --ai-state - waiting client=gemini-cli" } ] } ],
+        "AfterAgent": [ { "matcher": "*", "hooks": [ { "type": "command", "command": "\"{roda}\" --ai-state - done client=gemini-cli" } ] } ],
+        "SessionEnd": [ { "matcher": "*", "hooks": [ { "type": "command", "command": "\"{roda}\" --ai-state - ended client=gemini-cli" } ] } ]
+      }
+    }
+  }
+}

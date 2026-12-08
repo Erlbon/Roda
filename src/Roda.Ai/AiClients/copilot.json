@@ -1,0 +1,8 @@
+{
+  "id": "copilot",
+  "name": "Copilot",
+  "kind": "ai",
+  "windows": { "programs": [ "Copilot.exe" ], "appIds": [ "Microsoft.Copilot_8wekyb3d8bbwe" ], "sites": [ "copilot.microsoft.com" ] },
+  "takes": "picture",
+  "state": { "report": "none" }
+}

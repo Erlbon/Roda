@@ -32,6 +32,9 @@ namespace Roda
         private const int MutexWaitMs = 1000;
 
         private static IHost _host;
+
+        // Roda addition (7 Dec 2026): Roda's services, for the control channel's "settings" command
+        internal static IServiceProvider Services => _host?.Services;
         private static System.Threading.Mutex _rodaMutex;
 
         /// <summary>
@@ -57,6 +60,11 @@ namespace Roda
             }
 
 #if !RODAPE
+            // 1977A: "/ai-state <session> <state>" reports an AI session's state to the running Roda and starts nothing
+            if (AiStateChannel.TryRunFromCommandLine(args, out int aiStateExit))
+            {
+                return aiStateExit;
+            }
             // 2025A: "/w11ppi-panel off|on" (run with administrator rights by the info stamp) switches W11PPI's panel task only
             if (W11ppiPanelSwitch.TryRunFromCommandLine(args, out int panelExit))
             {
@@ -120,6 +128,7 @@ namespace Roda
 #if ENABLEFIRSTRUN
                     services.AddHostedService<FirstRunService>();
                     services.AddSingleton<IRodaCommand, ShowWhatIsWhereCommand>();   // Roda addition (6 Dec 2026, 2012)
+                    services.AddSingleton<IRodaCommand, CheckForUpdatesCommand>();   // Roda addition (7 Dec 2026, 2315C)
                     services.AddHostedService<ProgramsMenuFillService>();   // Roda addition (6 Dec 2026, 2026A 2031B)
 #endif
 
@@ -134,7 +143,8 @@ namespace Roda
 
                     // Inbox commands below
                     // RodaPE change: AboutRodaCommand and CheckForUpdatesCommand are not registered
-                    // (RodaPE change, 2 Dec 2026, card 411: both files are now deleted).
+                    // (RodaPE change, 2 Dec 2026, card 411: both files are now deleted). A new CheckForUpdatesCommand,
+                    // which only opens Settings at Updates (2315C), is registered above for the desktop build.
                     // "About Cairo" crashed the shell under WinPE, and both are Cairo-branded / online-updater items.
                     services.AddSingleton<IRodaCommand, ExitRodaCommand>();
                     services.AddSingleton<IRodaCommand, HibernateCommand>();
@@ -165,6 +175,9 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, OpenProgramsControlPanelCommand>();
                     services.AddSingleton<IRodaCommand, TaskViewCommand>();
                     services.AddSingleton<IRodaCommand, AddToProgramsCommand>();
+#if !RODAPE
+                    services.AddSingleton<IRodaCommand, SendToAiCommand>();   // 1980C: right-click in Places and on the desktop
+#endif
                     // RodaPE change (2 Dec 2026, card 413b): AddToQuickLaunchCommand deleted (it added to a category nothing shows)
                     services.AddSingleton<IRodaCommand, ToggleRodaMenuCommand>();
                     services.AddSingleton<IRodaCommand, ToggleProgramsMenuCommand>();
@@ -209,10 +222,37 @@ namespace Roda
                 });
                 return true;
             };
+            // 2318A (7 Dec 2026): the setup an earlier "Update now" downloaded is deleted (logged)
+            Roda.Updates.RodaUpdater.CleanUp();
+            // 1995D 2039A (7 Dec 2026): the wheel wallpaper tells what it changes in Windows' wallpaper
+            Roda.DynamicDesktop.Wallpaper.WheelWallpaperService.PostAlert = (key, title, message, actionText, act) =>
+            {
+                var host = Roda.ActionCentre.ActionCentreHost.Instance;
+                if (host == null) return false;
+                host.Center.Post(new Roda.ActionCentre.Alert
+                {
+                    Key = key,
+                    Source = "Wallpaper",
+                    Title = title,
+                    Message = message,
+                    Colour = Roda.ActionCentre.AlertColour.Blue,
+                    ActionText = actionText,
+                    Act = act,
+                });
+                return true;
+            };
 #endif
 #if !RODAPE
             // 1804A, 1806B: the control channel, open while "Developer tools" is ticked
             ControlServer.Attach(_host.Services.GetRequiredService<RodaApplication>(), Settings.Instance);
+            // 1977A: AI sessions' states, from their clients' hooks (a pipe of its own, not the control channel)
+            AiStateChannel.Listen(app.Dispatch);
+            // 1979A-1981C: Send to AI (the window used last, the camera menu's submenu, Shift+Print Screen)
+            app.Dispatch(() => SendToAi.Start(Settings.Instance));
+            // 2145A: the AI feature desktop's menu opens the AI page of Roda's settings (the AI desktop is one kind of
+            // the feature desktops since 2295A; they start with the menu bar's extensions)
+            var settingsUi = _host.Services.GetRequiredService<ISettingsUIService>();
+            Roda.FeatureDesktops.FeatureDesktopHost.OpenAiSettings = () => settingsUi.Show("ai");
 #endif
             int exitCode = app.Run();
 #if !RODAPE

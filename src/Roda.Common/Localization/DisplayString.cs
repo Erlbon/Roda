@@ -59,11 +59,23 @@ namespace Roda.Common.Localization
             if (choice.Table.TryGetValue(stringName, out string text))
                 return text;
 
+            // Roda addition (7 Dec 2026): a key the language's table lacks may be in texts.json
+            if (!choice.IsDefault && TextsFile.Lookup(key, stringName) is string extra)
+                return extra;
+
             // default is en_US - return string from there if not found in set language
             if (!choice.IsDefault && Language.en_US.TryGetValue(stringName, out text))
                 return text;
 
             return stringName;
+        }
+
+        /// <summary>Roda addition (7 Dec 2026): a text written in English in the code, in the chosen language when
+        /// texts.json has it, otherwise the English as it is.</summary>
+        public static string Translate(string english)
+        {
+            if (string.IsNullOrEmpty(english)) return english;
+            return TextsFile.Translate(Settings.Instance.Language, english);
         }
 
         private static Dictionary<string, string> pickTable(string language, out bool isDefault)
@@ -681,6 +693,11 @@ namespace Roda.Common.Localization
         public static string sSetup_LanguageAtStart => getString();
         public static string sSetup_Theme => getString();
         public static string sSetup_FollowWindows => getString();
+        public static string sSetup_BarsFollowDay => getString();
+        public static string sSetup_Wallpaper => getString();
+        public static string sSetup_WheelWallpaper => getString();
+        public static string sSetup_WheelBeside => getString();
+        public static string sSetup_WheelShell => getString();
         public static string sSetup_Programs => getString();
         public static string sSetup_ProgramsSorted => getString();
         public static string sSetup_Pins => getString();

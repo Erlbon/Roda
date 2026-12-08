@@ -71,7 +71,7 @@
     <SolidColorBrush Color="#FFE8A33D" x:Key="MenuHeaderButtonOpenBorder" />
     <Thickness x:Key="MenuHeaderButtonBorderThickness">1</Thickness>
     <CornerRadius x:Key="MenuHeaderButtonCornerRadius">8</CornerRadius>
-    <Thickness x:Key="MenuHeaderButtonMargin">3,1,0,2</Thickness>
+    <Thickness x:Key="MenuHeaderButtonMargin">3,2,0,2</Thickness><!-- 7 Dec 2026: 2 px above and below in the 29 px row (was 1 above, 3 below, the pills sat high) -->
     <Thickness x:Key="MenuHeaderButtonPadding">8,0,9,0</Thickness>
     <system:Double x:Key="MenuHeaderButtonHeight">25</system:Double><!-- 1803A: the menu bar is 29 px (was 23) -->
     <Visibility x:Key="MenuHeaderIconVisibility">Visible</Visibility>
@@ -889,6 +889,19 @@
                             <Setter Property="Placement"
                                     Value="Bottom"
                                     TargetName="SubMenuPopup" />
+                            <!-- Roda change (7 Dec 2026): the menu opens in line with its button (Programs, Places,
+                                 Machines, Settings). It was placed at the grid inside the 1 px frame, and its frame
+                                 keeps 5 px on the left for the shadow (RodaMenuBorderStyle), so it stood 6 px right of
+                                 the button and began 2 px up in the bar (MenuHeaderButtonMargin's 2 px below). -->
+                            <Setter Property="PlacementTarget"
+                                    Value="{Binding ElementName=Border}"
+                                    TargetName="SubMenuPopup" />
+                            <Setter Property="HorizontalOffset"
+                                    Value="-5"
+                                    TargetName="SubMenuPopup" />
+                            <Setter Property="VerticalOffset"
+                                    Value="2"
+                                    TargetName="SubMenuPopup" />
                             <Setter Property="MinWidth"
                                     Value="0"
                                     TargetName="Col0" />
@@ -1137,13 +1150,27 @@
                                  Value="TopLevelHeader">
 							<Setter Property="Padding"
                                     Value="2,0,2,0" />
+							<!-- 7 Dec 2026: the same height and the same 2 px above and below as the other menu-bar
+							     buttons (was 22 px, top margin -2) -->
 							<Setter Property="Margin"
-                                    Value="0,-2,0,0" />
+                                    Value="0,2,0,2" />
 							<Setter Property="Placement"
                                     Value="Bottom"
                                     TargetName="SubMenuPopup" />
+							<!-- Roda change (7 Dec 2026): the menu opens in line with its button: placed at the frame
+							     (not the grid inside its 1 px line), 11 px back for the shadow margin on the left of
+							     SubMenuBorderTop, and 2 px down to the bar's lower edge (the button's margin below). -->
+							<Setter Property="PlacementTarget"
+                                    Value="{Binding ElementName=Border}"
+                                    TargetName="SubMenuPopup" />
+							<Setter Property="HorizontalOffset"
+                                    Value="-11"
+                                    TargetName="SubMenuPopup" />
+							<Setter Property="VerticalOffset"
+                                    Value="2"
+                                    TargetName="SubMenuPopup" />
 							<Setter Property="Height"
-                                    Value="22" />
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonHeight}" />
 						</Trigger>
 						<MultiTrigger>
 							<MultiTrigger.Conditions>
@@ -1194,10 +1221,12 @@
                 Value="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType={x:Type Menu}}}" />
         <Setter Property="Padding"
                 Value="2,0,2,0" />
+        <!-- 7 Dec 2026: the same height and the same 2 px above and below as the menu-bar buttons, so the
+             notification and volume icons sit on the pills' centre line (was 22 px, top margin -2) -->
         <Setter Property="Margin"
-                Value="0,-2,0,0" />
+                Value="0,2,0,2" />
         <Setter Property="Height"
-                Value="22" />
+                Value="{DynamicResource ResourceKey=MenuHeaderButtonHeight}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type MenuItem}">
@@ -1319,13 +1348,15 @@
                                  Value="TopLevelHeader">
                             <Setter Property="Padding"
                                     Value="2,0,2,0" />
+                            <!-- 7 Dec 2026: the same height and 2 px above and below as the menu-bar buttons, so the
+                                 search icon sits on the pills' centre line (was 22 px, top margin -2) -->
                             <Setter Property="Margin"
-                                    Value="0,-2,0,0" />
+                                    Value="0,2,0,2" />
                             <Setter Property="Placement"
                                     Value="Bottom"
                                     TargetName="SubMenuPopup" />
                             <Setter Property="Height"
-                                    Value="22" />
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonHeight}" />
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
@@ -2533,15 +2564,36 @@
                         <!-- Role = TopLevelHeader : this is the root menu item in a menu; the Popup expands down -->
                         <Trigger Property="Role"
                                  Value="TopLevelHeader">
+                            <!-- Roda change (7 Dec 2026): the same frame as the other menu-bar menus (Programs, Places;
+                                 the MenuHeaderButton* resources), so a folder dropped on the bar is not plain text -->
                             <Setter Property="Padding"
-                                    Value="13,1,13,0" />
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonPadding}" />
                             <Setter Property="Margin"
-                                    Value="0,-2,0,0" />
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonMargin}" />
+                            <Setter Property="Background"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonBackground}" />
+                            <Setter Property="BorderBrush"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonBorder}" />
+                            <Setter Property="BorderThickness"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonBorderThickness}" />
+                            <Setter Property="CornerRadius"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonCornerRadius}" />
                             <Setter Property="Placement"
                                     Value="Bottom"
                                     TargetName="SubMenuPopup" />
+                            <!-- in line with the button, like the menus above (this popup has no shadow margin on the left) -->
+                            <Setter Property="PlacementTarget"
+                                    Value="{Binding ElementName=Border}"
+                                    TargetName="SubMenuPopup" />
+                            <Setter Property="VerticalOffset"
+                                    Value="2"
+                                    TargetName="SubMenuPopup" />
                             <Setter Property="Height"
-                                    Value="22" />
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonHeight}" />
                             <Setter Property="FontSize"
                                     Value="{DynamicResource ResourceKey=LargeFontSize}" />
                             <Setter Property="Effect"
@@ -2559,6 +2611,9 @@
                             <Setter Property="Background"
                                     TargetName="Border"
                                     Value="{DynamicResource ResourceKey=MenuHeaderPressedGradient}" />
+                            <Setter Property="BorderBrush"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonOpenBorder}" />
                             <Setter Property="Foreground"
                                     Value="{DynamicResource ResourceKey=MenuItemForeground}" />
                         </MultiTrigger>
@@ -2574,6 +2629,9 @@
                             <Setter Property="Background"
                                     TargetName="Border"
                                     Value="{DynamicResource ResourceKey=MenuHeaderHoverBackground}" />
+                            <Setter Property="BorderBrush"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderButtonHoverBorder}" />
                         </MultiTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>

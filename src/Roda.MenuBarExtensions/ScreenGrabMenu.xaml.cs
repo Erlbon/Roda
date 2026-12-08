@@ -14,19 +14,32 @@ namespace Roda.MenuBarExtensions
         public ScreenGrabMenu()
         {
             InitializeComponent();
+            Roda.Common.PanelColumn.Follow(CameraMenuItem);   // 2360A (7 Dec 2026): opens in the action centre's column
         }
 
         private void CameraMenuItem_SubmenuOpened(object sender, RoutedEventArgs e)
         {
             string folder = ScreenGrabService.LastFolder;
             OpenFolderItem.IsEnabled = !string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder);
+            var send = ScreenGrabService.CanSendToAi ? Visibility.Visible : Visibility.Collapsed;
+            SendToAiItem.Visibility = send;
+            SendToAiSeparator.Visibility = send;
         }
+
+        // 1979A: Send to AI (Shift held at the click: the list of AI windows; SendToAi.cs reads the key itself)
+        private void SendCrop_Click(object sender, RoutedEventArgs e) => ScreenGrabService.GrabAndSend(GrabKind.Crop, fromMenu: true);
+
+        private void SendWindow_Click(object sender, RoutedEventArgs e) => ScreenGrabService.GrabAndSend(GrabKind.Window, fromMenu: true);
+
+        private void SendScreen_Click(object sender, RoutedEventArgs e) => ScreenGrabService.GrabAndSend(GrabKind.Screen, fromMenu: true);
 
         private void Crop_Click(object sender, RoutedEventArgs e) => ScreenGrabService.Grab(GrabKind.Crop, fromMenu: true);
 
         private void Window_Click(object sender, RoutedEventArgs e) => ScreenGrabService.Grab(GrabKind.Window, fromMenu: true);
 
         private void Screen_Click(object sender, RoutedEventArgs e) => ScreenGrabService.Grab(GrabKind.Screen, fromMenu: true);
+
+        private void AllScreens_Click(object sender, RoutedEventArgs e) => ScreenGrabService.Grab(GrabKind.AllScreens, fromMenu: true);
 
         private void OpenFolder_Click(object sender, RoutedEventArgs e)
         {

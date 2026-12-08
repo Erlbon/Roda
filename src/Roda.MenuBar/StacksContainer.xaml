@@ -11,6 +11,20 @@
              Background="Transparent">
     <!-- RodaPE change (2 Dec 2026, card 436A): the tooltip "Drag directories here for easy access." is removed; the
          area fills the empty part of the bar, so it popped up wherever the mouse rested. Dropping folders still works. -->
+    <UserControl.Resources>
+        <!-- Roda change (7 Dec 2026): a folder on the bar looks like the other menus: the Places folder icon (shown where
+             the theme shows menu icons, MenuHeaderIconVisibility) beside its name, semi-bold -->
+        <DataTemplate x:Key="StackHeaderTemplate">
+            <StackPanel Orientation="Horizontal">
+                <Path Data="M1.5,3.5 h4.5 l1.5,1.5 h7 v8.5 h-13 z"
+                      Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+                      StrokeThickness="1.3" Width="16" Height="16" Stretch="None" SnapsToDevicePixels="True"
+                      VerticalAlignment="Center" Margin="0,0,6,0"
+                      Visibility="{DynamicResource ResourceKey=MenuHeaderIconVisibility}" />
+                <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
     <DockPanel Margin="0">
         <ItemsControl ItemsSource="{Binding Path=RemovableDrives}">
             <ItemsControl.ItemsPanel>
@@ -27,7 +41,7 @@
                                 <MenuItem Header="{Binding Path=(l10n:DisplayString.sStacks_OpenOnDesktop)}" Name="miOpenOnDesktop" Click="OpenDesktop_Click"  CommandParameter="{Binding Path=Path}" />
                             </ContextMenu>
                         </Menu.ContextMenu>
-                        <MenuItem Header="{Binding Path=DisplayName, Mode=OneTime}" CommandParameter="{Binding}" Style="{StaticResource RodaStacksStyle}" ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}" Margin="0" PreviewMouseUp="NameLabel_PreviewMouseUp" PreviewMouseDown="NameLabel_PreviewMouseDown" SubmenuOpened="MenuItem_OnSubmenuOpened">
+                        <MenuItem Header="{Binding Path=DisplayName, Mode=OneTime}" HeaderTemplate="{StaticResource StackHeaderTemplate}" TextBlock.FontWeight="SemiBold" CommandParameter="{Binding}" Style="{StaticResource RodaStacksStyle}" ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}" Margin="0" PreviewMouseUp="NameLabel_PreviewMouseUp" PreviewMouseDown="NameLabel_PreviewMouseDown" SubmenuOpened="MenuItem_OnSubmenuOpened">
                             <MenuItem></MenuItem>
                         </MenuItem>
                     </Menu>
@@ -51,7 +65,7 @@
                                 <MenuItem Header="{Binding Path=(l10n:DisplayString.sStacks_Remove)}" Click="Remove_Click" CommandParameter="{Binding}" />
                             </ContextMenu>
                         </Menu.ContextMenu>
-                        <MenuItem Header="{Binding Path=DisplayName, Mode=OneTime}" CommandParameter="{Binding}" Style="{StaticResource RodaStacksStyle}" ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}" Margin="0" PreviewMouseUp="NameLabel_PreviewMouseUp" PreviewMouseDown="NameLabel_PreviewMouseDown" SubmenuOpened="MenuItem_OnSubmenuOpened">
+                        <MenuItem Header="{Binding Path=DisplayName, Mode=OneTime}" HeaderTemplate="{StaticResource StackHeaderTemplate}" TextBlock.FontWeight="SemiBold" CommandParameter="{Binding}" Style="{StaticResource RodaStacksStyle}" ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}" Margin="0" PreviewMouseUp="NameLabel_PreviewMouseUp" PreviewMouseDown="NameLabel_PreviewMouseDown" SubmenuOpened="MenuItem_OnSubmenuOpened">
                             <MenuItem></MenuItem>
                         </MenuItem>
                     </Menu>

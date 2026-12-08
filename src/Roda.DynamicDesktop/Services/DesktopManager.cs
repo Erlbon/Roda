@@ -92,10 +92,37 @@ namespace Roda.DynamicDesktop.Services
             };
             _windowManager.ScreensChanged += ScreensChanged;
             _windowManager.TaskbarCreated += TaskbarCreated;
+
+            // 1995D 1998B 2032: Roda's wheel wallpaper through the day. As the shell Roda's desktop draws it; beside
+            // Explorer (or with no shell window) Windows shows it.
+            Wheel = new Wallpaper.WheelWallpaperService(_settings, DayClock.Shared, EnvironmentHelper.IsAppRunningAsShell)
+            {
+                DrawsItself = () => ShellWindow != null,
+                Draw = path => DesktopWindow?.ShowWheel(),
+            };
         }
 
         private readonly InfoStamp.InfoStampService _infoStamp;
         private bool _infoStampStarted;
+
+        /// <summary>Roda's wheel wallpaper (1995D 2032); the desktop window asks it for the picture to draw.</summary>
+        public Wallpaper.WheelWallpaperService Wheel { get; }
+
+        // started once Roda's shell window is there (or is known not to come), so it knows who draws the picture
+        private void StartWheel()
+        {
+#if RODAPE
+            return;   // RodaPE ships no wheel pictures (1999A is the installer's); Ianitor's wallpaper stays
+#endif
+            try
+            {
+                Wheel.Start();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"WheelWallpaper: could not start: {ex.Message}");
+            }
+        }
 
         public void Initialize()
         {
@@ -113,12 +140,16 @@ namespace Roda.DynamicDesktop.Services
             }
 
             if (!IsEnabled && !EnvironmentHelper.IsAppRunningAsShell)
+            {
+                StartWheel();
                 return;
+            }
 
             ToggleDesktopIcons(false);
             CreateShellWindow();
             CreateDesktopBrowser();
             CreateDesktopWindow();
+            StartWheel();
         }
 
         private void CreateDesktopBrowser()
@@ -577,6 +608,7 @@ namespace Roda.DynamicDesktop.Services
 
             TeardownDesktop();
             _infoStamp?.Dispose();
+            Wheel?.Dispose();
         }
     }
 }

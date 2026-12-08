@@ -90,14 +90,20 @@
                     <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,16,0,0">
                         <ComboBox Name="cboTheme" SelectionChanged="cboTheme_SelectionChanged" IsEditable="False" />
                         <CheckBox Name="chkFollowWindows" Style="{StaticResource SetupCheck}" Content="{Binding sSetup_FollowWindows}" />
-                        <!-- HOOK (2010, 1995D 1997A): "Switch at sunrise and sunset" with a town, and "At fixed times",
-                             goes here when Roda's sun clock is built; see Welcome.xaml.cs, AddSunClockLine. -->
-                        <StackPanel Name="pnlSunClock" />
+                        <!-- 2010 2033A 2038B (7 Dec 2026): the bars follow the four shares of the day, a tick of its own
+                             (2035A: plain clock times, no town); see Welcome.xaml.cs, AddSunClockLine -->
+                        <StackPanel Name="pnlSunClock">
+                            <CheckBox Name="chkBarsFollowDay" Style="{StaticResource SetupCheck}" Content="{Binding sSetup_BarsFollowDay}" />
+                        </StackPanel>
                     </StackPanel>
 
-                    <!-- HOOK (2010, 2000A): the wheel wallpaper line, unticked beside Explorer (the default as the
-                         shell), goes in this row when Roda ships its wallpapers (1995D 1999A); see AddWallpaperLine. -->
-                    <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Name="pnlWallpaper" />
+                    <!-- 2010 2000A 2038B (7 Dec 2026): the wheel wallpaper, unticked beside Explorer, ticked as the
+                         shell; see AddWallpaperLine -->
+                    <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource SetupLabel}" Text="{Binding sSetup_Wallpaper}" Margin="0,16,16,0" VerticalAlignment="Top" />
+                    <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,16,0,0" Name="pnlWallpaper">
+                        <CheckBox Name="chkWheelWallpaper" Style="{StaticResource SetupCheck}" Margin="0" Content="{Binding sSetup_WheelWallpaper}" />
+                        <TextBlock Name="txtWheelNote" Style="{StaticResource SetupNote}" />
+                    </StackPanel>
 
                     <!-- 2026A 2031B 2014: no App Grabber; the Programs menu sorts itself, the taskbar's pins are on the app bar -->
                     <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource SetupLabel}" Text="{Binding sSetup_Programs}" Margin="0,16,16,0" VerticalAlignment="Top" />

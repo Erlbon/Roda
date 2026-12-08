@@ -43,7 +43,9 @@ namespace Roda.Common
         #region Roda menu (1902B)
 
         // Ids of the Roda menu's own commands that are hidden; new commands default to shown.
-        private string[] _rodaMenuHidden = { };
+        // Roda change (7 Dec 2026, 2048A): a new install starts with Windows Settings and Control Panel unticked, as
+        // the Settings menu holds both; an existing install keeps the list it saved.
+        private string[] _rodaMenuHidden = { "OpenWindowsSettings", "OpenControlPanel" };
         public string[] RodaMenuHidden
         {
             get => _rodaMenuHidden;
@@ -60,10 +62,31 @@ namespace Roda.Common
 
         #endregion
 
+        #region Settings menu (2040A-2051A)
+
+        // Roda addition (7 Dec 2026, 2040A): the word menu "Settings" after Machines, on by default; desktop build only.
+        private bool _enableSettingsMenu = true;
+        public bool EnableSettingsMenu
+        {
+            get => _enableSettingsMenu;
+            set => Set(ref _enableSettingsMenu, value);
+        }
+
+        // 2047A: the pinned lines' ids in order (WindowsSettingsPages ids); a new install starts with Control Panel and
+        // Windows Update.
+        private string[] _settingsMenuPins = { "controlpanel", "windowsupdate" };
+        public string[] SettingsMenuPins
+        {
+            get => _settingsMenuPins;
+            set => Set(ref _settingsMenuPins, value ?? new string[0]);
+        }
+
+        #endregion
+
         #region Screens (1905C)
 
         // "\\.\DISPLAY2=Short;\\.\DISPLAY3=Off"; the main screen is always Full; unlisted screens follow
-        // EnableMenuBarMultiMon.
+        // EnableMenuBarMultiMon (on: the short bar, 7 Dec 2026; off: no bar).
         private string _menuBarScreenModes = "";
         public string MenuBarScreenModes
         {
@@ -115,6 +138,22 @@ namespace Roda.Common
         {
             get => _actionCentreHotKey;
             set => Set(ref _actionCentreHotKey, value);
+        }
+
+        // Roda addition (7 Dec 2026, 2040A): the Settings menu's key, off by default (every menu that can open by key
+        // is in the Keys list, "a key you set or Off").
+        private bool _enableSettingsMenuHotKey = false;
+        public bool EnableSettingsMenuHotKey
+        {
+            get => _enableSettingsMenuHotKey;
+            set => Set(ref _enableSettingsMenuHotKey, value);
+        }
+
+        private string[] _settingsMenuHotKey = { "Win", "Alt", "I" };
+        public string[] SettingsMenuHotKey
+        {
+            get => _settingsMenuHotKey;
+            set => Set(ref _settingsMenuHotKey, value);
         }
 
         #endregion
@@ -191,6 +230,30 @@ namespace Roda.Common
         {
             get => _alarms;
             set => Set(ref _alarms, value ?? new string[0]);
+        }
+
+        // Running and paused timers and the stopwatch, carried through a restart (2177A); see Roda.Clock.ClockTimers.StateLines.
+        private string[] _clockTimerState = { };
+        public string[] ClockTimerState
+        {
+            get => _clockTimerState;
+            set => Set(ref _clockTimerState, value ?? new string[0]);
+        }
+
+        // The action centre's three timer presets (2182B): a length in the search box's words, then an optional name ("4 Tea").
+        private string[] _timerPresets = { "5", "10", "25" };
+        public string[] TimerPresets
+        {
+            get => _timerPresets;
+            set => Set(ref _timerPresets, value ?? new string[0]);
+        }
+
+        // The egg timer's lengths for Soft, Medium and Hard (7 Dec 2026), in the search box's words: minutes in boiling water.
+        private string[] _eggTimes = { "6", "8", "10" };
+        public string[] EggTimes
+        {
+            get => _eggTimes;
+            set => Set(ref _eggTimes, value ?? new string[0]);
         }
 
         // The pin of the box beneath the clock (1916A).

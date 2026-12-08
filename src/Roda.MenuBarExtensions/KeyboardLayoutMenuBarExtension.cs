@@ -17,6 +17,13 @@ namespace Roda.MenuBarExtensions
         {
             // Roda change (6 Dec 2026, 1900B): its own tick in the "Menu bar items" list
             if (!Settings.Instance.EnableMenuExtraKeyboardLayout) return null;
+            // Roda change (7 Dec 2026): with the action centre on, the item sits in the panel (the default) OR the menu
+            // bar, like Wi-Fi and volume (1761). The PE has no action centre: unchanged.
+            if (BarObjects.PanelOn(Settings.Instance))
+            {
+                if (!BarObjects.InMenuBar(Settings.Instance, Roda.ActionCentre.BarObject.Keyboard)) return null;
+                return BarObjects.ForMenuBar(Roda.ActionCentre.BarObject.Keyboard, new KeyboardLayoutMenu());
+            }
             return new KeyboardLayoutMenu();
         }
     }

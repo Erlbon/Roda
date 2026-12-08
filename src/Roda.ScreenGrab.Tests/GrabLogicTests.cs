@@ -198,5 +198,57 @@ namespace Roda.ScreenGrab.Tests
             Assert.Equal(Path.Combine(folder, "2026-12-04 141503 - Disk General (3).jpg"),
                          GrabLogic.FreePath(folder, "2026-12-04 141503 - Disk General.jpg", existing.Contains));
         }
+
+        // 2215A-2217A (7 Dec 2026): the keys Roda's key watcher takes, and the ones it leaves alone
+        [Theory]
+        [InlineData(0x2C, false, false, false, false, GrabKind.Crop)]
+        [InlineData(0x2C, false, true, false, false, GrabKind.Window)]
+        [InlineData(0x2C, true, false, false, false, GrabKind.Screen)]
+        [InlineData(0x2C, true, false, true, false, GrabKind.AllScreens)]
+        [InlineData(0x53, false, false, true, true, GrabKind.Crop)]
+        public void KeyToGrab_TakesTheGrabKeys(int vk, bool ctrl, bool alt, bool shift, bool win, GrabKind expected)
+        {
+            Assert.Equal(expected, GrabLogic.KeyToGrab(vk, ctrl, alt, shift, win));
+        }
+
+        [Theory]
+        [InlineData(0x2C, false, false, true, false)]   // Shift+Print Screen: Send to AI's own key (2135A)
+        [InlineData(0x2C, false, false, false, true)]   // Win+Print Screen: Windows'
+        [InlineData(0x2C, true, true, false, false)]    // Ctrl+Alt+Print Screen
+        [InlineData(0x53, false, false, false, false)]  // typing an s
+        [InlineData(0x53, false, false, true, false)]   // typing an S
+        [InlineData(0x53, false, false, false, true)]   // Win+S: Windows' search
+        [InlineData(0x53, true, false, true, true)]     // Win+Ctrl+Shift+S
+        [InlineData(0x41, false, false, false, false)]  // any other key
+        public void KeyToGrab_LeavesOtherKeysAlone(int vk, bool ctrl, bool alt, bool shift, bool win)
+        {
+            Assert.Null(GrabLogic.KeyToGrab(vk, ctrl, alt, shift, win));
+        }
+
+        // 2219A: only the old default moves to copy only
+        [Theory]
+        [InlineData(0, 2)]
+        [InlineData(1, 1)]
+        [InlineData(2, 2)]
+        public void MovedToCopyOnly_MovesOnlySaveAndCopy(int stored, int expected)
+        {
+            Assert.Equal(expected, GrabLogic.MovedToCopyOnly(stored));
+        }
+
+        // 2218B: the corner picture
+        [Fact]
+        public void CornerFor_IsBottomRightOfTheWorkArea()
+        {
+            var work = new Rectangle(1920, 29, 2560, 1371);   // a second screen, menu bar at the top
+            Assert.Equal(new Point(1920 + 2560 - 240 - 16, 29 + 1371 - 160 - 16), GrabLogic.CornerFor(work, new Size(240, 160), 16));
+        }
+
+        [Fact]
+        public void FitInside_KeepsTheShapeAndNeverEnlarges()
+        {
+            Assert.Equal(new Size(220, 124), GrabLogic.FitInside(new Size(2560, 1440), new Size(220, 124)));
+            Assert.Equal(new Size(62, 124), GrabLogic.FitInside(new Size(500, 1000), new Size(220, 124)));
+            Assert.Equal(new Size(100, 50), GrabLogic.FitInside(new Size(100, 50), new Size(220, 124)));
+        }
     }
 }

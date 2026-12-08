@@ -1,0 +1,249 @@
+// Roda addition (new file, 7 Dec 2026, 2150B, 2165A, 2194B). Licensed under the Apache License 2.0.
+// Which programs of a kind's list are installed on this PC, and how to start one: the feature wallpaper's row of players
+// (2194B) and the settings page's list, where a program that is not installed is greyed (2150B). Found in Windows' App
+// Paths, in the Start menu's shortcuts, and for Store apps in the user's package list. Read when asked, kept a minute.
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Microsoft.Win32;
+
+namespace Roda.FeatureDesktops
+{
+    /// <summary>A program of a kind's list found on this PC: a program file, or a Store app's id.</summary>
+    public sealed class InstalledProgram
+    {
+        public KindProgram Program { get; set; }
+        public string Path { get; set; }
+        public string AppUserModelId { get; set; }
+
+        /// <summary>The shell's name for it: the file's path, or the Store app in the Apps folder.</summary>
+        public string ShellName => Path ?? "shell:AppsFolder\\" + AppUserModelId;
+    }
+
+    public static class ProgramFinder
+    {
+        private static List<InstalledProgram> _cache;
+        private static DateTime _cachedAt;
+
+        /// <summary>The installed programs of the list, in the list's order.</summary>
+        public static IReadOnlyList<InstalledProgram> Installed(IEnumerable<KindProgram> list)
+        {
+            if (_cache == null || DateTime.UtcNow - _cachedAt > TimeSpan.FromMinutes(1))
+            {
+                _cache = Find(KindPrograms.Media);
+                _cachedAt = DateTime.UtcNow;
+            }
+            var wanted = list.ToList();
+            return _cache.Where(i => wanted.Contains(i.Program)).ToList();
+        }
+
+        private static List<InstalledProgram> Find(IEnumerable<KindProgram> list)
+        {
+            Dictionary<string, string> links = StartMenuTargets();
+            Dictionary<string, string> packages = StorePackages();
+            var found = new List<InstalledProgram>();
+            foreach (KindProgram p in list)
+            {
+                string path = null;
+                foreach (string file in p.Files)
+                {
+                    path = AppPath(file) ?? (links.TryGetValue(file, out string t) ? t : null);
+                    if (path != null) break;
+                }
+                if (path != null) { found.Add(new InstalledProgram { Program = p, Path = path }); continue; }
+                foreach (string id in p.AppIds)
+                {
+                    string family = id.Split('!')[0];
+                    if (packages.TryGetValue(family, out string app))
+                    {
+                        found.Add(new InstalledProgram { Program = p, AppUserModelId = id.Contains('!') ? id : family + "!" + app });
+                        break;
+                    }
+                }
+            }
+            return found;
+        }
+
+        private static string AppPath(string file)
+        {
+            foreach (RegistryKey hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
+            {
+                try
+                {
+                    using RegistryKey k = hive.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\App Paths\" + file);
+                    string p = (k?.GetValue(null) as string)?.Trim('"');
+                    if (!string.IsNullOrEmpty(p) && File.Exists(p)) return p;
+                }
+                catch (Exception ex) { Debug.WriteLine("Feature desktops: App Paths " + file + ": " + ex.Message); }
+            }
+            return null;
+        }
+
+        /// <summary>File name (vlc.exe) to the full path, from the Start menu's shortcuts (the user's and everyone's).</summary>
+        private static Dictionary<string, string> StartMenuTargets()
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType == null) return map;
+            dynamic shell = null;
+            try
+            {
+                shell = Activator.CreateInstance(shellType);
+                foreach (string root in new[]
+                {
+                    Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
+                    Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu),
+                })
+                {
+                    if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) continue;
+                    foreach (string lnk in Directory.EnumerateFiles(root, "*.lnk", SearchOption.AllDirectories))
+                    {
+                        try
+                        {
+                            string target = (string)shell.CreateShortcut(lnk).TargetPath;
+                            if (!string.IsNullOrEmpty(target) && target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(target))
+                                map.TryAdd(System.IO.Path.GetFileName(target), target);
+                        }
+                        catch (Exception ex) { Debug.WriteLine("Feature desktops: shortcut " + lnk + ": " + ex.Message); }
+                    }
+                }
+            }
+            catch (Exception ex) { Debug.WriteLine("Feature desktops: Start menu: " + ex.Message); }
+            finally { if (shell != null) Marshal.FinalReleaseComObject(shell); }
+            return map;
+        }
+
+        /// <summary>Package family name to its first app's id, for the Store apps installed for this user.</summary>
+        private static Dictionary<string, string> StorePackages()
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using RegistryKey repo = Registry.CurrentUser.OpenSubKey(
+                    @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages");
+                if (repo == null) return map;
+                foreach (string full in repo.GetSubKeyNames())
+                {
+                    // full name: Name_Version_Arch_ResourceId_PublisherId; family name: Name_PublisherId
+                    string[] parts = full.Split('_');
+                    if (parts.Length < 5) continue;
+                    string family = parts[0] + "_" + parts[parts.Length - 1];
+                    if (map.ContainsKey(family)) continue;
+                    using RegistryKey k = repo.OpenSubKey(full);
+                    // the app's id from the package's manifest; the key's subkeys hold it for some apps only (live
+                    // test, 7 Dec 2026: IPTV Expert's is "expert" and its key has no subkeys)
+                    string app = ManifestAppId(k?.GetValue("PackageRootFolder") as string)
+                                 ?? k?.GetSubKeyNames().FirstOrDefault() ?? "App";
+                    map[family] = app;
+                }
+            }
+            catch (Exception ex) { Debug.WriteLine("Feature desktops: Store packages: " + ex.Message); }
+            return map;
+        }
+
+        private static string ManifestAppId(string packageFolder)
+        {
+            if (string.IsNullOrEmpty(packageFolder)) return null;
+            try
+            {
+                string manifest = System.IO.Path.Combine(packageFolder, "AppxManifest.xml");
+                if (!File.Exists(manifest)) return null;
+                System.Xml.Linq.XElement app = System.Xml.Linq.XDocument.Load(manifest).Descendants()
+                    .FirstOrDefault(e => e.Name.LocalName == "Application" && e.Attribute("Id") != null);
+                return app?.Attribute("Id")?.Value;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Feature desktops: manifest in " + packageFolder + ": " + ex.Message);
+                return null;
+            }
+        }
+
+        /// <summary>Starts the program; the guard brings its window to the feature screen (2151A).</summary>
+        public static void Start(InstalledProgram p)
+        {
+            try
+            {
+                if (p.Path != null)
+                    Process.Start(new ProcessStartInfo(p.Path) { UseShellExecute = true, WorkingDirectory = System.IO.Path.GetDirectoryName(p.Path) });
+                else
+                    Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + p.AppUserModelId) { UseShellExecute = true });
+            }
+            catch (Exception ex) { Debug.WriteLine("Feature desktops: could not start " + p.Program?.Name + ": " + ex.Message); }
+        }
+
+        private static readonly Dictionary<string, ImageSource> _icons = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The program's icon from the shell, at the size asked (Store apps included); null if there is none.</summary>
+        public static ImageSource Icon(InstalledProgram p, int size)
+        {
+            string key = p.ShellName + "|" + size;
+            if (_icons.TryGetValue(key, out ImageSource cached)) return cached;
+            ImageSource src = null;
+            IntPtr bmp = IntPtr.Zero;
+            try
+            {
+                Guid iid = typeof(IShellItemImageFactory).GUID;
+                if (SHCreateItemFromParsingName(p.ShellName, IntPtr.Zero, ref iid, out IShellItemImageFactory f) == 0 && f != null)
+                {
+                    if (f.GetImage(new SIZE { cx = size, cy = size }, 0 /* SIIGBF_RESIZETOFIT */, out bmp) == 0 && bmp != IntPtr.Zero)
+                        src = WithAlpha(bmp);
+                    Marshal.ReleaseComObject(f);
+                }
+            }
+            catch (Exception ex) { Debug.WriteLine("Feature desktops: icon of " + p.ShellName + ": " + ex.Message); }
+            finally { if (bmp != IntPtr.Zero) DeleteObject(bmp); }
+            _icons[key] = src;
+            return src;
+        }
+
+        /// <summary>The shell gives a 32-bit picture with see-through edges (premultiplied); WPF's own conversion of a
+        /// bitmap handle drops the see-through part and draws it black, so the pixels are copied as they are.</summary>
+        private static ImageSource WithAlpha(IntPtr hbitmap)
+        {
+            if (GetObject(hbitmap, Marshal.SizeOf<BITMAP>(), out BITMAP b) == 0 || b.bmBitsPixel != 32 || b.bmBits == IntPtr.Zero)
+            {
+                BitmapSource plain = Imaging.CreateBitmapSourceFromHBitmap(hbitmap, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                plain.Freeze();
+                return plain;
+            }
+            int height = Math.Abs(b.bmHeight), stride = b.bmWidthBytes;
+            var pixels = new byte[stride * height];
+            Marshal.Copy(b.bmBits, pixels, 0, pixels.Length);
+            BitmapSource src = BitmapSource.Create(b.bmWidth, height, 96, 96, PixelFormats.Pbgra32, null, pixels, stride);
+            src.Freeze();
+            return src;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct BITMAP
+        {
+            public int bmType, bmWidth, bmHeight, bmWidthBytes;
+            public ushort bmPlanes, bmBitsPixel;
+            public IntPtr bmBits;
+        }
+
+        [DllImport("gdi32.dll")] private static extern int GetObject(IntPtr obj, int size, out BITMAP bitmap);
+
+        [StructLayout(LayoutKind.Sequential)] private struct SIZE { public int cx, cy; }
+
+        [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IShellItemImageFactory
+        {
+            [PreserveSig] int GetImage(SIZE size, int flags, out IntPtr bitmap);
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = true)]
+        private static extern int SHCreateItemFromParsingName(string path, IntPtr bindCtx, ref Guid iid, out IShellItemImageFactory item);
+
+        [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr obj);
+    }
+}

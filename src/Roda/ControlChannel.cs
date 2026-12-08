@@ -36,7 +36,7 @@ namespace Roda
             string[] rest = args.Skip(at + 1).ToArray();
             if (rest.Length == 0)
             {
-                Write("Usage: Roda.exe /ctl <status|quit|restart|windows|panel|alert|picture|log|setting> [action] [name=value ...]");
+                Write("Usage: Roda.exe /ctl <status|quit|restart|windows|panel|alert|picture|log|setting|ai> [action] [name=value ...]");
                 exitCode = 1;
                 return true;
             }

@@ -1,0 +1,14 @@
+{
+  "id": "codex-cli",
+  "name": "Codex CLI",
+  "kind": "ai",
+  "windows": { "terminal": true, "programs": [], "appIds": [], "sites": [] },
+  "takes": "path",
+  "state": {
+    "report": "notify",
+    "file": "~/.codex/config.toml",
+    "format": "toml",
+    "note": "Codex runs its notify program when a turn ends and adds a JSON argument with the thread's id and folder: done only. Codex has one notify line; if the file has one already, Connect says so and changes nothing.",
+    "lines": "notify = [\"{roda}\", \"--ai-state\", \"-\", \"done\", \"client=codex-cli\"]"
+  }
+}

@@ -18,6 +18,9 @@
 !define SRCDIR "${SRCDIR_DEFAULT}"
 !endif
 
+!getdllversion "${SRCDIR}\Roda.exe" RODA_V_
+!define RODA_VERSION "${RODA_V_1}.${RODA_V_2}.${RODA_V_3}"
+
 Name "Roda"
 Unicode True
 OutFile "RodaSetup_${ARCNAME}.exe"
@@ -76,6 +79,9 @@ Section "Roda (required)" secRoda
   Delete "$INSTDIR\Themes\Ianitor Light.xaml"
 
   DetailPrint "Installing Roda"
+  ; 1999A (7 Dec 2026): the publish folder holds Roda's five wheel pictures, compressed (art\Make-Wallpapers.py), with
+  ; their list; they go to $INSTDIR\Wallpapers. Windows' wallpaper is not touched here: Roda asks first (2000A).
+  DetailPrint "Roda's wallpapers (dark, bright, dawn, night, black; about 4.4 MB) go to $INSTDIR\Wallpapers"
   File /r "${SRCDIR}\*.*"
 
   CreateDirectory "$SMPROGRAMS\Roda"
@@ -87,7 +93,9 @@ Section "Roda (required)" secRoda
   WriteRegStr HKCU "Software\Roda" "Install_Dir" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "Roda"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" '"$INSTDIR\Roda.exe"'
-  WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "BUILD_VERSION"
+  ; The version shown in Windows' list of installed apps, read from Roda.exe when the installer is compiled
+  ; (was the placeholder "BUILD_VERSION", 7 Dec 2026)
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${RODA_VERSION}"
   WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "Roda"
   WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall Roda.exe"'
@@ -173,7 +181,9 @@ Section "Uninstall"
   ; 2025D (6 Dec 2026): W11PPI's info panel comes back. The per-user file that asked it to step aside goes; if Roda
   ; switched its task off for the whole PC (2025A), Roda.exe switches it on again, with administrator rights (Windows asks)
   Delete "$LOCALAPPDATA\Roda\info-stamp.json"
-  IfFileExists "$COMMONAPPDATA\Roda\w11ppi-panel-off.txt" 0 panelDone
+  ; (NSIS has no $COMMONAPPDATA; the old line never found the file. Fixed 7 Dec 2026)
+  ReadEnvStr $2 "PROGRAMDATA"
+  IfFileExists "$2\Roda\w11ppi-panel-off.txt" 0 panelDone
     ExecShellWait "runas" "$INSTDIR\Roda.exe" "/w11ppi-panel on"
   panelDone:
 

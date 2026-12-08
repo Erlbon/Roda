@@ -402,6 +402,100 @@ the clock; the converter is its own window.
 - 1923B the smart search box is its own roadmap item and thread (his ideas and a launcher survey first); this build
   teaches it the clock's requests only: "timer 25", "stopwatch", "until 24.12", "since 1.1.2026", "25.10.1917 os".
 
+Answers of 7 Dec 2026 on the action centre's timers, stopwatch and alarms (stopwatch thread, branch
+claude/stopwatch-4bed05, page C:\Temp\Claude\roda-stopwatch). Ruled first, in the main thread, on a screenshot of the
+6 Dec block ("It looks like a settings page"): "A plus B". A: the block is folded away behind one clock icon in the
+panel's second strip; while something runs, a live card above the alerts (time, Pause, Stop) until it ends or is
+stopped; nothing when nothing runs; a pinned panel keeps the cards in view. B: the open block redone to look good,
+buttons only ("5 / 10 / 25 / Other..." and "Add alarm..." open a small box). Erlend had no stopwatch ideas of his own
+beyond that. All fifteen as recommended:
+- 2170A the open block has three tabs (Timer, Stopwatch, Alarms), one part at a time; it opens on the tab used last.
+- 2171A it opens in place, between do not disturb and the alerts; a second click on the icon folds it.
+- 2172A it folds itself after a timer starts, an alarm is added, or the panel closes; the stopwatch tab stays open
+  while in use.
+- 2173A the live card: time, name, Pause, Stop, a thin amber line for a timer's time left, and Lap on the stopwatch's.
+- 2174A a lap list: number, lap time, total, newest on top, fastest green and slowest amber from three laps.
+- 2175A several timers at once, each its own live card, soonest to end on top; "Other..." can name one.
+- 2176 Keep as is: one stopwatch.
+- 2177A timers and the stopwatch are saved and carry on through a restart; a timer that ended while Roda was off
+  gives its alert at start ("ended at 14:05, while Roda was not running").
+- 2178A right-click: Copy time, Copy laps (tab-separated, pastes into Excel as columns).
+- 2179A a hollow mark beside the clock while something is paused and nothing runs.
+- 2180A "Other..." is a box for the length in the search box's words ("25", "1:30", "90s", "2h") and an optional name.
+- 2181A "Add alarm..." is one box: time, optional name, seven day buttons (none = once); a click on an alarm edits it,
+  right-click removes it.
+- 2182B the three presets are set in the Clock group of Settings (5, 10, 25 to begin with).
+- 2183A the "timer has ended" alert has "Again".
+- 2184A an alarm's alert has "Snooze 10 min" (a live card counts down to it).
+Fixed without a card (plain faults): the timers counted by the wall clock (summer time moved them an hour), Lap while
+paused added the same lap again, and the display ticked while the panel was closed.
+Then, on the page: "these previews are beautiful". He asked for egg settings on the timer (and "there was something
+else", not yet named). He chose an "Egg..." button with Soft / Medium / Hard (7 Dec 2026): it sits between the presets
+and "Other..." on the Timer tab and opens a row of three chips and Back; each starts a timer named "Soft egg" and so on.
+The lengths (default 6, 8 and 10 min, counted from when the water boils) are set on the "Eggs" line under "Timer
+buttons" in Settings, Clock (Settings.EggTimes). An egg length reads "6:30" as 6 min 30 s, unlike the timer box, where
+1:30 is 1 h 30 min (ClockRequests.TryEggLength, Eggs).
+Build status (7 Dec 2026, branch claude/stopwatch-4bed05, not committed yet): all fifteen built. Roda.Clock:
+ClockTimers keeps a list of ClockCountdown (UTC times), the stopwatch with lap totals (ClockLap, MarkedLaps, LapsText),
+Snooze, StateLines/LoadState; ClockRequests.TryLength/TryPreset. Settings: ClockTimerState and TimerPresets (Clock group
+"Timer buttons"). Action centre: TimersButton in the tools strip, TimersHost (tabs) and LiveCards in PanelWindow.xaml,
+PanelWindow.Timers.cs rewritten; alerts carry "Again" / "Snooze 10 min" (ActionCentreHost.Clock.cs); the bar's mark is
+filled or hollow (Clock.xaml.cs). The tick runs only while the panel shows. Not tried live yet.
+
+Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
+survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
+About menu into both builds); 1930A, 1980C and 2012 assume Places, so it comes back on the desktop build (not built yet).
+- 1924A the bar's job: go somewhere, and see the state of things. Left: places to go (Roda menu, Programs, Places,
+  Machines, stacks, the current desktop). Right: what is happening now. Longer work goes into a menu, the box beneath
+  the clock or the action centre; open windows stay in the app bar.
+- 1925A the front program's name in bold after the left side, on that window's screen; a click opens a window menu
+  (minimise, maximise, move to another screen or desktop, close). A tick in the 1900B list, on by default.
+- 1926B the in-use sign (935A) covers microphone, camera, location and, where Windows records it, screen capture; where
+  it does not, that line is left out and Settings says so.
+- 1927A a Now Playing item from Windows' media controls, shown only while something plays or is paused: note sign,
+  title (or hover only, a tick), click for previous / play-pause / next and the player's name. A sixth movable item, on
+  the bar or in the action centre (1761's rule). Brings the now-playing part of 893 forward. Changed 7 Dec (media
+  desktop thread): it shows only on the menu bar of the screen where the playing program's window is (a minimised
+  window counts for the screen it comes back on); a player with no window counts for the media desktop's screen, or
+  the main screen when there is none. Erlend: "I do not want 'now playing' on the screens where the content is not
+  shown."
+- 1927A and 2119A, 7 Dec: on the media desktop's screen, Now Playing shows only on the media desktop's secondary bar
+  (2142A), not on that screen's short menu bar (2119A: the Roda menu, clock and tray only). Erlend: "A, only on the
+  secondary bar".
+- 1928A a » button: what does not fit goes behind it, from the far left of the right side's order (tray first); the
+  clock, the in-use sign and the action-centre button never go; the left side and stacks keep their room first.
+- 1929 Keep as is: no weather. Erlend: "I hate weather plugins. look out the window."
+
+Answers of 7 Dec 2026 on the Settings menu (page C:\Temp\Claude\roda-topbar\settings.html). Erlend asked why none of
+1924-1929 added Settings, then: "I want a full-fledged settings, and we are going to build a Windows Settings hierarchy
+with links." Links are Windows' ms-settings: addresses (Microsoft's list: learn.microsoft.com, "Launch the Windows
+Settings app").
+- 2040A a word menu "Settings" on the left, after Machines.
+- 2041C Windows only: Windows' twelve categories in Windows' own order (Home, System, Bluetooth & devices, Network &
+  internet, Personalisation, Apps, Accounts, Time & language, Gaming, Accessibility, Privacy & security, Windows
+  Update), each a submenu of its pages, then Control Panel and Windows tools. Roda Settings stays in the Roda menu.
+- 2042B three levels where Windows has a link for the sub-page (System, Display, Night light); the page itself is the
+  first line of its submenu; a page with no sub-pages stays a plain line.
+- 2043C a search line at the top of the Settings menu (filters every page by name and Roda's own list of extra words;
+  Enter opens the first), and the smart search box (1923B) learns the same list.
+- 2044A pages the PC lacks are hidden where Roda can tell (battery, touchpad, pen and touch, Wi-Fi, Bluetooth).
+- 2045A "Control Panel" submenu: every applet this Windows has, A to Z, with "All Control Panel items" at the top.
+- 2046A "Windows tools" submenu: the administrative tools this Windows has, A to Z (Computer Management, Device
+  Manager, Disk Management, Services, Event Viewer, Task Scheduler, Registry Editor ...).
+- 2047A pins you set: right-click a line, "Pin to top"; drag to order; right-click to unpin. Erlend: "keep control
+  panel and windows update pinned on top to start with", so a new install starts with those two pinned.
+- 2048A Windows Settings and Control Panel are unticked in the Roda menu on a new install (ticks stay in the 1902B
+  list; an existing install keeps what it has). Roda Settings stays.
+- 2049A built now; while Roda is the shell and Windows Settings will not open, its categories are greyed with the
+  reason (card 484); Control Panel and the tools work.
+- 2050 Keep as is: desktop build only; RodaPE unchanged.
+- 2051A Windows' own category icons (Segoe Fluent Icons) at the top level, in the theme's highlight colour; pages
+  below are words only.
+- Roadmap text (page C:\Temp\Claude\roda-topbar\roadmap.html), all four A: 2052A two sections, 2053A section 3t (what
+  the menu bar is for, with the Places fix), 2054A section 3u (the Settings menu), 2055A pointers added to card 935's
+  note and to 893 in section 4. 3t also follows Erlend's ruling in the AI-states thread: no feature-desktop or
+  AI-session icons on the menu bar; a secondary bar under it on feature desktops' screens only (2142A, 2143).
+
 Answers of 6 Dec 2026 on the Machines menu and feature desktops (VM-support thread; page C:\Temp\Claude\roda-machines).
 Erlend opened the thread with "new thread Roda VM support" and picked A, "build the first Machines menu", adding: "but I
 want to do some roadmapping. Also - I want to explore the idea of feature desktops, of running real or virtual desktops
@@ -551,6 +645,28 @@ Answers of 6 Dec 2026 on containers and the Linux desktop in WSL (VM-support thr
 - Numbers: the page first showed 2000-2004, which the wallpaper and first-run threads had already used (2000-2014),
   and the info-stamp page uses 2015-2025. Renumbered on 6 Dec: 2000-2004 of this page are 2100-2104.
 
+Answers of 7 Dec 2026 on the first Machines menu (machines-menu thread, branch claude/machines-menu-20ee48):
+- Answers of 7 Dec 2026 on the first Machines menu's open points (page C:\Temp\Claude\roda-machines-build), all as
+  recommended: 2112A his own folders at the top of the menu, above the sections. 2113A a coloured dot on every machine
+  (green running, amber on its way, blue saved, grey off), a word only for starting, stopping, saving, saved, paused.
+  2114A Roda keeps a small .rdp file per remote computer in its own folder (address, user name, no password) and opens
+  that; one added from an .rdp file in Documents keeps opening that file. 2115A drop alerts for remote sessions wait for
+  Roda's own remote desktop window (1942A step 2); in step 1 alerts cover virtual machines only. 2116A "New machine from
+  a disk or disc..." is one small window with values to change (4 GB, 2 processors, Default Switch, generation 2 or 1
+  for a .vhd, a new 128 GB growing disk for an .iso, Secure Boot Windows/Linux/Off), "Make and start" opens VMConnect.
+  2117A a matching machine comes first in the search box and Enter connects to it; no match, Enter searches as before.
+  2118A "Open its files" on each WSL distribution (\\wsl.localhost\name).
+- Settled by rule, no card (7 Dec): stopping Windows Sandbox asks first, as Turn off does (1933A); stopping a machine
+  that is still starting asks nothing (1931A); the Machines menu has a tick beside Places (1900B).
+- Answers of 7 Dec 2026 in chat (machines-menu thread), on his question "Does the feature desktops really need
+  "Programs" and some of the other options?": 2119A a feature desktop's screen gets a short bar: the Roda menu, the
+  clock and the tray; Programs, Places and Machines go; its secondary bar stays (2142A, 2143). This changes "the menu
+  bar stays the same on every desktop" in 2142A and "The menu bar stays" in 1964B. His words with it: "Machines is only
+  supposed to show for the machines desktop". 2120 Keep as is: the Machines menu stays on the main desktop's bar too;
+  when the machines desktop comes (1942A step 3) it also shows there, and on no other feature desktop. In
+  docs/ROADMAP.md (row 1964B and section 3t) on his yes to the wording, 7 Dec. He added: "keep in mind that the
+  feature desktops are coming fast".
+
 Answers of 6 Dec 2026 on feature desktops (feature desktops thread local_4901ca22; page
 C:\Temp\Claude\roda-feature-desktops; code check and open-source survey in the shared session notes,
 feature-desktops-survey.md). Erlend's own ideas first, in his words: "I want one desktop that is dedicated to a certain
@@ -676,6 +792,763 @@ sorted for a feature desktop like this" (card 1973).
 - The VM-support thread (local_adae0a0a) was told on 6 Dec that 1984B puts session states and "Send to AI" before the
   Machines menu in the order of 1942A.
 
+
+Answers of 7 Dec 2026 on the media desktop (media desktop thread, branch claude/media-desktop-22c3b6; page
+C:\Temp\Claude\roda-media-desktop). Never ask these again:
+- 2150B the ready-made Media list is a fixed list of names, the same on every PC; ones not installed are greyed, with
+  no button to get them. Erlend: "there is almost nothing installed on this laptop, so it will only be a first draft.
+  You can do A to get inspiration, but we are going to end up with B."
+- 2151A a program on the media list always opens on the media screen, wherever it was started; the screen you were on
+  keeps the focus.
+- 2152B only running programs show as icons. Erlend: "I would rather have a new bar beneath for each feature desktop,
+  not to crowd the normal one." So the programs' icons (1965A) go on a second bar of the feature desktop's own, under
+  the menu bar on its screen, not on the menu bar itself.
+- 2153B in "one large with the others in a strip", the strip runs down the right side, a sixth of the width.
+- 2154A while a media desktop exists, its mark takes the Now Playing item's place (1927A): the title, and on click
+  previous / play-pause / next, "Bring the media screen forward" and the memory and CPU line.
+- 2155A "one player sounding at a time" covers only the media screen's own programs.
+- 2156A site apps live in the default browser if it is Edge or Chrome, otherwise Edge; Roda opens the site there and
+  shows the clicks that install it, then picks it up.
+- Erlend's ruling of 7 Dec in thread A (card 2130 and chat): "I don't want any of the feature desktop icons to take up
+  top bar space at all. They can have a secondary top bar, but I want to keep the top bar as unison as possible over
+  all the desktops", and "we need one drop-down menu per feature desktop". So 1965A's icons and 1989A's marks (media's
+  playing or paused included) go on the secondary bar, not the menu bar; this overrides the part of 2154A that put the
+  media mark on the menu bar. When and where the secondary bar shows: thread A's cards 2142 and 2143, answered 7 Dec
+  (relayed by thread A): 2142A the secondary bar is always there while it has anything in it, with its height from the
+  screen ("remember this is for the dedicated feature desktop. it makes no sense to hide it"); 2143 "All the feature
+  desktops": every feature desktop's screen gets one, ordinary screens none.
+- Erlend, 7 Dec (relayed by thread A): the AI desktop is built now (thread local_79761204, branch
+  claude/ai-states-1108e5), and media and AI are built "a little bit in paralell, to see if the implementations
+  differ, and then do a best-of-breed comparison later": each keeps its own feature-desktop base (screen, secondary bar,
+  layout button). Reusing thread A's client-profile format is still fine.
+- Erlend approved the drawing of the media desktop's bar (C:\Temp\Claude\roda-media-desktop\second-bar.html) on 7 Dec:
+  "Looks right, build it like the drawing".
+- 2157A nothing is started when Roda starts; the media screen shows its wallpaper and one line. Erlend: "we have to
+  make a new feature wallpaper for this."
+
+Answers of 7 Dec 2026 on apps and modules for feature desktops (media desktop thread; page
+C:\Temp\Claude\roda-media-desktop\apps.html). Erlend's question: "Do we want web-only apps, do we want stuff that can
+be embedded, or can we write them ourselves? Should the feature desktops be modular, so users can install them one by
+one? and documented by a standard, if other people want to build one?" Never ask these again:
+- 2158C other people's apps first (desktop programs and site apps); Roda's own code only where nothing good exists or
+  where it clearly saves resources: the Hardware and Web page kinds' own pages as decided, and a player of Roda's own
+  for local music and video later. Erlend: "We can use the Pluteus player for a test case here. It is pretty good."
+  (Pluteus: his own server, C:\Dev\pluteus, MIT, with a web player for music, audiobooks and video.)
+- 2159A keep as is: Roda places and guards the programs' own windows; it never adopts another program's window into a
+  frame of its own.
+- 2160C data modules now, code later: Roda's own kinds stay built in, each switched on or off in Settings; a kind made
+  only of data, and any profile, can be added from a file. Code plug-ins wait until Media and AI are built and
+  compared, and then run in a separate process, so a broken one cannot take Roda down (source for later: GyroShell's
+  plug-in loader, BSD-3, 910).
+- 2161B the written standard covers the profile format and a kind file (name, icon, default layout, list of profiles,
+  which of Roda's states it shows), with a version number in every file. Public wording only with his yes.
+- Roadmap wording for 2150-2162 (C:\Temp\Claude\roda-media-desktop\roadmap-draft.md) approved 7 Dec ("yes, put it in
+  as written"): a status line and twelve rows in section 3m. 2154A is left out until its Now Playing point is settled.
+- 2154, 7 Dec in chat: first A ("I think now playing is fine"), then at once changed by Erlend: "I do not want 'now
+  playing' on the screens where the content is not shown." So Now Playing (1927A) shows only on the screen where the
+  playing program's window is; with a media desktop, only on the media screen. A minimised window still belongs to the
+  screen it comes back on (Erlend: "if the window is minimized, it still belongs to a screen, right?"; Roda reads the
+  window's restore place). A player with no window at all (closed to the tray, sound in the background): Erlend, "The
+  idea is that the media desktop will take the place of those things. So in theory, we will never have such a player."
+  So such a player counts as the media screen's; without a media desktop it falls back to the main screen. The part of 2154A that put the media mark on the menu bar in
+  Now Playing's place is void (Erlend's ruling of 7 Dec). The top-bar thread (1927A) must be told once confirmed.
+- 2162A kinds and profiles from others come as files, added in Settings or dropped in Roda's folder; Roda shows what one
+  will do and asks first. No catalogue yet.
+
+Answers of 7 Dec 2026 on virtual desktops (virtual-desktops thread, branch claude/virtual-desktops-adb49c; page
+C:\Temp\Claude\roda-virtual-desktops), all nine as recommended. Erlend's request: "missing virtual desktop function".
+Found first: Roda had no virtual-desktop code; the app bar and RodaBar skipped cloaked windows, so they showed only the
+current desktop's windows by accident. Never ask these again:
+- 2195A the first build is the base: Roda follows Windows' desktops (current, list, names), the icon and name on the
+  menu bar with the desktop list, the app bar's "this desktop only" with "Show all desktops", the desktop icon beside
+  each program in the app bar, moving windows and "on every desktop", the keys, feature screens kept on every desktop.
+  Later builds: pins per desktop (1844B, 1846A), wallpaper per desktop (1852A), machines' own desktops (1849A), feature
+  desktops on a virtual desktop.
+- 2196A Roda's own C# code on Windows' undocumented desktop interface, one table per Windows build (layout as kept by
+  the MIT project VirtualDesktopAccessor), tried on build 26200; on a build Roda does not know, it falls back to the
+  published part (registry for the list and names, Win+Ctrl+arrow for switching) and says so in Settings.
+- 2197B the desktop list: icon, name, how many windows; a click goes there; New desktop, Rename this desktop..., Close
+  this desktop (asks first when windows are on it), Task View. The mouse wheel over the menu-bar icon goes to the
+  next or previous desktop.
+- 2198B the Keys list gets "Desktop list", "Go to desktop 1-9" and "Move the window to the next / previous desktop";
+  all Off except the move pair, on Win+Ctrl+Shift+Right / Left.
+- 2199A RodaBar follows Windows' own "show windows from this desktop only / all desktops" setting; a window from
+  another desktop gets the small desktop icon, and a click goes to that desktop.
+- 2200A "Show this window on every desktop" and "Show <program> on every desktop" on the app bar's right-click and in
+  the window menu (1925A); such a program gets an "all" mark in place of the desktop icon.
+- 2201A "Move to desktop" on the app bar's right-click (each other desktop and "New desktop"); no dragging.
+- 2202A a feature screen stays the same on every desktop: its programs are shown on every desktop, given back when the
+  screen stops being a feature desktop or Roda ends. The AI desktop thread gets the same rule.
+- 2203A a program that always opens on one desktop: a Later line on the roadmap (wording needs his yes).
+
+### Virtual desktops, first build (7 Dec 2026, branch claude/virtual-desktops-adb49c, commit 9522be6, pushed, not in main)
+
+- `src/Roda.VirtualDesktops` (+ `Roda.VirtualDesktops.Tests`, 11 tests): `Interop.cs` (the COM layout for builds
+  26100+, MIT notice for VirtualDesktopAccessor), `Backends.cs` (`InternalBackend` checks itself against the registry
+  and throws on a mismatch; `PublicBackend` = registry + Win+Ctrl+arrow), `DesktopService` (300 ms poll, `Changed`,
+  switch/new/rename/close, move, every desktop, `GoToWindow`), `DesktopIcon` (circle, line, triangle, square...; "all").
+- Menu bar: `DesktopMenu.cs` + `MenuBar.Desktops.cs` (the item after Settings/Machines/About; wheel; the keys).
+- App bar: "This desktop" / "Show all desktops" row (`AppBarAllDesktops`), desktop marks, right-click "Move to
+  desktop" and the two "on every desktop" items (`AppBarPanel.Desktops.cs`); cloaked windows on other desktops kept.
+- RodaBar: `RodaBar.Desktops.cs` follows `VirtualDesktopTaskbarFilter`; marks and goes to other desktops' windows.
+- Feature desktops: `FeatureDesktopHost.EveryDesktop.cs` (2202A), given back on stop and exit.
+- Settings: the "Desktop" menu-bar tick with the reach line; three key rows. Control channel: `/ctl desktops ...`.
+- Everything is under `#if !RODAPE`. Not built: the window-menu half of 2200A (the 1925A window menu does not exist yet).
+- Tried live on build 26200 (reach Full): new desktop, rename, move a window to it, the app bar's "this desktop" and
+  "all desktops" lists with marks, the desktop list, close desktop. Switching and the keys were not tried live.
+
+Answers of 7 Dec 2026 on the screen grabber's clipboard and keys (screen-capture thread, branch
+claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). Erlend's request: "missing screen capture to
+clipboard". Found first: Roda's grabber (3d) copies, but on Windows 11's default "Use the Print screen key to open screen
+capture", RegisterHotKey for Print Screen succeeds and the key never arrives (the Snipping Tool opens); Alt and
+Ctrl+Print Screen do arrive; Win+Shift+S cannot be registered; a low-level keyboard hook that swallows the key keeps
+the Snipping Tool closed. Erlend on the page's framing: "the ask is that Roda takes printscreen when roda is running,
+not when it is not." His words before the page: "default behaviour should really be to put the screengrab into the
+clipboard", and "Roadmap - feature wishlist - video capture. I guess that also contains audio capture at some point".
+At his request the Snipping Tool (Microsoft.ScreenSketch) was uninstalled for his account on erbo2 (7 Dec); the copy
+provisioned for new accounts needs administrator rights and was left.
+- Copy only is the default after a grab (his word; replaces 922C's "save and copy" default).
+- 2215A Roda's key watcher (a low-level keyboard hook on its own thread) catches Print Screen first while the grabber's
+  tick is on; Windows' setting is not touched. 2216A it takes Win+Shift+S too (crop). 2217A "All screens" in the camera
+  menu and Ctrl+Shift+Print Screen. 2218B after a copy-only grab, a small picture in the bottom-right corner for 5 s
+  with "Save...". 2219A every install with "save and copy" moves to copy only once. 2220B RodaPE keeps save and copy.
+  2221B two Later lines in docs/ROADMAP.md, as shown on the page.
+- Rule-decided (1906A): without the key watcher, Roda reads Windows' Print Screen setting and lists Print Screen as
+  taken instead of believing it holds it.
+- Built 7 Dec (not committed): `GrabKeyWatcher` (hook on its own thread; acts only on Print Screen and S; a dummy key
+  after Win+Shift+S so Start does not open), `GrabKind.AllScreens`, `CornerPicture`, `GrabLogic.KeyToGrab`,
+  `MovedToCopyOnly`, `CornerFor`, `FitInside` (+ tests), setting `ScreenGrabCopyOnlyMoved`,
+  `HotKey.HoldWithoutRegistering` (so the keys still show in "What is where"). RodaPE registers the keys as before.
+  Tried live 7 Dec on erbo2 beside Explorer (Snipping Tool uninstalled): the stored "save and copy" became copy only
+  at start; Ctrl+Print Screen copied the screen and showed the corner picture (C:\Temp\Claude\roda-screen-capture\
+  live-corner.png); Print Screen and Win+Shift+S each opened the crop picker in front (Erlend cropped with it), Esc
+  closed it, Start did not open; Ctrl+Shift+Print Screen copied all screens. Not tried: Alt+Print Screen with the
+  watcher, "Save..." in the corner picture, RodaPE, Roda as the shell.
+
+Answers of 7 Dec 2026 on the games desktop (gaming thread, branch claude/gaming-desktop-2c15f6; page
+C:\Temp\Claude\roda-gaming). Erlend's request: "feature screen gaming (read steam)". A sixth kind, "games". Roda never
+signs in to Steam, holds no Steam password or key and uses no Steam web service: it reads Steam's files on the PC and
+starts games through steam:// links. Never ask these again:
+- 2235C installed games now; games owned but not installed a Later line (their names are in Steam's binary
+  appinfo.vdf, whose layout Steam changes).
+- 2236B Steam now; Epic, GOG and Xbox one Later line, each shown only when that launcher is on the PC. Erlend: "Also
+  keep emulators in mind."
+- 2237B the selected game's backdrop large with its logo, wide pictures in a row under it.
+- 2238C last played first, with "Sort" in the Games menu (last played, name, play time, size), kept.
+- 2239A the library is the screen's background, under everything, between the bars.
+- 2240B one click selects and shows the game's line (last played, play time, size, Play, Open its folder, Store page,
+  Properties in Steam); Play, a double click or Enter starts it; the same on right-click.
+- 2241A Steam is on the Games list: its windows open on the games screen.
+- 2242B programs inside a Steam library folder, plus the non-Steam games added in Steam (shortcuts.vdf).
+- 2243C Roda moves a game's window to the games screen when it opens, leaves exclusive full-screen games alone, and
+  the first time one opens elsewhere in exclusive full screen, an alert says to pick the screen in the game's options.
+- 2244A games keep their own size and frame; the layouts place Steam's windows and the rest, never a game.
+- 2245B the two bars on the games screen step aside while a game is in front, back when the library is in front or
+  the pointer rests at the top edge.
+- 2246B games never get efficiency mode; Steam's windows and other programs there do.
+- 2247B the games bar: the Games menu, the running game with how long it has run, a game Steam is downloading or
+  updating with its percent, the layout buttons.
+- 2248A pictures from Steam's local cache only; a drawn card with the name when there is none.
+- 2249A mouse and keyboard first; "Open Big Picture" in the Games menu; a controller for Roda's library a Later line.
+- 2250A the kind is called "Games".
+Build status (7 Dec 2026, built on main, not on media slice 3): `FeatureKinds.Games`; `Games/Vdf.cs` (Steam's text
+and binary key-value files), `Games/SteamLibrary.cs` (libraries, manifests, play time of the account last signed in,
+non-Steam games, cached pictures, sort, download percent; 13 tests with a made-up Steam folder in a temp directory),
+`Games/GameLibraryWindow.cs` (the library, kept just above the desktop in the z-order), `FeatureDesktopHost.Games.cs`
+(reading Steam every 3 s while a games desktop exists, steam:// links, MoveGame, the one-time alert, the bars stepping
+aside), `ScreenRoles.BarsAside` (the menu bar hides itself; its place stays reserved). Tried live 7 Dec on the LEN
+T34w-20: the library shows as on the page (C:\Temp\Claude\roda-gaming\live\games-library.png). Not tried: starting a
+game, the bars stepping aside, the bar's running time and percent, Steam's windows, the alert (Erlend: at home).
+Merged with main 7 Dec (Norwegian, Machines, media slice 3, screen capture): Games is in `AllKinds`/`IsBuilt`, so the
+Settings page and the desktop's right-click offer it; a games screen gets its library, not the feature wallpaper; the
+games texts are in texts.json (nb_NO: spillskjermen's words, "Spill", "Sist spilt {0}" and so on; the facts line is
+one run per fact so AutoTranslate finds each).
+
+## The media feature desktop, first slice (built 7 Dec 2026, branch claude/media-desktop-22c3b6)
+
+Project `src/Roda.FeatureDesktops` (+ `Roda.FeatureDesktops.Tests`, 19 tests), started by
+`MenuBarExtensionsShellExtension.StartFeatureDesktops` behind `#if !RODAPE`. Built in parallel with the AI desktop on
+purpose (Erlend, 7 Dec), so it has its own base.
+
+- `FeatureDesktopSet` (saved as JSON in the `FeatureDesktops` setting): one per monitor, kept by the monitor's own id
+  (its device interface path, `EnumDisplayDevices` with `EDD_GET_DEVICE_INTERFACE_NAME`), never the last free screen.
+- `Layouts`: the three layouts; the strip down the right side, a sixth wide, 16:9 tiles (2153B).
+- `WindowRule` + the guard in `FeatureDesktopHost` (WinEvent hooks: show, move-size start/end, foreground): a stranger
+  opening on the feature screen goes to the screen last worked on, one dragged there goes back (1963B); a program on
+  the list opens on the feature screen (2151A).
+- `FeatureBar`: the secondary bar drawn as in C:\Temp\Claude\roda-media-desktop\second-bar.html (an app bar under the
+  menu bar; "Media ▾" menu, running programs including minimised ones, layout buttons, the hide tick).
+- `ScreenRoles` (in Roda.ActionCentre): tells the edge strips which screens are feature screens (no strip there, 1964B)
+  and adds "Make this screen a feature desktop" to the menu bar's right-click menu (1960C).
+- `KindPrograms`: the draft Media list (C:\Temp\Claude\roda-media-desktop\media-list-draft.md), in code until thread
+  A's client profiles (Roda.Ai, kind "media", MediaClients\ folder) are merged.
+- `OnePlayer`: the rule for 2155A, and which player a program is (the media controls name a desktop player by its
+  file name, a Store player by its app id).
+
+Second slice (7 Dec 2026, same branch, tried live the same day; see below the list):
+- `FeatureDesktopHost.Frames.cs` (1938D): the programs laid out on a feature screen lose WS_CAPTION and WS_THICKFRAME;
+  Roda gives back only those two bits when a window leaves the screen, the screen stops being a feature desktop or is
+  unplugged, and when Roda stops. Store apps (ApplicationFrameWindow) and programs that draw their own frame (Spotify,
+  browsers) are left alone. If Roda crashes, the windows stay frameless until the program restarts.
+- `FeatureDesktopHost.Efficiency.cs` (1991B): programs not seen (behind the one in front in Front, in the strip in
+  One large with a strip; none in the grid) get Task Manager's efficiency mode (idle priority and EcoQoS), full speed
+  back when they come forward, leave, or Roda stops. Programs run as administrator are left as they are.
+- `MediaSessions.cs`: Windows' media controls through raw COM (RoGetActivationFactory and vtable slots from
+  Windows.Media.winmd) instead of the Windows 10 target framework, which adds Microsoft.Windows.SDK.NET.dll (25 MB; the
+  release is 162 MB) to Roda and RodaPE for a handful of calls. Reads once a second on its own thread, only while a media
+  desktop is set up. Checked against the SDK's own reading with a silent test player: same app id, title, artist and
+  state, and the pause works. AIMP does not report to Windows' media controls, so it gets no title and is never paused.
+- `FeatureDesktopHost.Media.cs`: the bar shows "▶ Artist - Title" (or ⏸ when paused) of a player whose window is on
+  that screen, minimised included; no title on any other screen. When a media-screen player starts, the other playing
+  media-screen players are paused (2155A); players elsewhere are left alone. On unplug, the screen's players are
+  paused before their windows are minimised (1969B).
+- Short menu bar on a feature screen (2119A, relayed 7 Dec from the Machines thread, on main as 4071113): the menu bar
+  there keeps the Roda menu, the clock and the tray; Programs, Places (About in RodaPE) and the stacks are hidden, and
+  come back when the screen stops being a feature desktop (`ScreenRoles.Changed`). `MenuBar.Items.cs` IsFeatureBar.
+  This branch has no Machines menu; when the Machines work is merged, that menu follows 2120 (main desktop's bar and
+  the machines desktop only). 2164A (7 Dec): a feature screen always gets its short menu bar, also with "menu bar
+  on all screens" off; `MenuBarWindowService.Wanted` adds it and `ScreenRoles.Changed` opens or closes it. A menu
+  bar that opens after the feature bar would dock under it, so the feature bars dock again after it
+  (`ScreenRoles.RedockFeatureBars`, `FeatureDesktopHost.RedockBars`). Tried live at 11:40 with "menu bar on all
+  screens" off: the short bar on top, the media bar under it (live-2164A.png). The hotkeys for the Roda and Programs
+  menus still go to the main screen's bar (the first window).
+
+Second slice tried live on 7 Dec (10:40-10:45, LEN T34w-20 as the media desktop, menu bar on all screens on). Test
+players: a small silent WinForms player (C:\Temp\Claude\roda-media-desktop\test-player) built as mpv.exe and copied as
+vlc.exe, so Roda takes them for players on the Media list. Seen: the short menu bar (Roda; tray and clock); the players
+moved there without title bar or edges; the bar showed "▶ Test player - Silence mpv", then vlc's title; starting vlc
+paused mpv while a Chrome video on the main screen kept playing; mpv (large) at normal priority, vlc (strip) at idle.
+Two faults found and fixed in the same test:
+- Roda's exit never calls the extensions' Stop (`ExtensionService.Stop` has no caller anywhere), so the frames and the
+  full speed were not given back when Roda quit. The host now does that on `Application.Exit` (`OnAppExit`). Checked:
+  after quit both players had their frames and normal priority again. The missing `ExtensionService.Stop` call is older
+  than this branch and touches every extension; it is left as it is here.
+- A new player is heard in Windows' media controls before its window is moved to the media screen, so it was not "on
+  the media screen" at its first reading and nothing was paused (it happened in the second round). "Started" now means
+  playing on the media screen and not before; checked in a third round (vlc paused mpv).
+Not tried: the pause on unplug (needs the cable pulled). The test also showed that the player that just started landed in
+the strip, so the one sounding was the one on efficiency mode. Erlend's answer, 2163A (7 Dec): the player that just
+started takes the large place (in Front it is raised to the front), and the paused one goes to the strip. Built
+(`PlayerToLarge` in `FeatureDesktopHost.Media.cs`; no focus taken, a minimised player stays minimised). Tried live at 11:13:
+vlc started, took the large place at normal priority, mpv was paused and went to the strip at idle (live-2163A.png). Pictures: live-media-screen.png, live-short-bar-left.png,
+live-short-bar-right.png in C:\Temp\Claude\roda-media-desktop.
+
+Tried live on 7 Dec on Erlend's laptop (second screen LEN T34w-20 as the media desktop): the bar shows; no app-bar or
+action-centre strip there; AIMP on the bar, a click restores it into the large place; a window opened on the screen was
+moved to the main screen; Erlend dragged Notepad there himself and it "popped right back". Pictures in
+C:\Temp\Claude\roda-media-desktop (test-bar-left.png, test-bar-right.png, test-media-screen.png). Settings put back
+afterwards (Developer tools off, no feature desktop).
+
+Not built yet: memory and CPU on hover; site apps (need the window's app id and the profiles); the Settings page with the drawing of the screens
+(1960C); the desktop's right-click entry. Found in the test: a screen with no menu bar (menu bar on all screens off)
+has no place to right-click, so on this laptop the second screen can only be made a feature desktop from the desktop's
+right-click or the Settings page, neither built yet. Windows already on the screen when Roda starts are not moved.
+
+### Third slice (7 Dec 2026, branch claude/media-desktop-slice3-e504f5)
+
+Decision page C:\Temp\Claude\roda-media-slice3\index.html; Erlend's answers, 7 Dec: 2165A 2166A 2167B 2168A 2169A
+2190B 2191A 2192A 2193A 2194B (all as recommended).
+- 2165A, 2166A: a "Feature desktops" tab in Roda Settings after Desktop (`FeatureDesktopsPage` in Roda.FeatureDesktops,
+  added in code by `SettingsFeatureDesktopsPanel.cs`, not in RodaPE): the screens drawn to scale as they stand, click
+  one, then its tick, kind (others greyed "(later)"), layout, "Hide them here" and the Media list (installed ones
+  bright, others greyed, 2150B). Changes take effect at once. The main screen and a last free screen cannot be ticked
+  and say why (`FeatureDesktopSet.WhyNot`; the main-screen rule is new and holds for the menu bar's entry too).
+- 2167B: "Make this screen a feature desktop..." on Roda's desktop menu, at the bottom by Display settings and
+  Personalise; Windows' menu has no submenus of ours, so the kinds open in Roda's menu after the click, for the screen
+  the menu was opened on. 2168A: nothing added to Windows' own desktop menu. The desktop reaches the feature desktops
+  through `Roda.Common.FeatureScreens` (set by the shell extension, empty in RodaPE).
+- 2169A: on a feature screen the right-click gives only the desktop's own menu, the same as "Media ▾" on its bar,
+  which now also has "Start a player" and "Feature desktops in Settings..." (`FillDesktopMenu`).
+- 2190B, 2191A: resting on a program on the media bar shows its name, "Memory · Processor" (private working set and
+  share of the whole PC, the window's process and all it started, `ProgramFigures`/`FigureReader`), and where it is
+  and its state ("In the strip, efficiency mode · paused"). Read each second while the box is open, not otherwise.
+  The bar no longer rebuilds its buttons when nothing changed, so the box stays open.
+- 2192A-2194B: `FeatureWallpaper`, Roda's own window over the feature screen's area under the bars, kept just above
+  the desktop (Roda's, or Windows' Progman/WorkerW), never activated: a field in the theme's bar colour, a large amber
+  ▶ and "Media", and one line of the installed players of the Media list (`ProgramFinder`: App Paths, Start menu
+  shortcuts, the user's Store packages, their app id read from the package's AppxManifest.xml); a click starts one.
+  Windows' wallpaper is not touched.
+- Tried live 7 Dec 12:47-12:52 (LEN T34w-20 as the media desktop, theme Metal Light, beside Explorer): the wallpaper
+  window lies under the two bars over the whole work area; drawn into a picture with PrintWindow, since Erlend's
+  Gemini window was already maximised there when Roda started and is not moved (C:\Temp\Claude\roda-media-slice3\
+  live-wallpaper-window2.png): light field, amber ▶, "Media", and Spotify, AIMP, Windows Media Player Legacy and IPTV
+  Expert. Three faults found and fixed in the test: the wallpaper was sized before the bars docked (now the work area
+  is read each time it is placed); under Metal Light the bar colour is a gradient, so the field fell back to dark navy
+  under dark text (now the field takes the gradient's colours and the text follows the field); IPTV Expert had no
+  icon (its app id is "expert", from its manifest, not "App"). Spotify's Store icon draws as a plain white disc.
+  The short menu bar came a moment after the full one at start (seen in the first picture, right in the second).
+- Tried live 7 Dec 12:54-12:59 (same setup; pictures 1-4 in C:\Temp\Claude\roda-media-slice3): the Settings tab draws
+  both screens, screen 2 "Media · One large with a strip", screen 1 "Main screen" with its tick greyed "(not the main
+  screen)"; the Media list "(20 programs, 4 installed)". One fault fixed: the intro line was wider than the settings
+  window (which sizes to its content) and ran off its edge; it and the footer now wrap at the drawing's width. The
+  hover box on the test player: "Memory 14 MB · Processor 0.3 %", "Minimised, efficiency mode · playing". The
+  right-click on the media screen's wallpaper gives Layout, Hide Roda's bars here, Start a player, The media list...
+  (later), Feature desktops in Settings..., Stop using this screen as a feature desktop; the "Start a player" submenu
+  opens but lay under masked windows in the test tool's picture. Not tried by the tool: the right-click on the main
+  screen's desktop (the tool may not right-click the shell) and starting a player from the wallpaper.
+
+## The Web page kind of feature desktops (1966D; branch claude/feature-web-page-1be034, 7 Dec 2026)
+
+Decision page C:\Temp\Claude\roda-web-page\index.html; Erlend's answers, 7 Dec: 2275B 2276A 2277B 2278A 2279A 2280B
+2281A 2282B 2283B 2284A 2285B (all as recommended).
+- 2275B: a list of pages, each in its own Roda window; they show on the feature bar like programs and the three
+  layouts arrange them.
+- 2276A: a tick on each page, "My browser (my sign-ins and extensions)", off by default; ticked, the page opens in the
+  default browser if it is Edge or Chrome, otherwise Edge (as 2156A).
+- 2277B: the browser's app window (`--app=`) in the everyday profile, placed and framed by Roda like any program on a
+  feature screen, not kiosk mode. The words of 1966D change from "kiosk mode" to "an app window of your browser".
+- 2278A: one WebView2 profile for all of Roda's web pages, kept in Roda's own folder.
+- 2279A: the feature bar shows the page names with the site's icon, and Back and Reload for the one in front; no address.
+- 2280B: a link clicked to another site opens in the browser; moves the site makes itself (a sign-in) stay; links that
+  ask for a new window open in the browser too.
+- 2281A: Roda's own quiet page when a page cannot be reached, with the reason and Try now; it tries again every 30 s.
+- 2282B: "Reload every: never / 1 / 5 / 15 / 60 minutes" on each page, never by default; not while you are typing.
+- 2283B: pages are added on the Settings page, and from the bar's menu (Add a page..., Change..., Remove for the one in
+  front). The list starts empty.
+- 2284A: camera, microphone, location and notifications are asked, remembered per site, listed in Settings with Forget.
+- 2285B: no downloads in Roda's window; the link opens in the browser.
+
+Built (same branch, 7 Dec 2026), all behind `#if !RODAPE`; the WebView2 package (Microsoft.Web.WebView2 1.0.4370.26)
+is referenced only outside RodaPE:
+- `WebPages.cs` (pure, tested in `WebPageTests`): `WebPage` (name, address, inBrowser, reloadMinutes, zoom), saved in
+  the `pages` list of each `FeatureDesktop` (kept when the kind changes); `WebRules`: the address made whole (https://,
+  or http:// for localhost, home-network names and private addresses), the site of a host (bbc.co.uk, grafana.home),
+  the link rule of 2280B (a sign-in page by its words stays, so "Sign in with ..." buttons work), the reload rule, the
+  browser (Chrome when it is the default, otherwise Edge) and its `--app=` arguments.
+- `WebPageWindow.cs`: Roda's window, no frame, one engine and profile in %LOCALAPPDATA%\Roda\Web; links, new windows
+  and downloads to the browser; Roda's quiet page with Try now and a retry every 30 s (the engine's window is hidden
+  while it shows, since a WPF element cannot lie over it); a site's question in a strip on top, saved in the profile;
+  zoom saved with the page; "Copy address of this page" added to the right-click menu; memory level Low when not seen.
+- `FeatureDesktopHost.Web.cs`: the pages open with Roda (a Web page desktop is for showing them; not asked, see below),
+  when the screen is made one, and when a page is added; a page ticked "My browser" starts the browser with --app and
+  claims the browser's next new top window within 20 s (oldest waiting page first). The layouts arrange the pages'
+  windows; the bar lists every page (faint when not open, a click opens it) with ← and ⟳ for the one in front (Alt+Left
+  and F5 sent to a browser window); the menu has Add a page..., Change..., Remove; unplugging hides Roda's windows and
+  minimises the browser's, which come back with the screen. The browser's app windows are never slowed (their process
+  is the whole everyday browser) and keep the title bar the browser draws.
+- `WebPageDialog.cs`: the box for a page (Address, Name on the bar, Open it in: My browser, Reload every).
+- Settings: the Kind box now changes the kind (`SetKind`); a Web page screen shows its pages with Change and Remove,
+  Add a page..., and "Allowed and blocked for sites" with Forget (read from the profile through an open page).
+- The wallpaper on a Web page screen with no pages says how to add one.
+
+Defaults chosen without asking (confirm with Erlend): the pages open when Roda starts, the browser ones too (unlike
+2157A for Media, where nothing starts); a page left without a name shows its host on the bar.
+
+Tried live 7 Dec 13:44-13:57 (LEN T34w-20 as a Web page desktop, layout Grid; pages House on a local test server,
+Down at an address that refuses, Weather = yr.no ticked "My browser", Chrome being the default). The PC was locked the
+whole time, so the screen pictures are black and Roda's WPF windows drew black with PrintWindow; the state was read
+with UI Automation and window positions instead (scripts in C:\Temp\Claude\roda-web-page\live). Seen: House and Down
+in Roda's windows and Chrome's Yr app window claimed and laid out as the grid's three tiles, also when Roda starts;
+the bar with ←, ⟳ and House, Down, Weather; Down showing "Down cannot be reached ... Trying again every 30 seconds"
+with Try now; Try now and "Weather" on the bar work through UI Automation; with House's server stopped, House showed
+the quiet page, retried every 30 s, and came back by itself at the first retry after the server started. Picture of
+House drawn: C:\Temp\Claude\roda-web-page\live\grid-1.png. Two faults found and fixed in the test:
+- The engine reports a refused connection as status Unknown with no HTTP code (found with a trace), which was taken
+  for "the site answered with its own error page": no quiet page after a retry and no more retries. Now Unknown with
+  no answer counts as unreachable ("no answer").
+- Taking WS_CAPTION and WS_THICKFRAME off Chrome's app window left its own drawn title bar anyway; the browser's
+  windows are now left as they are.
+Chromium refuses port 9 outright, so Down never heals; that is the test address, not Roda.
+
+Tried again unlocked, 7 Dec 14:03-14:20. Three more faults found and fixed:
+- Roda's page windows lay under the feature wallpaper (the wallpaper keeps itself just above the desktop, and Roda's
+  own windows were below it). FeatureWallpaper has a KeepUnder hook now: on a Web page desktop it sits under the
+  lowest of the open pages. Picture: C:\Temp\Claude\roda-web-page\live\live-grid.png.
+- The page box from the bar's menu opened on the main screen; it now opens on the desktop's own screen (moved there
+  once drawn). From Settings it stays over Settings.
+- The page box's Reload list stood centred under the fields; it lines up on the left now.
+Seen working: a link to another site opened in Chrome and the page stayed; a link asking for a new window opened a
+Chrome tab; a download went to the browser and landed in Downloads; "Ask for the camera" showed the strip
+"127.0.0.1 wants to use your camera. Allow / Block" (C:\Temp\Claude\roda-web-page\live\camera-strip.png), and Block
+gave the page NotAllowedError; a same-site link stayed in the page and ← on the bar went back; the bar's menu (Add a page..., Change House...,
+Remove House, Layout, Hide Roda's bars here, Feature desktops in Settings..., Stop using this screen); Add a page made a
+fourth tile and a bar button and was saved; Remove took it away again; the Settings section shows the pages table with
+Opens in, Change and Remove. The USB-C cable to the second screen was pulled by accident: when it came back, the pages
+were laid out again in their tiles and Roda stayed up. Two layout notes, as built: the grid puts the last-used page
+first, as on the other kinds; a removal from the menu has no "are you sure".
+Not tried: zoom (Ctrl+wheel saved per page), Back and Reload sent to a browser window, the typing check before a
+reload, the Allowed and blocked list's Forget.
+Norwegian (merged with main after the language thread, 7 Dec): every text above is in texts.json "nb_NO". Texts that
+were glued together in code are whole sentences with {0} places now (the quiet page's reason and "Trying again" are two
+lines, the hover box has one line per fact, the ask strip has one sentence per kind). Not looked at live in Norwegian.
+
+## The Machines menu (built 7 Dec 2026, branch claude/machines-menu-20ee48; 1942A step 1)
+
+- `src/Roda.Machines` (with `Roda.Machines.Tests`, 37 tests): `Machine`/`RemoteComputer` (the model), `Parsing.cs`
+  (Hyper-V states, WSL names and the hidden list, wsb ids, .ssh\config and .rdp files, Roda's own .rdp text, engine
+  tags), `MachineAlertRule` (1936B), `MachinesStore` (machines.json beside settings.json: remote computers, folders,
+  Roda names, "Show hidden ones"; never a password), `HyperV` (WMI root\virtualization\v2: reading, RequestStateChange,
+  Msvm_ShutdownComponent, VMConnect, Hyper-V Manager, "Allow my account" through Add-LocalGroupMember by the group's
+  SID), `Launchers.cs` (Windows Terminal, WSL, wsb, Remote Desktop Connection, ssh), `RemoteImport` (what "Add a remote
+  computer..." offers to tick), `NewMachine` (2116A, Hyper-V's own PowerShell commands, values passed in environment
+  variables; qemu-img only if it is on the PC), `MachinesService` (readings, actions, alerts), `MachinesHost` (one
+  service per run) and `MachineSearch` (2117A).
+- In Roda: `Roda.MenuBar/MachinesMenu.cs` (the menu, lines, right-click menus, Turn off and Sandbox questions),
+  `MachinesDialogs.cs` (name prompt, New machine window, Add a remote computer window); the menu is inserted after
+  the About/Places menu in `MenuBar.xaml.cs`; `Search.xaml(.cs)` shows matching machines first. Setting
+  `EnableMachinesMenu` (tick beside Places, hidden in RodaPE). Everything under `#if !RODAPE`.
+- Reading: a full reading (WSL, Sandbox) when Roda starts and each time the menu opens; every 10 s only Hyper-V's
+  states, and only when the account can read them (for the 1936B alerts). wsl.exe is not run in the background.
+- This laptop (read only, 7 Dec): Hyper-V runs, the account is not in Hyper-V Administrators (WMI shows only the host;
+  Windows is Norwegian, so Msvm_ComputerSystem.Caption is translated and VMs are told by their GUID Name); WSL has
+  Ubuntu and docker-desktop, both stopped; Windows Sandbox is off; wt and OpenSSH are there; no .rdp files in Documents.
+- First live look, 7 Dec 2026 (64-bit, beside Explorer, Erlend's yes): "Machines" sits after Programs (About is
+  hidden without about-menu.txt); the menu shows Virtual machines with "Your account may not use Hyper-V", "Allow my
+  account to use Hyper-V...", Hyper-V Manager; WSL with Ubuntu (grey dot) and "Show hidden ones (1)"; "Add a remote
+  computer...". Pictures in C:\Temp\Claude\roda-machines-build. Added for it: "/ctl machines open|close|state" (the
+  bar takes no focus, so a click tool cannot reach it while another window is in front). Note: the RodaPE build
+  writes to the same bin folder as x64; build x64 again before starting a test Roda. "Machines" and its lines are
+  English only, like the action centre's texts (the other menus come from the language tables).
+- Not yet tried live: clicking a line, the submenus, right-click, the windows, the search box. The actions need a
+  throwaway VM (his yes to
+  make it, and to add his account to Hyper-V Administrators first). Never start, stop, save or change his existing
+  machines, WSL distributions or Docker.
+- Roadmap: the 3l status line went in on Erlend's yes to its wording (7 Dec 2026); rows for 2112-2118 are not in
+  docs/ROADMAP.md (wording needs his yes on a page).
+
+## AI states and "Send to AI" (7 Dec 2026, branch claude/ai-states-1108e5, committed in 3f90b2a)
+
+Built (1977A, 1985C, 1988A), nothing the user sees yet except the alert:
+- `src/Roda.Ai` (plain C#, tests in `src/Roda.Ai.Tests`, 32 tests): `ClientProfile` (the format), `ProfileStore`
+  (shipped `AiClients\` beside Roda.exe, then `%LOCALAPPDATA%\Roda\AiClients\`, same id replaces), `AiStateMessage`
+  (the command's words, the hook's JSON on stdin or Codex's JSON argument), `AiSessions` (the list, states, names from
+  the project folder, at most 32, sessions of closed windows taken off), `AiHub` (the one shared instance).
+- Nine profiles in `src/Roda.Ai/AiClients` (Claude Code, Claude, ChatGPT, Copilot, Gemini, Codex CLI, Gemini CLI,
+  LM Studio, Ollama). Gemini CLI's hook lines are from its documentation, not tried.
+- `src/Roda/AiStateChannel.cs`: `Roda.exe --ai-state <session|-> <state> ...` and the listener (pipe
+  `Roda.AiState.<session id>`, current user only, on without Developer tools, never in RodaPE). The command finds the
+  session's window (a visible console, else the first parent process with a titled window), ends at once with 0 when
+  Roda is not running, about 0.3 s a call. "Waiting" posts a blue action-centre alert with "Show it"; it goes when the
+  session moves on. `Roda.exe /ctl ai` lists sessions and profiles.
+- Found: Git Bash (Claude Code's hook shell) turns `/ai-state` into `C:/Program Files/Git/ai-state`, which started a
+  whole Roda on 7 Dec (ended with /quit). Profiles write `--ai-state`; a mangled path still counts. The same trap
+  applies to `/quit` and `/ctl` from Git Bash (not changed).
+- Draft public text `docs/ai-client-profiles.md`: needs Erlend's yes (card 2141) before it is committed.
+- Tested: unit tests; the command against a stand-in listener from bash, cmd-free PowerShell and with the hook JSON on
+  stdin. Not tried in a running Roda (ask before starting one).
+- Erlend, 7 Dec 2026, in chat: "I don't want any of the feature desktop icons to take up top bar space at all. They
+  can have a secondary top bar, but I want to keep the top bar as unison as possible over all the desktops." So no
+  AI session icons and no feature-desktop icons or marks on the menu bar of any screen; this changes where 1977A,
+  1989A, 1965A and 1941B's marks show: on a secondary bar instead. Card 2131 (place on the top bar) withdrawn; the
+  secondary bar's cards are 2142-2143.
+- Answers of 7 Dec 2026 (page C:\Temp\Claude\roda-ai-states), with Erlend's notes in his words:
+  2130B with A: the client's own icon with a coloured state dot. "as for the other feature desktops, I would rather
+  not crowd the top bar, make a second bar underneath. Also we need one drop-down menu per feature desktop. Having the
+  sessions name is recipe for disaster. Sessions are autonamed and closed within 400k context." So sessions are not
+  told apart by their names (OPEN: the drop-down menu per feature desktop, a later card).
+  2131 withdrawn (his rule above). 2132B done icons stay, dim after 10 minutes. 2133B at most six icons, waiting first,
+  the rest behind "+n". 2142A the secondary bar is always there while it has anything in it and takes its height
+  from the screen: "remember this is for the dedicated feature desktop. it makes no sense to hide it." 2143 answered
+  "?" with "All the feature desktops": read as D, the secondary bar is on every feature desktop's screen (not on
+  ordinary screens). 2134A blue, normal alert. 2135A Shift+Print Screen crops and sends. 2136C
+  %LOCALAPPDATA%\Roda\AiPictures, 7 days, both changeable in settings. 2137B paste with Ctrl+V, then the old clipboard
+  back. 2138A the path typed into the terminal. 2139A no AI window used yet: the Shift list opens. 2140A an "AI" page
+  in Roda Settings. 2141A yes to docs/ai-client-profiles.md and the roadmap status line as shown (kind and media rows
+  added before he answered; shown on the page).
+- Asked in chat 7 Dec: where session states show before an AI desktop exists, since the secondary bar is on feature
+  desktops only and the menu bar carries none. Closed the same day (in thread 1): 7 Dec 2026, in chat: A, build the AI
+  desktop now (changes 1984B: the AI screen is built now, not in step 3; the session states show on its secondary bar;
+  no stopgap in the action centre). Erlend's words: "A, build the AI desktop now". Then: "we want to build these a
+  little bit in paralell, to see if the implementations differ, and then do a best-of-breed comparison later". So the
+  AI desktop gets its own feature-desktop base (the screen, the secondary bar, the layout button), built apart from the
+  media desktop's (branch claude/media-desktop-22c3b6), with its choices written down here for the comparison. The
+  client-profile format (Roda.Ai) stays shared. The roadmap 3n wording for this needs his yes to the exact text.
+
+Built 7 Dec 2026, second thread (2140A, 1978C, 1979A-1981C, 1986A, 2135A-2139A), not committed, not tried in a running
+Roda yet:
+- `Roda.Ai`: `HookConnector` (Connect/Disconnect as text in, text out: JSON objects merged key by key, Roda's hook
+  entries added after the user's own; Roda's entries are those running `ai-state` with `client=<id>`, so an old
+  Roda.exe path is replaced; a file with comments or bad JSON is refused; Codex: one `notify` line at the top, refused
+  when another program's notify line is there; line endings kept), `LineDiff` (the change shown), `AiPictures`
+  (`%LOCALAPPDATA%\Roda\AiPictures`, names "Roda AI yyyy-MM-dd HHmmss.png", only those deleted, after 1/3/7/14/30 days
+  or never), `SendTargets` (the window used last; the Shift list's order and the best guess: the session's full
+  project path in the grabbed title beats its folder name as a whole word; the grabbed window is never its own guess).
+  24 new tests (57 in Roda.Ai.Tests).
+- Settings: `Settings.Ai.cs` (AiPicturesFolder, AiPicturesDays, EnableSendToAiHotKey). An "AI" page before Advanced
+  (`SettingsAiPanel.cs`, hidden in RodaPE): one row per profile with what it takes and how it reports; hook and notify
+  clients get "Connect <name>", "Disconnect", "Show the lines" and "Copy the lines"; Connect and Disconnect open a
+  window with the change (+/- lines, far unchanged lines folded) and write only on yes; the first Connect keeps
+  `<file>.before-roda` (never overwritten later); writing goes through `<file>.roda-new` and File.Replace. Then the
+  pictures folder (Change, Open, Back to the default) and "Delete them", and "Open the profiles folder" / "Read the
+  profiles again". The Keys list (1906A) has a "Send to AI  Shift+Print Screen" tick, with "taken".
+- Send to AI (`SendToAi.cs`, `Commands\SendToAiCommand.cs`): the camera menu has a "Send to AI" submenu (Crop an
+  area, Window in front, Whole screen), hidden in RodaPE; Shift+Print Screen crops and sends; "Send to AI" on the
+  right-click menu of files and folders in Places and on the desktop (Roda's shell-item commands). Roda watches the
+  window in front (a WinEvent hook) and sends to the AI window used last; Shift held at the click, or no AI window used
+  yet, opens the list at the mouse ("matches the window you grabbed" under the guess). Apps: clipboard, window forward,
+  Ctrl+V once Shift/Ctrl/Alt/Win are up, the old clipboard back after 1.5 s unless something new was copied. Terminal
+  tools: the picture saved in AiPictures, the quoted path typed with SendInput, never Enter. A note at the mouse says
+  "Sent to <client>". Apps are found by program file or app id (the window's, else the packaged process's); terminal
+  tools by the sessions their hooks reported.
+- Live test, 7 Dec 2026 (x64, Erlend's go): the AI page, the Connect window, the camera menu and its submenu, the Shift
+  list (with a test session from the real `--ai-state` command: "Claude Code: Claude (roda)" first, "matches the
+  window you grabbed") and the Keys row (Shift+Print Screen registered, not taken) all drew as meant; pictures in
+  C:\Temp\Claude\roda-ai-states\live. Connect, Connect again (nothing written) and Disconnect on a copy of his
+  ~/.claude/settings.json gave the file back byte for byte, and `.before-roda` equalled the original. His real
+  ~/.codex/config.toml already has another program's notify line: the page shows it in red and Connect refuses. Roda
+  found the Claude app as an AI window. Not tried: a real send (it would paste into his open chat), Shift+Print Screen
+  pressed by hand, the right-click "Send to AI" in Places and on the desktop. Developer tools was ticked for the test
+  and the settings file put back as it was. Seen in passing: on the Menu bar page the Settings window's content is
+  about 3400 px wide (the Roda menu's entry ticks spread out); not from this work.
+- New control commands for testing (desktop build): `settings [page=desktop|menubar|ai] [scroll=<px>]` (opens Settings,
+  gives its hwnd), `picture target=wpf:<hwnd>` (a Roda window drawn from its own content, nothing in front of it),
+  `menu name=<x:Name> [action=close]` (opens a menu bar item's submenu, e.g. CameraMenuItem then SendToAiItem),
+  `ai action=targets` (the AI windows Send to AI finds, and the one it would use), `ai action=list [title=...]` (the
+  Shift list; picking sends nothing), `ai action=preview|connect|disconnect client=<id> file=<copy>` (refuses the
+  client's own settings file).
+- Not built: "Send to AI" in the app bar's right-click menu (its lines are programs and windows, not files) and
+  dropping on the AI screen or its mark (neither exists yet). Shift+Print Screen always goes to the window used last
+  (Shift is part of the key); the list comes from Shift at a menu click.
+- Cards 2130-2143 (page C:\Temp\Claude\roda-ai-states): icon look and place, done icons, many sessions, the alert,
+  the crop-and-send key, the pictures folder, pasting, the empty case, the settings page, the write-up. The menu-bar
+  icons, Connect/Disconnect and "Send to AI" wait for them.
+
+### The AI desktop (7 Dec 2026, third thread; cards 2144-2149)
+
+Erlend, 7 Dec: "A, build the AI desktop now" (before the Machines menu; replaces the order in 1984B), built as its own
+feature-desktop base apart from the media thread's (claude/media-desktop-22c3b6, src/Roda.FeatureDesktops), so the two
+can be compared ("best-of-breed comparison later"). Only Roda.Ai is shared.
+- Answers of 7 Dec 2026 (page C:\Temp\Claude\roda-ai-desktop-2), all as recommended: 2144A a screen becomes the AI
+  screen by right-clicking its menu bar or desktop, "Make this screen a feature desktop" > AI, and "Stop using this
+  screen for AI" there afterwards; the Feature desktops settings page (1960C) comes after the comparison, built once
+  for all kinds. 2145A the AI desktop's own drop-down menu "AI" at the secondary bar's left end: the sessions with
+  their states (click brings forward), Send to AI (Crop an area, Window in front, Whole screen), Layout, AI settings,
+  Stop using this screen for AI. 2146B the strip shows live pictures of the windows (Windows' DWM thumbnails); the
+  windows wait behind the large one in efficiency mode; a click swaps one into the large place. 2147C the strip is down
+  the right side on a screen wider than 16:9, along the bottom on others, changeable in the layout list. 2148B the
+  layout button opens a list of the three layouts with pictures, the one in use ticked (the same list under Layout in
+  the AI menu). 2149A one icon per session (client icon with state dot, waiting first, 2133B), then one plain icon per
+  AI window with no session; a click on either brings its window forward.
+- Decided without a card (no choice under his cards): AI programs go to the AI screen (1939C with 1975B; a terminal
+  once its session reports); the secondary bar is 22 px as shown on card 2142; the AI screen is remembered by the
+  monitor's own id (model and serial) with the screen name as a fallback.
+
+Live test, 7 Dec 2026 (x64, Erlend's go, his choice B: the Claude app left out with a temporary user profile, three
+conhost windows reporting test sessions with `--ai-state`): the wide screen (DISPLAY2, EDID id 30AEF3614750525A-V307ZRPG)
+became the AI screen; Outlook and Teams moved off it to the laptop screen; the three terminals were taken, title bars
+off; the bar showed "AI ▾", three Claude icons (amber, blue, green) and the layout button; the strip down the side
+showed the two windows behind as live pictures; the grid put the three side by side; the AI menu and the layout list
+drew as meant; Stop gave the title bars back and closed the bar. Found and fixed: the strip window kept WinForms' first
+300 x 300 size (now Bounds and SetWindowPos both, AutoScaleMode None). Found, then fixed (thread 2's code, asked for
+7 Dec): in Windows Terminal, direct or through Windows' default-terminal hand-off, `--ai-state` recorded the tab's
+hidden "PseudoConsoleWindow" (a ConPTY window that Windows Terminal owns), not a real window, so the session was
+dropped and the AI desktop could not match it to a window. It now records the window that owns the pseudo console (the
+Windows Terminal window, rule in Roda.Ai/SessionWindowRule.cs, 4 tests); a classic console still records itself; a
+pseudo console with no visible owner (an editor's terminal) falls back to the parent processes. Checked with a stand-in
+listener on the pipe, no Roda: a `wt` tab and a hand-off tab both gave CASCADIA_HOSTING_WINDOW_CLASS (WindowsTerminal),
+a conhost console gave ConsoleWindowClass. Limit: tabs in one Windows Terminal window share that window, so their
+sessions show the same window. Then tried with real Claude Code hooks (claude -p with the profile's hooks in a
+settings file of its own, the stand-in listener on the pipe, no Roda): Claude Code runs a hook with a hidden console
+of its own, so the hand-off tab was matched to the Claude app's window. Fixed the same day: each parent process's
+console is now asked on the way up (claude.exe's is the terminal's), before its top-level windows. After the fix a `wt`
+tab and a hand-off tab gave the Windows Terminal window, a conhost console its own window, and a hook from a Claude
+Code session inside the Claude app still gave the Claude app. Once Erlend had logged the command-line claude in, the
+rest was tried in a `wt` tab: a task that ran a tool gave working, working (after the tool), done and ended; an
+interactive session asked to write a file with --permission-mode default gave working, then waiting at the permission
+question; every one with the Windows Terminal window. (Without --permission-mode default this Claude Code wrote the
+file and ran `echo hi` without asking, so no waiting came.)
+
+Second live test, 7 Dec 2026 (x64, Erlend's go, B again: the Claude app left out with the temporary profile; three
+real Claude Code sessions, each in its own `wt -w new` window, with the profile's hooks in a settings file of their
+own): all three windows were taken onto the AI screen and the bar showed them waiting (the permission question),
+working (a 4-minute command) and done, in that order, with the Gemini window that was open; the strip and the grid drew
+them. Closing a window took its session off within 3 seconds; Stop gave the title bars back, and Gemini came out of
+efficiency mode. Found: an elevated window (an "Administrator: Windows PowerShell" console) stays on the AI screen;
+Windows Terminal keeps its own tab row with its buttons, since it draws its own title bar (not fixed); with four
+windows the grid's 3 + 1 rows left two corners empty, where the desktop and the elevated console showed.
+Fixed the same day (Erlend asked): the grid's short last row now shares the whole width (no empty corner; tiles in a
+row keep one height, the last row's are wider; tests). An elevated window cannot be moved, sent back or minimised by
+a Roda that is not elevated (tried: SetWindowPos and ShowWindow both give "access denied"), so Roda now says once in
+the action centre that it stays, and why when Windows says it runs as administrator (the token's elevation), keeps
+the AI windows and the strip above it while it is not the window in use, and forgets it (and takes the alert away)
+once it is closed or moved off by hand, so it is tried again if it comes back. Tried live (B again, Erlend's go): the
+grid put the three terminals on top and Gemini across the whole bottom row; the action centre showed "\"Administrator:
+Windows PowerShell\" stays on the AI screen" with the administrator reason. Found in that test: putting the AI windows
+back on top with HWND_TOP does nothing while Roda is not the program in use (Windows answers yes and changes nothing);
+"always on top" and straight back does work (Native.RaiseFromBehind), and then, with the console in use, it stayed in
+front, and within a second of switching to another screen's window Gemini was above it again, the focus unmoved.
+Pictures E-grid-filled.png and F-console-behind.png in C:\Temp\Claude\roda-ai-desktop-2\live2. Settings put back
+byte for byte; the test profile deleted; Roda quit. Roda.Search.Tests' HostAnswersOnThePipeAndStops failed in these
+runs because a RodaSearchHost not started by this thread (since 11:32) held the search pipe; nothing here touches it
+(it passed again once that host had gone).
+
+Windows Terminal's tab row (Erlend's A, 7 Dec 2026): it has no outside switch to hide it (focus mode is only inside
+the terminal, in its settings, or a flag for a new window), so on the AI screen Roda clips it away with a window
+region: the tab row's bottom is found with UI Automation (the Tab element; 56 px below the visible top on the wide
+screen), the window is placed that much higher (Layouts.WithCutAbove, test) so what is left fills its place, the
+region is set again after every move, and the strip's picture leaves the tab row out too (the thumbnail's source
+rectangle). Release gives the whole window back. Tabs still change with Ctrl+Tab; the AI bar names the sessions.
+Built and tested (22 AiDesktop tests). Seen live the same day (B, Erlend's go, three real Claude Code sessions in
+`wt -w new` windows): each got a 71 px cut (the tab row and the band above it), the grid and the large place showed
+the terminals from their first line with no tab row or buttons, the strip's pictures left the tab row out, and Stop
+gave each window its whole shape back (no region left). Pictures G-grid-no-tabrow.png, H-strip-no-tabrow.png and
+I-after-stop.png in C:\Temp\Claude\roda-ai-desktop-2\live2. Seen in passing, not changed: the 6 px gaps between
+places show whatever lies behind (here the administrator console); Erlend, 7 Dec: "the gap is not important right
+now". Settings put back byte for byte; profile deleted; Roda quit.
+
+Not tried in any of the live tests: the menu bar's and desktop's right-click lines (only through the control command),
+a click on a strip picture by hand, unplugging the screen, efficiency mode's effect (Roda listed the processes behind
+as in it), the Stop hook with a real Claude Code session that was then answered by hand. Pictures of the first test:
+C:\Temp\Claude\roda-ai-desktop-2\live; of the later ones: C:\Temp\Claude\roda-ai-desktop-2\live2. In every test
+Developer tools were ticked only for the test and settings.json was put back byte for byte (SHA-256 checked). The
+Roda from the silly-ptolemy-63412f worktree was quit with /quit for the first test (Erlend's yes) and not started again.
+
+Built 7 Dec 2026 (third thread), committed on claude/ai-states-1108e5 (commits at the end of this section). Each choice is written so it can be
+set against the media thread's base (its own FeatureDesktopSet, Layouts, WindowRule, OnePlayer):
+- Projects: `src/Roda.AiDesktop` (WPF + WinForms, desktop build only, referenced by Roda.csproj under the same
+  not-RodaPE condition as Roda.Ai) and `src/Roda.AiDesktop.Tests` (20 tests). Shares only Roda.Ai (profiles, sessions).
+- The pure parts, tested: `Layouts` (the three layouts as rectangles in physical pixels; the strip is a fifth of the
+  width or height, 6 px gaps, slots no larger than the large window's proportions; the grid picks the column count whose
+  tiles come closest to 16:10, a short last row sharing the whole width; `Fit` scales a picture whole), `BarIcons` (2149A, 2133B,
+  2132B), `WindowOrder` (most recently used first; the first is the large one; a new window goes behind and does not
+  take the large place by itself), `ScreenKey` (the setting "monitor|\\.\DISPLAYn"; the monitor id is EDID bytes 8-15
+  plus the 0xFF serial text; found again on another port; a different monitor on the old name is not the AI screen;
+  two alike monitors fall back to the name), `Throttle.Plan` (a process goes into efficiency mode only when every
+  visible window it has waits behind, so a browser that also runs a site app elsewhere is never slowed).
+- `AiDesktopHost` (one per Roda, window thread): watches four WinEvents (foreground, move/size start and end, restore,
+  show) and scans all top-level windows once a second. AI windows: an app its profile recognises (not a terminal
+  profile), or a window an AI session reported from; minimised ones leave the layout until restored. Taking a window:
+  title bar and edges off (WS_CAPTION and WS_THICKFRAME, only when it has a caption) and back when it leaves, when the
+  AI desktop stops and at Roda's end (also on ProcessExit). Other windows on the AI screen move, centred and shrunk to
+  fit, to the screen last worked on (else the main screen); one that cannot be moved (an administrator's window) gets
+  one action-centre note, the AI windows are kept above it while it is not in use, and it is tried again once it has
+  left and comes back; Windows Terminal windows lose their tab row by a window region (see above); a window dragged there goes back to where the drag began. Windows are placed by what the
+  eye sees (DWM extended frame bounds), so the invisible borders fall outside; a window that will not take its size is
+  tried three times, then left. Front and strip layouts stack the windows behind exactly under the large one (z-order
+  right under it), so a click on a picture, alt-tab or an icon swaps one in without moving the others. Grid: no
+  efficiency mode (all are in view).
+- The strip (`StripWindow`): a WinForms window with no focus and no taskbar button over the strip, one DWM thumbnail
+  per window behind (the whole window, proportions kept, refitted each second), a frame per slot, a lit frame on
+  hover, a click swaps it in.
+- The secondary bar (`AiDesktopBar`, `AiDesktopBarService`): a ManagedShell app bar on the top edge of the AI screen
+  only, registered after the menu bar so Windows stacks it under it, 22 px, in the menu bar's theme colours. "AI ▾"
+  menu (2145A): sessions and AI windows (click brings forward), Send to AI (the camera menu's three grabs, through
+  `SendToAiHook.GrabAndSend`), Layout, AI settings..., Stop using this screen for AI. Icons: the client's colour with
+  its first letter (Claude orange C, ChatGPT green, Copilot and Gemini blue) and a state dot (working blue, waiting
+  amber, done green), dim at 45 % after ten minutes done. Layout button: a drawn picture of the layout in use; its
+  list has the three layouts and "Strip by the screen's shape / at the side / at the bottom".
+- `FeatureScreens` (Roda.ActionCentre): kinds register "is this screen mine" and their right-click lines; the action
+  centre and app bar strips skip such screens and are made again when one changes (1964B). The menu bar's right-click
+  shows "Make this screen a feature desktop > AI" (or "AI (moves the AI desktop here)", or greyed "needs a second
+  screen"), and on the AI screen "Stop using this screen for AI". The desktop's menu is Windows' own and flat, so
+  there it is one line, "Make this screen a feature desktop: AI" (`AiScreenCommand`).
+- Send to AI with an AI desktop on: the window in front on the AI screen is the target (1981C), unless Shift is held.
+- Settings: `AiScreen`, `AiLayout` (null = one large with a strip), `AiStripSide` (null = by the screen's shape).
+- Control command for tests: `aidesktop [action=state|make screen=\\.\DISPLAY2|stop|layout name=front|grid|largestrip|
+  side name=auto|side|bottom|menu which=ai|layout|close|bring hwnd=N]`.
+- Known limits: a crash of Roda leaves taken windows without title bars (and Windows Terminal windows without their
+  tab row) until they are restarted; the tabs of one Windows Terminal window share it, so taking a terminal with an AI
+  session takes all its tabs, and their sessions all point at that window; the Claude app keeps whatever frame
+  Electron draws; an administrator's window cannot be moved off the AI screen (it gets a note instead); the 6 px gaps
+  between places show what lies behind (not important now, Erlend 7 Dec).
+- Commits on claude/ai-states-1108e5, none pushed: 6653771 the AI desktop base (2144A-2149A); e164af3 and 22d7c1a the
+  session finds Windows Terminal's window, also with real Claude Code hooks; 34ae5c6 and c1542c8 handover notes of the
+  hook and live tests; 23d5027 the grid fills every row, administrator windows get a note and stay behind; d03d459
+  Windows Terminal's tab row clipped away; a2e790c roadmap 3n status (Erlend's approved wording). Two files changed by
+  another session are left uncommitted in this worktree: src/Roda.Ai/AiClients/gemini.json and
+  src/Roda.Ai.Tests/AiTests.cs.
+- Where it stands (7 Dec 2026, end of the third thread): everything Erlend asked is built, tried live and committed.
+  Open, nothing started: the comparison with the media desktop's base (claude/media-desktop-22c3b6) and, after it, the
+  Feature desktops settings page (2144A); the "Not tried" list above; the gaps. Nothing waits on a card.
+
+### One base for every feature desktop (7 Dec 2026; cards 2295-2302)
+
+The AI desktop compared with the media desktop part by part (Erlend: "compare it with the media desktop", and
+"remember that there are other feature desktops too"): C:\Temp\Claude\roda-compare-ai-media\comparison.md, page
+C:\Temp\Claude\roda-compare-ai-media\index.html. Erlend's answers, 7 Dec, all as recommended, one changed later the
+same day. Never ask these again:
+- 2295A the media desktop's code (`Roda.FeatureDesktops`) is the shared base; AI becomes one kind in it, the AI
+  desktop's better parts move into the base for every kind, and `Roda.AiDesktop` goes.
+- 2296B (first A; changed by Erlend: "Can we finish all the merges before we build?", then "b"): the AI branch goes
+  into main first as it is, so main has two bases side by side for a while; the folding comes as a second pull request.
+  Until then, do not make one screen both the AI screen and a feature desktop.
+- 2297A the strip holds live pictures for every kind; the windows wait behind the large one, slowed.
+- 2298A a kind's window comes to its screen when it opens (AI: also when its session first reports), and may stay
+  where it is dragged afterwards.
+- 2299A one layout button with the list of pictures for every kind; "Hide Roda's bars here" in each kind's menu; the
+  bar is 22 px.
+- 2300A one menu order for every kind: the kind's own lines, then Layout, Hide Roda's bars here, Feature desktops in
+  Settings..., and "Stop using this screen for <kind>".
+- 2301A 6 px gaps for every kind, with the feature screen's own background behind.
+- 2302A the feature wallpaper for AI too: its mark, "AI" and the installed AI programs, a click starts one.
+- Decided without a card (his cards, or no real alternative), to do in the folding: AI set up like every kind from
+  Roda's desktop menu and the Feature desktops tab, never the main screen (2144A, 2165A, 2167B, 2168A); the short menu
+  bar and the hide tick on the AI screen (2119A, 2164A, 1938D); every virtual desktop (2202A); hover figures (1991B);
+  profile files for every kind's list (1988A); each kind's own strip side and size (2147C, 2153B); unplugging by 1969B
+  (media paused and minimised, other kinds as normal windows); texts in texts.json (2255A); the EDID screen key, placing
+  by the visible frame with three tries, the filled grid, the administrator-window note, AI's efficiency rule, Store
+  apps' frames left alone, Windows Terminal's tab row clipped, strangers moved off at Roda's start; `ScreenRoles`
+  kept and the AI branch's `FeatureScreens` removed.
+- The merge into main (2296B, branch claude/ai-desktop-into-main): both screen registers kept for now. The edge strips
+  skip a screen that either `ScreenRoles` (feature desktops) or `FeatureScreens` (the AI desktop) names, and both
+  hosts listen to both. Shift+Print Screen (Send to AI) is registered before the screen grabber's key watcher, which
+  leaves that key alone (`GrabLogic.KeyToGrab`). "All screens" (2217A) sends to the AI window used last, since no one
+  window was grabbed. `AiDesktopHost` names `Roda.ActionCentre.FeatureScreens` with a using alias (main has a
+  `Roda.Common.FeatureScreens` of its own). One log line of the AI desktop went into texts.json's "_keep". Until the
+  folding, the menu bar's right-click shows two "Make this screen a feature desktop" entries: the shared one (AI greyed
+  "(later)") and the AI desktop's own. x64 and RodaPE built clean; all 12 test projects passed (670 tests), 7 Dec.
+
+#### The folding (7 Dec 2026, branch claude/fold-ai-into-feature-desktops from main at 8c8e8f2; 2295A, 2297A-2302A)
+
+The second pull request of 2296B. AI is now one kind of `Roda.FeatureDesktops`; `src/Roda.AiDesktop`,
+`src/Roda.AiDesktop.Tests`, `Roda.ActionCentre.FeatureScreens` and `AiScreenCommand` are gone. Built and tried live
+(below).
+- Where the AI desktop's parts went: `ScreenKey` (with `Throttle`), `WindowOrder`, `BarIcons` (file AiBarIcons.cs, not
+  in RodaPE), `StripWindow` (one per feature desktop) and the Win32 calls (class `WinApi`, file WinApi.cs) moved into
+  the shared base; its layouts merged into the shared `Layouts`; `AiDesktopHost` became `FeatureDesktopHost.Ai.cs`
+  (the AI kind) plus `FeatureDesktopHost.Placing.cs` (for every kind); `AiDesktopBar` went, its icons and menu lines
+  into the shared bar and menu. Its 22 tests moved to Roda.FeatureDesktops.Tests (FoldedAiTests.cs, the layout ones on
+  the shared `Box`), with new ones for the fold.
+- For every kind now (2297A-2301A): the strip holds live pictures (DWM thumbnails) of the windows waiting behind the
+  large one, which run in efficiency mode; a click on a picture, alt-tab or the bar swaps one into the large place
+  (the AI desktop's most-recently-used order, `WindowOrder`, one per desktop; media's player that just started still
+  takes the large place, 2163A). One layout button on the bar showing the layout in use, opening the list of the three
+  with pictures and the strip's side ("Strip by the screen's shape / at the side / at the bottom"; saved per desktop as
+  `stripSide`, null = the kind's own); "Hide Roda's bars here" is in the menu only; the bar is 22 px. One menu order:
+  the kind's own lines, Layout, Hide Roda's bars here, Feature desktops in Settings..., "Stop using this screen for
+  (kind)" (also on the menu bar's right-click). 6 px gaps, the feature wallpaper behind them.
+- Each kind's own: strip side and size (AI by the screen's shape and a fifth; the others down the right side and a
+  sixth: `FeatureKinds.DefaultStripSide`, `StripFraction`); a new AI window goes behind the large one.
+- The AI kind (2298A, 2302A, 2145A, 2149A, 1981C): its windows are the client profiles of kind "ai" that are apps
+  (`AiPrograms`, read live from `AiHub.Profiles`) and any window an AI session reported from (`WindowFacts.SessionKind`
+  in the pure `WindowRule`). Such a window comes to the AI screen when it opens and when its session first reports, and
+  may stay where it is dragged afterwards (the AI desktop's "always pulled back" went). Its bar shows one icon per
+  session with the state dot, then plain icons for AI windows with no session, six at most and "+n" (which opens the
+  menu); hover gives the memory and processor lines like every kind. Its menu lines: the sessions and AI windows, Send
+  to AI (three grabs), AI settings... Send to AI with an AI desktop on lands in the AI desktop's large window. Its
+  wallpaper shows its mark, "AI" and the installed AI apps from the profiles; a click starts one.
+- Taken over for every kind ("no real alternative" list): the screen is remembered by `ScreenKey` ("EDID id|screen
+  name"); a saved device path from an older Roda, or a key whose monitor moved to another port, is rewritten when that
+  screen is plugged in (`FeatureDesktopSet.Rekey`, tests). Placing by the visible frame (DWM extended frame bounds),
+  three tries, then left. Store apps' frames left alone; Windows Terminal's tab row clipped by a window region and left
+  out of its picture, given back with the frame. Frames back on `Application.Exit` and `ProcessExit`. A window Roda may
+  not move (an administrator's window) gets one action-centre note (`Note`/`NoteGone`, posted by the shell extension),
+  the kind's windows and strip are kept above it while it is not in use, and it is forgotten once gone or moved off by
+  hand. Efficiency mode by `Throttle.Plan`: a process is slowed only when every window it shows, on any screen, waits
+  behind (games and the web page's browser never wait behind). A safety scan every 3 seconds besides the window events,
+  also once at Roda's start, so strangers already there are moved. Unplugging (1969B): media paused and minimised;
+  the other kinds' windows left to Windows as normal windows (frames back) and moved back when the monitor returns.
+  Window app ids are now read, so a Store app on a kind's list (Media's app ids, the Claude app) is recognised.
+- Settings: `AiScreen`, `AiLayout`, `AiStripSide` are read once into `FeatureDesktops` as an AI desktop and then
+  cleared (`IFeatureDesktopOptions.LegacyAi...`). `ScreenRoles` is the one screen register; the edge strips and the
+  menu bar ask only it.
+- Control command for tests: `featuredesktops [action=state|make screen=\\.\DISPLAY2 kind=ai|stop screen=...|layout
+  screen=... name=front|grid|largewithstrip|side screen=... name=auto|side|bottom|menu screen=... which=desktop|layout|
+  close|bring hwnd=N]` (was `aidesktop`).
+- Not done in this pull request: 1988A's move of media's list (`KindPrograms`) into profile files of kind "media"; the
+  AI list already comes from the profiles.
+- Live test, 7 Dec 2026 (x64, Erlend's go; the Claude app left out with a temporary user profile, three conhost
+  windows reporting test sessions with `--ai-state`): the wide screen became the AI screen by its EDID key; the empty
+  screen showed the 22 px bar ("AI ▾", the layout button) and the wallpaper's mark and "AI"; the three consoles came to
+  it on their first report, title bars off, with the bar's three icons in their state colours; the two behind were
+  slowed. `bring` swapped one into the large place; the grid put the three side by side with the gaps; the AI menu
+  followed the 2300A order; the layout list drew with its pictures, the strip lines greyed in the grid; the strip at
+  the bottom drew both pictures; Stop gave the title bars and full speed back and closed the bar. Found and fixed: the
+  strip lay under the kind's wallpaper (its pictures hidden); the wallpaper now keeps under the strip too
+  (`KeepUnder`). Seen, not changed: on the layout line in use WPF's tick takes the place of its picture. Not tried:
+  a click on a strip picture by hand, unplugging the screen, the media, web and games kinds after the fold. Settings
+  put back byte for byte (SHA-256); the temporary profile deleted; Roda quit.
+
 ## The app bar (built 6 Dec 2026, branch claude/app-bar-8e1505, merged into claude/action-centre-ab5678 the same day; 1798A-1800A, 1816A-1821A)
 
 - In `Roda.ActionCentre`, sharing the action centre's edge code: `EdgeGeometry` (which screens get a strip, where the
@@ -723,13 +1596,63 @@ in it 1953), 1960-1979 Roda feature desktops (thread local_4901ca22, started 6 D
 C:\Temp\Claude\roda-feature-desktops-roadmap; next free in it 1975), and 1980-1999 also to the feature desktops thread
 (claimed 6 Dec; 1975-1985 the AI desktop page, C:\Temp\Claude\roda-ai-desktop, answered; 1986A in chat; 1987-1991 one template for
 every feature desktop, C:\Temp\Claude\roda-desktop-template, answered; 1992-1994 the roadmap text for 1975-1991,
-C:\Temp\Claude\roda-feature-desktops-roadmap-2, answered; next free 1995). Next free in the menu bar range: 1924.
+C:\Temp\Claude\roda-feature-desktops-roadmap-2, answered; next free 1995). The menu bar range is full: 1924-1929 the
+top-bar survey page (C:\Temp\Claude\roda-topbar, answered 7 Dec). 2040-2059 the Settings menu (2040-2055 used and answered, 2052-2055 the roadmap text; next free 2056; claimed 7 Dec by the
+top-bar thread; page C:\Temp\Claude\roda-topbar\settings.html).
 Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpapers (C:\Temp\Claude\roda-wallpaper),
 2003-2014 the first run (roadmap section 3q), 2015-2025 the info stamp (C:\Temp\Claude\roda-info-stamp).
 2100-2129 Roda VM support (claimed 6 Dec, when 1930-1959 filled up; its first claim of 2000-2019 clashed and is
 withdrawn): 1953-1959 and 2100-2104 containers, front and back ends, the Linux desktop in WSL
-(C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); next free 2112. Threads: write your claim here before you
-use a number.
+(C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); 2112-2118 the first Machines menu's
+open points (C:\Temp\Claude\roda-machines-build, machines-menu thread, 7 Dec); 2119-2120 the short bar on feature desktops and
+where Machines shows (asked in chat, 7 Dec); 2121A databases in the Machines menu (asked in chat, 7 Dec); next free 2122. 2170-2179 the light Roda mark and the exe's icon
+(claimed 7 Dec by the dark-title-bar thread; C:\Temp\Claude\roda-theme-titlebars; answered 7 Dec: 2170B a white
+square with a grey edge and a deeper amber wheel, ApplicationLight.ico, shown on Roda's windows under a light theme;
+2171 Keep as is, Roda.exe keeps the dark mark). 2150-2169 the media feature desktop build (claimed 7 Dec 2026, branch claude/media-desktop-22c3b6; page C:\Temp\Claude\roda-media-desktop; 2130-2149 are thread A's, on its own branch; 2163-2164 answered 7 Dec; 2165-2169 the third slice's page, C:\Temp\Claude\roda-media-slice3, answered 7 Dec). 2170-2189 the action centre's stopwatch, timers and alarms (claimed
+7 Dec by the stopwatch thread, branch claude/stopwatch-4bed05; page C:\Temp\Claude\roda-stopwatch; answered 7 Dec,
+2170A-2184A). The two claims were made the same day on separate branches, so 2170 and 2171 are used twice: say
+"light mark 2170B" or "stopwatch 2170A" where it matters. No number was changed, since he has answered both. Next
+free 2190. 2190-2194 the media desktop's third slice (claimed as 2190-2199 on 7 Dec, branch
+claude/media-desktop-slice3-e504f5; only 2190-2194 used, answered 7 Dec on the same page; 2195-2199 left to virtual
+desktops). Claimed in other worktrees on 7 Dec (seen there, not yet here): 2195-2214 virtual desktops. 2215-2234 the screen grabber's clipboard and keys (claimed 7 Dec 2026 by the
+screen-capture thread, branch claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). 2235-2254 the
+gaming feature desktop (claimed 7 Dec on its branch, claude/gaming-desktop-2c15f6). 2255-2274 the Norwegian
+translation (claimed 7 Dec 2026 by the language thread, branch claude/language-6b3150; page
+C:\Temp\Claude\roda-language\index.html; 2255-2269 used and answered). 2275-2294 the Web page kind of feature desktops
+(claimed 7 Dec 2026, branch claude/feature-web-page-1be034; page C:\Temp\Claude\roda-web-page; 2275-2285 used and
+answered). 2130-2149 the AI states and "Send to AI" build (claimed 7 Dec 2026, branch claude/ai-states-1108e5; page
+C:\Temp\Claude\roda-ai-states; 2144-2149 the AI desktop). 2295-2314 the comparison of the AI desktop with the media
+desktop (claimed 7 Dec 2026, page C:\Temp\Claude\roda-compare-ai-media; 2295-2302 used and answered). 2315-2324 the update buttons; 2325-2339 the info stamp's second page; 2340-2359
+per-screen desktops (branch claude/per-screen-desktops-2ab96a). 2360-2369 the menu bar's pop-ups, toasts and roadmap
+lines (claimed 7 Dec 2026, branch claude/menubar-look-fixes-c1fa9f; page C:\Temp\Claude\roda-menubar-look; 2360-2363 used and answered 7 Dec: 2360A 2361A 2362A 2363A, see ROADMAP
+3v). Next free 2370.
+Threads: write your claim here before you use a number.
+
+## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
+
+Erlend: "please finish translation or set default language to english for testing. this half-norwegian version is
+driving me nuts". His settings file now says `"Language": "en_US"`, so every Roda here starts in English; Settings >
+General > Language switches back (or `Roda.exe /ctl setting set name=Language value=nb_NO`, then a restart).
+Builds on the Machines thread's texts.json (commit eae8fbe, copied unchanged into this branch: rebase drops it once
+the Machines branch is in main). `AutoTranslate` (Roda.Common/Localization), installed first thing in
+`RodaApplication.OnStartup`, puts every Roda element's plain texts (TextBlock text and runs, button and label content,
+menu and group headers, tooltips, window titles) in the chosen language when it loads, and again when code changes
+them while it is loaded. Bound texts are left alone. `AutoTranslate.Keep="True"` on a panel leaves everything in it as
+it is. `TextsFile.Translate` tries the whole text, then without outer spaces, then texts with {0} places ("3 min ago"
+finds "{0} min ago"), then line by line. texts.json "nb_NO" has 1,400 texts; "_keep" 500 that are not prose.
+Answered 7 Dec 2026 (page C:\Temp\Claude\roda-language\index.html): 2255A a new install starts in English
+(`Settings.DefaultLanguage`), other languages only when picked; 2256A with his word: feature desktop = temaskjerm (en
+temaskjerm, temaskjermen, temaskjermer; Erlend: "feature in english is not just function, but also theme - that is the
+meaning we will translate other languages to", so every language translates it as a theme screen; the English stays "feature desktop": "I like feature desktop"; each one is a "-skjerm" too: AI-skjermen,
+medieskjermen, his yes on 7 Dec, adding "None of them sound great, however"); 2257B AI, not KI; 2258A skjermbilde for a still grab (skjermopptak is kept for
+video); 2259A Logg; 2260A Avslutt for Shut down, Slå av for Turn off (as Hyper-V Manager); 2261B with his words: the
+new-programs group = Nylig installert; 2262A Bløtkokt, Middels, Hardkokt; 2263A Arbeidernes dag; 2264B Alltid øverst;
+2265A Visninger (clock faces); 2266B Shift; 2267B with his word: the Wi-Fi key = passordet; 2268B Hyper-V Quick Create
+stays English; 2269 Keep as is ("Found files" in every language). Erlend, 7 Dec: "one would think that someone
+not-norwegian made some of the suggestions": prefer the plain word a Norwegian would say over a literal translation.
+Not reached yet (need code): texts glued together in code ("_keep" value "fragment", about 100, among them
+"half past {0}" in the word clock, where Norwegian "halv fire" names the next hour); texts bound from view models
+(RodaBar's state tooltip, Find's column headers, which also serve as sort keys); message boxes and toasts outside WPF.
 
 ## Rules for the build (from Erlend's standing instructions)
 
@@ -744,6 +1667,16 @@ use a number.
   without his explicit yes to that exact wording.
 - Never name anything of ours after Cairo. Never copy GPL/AGPL/LGPL code.
 - Show him a screenshot or render of anything that changes what he sees.
+- Every text the user sees comes in English and Norwegian (Bokmål), from 7 Dec 2026. Write the English in the code as
+  usual; add the same English, exactly as written ({0}, {1} for the holes of a $"..." string), with its Norwegian to
+  the "nb_NO" table in `src/Roda.Common/Localization/texts.json`. A text that is not shown as prose (a log line, a
+  name, a value compared in code, search keywords) goes in the "_keep" table instead. `LanguageTests` in
+  Roda.Settings.Tests fails and lists the file and line of every text that has neither. Use Microsoft's Norwegian
+  Windows words (Innstillinger, Oppgavelinje, Skrivebord, Filutforsker...) and Roda's own (handlingssenteret,
+  programlinjen, Roda-menyen). Roda shows the Norwegian by itself (`AutoTranslate`, below); a text bound from a view
+  model is not reached by it: wrap that one in `DisplayString.Translate(...)`.
+- Test runs share his settings file (`%LOCALAPPDATA%\Roda\settings.json`). `Language` is `en_US` there for testing
+  (his request, 7 Dec 2026); do not change it back.
 
 ## How to build and test
 
@@ -778,6 +1711,11 @@ The control channel needs "Developer tools" ticked (Roda Settings, Advanced) and
 & "<path>\Roda.exe" /ctl panel open              # open | close | pin | unpin | state
 & "<path>\Roda.exe" /ctl alert post title=Hi message=Test colour=red
 & "<path>\Roda.exe" /ctl appbar open             # the app bar: open | close | pin | unpin | state
+& "<path>\Roda.exe" /ctl machines open           # the Machines menu: open | close | state (lines, machines, menuWindow
+                                                 # for "picture window:<menuWindow>"); opening starts nothing
+& "<path>\Roda.exe" /ctl timers open tab=timer egg=true   # the timers block: open [tab=timer|stopwatch|alarms]
+                                                 # [egg=true] | close | start length=8 name=... | stopwatch | lap | state.
+                                                 # Running timers are saved (ClockTimerState): stop test ones before /quit
 & "<path>\Roda.exe" /ctl picture panel           # panel | appbar | screen | screen:N | window:<hwnd> | rect:x,y,w,h
 & "<path>\Roda.exe" /ctl log lines=50            # add errors=true for errors only
 & "<path>\Roda.exe" /ctl setting get name=EnableDeveloperTools

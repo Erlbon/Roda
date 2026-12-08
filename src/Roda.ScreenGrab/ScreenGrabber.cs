@@ -6,6 +6,8 @@
 //   4. copied to the clipboard, every time the setting says so (922C; Snipping Tool "only sometimes" copies);
 //   5. a Save As box (923: "It asks before saving, like a good tool should"), JPG by default, named
 //      "YYYY-MM-DD hhmmss - program/window name" (924), opening in the folder used last.
+// 7 Dec 2026: copy only is the default (Erlend; 2219A), and then a small picture in the corner offers "Save..." (2218B);
+// "All screens" grabs every screen at once (2217A).
 
 using System;
 using System.Drawing;
@@ -34,6 +36,21 @@ namespace Roda.ScreenGrab
         public string SaveFolder { get; set; } = "";
     }
 
+    /// <summary>Roda addition (7 Dec 2026, 1979A, 2135A): a grab for "Send to AI": the picture, never copied or saved
+    /// here. The receiver owns Image and disposes it.</summary>
+    public sealed class GrabbedPicture
+    {
+        public Bitmap Image { get; set; }
+        /// <summary>The grabbed window's title (the window under a crop's centre), for the best guess (1986A).</summary>
+        public string Title { get; set; }
+        /// <summary>The grabbed window, or zero.</summary>
+        public IntPtr Window { get; set; }
+        /// <summary>The mouse when the picture was taken, in screen pixels.</summary>
+        public Point Mouse { get; set; }
+        /// <summary>Shift was held when the grab was asked for: the list of AI windows opens (1981C).</summary>
+        public bool PickWindow { get; set; }
+    }
+
     public sealed class ScreenGrabber
     {
         public const int JpegQuality = 90;
@@ -57,7 +74,9 @@ namespace Roda.ScreenGrab
         /// Takes one grab. <paramref name="fromMenu"/> is true when the camera item started it: then Roda's own menu is
         /// in front, and "the window in front" means the first window of another program. Must run on the UI thread.
         /// </summary>
-        public async void Grab(GrabKind kind, bool fromMenu)
+        /// <remarks>Roda change (7 Dec 2026, 1979A): with <paramref name="send"/>, the picture goes to it instead of the
+        /// clipboard and the Save As box ("Send to AI").</remarks>
+        public async void Grab(GrabKind kind, bool fromMenu, Action<GrabbedPicture> send = null)
         {
             if (_busy) return;
             _busy = true;
@@ -77,21 +96,32 @@ namespace Roda.ScreenGrab
 
                 Rectangle? area;
                 string name;
+                WindowInfo grabbed;
                 switch (kind)
                 {
                     case GrabKind.Window:
                         area = snap.Front == null ? (Rectangle?)null : GrabLogic.Clip(snap.Front.Bounds, snap.Virtual);
                         name = GrabLogic.NameFor(snap.Front);
+                        grabbed = snap.Front;
                         break;
                     case GrabKind.Screen:
                         area = GrabLogic.ScreenAt(snap.Screens, snap.Mouse);
                         name = snap.Front == null ? "" : GrabLogic.NameFor(snap.Front);
+                        grabbed = snap.Front;
+                        break;
+                    case GrabKind.AllScreens:
+                        // 2217A: the frozen picture already holds every screen as they lie
+                        area = snap.Virtual;
+                        name = "All screens";
+                        grabbed = null;   // no one window: a send goes to the AI window used last
                         break;
                     default:
                         var picker = new RegionPickerWindow(snap);
                         picker.ShowDialog();
                         area = picker.Picked;
                         name = area == null ? "" : GrabLogic.NameForArea(snap.Windows, area.Value);
+                        grabbed = area == null ? null : GrabLogic.WindowAt(snap.Windows,
+                            new Point(area.Value.X + area.Value.Width / 2, area.Value.Y + area.Value.Height / 2));
                         break;
                 }
 
@@ -106,6 +136,13 @@ namespace Roda.ScreenGrab
                 Point noteAt = snap.Mouse;
                 snap.Dispose();
 
+                if (send != null)
+                {
+                    // 1979A: "Send to AI" takes the picture itself; nothing is copied or saved here
+                    send(new GrabbedPicture { Image = new Bitmap(image), Title = name, Window = grabbed?.Handle ?? IntPtr.Zero, Mouse = noteAt });
+                    return;
+                }
+
                 bool copied = false;
                 if (GrabLogic.Copies(o.After))
                 {
@@ -115,7 +152,9 @@ namespace Roda.ScreenGrab
 
                 if (!GrabLogic.Saves(o.After))
                 {
-                    if (copied) Note("Copied to the clipboard", noteAt);
+                    // 2218B (7 Dec 2026): with copy only (the default since 2219A), a small picture of the grab in the
+                    // bottom-right corner for 5 seconds, with "Save..." (the Save As box, as 923), like macOS
+                    if (copied) ShowCorner(image, name, o, noteAt);
                     return;
                 }
 
@@ -223,6 +262,36 @@ namespace Roda.ScreenGrab
             args.Param[0] = new EncoderParameter(Encoder.Quality, (long)JpegQuality);
             image.Save(path, codec, args);
         }
+
+        private CornerPicture _corner;
+
+        // 2218B: one corner picture at a time; a new grab replaces the last one. Its own copy of the picture, since the
+        // grab's is disposed when Grab ends.
+        private void ShowCorner(Bitmap image, string name, GrabOptions o, Point noteAt)
+        {
+            try
+            {
+                _corner?.Close();
+                var copy = new Bitmap(image);
+                var corner = new CornerPicture(copy, noteAt);
+                corner.SaveClicked += () =>
+                {
+                    string saved = AskAndSave(copy, name, o);
+                    if (saved != null) Note($"Saved: {Path.GetFileName(saved)}", null);
+                };
+                corner.Closed += (s, e) => { if (_corner == corner) _corner = null; copy.Dispose(); };
+                _corner = corner;
+                corner.ShowInCorner();
+            }
+            catch (Exception ex)
+            {
+                _log($"Screen grabber: corner picture failed: {ex.Message}");
+                Note("Copied to the clipboard", noteAt);
+            }
+        }
+
+        /// <summary>Roda addition (7 Dec 2026): the grabber's note at the mouse, for "Send to AI" ("Sent to Claude Code").</summary>
+        public static void ShowNote(string text, Point? at = null) => Note(text, at);
 
         // A note at the mouse for a few seconds.
         private static void Note(string text, Point? at)

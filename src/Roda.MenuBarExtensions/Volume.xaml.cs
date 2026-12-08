@@ -16,6 +16,7 @@ namespace Roda.MenuBarExtensions
         public Volume()
         {
             InitializeComponent();
+            Roda.Common.PanelColumn.Follow(miOpenVolume);   // 2360A (7 Dec 2026): opens in the action centre's column
         }
 
         // RodaPE change (2 Dec 2026, card 418): the audio query had no error handling (it crashed the PE on 28 Nov).

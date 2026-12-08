@@ -28,6 +28,138 @@
         <Geometry x:Key="IconRestart">M19.5 12a7.5 7.5 0 1 1-2.2-5.3 M20 4v4h-4</Geometry>
         <Geometry x:Key="IconPower">M7 6a7.75 7.75 0 1 0 10 0 M12 3v9</Geometry>
         <Geometry x:Key="IconClose">M6 6l12 12 M18 6L6 18</Geometry>
+        <!-- 2170-2184 (7 Dec 2026): the timers block, its live cards and buttons, drawn for Roda in the same style -->
+        <Geometry x:Key="IconStopwatch">M12 6a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M12 10v3.5l2.5 1.8 M10 2.5h4 M12 2.5V6 M18.5 6.5l1.3-1.3</Geometry>
+        <Geometry x:Key="IconHourglass">M6.5 3h11 M6.5 21h11 M7.5 3c0 5.5 9 5.5 9 9s-9 3.5-9 9 M16.5 3c0 5.5-9 5.5-9 9s9 3.5 9 9</Geometry>
+        <Geometry x:Key="IconBellOff">M8.5 5.2a6 6 0 0 1 9.5 4.8v6 M6 11v6l-1.5 1.5h13 M10 21h4 M3 3l18 18</Geometry>
+        <Geometry x:Key="IconBell">M6 17v-6a6 6 0 0 1 12 0v6l1.5 1.5h-15z M10 21h4</Geometry>
+        <Geometry x:Key="IconPause">M9 6v12 M15 6v12</Geometry>
+        <Geometry x:Key="IconPlay">M8 5.5l10.5 6.5-10.5 6.5z</Geometry>
+        <Geometry x:Key="IconStop">M7 7h10v10H7z</Geometry>
+        <Geometry x:Key="IconLap">M5.5 21V4 M5.5 4h11l-2.5 4 2.5 4h-11</Geometry>
+        <!-- a round icon button on a live card (Pause, Stop, Lap) -->
+        <Style x:Key="RoundButton" TargetType="Button">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+            <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="15" Background="Transparent" BorderThickness="1"
+                                BorderBrush="{DynamicResource RodaBarLine}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarHoverLine}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- a pill: the presets, Lap, Reset; ChipGhost has no fill, ChipGo is the amber main button -->
+        <Style x:Key="Chip" TargetType="Button">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="MinWidth" Value="44"/>
+            <Setter Property="Margin" Value="3,0"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Background" Value="{DynamicResource RodaBarActive}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource RodaBarLine}"/>
+            <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="15" Background="{TemplateBinding Background}" BorderThickness="1"
+                                BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarText}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ChipGhost" TargetType="Button" BasedOn="{StaticResource Chip}">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style x:Key="ChipGo" TargetType="Button" BasedOn="{StaticResource Chip}">
+            <Setter Property="Background" Value="{DynamicResource RodaBarAmber}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
+            <Setter Property="Foreground" Value="{DynamicResource RodaBarBack}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="16,0"/>
+        </Style>
+        <!-- the block's tabs (2170A): Tag "sel" marks the one shown -->
+        <Style x:Key="TabChip" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource RodaBarMuted}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="6" Background="Transparent" Padding="0,4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="sel">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarActive}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- a day of an alarm (2181A): amber when ticked -->
+        <Style x:Key="DayToggle" TargetType="ToggleButton">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="bd" CornerRadius="6" Background="Transparent" BorderThickness="1"
+                                BorderBrush="{DynamicResource RodaBarLine}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarText}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarAmber}"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource RodaBarBack}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
 
         <Style x:Key="LinkButton" TargetType="Button">
@@ -115,49 +247,55 @@
             </Grid.RowDefinitions>
 
             <!-- 1. Roda's own icons (1760A, 1761): Wi-Fi, volume, battery, Bluetooth, brightness, pin.
-                 The five are not wired yet: they start here, and move to the menu bar in the next slice (1765). -->
-            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="12,12,12,6">
-                <StackPanel x:Name="ObjectStrip" Orientation="Horizontal"/>
+                 The five are not wired yet: they start here, and move to the menu bar in the next slice (1765).
+                 Roda change (7 Dec 2026): 20 px above the row (was 12); Erlend found it squeezed under the menu bar. -->
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="12,20,12,6">
+                <!-- 7 Dec 2026: the pin first, at the left end (Erlend: "It is awkwardly placed now") -->
                 <Button x:Name="PinButton" Style="{StaticResource StripButton}" Click="Pin_Click" ToolTip="Keep the panel open">
                     <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}"/>
                 </Button>
+                <StackPanel x:Name="ObjectStrip" Orientation="Horizontal"/>
             </StackPanel>
 
-            <!-- 2. Windows tools (1777, 1778): Settings, Windows Update, Display. No Network link. -->
+            <!-- 2. Light/dark and the timers. Roda change (7 Dec 2026): Windows Settings, Windows Update and Display
+                 settings (1777, 1778) are gone from here; Erlend: they fit better in the Settings menu, which has them. -->
             <Border Grid.Row="1" Margin="12,0,12,8" Padding="0,6,0,0" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
                 <StackPanel Orientation="Horizontal">
-                    <Button Style="{StaticResource StripButton}" Tag="ms-settings:" Click="Tool_Click" ToolTip="Windows Settings"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconSettings}"/></Button>
-                    <Button Style="{StaticResource StripButton}" Tag="ms-settings:windowsupdate" Click="Tool_Click" ToolTip="Windows Update"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconUpdate}"/></Button>
-                    <Button Style="{StaticResource StripButton}" Tag="ms-settings:display" Click="Tool_Click" ToolTip="Display settings"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconDisplay}"/></Button>
                     <!-- 1887C (6 Dec 2026): Windows and Roda between light and dark (Roda's command SwitchLightDark) -->
                     <Button x:Name="LightDarkButton" Style="{StaticResource StripButton}" Tag="SwitchLightDark" Click="Power_Click"
                             ToolTip="Switch Windows and Roda between light and dark"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconLightDark}"/></Button>
+                    <!-- "A plus B" (7 Dec 2026): the timers block, folded away until used; amber with a dot while one is going -->
+                    <Button x:Name="TimersButton" Style="{StaticResource StripButton}" Click="TimersButton_Click"
+                            ToolTip="Timers, stopwatch and alarms">
+                        <Grid>
+                            <Path Style="{StaticResource IconPath}" Data="{StaticResource IconStopwatch}"/>
+                            <Ellipse x:Name="TimersDot" Width="6" Height="6" Fill="{DynamicResource RodaBarAmber}"
+                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-4,0" Visibility="Collapsed"/>
+                        </Grid>
+                    </Button>
+                    <!-- Roda change (7 Dec 2026): do not disturb (1763) is a small button here, with its own icon (a bell
+                         struck through; the moon is Sleep's). Erlend: the card took "too much screen estate for a small
+                         function". Amber while on; the tooltip says why and what is held back. -->
+                    <Button x:Name="DndButton" Style="{StaticResource StripButton}" Click="Dnd_Click">
+                        <Button.ToolTip>
+                            <StackPanel>
+                                <TextBlock Text="Do not disturb" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="DndStatus"/>
+                            </StackPanel>
+                        </Button.ToolTip>
+                        <Path x:Name="DndIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconBellOff}"/>
+                    </Button>
                 </StackPanel>
             </Border>
 
-            <!-- 3. Do not disturb (1763) -->
-            <Border Grid.Row="2" Margin="12,0,12,8" Padding="12,8" CornerRadius="8"
-                    Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Path Grid.Column="0" Data="{StaticResource IconMoon}" Stroke="{DynamicResource RodaBarText}" StrokeThickness="1.7"
-                          StrokeLineJoin="Round" Width="20" Height="20" Stretch="Uniform" Margin="0,0,10,0"/>
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Text="Do not disturb" Foreground="{DynamicResource RodaBarText}" FontSize="14"/>
-                        <TextBlock x:Name="DndStatus" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <CheckBox x:Name="DndSwitch" Grid.Column="2" VerticalAlignment="Center" Click="Dnd_Click"
-                              Style="{StaticResource SlideSwitch}" AutomationProperties.Name="Do not disturb"/>
-                </Grid>
-            </Border>
-
-            <!-- Roda addition (6 Dec 2026, 1911B, 1922A): countdown timer, stopwatch and alarms, built in PanelWindow.Timers.cs -->
-            <Border x:Name="TimersHost" Grid.Row="3" Margin="12,0,12,8" Padding="12,8" CornerRadius="8"
-                    Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"/>
+            <!-- 3. Do not disturb (1763): moved into the row above as a button (7 Dec 2026) -->
+            <!-- Roda addition (6 Dec 2026, 1911B, 1922A; redone 7 Dec, 2170-2184): the timers block (folded away until
+                 the clock icon opens it) and the live cards of what is going, built in PanelWindow.Timers.cs -->
+            <StackPanel Grid.Row="3" Margin="12,0">
+                <Border x:Name="TimersHost" Margin="0,0,0,8" Padding="12,10" CornerRadius="8" Visibility="Collapsed"
+                        Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"/>
+                <StackPanel x:Name="LiveCards"/>
+            </StackPanel>
 
             <!-- 4. Alerts, or the history -->
             <Grid Grid.Row="4" Margin="12,0">
@@ -212,17 +350,34 @@
             </Grid>
 
             <!-- 5. Footer: History link (1762) -->
-            <Border Grid.Row="5" Padding="14,6,12,6" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
-                <DockPanel>
+            <!-- Roda change (7 Dec 2026): who is signed in (the Windows account picture and name) with History on the
+                 right, then the power buttons with Windows' own words beside their icons. Erlend: "The ones on the
+                 bottom should really have their windows text next to them. Also a small profile image". -->
+            <Border Grid.Row="5" Padding="12,8,12,8" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
+                <StackPanel>
+                    <DockPanel Margin="2,0,0,6">
+                        <Button x:Name="HistoryLink" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Click="History_Click"/>
+                        <Grid Width="28" Height="28" VerticalAlignment="Center">
+                            <Ellipse x:Name="UserPictureBack" Fill="{DynamicResource RodaBarActive}"/>
+                            <TextBlock x:Name="UserInitial" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource RodaBarText}"/>
+                            <Ellipse x:Name="UserPicture" Visibility="Collapsed"/>
+                        </Grid>
+                        <TextBlock x:Name="UserName" Margin="8,0,8,0" VerticalAlignment="Center" FontSize="13"
+                                   Foreground="{DynamicResource RodaBarText}" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
                     <!-- Power strip (1780): the Roda menu keeps its own entries too. Each opens Roda's confirmation dialog. -->
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Style="{StaticResource StripButton}" Width="36" Tag="Sleep" Click="Power_Click" ToolTip="Sleep"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconMoon}" Width="18" Height="18"/></Button>
-                        <Button Style="{StaticResource StripButton}" Width="36" Tag="LogOff" Click="Power_Click" ToolTip="Log off"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconLogOff}" Width="18" Height="18"/></Button>
-                        <Button Style="{StaticResource StripButton}" Width="36" Tag="Restart" Click="Power_Click" ToolTip="Restart"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconRestart}" Width="18" Height="18"/></Button>
-                        <Button Style="{StaticResource StripButton}" Width="36" Tag="ShutDown" Click="Power_Click" ToolTip="Shut down"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconPower}" Width="18" Height="18"/></Button>
-                    </StackPanel>
-                    <Button x:Name="HistoryLink" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" VerticalAlignment="Center" Click="History_Click"/>
-                </DockPanel>
+                    <UniformGrid Columns="4">
+                        <Button Style="{StaticResource StripButton}" Width="Auto" Height="34" Tag="Sleep" Click="Power_Click" ToolTip="Sleep">
+                            <StackPanel Orientation="Horizontal"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconMoon}" Width="16" Height="16"/><TextBlock Text="Sleep" Margin="5,0,0,0" FontSize="12" VerticalAlignment="Center"/></StackPanel></Button>
+                        <Button Style="{StaticResource StripButton}" Width="Auto" Height="34" Tag="LogOff" Click="Power_Click" ToolTip="Sign out">
+                            <StackPanel Orientation="Horizontal"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconLogOff}" Width="16" Height="16"/><TextBlock Text="Sign out" Margin="5,0,0,0" FontSize="12" VerticalAlignment="Center"/></StackPanel></Button>
+                        <Button Style="{StaticResource StripButton}" Width="Auto" Height="34" Tag="Restart" Click="Power_Click" ToolTip="Restart">
+                            <StackPanel Orientation="Horizontal"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconRestart}" Width="16" Height="16"/><TextBlock Text="Restart" Margin="5,0,0,0" FontSize="12" VerticalAlignment="Center"/></StackPanel></Button>
+                        <Button Style="{StaticResource StripButton}" Width="Auto" Height="34" Tag="ShutDown" Click="Power_Click" ToolTip="Shut down">
+                            <StackPanel Orientation="Horizontal"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconPower}" Width="16" Height="16"/><TextBlock Text="Shut down" Margin="5,0,0,0" FontSize="12" VerticalAlignment="Center"/></StackPanel></Button>
+                    </UniformGrid>
+                </StackPanel>
             </Border>
         </Grid>
     </Border>

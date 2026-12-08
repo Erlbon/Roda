@@ -32,12 +32,41 @@ namespace Roda.MenuBar
             Screen != null && !Screen.Primary &&
             MenuBarScreenModes.ModeFor(_settings.MenuBarScreenModes, Screen.DeviceName, false, _settings.EnableMenuBarMultiMon) == MenuBarScreenMode.Short;
 
+        /// <summary>2119A (7 Dec 2026): the bar of a feature desktop's screen is short: the Roda menu, the clock and the
+        /// tray, without Programs, Places or the stacks. The feature desktop's own bar sits under it (2142A).</summary>
+        private bool IsFeatureBar => Screen != null && ScreenRoles.IsFeature(Screen.DeviceName);
+
+        private void ScreenRoles_Changed(object sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            setupProgramsMenu();
+            setupPlacesMenu();
+            setupMachinesMenu();   // 2120
+            stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
+            StopMenuBarExtensions();
+            SetupMenuBarExtensions();
+        }));
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr hwnd, int cmd);
+
+        /// <summary>2245B (7 Dec 2026): on a games screen the bar steps aside while a game is in front, and comes back
+        /// when the library is in front or the pointer rests at the top edge. Only hidden, never closed: its place on
+        /// the screen stays reserved, so nothing moves when it comes back.</summary>
+        private void ScreenRoles_BarsAside(string deviceName, bool aside) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (Screen == null || !string.Equals(Screen.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase)) return;
+            IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            if (hwnd != IntPtr.Zero) ShowWindow(hwnd, aside ? 0 /* hide */ : 4 /* show, no activate */);
+        }));
+
         private IEnumerable<UserControlMenuBarExtension> OrderedMenuBarExtensions()
         {
             var order = MenuBarItemOrder.Parse(_settings.MenuBarItemOrder);
-            bool shortBar = IsShortBar;
+            bool featureBar = IsFeatureBar;
+            bool shortBar = !featureBar && IsShortBar;
             return _rodaApplication.MenuBarExtensions.OfType<UserControlMenuBarExtension>()
                 .Select((x, i) => (x, i))
+                .Where(p => !featureBar || p.x.ItemId == MenuBarItemOrder.Clock || p.x.ItemId == MenuBarItemOrder.Tray)
                 .Where(p => !shortBar || p.x.ItemId == MenuBarItemOrder.Clock)
                 .OrderBy(p => MenuBarItemOrder.IndexOf(order, p.x.ItemId))
                 .ThenBy(p => p.i)
@@ -76,6 +105,13 @@ namespace Roda.MenuBar
                 menu.Items.Add(item);
             }
             menu.Items.Add(new Separator());
+            // Roda addition (7 Dec 2026, 1960C): "Make this screen a feature desktop" (desktop build; empty in RodaPE)
+            if (ScreenRoles.FillScreenMenu != null && Screen != null)
+            {
+                int before = menu.Items.Count;
+                ScreenRoles.FillScreenMenu(menu, Screen.DeviceName);
+                if (menu.Items.Count > before) menu.Items.Add(new Separator());
+            }
             var settingsItem = new MenuItem { Header = "Menu bar settings..." };
             settingsItem.Click += (s2, e2) => _settingsUiService.Show("menubar");
             menu.Items.Add(settingsItem);
@@ -130,6 +166,7 @@ namespace Roda.MenuBar
             "OpenWindowsSettings",
             "OpenControlPanel",
             "ShowWhatIsWhere",   // Roda addition (6 Dec 2026, 2012)
+            "CheckForUpdates",   // Roda addition (7 Dec 2026, 2315C): opens Settings at Updates
             "",
             "ShowRunDialog",
             "StartTaskManager",
@@ -154,6 +191,7 @@ namespace Roda.MenuBar
                 case "OpenWindowsSettings": return "Windows Settings";
                 case "OpenControlPanel": return "Control Panel";
                 case "ShowWhatIsWhere": return "What is where...";
+                case "CheckForUpdates": return "Check for updates";
                 case "ShowRunDialog": return "Run...";
                 case "StartTaskManager": return "Task Manager";
                 case "Sleep": return "Sleep";
