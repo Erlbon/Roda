@@ -15,29 +15,39 @@ namespace Roda.InfoStamp
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-        /// <summary>Access guard: paused, report only, or repairs; yellow when the last run is old or there is something to fix.</summary>
+        /// <summary>
+        /// W11PPI's access guard, which every 15 minutes checks (and where set to, repairs) what remote access needs:
+        /// Remote Desktop, its firewall rules, the accounts, Tailscale. Shown in Reach under Remote Desktop as
+        /// "Access check: checked 7 min ago, all in order" (Erlend, 7 Dec 2026: "Access guard" said nothing).
+        /// Yellow when the last check is old or something is off and only reported; red when a repair failed.
+        /// </summary>
         public static StampRow AccessGuard(string json, DateTime now)
         {
             if (string.IsNullOrWhiteSpace(json)) return null;
+            const string label = "Access check";
             try
             {
                 using JsonDocument doc = JsonDocument.Parse(json);
                 JsonElement g = doc.RootElement;
                 DateTime? until = Date(g, "until");
                 if (Bool(g, "paused") && until.HasValue && until.Value > now)
-                    return new StampRow(StampRows.KindAccessGuard, "Access guard", "PAUSED until " + until.Value.ToString("yyyy-MM-dd HH:mm", Inv), StampLevel.Warn);
+                    return new StampRow(StampRows.KindAccessGuard, label, "repairs paused until " + until.Value.ToString("yyyy-MM-dd HH:mm", Inv), StampLevel.Warn);
 
                 DateTime? last = Date(g, "lastRun");
                 if (!last.HasValue) return null;
-                int age = (int)(now - last.Value).TotalMinutes;
+                int age = Math.Max(0, (int)(now - last.Value).TotalMinutes);
                 // a status file from an older guard has no mode, and that guard repaired
                 bool reportOnly = g.TryGetProperty("mode", out JsonElement mode) && mode.ValueKind == JsonValueKind.String && mode.GetString() != "repair";
                 long found = Num(g, "found"), changes = Num(g, "changes"), failures = Num(g, "failures");
                 StampLevel level = failures > 0 ? StampLevel.Bad : (age > 45 || (reportOnly && found > 0)) ? StampLevel.Warn : StampLevel.Normal;
-                string value = reportOnly
-                    ? string.Format(Inv, "last run {0} min ago, report only: {1} to fix, {2} failures", age, found, failures)
-                    : string.Format(Inv, "last run {0} min ago, {1} repairs, {2} failures", age, changes, failures);
-                return new StampRow(StampRows.KindAccessGuard, "Access guard", value, level);
+
+                var bits = new List<string>();
+                if (!reportOnly && changes > 0) bits.Add(string.Format(Inv, "{0} repaired", changes));
+                if (reportOnly && found > 0) bits.Add(string.Format(Inv, "{0} off (only reported, not repaired)", found));
+                if (failures > 0) bits.Add(string.Format(Inv, "{0} could not be repaired", failures));
+                if (bits.Count == 0) bits.Add("all in order");
+                string when = age < 120 ? string.Format(Inv, "{0} min ago", age) : string.Format(Inv, "{0} h ago", age / 60);
+                return new StampRow(StampRows.KindAccessGuard, label, "checked " + when + ", " + string.Join(", ", bits), level);
             }
             catch (Exception) { return null; }
         }
@@ -120,7 +130,7 @@ namespace Roda.InfoStamp
                 }
                 catch (Exception) { }
             }
-            return new StampRow(StampRows.KindPatch, "Patch window", string.Join(", ", bits), level);
+            return new StampRow(StampRows.KindPatch, "Updates", string.Join(", ", bits), level);
         }
 
         /// <summary>Unexpected restarts (red within 7 days, else yellow) and disk errors (red), from health-events.json.</summary>
@@ -158,32 +168,28 @@ namespace Roda.InfoStamp
             return rows;
         }
 
-        /// <summary>Drive health from health-disks.json: "N drive(s) healthy", or a red row for each drive with problems.</summary>
-        public static IEnumerable<StampRow> DriveHealth(string json)
+        /// <summary>
+        /// Each physical drive in health-disks.json: its name, temperature (0 there means the drive does not say) and
+        /// problems. 2336A: the Storage group shows these on each drive's own line, instead of W11PPI's "N drive(s) healthy".
+        /// </summary>
+        public static List<DriveHealthEntry> HealthDisks(string json)
         {
-            var rows = new List<StampRow>();
-            if (string.IsNullOrWhiteSpace(json)) return rows;
+            var list = new List<DriveHealthEntry>();
+            if (string.IsNullOrWhiteSpace(json)) return list;
             try
             {
                 using JsonDocument doc = JsonDocument.Parse(json);
-                if (!doc.RootElement.TryGetProperty("disks", out JsonElement disks)) return rows;
-                List<JsonElement> all = Entries(disks).ToList();
-                var bad = all.Where(d => d.TryGetProperty("problems", out JsonElement p) && Entries(p).Any()).ToList();
-                if (bad.Count == 0)
+                if (!doc.RootElement.TryGetProperty("disks", out JsonElement disks)) return list;
+                foreach (JsonElement d in Entries(disks))
                 {
-                    rows.Add(new StampRow(StampRows.KindDriveHealth, "Drive health", all.Count.ToString(Inv) + " drive(s) healthy"));
-                }
-                else
-                {
-                    foreach (JsonElement b in bad)
-                    {
-                        string problems = string.Join(", ", Entries(b.GetProperty("problems")).Select(p => p.ToString()));
-                        rows.Add(new StampRow(StampRows.KindDriveHealth, "Drive health", Str(b, "name") + ": " + problems, StampLevel.Bad));
-                    }
+                    double? temp = null;
+                    if (d.TryGetProperty("temperature", out JsonElement t) && t.ValueKind == JsonValueKind.Number && t.TryGetDouble(out double v) && v > 0) temp = v;
+                    List<string> problems = d.TryGetProperty("problems", out JsonElement p) ? Entries(p).Select(x => x.ToString()).ToList() : new List<string>();
+                    list.Add(new DriveHealthEntry(Str(d, "name"), temp, problems));
                 }
             }
             catch (Exception) { }
-            return rows;
+            return list;
         }
 
         // ------------------------------------------------------------------ small JSON helpers
@@ -226,5 +232,20 @@ namespace Roda.InfoStamp
 
         private static string Str(JsonElement e, string name)
             => e.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.String ? v.GetString() : (e.TryGetProperty(name, out v) && v.ValueKind != JsonValueKind.Null ? v.ToString() : "");
+    }
+
+    /// <summary>One drive in W11PPI's health-disks.json.</summary>
+    public sealed class DriveHealthEntry
+    {
+        public DriveHealthEntry(string name, double? temperature, List<string> problems)
+        {
+            Name = name ?? "";
+            Temperature = temperature;
+            Problems = problems ?? new List<string>();
+        }
+
+        public string Name { get; }
+        public double? Temperature { get; }
+        public List<string> Problems { get; }
     }
 }
