@@ -155,6 +155,7 @@ namespace Roda.MenuBarExtensions
             NetworkInterface[] all;
             try { all = NetworkInterface.GetAllNetworkInterfaces(); }
             catch (Exception ex) { ShellLogger.Warning($"Network: could not list adapters: {ex.Message}"); return links; }
+            Dictionary<Guid, NetworkLogic.AdapterFlags> flags = ReadAdapterFlags();
 
             foreach (NetworkInterface ni in all)
             {
@@ -169,15 +170,59 @@ namespace Roda.MenuBarExtensions
                         case NetworkInterfaceType.Ppp:
                             continue;
                     }
+                    NetworkLogic.AdapterFlags f = null;
+                    if (Guid.TryParse(ni.Id, out Guid id)) flags.TryGetValue(id, out f);
+                    if (f != null && f.Filter) continue;   // a hidden filter layer: not even its addresses are read
                     WiredLink w = new WiredLink { Label = NetworkLogic.WiredLabel(ni.Description) };
                     Fill(ni, w);
-                    if (!NetworkLogic.ShowAsWired(ni.Description, w.Address, w.Gateway)) continue;
+                    if (!NetworkLogic.ShowAsWired(ni.Description, w.Address, w.Gateway, f)) continue;
                     links.Add(w);
                 }
                 catch (Exception ex) { ShellLogger.Debug($"Network: skipped adapter {ni.Name}: {ex.Message}"); }
             }
             // working links first
             return links.OrderByDescending(l => l.Working).ToList();
+        }
+
+        /// <summary>
+        /// Windows' own flags for every interface, by its GUID (GetIfTable2, 8 Dec 2026): real device, hidden filter
+        /// layer, port present. Empty when they cannot be read; ShowAsWired then falls back to the adapter's name.
+        /// </summary>
+        private static Dictionary<Guid, NetworkLogic.AdapterFlags> ReadAdapterFlags()
+        {
+            Dictionary<Guid, NetworkLogic.AdapterFlags> map = new Dictionary<Guid, NetworkLogic.AdapterFlags>();
+            IntPtr table = IntPtr.Zero;
+            try
+            {
+                if (IpNative.GetIfTable2(out table) != 0 || table == IntPtr.Zero) return map;
+                int count = Marshal.ReadInt32(table, 0);
+                for (int i = 0; i < count; i++)
+                {
+                    IntPtr row = table + IpNative.IfTableRowsOffset + i * IpNative.IfRowSize;
+                    Guid g = Marshal.PtrToStructure<Guid>(row + IpNative.IfRowGuidOffset);
+                    byte b = Marshal.ReadByte(row + IpNative.IfRowFlagsOffset);
+                    NetworkLogic.AdapterFlags f = new NetworkLogic.AdapterFlags
+                    {
+                        Hardware = (b & 0x01) != 0,
+                        Filter = (b & 0x02) != 0,
+                        ConnectorPresent = (b & 0x04) != 0,
+                    };
+                    if (map.TryGetValue(g, out NetworkLogic.AdapterFlags seen))
+                    {
+                        // never seen in practice; if one GUID had two rows, the real adapter wins
+                        seen.Hardware |= f.Hardware;
+                        seen.ConnectorPresent |= f.ConnectorPresent;
+                        seen.Filter &= f.Filter;
+                    }
+                    else map[g] = f;
+                }
+            }
+            catch (Exception ex) { ShellLogger.Debug($"Network: could not read the adapters' flags: {ex.Message}"); }
+            finally
+            {
+                if (table != IntPtr.Zero) IpNative.FreeMibTable(table);
+            }
+            return map;
         }
 
         private static void Fill(NetworkInterface ni, LinkInfo info)
@@ -998,6 +1043,22 @@ namespace Roda.MenuBarExtensions
         [DllImport("dnsapi.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool DnsFlushResolverCache();
+
+        // MIB_IF_TABLE2 / MIB_IF_ROW2 (netioapi.h), 64-bit: NumEntries (4) + padding, then rows of 1352 bytes. In a row:
+        // InterfaceLuid (8), InterfaceIndex (4), InterfaceGuid at 12, Alias and Description (2 x 257 WCHAR) from 28,
+        // physical address fields and Mtu, Type, TunnelType, MediaType, PhysicalMediumType, AccessType, DirectionType,
+        // then the InterfaceAndOperStatusFlags byte at 1152 (bit 0 HardwareInterface, 1 FilterInterface,
+        // 2 ConnectorPresent). Checked against Get-NetAdapter on 8 Dec 2026.
+        public const int IfTableRowsOffset = 8;
+        public const int IfRowSize = 1352;
+        public const int IfRowGuidOffset = 12;
+        public const int IfRowFlagsOffset = 1152;
+
+        [DllImport("iphlpapi.dll")]
+        public static extern uint GetIfTable2(out IntPtr table);
+
+        [DllImport("iphlpapi.dll")]
+        public static extern void FreeMibTable(IntPtr memory);
     }
 
     internal static class WlanNative
