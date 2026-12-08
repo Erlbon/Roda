@@ -1631,7 +1631,11 @@ docs/programs-categories-handover.md). 2390-2399
 Ianitor on PowerShell 7, step 3 (claimed 8 Dec 2026 by the pwsh 7 stick thread; page
 C:\Temp\Claude\ianitor-pwsh7-stick; in Ianitor main through Erlbon/Ianitor pull request 5). They were first claimed as
 2315-2324 on 7 Dec, but that claim was never committed and clashed with the update buttons, so they were renumbered
-on 8 Dec: 2390-2393 used and answered (2390B 2391A 2392A 2393A; first asked as 2315-2318). Next free 2400.
+on 8 Dec: 2390-2393 used and answered (2390B 2391A 2392A 2393A; first asked as 2315-2318). 2400-2409 the names of
+the first Spokes, Roda's engines (claimed 8 Dec 2026 by the SoMe/Steam thread; page C:\Temp\Claude\roda-spoke-names;
+see ROADMAP section 5; 2400-2404 used and answered 8 Dec: 2400A 2401A 2402B 2403B 2404A, so Spoke-Garrio,
+Spoke-Fruor, Spoke-Otium, Spoke-Negotium, Spoke-Struo). 2410-2419 Ianitor on PowerShell 7, step 4: 7 as the default shell (claimed 8 Dec 2026 by
+the pwsh 7 default thread; page C:\Temp\Claude\ianitor-pwsh7-default). Next free 2420.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
