@@ -103,6 +103,7 @@ namespace Roda.MenuBar
         {
             stacksContainer.MenuBar = this;
             programsMenuControl.MenuBar = this;
+            programsMenuControl.Prepare();   // Roda (8 Dec 2026, 2370C): built at start, hidden, so the first open is instant
 
             setupPlacesMenu();
             setupProgramsMenu();

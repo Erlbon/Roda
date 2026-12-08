@@ -1,8 +1,13 @@
-﻿// Roda addition (new file, 6 Dec 2026, 2026A 2031B). Licensed under the Apache License 2.0.
-// The Programs menu fills itself, now that the App Grabber's window is gone (2031B):
-//  - on the first run every installed program is sorted into a group by its name, with the App Grabber's own list of
-//    known programs (moved here from AppGrabberUI.xaml.cs); the rest go under "Uncategorized" (2026A);
-//  - at each later start, a program installed since the last start goes into the group "New" (2031B).
+﻿// Roda addition (new file, 6 Dec 2026, 2026A 2031B; reworked 8 Dec 2026, cards 2372A-2382C). Licensed under the Apache
+// License 2.0.
+// The Programs menu fills itself:
+//  - on the first run every installed program is sorted into its freedesktop category (ProgramClassifier); what nothing
+//    places goes under "Uncategorized" (2379A, shown last);
+//  - at each later start, and whenever the Start Menu changes, a program installed since goes straight into its
+//    category with a small blue dot until it is first opened (2378B); only one nothing places goes into "New";
+//  - once, when this version arrives, the existing menu is re-sorted, except programs in a group the user named
+//    himself (any group that is not one of Cairo's old seven, "New" or "Uncategorized") (2382C);
+//  - from then on every move made by hand is recorded (programs-moved.txt) and never undone.
 // "Since the last start" is kept in %LOCALAPPDATA%\Roda\programs-seen.txt, one program key a line, so a program the
 // user removed from the menu does not come back as new.
 
@@ -11,124 +16,31 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Roda.Common;
+using Roda.Common.Localization;
 using ManagedShell.Common.Logging;
 
 namespace Roda.AppGrabber
 {
     public static class ProgramSorter
     {
-        // categories
-        private static string accessories = Common.Localization.DisplayString.sAppGrabber_Category_Accessories;
-        private static string productivity = Common.Localization.DisplayString.sAppGrabber_Category_Productivity;
-        private static string development = Common.Localization.DisplayString.sAppGrabber_Category_Development;
-        private static string graphics = Common.Localization.DisplayString.sAppGrabber_Category_Graphics;
-        private static string media = Common.Localization.DisplayString.sAppGrabber_Category_Media;
-        private static string internet = Common.Localization.DisplayString.sAppGrabber_Category_Internet;
-        private static string games = Common.Localization.DisplayString.sAppGrabber_Category_Games;
+        /// <summary>The group a newly installed program goes into when nothing places it.</summary>
+        public const string NewGroupName = "New";
 
-        private static readonly string[] KnownNames = {
-            // accessories
-            "File Explorer|full|" + accessories,
-            "Windows Explorer|full|" + accessories,
-            "Command Prompt|full|" + accessories,
-            "Calculator|full|" + accessories,
-            "Notepad|full|" + accessories,
-            "Snipping Tool|full|" + accessories,
-            "Wordpad|full|" + accessories,
-            "Sticky Notes|full|" + accessories,
-            "Paint|full|" + accessories,
-            // productivity
-            "LibreOffice|contains|" + productivity,
-            "OpenOffice|contains|" + productivity,
-            "Access 20|contains|" + productivity,
-            "Excel 20|contains|" + productivity,
-            "Lync 20|contains|" + productivity,
-            "PowerPoint 20|contains|" + productivity,
-            "Publisher 20|contains|" + productivity,
-            "OneNote 20|contains|" + productivity,
-            "Outlook 20|contains|" + productivity,
-            "Skype for Business 20|contains|" + productivity,
-            "Word 20|contains|" + productivity,
-            "Visio 20|contains|" + productivity,
-            "Access|full|" + productivity,
-            "Excel|full|" + productivity,
-            "PowerPoint|full|" + productivity,
-            "Publisher|full|" + productivity,
-            "OneNote|full|" + productivity,
-            "Outlook|full|" + productivity,
-            "Word|full|" + productivity,
-            "Visio|full|" + productivity,
-            "SumatraPDF|full|" + productivity,
-            "Microsoft Teams|full|" + productivity,
-            // development
-            "Android Studio|contains|" + development,
-            "Eclipse|contains|" + development,
-            "Netbeans IDE|contains|" + development,
-            "Notepad++|full|" + development,
-            "Sublime Text|contains|" + development,
-            "Visual Studio 20|contains|" + development,
-            // graphics
-            "Adobe After Effects|contains|" + graphics,
-            "Adobe Illustrator|contains|" + graphics,
-            "Adobe InDesign|contains|" + graphics,
-            "Adobe Dreamweaver|contains|" + graphics,
-            "Adobe Photoshop|contains|" + graphics,
-            "Adobe Premiere|contains|" + graphics,
-            "GIMP |contains|" + graphics,
-            "Inkscape|contains|" + graphics,
-            // media
-            "Windows Media Player|full|" + media,
-            "Spotify|full|" + media,
-            "iTunes|full|" + media,
-            "Audacity|full|" + media,
-            "VLC media player|full|" + media,
-            // internet
-            "Firefox|contains|" + internet,
-            "Thunderbird|contains|" + internet,
-            "Chrome|contains|" + internet,
-            "Remote Desktop Connection|full|" + internet,
-            "PuTTY|full|" + internet,
-            "WinSCP|full|" + internet,
-            "FileZilla|full|" + internet,
-            "Pidgin|full|" + internet,
-            "OneDrive|full|" + internet,
-            "Backup and Sync from Google|full|" + internet,
-            "Dropbox|full|" + internet,
-            "Skype|full|" + internet,
-            "Twitter|full|" + internet,
-            "Microsoft Edge|full|" + internet,
-            "Internet Explorer|full|" + internet,
-            "Slack|full|" + internet,
-            "PureCloud|full|" + internet,
-            "Discord|full|" + internet,
-            // games
-            "Steam|full|" + games,
-            "Epic Games|full|" + games,
-            "Uplay|full|" + games,
-            "Battle.net|full|" + games,
-            "OBS Studio|contains|" + games,
-            "Origin|full|" + games
-        };
-
-        /// <summary>The group for a program by its name, or null when it is not a known program.</summary>
-        public static string GroupFor(ApplicationInfo app)
-        {
-            string name = app.IsStoreApp ? app.Name : Path.GetFileNameWithoutExtension(app.Path ?? "");
-            if (string.IsNullOrEmpty(name)) return null;
-            foreach (string known in KnownNames)
-            {
-                string[] parts = known.Split('|');
-                if (parts[1] == "full" && parts[0] == name) return parts[2];
-                if (parts[1] == "contains" && name.Contains(parts[0])) return parts[2];
-            }
-            return null;
-        }
+        /// <summary>The version of the sorting; the existing menu is re-sorted once when it changes (2382C).</summary>
+        public const string SortVersion = "freedesktop 1";
 
         /// <summary>What identifies a program between starts: the Store app's id, or the shortcut's path.</summary>
         public static string KeyOf(ApplicationInfo app) =>
             ((app.IsStoreApp ? app.Target : app.Path) ?? app.Name ?? "").Trim().ToLowerInvariant();
 
-        private static string SeenFile => Path.Combine(RodaPaths.DataFolder, "programs-seen.txt");
+        #region Files in %LOCALAPPDATA%\Roda
+        /// <summary>The folder the sorter's files are kept in (tests point it elsewhere).</summary>
+        public static string DataFolder { get; set; }
+
+        private static string Folder => DataFolder ?? RodaPaths.DataFolder;
+        private static string SeenFile => Path.Combine(Folder, "programs-seen.txt");
+        private static string MovedFile => Path.Combine(Folder, "programs-moved.txt");
+        private static string SortedFile => Path.Combine(Folder, "programs-sorted.txt");
 
         /// <summary>The programs seen at earlier starts; null when Roda has never noted any (the first time).</summary>
         public static HashSet<string> ReadSeen()
@@ -145,66 +57,228 @@ namespace Roda.AppGrabber
             }
         }
 
-        public static void WriteSeen(IEnumerable<string> keys)
+        public static void WriteSeen(IEnumerable<string> keys) => WriteLines(SeenFile, keys.Distinct().OrderBy(k => k));
+
+        /// <summary>The moves made by hand: program key -> the group it was put in (2382C).</summary>
+        public static Dictionary<string, string> ReadMoves()
         {
+            var moves = new Dictionary<string, string>(StringComparer.Ordinal);
             try
             {
-                Directory.CreateDirectory(RodaPaths.DataFolder);
-                File.WriteAllLines(SeenFile, keys.Distinct().OrderBy(k => k));
+                if (!File.Exists(MovedFile)) return moves;
+                foreach (string line in File.ReadAllLines(MovedFile))
+                {
+                    int tab = line.IndexOf('\t');
+                    if (tab > 0 && tab < line.Length - 1) moves[line.Substring(0, tab)] = line.Substring(tab + 1);
+                }
             }
             catch (Exception ex)
             {
-                ShellLogger.Warning($"ProgramSorter: could not write {SeenFile}: {ex.Message}");
+                ShellLogger.Warning($"ProgramSorter: could not read {MovedFile}: {ex.Message}");
             }
+            return moves;
         }
 
+        /// <summary>Records that the user put a program into a group by hand; the sorter never moves it again.</summary>
+        public static void RecordMove(ApplicationInfo app, string groupName)
+        {
+            if (app == null || string.IsNullOrEmpty(groupName)) return;
+            string key = KeyOf(app);
+            if (key.Length == 0) return;
+            var moves = ReadMoves();
+            moves[key] = groupName;
+            WriteMoves(moves);
+        }
+
+        /// <summary>Keeps the recorded moves when a group is renamed.</summary>
+        public static void RenameMoves(string oldName, string newName)
+        {
+            if (string.IsNullOrEmpty(oldName) || string.IsNullOrEmpty(newName) || oldName == newName) return;
+            var moves = ReadMoves();
+            bool changed = false;
+            foreach (string key in moves.Keys.ToList())
+            {
+                if (moves[key] == oldName) { moves[key] = newName; changed = true; }
+            }
+            if (changed) WriteMoves(moves);
+        }
+
+        private static void WriteMoves(Dictionary<string, string> moves) =>
+            WriteLines(MovedFile, moves.OrderBy(m => m.Key).Select(m => m.Key + "\t" + m.Value));
+
+        /// <summary>True when the existing menu has been re-sorted for this version (2382C).</summary>
+        public static bool IsResorted()
+        {
+            try { return File.Exists(SortedFile) && File.ReadAllText(SortedFile).Trim() == SortVersion; }
+            catch { return false; }
+        }
+
+        public static void MarkResorted() => WriteLines(SortedFile, new[] { SortVersion });
+
+        private static void WriteLines(string file, IEnumerable<string> lines)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(file));
+                File.WriteAllLines(file, lines);
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"ProgramSorter: could not write {file}: {ex.Message}");
+            }
+        }
+        #endregion
+
+        #region Sorting
         /// <summary>
-        /// Puts the installed programs into the Programs menu. Runs on the UI thread (the list is bound to the menu).
-        /// sortAll: the first run (no Programs-list file yet): every program not in the menu is sorted by name.
-        /// Otherwise only the programs not seen before go into "New"; seen is null the first time this runs on a PC
-        /// that already had a Programs list, and then nothing is added (all are only noted). Returns how many were added.
+        /// The first run: every installed program not yet in the menu goes into its category, or into "Uncategorized"
+        /// when nothing places it. Helpers (Uninstall, Help...) are left out. Returns how many were added.
         /// </summary>
-        public static int Fill(CategoryList list, IList<ApplicationInfo> installed, HashSet<string> seen, bool sortAll)
+        public static int SortAll(CategoryList list, IEnumerable<ApplicationInfo> installed, Func<ApplicationInfo, CategoryPick> pickFor,
+            IReadOnlyDictionary<string, string> moves)
         {
             var inMenu = new HashSet<string>(list.FlatList.Select(KeyOf));
             int added = 0;
             foreach (ApplicationInfo app in installed)
             {
+                if (app == null || app.IsHelper) continue;
                 string key = KeyOf(app);
-                if (key.Length == 0 || inMenu.Contains(key)) continue;
-
-                Category target;
-                if (sortAll)
-                {
-                    string group = GroupFor(app);
-                    target = group == null ? list.GetSpecialCategory(AppCategoryType.Uncategorized) : GroupNamed(list, group);
-                }
-                else
-                {
-                    if (seen == null || seen.Contains(key)) continue;
-                    target = GroupNamed(list, NewGroupName);
-                }
-
-                if (target == null) continue;
+                if (key.Length == 0 || !inMenu.Add(key)) continue;
+                Category target = TargetFor(list, app, pickFor(app), moves) ?? list.GetSpecialCategory(AppCategoryType.Uncategorized);
                 target.Add(app);
-                inMenu.Add(key);
                 added++;
             }
             return added;
         }
 
-        /// <summary>The group a program installed since the last start goes into.</summary>
-        public const string NewGroupName = "New";
+        /// <summary>
+        /// At a later start: each installed program not seen before (and not in the menu) goes straight into its
+        /// category with the blue "new" dot (2378B); only one nothing places goes into "New". Nothing is added when
+        /// <paramref name="seen"/> is null (the first time on a PC that already had a Programs list: all are only noted).
+        /// </summary>
+        public static int PlaceNew(CategoryList list, IEnumerable<ApplicationInfo> installed, HashSet<string> seen,
+            Func<ApplicationInfo, CategoryPick> pickFor, IReadOnlyDictionary<string, string> moves)
+        {
+            if (seen == null) return 0;
+            var inMenu = new HashSet<string>(list.FlatList.Select(KeyOf));
+            int added = 0;
+            foreach (ApplicationInfo app in installed)
+            {
+                if (app == null || app.IsHelper) continue;
+                string key = KeyOf(app);
+                if (key.Length == 0 || seen.Contains(key) || !inMenu.Add(key)) continue;
+                Category target = TargetFor(list, app, pickFor(app), moves) ?? GroupNamed(list, NewGroupName);
+                app.IsNew = true;
+                target.Add(app);
+                added++;
+            }
+            return added;
+        }
+
+        /// <summary>
+        /// 2382C: re-sorts the existing menu once. Programs in Cairo's old seven groups, in "New" and in
+        /// "Uncategorized" go into their categories (or "Uncategorized" when nothing places them); groups the user named
+        /// himself, and programs he moved by hand, are left as they are. The old groups are removed once empty.
+        /// Returns how many programs were moved.
+        /// </summary>
+        public static int ResortOnce(CategoryList list, Func<ApplicationInfo, CategoryPick> pickFor, IReadOnlyDictionary<string, string> moves,
+                                     Func<ApplicationInfo, bool> isHelper = null)
+        {
+            var oldNames = OldGroupNames();
+            Category uncategorized = list.GetSpecialCategory(AppCategoryType.Uncategorized);
+            var sources = list.Where(c => c.Type == AppCategoryType.Uncategorized ||
+                                          (c.Type == AppCategoryType.Standard && (oldNames.Contains(c.Name ?? "") || c.Name == NewGroupName)))
+                              .ToList();
+            int moved = 0;
+            foreach (Category source in sources)
+            {
+                foreach (ApplicationInfo app in source.ToList())
+                {
+                    if (moves != null && moves.ContainsKey(KeyOf(app))) continue;   // a hand move is never undone
+                    if (isHelper != null && isHelper(app))
+                    {
+                        // 2380B: a shortcut that is not a program (a web link, Help, Uninstall) leaves the menu;
+                        // search still finds it
+                        source.Remove(app);
+                        moved++;
+                        continue;
+                    }
+                    Category target = TargetFor(list, app, pickFor(app), moves) ?? uncategorized;
+                    if (ReferenceEquals(target, source)) continue;
+                    source.Remove(app);
+                    target.Add(app);
+                    moved++;
+                }
+            }
+            foreach (Category source in sources)
+            {
+                if (source.Type == AppCategoryType.Standard && source.Count == 0 && source.MissingApps.Count == 0) list.Remove(source);
+            }
+            return moved;
+        }
+
+        /// <summary>The group a program goes into: where the user put it by hand, else its category's group (created
+        /// in the menu's order when missing; the finer category is noted on the program). Null when nothing places it.</summary>
+        private static Category TargetFor(CategoryList list, ApplicationInfo app, CategoryPick pick, IReadOnlyDictionary<string, string> moves)
+        {
+            if (moves != null && moves.TryGetValue(KeyOf(app), out string movedTo)) return GroupNamed(list, movedTo);
+            if (pick?.Main == null) return null;
+            app.SubCategory = pick.Finer;
+            return MainGroup(list, pick.Main);
+        }
+
+        /// <summary>The group of a main category (named by its freedesktop name), placed among the other category
+        /// groups in the menu's order when it is made.</summary>
+        public static Category MainGroup(CategoryList list, string column)
+        {
+            Category cat = list.FirstOrDefault(c => c.Type == AppCategoryType.Standard && c.Name == column);
+            if (cat != null) return cat;
+
+            cat = new Category(column, true);
+            int order = FreedesktopCategories.Get(column)?.Order ?? int.MaxValue;
+            int insertAt = -1, lastColumn = -1;
+            for (int i = 0; i < list.Count; i++)
+            {
+                Category c = list[i];
+                if (c.Type != AppCategoryType.Standard || !FreedesktopCategories.IsColumn(c.Name)) continue;
+                lastColumn = i;
+                if (insertAt < 0 && FreedesktopCategories.Get(c.Name).Order > order) insertAt = i;
+            }
+            if (insertAt < 0) insertAt = lastColumn >= 0 ? lastColumn + 1 : list.Count;
+            list.InsertCategory(insertAt, cat);
+            return cat;
+        }
 
         private static Category GroupNamed(CategoryList list, string name)
         {
+            if (FreedesktopCategories.IsColumn(name)) return MainGroup(list, name);
             Category cat = list.GetCategory(name);
-            if (cat == null)
+            if (cat == null || cat.Type != AppCategoryType.Standard)
             {
                 cat = new Category(name, true);
                 list.Add(cat);
             }
             return cat;
         }
+
+        /// <summary>The names Cairo's old seven groups may have, in every language Roda has (2382C).</summary>
+        public static HashSet<string> OldGroupNames()
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal)
+            {
+                "Accessories", "Productivity", "Development", "Graphics", "Media", "Internet", "Games"
+            };
+            foreach (string key in new[]
+            {
+                "sAppGrabber_Category_Accessories", "sAppGrabber_Category_Productivity", "sAppGrabber_Category_Development",
+                "sAppGrabber_Category_Graphics", "sAppGrabber_Category_Media", "sAppGrabber_Category_Internet", "sAppGrabber_Category_Games"
+            })
+            {
+                try { foreach (string name in DisplayString.EveryLanguage(key)) names.Add(name); }
+                catch (Exception ex) { ShellLogger.Debug($"ProgramSorter: {key}: {ex.Message}"); }
+            }
+            return names;
+        }
+        #endregion
     }
 }

@@ -1625,8 +1625,9 @@ C:\Temp\Claude\roda-ai-states; 2144-2149 the AI desktop). 2295-2314 the comparis
 desktop (claimed 7 Dec 2026, page C:\Temp\Claude\roda-compare-ai-media; 2295-2302 used and answered). 2315-2324 the update buttons; 2325-2339 the info stamp's second page; 2340-2359
 per-screen desktops (branch claude/per-screen-desktops-2ab96a). 2360-2369 the menu bar's pop-ups, toasts and roadmap
 lines (claimed 7 Dec 2026, branch claude/menubar-look-fixes-c1fa9f; page C:\Temp\Claude\roda-menubar-look; 2360-2363 used and answered 7 Dec: 2360A 2361A 2362A 2363A, see ROADMAP
-3v). Next free 2370.
-2370-2389 are claimed by the Programs categories thread (8 Dec 2026, branch claude/programs-categories-main). 2390-2399
+3v). 2370-2389 the Programs menu's first open and its program classes, freedesktop's categories (claimed 8 Dec 2026, branch
+claude/programs-categories-main; page C:\Temp\Claude\roda-programs-decisions; 2370-2382 used and answered 8 Dec, see
+docs/programs-categories-handover.md). 2390-2399
 Ianitor on PowerShell 7, step 3 (claimed 8 Dec 2026 by the pwsh 7 stick thread; page
 C:\Temp\Claude\ianitor-pwsh7-stick; in Ianitor main through Erlbon/Ianitor pull request 5). They were first claimed as
 2315-2324 on 7 Dec, but that claim was never committed and clashed with the update buttons, so they were renumbered

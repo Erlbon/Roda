@@ -153,10 +153,177 @@ namespace Roda.AppGrabber
                 QuickLaunch.AddRange(generateAppList(pinnedPath));
         }
 
-        /// <summary>Roda addition (2 Dec 2026, card 485): every installed program (both Start Menu folders and the Store
-        /// apps), read fresh. Unlike ProgramList it touches no dependency property, so it can run on a worker thread
-        /// (an STA thread: the Start Menu is read through shell folders).</summary>
-        public List<ApplicationInfo> GetInstalledApps() => GetApps();
+        /// <summary>Roda addition (2 Dec 2026, card 485; 8 Dec 2026, 2370C): every installed program (both Start Menu
+        /// folders and the Store apps), including the helpers (Uninstall, Help...; IsHelper) the search still finds.
+        /// One shared list, read once and kept: this returns it at once when it has been read, otherwise it waits for
+        /// the read (starting it if none is running). Safe on any thread; the list is a copy.</summary>
+        public List<ApplicationInfo> GetInstalledApps()
+        {
+            List<ApplicationInfo> cached = _installed;
+            if (cached != null) return new List<ApplicationInfo>(cached);
+            try
+            {
+                return new List<ApplicationInfo>(StartInstalledRead().GetAwaiter().GetResult() ?? new List<ApplicationInfo>());
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"AppGrabberService: reading the installed programs failed: {ex.Message}");
+                return new List<ApplicationInfo>();
+            }
+        }
+
+        #region The shared program list (Roda, 8 Dec 2026, 2370C 2371A)
+        private volatile List<ApplicationInfo> _installed;
+        private System.Threading.Tasks.Task<List<ApplicationInfo>> _reading;
+        private bool _readAgain;
+        private readonly object _cacheLock = new object();
+        private readonly List<FileSystemWatcher> _watchers = new List<FileSystemWatcher>();
+        private System.Threading.Timer _changeTimer;
+        private bool _watching;
+        private static readonly TimeSpan ChangeQuiet = TimeSpan.FromSeconds(2);
+
+        /// <summary>The shared list of installed programs, or null before the first read is done.</summary>
+        public IReadOnlyList<ApplicationInfo> InstalledApps => _installed;
+
+        /// <summary>Raised (on the reading thread) after the list has been read, at start and after each change.</summary>
+        public event EventHandler InstalledAppsChanged;
+
+        /// <summary>
+        /// Starts reading the installed programs in the background (on an STA thread of its own: the Start Menu is read
+        /// through shell folders), unless a read is running; returns that read. The first call also starts watching both
+        /// Start Menu folders and the Store-app registrations, so the list is read again only when something changes
+        /// (2371A).
+        /// </summary>
+        public System.Threading.Tasks.Task<List<ApplicationInfo>> StartInstalledRead()
+        {
+            lock (_cacheLock)
+            {
+                if (_reading != null && !_reading.IsCompleted) return _reading;
+                var done = new System.Threading.Tasks.TaskCompletionSource<List<ApplicationInfo>>();
+                _reading = done.Task;
+                var thread = new System.Threading.Thread(() => ReadInstalled(done))
+                {
+                    IsBackground = true,
+                    Name = "Roda installed programs",
+                    Priority = System.Threading.ThreadPriority.Normal
+                };
+                thread.SetApartmentState(System.Threading.ApartmentState.STA);
+                thread.Start();
+                if (!_watching)
+                {
+                    _watching = true;
+                    StartWatching();
+                }
+                return _reading;
+            }
+        }
+
+        private void ReadInstalled(System.Threading.Tasks.TaskCompletionSource<List<ApplicationInfo>> done)
+        {
+            List<ApplicationInfo> list = null;
+            try
+            {
+                var clock = Stopwatch.StartNew();
+                list = GetApps()
+                    .Where(a => a != null && !string.IsNullOrEmpty(a.Name))
+                    .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .ToList();
+                _installed = list;
+                ShellLogger.Info($"AppGrabberService: the shared program list was read in {clock.ElapsedMilliseconds} ms ({list.Count(a => !a.IsHelper)} programs, {list.Count(a => a.IsHelper)} helpers)");
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"AppGrabberService: reading the installed programs failed: {ex.Message}");
+            }
+            finally
+            {
+                done.TrySetResult(list ?? _installed ?? new List<ApplicationInfo>());
+            }
+
+            try { InstalledAppsChanged?.Invoke(this, EventArgs.Empty); }
+            catch (Exception ex) { ShellLogger.Warning($"AppGrabberService: InstalledAppsChanged: {ex}"); }
+
+            bool again;
+            lock (_cacheLock) { again = _readAgain; _readAgain = false; }
+            if (again) ScheduleRead();
+        }
+
+        /// <summary>Something changed: read again once things have been quiet for two seconds (an install writes many
+        /// files); a change during a read reads again after it.</summary>
+        private void ScheduleRead()
+        {
+            lock (_cacheLock)
+            {
+                if (_reading != null && !_reading.IsCompleted)
+                {
+                    _readAgain = true;
+                    return;
+                }
+                if (_changeTimer == null)
+                    _changeTimer = new System.Threading.Timer(_ => StartInstalledRead(), null, ChangeQuiet, System.Threading.Timeout.InfiniteTimeSpan);
+                else
+                    _changeTimer.Change(ChangeQuiet, System.Threading.Timeout.InfiniteTimeSpan);
+            }
+        }
+
+        private void StartWatching()
+        {
+            foreach (string location in searchLocations)
+            {
+                try
+                {
+                    if (string.IsNullOrEmpty(location) || !Directory.Exists(location)) continue;
+                    var w = new FileSystemWatcher(location)
+                    {
+                        IncludeSubdirectories = true,
+                        NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite
+                    };
+                    w.Created += (s, e) => ScheduleRead();
+                    w.Deleted += (s, e) => ScheduleRead();
+                    w.Renamed += (s, e) => ScheduleRead();
+                    w.Changed += (s, e) => ScheduleRead();
+                    w.Error += (s, e) => ShellLogger.Warning($"AppGrabberService: the watch on {location} failed: {e.GetException()?.Message}");
+                    w.EnableRaisingEvents = true;
+                    _watchers.Add(w);
+                }
+                catch (Exception ex)
+                {
+                    ShellLogger.Warning($"AppGrabberService: could not watch {location}: {ex.Message}");
+                }
+            }
+#if !RODAPE
+            StoreAppWatch.Start(ScheduleRead);
+#endif
+        }
+
+        /// <summary>Loads the icons of the menu's programs and of the shared list ahead of time, one at a time at the
+        /// lowest priority on the UI thread's queue (each icon is then fetched on ManagedShell's icon thread), so the
+        /// first open of the menu finds them ready (2370C). No icon cache on disk.</summary>
+        public void PreloadIcons()
+        {
+            var apps = new List<ApplicationInfo>();
+            try
+            {
+                apps.AddRange(CategoryList.FlatList);
+                if (_installed != null) apps.AddRange(_installed.Where(a => !a.IsHelper));
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Debug($"AppGrabberService: icons ahead: {ex.Message}");
+                return;
+            }
+
+            int next = 0;
+            void One()
+            {
+                if (next >= apps.Count) return;
+                try { _ = apps[next].Icon; } catch { }
+                next++;
+                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.SystemIdle, (Action)One);
+            }
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.SystemIdle, (Action)One);
+        }
+        #endregion
 
         // Roda change (6 Dec 2026, first run): reads take turns. At start the Programs menu, the search box and the
         // first-run sorter could all read at once, and two reads at the same moment both failed with "Index was outside
@@ -244,7 +411,18 @@ namespace Roda.AppGrabber
                     }
                     else
                     {
+                        // Roda change (8 Dec 2026, 2380B): a shortcut that is not a program (Uninstall, Help, readme,
+                        // a web link) is kept as a helper: hidden from the Programs menu, still found by search
                         ApplicationInfo app = PathToApp(file.Path, file.DisplayName, false, false);
+                        if (ReferenceEquals(app, null))
+                        {
+                            app = PathToApp(file.Path, file.DisplayName, true, true);
+                            if (!ReferenceEquals(app, null)) app.IsHelper = true;
+                        }
+                        else if (ProgramClassifier.IsHelper(app.Name, app.Path, app.Target))
+                        {
+                            app.IsHelper = true;
+                        }
                         if (!ReferenceEquals(app, null))
                             rval.Add(app);
                     }
@@ -419,6 +597,8 @@ namespace Roda.AppGrabber
                 Save();
             }
 
+            ClearNew(app);
+
             if (app.AllowRunAsAdmin && app.AlwaysAdmin)
             {
                 LaunchProgramVerb(app, "runas");
@@ -454,12 +634,39 @@ namespace Roda.AppGrabber
             }
         }
 
+        /// <summary>Roda addition (8 Dec 2026, 2378B): a program's blue "new" dot goes once it is opened, from wherever
+        /// it is opened (the menu, All programs or the search).</summary>
+        private void ClearNew(ApplicationInfo app)
+        {
+            try
+            {
+                string key = ProgramSorter.KeyOf(app);
+                bool changed = false;
+                foreach (ApplicationInfo inMenu in CategoryList.FlatList)
+                {
+                    if (inMenu.IsNew && (ReferenceEquals(inMenu, app) || ProgramSorter.KeyOf(inMenu) == key))
+                    {
+                        inMenu.IsNew = false;
+                        changed = true;
+                    }
+                }
+                if (app.IsNew) { app.IsNew = false; changed = true; }
+                if (changed) Save();
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Debug($"AppGrabberService: could not clear the new mark of {app?.Name}: {ex.Message}");
+            }
+        }
+
         public void LaunchProgramVerb(ApplicationInfo app, string verb)
         {
             if (app == null)
             {
                 return;
             }
+
+            ClearNew(app);
 
             string path = app.Path;
 
@@ -709,6 +916,11 @@ namespace Roda.AppGrabber
         Category QuickLaunch { get; }
         List<ApplicationInfo> ProgramList { get; }
         List<ApplicationInfo> GetInstalledApps();   // Roda addition (card 485)
+        // Roda addition (8 Dec 2026, 2370C 2371A): the shared program list
+        IReadOnlyList<ApplicationInfo> InstalledApps { get; }
+        event EventHandler InstalledAppsChanged;
+        System.Threading.Tasks.Task<List<ApplicationInfo>> StartInstalledRead();
+        void PreloadIcons();
         bool IsNewList { get; }   // Roda addition (6 Dec 2026, 2026A)
 
         void AddByPath(string[] fileNames, AppCategoryType categoryType);
