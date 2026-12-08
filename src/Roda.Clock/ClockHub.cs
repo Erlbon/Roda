@@ -13,5 +13,9 @@ namespace Roda.Clock
         public static Action ShowTimers { get; set; }
 
         public static bool TimersAvailable => ShowTimers != null;
+
+        /// <summary>8 Dec 2026: asks the action centre to look at the time service again soon (after "Set the time now"),
+        /// so "The clock may be wrong" goes away by itself; null while the action centre or its time check is off.</summary>
+        public static Action RecheckTimeSync { get; set; }
     }
 }

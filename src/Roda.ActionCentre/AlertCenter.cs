@@ -68,6 +68,17 @@ namespace Roda.ActionCentre
         public bool Dismiss(Guid id) => End(id, AlertEndReason.Dismissed);
 
         /// <summary>
+        /// 8 Dec 2026: the active alert with this key ends because what it warned about is over (the clock is right again).
+        /// False when there is none. It goes to the history like a dismissed one.
+        /// </summary>
+        public bool DismissKey(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return false;
+            Alert a = _active.FirstOrDefault(x => x.Key == key);
+            return a != null && End(a.Id, AlertEndReason.Dismissed);
+        }
+
+        /// <summary>
         /// 6 Dec 2026 (1877B): the alert's own button. The alert is dismissed, then its action runs. False when the
         /// alert is gone or has no action.
         /// </summary>

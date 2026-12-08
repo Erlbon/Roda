@@ -206,7 +206,7 @@ namespace Roda.DynamicDesktop.InfoStamp
                 Alert("stamp:w11ppi-old", "W11PPI's info panel will draw over the wallpaper again",
                     "This PC's W11PPI does not know Roda's info stamp yet. Switching its panel off asks for administrator rights and is for every user on this PC; " +
                     "\"Give the panel back to W11PPI\" in Roda's desktop settings, or removing Roda, switches it on again.",
-                    false, "Switch W11PPI's panel off", () => SwitchW11ppiPanel(false));
+                    false, "Switch W11PPI's panel off", SwitchOffAndComeBack);   // 8 Dec 2026: was a bare switch with no answer
             }
         }
 
@@ -243,11 +243,25 @@ namespace Roda.DynamicDesktop.InfoStamp
             }
         }
 
+        /// <summary>
+        /// Both alerts' "Switch W11PPI's panel off". 8 Dec 2026: off the UI thread, and it always answers: when it did not
+        /// work, an alert says why and offers to try again (on a real PC the button seemed to do nothing).
+        /// </summary>
         private void SwitchOffAndComeBack()
         {
-            Task.Run(() => SwitchW11ppiPanel(false)).ContinueWith(t =>
+            string problem = null;
+            Task.Run(() => SwitchW11ppiPanel(false, out problem)).ContinueWith(t =>
             {
-                if (!t.Result || !_running) return;
+                if (!_running) return;
+                if (!t.Result)
+                {
+                    if (problem == null) return;   // answered No to Windows' question: nothing to report
+                    Alert("stamp:w11ppi-switch", "W11PPI's panel was not switched off", problem, false, "Try again", SwitchOffAndComeBack);
+                    return;
+                }
+                Alert("stamp:w11ppi-switch", "W11PPI's panel is switched off",
+                    "For every user on this PC. \"Give the panel back to W11PPI\" in Roda's desktop settings, or removing Roda, switches it on again.",
+                    false, null, null);
                 // the panel's picture may still be the wallpaper: its clean picture goes back once, as when the stamp came on
                 string clean = Path.Combine(_w11ppiCache, "base.jpg");
                 string current = CurrentWallpaper();
@@ -286,18 +300,32 @@ namespace Roda.DynamicDesktop.InfoStamp
         /// A: switches W11PPI's panel task off or on for the whole PC, with administrator rights: runs this Roda.exe with
         /// "/w11ppi-panel off" (or "on"), which Windows asks about first. Returns false when it did not start.
         /// </summary>
-        public static bool SwitchW11ppiPanel(bool on)
+        public static bool SwitchW11ppiPanel(bool on) => SwitchW11ppiPanel(on, out _);
+
+        /// <summary>As above; <paramref name="problem"/> says in plain words why it did not work (null when it did, or when
+        /// Windows' administrator question was answered No).</summary>
+        public static bool SwitchW11ppiPanel(bool on, out string problem)
         {
+            problem = null;
             try
             {
                 string exe = Environment.ProcessPath;
                 ShellLogger.Info($"InfoStamp: asking for administrator rights to switch W11PPI's panel {(on ? "on" : "off")} ({exe} /w11ppi-panel {(on ? "on" : "off")})");
-                Process p = Process.Start(new ProcessStartInfo(exe, "/w11ppi-panel " + (on ? "on" : "off")) { UseShellExecute = true, Verb = "runas" });
-                p?.WaitForExit(30000);
-                return p != null && p.HasExited && p.ExitCode == 0;
+                using Process p = Process.Start(new ProcessStartInfo(exe, "/w11ppi-panel " + (on ? "on" : "off")) { UseShellExecute = true, Verb = "runas" });
+                if (p == null) { problem = "Windows did not start the switch."; return false; }
+                if (!p.WaitForExit(30000)) { problem = "The switch did not finish within 30 seconds."; }
+                else if (p.ExitCode != 0) { problem = W11ppiHandover.SwitchProblem(p.ExitCode); }
+                if (problem != null) ShellLogger.Warning($"InfoStamp: W11PPI's panel was not switched: {problem}");
+                return problem == null;
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+            {
+                ShellLogger.Info("InfoStamp: W11PPI's panel was not switched: the administrator question was answered No");
+                return false;
             }
             catch (Exception ex)
             {
+                problem = "Could not start the switch: " + ex.Message;
                 ShellLogger.Warning($"InfoStamp: W11PPI's panel was not switched: {ex.Message}");
                 return false;
             }

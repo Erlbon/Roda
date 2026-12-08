@@ -40,7 +40,33 @@ namespace Roda.ActionCentre
                     CheckTimeSync();
                 };
                 _syncTimer.Start();
+                // 8 Dec 2026: when the clock is set (Windows' time changed, or "Set the time now" ran), look again
+                // after a moment, so the alert goes away by itself once the clock is right
+                Microsoft.Win32.SystemEvents.TimeChanged += OnTimeChanged;
+                ClockHub.RecheckTimeSync = () => RecheckTimeSyncSoon();
             }
+        }
+
+        private void OnTimeChanged(object sender, EventArgs e) => RecheckTimeSyncSoon();
+
+        private DispatcherTimer _recheckTimer;
+
+        /// <summary>One look at the time service 10 s from now (repeated calls move it, they do not stack).</summary>
+        private void RecheckTimeSyncSoon()
+        {
+            Dispatcher d = System.Windows.Application.Current?.Dispatcher;
+            if (d == null) return;
+            d.BeginInvoke(new Action(() =>
+            {
+                if (_instance != this || _syncTimer == null) return;
+                if (_recheckTimer == null)
+                {
+                    _recheckTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+                    _recheckTimer.Tick += (s, e) => { _recheckTimer.Stop(); CheckTimeSync(); };
+                }
+                _recheckTimer.Stop();
+                _recheckTimer.Start();
+            }));
         }
 
         /// <summary>Developer tools (1804A, "/ctl timers"): opens the panel and its timers block on a tab.</summary>
@@ -61,6 +87,10 @@ namespace Roda.ActionCentre
             SaveTimerState(null, EventArgs.Empty);
             _syncTimer?.Stop();
             _syncTimer = null;
+            Microsoft.Win32.SystemEvents.TimeChanged -= OnTimeChanged;
+            ClockHub.RecheckTimeSync = null;
+            _recheckTimer?.Stop();
+            _recheckTimer = null;
         }
 
         /// <summary>Saves the alarms (after a change in the panel or a once-alarm switching itself off).</summary>
@@ -96,8 +126,14 @@ namespace Roda.ActionCentre
         private async void CheckTimeSync()
         {
             string text = await Task.Run(ReadTimeStatus);
-            string message = TimeSyncStatus.Parse(text)?.AlertMessage();
-            if (message == null || _instance != this) return;
+            TimeSyncStatus status = TimeSyncStatus.Parse(text);
+            if (status == null || _instance != this) return;   // the time service did not answer: leave things as they are
+            string message = status.AlertMessage();
+            if (message == null)
+            {
+                Center.DismissKey("clock-timesync");   // 8 Dec 2026: the clock is right again, so its alert goes
+                return;
+            }
             Center.Post(new Alert
             {
                 Key = "clock-timesync",
