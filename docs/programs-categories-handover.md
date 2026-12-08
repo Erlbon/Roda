@@ -115,9 +115,9 @@ categorise programs? check their categories in choco/winget/pinget or something?
      (`AutoTranslate.Exact`), then the English.
    - `LanguageTests.Every_programs_menu_category_has_Norwegian` fails when a category in categories.tsv has no
      Norwegian: a new or renamed category needs its Norwegian in the same change.
-   - Asked after the build (still open until he answers): the capitals in "Lyd og Bilde" and "Billed- og
-     Fotoredigering", and the spelling "Paralellprosessering" (dictionary: "Parallellprosessering"). Written as he
-     wrote them until then.
+   - Asked after the build: the capitals in "Lyd og Bilde" and "Billed- og Fotoredigering", and the spelling
+     "Paralellprosessering". He chose A (8 Dec 2026): lowercase inside a name, like the rest of Roda's Norwegian, and
+     the dictionary spelling. Written as "Lyd og bilde", "Billed- og fotoredigering", "Parallellprosessering".
 
 ## 1. Why the first open is slow
 
