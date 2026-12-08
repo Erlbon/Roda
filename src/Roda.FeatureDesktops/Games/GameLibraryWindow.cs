@@ -45,7 +45,9 @@ namespace Roda.FeatureDesktops.Games
         private readonly StackPanel _line = new StackPanel { Margin = new Thickness(28, 14, 28, 14) };
         private readonly StackPanel _row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(24, 8, 24, 18) };
         private readonly ScrollViewer _rowScroll;
-        private readonly TextBlock _empty = new TextBlock { Foreground = Dim, FontSize = 16, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center };
+        private readonly TextBlock _empty = new TextBlock { Foreground = Dim, FontSize = 16, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center };
+        private readonly StackPanel _emptyButtons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(8, 16, 0, 0) };
+        private readonly StackPanel _emptyPanel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         private readonly Grid _content;
         private readonly Dictionary<string, ImageSource> _images = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
 
@@ -56,6 +58,9 @@ namespace Roda.FeatureDesktops.Games
 
         /// <summary>A game's action was asked for (Play, folder, store page, properties).</summary>
         public event Action<SteamGame, GameAction> ActionAsked;
+
+        /// <summary>Open Steam (false) or Steam's store (true), from the empty library's buttons.</summary>
+        public event Action<bool> SteamAsked;
 
         /// <summary>The library came to the front (a click on it): the bars come back (2245B).</summary>
         public event Action<GameLibraryWindow> CameForward;
@@ -97,7 +102,12 @@ namespace Roda.FeatureDesktops.Games
 
             var outer = new Grid();
             outer.Children.Add(root);
-            outer.Children.Add(_empty);
+            // with no games: the reason, and while Steam is on the PC, Open Steam and Steam Store to install some
+            _emptyButtons.Children.Add(SteamButton("Open Steam", PlayBrush, false));
+            _emptyButtons.Children.Add(SteamButton("Steam Store", Line, true));
+            _emptyPanel.Children.Add(_empty);
+            _emptyPanel.Children.Add(_emptyButtons);
+            outer.Children.Add(_emptyPanel);
             Content = outer;
 
             PreviewKeyDown += OnKey;
@@ -175,12 +185,14 @@ namespace Roda.FeatureDesktops.Games
 
         #region Showing the games
 
-        /// <summary>Shows the games in this order; the selection stays on the same game where it can.</summary>
-        public void SetGames(IReadOnlyList<SteamGame> games, string emptyText)
+        /// <summary>Shows the games in this order; the selection stays on the same game where it can. With none, the
+        /// empty text, and Open Steam and Steam Store while Steam is on the PC.</summary>
+        public void SetGames(IReadOnlyList<SteamGame> games, string emptyText, bool steamFound)
         {
             _games = games?.ToList() ?? new List<SteamGame>();
             _empty.Text = _games.Count == 0 ? emptyText : "";
-            _empty.Visibility = _games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _emptyPanel.Visibility = _games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _emptyButtons.Visibility = steamFound ? Visibility.Visible : Visibility.Collapsed;
             _content.Visibility = _games.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             if (_games.Count == 0) return;
             if (Selected == null) Select(_games[0], false);
@@ -299,6 +311,25 @@ namespace Roda.FeatureDesktops.Games
             };
             b.Template = FlatButton();
             b.Click += (s, e) => ActionAsked?.Invoke(g, action);
+            return b;
+        }
+
+        private Button SteamButton(string text, Brush back, bool store)
+        {
+            var b = new Button
+            {
+                Content = text,
+                Background = back,
+                Foreground = Brushes.White,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(14, 5, 14, 5),
+                Margin = new Thickness(0, 0, 8, 0),
+                Focusable = false,
+                Cursor = Cursors.Hand,
+                FontWeight = store ? FontWeights.Normal : FontWeights.SemiBold,
+            };
+            b.Template = FlatButton();
+            b.Click += (s, e) => SteamAsked?.Invoke(store);
             return b;
         }
 
