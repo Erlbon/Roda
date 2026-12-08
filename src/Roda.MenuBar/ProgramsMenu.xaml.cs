@@ -17,7 +17,7 @@ namespace Roda.MenuBar
     public partial class ProgramsMenu : UserControl
     {
         public MenuBar MenuBar;
-        
+
         bool hasLoaded;
 
         public ProgramsMenu()
@@ -26,28 +26,70 @@ namespace Roda.MenuBar
         }
 
         // RodaPE change (1 Dec 2026, Programs menu B): the menu is one grouped list, rebuilt from the category list
-        // every time it opens and whenever a category is added, removed or moved. See ProgramsMenu.xaml.
+        // whenever a category or a program in it is added, removed or moved. See ProgramsMenu.xaml.
+        // Roda change (8 Dec 2026, 2370C): the menu is built at start, hidden (Prepare, called by the menu bar), and the
+        // programs come from the shared list in AppGrabberService, read once in the background, so the first open is
+        // instant. Nothing is read when the menu opens.
         private void UserControl_Loaded(object sender, RoutedEventArgs e)
         {
-            if (MenuBar == null)
+            Prepare();
+            SetMaxHeight();
+        }
+
+        /// <summary>Builds the menu's content ahead of its first open (2370C). Safe to call more than once.</summary>
+        public void Prepare()
+        {
+            if (MenuBar?._appGrabber == null || hasLoaded)
             {
                 return;
             }
 
-            if (!hasLoaded)
-            {
-                MenuBar._appGrabber.CategoryList.CollectionChanged += (s, args) => RebuildGroups();
-                hasLoaded = true;
+            hasLoaded = true;
+            var grabber = MenuBar._appGrabber;
+            grabber.CategoryList.CollectionChanged += (s, args) => RebuildSoon();
+            grabber.CategoryList.CategoryChanged += (s, args) => RebuildSoon();
 #if !RODAPE
-                // card 485: the search box, and the installed programs read in the background (first now, then each
-                // time the menu opens, at most every 30 s)
-                searchRow.Visibility = Visibility.Visible;
-                IsVisibleChanged += ProgramsMenu_IsVisibleChanged;
-                RefreshInstalled();
+            // card 485: the search box, and every installed program from the shared list
+            searchRow.Visibility = Visibility.Visible;
+            IsVisibleChanged += ProgramsMenu_IsVisibleChanged;
+            grabber.InstalledAppsChanged += (s, args) => Dispatcher.BeginInvoke(new Action(TakeInstalled));
+            if (grabber.InstalledApps != null) TakeInstalled();
 #endif
-            }
-
             RebuildGroups();
+            BuildHidden();
+        }
+
+        /// <summary>Lays the content out once while the menu is closed, so its parts exist before the first open.</summary>
+        private void BuildHidden()
+        {
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(() =>
+            {
+                if (IsVisible) return;
+                try
+                {
+                    Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    Arrange(new Rect(DesiredSize));
+                }
+                catch (Exception ex)
+                {
+                    ManagedShell.Common.Logging.ShellLogger.Debug($"ProgramsMenu: could not build the menu ahead of its first open: {ex.Message}");
+                }
+            }));
+        }
+
+        private bool _rebuildQueued;
+
+        /// <summary>Rebuilds once after a burst of changes (a sorting moves many programs at once).</summary>
+        private void RebuildSoon()
+        {
+            if (_rebuildQueued) return;
+            _rebuildQueued = true;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+            {
+                _rebuildQueued = false;
+                RebuildGroups();
+                if (!IsVisible) BuildHidden();
+            }));
         }
 
         public sealed class ProgramsMenuGroup
@@ -60,68 +102,50 @@ namespace Roda.MenuBar
         }
 
         #region All programs and search (Roda, card 485, question 450C)
-        private static readonly TimeSpan InstalledRefreshAfter = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan RecentlyInstalledFor = TimeSpan.FromDays(7);
         private const int MaxResults = 30;
-        private List<ApplicationInfo> _installed = new List<ApplicationInfo>();
+        private List<ApplicationInfo> _installed = new List<ApplicationInfo>();   // programs, for All programs
+        private List<ApplicationInfo> _findable = new List<ApplicationInfo>();    // programs and helpers, for the search
         private List<ApplicationInfo> _recent = new List<ApplicationInfo>();
-        private DateTime _installedAt = DateTime.MinValue;
-        private bool _refreshing;
 
-        /// <summary>Reads every installed program on an STA thread of its own (the Start Menu is read through shell
-        /// folders) and rebuilds the menu when done. New installs therefore appear the next time the menu opens.</summary>
-        private void RefreshInstalled()
+        /// <summary>Takes the shared list (2370C): programs for "All programs", programs and helpers for the search
+        /// (2380B: Uninstall, Help and readme shortcuts are not in the menu, but the search finds them).</summary>
+        private void TakeInstalled()
         {
-            if (_refreshing || DateTime.UtcNow - _installedAt < InstalledRefreshAfter || MenuBar?._appGrabber == null) return;
-            _refreshing = true;
-            var grabber = MenuBar._appGrabber;
-            var thread = new System.Threading.Thread(() =>
+            var all = MenuBar?._appGrabber?.InstalledApps;
+            if (all == null) return;
+            _findable = all.ToList();
+            _installed = all.Where(a => !a.IsHelper).ToList();
+            var installed = _installed;
+            System.Threading.Tasks.Task.Run(() =>
             {
-                List<ApplicationInfo> all = null;
                 var recent = new List<ApplicationInfo>();
-                try
+                DateTime since = DateTime.UtcNow - RecentlyInstalledFor;
+                foreach (var app in installed)
                 {
-                    all = grabber.GetInstalledApps()
-                        .Where(a => a != null && !string.IsNullOrEmpty(a.Name))
-                        .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
-                        .ToList();
-                    DateTime since = DateTime.UtcNow - RecentlyInstalledFor;
-                    foreach (var app in all)
+                    if (app.IsStoreApp || string.IsNullOrEmpty(app.Path)) continue;
+                    try
                     {
-                        if (app.IsStoreApp || string.IsNullOrEmpty(app.Path)) continue;
-                        try
-                        {
-                            if (System.IO.File.Exists(app.Path) && System.IO.File.GetCreationTimeUtc(app.Path) > since) recent.Add(app);
-                        }
-                        catch { }
+                        if (System.IO.File.Exists(app.Path) && System.IO.File.GetCreationTimeUtc(app.Path) > since) recent.Add(app);
                     }
+                    catch { }
                 }
-                catch (Exception ex)
-                {
-                    ManagedShell.Common.Logging.ShellLogger.Warning($"ProgramsMenu: reading the installed programs failed: {ex.Message}");
-                }
-
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    _refreshing = false;
-                    _installedAt = DateTime.UtcNow;
-                    if (all == null) return;
-                    _installed = all;
+                    if (!ReferenceEquals(installed, _installed)) return;
                     _recent = recent;
-                    RebuildGroups();
-                    if (!string.IsNullOrEmpty(txtSearch.Text)) UpdateResults();
+                    RebuildSoon();
                 }));
-            })
-            { IsBackground = true, Name = "Roda installed programs" };
-            thread.SetApartmentState(System.Threading.ApartmentState.STA);
-            thread.Start();
+            });
+            RebuildSoon();
+            if (!string.IsNullOrEmpty(txtSearch.Text)) UpdateResults();
         }
 
         private void ProgramsMenu_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
             if (!(e.NewValue is bool visible) || !visible) return;
             txtSearch.Text = "";
-            RefreshInstalled();
+            SetMaxHeight();
             // after the menu has taken the keyboard, so typing right after the Windows key lands in the box
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
             {
@@ -148,10 +172,11 @@ namespace Roda.MenuBar
                 .Where(c => c.Type == AppCategoryType.Standard || c.Type == AppCategoryType.Uncategorized)
                 .SelectMany(c => c);
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var results = favourites.Concat(_installed)
+            var results = favourites.Concat(_findable)
                 .Where(a => a?.Name != null && a.Name.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0)
                 .Where(a => seen.Add(a.Name + "|" + (a.Target ?? a.Path)))
-                .OrderBy(a => a.Name.StartsWith(query, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)
+                .OrderBy(a => a.IsHelper ? 1 : 0)
+                .ThenBy(a => a.Name.StartsWith(query, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)
                 .ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Take(MaxResults)
                 .ToList();
@@ -196,11 +221,20 @@ namespace Roda.MenuBar
         {
             public string Heading { get; set; }
             public Geometry Icon { get; set; }
-            public Thickness Divider { get; set; }
             public List<ProgramsMenuGroup> Groups { get; } = new List<ProgramsMenuGroup>();
+            /// <summary>Rows of the section, for packing the columns: its heading, group headings and programs.</summary>
+            internal double Height { get; set; }
         }
 
-        // Drawn icons (16 x 16, stroke only, the RodaBar style), chosen by the heading's words.
+        /// <summary>Roda addition (8 Dec 2026, 2375B): one column of the menu, holding one or more sections.</summary>
+        public sealed class ProgramsMenuColumn
+        {
+            public List<ProgramsMenuSection> Sections { get; } = new List<ProgramsMenuSection>();
+            public Thickness Divider { get; set; }
+            public double MaxHeight { get; set; } = double.PositiveInfinity;
+        }
+
+        // Drawn icons (16 x 16, stroke only, the RodaBar style), chosen by the heading's words or its freedesktop name.
         private static readonly Dictionary<string, string> IconPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             // sections
@@ -214,6 +248,19 @@ namespace Roda.MenuBar
             { "files", "M1.5,3.5 h5 l1.5,1.5 h6.5 v8.5 h-13 z" },
             { "remote", "M1.5,2.5 h13 v8 h-13 z M5,14 h6 M8,10.5 v3.5 M5.5,7 l2.5,-2.5 l2.5,2.5" },
             { "internet", "M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 z M1.5,8 h13 M8,1.5 c-3,3.5 -3,9.5 0,13 M8,1.5 c3,3.5 3,9.5 0,13" },
+            // Roda addition (8 Dec 2026, 2375B): freedesktop's main categories
+            { "AudioVideo", "M1.5,3.5 h13 v9 h-13 z M6.5,5.5 v5 l4,-2.5 z" },
+            { "Development", "M5,4 L1.5,8 L5,12 M11,4 L14.5,8 L11,12 M9.5,2.5 L6.5,13.5" },
+            { "Education", "M1,6 L8,2.5 L15,6 L8,9.5 z M4,7.5 v3.5 c2,2 6,2 8,0 v-3.5 M14,6.5 v4" },
+            { "Game", "M2.5,5.5 h11 a2,2 0 0 1 2,2 v2 a2,2 0 0 1 -2,2 h-11 a2,2 0 0 1 -2,-2 v-2 a2,2 0 0 1 2,-2 z M4,8.5 h3 M5.5,7 v3 M10.5,8 h0.5 M12.5,9.5 h0.5" },
+            { "Graphics", "M1.5,2.5 h13 v11 h-13 z M1.5,11 l4,-4 l3,3 l2,-2 l4,4 M10.5,5.5 h0.5" },
+            { "Network", "M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 z M1.5,8 h13 M8,1.5 c-3,3.5 -3,9.5 0,13 M8,1.5 c3,3.5 3,9.5 0,13" },
+            { "Office", "M3.5,1.5 h6 l3,3 v10 h-9 z M9.5,1.5 v3 h3 M5.5,7.5 h5 M5.5,9.5 h5 M5.5,11.5 h3" },
+            { "Science", "M6,1.5 h4 M7,1.5 v4.5 L2.5,13.5 h11 L9,6 v-4.5 M4.5,10 h7" },
+            { "Settings", "M2,4 h12 M2,8 h12 M2,12 h12 M5,2.5 v3 M10,6.5 v3 M7,10.5 v3" },
+            { "System", "M10.5,1.5 a3.5,3.5 0 0 0 -3,5 L2,12 l2,2 l5.5,-5.5 a3.5,3.5 0 0 0 5,-3 l-2,2 l-2,-0.5 l-0.5,-2 z" },
+            { "Utility", "M1.5,5.5 h13 v8 h-13 z M5.5,5.5 v-2.5 h5 v2.5 M1.5,9 h13" },
+            { "HealthFitness", "M8,13.5 C3,10 1.5,7.5 1.5,5.5 a3,3 0 0 1 6.5,-1 a3,3 0 0 1 6.5,1 c0,2 -1.5,4.5 -6.5,8 z" },
             { "", "M1.5,2.5 h13 v11 h-13 z M1.5,5.5 h13" }
         };
 
@@ -230,6 +277,17 @@ namespace Roda.MenuBar
         }
 
         private const double WorkAreaMargin = 40; // room below the menu inside the work area
+        private const double ColumnWidth = 250;
+
+        // Roda addition (8 Dec 2026, 2375B): the rows' heights, to fill the columns evenly within the screen's height
+        private const double SectionHeadingHeight = 30;
+        private const double GroupHeadingHeight = 24;
+        private const double ProgramHeight = 24;
+        private const double SectionGap = 8;
+
+        /// <summary>2376C: a category's finer categories become grey group headings only when it has more than eight
+        /// programs.</summary>
+        private const int FinerGroupsAbove = 8;
 
         private void SetMaxHeight()
         {
@@ -240,7 +298,7 @@ namespace Roda.MenuBar
                 {
                     workHeight = MenuBar.Screen.WorkingArea.Height / MenuBar.DpiScale;
                 }
-                programsScroller.MaxHeight = Math.Max(200, workHeight - WorkAreaMargin);
+                programsScroller.MaxHeight = Math.Max(200, workHeight - WorkAreaMargin - (searchRow.Visibility == Visibility.Visible ? 36 : 0));
             }
             catch
             {
@@ -248,8 +306,22 @@ namespace Roda.MenuBar
             }
         }
 
+        private double WorkWidth()
+        {
+            try
+            {
+                if (MenuBar?.Screen != null && MenuBar.DpiScale > 0) return MenuBar.Screen.WorkingArea.Width / MenuBar.DpiScale;
+                return SystemParameters.WorkArea.Width;
+            }
+            catch
+            {
+                return 1366;
+            }
+        }
+
         private void RebuildGroups()
         {
+            if (MenuBar?._appGrabber == null) return;
             var sections = new List<ProgramsMenuSection>();
 
             // RodaPE change (2 Dec 2026, card 429): the menu's height follows the screen's work area (was a fixed 700 px,
@@ -272,6 +344,14 @@ namespace Roda.MenuBar
                     continue;
                 }
 
+                // Roda addition (8 Dec 2026, 2375B 2376C): a group named by its freedesktop category is a section of its
+                // own, with its finer categories as grey group headings when it has more than eight programs
+                if (FreedesktopCategories.IsColumn(cat.Name))
+                {
+                    sections.Add(CategorySection(cat));
+                    continue;
+                }
+
                 string name = cat.Name ?? "";
                 string heading = name;
                 string title = "";
@@ -288,8 +368,7 @@ namespace Roda.MenuBar
                     section = new ProgramsMenuSection
                     {
                         Heading = heading,
-                        Icon = IconFor(heading),
-                        Divider = new Thickness(sections.Count == 0 ? 0 : 1, 0, 0, 0)
+                        Icon = IconFor(heading)
                     };
                     sections.Add(section);
                 }
@@ -303,13 +382,13 @@ namespace Roda.MenuBar
                 });
             }
 
+            // 2379A: "Uncategorized" stays, at the end
             if (uncategorized != null)
             {
                 var section = new ProgramsMenuSection
                 {
                     Heading = uncategorized.DisplayName,
-                    Icon = IconFor(""),
-                    Divider = new Thickness(sections.Count == 0 ? 0 : 1, 0, 0, 0)
+                    Icon = IconFor("")
                 };
                 section.Groups.Add(new ProgramsMenuGroup
                 {
@@ -321,16 +400,40 @@ namespace Roda.MenuBar
                 sections.Add(section);
             }
 
+            foreach (var s in sections)
+            {
+                s.Height = SectionHeadingHeight + SectionGap + s.Groups.Sum(g =>
+                    (g.TitleVisibility == Visibility.Visible ? GroupHeadingHeight : 0) + ProgramHeight * CountOf(g.Category));
+            }
+
+            // 2375B: the sections stacked in the fewest columns that fit the screen's height, filled evenly
+            var columns = new List<ProgramsMenuColumn>();
+            if (sections.Count > 0)
+            {
+                double room = programsScroller.MaxHeight - 8;
+                bool hasAll = false;
+#if !RODAPE
+                hasAll = _installed.Count > 0;
+#endif
+                int maxColumns = Math.Max(1, (int)((WorkWidth() - 40) / ColumnWidth) - (hasAll ? 1 : 0));
+                foreach (List<int> packed in ColumnPacker.Pack(sections.Select(s => s.Height).ToList(), room, maxColumns))
+                {
+                    var column = new ProgramsMenuColumn { Divider = new Thickness(columns.Count == 0 ? 0 : 1, 0, 0, 0) };
+                    column.Sections.AddRange(packed.Select(i => sections[i]));
+                    columns.Add(column);
+                }
+            }
+
 #if !RODAPE
             // Roda change (2 Dec 2026, card 485, question 450C): after your own categories (the Favourites part), a last
             // column with every installed program, kept up to date by itself, "Recently installed" (7 days) on top.
+            // Roda change (8 Dec 2026, 2375B): it scrolls by itself, so the category columns keep within the screen.
             if (_installed.Count > 0)
             {
                 var all = new ProgramsMenuSection
                 {
                     Heading = "All programs",
-                    Icon = IconFor(""),
-                    Divider = new Thickness(sections.Count == 0 ? 0 : 1, 0, 0, 0)
+                    Icon = IconFor("")
                 };
                 if (_recent.Count > 0)
                 {
@@ -349,15 +452,56 @@ namespace Roda.MenuBar
                     Category = _installed,
                     TitleVisibility = _recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed
                 });
-                sections.Add(all);
+                var allColumn = new ProgramsMenuColumn
+                {
+                    Divider = new Thickness(columns.Count == 0 ? 0 : 1, 0, 0, 0),
+                    MaxHeight = Math.Max(200, programsScroller.MaxHeight - 8)
+                };
+                allColumn.Sections.Add(all);
+                columns.Add(allColumn);
             }
 #endif
 
-            groupedProgramsList.ItemsSource = sections;
+            groupedProgramsList.ItemsSource = columns;
             // Roda change (card 485): while a search is shown, the grouped list stays hidden
             bool searching = !string.IsNullOrEmpty(txtSearch.Text);
-            txtNoPrograms.Visibility = sections.Count == 0 && !searching ? Visibility.Visible : Visibility.Collapsed;
-            programsScroller.Visibility = sections.Count == 0 || searching ? Visibility.Collapsed : Visibility.Visible;
+            txtNoPrograms.Visibility = columns.Count == 0 && !searching ? Visibility.Visible : Visibility.Collapsed;
+            programsScroller.Visibility = columns.Count == 0 || searching ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private static int CountOf(System.Collections.IEnumerable list) =>
+            list is System.Collections.ICollection c ? c.Count : list?.Cast<object>().Count() ?? 0;
+
+        /// <summary>A section for a freedesktop main category's group: one list, or, above eight programs, a grey group
+        /// heading per finer category (programs without one first, under no heading) (2376C).</summary>
+        private static ProgramsMenuSection CategorySection(Category cat)
+        {
+            var section = new ProgramsMenuSection
+            {
+                Heading = cat.DisplayName,
+                Icon = IconFor(cat.Name)
+            };
+
+            if (cat.Count <= FinerGroupsAbove)
+            {
+                section.Groups.Add(new ProgramsMenuGroup { Title = "", Icon = IconFor(""), Category = cat, TitleVisibility = Visibility.Collapsed });
+                return section;
+            }
+
+            var byFiner = cat.GroupBy(a => FreedesktopCategories.Get(a.SubCategory) is CategoryInfo f && f.Code != cat.Name ? f : null)
+                             .OrderBy(g => g.Key == null ? -1 : g.Key.Order);
+            foreach (var g in byFiner)
+            {
+                string title = g.Key == null ? "" : FreedesktopCategories.DisplayName(g.Key.Code);
+                section.Groups.Add(new ProgramsMenuGroup
+                {
+                    Title = title,
+                    Icon = IconFor(""),
+                    Category = g.ToList(),
+                    TitleVisibility = title.Length > 0 ? Visibility.Visible : Visibility.Collapsed
+                });
+            }
+            return section;
         }
 
         #region Context menu
@@ -510,7 +654,10 @@ namespace Roda.MenuBar
             Category newCat = appNewCat[1] as Category;
 
             ai.Category?.Remove(ai);   // Roda (card 485): a program from All programs is in no category yet
+            ai.SubCategory = null;     // Roda (8 Dec 2026, 2382C): moved by hand; recorded, never undone
+            ai.IsNew = false;
             newCat.Add(ai);
+            ProgramSorter.RecordMove(ai, newCat.Name);
 
             MenuBar._appGrabber.Save();
         }
@@ -536,7 +683,10 @@ namespace Roda.MenuBar
                         MenuBar._appGrabber.CategoryList.Add(newCat);
 
                         ai.Category?.Remove(ai);   // Roda (card 485)
+                        ai.SubCategory = null;     // Roda (8 Dec 2026, 2382C): a hand move, recorded
+                        ai.IsNew = false;
                         newCat.Add(ai);
+                        ProgramSorter.RecordMove(ai, newCat.Name);
 
                         MenuBar._appGrabber.Save();
                     }
@@ -589,6 +739,7 @@ namespace Roda.MenuBar
                 (bool? result) => {
                     if (result == true)
                     {
+                        ProgramSorter.RenameMoves(category.Name, inputControl.Text);   // Roda (8 Dec 2026, 2382C)
                         category.Name = inputControl.Text;
                         MenuBar._appGrabber.Save();
                     }

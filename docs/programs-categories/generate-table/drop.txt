@@ -1,0 +1,98 @@
+# Keys removed by hand after reading the generated table. Format: key<TAB>reason. Applied last.
+abc	wrong: a P2P client class on a generic word
+adobe atmosphere player	wrong class
+adobe atmosphere plugin	wrong class
+adobe presenter	wrong class
+adobe ultra	wrong class
+adobe dimensions	wrong class
+adobe director	wrong class
+adobe bridge version	version noise
+corel painter version	version noise
+movie magic screenwriter version	version noise
+bids helper	not a program people install
+epiphany	wrong class
+architecture & design	not a program
+security	generic word
+record	generic word
+pdf tools	generic
+polypad	wrong class
+wpcleaner	wrong class
+huggle	wrong class
+freelens	wrong class
+tesseract	wrong class
+processing	generic word
+previous	generic word
+liquid xml studio	doubtful
+scientific workplace	wrong class
+wordperfect	wrong class
+agda	library or prover, not a desktop program
+alglib	library
+cplex	library
+numpy	library
+gnu mpfr	library
+parallel linear algebra for scalable multi core architectures	library
+discrete anisotropic radiative transfer	scientific code
+econometrics software library	library
+metamath	prover
+z3 theorem prover	prover
+spass	prover
+jacal	library
+isabelle	prover
+libarchive	library
+atool	command line helper
+bsdcpio	command line helper
+bsdtar	command line helper
+patool	command line helper
+skype for business server	server product
+netscope server	server product
+microsoft photos	wrong class, replaced by hand
+microsoft photos video editor	wrong class
+windows calculator	wrong class, replaced by hand
+microsoft onedrive	wrong class, replaced by hand
+dropbox	wrong class, replaced by hand
+gnu emacs	Development;TextEditor is kept by hand as emacs
+file manager	generic
+media player	generic
+adobe photodeluxe	wrong class
+lotus	generic
+microsoft write	old and doubtful
+cursor	generic word
+dolphin	ambiguous (KDE file manager or emulator)
+dolphin emulator	moved to hand row
+element	generic word
+signal	generic word
+signal desktop	moved to hand row
+pioneer	generic word
+neko	generic word
+oneko	toy
+heroic	hand row instead
+furnace	generic word
+olive	generic word
+scratch	generic word
+inform	generic word
+sleek	generic word
+daty	obscure
+sugar chess	obscure
+moonlight	ambiguous
+the cave	generic game title
+the guild	generic game title
+the ramp	generic game title
+arena	generic word
+arc	short generic
+boom	generic word
+plexamp	doubtful categories
+parabolic	doubtful
+surge engine	wrong categories
+surge the rabbit	wrong categories
+tux paint	doubtful categories mix
+dropbox paper	n/a
+minit	generic word
+moria	generic word
+sirocco	generic word
+clem	generic word
+editor	generic word
+fusion	generic word
+zip	generic word
+ipe	short, obscure
+kibi	obscure
+alma zutto soba ni..	not normalised (two trailing dots)

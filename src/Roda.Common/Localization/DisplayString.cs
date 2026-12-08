@@ -78,6 +78,20 @@ namespace Roda.Common.Localization
             return TextsFile.Translate(Settings.Instance.Language, english);
         }
 
+        /// <summary>Roda addition (8 Dec 2026, 2382C): a DisplayString key's text in every language Roda has (to know
+        /// a group the code named in some language, whatever the language is now).</summary>
+        public static IEnumerable<string> EveryLanguage(string key)
+        {
+            var found = new List<string>();
+            foreach (var p in typeof(Language).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+            {
+                if (p.GetValue(null) is Dictionary<string, string> table && table.TryGetValue(key, out string text) && !string.IsNullOrEmpty(text))
+                    found.Add(text);
+            }
+            if (TextsFile.Lookup("nb_NO", key) is string nb) found.Add(nb);
+            return found;
+        }
+
         private static Dictionary<string, string> pickTable(string language, out bool isDefault)
         {
             Dictionary<string, string> lang;

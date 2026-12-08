@@ -108,6 +108,10 @@ namespace Roda.AppGrabber {
                     case AppCategoryType.QuickLaunch:
                         return DisplayString.sAppGrabber_QuickLaunch;
                     default:
+                        // Roda addition (8 Dec 2026, 2377A): a group named by its freedesktop category shows the
+                        // category's plain name, in the chosen language
+                        if (FreedesktopCategories.IsColumn(Name))
+                            return FreedesktopCategories.DisplayName(Name);
                         if (Name.Length > 0)
                             return Name;
                         else
