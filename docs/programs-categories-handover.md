@@ -101,10 +101,23 @@ categorise programs? check their categories in choco/winget/pinget or something?
    - 2389A: dragging only in edit mode; a drop on a grey finer heading sets the finer category too; every drag is a
      hand move (2382C). Right-click "Change category" gets the finer categories as a submenu under each main one.
    - Next: build it on a new branch from `claude/programs-menu-build-4ed81d` (PR #24), or from main once #24 is merged.
-8. **Still to put to Erlend (2377A)**: one table of every category (freedesktop code, English name, proposed
-   Norwegian) in chat. No Norwegian category name is written until he has gone over it. Proposed for the main
-   categories: Lyd og video, Lyd, Video, Programmering, Læring, Spill, Bilder, Internett, Kontor, Vitenskap,
-   Innstillinger, System, Verktøy, Helse. The finer ones still need proposals.
+8. **Norwegian category names (2377A), done 8 Dec 2026** on branch `claude/programs-categories-nb`. Erlend went over
+   the whole table (code, English, proposed Norwegian) in chat. He changed 15 rows and kept the rest as proposed ("just
+   put it in. No glaring mistakes, at least"). His words, as he wrote them:
+   AudioVideo Lyd og Bilde, Education Utdannelse, Building Programmeringsverktøy, IDE Programmeringsklienter, Profiling
+   Profileringsverktøy, WebDevelopment Nettutvikling, PDA Mobile enheter, WordProcessor Tekstbehandling,
+   RasterGraphics Billed- og Fotoredigering, Dialup Modem, Feed Strømming og podcaster, Languages Språk,
+   DataVisualization Datavisualisering, ParallelComputing Paralellprosessering, GUIDesigner Grafisk designer.
+   - The names are in texts.json "nb_NO", keyed by the English in categories.tsv. Nine were there already with the same
+     word (Lyd, Spill, Bilder, Innstillinger, System, E-post, Meldinger, Sikkerhet, Tilgjengelighet).
+   - "Sleep" (already "Hvilemodus") and "History" (already "Logg") have their own keys, "Programs menu category: Sleep"
+     = Søvn and "Programs menu category: History" = Historie. `FreedesktopCategories.DisplayName` tries that key first
+     (`AutoTranslate.Exact`), then the English.
+   - `LanguageTests.Every_programs_menu_category_has_Norwegian` fails when a category in categories.tsv has no
+     Norwegian: a new or renamed category needs its Norwegian in the same change.
+   - Asked after the build (still open until he answers): the capitals in "Lyd og Bilde" and "Billed- og
+     Fotoredigering", and the spelling "Paralellprosessering" (dictionary: "Parallellprosessering"). Written as he
+     wrote them until then.
 
 ## 1. Why the first open is slow
 
