@@ -47,6 +47,11 @@ namespace Roda.Common.Localization
         /// is English).</summary>
         public static string Text(string english) => TextsFile.Translate(Settings.Instance.Language, english);
 
+        /// <summary>Roda addition (8 Dec 2026, 2377A): the translation of exactly this text in the chosen language, or
+        /// null (no {0} patterns, no line-by-line). For a word that needs a different translation in one place, such
+        /// as a Programs-menu category whose English is used elsewhere with another meaning.</summary>
+        public static string Exact(string key) => TextsFile.Lookup(Settings.Instance.Language, key);
+
         private static bool Active => TextsFile.CodeFor(Settings.Instance.Language) != null;
 
         private static void OnLoaded(object sender, RoutedEventArgs e)

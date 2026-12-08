@@ -55,6 +55,37 @@ namespace Roda.Settings.Tests
                 string.Join("\n", missing.Select(m => $"{m.Value}: {JsonSerializer.Serialize(m.Key)}")));
         }
 
+        // 2377A (8 Dec 2026): the Programs menu's category names are in categories.tsv, not in the code, so the scan
+        // above does not see them. Each main and finer category needs Norwegian, under its English or under its own
+        // key ("Programs menu category: Sleep") where the English already means something else in Roda.
+        [Fact]
+        public void Every_programs_menu_category_has_Norwegian()
+        {
+            string tsv = Path.Combine(SourceFolder(), "Roda.AppGrabber", "Categories", "categories.tsv");
+            var missing = new List<string>();
+            foreach (string line in File.ReadAllLines(tsv))
+            {
+                if (line.Length == 0 || line.StartsWith("#")) continue;
+                string[] cols = line.Split('\t');
+                if (cols.Length < 5 || (cols[1] != "main" && cols[1] != "finer")) continue;
+                string english = cols[4];
+                bool own = Norwegian.TryGetValue("Programs menu category: " + english, out string o) && !string.IsNullOrEmpty(o);
+                bool plain = Norwegian.TryGetValue(english, out string p) && !string.IsNullOrEmpty(p);
+                if (!own && !plain) missing.Add($"{cols[0]}: {english}");
+            }
+            Assert.True(missing.Count == 0, "Programs-menu categories with no Norwegian (add them to nb_NO in texts.json):\n" + string.Join("\n", missing));
+        }
+
+        [Fact]
+        public void A_category_with_its_own_key_does_not_take_the_other_meaning()
+        {
+            Assert.Equal("Hvilemodus", TextsFile.Lookup("nb_NO", "Sleep"));
+            Assert.Equal("Søvn", TextsFile.Lookup("nb_NO", "Programs menu category: Sleep"));
+            Assert.Equal("Logg", TextsFile.Lookup("nb_NO", "History"));
+            Assert.Equal("Historie", TextsFile.Lookup("nb_NO", "Programs menu category: History"));
+            Assert.Null(TextsFile.Lookup("nb_NO", "Programs menu category: Tools"));
+        }
+
         [Fact]
         public void Every_Norwegian_text_keeps_the_holes_of_its_English()
         {
