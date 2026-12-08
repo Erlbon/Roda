@@ -525,6 +525,7 @@ power buttons with words and the user's picture).
 - Background engines may carry their own licence (Erlend, 8 Dec 2026: "I think all of the features or themes will have a background engine, it is fine if those engines have a seperate license"). Each feature desktop or theme can have an engine behind it, and an engine may be GPL, LGPL or AGPL code (a retooled Pidgin, for example), while Roda itself stays Apache-2.0 and the borrowing rule (GPL code is ideas only inside Roda) is unchanged. What keeps them apart, so the GPL does not reach Roda:
   1. The engine is a program of its own (its own .exe and process), never a DLL or library loaded into Roda.
   2. Roda talks to it only from outside, through a small written-up channel: command line, a pipe or local socket with simple messages, or files (as the AI state command, 1977A, and the sensor helper, 1967B, already do). No shared internal data structures.
-  3. Its code lives apart, in its own repository or a top folder with its own LICENSE file, and Roda's notices name it.
+  3. Its code lives apart, in a repository of its own (Erlend, 8 Dec 2026: "Ok, we will add new repos"), with its own LICENSE file, and Roda's notices name it. Never a project reference from Roda's solution to an engine.
   4. Shipped beside Roda (installer, RodaPE stick) as a separate program, with its source published as its licence asks.
   5. Roda works without it: a missing engine greys out that feature, as a missing program does today (2150B).
+- Roda's engines are named Spoke-something (Erlend, 8 Dec 2026: "All the Roda engines will be named Spoke-something"): the spokes of Roda's wheel, one repository each, for example Spoke-SoMe for the SoMe desktop's engine. None exists yet.
