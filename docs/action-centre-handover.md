@@ -1630,7 +1630,9 @@ lines (claimed 7 Dec 2026, branch claude/menubar-look-fixes-c1fa9f; page C:\Temp
 Ianitor on PowerShell 7, step 3 (claimed 8 Dec 2026 by the pwsh 7 stick thread; page
 C:\Temp\Claude\ianitor-pwsh7-stick; in Ianitor main through Erlbon/Ianitor pull request 5). They were first claimed as
 2315-2324 on 7 Dec, but that claim was never committed and clashed with the update buttons, so they were renumbered
-on 8 Dec: 2390-2393 used and answered (2390B 2391A 2392A 2393A; first asked as 2315-2318). Next free 2400.
+on 8 Dec: 2390-2393 used and answered (2390B 2391A 2392A 2393A; first asked as 2315-2318). 2400-2409 the names of
+the first Spokes, Roda's engines (claimed 8 Dec 2026 by the SoMe/Steam thread; page C:\Temp\Claude\roda-spoke-names;
+see ROADMAP section 5). Next free 2410.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
