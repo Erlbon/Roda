@@ -442,6 +442,30 @@ Snooze, StateLines/LoadState; ClockRequests.TryLength/TryPreset. Settings: Clock
 PanelWindow.Timers.cs rewritten; alerts carry "Again" / "Snooze 10 min" (ActionCentreHost.Clock.cs); the bar's mark is
 filled or hollow (Clock.xaml.cs). The tick runs only while the panel shows. Not tried live yet.
 
+Answers of 8 Dec 2026 on tidying the clock's menu (start-time thread, branch claude/clock-menu-decisions; page
+C:\Temp\Claude\roda-clock-menu). Erlend found the menu "pretty messy" on the real PC. Not built yet: build on a new
+branch from main, and show him a mockup of the box (2425B) before building it.
+- 2420B only the faces that are on (on the bar) keep their line in the menu; the rest sit behind one "More faces" line
+  with today's submenus. On the rejected A (every face with its own switch in one submenu): "A is insane. All of that
+  belongs in settings, not on the extended view of the app. Why is the interface so you can have all the time and
+  clocks at the same time? That is not happening."
+- 2421B the menu's "Pin the box" becomes "Keep the box open", with a tick when on, next to "More faces".
+- 2422A the last line (Cairo's "Open Date & Time settings", with Windows' calendar icon) becomes two lines, no icon:
+  "Clock settings..." opens the Clock group in Roda's settings; "Windows' date and time..." opens timedate.cpl as now.
+- 2423A "Set the time now" moves to the bottom group, after "Windows' date and time...".
+- 2424 (his note, ruled as worded) "Count-down...", "Count-up..." and "Timer and stopwatch..." leave the clock's menu;
+  only "Convert dates..." stays there. "Countdown and count-up are parts of the stopwatch, they don't have to be
+  there." Takes back the menu half of 1919B and 1921B.
+- 2425B no faces in the box beneath the clock: "only calendar and the settings lines we put in in the questions now."
+  So a face is Off or On the bar only (takes back the box half of 1915B). As worded, the box holds the month view and
+  the menu's lines; he did not name the world clocks: check them in the mockup.
+- 2426B the timer and stopwatch stay in the action centre as they are: "it is a wonderful timer/stopwatch. It is just
+  that it is an app of its own, we don't need to link to it from the clock anymore. It got too good".
+His idea, not yet worked out (next: a decision page with mockups): "I can see the value of having a fancy clock in the
+action center. Even a analogue/digital one." and "There should probably be a toggle between big clock and calendar in
+the action centre, so they take the same space." The action centre has no calendar today; the month view lives in the
+clock's menu and box (Clock.Menu.cs, Clock.Box.cs).
+
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
 About menu into both builds); 1930A, 1980C and 2012 assume Places, so it comes back on the desktop build (not built yet).
@@ -1635,7 +1659,9 @@ on 8 Dec: 2390-2393 used and answered (2390B 2391A 2392A 2393A; first asked as 2
 the first Spokes, Roda's engines (claimed 8 Dec 2026 by the SoMe/Steam thread; page C:\Temp\Claude\roda-spoke-names;
 see ROADMAP section 5; 2400-2404 used and answered 8 Dec: 2400A 2401A 2402B 2403B 2404A, so Spoke-Garrio,
 Spoke-Fruor, Spoke-Otium, Spoke-Negotium, Spoke-Struo). 2410-2419 Ianitor on PowerShell 7, step 4: 7 as the default shell (claimed 8 Dec 2026 by
-the pwsh 7 default thread; page C:\Temp\Claude\ianitor-pwsh7-default). Next free 2420.
+the pwsh 7 default thread; page C:\Temp\Claude\ianitor-pwsh7-default). 2420-2429 the clock's menu (claimed 8 Dec 2026
+by the start-time thread; page C:\Temp\Claude\roda-clock-menu; 2420-2426 used and answered 8 Dec: 2420B 2421B 2422A
+2423A 2424 2425B 2426B). Next free 2430.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
