@@ -79,9 +79,32 @@ categorise programs? check their categories in choco/winget/pinget or something?
      programs sorted in 0.3 s, 33 left unplaced.
    - StrategyGame was missing from the games row of freedesktop-ddc.md; added with the other games' 794.8.
    - Norwegian category names are not written yet (2377A's condition).
-7. **Asked 8 Dec 2026, not yet answered**: an Edit toggle in the menu (his words: one click on a blue tick per program
-   to show or hide it, no right-click), uninstalling from the menu, dragging between categories, picking a finer
-   category. Questions 2383-2389 on `C:\Temp\Claude\roda-programs-edit\index.html`.
+7. **Edit mode, answered 8 Dec 2026** (all as recommended, on `C:\Temp\Claude\roda-programs-edit\index.html`).
+   Settled before the page, in his words: one Edit toggle in the menu, then one click on a blue tick per program to
+   show or hide it, no right-click needed; dragging between categories and picking a finer category are wanted.
+   RodaPE gets the toggle but no uninstalling (WinPE has no uninstaller list).
+   - 2383A: in edit mode a hidden program stays where it was, greyed, with an empty tick; one click brings it back.
+     Outside edit mode it is gone.
+   - 2384B: hidden means gone from the category columns and from All programs; search still finds it (as helpers).
+   - 2385A: main and finer headings get a tick too; unticking one hides everything under it, and programs installed
+     into it later stay hidden.
+   - 2386C: Uninstall runs the program's own uninstaller from Windows' list (Store apps removed for the user's own
+     account) after one question naming the program and its maker; where Roda finds no uninstall entry it opens
+     Windows' "Installed apps" page. An entry that belongs to a larger package (Skype for Business inside Office)
+     is said so, and Roda offers to hide it instead. No network.
+   - 2387B: in edit mode a bin on each row marks it for removal (struck through); one button "Uninstall N
+     programs..." asks once with the list and runs the uninstallers one after the other (Store apps and Windows
+     installer packages quietly, the others with their own windows).
+   - 2388A: Roda ships an offline list of programs people usually remove (Win11Debloat's app list, MIT by its
+     project, notice kept; read the list and its licence file before copying; plus hand lines for retired programs
+     such as Skype). In edit mode a match gets a small "often removed" tag; nothing happens unless he clicks.
+   - 2389A: dragging only in edit mode; a drop on a grey finer heading sets the finer category too; every drag is a
+     hand move (2382C). Right-click "Change category" gets the finer categories as a submenu under each main one.
+   - Next: build it on a new branch from `claude/programs-menu-build-4ed81d` (PR #24), or from main once #24 is merged.
+8. **Still to put to Erlend (2377A)**: one table of every category (freedesktop code, English name, proposed
+   Norwegian) in chat. No Norwegian category name is written until he has gone over it. Proposed for the main
+   categories: Lyd og video, Lyd, Video, Programmering, Læring, Spill, Bilder, Internett, Kontor, Vitenskap,
+   Innstillinger, System, Verktøy, Helse. The finer ones still need proposals.
 
 ## 1. Why the first open is slow
 
