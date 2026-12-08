@@ -321,45 +321,11 @@ namespace Roda.DynamicDesktop.InfoStamp
         }
 
         /// <summary>
-        /// The picture Windows shows, asked of Windows itself (IDesktopWallpaper): Windows 11 does not always write the
-        /// registry's WallPaper value (on erbo2, 7 Dec 2026, it still named W11PPI's clean picture while W11PPI's panel picture
-        /// was up). The registry only when Windows cannot say. The same as WindowsWallpaper.Current in the day-cycle branch
-        /// (PR #17); one of the two goes when both are merged.
+        /// The picture Windows shows, asked of Windows itself (the day cycle's WindowsWallpaper.Current, IDesktopWallpaper):
+        /// Windows 11 does not always write the registry's WallPaper value (on erbo2, 7 Dec 2026, it still named W11PPI's
+        /// clean picture while W11PPI's panel picture was up).
         /// </summary>
-        private static string CurrentWallpaper()
-        {
-            try
-            {
-                var wallpaper = (IDesktopWallpaper)new DesktopWallpaperClass();
-                try
-                {
-                    string all = null;
-                    try { all = wallpaper.GetWallpaper(null); } catch (COMException) { }   // the screens differ
-                    if (string.IsNullOrEmpty(all) && wallpaper.GetMonitorDevicePathCount() > 0)
-                        all = wallpaper.GetWallpaper(wallpaper.GetMonitorDevicePathAt(0));
-                    if (!string.IsNullOrEmpty(all)) return all;
-                }
-                finally
-                {
-                    Marshal.ReleaseComObject(wallpaper);
-                }
-            }
-            catch (Exception) { }
-            return Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallPaper", "") as string;
-        }
-
-        [ComImport, Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD")]
-        private class DesktopWallpaperClass { }
-
-        // Windows' order, up to the methods used
-        [ComImport, Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        private interface IDesktopWallpaper
-        {
-            void SetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitorID, [MarshalAs(UnmanagedType.LPWStr)] string wallpaper);
-            [return: MarshalAs(UnmanagedType.LPWStr)] string GetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitorID);
-            [return: MarshalAs(UnmanagedType.LPWStr)] string GetMonitorDevicePathAt(uint monitorIndex);
-            uint GetMonitorDevicePathCount();
-        }
+        private static string CurrentWallpaper() => Wallpaper.WindowsWallpaper.Current();
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern bool SystemParametersInfo(uint action, uint param, string value, uint flags);
