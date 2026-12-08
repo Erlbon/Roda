@@ -1,4 +1,5 @@
-﻿using Roda.AppGrabber;
+﻿using Roda.ActionCentre;
+using Roda.AppGrabber;
 using Roda.Application.Interfaces;
 using Roda.Application.Structs;
 using Roda.Common;
@@ -105,13 +106,113 @@ namespace Roda.MenuBar
 
             setupPlacesMenu();
             setupProgramsMenu();
+            ScreenRoles.Changed += ScreenRoles_Changed;   // 2119A: a feature screen's bar is short
+            ScreenRoles.BarsAside += ScreenRoles_BarsAside;   // 2245B: steps aside while a game is in front
+            stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
+            setupMachinesMenu();
+            setupSettingsMenu();
+            setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A)
+        }
+
+#if !RODAPE
+        private MachinesMenu _machinesMenu;
+        private SettingsMenu _settingsMenu;
+        private HotKey _settingsMenuHotKey;
+#endif
+
+        // Roda addition (7 Dec 2026, 2040A): the word menu "Settings" right after Machines (or after Places, the About
+        // menu here, while Machines is not on the bar), before the stacks. Its tick is EnableSettingsMenu; its key
+        // (1906A, off by default) is held by the main screen's bar. Not in RodaPE (2050).
+        private void setupSettingsMenu()
+        {
+#if !RODAPE
+            if (_settingsMenu == null)
+            {
+                _settingsMenu = new SettingsMenu(_settings);
+                if (AboutMenu.Parent is Menu left)
+                {
+                    int after = _machinesMenu != null && left.Items.Contains(_machinesMenu.Root)
+                        ? left.Items.IndexOf(_machinesMenu.Root)
+                        : left.Items.IndexOf(AboutMenu);
+                    left.Items.Insert(after + 1, _settingsMenu.Root);
+                }
+                if (Screen.Primary)
+                {
+                    // developer tools: "/ctl settingsmenu open|close|state|type|submenu" opens this bar's menu (1804A)
+                    var menu = _settingsMenu;
+                    SettingsMenuHost.Control = (action, text) => menu.Control(action, text, OpenSettingsMenu);
+                }
+            }
+            _settingsMenu.Root.Visibility = _settings.EnableSettingsMenu ? Visibility.Visible : Visibility.Collapsed;
+            registerSettingsMenuHotKey();
+#endif
+        }
+
+#if !RODAPE
+        private void OpenSettingsMenu()
+        {
+            if (_settingsMenu == null || !_settings.EnableSettingsMenu) return;
+            NativeMethods.SetForegroundWindow(Handle);
+            UnAutoHideBeforeAction(() => _settingsMenu.Root.IsSubmenuOpen = true);
+        }
+
+        private void registerSettingsMenuHotKey()
+        {
+            if (!Screen.Primary) return;
+            HotKeyManager.UnregisterHotKey(_settingsMenuHotKey);
+            _settingsMenuHotKey = null;
+            if (_settingsMenu != null && _settings.EnableSettingsMenu && _settings.EnableSettingsMenuHotKey)
+            {
+                _settingsMenuHotKey = HotKeyManager.RegisterHotKey(_settings.SettingsMenuHotKey,
+                    k => _settingsMenu?.Toggle(OpenSettingsMenu), "Settings menu");
+            }
+            HotKeyStatus.Report(HotKeyStatus.SettingsMenu, _settingsMenuHotKey);
+        }
+#endif
+
+        // Roda addition (7 Dec 2026, 1930A): the word menu "Machines" right after Places (the About menu here), before
+        // the stacks; always there while its tick is on, whatever the PC has. Not in RodaPE.
+        private void setupMachinesMenu()
+        {
+#if !RODAPE
+            if (_machinesMenu == null)
+            {
+                _machinesMenu = new MachinesMenu();
+                _ = MachinesMenu.Service;   // starts the reading now, so 1936B alerts come even before the menu opens
+                if (Screen.Primary)
+                {
+                    // developer tools: "/ctl machines open|close|state" opens this bar's menu (1804A)
+                    var menu = _machinesMenu;
+                    Roda.Machines.MachinesHost.Control = action => menu.Control(action, () =>
+                    {
+                        NativeMethods.SetForegroundWindow(Handle);
+                        UnAutoHideBeforeAction(() => menu.Root.IsSubmenuOpen = true);
+                    });
+                }
+                if (AboutMenu.Parent is Menu left)
+                {
+                    left.Items.Insert(left.Items.IndexOf(AboutMenu) + 1, _machinesMenu.Root);
+                }
+            }
+            // 2120: not on a feature desktop's short bar (2119A); the machines desktop, when it comes, shows it there
+            _machinesMenu.Root.Visibility = _settings.EnableMachinesMenu && !IsFeatureBar ? Visibility.Visible : Visibility.Collapsed;
+#endif
         }
 
         // RodaPE change: Places is replaced by the About menu. The EnablePlacesMenu setting now shows/hides About, and
         // About is also hidden when about-menu.txt has no entries.
+        // Roda change (7 Dec 2026, roadmap 3t): that swap is RodaPE only. The desktop build shows Places again (the
+        // EnablePlacesMenu tick shows and hides it) and never About.
         private void setupPlacesMenu()
         {
-            AboutMenu.Visibility = _settings.EnablePlacesMenu && ReadAboutMenuEntries().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            // 2119A: neither on a feature desktop's short bar
+#if RODAPE
+            PlacesMenu.Visibility = Visibility.Collapsed;
+            AboutMenu.Visibility = _settings.EnablePlacesMenu && !IsFeatureBar && ReadAboutMenuEntries().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+#else
+            AboutMenu.Visibility = Visibility.Collapsed;
+            PlacesMenu.Visibility = _settings.EnablePlacesMenu && !IsFeatureBar ? Visibility.Visible : Visibility.Collapsed;
+#endif
         }
 
         private static string AboutMenuFile => System.IO.Path.Combine(AppContext.BaseDirectory, "about-menu.txt");
@@ -407,6 +508,83 @@ namespace Roda.MenuBar
             isPlacesMenuInitialized = true;
         }
 
+        private bool isPlacesFoldersInitialized;
+
+        // Roda change (7 Dec 2026, roadmap 3t): Cairo's Places menu brought back for the desktop build (Cairo Desktop,
+        // Apache-2.0, before 75807a7): the user's folders, This PC and Program Files, the Recycle Bin, then any items
+        // shell extensions add to RodaApplication.Places. Not used in RodaPE (the menu is collapsed there).
+        private void PlacesMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            if (isPlacesFoldersInitialized)
+            {
+                return;
+            }
+
+            PlacesMenu.Items.Clear();
+
+            var placesMenuItems = new string[]
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify),
+                KnownFolders.GetPath(KnownFolder.Downloads),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyMusic, Environment.SpecialFolderOption.DoNotVerify),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures, Environment.SpecialFolderOption.DoNotVerify),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyVideos, Environment.SpecialFolderOption.DoNotVerify),
+                "",
+                ShellFolderPath.ComputerFolder.Value,
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolderOption.DoNotVerify),
+                "",
+                ShellFolderPath.RecycleBinFolder.Value
+            };
+
+            var boldItems = new string[]
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
+                ShellFolderPath.ComputerFolder.Value
+            };
+
+            var openInWindowItems = new string[]
+            {
+                ShellFolderPath.RecycleBinFolder.Value
+            };
+
+            foreach (var path in placesMenuItems)
+            {
+                if (string.IsNullOrEmpty(path))
+                {
+                    PlacesMenu.Items.Add(new Separator());
+                    continue;
+                }
+
+                var folder = new ShellFolder(path, IntPtr.Zero, true, false);
+                if (!folder.Loaded)
+                {
+                    continue;
+                }
+
+                var menuItem = new MenuItem
+                {
+                    Header = folder.DisplayName.Replace("_", "__"),
+                    FontWeight = boldItems.Contains(path) ? FontWeights.Bold : FontWeights.Normal
+                };
+                menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(!_settings.FoldersOpenDesktopOverlay || openInWindowItems.Contains(path) ? "OpenLocationInWindow" : "OpenLocation", ("Path", path));
+                PlacesMenu.Items.Add(menuItem);
+            }
+
+            if (_rodaApplication.Places.Count > 0)
+            {
+                PlacesMenu.Items.Add(new Separator());
+                foreach (var placesMenuItem in _rodaApplication.Places)
+                {
+                    var menuItem = new MenuItem { Header = placesMenuItem.Header };
+                    menuItem.Click += placesMenuItem.MenuItem_Click;
+                    PlacesMenu.Items.Add(menuItem);
+                }
+            }
+
+            isPlacesFoldersInitialized = true;
+        }
+
         private void setupShadow()
         {
             if (_settings.EnableMenuBarShadow && shadow == null && AppBarMode != AppBarMode.AutoHide)
@@ -432,7 +610,7 @@ namespace Roda.MenuBar
         #region Programs menu
         private void setupProgramsMenu()
         {
-            ProgramsMenu.Visibility = _settings.EnableProgramsMenu ? Visibility.Visible : Visibility.Collapsed;
+            ProgramsMenu.Visibility = _settings.EnableProgramsMenu && !IsFeatureBar ? Visibility.Visible : Visibility.Collapsed;
         }
 
         internal void OpenProgramsMenu()
@@ -528,6 +706,8 @@ namespace Roda.MenuBar
 
             closeShadow();
             _settings.PropertyChanged -= Settings_PropertyChanged;
+            ScreenRoles.Changed -= ScreenRoles_Changed;
+            ScreenRoles.BarsAside -= ScreenRoles_BarsAside;
             if (_fullScreenApps != null && _fullScreenAppsChanged != null)
             {
                 _fullScreenApps.CollectionChanged -= _fullScreenAppsChanged; // RodaPE change (2 Dec 2026, card 427)
@@ -535,6 +715,21 @@ namespace Roda.MenuBar
             }
             StopMenuBarExtensions();
             ClearCommandHandlers();
+#if !RODAPE
+            // Roda addition (7 Dec 2026, 2040A): this bar's Settings menu lets go of the settings, its key and the channel
+            if (_settingsMenu != null)
+            {
+                _settingsMenu.Detach();
+                if (Screen.Primary)
+                {
+                    HotKeyManager.UnregisterHotKey(_settingsMenuHotKey);
+                    _settingsMenuHotKey = null;
+                    HotKeyStatus.Report(HotKeyStatus.SettingsMenu, null);
+                    SettingsMenuHost.Control = null;
+                }
+            }
+            closeDesktopMenu();   // Roda addition (7 Dec 2026, 2195A): the desktop item and its keys
+#endif
         }
 
         private void UnAutoHideBeforeAction(Action action)
@@ -658,6 +853,23 @@ namespace Roda.MenuBar
                         break;
                     case nameof(_settings.EnableProgramsMenu):
                         setupProgramsMenu();
+                        break;
+                    case nameof(_settings.EnableMachinesMenu):
+                        setupMachinesMenu();
+                        break;
+                    case nameof(_settings.EnableSettingsMenu):        // Roda addition (7 Dec 2026, 2040A)
+                    case nameof(_settings.EnableSettingsMenuHotKey):
+                    case nameof(_settings.SettingsMenuHotKey):
+                        setupSettingsMenu();
+                        break;
+                    case nameof(_settings.EnableDesktopMenu):         // Roda addition (7 Dec 2026, 2195A, 2198B)
+                    case nameof(_settings.EnableDesktopListHotKey):
+                    case nameof(_settings.DesktopListHotKey):
+                    case nameof(_settings.EnableGoToDesktopHotKeys):
+                    case nameof(_settings.GoToDesktopHotKeyModifiers):
+                    case nameof(_settings.EnableMoveWindowDesktopHotKeys):
+                    case nameof(_settings.MoveWindowDesktopHotKeyModifiers):
+                        setupDesktopMenu();
                         break;
                 }
             }

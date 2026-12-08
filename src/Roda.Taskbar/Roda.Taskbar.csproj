@@ -12,6 +12,8 @@
 		<ProjectReference Include="..\Roda.Application\Roda.Application.csproj" />
 		<ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
 		<ProjectReference Include="..\Roda.Infrastructure\Roda.Infrastructure.csproj" />
+		<!-- Roda addition (7 Dec 2026, 2199A): RodaBar follows Windows' desktops (used only outside RodaPE) -->
+		<ProjectReference Include="..\Roda.VirtualDesktops\Roda.VirtualDesktops.csproj" />
 	</ItemGroup>
 
 </Project>

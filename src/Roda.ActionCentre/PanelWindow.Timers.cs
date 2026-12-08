@@ -1,179 +1,624 @@
 using Roda.Clock;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace Roda.ActionCentre
 {
-    // Roda addition (6 Dec 2026, 1911B, 1921B, 1922A): the Timers row of the panel. A countdown timer (presets and a
-    // minutes box), the stopwatch (start/pause, lap, reset) and the named alarms (once or on weekdays, a tick each).
-    // Endings are alerts (ActionCentreHost.Clock.cs). Colours are the theme's brushes only.
+    // Roda addition (6 Dec 2026, 1911B, 1921B, 1922A; redone 7 Dec 2026 after "A plus B" and 2170-2184): the timers.
+    // A clock icon in the second strip opens the block (folded away until used, 2171A in place above the alerts) with
+    // three tabs (2170A): Timer (three presets from Settings, 2182B, and "Other...", 2180A), Stopwatch (laps, 2174A)
+    // and Alarms (2181A). While something is going, a live card for it sits above the alerts (2173A). Endings are
+    // alerts (ActionCentreHost.Clock.cs). Colours are the theme's brushes only.
     public partial class PanelWindow
     {
-        private StackPanel _timersPanel;
-        private TextBlock _countdownText, _stopwatchText;
-        private StackPanel _countdownButtons, _stopwatchButtons, _alarmList;
-        private TextBox _minutesBox, _alarmName, _alarmTime, _alarmDays;
+        private enum TimersTab { Timer, Stopwatch, Alarms }
+
+        private StackPanel _block, _tabContent;
+        private readonly Dictionary<TimersTab, Button> _tabButtons = new Dictionary<TimersTab, Button>();
+        private TimersTab _tab = TimersTab.Timer;
+        private bool _blockOpen, _otherOpen, _eggOpen;
+        private ClockAlarm _editing;          // the alarm in the editor; a new one while adding
+        private bool _editingIsNew;
+        private TextBox _lengthBox, _nameBox, _alarmTime, _alarmName;
+        private readonly ToggleButton[] _dayButtons = new ToggleButton[7];
+        private readonly List<Action> _tickers = new List<Action>();
         private readonly DispatcherTimer _timersTick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+
+        private static readonly DayOfWeek[] Week =
+        {
+            DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday,
+            DayOfWeek.Saturday, DayOfWeek.Sunday
+        };
 
         private static ClockTimers T => ClockHub.Timers;
 
         private void BuildTimers()
         {
-            _timersPanel = new StackPanel();
-            TimersHost.Child = _timersPanel;
+            _block = new StackPanel();
+            TimersHost.Child = _block;
 
-            _timersPanel.Children.Add(Label("Timer", 14, "RodaBarText"));
-            var countRow = new DockPanel { Margin = new Thickness(0, 2, 0, 6) };
-            _countdownText = Label("", 20, "RodaBarText");
-            _countdownText.FontFamily = new FontFamily("Segoe UI");
-            _countdownButtons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            DockPanel.SetDock(_countdownButtons, Dock.Right);
-            countRow.Children.Add(_countdownButtons);
-            countRow.Children.Add(_countdownText);
-            _timersPanel.Children.Add(countRow);
+            // the tabs (2170A)
+            var tabs = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(2), Margin = new Thickness(0, 0, 0, 10) };
+            tabs.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
+            tabs.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            var tabGrid = new UniformGrid { Rows = 1 };
+            foreach (TimersTab t in new[] { TimersTab.Timer, TimersTab.Stopwatch, TimersTab.Alarms })
+            {
+                var b = new Button { Content = t.ToString() };
+                b.SetResourceReference(StyleProperty, "TabChip");
+                TimersTab captured = t;
+                b.Click += (s, e) => { _tab = captured; _otherOpen = false; _eggOpen = false; _editing = null; RefreshTimers(); };
+                _tabButtons[t] = b;
+                tabGrid.Children.Add(b);
+            }
+            tabs.Child = tabGrid;
+            _block.Children.Add(tabs);
+            _tabContent = new StackPanel();
+            _block.Children.Add(_tabContent);
 
-            _timersPanel.Children.Add(Label("Stopwatch", 14, "RodaBarText"));
-            var watchRow = new DockPanel { Margin = new Thickness(0, 2, 0, 6) };
-            _stopwatchText = Label("", 20, "RodaBarText");
-            _stopwatchButtons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            DockPanel.SetDock(_stopwatchButtons, Dock.Right);
-            watchRow.Children.Add(_stopwatchButtons);
-            watchRow.Children.Add(_stopwatchText);
-            _timersPanel.Children.Add(watchRow);
-
-            _timersPanel.Children.Add(Label("Alarms", 14, "RodaBarText"));
-            _alarmList = new StackPanel();
-            _timersPanel.Children.Add(_alarmList);
-            var add = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
-            _alarmName = Box("Name", 90);
-            _alarmTime = Box("07:00", 48);
-            _alarmDays = Box("Mon,Tue (empty = once)", 120);
-            add.Children.Add(_alarmName);
-            add.Children.Add(_alarmTime);
-            add.Children.Add(_alarmDays);
-            add.Children.Add(Link("Add", AddAlarm));
-            _timersPanel.Children.Add(add);
+            // the boxes are made once, so a refresh keeps what is typed
+            _lengthBox = Box("Length: 25 (min), 1:30, 90s, 2h", 70);
+            _nameBox = Box("Name (optional)", double.NaN);
+            _alarmTime = Box("Time, 07:00", 60);
+            _alarmName = Box("Name (optional)", double.NaN);
+            foreach (TextBox box in new[] { _lengthBox, _nameBox })
+                box.KeyDown += (s, e) =>
+                {
+                    if (e.Key == Key.Enter) { StartTypedCountdown(); e.Handled = true; }
+                    else if (e.Key == Key.Escape) { _otherOpen = false; RefreshTimers(); e.Handled = true; }
+                };
+            foreach (TextBox box in new[] { _alarmTime, _alarmName })
+                box.KeyDown += (s, e) =>
+                {
+                    if (e.Key == Key.Enter) { SaveEditedAlarm(); e.Handled = true; }
+                    else if (e.Key == Key.Escape) { _editing = null; RefreshTimers(); e.Handled = true; }
+                };
+            for (int i = 0; i < 7; i++)
+            {
+                _dayButtons[i] = new ToggleButton { Content = Week[i].ToString().Substring(0, 1), ToolTip = Week[i].ToString() };
+                _dayButtons[i].SetResourceReference(StyleProperty, "DayToggle");
+            }
 
             T.Changed += (s, e) => Dispatcher.BeginInvoke(new Action(RefreshTimers));
             _timersTick.Tick += (s, e) => UpdateTimerTexts();
-            _timersTick.Start();
             RefreshTimers();
         }
 
-        /// <summary>Called when the bar's mark or the search box asks for the timers.</summary>
-        internal void BringTimersIntoView() => TimersHost.BringIntoView();
+        // ---- folding (2171A, 2172A) ----
 
-        private void RefreshTimers()
+        private void TimersButton_Click(object sender, RoutedEventArgs e)
         {
-            _countdownButtons.Children.Clear();
-            if (T.CountdownRunning)
+            if (_blockOpen) FoldTimersBlock();
+            else OpenTimersBlock();
+        }
+
+        /// <summary>Opens the block on the tab used last (the clock's menu, the bar's mark with nothing going).</summary>
+        internal void OpenTimersBlock()
+        {
+            _blockOpen = true;
+            RefreshTimers();
+            TimersHost.BringIntoView();
+        }
+
+        /// <summary>Developer tools ("/ctl timers open tab=... egg=true"): opens the block on a tab, the egg row if asked.</summary>
+        internal void ShowTimersTab(string tab, bool egg)
+        {
+            if (Enum.TryParse(tab ?? "", true, out TimersTab t)) _tab = t;
+            _otherOpen = false;
+            _eggOpen = egg && _tab == TimersTab.Timer;
+            _editing = null;
+            OpenTimersBlock();
+        }
+
+        internal bool TimersBlockOpen => _blockOpen;
+        internal string TimersTabName => _tab.ToString();
+
+        private void FoldTimersBlock()
+        {
+            _blockOpen = false;
+            _otherOpen = false;
+            _eggOpen = false;
+            _editing = null;
+            RefreshTimers();
+        }
+
+        /// <summary>The panel opened or closed: the tick runs only while it shows; closing folds the block (2172A).</summary>
+        private void TimersShownChanged()
+        {
+            if (IsShown)
             {
-                _countdownButtons.Children.Add(Link("Pause", T.PauseCountdown));
-                _countdownButtons.Children.Add(Link("Stop", T.CancelCountdown));
-            }
-            else if (T.CountdownPaused)
-            {
-                _countdownButtons.Children.Add(Link("Go on", T.ResumeCountdown));
-                _countdownButtons.Children.Add(Link("Stop", T.CancelCountdown));
+                UpdateTimerTexts();
+                _timersTick.Start();
             }
             else
             {
-                foreach (int m in new[] { 5, 10, 25 })
-                    _countdownButtons.Children.Add(Link($"{m} min", () => T.StartCountdown(TimeSpan.FromMinutes(m))));
-                _minutesBox = Box("min", 36);
-                _countdownButtons.Children.Add(_minutesBox);
-                _countdownButtons.Children.Add(Link("Start", StartTypedCountdown));
+                _timersTick.Stop();
+                if (_blockOpen) FoldTimersBlock();
             }
+        }
 
-            _stopwatchButtons.Children.Clear();
-            _stopwatchButtons.Children.Add(T.StopwatchRunning ? Link("Pause", T.PauseStopwatch) : Link(T.StopwatchActive ? "Go on" : "Start", T.StartStopwatch));
-            if (T.StopwatchActive)
-            {
-                _stopwatchButtons.Children.Add(Link("Lap", T.Lap));
-                _stopwatchButtons.Children.Add(Link("Reset", T.ResetStopwatch));
-            }
+        // ---- drawing ----
 
-            _alarmList.Children.Clear();
-            foreach (ClockAlarm a in T.Alarms.ToList())
+        private void RefreshTimers()
+        {
+            if (_block == null) return;
+            _tickers.Clear();
+
+            // the strip's icon: amber with a dot while something is going; the "open" fill while the block is open
+            TimersButton.SetResourceReference(ForegroundProperty, T.AnyActive ? "RodaBarAmber" : "RodaBarText");
+            TimersDot.Visibility = T.AnyActive ? Visibility.Visible : Visibility.Collapsed;
+            if (_blockOpen) TimersButton.SetResourceReference(BackgroundProperty, "RodaBarActive");
+            else TimersButton.ClearValue(BackgroundProperty);
+
+            TimersHost.Visibility = _blockOpen ? Visibility.Visible : Visibility.Collapsed;
+            SetSelected(TimersButton, _blockOpen);   // 7 Dec 2026: pushed while the block is open
+            if (_blockOpen)
             {
-                var row = new DockPanel { Margin = new Thickness(0, 1, 0, 1) };
-                var remove = Link("Remove", () => { T.Alarms.Remove(a); SaveAlarmsChanged(); });
-                DockPanel.SetDock(remove, Dock.Right);
-                row.Children.Add(remove);
-                var tick = new CheckBox
+                foreach (var pair in _tabButtons) pair.Value.Tag = pair.Key == _tab ? "sel" : null;
+                _tabContent.Children.Clear();
+                switch (_tab)
                 {
-                    IsChecked = a.On, VerticalAlignment = VerticalAlignment.Center, Focusable = false,
-                    Content = Label($"{a.Time.ToString(@"hh\:mm", CultureInfo.InvariantCulture)}  {a.Name}  ({a.DaysText})", 12, "RodaBarText")
-                };
-                tick.Click += (s, e) => { a.On = tick.IsChecked == true; SaveAlarmsChanged(); };
-                row.Children.Add(tick);
-                _alarmList.Children.Add(row);
+                    case TimersTab.Timer: BuildTimerTab(); break;
+                    case TimersTab.Stopwatch: BuildStopwatchTab(); break;
+                    default: BuildAlarmsTab(); break;
+                }
             }
-            if (T.Alarms.Count == 0) _alarmList.Children.Add(Label("No alarms.", 12, "RodaBarMuted"));
+
+            BuildLiveCards();
             UpdateTimerTexts();
         }
 
         private void UpdateTimerTexts()
         {
-            if (_countdownText == null) return;
-            _countdownText.Text = T.CountdownActive ? ClockTimers.Show(T.CountdownLeft) : "-";
-            string laps = T.Laps.Count > 0 ? "   lap " + ClockTimers.Show(T.Laps.Last(), tenths: true) : "";
-            _stopwatchText.Text = T.StopwatchActive ? ClockTimers.Show(T.StopwatchElapsed, tenths: true) + laps : "-";
+            foreach (Action a in _tickers) a();
+        }
+
+        private void BuildTimerTab()
+        {
+            if (_eggOpen)
+            {
+                // the egg timer (7 Dec 2026): Soft, Medium, Hard; the lengths are set in Settings, Clock
+                var eggRow = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 2) };
+                foreach (var egg in ClockRequests.Eggs(_options.EggTimes))
+                {
+                    string name = egg.Kind + " egg";
+                    TimeSpan length = egg.Length;
+                    eggRow.Children.Add(Chip(ClockRequests.PresetText(length, egg.Kind), "Chip", () =>
+                    {
+                        T.StartCountdown(length, name);
+                        FoldTimersBlock();
+                    }));
+                }
+                eggRow.Children.Add(Chip("Back", "ChipGhost", () => { _eggOpen = false; RefreshTimers(); }));
+                _tabContent.Children.Add(eggRow);
+                _tabContent.Children.Add(Label("Start when the water boils · the lengths are in Settings, Clock", 11, "RodaBarMuted", new Thickness(0, 5, 0, 0)));
+                return;
+            }
+
+            if (!_otherOpen)
+            {
+                var row = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 2) };
+                foreach (string preset in (_options.TimerPresets ?? new string[0]).Take(3))
+                {
+                    if (!ClockRequests.TryPreset(preset, out TimeSpan length, out string name)) continue;
+                    row.Children.Add(Chip(ClockRequests.PresetText(length, name), "Chip", () =>
+                    {
+                        T.StartCountdown(length, name);
+                        FoldTimersBlock();   // 2172A: the live card is what stays
+                    }));
+                }
+                row.Children.Add(Chip("Egg...", "ChipGhost", () => { _eggOpen = true; RefreshTimers(); }));
+                row.Children.Add(Chip("Other...", "ChipGhost", () => { _otherOpen = true; RefreshTimers(); _lengthBox.Focus(); }));
+                _tabContent.Children.Add(row);
+                return;
+            }
+
+            // 2180A: the length in the search box's words, an optional name
+            var line = new DockPanel { LastChildFill = true };
+            var go = Chip("Start", "ChipGo", StartTypedCountdown);
+            DockPanel.SetDock(go, Dock.Right);
+            DockPanel.SetDock(_lengthBox, Dock.Left);
+            Detach(_lengthBox, _nameBox);
+            line.Children.Add(go);
+            line.Children.Add(_lengthBox);
+            line.Children.Add(_nameBox);
+            _tabContent.Children.Add(line);
+            _tabContent.Children.Add(Label("25 = 25 min · 1:30 = 1 h 30 min · 90s · 2h · Esc goes back", 11, "RodaBarMuted", new Thickness(0, 5, 0, 0)));
         }
 
         private void StartTypedCountdown()
         {
-            string text = (_minutesBox?.Text ?? "").Trim();
-            ClockRequest r = ClockRequests.Parse("timer " + text, DateTime.Now);
-            if (r != null && r.Kind == ClockRequestKind.Timer) T.StartCountdown(r.Duration);
-        }
-
-        private void AddAlarm()
-        {
-            ClockAlarm a = ClockAlarm.Parse($"{_alarmName.Text}|{_alarmTime.Text}|{_alarmDays.Text}|on");
-            if (a == null)
+            if (!ClockRequests.TryLength(_lengthBox.Text, out TimeSpan length))
             {
-                _alarmTime.Text = "07:00";
+                _lengthBox.SetResourceReference(Control.BorderBrushProperty, "RodaBarAmber");
+                _lengthBox.Focus();
                 return;
             }
-            T.Alarms.Add(a);
-            _alarmName.Text = "";
-            _alarmDays.Text = "";
+            _lengthBox.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
+            T.StartCountdown(length, _nameBox.Text);
+            _lengthBox.Text = "";
+            _nameBox.Text = "";
+            FoldTimersBlock();
+        }
+
+        private void BuildStopwatchTab()
+        {
+            var big = new TextBlock
+            {
+                FontSize = 40, FontWeight = FontWeights.Light, HorizontalAlignment = HorizontalAlignment.Center,
+                Background = Brushes.Transparent, ToolTip = "Right-click to copy"
+            };
+            big.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            big.ContextMenu = CopyMenu();
+            _tickers.Add(() => big.Text = ClockTimers.Show(T.StopwatchElapsed, tenths: true));
+            _tabContent.Children.Add(big);
+
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 4) };
+            if (T.StopwatchActive)
+            {
+                Button lap = Chip("Lap", "ChipGhost", T.Lap);
+                lap.IsEnabled = T.StopwatchRunning;
+                buttons.Children.Add(lap);
+            }
+            buttons.Children.Add(T.StopwatchRunning
+                ? Chip("Pause", "ChipGo", T.PauseStopwatch)
+                : Chip(T.StopwatchActive ? "Go on" : "Start", "ChipGo", T.StartStopwatch));
+            if (T.StopwatchActive) buttons.Children.Add(Chip("Reset", "ChipGhost", T.ResetStopwatch));
+            _tabContent.Children.Add(buttons);
+
+            if (T.Laps.Count > 0) _tabContent.Children.Add(LapList());
+        }
+
+        /// <summary>2174A: lap, lap time, total; the lap running now on top, then the laps taken, newest first; the
+        /// fastest in green and the slowest in amber once there are three.</summary>
+        private FrameworkElement LapList()
+        {
+            var grid = new Grid { Margin = new Thickness(0, 6, 0, 0), Background = Brushes.Transparent };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
+            grid.ContextMenu = CopyMenu();
+            int row = 0;
+            void Cell(string text, int col, string brush, Brush fixedBrush = null, Action<TextBlock> tick = null)
+            {
+                var t = Label(text, col == 0 && row == 0 ? 11 : 13, brush, new Thickness(2, 3, 2, 3));
+                if (row == 0) t.FontSize = 11;
+                if (fixedBrush != null) t.Foreground = fixedBrush;
+                t.HorizontalAlignment = col == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+                Grid.SetRow(t, row);
+                Grid.SetColumn(t, col);
+                grid.Children.Add(t);
+                if (tick != null) _tickers.Add(() => tick(t));
+            }
+            void Line()
+            {
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            }
+
+            Line();
+            Cell("Lap", 0, "RodaBarMuted");
+            Cell("Lap time", 1, "RodaBarMuted");
+            Cell("Total", 2, "RodaBarMuted");
+            row++;
+
+            Line();
+            Cell(T.CurrentLap.Number.ToString(CultureInfo.InvariantCulture), 0, "RodaBarMuted");
+            Cell("", 1, "RodaBarMuted", null, t => t.Text = ClockTimers.Show(T.CurrentLap.LapTime, tenths: true));
+            Cell("", 2, "RodaBarMuted", null, t => t.Text = ClockTimers.Show(T.StopwatchElapsed, tenths: true));
+            row++;
+
+            (int fastest, int slowest) = T.MarkedLaps();
+            foreach (ClockLap lap in T.Laps.Reverse())
+            {
+                Line();
+                Brush mark = lap.Number == fastest ? AlertItem.ColourBrush(AlertColour.Green) : null;
+                string brush = lap.Number == slowest ? "RodaBarAmber" : "RodaBarText";
+                Cell(lap.Number.ToString(CultureInfo.InvariantCulture), 0, "RodaBarText");
+                Cell(ClockTimers.Show(lap.LapTime, tenths: true), 1, brush, mark);
+                Cell(ClockTimers.Show(lap.Total, tenths: true), 2, "RodaBarText");
+                row++;
+            }
+            return new ScrollViewer { Content = grid, MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+        }
+
+        /// <summary>2178A: Copy time, Copy laps.</summary>
+        private ContextMenu CopyMenu()
+        {
+            var menu = new ContextMenu();
+            var time = new MenuItem { Header = "Copy time" };
+            time.Click += (s, e) => Copy(ClockTimers.Show(T.StopwatchElapsed, tenths: true));
+            var laps = new MenuItem { Header = "Copy laps" };
+            laps.Click += (s, e) => Copy(T.LapsText());
+            menu.Opened += (s, e) => laps.IsEnabled = T.Laps.Count > 0;
+            menu.Items.Add(time);
+            menu.Items.Add(laps);
+            return menu;
+        }
+
+        private static void Copy(string text)
+        {
+            try { Clipboard.SetText(text); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: could not copy: " + ex.Message); }
+        }
+
+        private void BuildAlarmsTab()
+        {
+            if (_editing != null)
+            {
+                BuildAlarmEditor();
+                return;
+            }
+            if (T.Alarms.Count == 0) _tabContent.Children.Add(Label("No alarms.", 13, "RodaBarMuted", new Thickness(0, 2, 0, 4)));
+            bool first = true;
+            foreach (ClockAlarm a in T.Alarms.ToList())
+            {
+                var row = new Border { Padding = new Thickness(0, 5, 0, 5), Background = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = "Click to change, right-click to remove" };
+                if (!first)
+                {
+                    row.BorderThickness = new Thickness(0, 1, 0, 0);
+                    row.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+                }
+                first = false;
+                var grid = new Grid();
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var text = new StackPanel();
+                var top = new TextBlock();
+                top.Inlines.Add(new System.Windows.Documents.Run(a.Time.ToString(@"hh\:mm", CultureInfo.InvariantCulture)) { FontSize = 18 });
+                if (!string.IsNullOrEmpty(a.Name)) top.Inlines.Add(new System.Windows.Documents.Run("   " + a.Name) { FontSize = 13 });
+                top.SetResourceReference(TextBlock.ForegroundProperty, a.On ? "RodaBarText" : "RodaBarMuted");
+                text.Children.Add(top);
+                text.Children.Add(Label(a.Once ? "once" : string.Join(", ", Week.Where(a.Days.Contains).Select(d => d.ToString().Substring(0, 3))), 11, "RodaBarMuted", new Thickness(0)));
+                grid.Children.Add(text);
+                var tick = new CheckBox { IsChecked = a.On, VerticalAlignment = VerticalAlignment.Center, Focusable = false };
+                System.Windows.Automation.AutomationProperties.SetName(tick, "Alarm " + (string.IsNullOrEmpty(a.Name) ? a.Time.ToString(@"hh\:mm", CultureInfo.InvariantCulture) : a.Name));
+                tick.SetResourceReference(StyleProperty, "SlideSwitch");
+                tick.Click += (s, e) => { a.On = tick.IsChecked == true; SaveAlarmsChanged(); };
+                Grid.SetColumn(tick, 1);
+                grid.Children.Add(tick);
+                row.Child = grid;
+                ClockAlarm captured = a;
+                text.MouseLeftButtonUp += (s, e) => EditAlarm(captured, isNew: false);
+                var menu = new ContextMenu();
+                var edit = new MenuItem { Header = "Change..." };
+                edit.Click += (s, e) => EditAlarm(captured, isNew: false);
+                var remove = new MenuItem { Header = "Remove" };
+                remove.Click += (s, e) => { T.Alarms.Remove(captured); SaveAlarmsChanged(); };
+                menu.Items.Add(edit);
+                menu.Items.Add(remove);
+                row.ContextMenu = menu;
+                _tabContent.Children.Add(row);
+            }
+            var add = new Button { Content = "+ Add alarm...", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
+            add.SetResourceReference(StyleProperty, "LinkButton");
+            add.Click += (s, e) => EditAlarm(new ClockAlarm { Time = new TimeSpan(7, 0, 0) }, isNew: true);
+            _tabContent.Children.Add(add);
+        }
+
+        private void EditAlarm(ClockAlarm alarm, bool isNew)
+        {
+            _editing = alarm;
+            _editingIsNew = isNew;
+            _alarmTime.Text = alarm.Time.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+            _alarmName.Text = alarm.Name;
+            for (int i = 0; i < 7; i++) _dayButtons[i].IsChecked = alarm.Days.Contains(Week[i]);
+            RefreshTimers();
+            _alarmTime.Focus();
+            _alarmTime.SelectAll();
+        }
+
+        /// <summary>2181A: time, optional name, seven day buttons (none = once).</summary>
+        private void BuildAlarmEditor()
+        {
+            var line = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(_alarmTime, Dock.Left);
+            Detach(_alarmTime, _alarmName);
+            line.Children.Add(_alarmTime);
+            line.Children.Add(_alarmName);
+            _tabContent.Children.Add(line);
+
+            var days = new DockPanel { Margin = new Thickness(0, 8, 0, 6) };
+            var go = Chip(_editingIsNew ? "Add" : "Save", "ChipGo", SaveEditedAlarm);
+            DockPanel.SetDock(go, Dock.Right);
+            days.Children.Add(go);
+            var dayRow = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (ToggleButton b in _dayButtons)
+            {
+                (b.Parent as Panel)?.Children.Remove(b);
+                dayRow.Children.Add(b);
+            }
+            days.Children.Add(dayRow);
+            _tabContent.Children.Add(days);
+            _tabContent.Children.Add(Label("No day ticked = once. Esc goes back.", 11, "RodaBarMuted", new Thickness(0)));
+        }
+
+        private void SaveEditedAlarm()
+        {
+            if (_editing == null) return;
+            string days = string.Join(",", Week.Where((d, i) => _dayButtons[i].IsChecked == true).Select(d => d.ToString().Substring(0, 3)));
+            ClockAlarm parsed = ClockAlarm.Parse($"{_alarmName.Text.Replace("|", "/")}|{_alarmTime.Text}|{days}|on");
+            if (parsed == null)
+            {
+                _alarmTime.SetResourceReference(Control.BorderBrushProperty, "RodaBarAmber");
+                _alarmTime.Focus();
+                return;
+            }
+            _alarmTime.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
+            bool wasNew = _editingIsNew;
+            if (wasNew) T.Alarms.Add(parsed);
+            else
+            {
+                int i = T.Alarms.IndexOf(_editing);
+                if (i >= 0) T.Alarms[i] = parsed;
+                else T.Alarms.Add(parsed);
+            }
+            _editing = null;
+            if (wasNew) _blockOpen = false;   // 2172A: adding an alarm folds the block
             SaveAlarmsChanged();
         }
 
         private void SaveAlarmsChanged()
         {
             ActionCentreHost.Instance?.SaveAlarms();
-            RefreshTimers();
+            T.AlarmsEdited();
         }
 
-        private TextBlock Label(string text, double size, string brush)
+        // ---- the live cards (2173A, 2175A) ----
+
+        private void BuildLiveCards()
         {
-            var t = new TextBlock { Text = text, FontSize = size, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-            t.SetResourceReference(TextBlock.ForegroundProperty, brush);
-            return t;
+            LiveCards.Children.Clear();
+            foreach (ClockCountdown c in T.Countdowns)
+            {
+                ClockCountdown cd = c;
+                var time = new TextBlock { FontSize = 22 };
+                var line = ProgressLine(out Action<double> setLine);
+                _tickers.Add(() =>
+                {
+                    time.Text = ClockTimers.Show(T.Left(cd));
+                    setLine(T.FractionLeft(cd));
+                });
+                string what = cd.IsSnooze ? "Snoozed alarm" : (string.IsNullOrEmpty(cd.Name) ? "Timer" : cd.Name + " · " + ClockRequests.DurationText(cd.Length) + " timer");
+                if (cd.Paused) what += " · paused";
+                LiveCards.Children.Add(LiveCard(cd.IsSnooze ? "IconBell" : "IconHourglass", what, time, line,
+                    cd.Running ? RoundButton("IconPause", "Pause", () => T.Pause(cd)) : RoundButton("IconPlay", "Go on", () => T.Resume(cd)),
+                    RoundButton("IconStop", "Stop", () => T.Cancel(cd))));
+            }
+
+            // the stopwatch's card; not while the block shows the stopwatch itself
+            if (T.StopwatchActive && !(_blockOpen && _tab == TimersTab.Stopwatch))
+            {
+                var time = new TextBlock { FontSize = 22, Background = Brushes.Transparent };
+                time.ContextMenu = CopyMenu();
+                _tickers.Add(() => time.Text = ClockTimers.Show(T.StopwatchElapsed, tenths: true));
+                string what = "Stopwatch" + (T.Laps.Count > 0 ? " · lap " + T.CurrentLap.Number : "") + (T.StopwatchPaused ? " · paused" : "");
+                var buttons = new List<Button>();
+                if (T.StopwatchRunning) buttons.Add(RoundButton("IconLap", "Lap", T.Lap));
+                buttons.Add(T.StopwatchRunning ? RoundButton("IconPause", "Pause", T.PauseStopwatch) : RoundButton("IconPlay", "Go on", T.StartStopwatch));
+                buttons.Add(RoundButton("IconStop", "Stop and reset", T.ResetStopwatch));
+                LiveCards.Children.Add(LiveCard("IconStopwatch", what, time, null, buttons.ToArray()));
+            }
         }
 
-        private Button Link(string text, Action click)
+        private Border LiveCard(string icon, string what, TextBlock time, FrameworkElement line, params Button[] buttons)
         {
-            var b = new Button { Content = text, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            b.SetResourceReference(StyleProperty, "LinkButton");
+            time.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var mark = Icon(icon, 16, "RodaBarAmber");
+            mark.Margin = new Thickness(0, 0, 10, 0);
+            mark.VerticalAlignment = VerticalAlignment.Center;
+            grid.Children.Add(mark);
+            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            text.Children.Add(Label(what, 11, "RodaBarMuted", new Thickness(0)));
+            text.Children.Add(time);
+            Grid.SetColumn(text, 1);
+            grid.Children.Add(text);
+            var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            foreach (Button b in buttons) row.Children.Add(b);
+            Grid.SetColumn(row, 2);
+            grid.Children.Add(row);
+
+            var body = new StackPanel();
+            body.Children.Add(grid);
+            if (line != null) body.Children.Add(line);
+            var card = new Border
+            {
+                Child = body, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 0, 8)
+            };
+            card.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+            card.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            return card;
+        }
+
+        /// <summary>2173A: a thin amber line that shrinks as the timer runs.</summary>
+        private static FrameworkElement ProgressLine(out Action<double> set)
+        {
+            var grid = new Grid { Height = 3, Margin = new Thickness(0, 6, 0, 0), ClipToBounds = true };
+            var left = new ColumnDefinition();
+            var gone = new ColumnDefinition();
+            grid.ColumnDefinitions.Add(left);
+            grid.ColumnDefinitions.Add(gone);
+            var track = new Border { CornerRadius = new CornerRadius(1.5) };
+            track.SetResourceReference(Border.BackgroundProperty, "RodaBarLine");
+            Grid.SetColumnSpan(track, 2);
+            grid.Children.Add(track);
+            var fill = new Border { CornerRadius = new CornerRadius(1.5) };
+            fill.SetResourceReference(Border.BackgroundProperty, "RodaBarAmber");
+            grid.Children.Add(fill);
+            set = f =>
+            {
+                left.Width = new GridLength(Math.Max(0.0001, f), GridUnitType.Star);
+                gone.Width = new GridLength(Math.Max(0.0001, 1 - f), GridUnitType.Star);
+            };
+            return grid;
+        }
+
+        // ---- small parts ----
+
+        private Button RoundButton(string icon, string tip, Action click)
+        {
+            var b = new Button { Content = Icon(icon, 14, "RodaBarText"), ToolTip = tip };
+            b.SetResourceReference(StyleProperty, "RoundButton");
             b.Click += (s, e) => click();
             return b;
         }
 
+        private Button Chip(string text, string style, Action click)
+        {
+            var b = new Button { Content = text, Margin = new Thickness(3, 2, 3, 2) };
+            b.SetResourceReference(StyleProperty, style);
+            b.Click += (s, e) => click();
+            return b;
+        }
+
+        /// <summary>An outline icon on the 24 grid, kept in proportion.</summary>
+        private FrameworkElement Icon(string geometryKey, double size, string brush)
+        {
+            var path = new Path
+            {
+                Data = (Geometry)FindResource(geometryKey), StrokeThickness = 1.7, StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round
+            };
+            path.SetResourceReference(Shape.StrokeProperty, brush);
+            var canvas = new Canvas { Width = 24, Height = 24 };
+            canvas.Children.Add(path);
+            return new Viewbox { Width = size, Height = size, Child = canvas };
+        }
+
+        private static void Detach(params FrameworkElement[] elements)
+        {
+            foreach (FrameworkElement e in elements) (e.Parent as Panel)?.Children.Remove(e);
+        }
+
+        private TextBlock Label(string text, double size, string brush, Thickness margin)
+        {
+            var t = new TextBlock { Text = text, FontSize = size, Margin = margin, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            t.SetResourceReference(TextBlock.ForegroundProperty, brush);
+            return t;
+        }
+
         private static TextBox Box(string hint, double width)
         {
-            var box = new TextBox { Width = width, Margin = new Thickness(0, 0, 4, 0), ToolTip = hint, VerticalContentAlignment = VerticalAlignment.Center };
+            var box = new TextBox
+            {
+                Width = width, Height = 28, Margin = new Thickness(0, 0, 6, 0), ToolTip = hint, FontSize = 13,
+                VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(4, 0, 4, 0)
+            };
             // the panel's own brushes, not Windows' white box (live check, 6 Dec 2026)
-            box.SetResourceReference(Control.BackgroundProperty, "RodaSurfaceBack");
+            box.SetResourceReference(Control.BackgroundProperty, "RodaBarBack");
             box.SetResourceReference(Control.ForegroundProperty, "RodaBarText");
             box.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
             box.SetResourceReference(TextBoxBase.CaretBrushProperty, "RodaBarText");

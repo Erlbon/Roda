@@ -43,8 +43,32 @@ namespace Roda.Services
             _windowsLight = WindowsMode.SystemIsLight();
             FollowWindows();
             SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
+            // 2033A 2037A (7 Dec 2026): the bars follow the four shares of the day, after Windows' own mode was read
+            DayClock.Shared.ShareChanged += DayClock_ShareChanged;
+            FollowDay();
 #endif
             _settings.PropertyChanged += Settings_PropertyChanged;
+            RegisterNewWindowTitleBars();
+        }
+
+        private static bool _titleBarHandlerRegistered;
+
+        /// <summary>
+        /// Roda change (7 Dec 2026, dark title bars): a bordered window opened after the theme was applied (Settings,
+        /// for one) gets the current title bar mode when it loads; SetTitleBars only reaches the windows already open.
+        /// _appPartsDark is the mode Roda's open windows and menus are in, so new windows match them.
+        /// </summary>
+        private void RegisterNewWindowTitleBars()
+        {
+            if (_titleBarHandlerRegistered) return;
+            _titleBarHandlerRegistered = true;
+            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, e) =>
+            {
+                if (sender is not Window window || window.WindowStyle == WindowStyle.None) return;
+                if (!EnvironmentHelper.IsWindows10DarkModeSupported) return;
+                IntPtr hwnd = new WindowInteropHelper(window).Handle;
+                if (hwnd != IntPtr.Zero) WindowsMode.SetTitleBar(hwnd, _appPartsDark);
+            }));
         }
 
         #region Follow Windows' light/dark mode, the light/dark switch (1875B 1876A 1877B 1887C 1892C)
@@ -107,6 +131,35 @@ namespace Roda.Services
             TakeListTheme(light);
         }
 
+        /// <summary>
+        /// 2033A 2037A 2038B: while "Light and dark bars follow the time of day" is on, the day share (10-16) is light
+        /// and the other three dark. Like the light/dark switch (1887C), Windows mode and App mode go with it, and Roda
+        /// takes the matching list's theme. Never set: on as the shell, off beside Explorer.
+        /// </summary>
+        private void FollowDay()
+        {
+            if (!DayCycle.IsOn(_settings.BarsFollowDay, EnvironmentHelper.IsAppRunningAsShell)) return;
+            bool light = DayCycle.IsLight(DayClock.Shared.Share);
+            if (_windowsLight != null && _windowsLight != light)
+            {
+                ShellLogger.Info($"ThemeService: {DayCycle.ShareName(DayClock.Shared.Share)}: Windows and Roda go {(light ? "light" : "dark")}");
+                if (WindowsMode.Set(light)) _windowsLight = light;
+            }
+            TakeListTheme(light);
+        }
+
+        private void DayClock_ShareChanged(object sender, DayShare share)
+        {
+            try
+            {
+                FollowDay();
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Error($"ThemeService: following the time of day failed: {ex.Message}");
+            }
+        }
+
         #endregion
 
         private void MigrateSettings()
@@ -145,6 +198,8 @@ namespace Roda.Services
             ApplyCodeValues();
             CheckForDynamicColor();
             SetDarkMode();
+            // Roda change (7 Dec 2026, 2170B): the window icon is the light or dark Roda mark, as the theme is
+            RodaMark.Apply(RodaApplication.Current.TryFindResource("EnableDarkMode") as bool? != false);
         }
 
         /// <summary>
@@ -429,6 +484,10 @@ namespace Roda.Services
                 case "ThemeWhenDark":
                 case "ThemeWhenLight":
                     FollowWindows();
+                    FollowDay();   // 2033A: while the bars follow the day, the share decides, not Windows' mode
+                    break;
+                case "BarsFollowDay":
+                    FollowDay();
                     break;
 #endif
             }
@@ -457,6 +516,7 @@ namespace Roda.Services
                 _settings.PropertyChanged -= Settings_PropertyChanged;
 #if !RODAPE
                 SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
+                DayClock.Shared.ShareChanged -= DayClock_ShareChanged;
 #endif
             }
 

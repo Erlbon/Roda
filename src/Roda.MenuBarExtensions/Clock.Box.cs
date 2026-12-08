@@ -70,6 +70,7 @@ namespace Roda.MenuBarExtensions
                 AllowsTransparency = true, Focusable = false, PopupAnimation = PopupAnimation.None
             };
             _box.Opened += (s, e) => PlaceBox();
+            Roda.Common.PanelColumn.Fit(_box, this);   // 2360A (7 Dec 2026): the box opens in the action centre's column
 
             _hoverOpen = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
             _hoverOpen.Tick += (s, e) =>
@@ -246,6 +247,7 @@ namespace Roda.MenuBarExtensions
             {
                 var source = PresentationSource.FromVisual(this);
                 if (source?.CompositionTarget == null || !_box.IsOpen) return;
+                if (_box.Placement == PlacementMode.Custom) return;   // 2360A: in the action centre's column instead
                 Matrix toDevice = source.CompositionTarget.TransformToDevice;
                 Point topLeft = PointToScreen(new Point(0, 0));
                 System.Drawing.Rectangle screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)topLeft.X, (int)topLeft.Y)).Bounds;

@@ -2,6 +2,7 @@ using Roda.Clock;
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 
@@ -21,10 +22,13 @@ namespace Roda.ActionCentre
         private void StartClock()
         {
             Timers.LoadAlarms(_options.Alarms);
+            Timers.LoadState(_options.ClockTimerState);   // 2177A: running timers and the stopwatch carry on
+            Timers.Changed += SaveTimerState;
             ClockHub.ShowTimers = () =>
             {
                 Open(manual: true);
-                _panel?.BringTimersIntoView();
+                // the live cards show what runs; with nothing going, the block opens (2170A, 2172A)
+                if (!Timers.AnyActive) _panel?.OpenTimersBlock();
             };
 
             if (_options.TimeSyncCheck)
@@ -39,9 +43,22 @@ namespace Roda.ActionCentre
             }
         }
 
+        /// <summary>Developer tools (1804A, "/ctl timers"): opens the panel and its timers block on a tab.</summary>
+        public void ShowTimersTab(string tab, bool egg)
+        {
+            if (_panel == null) return;
+            Open(manual: true);
+            _panel.ShowTimersTab(tab, egg);
+        }
+
+        /// <summary>Developer tools: whether the timers block is open, and on which tab.</summary>
+        public (bool Open, string Tab) TimersBlockState => _panel == null ? (false, "") : (_panel.TimersBlockOpen, _panel.TimersTabName);
+
         private void StopClock()
         {
             ClockHub.ShowTimers = null;
+            Timers.Changed -= SaveTimerState;
+            SaveTimerState(null, EventArgs.Empty);
             _syncTimer?.Stop();
             _syncTimer = null;
         }
@@ -49,19 +66,30 @@ namespace Roda.ActionCentre
         /// <summary>Saves the alarms (after a change in the panel or a once-alarm switching itself off).</summary>
         internal void SaveAlarms() => _options.Alarms = Timers.AlarmLines();
 
+        /// <summary>Saves the timers and the stopwatch (2177A) whenever one starts, stops or changes.</summary>
+        private void SaveTimerState(object sender, EventArgs e)
+        {
+            string[] lines = Timers.StateLines();
+            if (!lines.SequenceEqual(_options.ClockTimerState ?? new string[0])) _options.ClockTimerState = lines;
+        }
+
         private void PollClock()
         {
             foreach (ClockEnding ending in Timers.Poll())
             {
+                ClockEnding e = ending;
                 Center.Post(new Alert
                 {
-                    Key = ending.IsAlarm ? "clock-alarm:" + ending.Title : "clock-timer",
+                    Key = e.Key,
                     Source = "Clock",
-                    Title = ending.Title,
-                    Message = ending.Message,
-                    Colour = AlertColour.Blue
+                    Title = e.Title,
+                    Message = e.Message,
+                    Colour = AlertColour.Blue,
+                    // 2183A "Again" on a timer's alert, 2184A "Snooze 10 min" on an alarm's
+                    ActionText = e.IsAlarm ? "Snooze 10 min" : "Again",
+                    Act = e.IsAlarm ? (Action)(() => Timers.Snooze(e.Name)) : () => Timers.StartCountdown(e.Length, e.Name)
                 });
-                if (ending.AlarmsChanged) SaveAlarms();
+                if (e.AlarmsChanged) SaveAlarms();
             }
         }
 

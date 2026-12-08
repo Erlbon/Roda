@@ -552,6 +552,22 @@
                                       Name="chkEnablePlacesMenu">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sPlacesMenu)}" />
                             </CheckBox>
+                            <!-- Roda addition (7 Dec 2026, 1930A): hidden in RodaPE (SettingsUI.xaml.cs) -->
+                            <CheckBox IsChecked="{Binding Path=EnableMachinesMenu, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableMachinesMenu">
+                                <Label Content="Machines" />
+                            </CheckBox>
+                            <!-- Roda addition (7 Dec 2026, 2040A): hidden in RodaPE (SettingsUI.xaml.cs) -->
+                            <CheckBox IsChecked="{Binding Path=EnableSettingsMenu, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableSettingsMenu">
+                                <Label Content="Settings" />
+                            </CheckBox>
+                            <!-- Roda addition (7 Dec 2026, 2195A): the current desktop and the desktop list; hidden in RodaPE -->
+                            <CheckBox IsChecked="{Binding Path=EnableDesktopMenu, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableDesktopMenu">
+                                <Label Content="Desktop" />
+                            </CheckBox>
+                            <TextBlock Name="txtDesktopReach" TextWrapping="Wrap" MaxWidth="330" Margin="24,0,0,4" FontSize="11.5" Opacity="0.75" />
                         </StackPanel>
                         <StackPanel Orientation="Vertical" Margin="10,0,0,0">
                             <CheckBox IsChecked="{Binding Path=EnableProgramsMenu, UpdateSourceTrigger=PropertyChanged}"
@@ -600,7 +616,7 @@
                                       IsEditable="False"
                                       SelectedIndex="{Binding Path=ScreenGrabAfter, UpdateSourceTrigger=PropertyChanged}"
                                       Width="260"
-                                      ToolTip="Saving always asks where, with a Save As box that opens in the folder used last.">
+                                      ToolTip="Saving always asks where, with a Save As box that opens in the folder used last. With copy only, a small picture of the grab shows in the corner for a few seconds, with Save...">
                                 <ComboBoxItem Content="Save (asks where) and copy" />
                                 <ComboBoxItem Content="Save (asks where) only" />
                                 <ComboBoxItem Content="Copy to the clipboard only" />
@@ -842,6 +858,11 @@
 
                     </StackPanel>
 
+                    <!-- Roda addition (7 Dec 2026, 1995D 2032-2039): Roda's wheel wallpaper and the day cycle, built in
+                         SettingsWheelPanel.cs. Here until the wallpaper page is built (2036A, 1850B). -->
+                    <StackPanel Name="pnlWheel"
+                                Orientation="Vertical" />
+
                     <!-- Roda addition (6 Dec 2026, 2002C, 2015-2025): the info stamp, built in SettingsInfoStampPanel.cs.
                          It moves to the wallpaper page when that page is built (1850B). -->
                     <StackPanel Name="pnlInfoStamp"
@@ -1043,6 +1064,20 @@
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>
+            </TabItem>
+
+            <!-- Roda addition (7 Dec 2026, 2140A, 1978C, 2136C): the AI page, built in code (SettingsAiPanel.cs);
+                 desktop build only, hidden in RodaPE -->
+            <TabItem Header="AI"
+                     Name="TabAi">
+                <StackPanel Name="pnlAi" Orientation="Vertical" />
+            </TabItem>
+
+            <!-- Roda addition (7 Dec 2026, 2315C-2320A; its own page, Erlend 7 Dec): Updates, built in code
+                 (SettingsUpdatesPanel.cs); desktop build only, hidden in RodaPE -->
+            <TabItem Header="Updates"
+                     Name="TabUpdates">
+                <StackPanel Name="pnlUpdates" Orientation="Vertical" />
             </TabItem>
 
             <TabItem Header="{Binding Path=(l10n:DisplayString.sSettings_Advanced)}">

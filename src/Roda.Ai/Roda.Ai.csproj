@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Roda addition (7 Dec 2026, 1977A, 1985C, 1988A): the AI pieces' pure logic, plain C# with tests (Roda.Ai.Tests):
+       client profiles (one small JSON file per client), the session-state message of "Roda.exe /ai-state" and the list
+       of sessions and their states. No WPF; Roda's menu bar and action centre use it. Not in RodaPE. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU</Platforms>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="AiClients\*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="AiClients" />
+  </ItemGroup>
+
+</Project>

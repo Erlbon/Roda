@@ -1,0 +1,8 @@
+{
+  "id": "gemini",
+  "name": "Gemini",
+  "kind": "ai",
+  "windows": { "programs": [ "Gemini.exe" ], "appIds": [], "sites": [ "gemini.google.com" ] },
+  "takes": "picture",
+  "state": { "report": "none" }
+}

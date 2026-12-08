@@ -40,7 +40,23 @@ namespace Roda.ActionCentre
             if (_shell == null) return;
             List<AppBarScreen> screens = AppBarScreen.FromAllScreens();
             List<System.Drawing.Rectangle> wanted = EdgeGeometry.ScreensWithStrip(Side, screens.Select(s => s.Bounds).ToList());
+            // 7 Dec 2026, 1964B: no strip on a feature desktop's screen (every kind, the AI one too since 2295A, through
+            // ScreenRoles)
             foreach (AppBarScreen s in screens.Where(s => wanted.Contains(s.Bounds)))
+            {
+                if (ScreenRoles.IsFeature(s.DeviceName))
+                {
+                    ManagedShell.Common.Logging.ShellLogger.Info(_owner + ": no strip on " + s.DeviceName + " (a feature desktop)");
+                    continue;
+                }
+                BuildOne(s);
+            }
+            Current = Strips.FirstOrDefault(x => x.Screen.Primary) ?? Strips.FirstOrDefault();
+            if (pinned) Current?.SetReservedWidth(panelWidthDip);
+        }
+
+        private void BuildOne(AppBarScreen s)
+        {
             {
                 try
                 {
@@ -51,8 +67,6 @@ namespace Roda.ActionCentre
                 }
                 catch (Exception ex) { System.Diagnostics.Debug.WriteLine(_owner + ": no strip on " + s.DeviceName + ": " + ex.Message); }
             }
-            Current = Strips.FirstOrDefault(x => x.Screen.Primary) ?? Strips.FirstOrDefault();
-            if (pinned) Current?.SetReservedWidth(panelWidthDip);
         }
 
         public void Close()

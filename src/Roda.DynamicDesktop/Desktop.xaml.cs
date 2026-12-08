@@ -50,6 +50,11 @@ namespace Roda.DynamicDesktop
         private Brush BackgroundBrush { get; set; }
         private Dictionary<uint, string> ContextMenuCommandUIDs = new Dictionary<uint, string>();
 
+        // Roda addition (7 Dec 2026, 2167B): the feature desktop line of the desktop's menu, and where the menu opened.
+        // Its id is given out with the Roda commands' ids; this name is not a command of the command service.
+        private const string MakeFeatureDesktopCommand = "Roda.FeatureDesktops.Make";
+        private System.Drawing.Point _menuPoint;
+
         public Desktop(DesktopManager desktopManager, IRodaApplication rodaApplication, FullScreenHelper fullScreenHelper, ICommandService commandService, Settings settings)
         {
             InitializeComponent();
@@ -80,6 +85,9 @@ namespace Roda.DynamicDesktop
             SendToBottom();
 
             _desktopManager.ConfigureDesktop();
+
+            // Roda addition (7 Dec 2026, 2192A): the feature wallpaper sits just above this window on a feature screen
+            FeatureScreens.DesktopWindow = Handle;
 
             // 2019A: the info stamp lies in this window's layer under the icons
             InfoStamp.InfoStampService.Current?.AttachDesktop(stampLayer, StampDpiScale);
@@ -201,6 +209,17 @@ namespace Roda.DynamicDesktop
             // we check source here so that we don't override the rename textbox context menu
             if (_desktopManager.DesktopLocation != null && (e.OriginalSource.GetType() == typeof(ScrollViewer) || e.Source.GetType() == typeof(Desktop) || e.Source.GetType() == typeof(Grid)))
             {
+                // Roda addition (7 Dec 2026, 2169A): on a feature desktop's screen only its own menu (the feature
+                // wallpaper normally takes the click there; this is for a moment it is not drawn yet)
+                System.Drawing.Point at = System.Windows.Forms.Cursor.Position;
+                if (FeatureScreens.IsFeatureScreenAt?.Invoke(at.X, at.Y) == true && FeatureScreens.OpenDesktopMenuAt != null)
+                {
+                    FeatureScreens.OpenDesktopMenuAt(at.X, at.Y);
+                    e.Handled = true;
+                    return;
+                }
+                _menuPoint = at;
+
                 ShellFolderContextMenu cm = new ShellFolderContextMenu(_desktopManager.DesktopLocation, HandleFolderAction, GetFolderCommandBuilder());
                 e.Handled = true;
             }
@@ -337,6 +356,14 @@ namespace Roda.DynamicDesktop
 
         private Brush GetRodaBackgroundBrush()
         {
+            // 1995D 2032: Roda's wheel through the day, while it is on (its picture fills the screen)
+            string wheel = _desktopManager.Wheel?.DrawnPicture;
+            if (!string.IsNullOrEmpty(wheel))
+            {
+                Brush brush = GetRodaBackgroundBrush_Image(wheel, RodaWallpaperStyle.Fill);
+                if (brush != null) return brush;
+            }
+
             switch (_settings.DesktopBackgroundType)
             {
                 case "imageWallpaper":
@@ -501,6 +528,33 @@ namespace Roda.DynamicDesktop
             BackgroundBrush = null;
             setBackground();
         }
+
+        /// <summary>
+        /// 1998B: as the shell, the wheel's next picture (or the usual background when the wheel goes off) fades in over
+        /// about a minute: the old picture lies on top and fades out.
+        /// </summary>
+        public void ShowWheel()
+        {
+            if (_desktopManager.ShellWindow == null) return;
+            Brush old = Background;
+            ReloadBackground();
+            if (old == null || ReferenceEquals(old, Background)) return;
+
+            fadeLayer.BeginAnimation(OpacityProperty, null);
+            fadeLayer.Background = old;
+            fadeLayer.Opacity = 1;
+            fadeLayer.Visibility = Visibility.Visible;
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromSeconds(60));
+            System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(fade, 10);   // a slow fade needs few frames
+            fade.Completed += (s, e) =>
+            {
+                if (fadeLayer.Background != old) return;   // a newer fade took over
+                fadeLayer.BeginAnimation(OpacityProperty, null);
+                fadeLayer.Visibility = Visibility.Collapsed;
+                fadeLayer.Background = null;
+            };
+            fadeLayer.BeginAnimation(OpacityProperty, fade);
+        }
         #endregion
 
         #region Desktop context menu
@@ -568,6 +622,21 @@ namespace Roda.DynamicDesktop
                 builder.AddSeparator();
             }
 
+            // Roda addition (7 Dec 2026, 1960C, 2167B): "Make this screen a feature desktop" at the bottom, beside the
+            // screen's own settings; Windows' menu has no submenus of ours, so the kinds open in Roda's menu after the click
+            if (FeatureScreens.Available)
+            {
+                uid++;
+                ContextMenuCommandUIDs.Add(uid, MakeFeatureDesktopCommand);
+                builder.AddCommand(new ShellMenuCommand
+                {
+                    Flags = MFT.BYCOMMAND,
+                    Label = "Make this screen a feature desktop...",
+                    UID = uid
+                });
+            }
+
+            // Roda change (7 Dec 2026, 2295A): the AI desktop's own "AiScreen" line went; AI is a kind under "Make this screen a feature desktop..."
             var desktopCommands = new string[] { "OpenDisplayControlPanel", "OpenPersonalizeControlPanel" };
 
             foreach (var identifier in desktopCommands)
@@ -602,7 +671,14 @@ namespace Roda.DynamicDesktop
                     break;
                 default:
                     // handle Roda actions
-                    if (ContextMenuCommandUIDs.TryGetValue(action, out string identifier))
+                    if (ContextMenuCommandUIDs.TryGetValue(action, out string identifier) && identifier == MakeFeatureDesktopCommand)
+                    {
+                        // Roda addition (7 Dec 2026, 2167B): the kinds, for the screen under the pointer when the menu opened
+                        System.Drawing.Point at = _menuPoint;
+                        _rodaApplication.Dispatch(() => FeatureScreens.OpenMakeMenuAt?.Invoke(at.X, at.Y));
+                        break;
+                    }
+                    if (identifier != null)
                     {
                         _desktopManager.IsOverlayOpen = false;
                         _commandService.InvokeCommand(identifier, ("Path", path));

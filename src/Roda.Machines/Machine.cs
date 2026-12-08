@@ -1,0 +1,78 @@
+// Roda addition (7 Dec 2026, 1930A-1951B). Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
+
+namespace Roda.Machines
+{
+    /// <summary>What runs a line in the Machines menu.</summary>
+    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh }
+
+    /// <summary>A machine's state as the menu shows it. Remote computers are always <see cref="Unknown"/>: Roda does
+    /// not probe them.</summary>
+    public enum MachineState { Unknown, Off, Starting, Running, Stopping, Saving, Saved, Paused }
+
+    /// <summary>One line of the menu: a virtual machine, a WSL distribution, Windows Sandbox or a remote computer.</summary>
+    public sealed class Machine
+    {
+        /// <summary>Stable id: "hyperv:&lt;guid&gt;", "wsl:&lt;name&gt;", "sandbox", "remote:&lt;id&gt;". Roda names and
+        /// folders are kept against it.</summary>
+        public string Id { get; set; }
+
+        public MachineKind Kind { get; set; }
+
+        /// <summary>The name the engine or the user gave it (Hyper-V's name, the distribution, the address). Roda
+        /// never changes it; it shows on hover when a Roda name is set (1847C, 1849A).</summary>
+        public string InternalName { get; set; }
+
+        /// <summary>The name set in Roda, or null.</summary>
+        public string RodaName { get; set; }
+
+        public string DisplayName => string.IsNullOrWhiteSpace(RodaName) ? InternalName : RodaName;
+
+        public MachineState State { get; set; } = MachineState.Unknown;
+
+        /// <summary>The folder of his own the line sits in (1951B), or null.</summary>
+        public string Folder { get; set; }
+
+        /// <summary>Engine tag ("Hyper-V"); shown only when more than one engine has machines (1947A).</summary>
+        public string Engine { get; set; }
+
+        /// <summary>Hidden by the known-names list (1949A, Docker's distributions); shown with "Show hidden ones".</summary>
+        public bool Hidden { get; set; }
+
+        /// <summary>For remote computers: the saved entry.</summary>
+        public RemoteComputer Remote { get; set; }
+
+        public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox;
+        public bool IsRemote => Kind == MachineKind.Rdp || Kind == MachineKind.Ssh;
+
+        public override string ToString() => $"{Id} {DisplayName} {State}";
+    }
+
+    /// <summary>A remote computer in Roda's own list (1934B). Never holds a password: those stay in Windows' Credential
+    /// Manager (1810C).</summary>
+    public sealed class RemoteComputer
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString("N");
+
+        /// <summary>"rdp" or "ssh".</summary>
+        public string Protocol { get; set; } = "rdp";
+
+        public string Name { get; set; }
+
+        /// <summary>Host name or address, with ":port" for RDP when not 3389.</summary>
+        public string Address { get; set; }
+
+        public string User { get; set; }
+
+        /// <summary>SSH port when not 22; 0 = default.</summary>
+        public int Port { get; set; }
+
+        /// <summary>An SSH host from .ssh\config is opened by its alias, so the config's own settings apply.</summary>
+        public string SshAlias { get; set; }
+
+        /// <summary>An .rdp file it came from, opened as it is.</summary>
+        public string RdpFile { get; set; }
+
+        public MachineKind Kind => string.Equals(Protocol, "ssh", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ssh : MachineKind.Rdp;
+    }
+}
