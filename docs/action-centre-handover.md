@@ -1626,7 +1626,8 @@ desktop (claimed 7 Dec 2026, page C:\Temp\Claude\roda-compare-ai-media; 2295-230
 per-screen desktops (branch claude/per-screen-desktops-2ab96a). 2360-2369 the menu bar's pop-ups, toasts and roadmap
 lines (claimed 7 Dec 2026, branch claude/menubar-look-fixes-c1fa9f; page C:\Temp\Claude\roda-menubar-look; 2360-2363 used and answered 7 Dec: 2360A 2361A 2362A 2363A, see ROADMAP
 3v). 2370-2389 the Programs menu's first open and its program classes, freedesktop's categories (claimed 8 Dec 2026, branch
-claude/programs-categories-main; page C:\Temp\Claude\roda-programs-decisions). Next free 2390.
+claude/programs-categories-main; page C:\Temp\Claude\roda-programs-decisions; 2370-2382 used and answered 8 Dec, see
+docs/programs-categories-handover.md). Next free 2390.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
