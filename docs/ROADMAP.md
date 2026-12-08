@@ -534,7 +534,7 @@ power buttons with words and the user's picture).
   - Spoke-Leisure: games (the games desktop).
   - Spoke-Work: work programs.
   - Spoke-Code: the AI desktop as it becomes the Code desktop, with programming tools, Roda's MCP server for users (1982C) and the AI agent in a machine (1983A). Kept apart from Work.
-  - Spoke-Desktop (Erlend, 8 Dec 2026: "I think Spoke-Desktop handles the machines part. Everything happens through a desktop"): the Machines menu, virtual machines, containers, WSL, Roda's own remote desktop window, VNC and QEMU later (3l, 3r). Every machine is reached through a desktop.
+  - Spoke-Quadrum (Erlend, 8 Dec 2026: "I think Spoke-Desktop handles the machines part. Everything happens through a desktop", then "spoke-Quadrum for Desktop"): the Machines menu, virtual machines, containers, WSL, Roda's own remote desktop window, VNC and QEMU later (3l, 3r). Every machine is reached through a desktop.
   - Spoke-Sincere (Erlend, 8 Dec 2026: "Spoke-Sincere for hardware"): the hardware desktop's readings and the sensor helper with administrator rights (1967B, 1968A, 1770), carrying LibreHardwareMonitorLib (MPL-2.0); small USB sensor panels later (1973C).
   - A Spoke of its own for the screen grabber, with screen and sound recording later (Erlend, 8 Dec 2026: "Yes, Screen grabber is a spoke"). Name open: "Spoke-Percy?" proposed.
   Open: creative work (image and video editing) under Spoke-Work or a Spoke-Create of its own.
