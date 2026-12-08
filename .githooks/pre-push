@@ -4,7 +4,8 @@
 root="$(git rev-parse --show-toplevel)" || exit 1
 cd "$root" || exit 1
 out="C:/Temp/Claude/roda-compact/publish-hook"
-dotnet publish "src/Roda/Roda.csproj" -c Release -f net10.0-windows -r win-x64 --self-contained -p:RodaPE=true -o "$out" -v q -nologo > /dev/null 2>&1
+# -m:3: erbo2 crashes (Kernel-Power 41) when a full build uses every core (8 Dec 2026).
+dotnet publish "src/Roda/Roda.csproj" -c Release -f net10.0-windows -r win-x64 --self-contained -p:RodaPE=true -o "$out" -m:3 -v q -nologo > /dev/null 2>&1
 code=$?
 if [ $code -ne 0 ]; then
   echo "pre-push: the RodaPE publish fails (dotnet publish exit $code); not pushing." >&2
