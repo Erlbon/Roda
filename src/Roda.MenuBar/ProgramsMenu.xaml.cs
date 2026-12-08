@@ -23,7 +23,444 @@ namespace Roda.MenuBar
         public ProgramsMenu()
         {
             InitializeComponent();
+#if RODAPE
+            // RodaPE (8 Dec 2026): the edit mode without the bin (WinPE has no list of installed programs to remove)
+            Resources["ProgramsBinVisibility"] = Visibility.Collapsed;
+#else
+            Resources["ProgramsBinVisibility"] = Visibility.Visible;
+#endif
         }
+
+        #region Edit mode (Roda, 8 Dec 2026, 2383A-2389A)
+        /// <summary>True on the category columns while the menu is in edit mode; inherited by every row and heading in
+        /// them (the search results never get it, so a click there always opens the program).</summary>
+        public static readonly DependencyProperty EditingProperty = DependencyProperty.RegisterAttached(
+            "Editing", typeof(bool), typeof(ProgramsMenu), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
+
+        public static bool GetEditing(DependencyObject d) => (bool)d.GetValue(EditingProperty);
+        public static void SetEditing(DependencyObject d, bool value) => d.SetValue(EditingProperty, value);
+
+        private bool _editing;
+        /// <summary>Set while a question of the edit mode is open (the menu closes for it), so edit mode survives it.</summary>
+        private bool _keepEditing;
+        private readonly HashSet<string> _markedKeys = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, ApplicationInfo> _marked = new Dictionary<string, ApplicationInfo>(StringComparer.Ordinal);
+        private List<ProgramsMenuColumn> _columns = new List<ProgramsMenuColumn>();
+        private Dictionary<string, ApplicationInfo> _menuByKey = new Dictionary<string, ApplicationInfo>(StringComparer.Ordinal);
+
+        private const string DragFormat = "RodaProgramsMenuMove";
+        private Point _dragStart;
+        private ApplicationInfo _dragApp;
+        private DateTime _suppressClickUntil = DateTime.MinValue;
+
+        /// <summary>The menu item around the menu takes the mouse, so a button inside it never gets its click: the
+        /// press itself toggles (likewise the bin and the uninstall button).</summary>
+        private void editToggle_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            editToggle.IsChecked = editToggle.IsChecked != true;
+        }
+
+        private void editToggle_Changed(object sender, RoutedEventArgs e)
+        {
+            _editing = editToggle.IsChecked == true;
+            SetEditing(programsScroller, _editing);
+            editBar.Visibility = _editing ? Visibility.Visible : Visibility.Collapsed;
+            if (!_editing)
+            {
+                _marked.Clear();
+                _markedKeys.Clear();
+            }
+            else
+            {
+                txtSearch.Text = "";
+            }
+            UpdateEditBar();
+            RebuildGroups();
+        }
+
+        private void UpdateEditBar()
+        {
+#if RODAPE
+            txtEditHint.Text = AutoTranslate.Text("Click a program or a heading to show or hide it. Drag a program to another category.");
+            btnUninstall.Visibility = Visibility.Collapsed;
+#else
+            txtEditHint.Text = AutoTranslate.Text("Click a program or a heading to show or hide it. Drag a program to another category. The bin marks it to be uninstalled.");
+            btnUninstall.Visibility = _marked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            txtUninstall.Text = _marked.Count == 1
+                ? AutoTranslate.Text("Uninstall 1 program...")
+                : string.Format(AutoTranslate.Text("Uninstall {0} programs..."), _marked.Count);
+#endif
+        }
+
+        /// <summary>The program's entry in the menu: itself, or (for a row of All programs) the menu's entry with the
+        /// same key. Null when the program is in no category.</summary>
+        private ApplicationInfo MenuEntryOf(ApplicationInfo app)
+        {
+            if (app == null) return null;
+            if (app.Category != null) return app;
+            return _menuByKey.TryGetValue(ProgramSorter.KeyOf(app), out ApplicationInfo entry) ? entry : null;
+        }
+
+        /// <summary>Works out what is hidden and marked, on the rows and headings that are shown, without rebuilding
+        /// the menu (so a click in edit mode changes only the tick).</summary>
+        private void ApplyMarks()
+        {
+            if (MenuBar?._appGrabber == null) return;
+            var byKey = new Dictionary<string, ApplicationInfo>(StringComparer.Ordinal);
+            foreach (Category cat in MenuBar._appGrabber.CategoryList)
+            {
+                if (cat.Type != AppCategoryType.Standard && cat.Type != AppCategoryType.Uncategorized) continue;
+                foreach (ApplicationInfo app in cat)
+                {
+                    app.IsGroupHidden = cat.HidesByHeading(app);
+                    app.IsMarkedForRemoval = _markedKeys.Contains(ProgramSorter.KeyOf(app));
+                    app.CanHide = true;
+                    byKey.TryAdd(ProgramSorter.KeyOf(app), app);
+                }
+            }
+            _menuByKey = byKey;
+
+            foreach (ApplicationInfo app in _installed.Concat(_recent))
+            {
+                string key = ProgramSorter.KeyOf(app);
+                app.IsMarkedForRemoval = _markedKeys.Contains(key);
+                if (byKey.TryGetValue(key, out ApplicationInfo entry))
+                {
+                    if (ReferenceEquals(entry, app)) continue;
+                    app.IsHidden = entry.IsHidden;
+                    app.IsGroupHidden = entry.IsGroupHidden;
+                    app.CanHide = true;
+                }
+                else
+                {
+                    app.IsGroupHidden = false;
+                    app.CanHide = false;
+                }
+            }
+
+            foreach (ProgramsMenuSection section in _columns.SelectMany(c => c.Sections))
+            {
+                section.IsHidden = section.Owners.Count > 0 && section.Owners.All(o => o.IsHidden);
+                foreach (ProgramsMenuGroup group in section.Groups)
+                {
+                    if (group.Owner == null) continue;
+                    if (group.Finer != null)
+                    {
+                        group.IsHidden = group.Owner.HiddenFiner.Contains(group.Finer);
+                        group.IsUnderHidden = group.Owner.IsHidden;
+                    }
+                    else
+                    {
+                        group.IsHidden = group.Owner.IsHidden;
+                        group.IsUnderHidden = false;
+                    }
+                }
+            }
+        }
+
+        /// <summary>A row: opens the program, or in edit mode shows or hides it (2383A).</summary>
+        private void programRow_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(sender is MenuItem item) || !(item.DataContext is ApplicationInfo app)) return;
+            if (!GetEditing(item))
+            {
+                MenuBar._appGrabber.LaunchProgram(app);
+                return;
+            }
+
+            e.Handled = true;
+            if (DateTime.UtcNow < _suppressClickUntil) return;   // the end of a drag
+            ApplicationInfo entry = MenuEntryOf(app);
+            if (entry == null) return;
+            entry.IsHidden = !entry.IsHidden;
+            if (!ReferenceEquals(entry, app)) app.IsHidden = entry.IsHidden;
+            MenuBar._appGrabber.Save();
+            ApplyMarks();
+        }
+
+        /// <summary>A main heading in edit mode: hides or shows the whole category (2385A).</summary>
+        private void sectionHeading_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (!(sender is FrameworkElement fe) || !GetEditing(fe) || !(fe.DataContext is ProgramsMenuSection section) || section.Owners.Count == 0) return;
+            e.Handled = true;
+            bool hide = !section.Owners.All(o => o.IsHidden);
+            foreach (Category owner in section.Owners) owner.IsHidden = hide;
+            MenuBar._appGrabber.Save();
+            ApplyMarks();
+        }
+
+        /// <summary>A finer (grey) heading in edit mode: hides or shows the programs under it, now and later (2385A).</summary>
+        private void groupHeading_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (!(sender is FrameworkElement fe) || !GetEditing(fe) || !(fe.DataContext is ProgramsMenuGroup group) || group.Owner == null) return;
+            e.Handled = true;
+            if (group.Finer != null)
+            {
+                if (!group.Owner.HiddenFiner.Remove(group.Finer)) group.Owner.HiddenFiner.Add(group.Finer);
+            }
+            else
+            {
+                group.Owner.IsHidden = !group.Owner.IsHidden;
+            }
+            MenuBar._appGrabber.Save();
+            ApplyMarks();
+        }
+
+        #region Dragging (2389A)
+        private void programRow_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            _dragApp = null;
+            if (sender is MenuItem item && GetEditing(item) && item.DataContext is ApplicationInfo app)
+            {
+                _dragApp = app;
+                _dragStart = e.GetPosition(this);
+            }
+        }
+
+        private void programRow_PreviewMouseMove(object sender, MouseEventArgs e)
+        {
+            if (_dragApp == null || e.LeftButton != MouseButtonState.Pressed) return;
+            Point now = e.GetPosition(this);
+            if (Math.Abs(now.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(now.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+
+            ApplicationInfo app = _dragApp;
+            _dragApp = null;
+            try
+            {
+                DragDrop.DoDragDrop((DependencyObject)sender, new DataObject(DragFormat, app), DragDropEffects.Move);
+            }
+            catch (Exception ex)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Debug($"ProgramsMenu: drag of {app.Name} failed: {ex.Message}");
+            }
+            _suppressClickUntil = DateTime.UtcNow.AddMilliseconds(400);
+        }
+
+        private void programsDrop_DragOver(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(DragFormat)) return;   // files from Explorer: the Programs menu's own drop
+            bool target = sender is FrameworkElement fe &&
+                          (fe.DataContext is ProgramsMenuGroup g && g.Owner != null ||
+                           fe.DataContext is ProgramsMenuSection s && s.Owners.Count == 1);
+            e.Effects = target ? DragDropEffects.Move : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private void group_Drop(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(DragFormat) || !(sender is FrameworkElement fe) || !(fe.DataContext is ProgramsMenuGroup group) || group.Owner == null) return;
+            e.Handled = true;
+            MoveTo(e.Data.GetData(DragFormat) as ApplicationInfo, group.Owner, group.Finer);
+        }
+
+        private void section_Drop(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(DragFormat)) return;
+            e.Handled = true;
+            if (sender is FrameworkElement fe && fe.DataContext is ProgramsMenuSection section && section.Owners.Count == 1)
+                MoveTo(e.Data.GetData(DragFormat) as ApplicationInfo, section.Owners[0], null);
+        }
+        #endregion
+
+        /// <summary>Moves a program into a group, and a finer category inside it (or none), by hand: recorded, never
+        /// undone by the sorter (2382C 2389A).</summary>
+        private void MoveTo(ApplicationInfo app, Category target, string finer)
+        {
+            if (app == null || target == null) return;
+            ApplicationInfo entry = MenuEntryOf(app) ?? app;
+            if (ReferenceEquals(entry.Category, target) && string.Equals(entry.SubCategory ?? "", finer ?? "", StringComparison.OrdinalIgnoreCase)) return;
+
+            if (!ReferenceEquals(entry.Category, target))
+            {
+                entry.Category?.Remove(entry);
+                entry.SubCategory = finer;
+                entry.IsNew = false;
+                target.Add(entry);
+            }
+            else
+            {
+                entry.SubCategory = finer;
+                RebuildSoon();   // the same group: only its finer heading changes
+            }
+            ProgramSorter.RecordMove(entry, target.Name);
+            MenuBar._appGrabber.Save();
+        }
+
+#if !RODAPE
+        #region Uninstalling (2386C 2387B)
+        private IReadOnlyList<UninstallEntry> _uninstallEntries;
+
+        private IReadOnlyList<UninstallEntry> UninstallEntries()
+        {
+            if (_uninstallEntries == null) _uninstallEntries = ProgramUninstaller.ReadEntries();
+            return _uninstallEntries;
+        }
+
+        private IEnumerable<ApplicationInfo> EveryProgram() =>
+            _installed.Concat(MenuBar._appGrabber.CategoryList.FlatList).Where(a => a != null);
+
+        /// <summary>The bin: marks or unmarks a program; a part of a larger package is said so, and hiding is offered
+        /// instead (2386C).</summary>
+        private void programBin_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            _dragApp = null;
+            if (!(sender is FrameworkElement fe) || !(fe.DataContext is ApplicationInfo app)) return;
+            string key = ProgramSorter.KeyOf(app);
+            if (_markedKeys.Remove(key))
+            {
+                _marked.Remove(key);
+                ApplyMarks();
+                UpdateEditBar();
+                return;
+            }
+
+            UninstallPlan plan;
+            try { plan = ProgramUninstaller.PlanFor(app, UninstallEntries(), EveryProgram()); }
+            catch (Exception ex)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning($"ProgramsMenu: could not look up how to uninstall {app.Name}: {ex.Message}");
+                plan = new UninstallPlan { App = app, Kind = UninstallKind.NoEntry };
+            }
+
+            if (plan.Kind == UninstallKind.PartOfPackage)
+            {
+                int more = plan.Match.OtherPrograms.Count - 6;
+                string others = string.Join(", ", plan.Match.OtherPrograms.Take(6)) +
+                                (more > 0 ? " " + string.Format(AutoTranslate.Text("and {0} more"), more) : "");
+                string message = string.Format(AutoTranslate.Text("{0} is part of {1}, which also holds {2}. Uninstalling it would remove them all. Hide {0} in the menu instead?"),
+                                               app.Name, plan.Match.Entry.DisplayName, others);
+                AskInEditMode(message, AutoTranslate.Text("Part of a larger package"), AutoTranslate.Text("Hide"), result =>
+                {
+                    if (result != true) return;
+                    ApplicationInfo entry = MenuEntryOf(app);
+                    if (entry == null) return;
+                    entry.IsHidden = true;
+                    if (!ReferenceEquals(entry, app)) app.IsHidden = true;
+                    MenuBar._appGrabber.Save();
+                    ApplyMarks();
+                });
+                return;
+            }
+
+            _markedKeys.Add(key);
+            _marked[key] = app;
+            ApplyMarks();
+            UpdateEditBar();
+        }
+
+        /// <summary>"Uninstall N programs...": one question with the list, then the uninstallers one after the other.</summary>
+        private void btnUninstall_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            if (_marked.Count == 0) return;
+            var everyone = EveryProgram().ToList();
+            var plans = new List<UninstallPlan>();
+            foreach (ApplicationInfo app in _marked.Values.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase))
+            {
+                try { plans.Add(ProgramUninstaller.PlanFor(app, UninstallEntries(), everyone)); }
+                catch { plans.Add(new UninstallPlan { App = app, Kind = UninstallKind.NoEntry }); }
+            }
+
+            var runs = plans.Where(p => p.Kind == UninstallKind.StoreApp || p.Kind == UninstallKind.Msi || p.Kind == UninstallKind.Uninstaller).ToList();
+            var noEntry = plans.Where(p => p.Kind == UninstallKind.NoEntry || p.Kind == UninstallKind.PartOfPackage).ToList();
+            var text = new System.Text.StringBuilder();
+            if (runs.Count > 0)
+            {
+                text.AppendLine(runs.Count == 1 ? AutoTranslate.Text("Uninstall this program?") : string.Format(AutoTranslate.Text("Uninstall these {0} programs?"), runs.Count));
+                text.AppendLine();
+                foreach (UninstallPlan p in runs)
+                {
+                    string line = "  " + p.Line;
+                    if (p.Match?.Entry != null && !string.Equals(p.Match.Entry.DisplayName, p.App.Name, StringComparison.OrdinalIgnoreCase))
+                        line += " - " + string.Format(AutoTranslate.Text("uninstalls {0}"), p.Match.Entry.DisplayName);
+                    text.AppendLine(line);
+                }
+                text.AppendLine();
+                text.AppendLine(AutoTranslate.Text("Store apps are removed for your account only, and Windows installer packages quietly; the others open their own uninstallers, one after the other."));
+            }
+            if (noEntry.Count > 0)
+            {
+                if (text.Length > 0) text.AppendLine();
+                text.AppendLine(string.Format(AutoTranslate.Text("Roda found no uninstaller for {0}. Windows' Installed apps page opens for them."),
+                                              string.Join(", ", noEntry.Select(p => p.App.Name))));
+            }
+
+            string title = AutoTranslate.Text("Uninstall programs");
+            AskInEditMode(text.ToString().TrimEnd(), title, runs.Count > 0 ? AutoTranslate.Text("Uninstall") : AutoTranslate.Text("Open Installed apps"), result =>
+            {
+                if (result != true) return;
+                foreach (UninstallPlan p in plans)
+                {
+                    string key = ProgramSorter.KeyOf(p.App);
+                    _marked.Remove(key);
+                    _markedKeys.Remove(key);
+                }
+                ApplyMarks();
+                UpdateEditBar();
+                if (noEntry.Count > 0) ProgramUninstaller.OpenInstalledApps();
+                if (runs.Count == 0) return;
+
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    var results = runs.Select(ProgramUninstaller.Run).ToList();
+                    Dispatcher.BeginInvoke(new Action(() => UninstallsFinished(results)));
+                });
+            });
+        }
+
+        /// <summary>After the uninstallers: programs that are gone leave the menu; a short report.</summary>
+        private void UninstallsFinished(List<UninstallResult> results)
+        {
+            _uninstallEntries = null;   // read again next time
+            var gone = new List<string>();
+            var notGone = new List<string>();
+            foreach (UninstallResult r in results)
+            {
+                if (ProgramUninstaller.IsGone(r.Plan.App))
+                {
+                    gone.Add(r.Plan.App.Name);
+                    string key = ProgramSorter.KeyOf(r.Plan.App);
+                    foreach (Category cat in MenuBar._appGrabber.CategoryList.ToList())
+                        foreach (ApplicationInfo app in cat.Where(a => ProgramSorter.KeyOf(a) == key).ToList())
+                            cat.Remove(app);
+                }
+                else
+                {
+                    string problem = string.IsNullOrEmpty(r.Problem) ? AutoTranslate.Text("still installed") : AutoTranslate.Text(r.Problem);
+                    notGone.Add($"{r.Plan.App.Name} ({problem})");
+                }
+            }
+            if (gone.Count > 0) MenuBar._appGrabber.Save();
+
+            var text = new System.Text.StringBuilder();
+            if (gone.Count > 0) text.AppendLine(AutoTranslate.Text("Uninstalled:") + " " + string.Join(", ", gone));
+            if (notGone.Count > 0) text.AppendLine(AutoTranslate.Text("Not uninstalled:") + " " + string.Join(", ", notGone));
+            RodaMessage.Show(text.ToString().TrimEnd(), AutoTranslate.Text("Uninstall programs"), RodaMessageImage.Default);
+        }
+        #endregion
+#else
+        private void programBin_Click(object sender, RoutedEventArgs e) => e.Handled = true;
+        private void btnUninstall_Click(object sender, RoutedEventArgs e) { }
+#endif
+
+        /// <summary>A question asked from edit mode: the menu closes for it and opens again, still in edit mode.</summary>
+        private void AskInEditMode(string message, string title, string okText, Action<bool?> then)
+        {
+            _keepEditing = true;
+            RodaMessage.ShowOkCancel(message, title, RodaMessageImage.Default, okText, DisplayString.sInterface_Cancel, result =>
+            {
+                try { then(result); }
+                finally
+                {
+                    MenuBar.OpenProgramsMenu();
+                    Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() => _keepEditing = false));
+                }
+            });
+        }
+        #endregion
 
         // RodaPE change (1 Dec 2026, Programs menu B): the menu is one grouped list, rebuilt from the category list
         // whenever a category or a program in it is added, removed or moved. See ProgramsMenu.xaml.
@@ -55,6 +492,12 @@ namespace Roda.MenuBar
             grabber.InstalledAppsChanged += (s, args) => Dispatcher.BeginInvoke(new Action(TakeInstalled));
             if (grabber.InstalledApps != null) TakeInstalled();
 #endif
+            IsVisibleChanged += (s, args) =>
+            {
+                // Roda (8 Dec 2026): edit mode ends when the menu closes, unless it closed for one of edit mode's questions
+                if (args.NewValue is bool shown && !shown && _editing && !_keepEditing) editToggle.IsChecked = false;
+            };
+            UpdateEditBar();
             RebuildGroups();
             BuildHidden();
         }
@@ -92,13 +535,33 @@ namespace Roda.MenuBar
             }));
         }
 
-        public sealed class ProgramsMenuGroup
+        /// <summary>Roda addition (8 Dec 2026, 2383A 2385A): a heading's hidden state, for its tick in edit mode.</summary>
+        public abstract class ProgramsMenuHeading : System.ComponentModel.INotifyPropertyChanged
+        {
+            public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+            protected void Changed(string name) => PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(name));
+
+            private bool _hidden, _underHidden;
+            public bool IsHidden { get => _hidden; set { if (_hidden == value) return; _hidden = value; Changed(nameof(IsHidden)); Changed(nameof(IsShownInMenu)); } }
+            /// <summary>The heading above it is hidden (a finer heading under a hidden main one).</summary>
+            public bool IsUnderHidden { get => _underHidden; set { if (_underHidden == value) return; _underHidden = value; Changed(nameof(IsShownInMenu)); } }
+            public bool IsShownInMenu => !_hidden && !_underHidden;
+            /// <summary>False for All programs: nothing to hide there by heading.</summary>
+            public abstract bool CanHide { get; }
+        }
+
+        public sealed class ProgramsMenuGroup : ProgramsMenuHeading
         {
             public string Title { get; set; }
             public Geometry Icon { get; set; }
             // Roda change (card 485): any list of programs (a category, or the installed programs of "All programs")
             public System.Collections.IEnumerable Category { get; set; }
             public Visibility TitleVisibility { get; set; }
+            /// <summary>Roda addition (8 Dec 2026, 2385A 2389A): the menu's group the programs are in (null for All
+            /// programs), and the finer category this heading stands for (null for none).</summary>
+            public Category Owner { get; set; }
+            public string Finer { get; set; }
+            public override bool CanHide => Owner != null;
         }
 
         #region All programs and search (Roda, card 485, question 450C)
@@ -217,11 +680,14 @@ namespace Roda.MenuBar
         }
         #endregion
 
-        public sealed class ProgramsMenuSection
+        public sealed class ProgramsMenuSection : ProgramsMenuHeading
         {
             public string Heading { get; set; }
             public Geometry Icon { get; set; }
             public List<ProgramsMenuGroup> Groups { get; } = new List<ProgramsMenuGroup>();
+            /// <summary>Roda addition (8 Dec 2026, 2385A): the menu's groups under this heading (none for All programs).</summary>
+            public List<Category> Owners { get; } = new List<Category>();
+            public override bool CanHide => Owners.Count > 0;
             /// <summary>Rows of the section, for packing the columns: its heading, group headings and programs.</summary>
             internal double Height { get; set; }
         }
@@ -298,7 +764,8 @@ namespace Roda.MenuBar
                 {
                     workHeight = MenuBar.Screen.WorkingArea.Height / MenuBar.DpiScale;
                 }
-                programsScroller.MaxHeight = Math.Max(200, workHeight - WorkAreaMargin - (searchRow.Visibility == Visibility.Visible ? 36 : 0));
+                // the top row (search box, Edit) and, in edit mode, the line that says what edit mode does
+                programsScroller.MaxHeight = Math.Max(200, workHeight - WorkAreaMargin - 36 - (_editing ? 34 : 0));
             }
             catch
             {
@@ -328,6 +795,9 @@ namespace Roda.MenuBar
             // taller than the room on a 768 px screen)
             SetMaxHeight();
 
+            // Roda (8 Dec 2026, 2383A 2384B 2385A): outside edit mode hidden programs and headings are left out; in edit
+            // mode they stay where they are, greyed
+            bool editing = _editing;
             Category uncategorized = null;
             foreach (Category cat in MenuBar._appGrabber.CategoryList)
             {
@@ -343,12 +813,16 @@ namespace Roda.MenuBar
                 {
                     continue;
                 }
+                if (!editing && (cat.IsHidden || cat.All(a => a.IsHidden || cat.HidesByHeading(a))))
+                {
+                    continue;
+                }
 
                 // Roda addition (8 Dec 2026, 2375B 2376C): a group named by its freedesktop category is a section of its
                 // own, with its finer categories as grey group headings when it has more than eight programs
                 if (FreedesktopCategories.IsColumn(cat.Name))
                 {
-                    sections.Add(CategorySection(cat));
+                    sections.Add(CategorySection(cat, editing));
                     continue;
                 }
 
@@ -373,29 +847,33 @@ namespace Roda.MenuBar
                     sections.Add(section);
                 }
 
+                section.Owners.Add(cat);
                 section.Groups.Add(new ProgramsMenuGroup
                 {
                     Title = title,
                     Icon = IconFor(title),
-                    Category = cat,
-                    TitleVisibility = title.Length > 0 ? Visibility.Visible : Visibility.Collapsed
+                    Category = Shown(cat, editing),
+                    TitleVisibility = title.Length > 0 ? Visibility.Visible : Visibility.Collapsed,
+                    Owner = cat
                 });
             }
 
             // 2379A: "Uncategorized" stays, at the end
-            if (uncategorized != null)
+            if (uncategorized != null && (editing || !uncategorized.IsHidden && uncategorized.Any(a => !a.IsHidden && !uncategorized.HidesByHeading(a))))
             {
                 var section = new ProgramsMenuSection
                 {
                     Heading = uncategorized.DisplayName,
                     Icon = IconFor("")
                 };
+                section.Owners.Add(uncategorized);
                 section.Groups.Add(new ProgramsMenuGroup
                 {
                     Title = "",
                     Icon = IconFor(""),
-                    Category = uncategorized,
-                    TitleVisibility = Visibility.Collapsed
+                    Category = Shown(uncategorized, editing),
+                    TitleVisibility = Visibility.Collapsed,
+                    Owner = uncategorized
                 });
                 sections.Add(section);
             }
@@ -428,29 +906,39 @@ namespace Roda.MenuBar
             // Roda change (2 Dec 2026, card 485, question 450C): after your own categories (the Favourites part), a last
             // column with every installed program, kept up to date by itself, "Recently installed" (7 days) on top.
             // Roda change (8 Dec 2026, 2375B): it scrolls by itself, so the category columns keep within the screen.
-            if (_installed.Count > 0)
+            // Roda change (8 Dec 2026, 2384B): a hidden program is left out of it too (outside edit mode).
+            var hiddenKeys = new HashSet<string>(StringComparer.Ordinal);
+            if (!editing)
+            {
+                foreach (Category cat in MenuBar._appGrabber.CategoryList)
+                    foreach (ApplicationInfo app in cat)
+                        if (app.IsHidden || cat.HidesByHeading(app)) hiddenKeys.Add(ProgramSorter.KeyOf(app));
+            }
+            List<ApplicationInfo> allShown = hiddenKeys.Count == 0 ? _installed : _installed.Where(a => !hiddenKeys.Contains(ProgramSorter.KeyOf(a))).ToList();
+            List<ApplicationInfo> recentShown = hiddenKeys.Count == 0 ? _recent : _recent.Where(a => !hiddenKeys.Contains(ProgramSorter.KeyOf(a))).ToList();
+            if (allShown.Count > 0)
             {
                 var all = new ProgramsMenuSection
                 {
                     Heading = "All programs",
                     Icon = IconFor("")
                 };
-                if (_recent.Count > 0)
+                if (recentShown.Count > 0)
                 {
                     all.Groups.Add(new ProgramsMenuGroup
                     {
                         Title = "Recently installed",
                         Icon = IconFor("install"),
-                        Category = _recent,
+                        Category = recentShown,
                         TitleVisibility = Visibility.Visible
                     });
                 }
                 all.Groups.Add(new ProgramsMenuGroup
                 {
-                    Title = _recent.Count > 0 ? "A to Z" : "",
+                    Title = recentShown.Count > 0 ? "A to Z" : "",
                     Icon = IconFor(""),
-                    Category = _installed,
-                    TitleVisibility = _recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed
+                    Category = allShown,
+                    TitleVisibility = recentShown.Count > 0 ? Visibility.Visible : Visibility.Collapsed
                 });
                 var allColumn = new ProgramsMenuColumn
                 {
@@ -462,6 +950,8 @@ namespace Roda.MenuBar
             }
 #endif
 
+            _columns = columns;
+            ApplyMarks();
             groupedProgramsList.ItemsSource = columns;
             // Roda change (card 485): while a search is shown, the grouped list stays hidden
             bool searching = !string.IsNullOrEmpty(txtSearch.Text);
@@ -472,19 +962,32 @@ namespace Roda.MenuBar
         private static int CountOf(System.Collections.IEnumerable list) =>
             list is System.Collections.ICollection c ? c.Count : list?.Cast<object>().Count() ?? 0;
 
+        /// <summary>Roda addition (8 Dec 2026, 2383A): the programs of a group the menu shows: all in edit mode, else
+        /// those not hidden.</summary>
+        private static System.Collections.IEnumerable Shown(Category cat, bool editing) =>
+            editing ? (System.Collections.IEnumerable)cat : ByName(cat.Where(a => !a.IsHidden && !cat.HidesByHeading(a)));
+
+        /// <summary>A list of programs in A to Z order, as a category's own sorted view shows them.</summary>
+        private static List<ApplicationInfo> ByName(IEnumerable<ApplicationInfo> apps) =>
+            apps.OrderBy(a => a.Name ?? "", StringComparer.CurrentCultureIgnoreCase).ToList();
+
         /// <summary>A section for a freedesktop main category's group: one list, or, above eight programs, a grey group
-        /// heading per finer category (programs without one first, under no heading) (2376C).</summary>
-        private static ProgramsMenuSection CategorySection(Category cat)
+        /// heading per finer category (programs without one first, under no heading) (2376C).
+        /// Roda change (8 Dec 2026, 2385A): the finer headings are also shown while one of them is hidden, so its
+        /// tick can bring it back; hidden programs and finer headings are left out outside edit mode.</summary>
+        private static ProgramsMenuSection CategorySection(Category cat, bool editing)
         {
             var section = new ProgramsMenuSection
             {
                 Heading = cat.DisplayName,
                 Icon = IconFor(cat.Name)
             };
+            section.Owners.Add(cat);
 
-            if (cat.Count <= FinerGroupsAbove)
+            bool finerHidden = cat.Any(a => !string.IsNullOrEmpty(a.SubCategory) && cat.HiddenFiner.Contains(a.SubCategory));
+            if (cat.Count <= FinerGroupsAbove && !finerHidden)
             {
-                section.Groups.Add(new ProgramsMenuGroup { Title = "", Icon = IconFor(""), Category = cat, TitleVisibility = Visibility.Collapsed });
+                section.Groups.Add(new ProgramsMenuGroup { Title = "", Icon = IconFor(""), Category = Shown(cat, editing), TitleVisibility = Visibility.Collapsed, Owner = cat });
                 return section;
             }
 
@@ -492,13 +995,18 @@ namespace Roda.MenuBar
                              .OrderBy(g => g.Key == null ? -1 : g.Key.Order);
             foreach (var g in byFiner)
             {
+                if (!editing && g.Key != null && cat.HiddenFiner.Contains(g.Key.Code)) continue;
+                var programs = ByName(editing ? g : g.Where(a => !a.IsHidden));
+                if (programs.Count == 0) continue;
                 string title = g.Key == null ? "" : FreedesktopCategories.DisplayName(g.Key.Code);
                 section.Groups.Add(new ProgramsMenuGroup
                 {
                     Title = title,
                     Icon = IconFor(""),
-                    Category = g.ToList(),
-                    TitleVisibility = title.Length > 0 ? Visibility.Visible : Visibility.Collapsed
+                    Category = programs,
+                    TitleVisibility = title.Length > 0 ? Visibility.Visible : Visibility.Collapsed,
+                    Owner = cat,
+                    Finer = g.Key?.Code
                 });
             }
             return section;
@@ -616,15 +1124,36 @@ namespace Roda.MenuBar
             ApplicationInfo ai = mi.DataContext as ApplicationInfo;
             mi.Items.Clear();
 
-            // Dynamically add existing categories
+            // Roda change (8 Dec 2026, 2389A): every main category, each with its finer categories as a submenu (the main
+            // category itself first); then the groups the user named
+            ApplicationInfo entry = MenuEntryOf(ai) ?? ai;
+            foreach (CategoryInfo column in FreedesktopCategories.Columns())
+            {
+                Category existing = MenuBar._appGrabber.CategoryList.FirstOrDefault(c => c.Type == AppCategoryType.Standard && c.Name == column.Code);
+                bool inIt = existing != null && ReferenceEquals(entry.Category, existing);
+                MenuItem main = new MenuItem { Header = FreedesktopCategories.DisplayName(column.Code) };
+                main.Items.Add(ChangeCategoryItem(entry, column.Code, null, FreedesktopCategories.DisplayName(column.Code),
+                    inIt && string.IsNullOrEmpty(entry.SubCategory)));
+                var finer = FreedesktopCategories.FinerOf(column.Code).ToList();
+                if (finer.Count > 0) main.Items.Add(new Separator());
+                foreach (CategoryInfo f in finer)
+                {
+                    main.Items.Add(ChangeCategoryItem(entry, column.Code, f.Code, FreedesktopCategories.DisplayName(f.Code),
+                        inIt && string.Equals(entry.SubCategory, f.Code, StringComparison.OrdinalIgnoreCase)));
+                }
+                mi.Items.Add(main);
+            }
+
+            bool named = false;
             foreach (Category cat in MenuBar._appGrabber.CategoryList)
             {
-                if (cat.Type == 0 && cat != ai.Category)
+                if (cat.Type == AppCategoryType.Standard && !FreedesktopCategories.IsColumn(cat.Name) && cat != entry.Category)
                 {
+                    if (!named) { mi.Items.Add(new Separator()); named = true; }
                     MenuItem newItem = new MenuItem();
                     newItem.Header = cat.DisplayName;
 
-                    object[] appNewCat = new object[] { ai, cat };
+                    object[] appNewCat = new object[] { entry, cat };
                     newItem.DataContext = appNewCat;
 
                     newItem.Click += new RoutedEventHandler(miProgramsChangeCategory_Click);
@@ -653,13 +1182,23 @@ namespace Roda.MenuBar
             ApplicationInfo ai = appNewCat[0] as ApplicationInfo;
             Category newCat = appNewCat[1] as Category;
 
-            ai.Category?.Remove(ai);   // Roda (card 485): a program from All programs is in no category yet
-            ai.SubCategory = null;     // Roda (8 Dec 2026, 2382C): moved by hand; recorded, never undone
-            ai.IsNew = false;
-            newCat.Add(ai);
-            ProgramSorter.RecordMove(ai, newCat.Name);
+            // Roda (card 485; 8 Dec 2026, 2382C 2389A): moved by hand, recorded, never undone; a program from All
+            // programs that is in no category yet is added
+            MoveTo(ai, newCat, null);
+        }
 
-            MenuBar._appGrabber.Save();
+        /// <summary>Roda addition (8 Dec 2026, 2389A): one item of "Change category": a main category and a finer one
+        /// (or none). The group is made when it does not exist yet.</summary>
+        private MenuItem ChangeCategoryItem(ApplicationInfo app, string column, string finer, string header, bool current)
+        {
+            MenuItem item = new MenuItem { Header = header, IsChecked = current, IsEnabled = !current };
+            item.Click += (s, args) =>
+            {
+                args.Handled = true;
+                Category target = ProgramSorter.MainGroup(MenuBar._appGrabber.CategoryList, column);
+                MoveTo(app, target, finer);
+            };
+            return item;
         }
 
         private void miProgramsAddCategory_Click(object sender, RoutedEventArgs e)

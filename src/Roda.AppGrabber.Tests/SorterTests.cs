@@ -9,6 +9,8 @@ using Xunit;
 
 namespace Roda.AppGrabber.Tests
 {
+    // shares ProgramSorter.DataFolder with EditModeTests (8 Dec 2026), so the two never run at the same time
+    [Collection("ProgramSorter files")]
     public class SorterTests : IDisposable
     {
         private readonly string _dir = Path.Combine(Path.GetTempPath(), "roda-appgrabber-tests-" + Guid.NewGuid().ToString("N"));
