@@ -92,6 +92,33 @@ namespace Roda.AppGrabber {
         /// </summary>
         public List<ApplicationInfo> MissingApps { get; } = new List<ApplicationInfo>();
 
+        private bool isHidden;
+        /// <summary>
+        /// Roda addition (8 Dec 2026, 2385A): the whole group is hidden in the menu's edit mode, including programs put
+        /// into it later. Saved in the Programs list.
+        /// </summary>
+        public bool IsHidden
+        {
+            get { return isHidden; }
+            set
+            {
+                if (isHidden == value) return;
+                isHidden = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("IsHidden"));
+            }
+        }
+
+        /// <summary>
+        /// Roda addition (8 Dec 2026, 2385A): the finer categories (freedesktop names, such as WebBrowser) hidden inside
+        /// this group, with every program in them now and later. Saved in the Programs list.
+        /// </summary>
+        public HashSet<string> HiddenFiner { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Roda addition (8 Dec 2026, 2385A): the program is hidden because this group, or the finer category
+        /// it is in, is hidden.</summary>
+        public bool HidesByHeading(ApplicationInfo app) =>
+            IsHidden || (app != null && !string.IsNullOrEmpty(app.SubCategory) && HiddenFiner.Contains(app.SubCategory));
+
         /// <summary>
         /// Returns category display name. If special category, use localized name
         /// </summary>

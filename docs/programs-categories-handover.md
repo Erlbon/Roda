@@ -101,6 +101,22 @@ categorise programs? check their categories in choco/winget/pinget or something?
    - 2389A: dragging only in edit mode; a drop on a grey finer heading sets the finer category too; every drag is a
      hand move (2382C). Right-click "Change category" gets the finer categories as a submenu under each main one.
    - Next: build it on a new branch from `claude/programs-menu-build-4ed81d` (PR #24), or from main once #24 is merged.
+   - **Built 8 Dec 2026** on branch `claude/programs-edit-mode` (cut from `claude/programs-menu-build-4ed81d`):
+     the Edit toggle at the right of the menu's top row; ticks on programs, main and finer headings; hidden state
+     saved in AppConfig.xml (`Hidden` on a program or a group, `HiddenSub` on a group for its hidden finer
+     categories); All programs leaves hidden programs out, search keeps them. The bin and "Uninstall N programs..."
+     (`ProgramUninstaller`, `UninstallFinder`; desktop build only); the "often removed" tag from
+     `Categories/often-removed.tsv` (Win11Debloat's `Config/Apps.json`, which replaced its `Appslist.txt`; MIT notice
+     kept; see programs-sources.md). Dragging in edit mode onto a main heading, a group or a grey finer heading;
+     "Change category" lists every main category with its finer ones as a submenu. Edit mode ends when the menu
+     closes (except for its own questions). The lists keep A to Z order when hidden programs are left out, and the All
+     programs column sits at the top of its column (it was centred when the other columns were taller).
+     Tried live on the laptop: the toggle, ticks, hiding a program (greyed in place) and a main heading, hidden ones
+     gone from the columns and All programs outside edit mode while search still finds them, the bin marking a
+     program (struck through, "Uninstall 1 program..." shown), the "Part of a larger package" question on Skype for
+     Business (cancelled; edit mode kept), and "Change category" listing the main categories as submenus.
+     Not tried live (the desktop was shared with another session's VM work): the "Uninstall N programs..."
+     question itself, dragging, a finer heading's tick, and the finer submenus' contents. No program was uninstalled.
 8. **Norwegian category names (2377A), done 8 Dec 2026** on branch `claude/programs-categories-nb`. Erlend went over
    the whole table (code, English, proposed Norwegian) in chat. He changed 15 rows and kept the rest as proposed ("just
    put it in. No glaring mistakes, at least"). His words, as he wrote them:
