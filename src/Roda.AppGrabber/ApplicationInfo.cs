@@ -243,6 +243,38 @@ namespace Roda.AppGrabber
             }
         }
 
+        private bool isNew;
+        /// <summary>Roda addition (8 Dec 2026, 2378B): a newly installed program, placed straight into its category; the
+        /// menu shows a small blue dot by it until it is first opened. Saved in the Programs list.</summary>
+        public bool IsNew
+        {
+            get { return isNew; }
+            set
+            {
+                if (isNew == value) return;
+                isNew = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private string subCategory;
+        /// <summary>Roda addition (8 Dec 2026, 2376C): the finer freedesktop category (WebBrowser, TextEditor...) the
+        /// program was sorted into, or null. Shown as a grey group heading when its category has more than eight
+        /// programs. Saved in the Programs list.</summary>
+        public string SubCategory
+        {
+            get { return subCategory; }
+            set
+            {
+                subCategory = value;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>Roda addition (8 Dec 2026, 2380B): a Start Menu shortcut that is not a program (Uninstall, Help,
+        /// readme, a web link). Hidden from the Programs menu; the search still finds it. Not saved.</summary>
+        public bool IsHelper { get; set; }
+
         private Category category;
         /// <summary>
         /// The Category object to which this ApplicationInfo object belongs.

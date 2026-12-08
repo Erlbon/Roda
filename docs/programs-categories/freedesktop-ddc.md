@@ -93,7 +93,7 @@ Dewey Decimal Classification number, so a program's class can slot into a librar
 | Player | 006.7 | players | yes |
 | Recorder | 006.5 | recorders | yes |
 | DiscBurning | 004.565 | disc burning | rule |
-| ActionGame, AdventureGame, ArcadeGame, BoardGame, BlocksGame, CardGame, KidsGame, LogicGame, RolePlaying, Shooter, Simulation, SportsGame, LauncherStore, GameTool | 794.8 | games | yes |
+| ActionGame, AdventureGame, ArcadeGame, BoardGame, BlocksGame, CardGame, KidsGame, LogicGame, RolePlaying, Shooter, Simulation, SportsGame, StrategyGame, LauncherStore, GameTool | 794.8 | games | yes |
 | Exercise | 613.70285 | exercise | rule |
 | Medication | 615.10285 | medicine | rule |
 | Mindfulness | 158.120285 | meditation | rule |

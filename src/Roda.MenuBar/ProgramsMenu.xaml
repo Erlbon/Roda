@@ -8,7 +8,10 @@
          heading "Repair"; a name without ": " is a section with no group heading. One column per section (the
          Ianitor panel's tabs: Rescue, Temp Work, Install), so the whole menu fits a 768-pixel screen without
          scrolling. Cairo's special categories (All, Uncategorized, Quick Launch) and empty categories are not shown.
-         The App Grabber and "Uninstall a Program" buttons are gone (WinPE has neither). Icons beside every heading. -->
+         The App Grabber and "Uninstall a Program" buttons are gone (WinPE has neither). Icons beside every heading.
+         Roda change (8 Dec 2026, 2375B 2376C): a group named by a freedesktop category (Office, Network...) is a section
+         of its own; the sections are stacked in the fewest columns that fit the screen, filled evenly. -->
+
     <UserControl.Resources>
         <ResourceDictionary>
             <!-- Roda change (3 Dec 2026): the accent and muted colours come from the theme (RodaAccent, RodaMuted). -->
@@ -39,7 +42,26 @@
                         </ContextMenu>
                     </MenuItem.ContextMenu>
                     <MenuItem.Header>
-                        <TextBlock Text="{Binding Path=Name}" Name="lblProgramName" TextTrimming="CharacterEllipsis" Width="191" />
+                        <!-- Roda change (8 Dec 2026, 2378B): a small blue dot by a newly installed program until it is first opened -->
+                        <Grid Width="191">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Path=Name}" Name="lblProgramName" TextTrimming="CharacterEllipsis" />
+                            <Ellipse Grid.Column="1" Width="7" Height="7" Margin="6,0,2,0" VerticalAlignment="Center" Fill="#FF2F7FED">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Path=IsNew}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                        </Grid>
                     </MenuItem.Header>
                 </MenuItem>
             </DataTemplate>
@@ -57,19 +79,27 @@
                 </StackPanel>
             </DataTemplate>
 
-            <!-- One section (a column): an amber heading with its icon, then its groups. -->
+            <!-- One section: an amber heading with its icon, then its groups. -->
             <DataTemplate x:Key="ProgramsSectionTemplate">
-                <Border Width="250" BorderThickness="{Binding Divider}" BorderBrush="{DynamicResource ResourceKey=MenuBorderBrush}"
-                        Padding="0,4,0,4">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="10,2,8,2">
-                            <Path Data="{Binding Icon}" Stroke="{DynamicResource RodaAccent}" StrokeThickness="1.5" Width="16" Height="16"
-                                  Stretch="None" SnapsToDevicePixels="True" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Heading}" Margin="7,0,0,0" FontWeight="Bold" FontSize="14"
-                                       Foreground="{DynamicResource RodaAccent}" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource ProgramsGroupTemplate}" />
+                <StackPanel Margin="0,0,0,8">
+                    <StackPanel Orientation="Horizontal" Margin="10,2,8,2">
+                        <Path Data="{Binding Icon}" Stroke="{DynamicResource RodaAccent}" StrokeThickness="1.5" Width="16" Height="16"
+                              Stretch="None" SnapsToDevicePixels="True" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Heading}" Margin="7,0,0,0" FontWeight="Bold" FontSize="14"
+                                   Foreground="{DynamicResource RodaAccent}" VerticalAlignment="Center" />
                     </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource ProgramsGroupTemplate}" />
+                </StackPanel>
+            </DataTemplate>
+
+            <!-- Roda change (8 Dec 2026, 2375B): one column holds one or more sections, stacked, the columns filled evenly
+                 within the screen's height (ColumnPacker). The All programs column scrolls by itself (MaxHeight). -->
+            <DataTemplate x:Key="ProgramsColumnTemplate">
+                <Border Width="250" BorderThickness="{Binding Divider}" BorderBrush="{DynamicResource ResourceKey=MenuBorderBrush}"
+                        Padding="0,4,0,0">
+                    <ScrollViewer MaxHeight="{Binding MaxHeight}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding Sections}" ItemTemplate="{StaticResource ProgramsSectionTemplate}" />
+                    </ScrollViewer>
                 </Border>
             </DataTemplate>
         </ResourceDictionary>
@@ -101,7 +131,7 @@
         </ScrollViewer>
         <!-- RodaPE change (2 Dec 2026, card 429): MaxHeight is set in code from the work area (700 is only the start value) -->
         <ScrollViewer x:Name="programsScroller" Grid.Row="1" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <ItemsControl x:Name="groupedProgramsList" ItemTemplate="{StaticResource ProgramsSectionTemplate}">
+            <ItemsControl x:Name="groupedProgramsList" ItemTemplate="{StaticResource ProgramsColumnTemplate}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Orientation="Horizontal" />
