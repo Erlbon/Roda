@@ -9,11 +9,21 @@ categorise programs? check their categories in choco/winget/pinget or something?
 ## Where it stands
 
 1. Research is done (both parts below). The numbers are from erbo2, installed Roda 0.4.610.
-2. **Next step:** Erlend was asked for his own ideas first (his rule: ask before a page of options). His answer has not
-   come yet. Ask him again: "do you have ideas of your own for how the sorting should work, for example which groups
-   you want, or how your own apps should get theirs?"
-3. Then build a decision page (the global decision-page skill) with the real choices. Grep the shared notes and
-   `docs/` for the project's next free question number before numbering (last known next was 2325).
+2. Erlend's answers, 8 Dec 2026 (in chat):
+   - No ideas of his own: "build the decision page".
+   - winget has no classification. Checked: its newest manifest schema (v1.28) has only free-form Tags and a Moniker.
+   - So programs get a hierarchy that **slots into the Dewey Decimal Classification**: every program gets a real DDC
+     number and the tree "reasonably follows some of the (highly questionable DDC) logic". Not a look-alike tree of
+     our own (that was option A, not taken).
+   - DDC has no ready list of program kinds; 005 and 006 are subjects for books about computing. The numbers are
+     checked against OCLC's DDC 23 summaries (three digits) and LibraryThing's Melvil pages (decimals).
+   - Copyright: OCLC owns the current DDC wording; the 12th edition (1927) is public domain in the US. Roda's menu uses
+     its own names on the numbers. OCLC claims "Dewey", "DDC" and "Dewey Decimal Classification" as trademarks, so
+     none of them is used in Roda's menus.
+   - He proposed a name for the scheme, BSC or BSDC. Neither is in the Library of Congress register of
+     classification-scheme codes (nearest: "bsbddc"). Asked as question 2382.
+3. Decision page: `C:\Temp\Claude\roda-programs-decisions\index.html`, questions 2370-2382 (range 2370-2389 claimed in
+   `docs/action-centre-handover.md`). Answers not in yet.
 4. Nothing is built, nothing is committed apart from this file. No commits or pushes of code without his go.
    Build x64 and RodaPE and run all tests before any code commit.
 
