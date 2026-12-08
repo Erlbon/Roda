@@ -103,6 +103,22 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void DismissKey_endsThatAlertOnly_intoHistory()
+        {
+            AlertCenter c = Make();
+            Alert clock = A("The clock may be wrong");
+            clock.Key = "clock-timesync";
+            c.Post(clock);
+            c.Post(A("other"));
+
+            Assert.True(c.DismissKey("clock-timesync"));
+            Assert.Equal("other", c.Active.Single().Title);
+            Assert.Equal("The clock may be wrong", c.History.Single().Alert.Title);
+            Assert.False(c.DismissKey("clock-timesync"));   // already gone
+            Assert.False(c.DismissKey(null));
+        }
+
+        [Fact]
         public void NewestFirst()
         {
             AlertCenter c = Make();

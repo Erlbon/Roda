@@ -23,7 +23,7 @@ namespace Roda
             string what = i + 1 < args.Length ? args[i + 1].ToLowerInvariant() : "";
             if (what != "on" && what != "off")
             {
-                exitCode = 2;
+                exitCode = W11ppiHandover.SwitchBadArgument;
                 return true;
             }
             bool on = what == "on";
@@ -42,8 +42,8 @@ namespace Roda
                     CreateNoWindow = true,
                 };
                 using Process p = Process.Start(psi);
-                p.WaitForExit(20000);
-                if (!p.HasExited || p.ExitCode != 0) return 1;
+                if (!p.WaitForExit(20000)) return W11ppiHandover.SwitchTimedOut;   // 8 Dec 2026: a code per reason
+                if (p.ExitCode != 0) return W11ppiHandover.SwitchTaskRefused;
 
                 if (on)
                 {
@@ -65,7 +65,7 @@ namespace Roda
             }
             catch (Exception)
             {
-                return 1;
+                return W11ppiHandover.SwitchError;
             }
         }
     }
