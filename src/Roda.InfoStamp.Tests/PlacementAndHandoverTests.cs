@@ -87,15 +87,15 @@ namespace Roda.InfoStamp.Tests
         public void Several_red_lines_of_one_kind_give_one_alert_and_yellow_none()
         {
             var w = new RedWatch();
-            List<StampRow> fresh = w.NewlyRed(new[] { R("drivehealth", StampLevel.Bad), R("drivehealth", StampLevel.Bad, ""), R("disks", StampLevel.Warn) });
+            List<StampRow> fresh = w.NewlyRed(new[] { R("diskerrors", StampLevel.Bad), R("diskerrors", StampLevel.Bad, ""), R("disks", StampLevel.Warn) });
             Assert.Single(fresh);
-            Assert.Equal("stamp:drivehealth", RedWatch.AlertKey(fresh[0]));
+            Assert.Equal("stamp:diskerrors", RedWatch.AlertKey(fresh[0]));
         }
 
         [Fact]
         public void Alert_title_uses_the_kinds_name_when_the_line_has_no_label()
         {
-            Assert.Equal("Drive health (W11PPI): v", RedWatch.AlertTitle(R("drivehealth", StampLevel.Bad, "")));
+            Assert.Equal("Disk errors: v", RedWatch.AlertTitle(R("diskerrors", StampLevel.Bad, "")));
             Assert.Equal("Network: NO NETWORK", RedWatch.AlertTitle(new StampRow("network", "Network", "NO NETWORK", StampLevel.Bad)));
         }
     }
