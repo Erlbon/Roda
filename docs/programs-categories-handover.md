@@ -36,10 +36,35 @@ categorise programs? check their categories in choco/winget/pinget or something?
    Wikidata (CC0), winget-pkgs and Chocolatey tags, mapped to freedesktop names; (3) a classification text per
    category (keywords, file types, examples) matched against the program's own text; (4) only if Erlend allows the
    network: Store categories or the AI.
-5. Still open (for a decision page; numbers 2370-2389 are claimed and none is shown yet): the first-open speed fix
-   (cached list, icons ahead, menu built ahead), when the list refreshes, network fallbacks, where new programs go
-   (2031B's "New"), shortcuts that are not programs (Uninstall, Help), Erlend's own apps, and re-sorting the
-   existing menu (Roda does not record which programs were moved by hand).
+5. **Answered 8 Dec 2026** on the decision page `C:\Temp\Claude\roda-programs-decisions\index.html` (all as
+   recommended; the layers in point 4 are therefore decided too):
+   - 2370C: one shared program list read once in the background at start, icons fetched right after it at low
+     priority, and the menu built hidden at start, so the first open is instant. No icon cache on disk.
+   - 2371A: the list is read again only when something changes: watch both Start Menu folders and Windows' install
+     and uninstall messages for Store apps.
+   - 2372A: all three offline layers now (Windows' registrations and file types; Roda's own table; a classification
+     text per category matched against the program's own words).
+   - 2373B: Roda's table is generated once from open data (Flathub and Debian categories, Wikidata, winget and
+     Chocolatey tags, mapped to freedesktop names), checked by hand, plus hand lines for Windows-only programs.
+   - 2374A: no network to place a program. What nothing places goes under "Uncategorized".
+   - 2375B: main categories stacked in a few columns under their amber headings, columns filled evenly, within the
+     768-pixel rule. Only categories that have programs are shown. (Erlend admired this mockup.)
+   - 2376C: finer categories become grey group headings only when a main category has more than eight programs.
+   - 2377A: category names in plain words, translated like the rest of Roda. **Condition: Erlend goes over the whole
+     Norwegian list (freedesktop name, English word, proposed Norwegian) before any Norwegian name is written.**
+   - 2378B: a newly installed program goes straight into its category with a small blue dot until first opened;
+     only programs nothing could place go into "New".
+   - 2379A: "Uncategorized" stays, at the end.
+   - 2380B: shortcuts that are not programs (Uninstall, Help, readme, website links) are hidden from the menu; search
+     still finds them.
+   - 2381C: lines for Erlend's own programs in Roda's table, and Roda also reads a .desktop-style file next to an
+     exe (`Categories=...`), so any program can state its own category.
+   - 2382C: the existing menu is re-sorted once when the update arrives, except programs in a group Erlend named
+     himself (any group that is not one of the old seven); from then on every hand move is recorded and never undone.
+   - Also 8 Dec: every category has a DDC number (`docs/programs-categories/freedesktop-ddc.md`; 005.5 for Office
+     and the default). **Where freedesktop and DDC disagree, freedesktop decides** (Erlend: "everything inside 005.5
+     is made by people that don't work with programming for a living. freedesktop is").
+   - Next: build it (branch from main; build x64 and RodaPE and run all tests before any code commit).
 6. Nothing is built, nothing is committed apart from this file. No commits or pushes of code without his go.
    Build x64 and RodaPE and run all tests before any code commit.
 
