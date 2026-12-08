@@ -63,6 +63,13 @@ namespace Roda.AppGrabber
         public static IEnumerable<CategoryInfo> Columns() =>
             _all.Value.Values.Where(c => c.Kind == CategoryKind.Main && c.Columns.FirstOrDefault() == c.Code).OrderBy(c => c.Order);
 
+        /// <summary>Roda addition (8 Dec 2026, 2389A): the finer categories shown under a column (for "Change
+        /// category"), in the menu's order: Audio and Video under AudioVideo, and every finer one that names it.</summary>
+        public static IEnumerable<CategoryInfo> FinerOf(string column) =>
+            _all.Value.Values.Where(c => c.Kind != CategoryKind.Ignore && !string.Equals(c.Code, column, StringComparison.OrdinalIgnoreCase) &&
+                                         c.Columns.Contains(column, StringComparer.OrdinalIgnoreCase))
+                             .OrderBy(c => c.Order);
+
         /// <summary>The name shown for a category, in the chosen language (English until a translation exists).</summary>
         public static string DisplayName(string code)
         {

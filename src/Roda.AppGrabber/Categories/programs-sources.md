@@ -107,3 +107,19 @@ Starting from about 1920 lines, the following were removed:
 - Multi-word Wikidata-only rows (for example old Adobe, Corel and Borland products, and some Emacs-like or Linux tool names) were read through once, not verified individually.
 - Hand rows with short keys ("avg", "eset", "vim", "idle", "git", "zoom", "steam", "python") match any program whose name starts with that word.
 - Wikidata may carry wrong or out of date Windows claims.
+
+## often-removed.tsv (2388A, 8 Dec 2026)
+
+The edit mode's "often removed" tag. Not part of the category table above.
+
+- Source: Win11Debloat by Raphire, https://github.com/Raphire/Win11Debloat, file `Config/Apps.json` at commit
+  a4549167bbae9729d57a49643cfc4dca9f64e009 (read 8 Dec 2026). The project has no `Appslist.txt` any more; the app list
+  is `Config/Apps.json`.
+- Licence: MIT (its `LICENSE` file, read before copying: "Copyright (c) 2020 Raphire"). The notice is kept word for
+  word at the top of `often-removed.tsv`, as the licence asks.
+- Taken: the 82 package names Win11Debloat removes by default (`"SelectedByDefault": true` and `"RemovalMethod":
+  "Appx"`; one entry names two packages). Left out: the ones it only offers ("optional" and "unsafe", such as Paint,
+  Calculator, Terminal and the Store) and its WinGet ids, since Roda matches offline by package name.
+- Roda's own lines: Skype and Skype for Business, as retired programs (Erlend's decision 2388A names Skype).
+- Matching (Roda's rule): a Store app when its package name contains the id, case ignored; a desktop program when its
+  menu name is the id.
