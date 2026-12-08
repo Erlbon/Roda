@@ -21,10 +21,26 @@ categorise programs? check their categories in choco/winget/pinget or something?
      its own names on the numbers. OCLC claims "Dewey", "DDC" and "Dewey Decimal Classification" as trademarks, so
      none of them is used in Roda's menus.
    - He proposed a name for the scheme, BSC or BSDC. Neither is in the Library of Congress register of
-     classification-scheme codes (nearest: "bsbddc"). Asked as question 2382.
-3. Decision page: `C:\Temp\Claude\roda-programs-decisions\index.html`, questions 2370-2382 (range 2370-2389 claimed in
-   `docs/action-centre-handover.md`). Answers not in yet.
-4. Nothing is built, nothing is committed apart from this file. No commits or pushes of code without his go.
+     classification-scheme codes (nearest: "bsbddc"). Not asked; parked with the Dewey numbers.
+   - **Later the same day the Dewey numbers were parked** (Erlend: "fuck the dewey numbers right now after that
+     debacle"; I had claimed, unchecked, that Dewey had numbers for kinds of software). Parked, not dropped.
+3. **Decided in chat, 8 Dec 2026: the class list is freedesktop's categories as they are** (Desktop Menu
+   Specification 1.1, appendix A: the main categories become the menu's columns, the additional categories its
+   groups). Erlend: "Good standards are made to follow". Rescue and repair tools go under System ("Rescue is
+   obviously system. That is what you are repairing"). Reading rules, not changes to the list: toolkit categories
+   (GTK, Qt, KDE, GNOME...) are ignored; a program with several main categories is shown once, under its first.
+4. Proposed, not decided: the sources are layers, not alternatives; a program gets the first sure answer from
+   (1) Windows' own registrations (`HKLM\SOFTWARE\Clients\StartMenuInternet`, `Clients\Mail`, `Clients\Media`) and
+   the file types it registers (`RegisteredApplications`, `Capabilities\FileAssociations`), plus the Start Menu
+   folder and its exe's FileDescription; (2) a table built once and shipped in Roda, from Flathub/Debian categories,
+   Wikidata (CC0), winget-pkgs and Chocolatey tags, mapped to freedesktop names; (3) a classification text per
+   category (keywords, file types, examples) matched against the program's own text; (4) only if Erlend allows the
+   network: Store categories or the AI.
+5. Still open (for a decision page; numbers 2370-2389 are claimed and none is shown yet): the first-open speed fix
+   (cached list, icons ahead, menu built ahead), when the list refreshes, network fallbacks, where new programs go
+   (2031B's "New"), shortcuts that are not programs (Uninstall, Help), Erlend's own apps, and re-sorting the
+   existing menu (Roda does not record which programs were moved by hand).
+6. Nothing is built, nothing is committed apart from this file. No commits or pushes of code without his go.
    Build x64 and RodaPE and run all tests before any code commit.
 
 ## 1. Why the first open is slow
