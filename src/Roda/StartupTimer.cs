@@ -34,6 +34,7 @@ namespace Roda
         {
             _lastLap = 0;
             _watch.Restart();
+            Roda.Common.Logging.StartupMarks.Start(); // Roda addition (8 Dec 2026): the fine laps behind these
         }
 
         /// <summary>Milliseconds since the previous lap (or since Start).</summary>

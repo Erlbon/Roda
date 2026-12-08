@@ -105,22 +105,28 @@ namespace Roda
 
         protected override void OnStartup(StartupEventArgs e)
         {
+            Roda.Common.Logging.StartupMarks.Mark("wpf run");   // Roda addition (8 Dec 2026): fine laps (StartupMarks)
             // Roda addition (7 Dec 2026): Roda's own English texts shown in the chosen language (texts.json)
             Roda.Common.Localization.AutoTranslate.Install();
+            Roda.Common.Logging.StartupMarks.Mark("texts");
 
             // Initialize current shell information here, since it won't be accurate if we wait until after we create our own windows
             _initializationService.SetIsRodaRunningAsShell();
 
             Host.Start();
+            Roda.Common.Logging.StartupMarks.Mark("host start");
 
             _initializationService.WriteApplicationDebugInfoToConsole(productVersion: ProductVersion);
 
             _initializationService.LoadExtensions();
+            Roda.Common.Logging.StartupMarks.Mark("extensions");
             _initializationService.LoadCommands();
+            Roda.Common.Logging.StartupMarks.Mark("commands");
             StartupTimer.HostMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, card 407)
 
             _initializationService.SetTheme();
             StartupTimer.ThemeMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, card 407)
+            Roda.Common.Logging.StartupMarks.Mark("theme");
 
             if (_settings.ForceSoftwareRendering)
             {
@@ -137,6 +143,16 @@ namespace Roda
             // RodaPE change (2 Dec 2026, card 449): laps in the order they run, the bars after the desktop
             _logger.LogInformation("Roda started in {Total} ms (host {Host}, theme {Theme}, services {Services}, desktop {Desktop}, bars {Bars})",
                 StartupTimer.TotalMs, StartupTimer.HostMs, StartupTimer.ThemeMs, StartupTimer.ServicesMs, StartupTimer.DesktopMs, StartupTimer.BarsMs);
+
+            // Roda addition (8 Dec 2026, open item 1 fix 2): the start-up work queued on the UI thread (action centre,
+            // feature desktops, the first layout and paint) runs after the line above. When the thread first goes idle,
+            // one more line gives the time to "ready" and the fine laps behind both lines.
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, (Action)(() =>
+            {
+                Roda.Common.Logging.StartupMarks.Mark("queued work");
+                _logger.LogInformation("Roda ready in {Ready} ms; start-up detail: {Detail}",
+                    Roda.Common.Logging.StartupMarks.ElapsedMs, Roda.Common.Logging.StartupMarks.TakeDetail());
+            }));
 
 #if !DEBUG
             // login items only necessary if Explorer didn't start them

@@ -5342,6 +5342,7 @@
   "Roda screen grabber keys": "keep",
   "Roda search box: Programs list": "keep",
   "Roda search journal ": "keep",
+  "Roda ready in {Ready} ms; start-up detail: {Detail}": "log",
   "Roda started in {Total} ms (host {Host}, theme {Theme}, services {Services}, desktop {Desktop}, bars {Bars})": "keep",
   "Roda switched W11PPI's info panel task ({0}) off on {1:yyyy-MM-dd HH:mm} ": "keep",
   "Roda's window thread did not answer within 10 seconds (busy or hung).": "keep",

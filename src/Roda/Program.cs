@@ -87,10 +87,12 @@ namespace Roda
             }
 #endif
 
+            StartupMarks.Mark("checks");   // Roda addition (8 Dec 2026): fine start-up laps (StartupMarks)
             if (!SingleInstanceCheck())
             {
                 return 1;
             }
+            StartupMarks.Mark("single-instance");
 #if !RODAPE
             TaskbarNote.AtStart();   // 1807A: a setting a crashed Roda left behind goes back first
 #endif
@@ -201,8 +203,10 @@ namespace Roda
                     options.ShutdownTimeout = TimeSpan.FromSeconds(10);
                 })
                 .Build();
+            StartupMarks.Mark("host build");
 
             var app = _host.Services.GetRequiredService<IRodaApplication>();
+            StartupMarks.Mark("app object");
             QuitSignal.Listen(() => app.Dispatch(app.ExitRoda));   // "Roda.exe /quit" from a script or a terminal
 #if !RODAPE
             // 2016B 2025D: the info stamp's alerts go to the action centre (looked up when one is posted)
@@ -254,6 +258,7 @@ namespace Roda
             var settingsUi = _host.Services.GetRequiredService<ISettingsUIService>();
             Roda.FeatureDesktops.FeatureDesktopHost.OpenAiSettings = () => settingsUi.Show("ai");
 #endif
+            StartupMarks.Mark("channels");
             int exitCode = app.Run();
 #if !RODAPE
             TaskbarNote.AtCleanEnd();   // 1807A: Roda put Explorer's taskbar setting back itself

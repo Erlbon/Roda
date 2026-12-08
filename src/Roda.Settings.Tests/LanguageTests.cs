@@ -140,7 +140,7 @@ namespace Roda.Settings.Tests
         private static readonly Regex XamlAttr = new(@"\b(Text|Header|Content|ToolTip|Title|Description|PlaceholderText|Label)=""([^""{][^""]*)""");
         private static readonly Regex CsLiteral = new(@"(\$@|@\$|\$|@)?""((?:[^""\\]|\\.)*)""");
         private static readonly Regex NonUiLine = new(
-            @"ShellLogger|Logger\.|Debug\.|Trace\.|throw new|Exception\(|\[DllImport|nameof\(|Registry|RegistryKey|" +
+            @"ShellLogger|Logger\.|StartupMarks\.|Debug\.|Trace\.|throw new|Exception\(|\[DllImport|nameof\(|Registry|RegistryKey|" +
             @"GetProcessesByName|ProcessStartInfo|Process\.Start|Environment\.|Path\.Combine|GetManifestResource|" +
             @"\bLog\(|\.Log\(|Console\.|Assert\.|\[Description\(|DependencyProperty\.Register|OnPropertyChanged|" +
             @"PropertyChanged\(|case ""|ControlException|Arg\(args|JsonPropertyName|\.Equals\(""|== ""|!= ""|StartsWith\(""|" +
