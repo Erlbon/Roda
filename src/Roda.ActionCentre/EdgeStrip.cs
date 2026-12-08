@@ -52,6 +52,9 @@ namespace Roda.ActionCentre
         {
             if (Math.Abs(DesiredWidth - dip) < 0.5) return;
             DesiredWidth = dip;
+            // Roda change (7 Dec 2026): widened under a pinned panel the strip draws nothing. The panel is see-through
+            // (1878B), so an opaque band behind it showed as a blank light-grey column instead of the desktop.
+            _band.Visibility = dip > StripWidthDip + 0.5 ? Visibility.Hidden : Visibility.Visible;
             UpdatePosition();
             FitBand();
         }

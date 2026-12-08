@@ -23,6 +23,7 @@ namespace Roda.MenuBarExtensions
         public KeyboardLayoutMenu()
         {
             InitializeComponent();
+            Roda.Common.PanelColumn.Follow(KeyboardMenu);   // 2360A (7 Dec 2026): opens in the action centre's column
         }
 
         /// <summary>The list, read once (registry + DLLs present + font check). Null-safe: an empty list on error.</summary>

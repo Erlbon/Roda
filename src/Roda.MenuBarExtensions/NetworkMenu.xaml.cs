@@ -34,6 +34,7 @@ namespace Roda.MenuBarExtensions
         public NetworkMenu()
         {
             InitializeComponent();
+            Roda.Common.PanelColumn.Follow(NetworkMenuItem);   // 2360A (7 Dec 2026): opens in the action centre's column
         }
 
         private void UserControl_Loaded(object sender, RoutedEventArgs e)
