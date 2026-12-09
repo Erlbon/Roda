@@ -12,7 +12,7 @@ namespace Roda.ActionCentre
     // under the top rows and above the alerts. The date and the week stay in its top line; the two signs in its corner
     // flip it and the last state is remembered (IActionCentreOptions.StatusBlockView). The big clock's look (round
     // face and digits, round face only, digits only) is a choice in Settings, Clock. The face is "Plain"; the other
-    // faces and the task list (the block's third state, 2549B) come in later slices. The words and the hands' angles
+    // faces come in a later slice. The task list is the block's third state (2549B, PanelWindow.Tasks.cs). The words and the hands' angles
     // are Roda.Clock.StatusClock's, which has tests. The tick runs only while the panel shows.
     public partial class PanelWindow
     {
@@ -30,8 +30,10 @@ namespace Roda.ActionCentre
         private void BuildClockBlock()
         {
             _blockView = StatusClock.ParseView(_options.StatusBlockView);
-            _blockMonth = new ClockMonthView(day => _blockEvents(day), () => _options.WorkingWeek, inPanel: true);
+            _blockMonth = new ClockMonthView(day => _blockEvents(day), () => _options.WorkingWeek, inPanel: true,
+                tasksOn: day => ClockTasks.DueOn(ClockHub.Tasks.List.Tasks, day));   // 2552B: a due day is marked
             BlockBody.Children.Add(_blockMonth);
+            BuildTasksView();   // 2549B, PanelWindow.Tasks.cs
             _blockTick.Tick += (s, e) => UpdateClockBlock(DateTime.Now);
             ShowBlockView();
         }
@@ -39,6 +41,8 @@ namespace Roda.ActionCentre
         private void BlockClock_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Clock);
 
         private void BlockMonth_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Month);
+
+        private void BlockTasks_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Tasks);
 
         /// <summary>The corner signs, or the control channel: flips the block and remembers it.</summary>
         internal void SetBlockView(StatusBlockView view)
@@ -53,6 +57,8 @@ namespace Roda.ActionCentre
         {
             BlockClockButton.Tag = _blockView == StatusBlockView.Clock ? "sel" : null;
             BlockMonthButton.Tag = _blockView == StatusBlockView.Month ? "sel" : null;
+            BlockTasksButton.Tag = _blockView == StatusBlockView.Tasks ? "sel" : null;
+            ShowTasksView(_blockView == StatusBlockView.Tasks);
             _blockMonth.Visibility = _blockView == StatusBlockView.Month ? Visibility.Visible : Visibility.Collapsed;
             if (_blockView == StatusBlockView.Clock) BuildBigClock(force: false);
             if (_bigClock != null) _bigClock.Visibility = _blockView == StatusBlockView.Clock ? Visibility.Visible : Visibility.Collapsed;
@@ -68,6 +74,7 @@ namespace Roda.ActionCentre
             {
                 _blockEvents = _options.CalendarEvents() ?? (day => new string[0]);
                 _blockMonth.Show(DateTime.Today);
+                RefreshTasks();
                 _blockShownDay = DateTime.MinValue;
                 _bigShownSecond = DateTime.MinValue;
                 UpdateClockBlock(DateTime.Now);
@@ -76,6 +83,7 @@ namespace Roda.ActionCentre
             else
             {
                 _blockTick.Stop();
+                EndTyping(giveBack: true);   // the panel is going: the keyboard goes back to the program that had it
             }
         }
 
@@ -92,6 +100,7 @@ namespace Roda.ActionCentre
                     // midnight passed while the panel was open (pinned)
                     _blockEvents = _options.CalendarEvents() ?? (day => new string[0]);
                     _blockMonth.Show(now);
+                    RefreshTasks();   // what was due tomorrow is due today
                 }
             }
             if (_blockView != StatusBlockView.Clock) return;

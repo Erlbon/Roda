@@ -12,11 +12,12 @@ namespace Roda.Clock
     }
 
     /// <summary>What the status panel's block shows (2547A); the corner signs flip it and it is remembered. The task
-    /// list becomes a third value (2549B).</summary>
+    /// list is the third state (2549B).</summary>
     public enum StatusBlockView
     {
         Month,
-        Clock
+        Clock,
+        Tasks
     }
 
     /// <summary>Roda addition (9 Dec 2026, 2546A-2548C): the words and angles of the status panel's block with the big

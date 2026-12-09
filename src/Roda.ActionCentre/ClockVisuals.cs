@@ -194,6 +194,7 @@ namespace Roda.ActionCentre
     {
         private readonly Func<DateTime, IReadOnlyList<string>> _eventsOn;
         private readonly Func<WorkingWeek> _week;
+        private readonly Func<DateTime, IReadOnlyList<string>> _tasksOn;
         private readonly bool _inPanel;
         private readonly TextBlock _title = new TextBlock { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MinWidth = 130 };
         private readonly Grid _days = new Grid { Margin = new Thickness(0, 4, 0, 0) };
@@ -203,8 +204,12 @@ namespace Roda.ActionCentre
         private static readonly string[] DayHeads = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" };
 
         /// <param name="inPanel">The status panel's look (see the class); false is the clock's menu, as before.</param>
-        public ClockMonthView(Func<DateTime, IReadOnlyList<string>> eventsOn, Func<WorkingWeek> week, bool inPanel = false)
+        /// <param name="tasksOn">2552B (9 Dec 2026): the open tasks due on a day; such a day gets a short line in the
+        /// highlight colour under its number, and the tasks are named on hover and on a click. Null = no tasks.</param>
+        public ClockMonthView(Func<DateTime, IReadOnlyList<string>> eventsOn, Func<WorkingWeek> week, bool inPanel = false,
+            Func<DateTime, IReadOnlyList<string>> tasksOn = null)
         {
+            _tasksOn = tasksOn ?? (day => new string[0]);
             _eventsOn = eventsOn;
             _week = week;
             _inPanel = inPanel;
@@ -258,6 +263,9 @@ namespace Roda.ActionCentre
             return t;
         }
 
+        /// <summary>Draws the month shown again (the tasks changed).</summary>
+        public void Refresh() => Show(_month);
+
         public void Show(DateTime anyDayOfMonth)
         {
             _month = new DateTime(anyDayOfMonth.Year, anyDayOfMonth.Month, 1);
@@ -309,12 +317,23 @@ namespace Roda.ActionCentre
             cell.Children.Add(number);
             if (d == today && !_inPanel)
                 cell.Children.Add(new Rectangle { RadiusX = 3, RadiusY = 3, StrokeThickness = 1, Margin = new Thickness(1) }.Ink());
-            if (events.Count > 0)
+            IReadOnlyList<string> tasks = _tasksOn(d);
+            if (tasks.Count > 0)
+            {
+                // 2552B: a task is due that day: a short line in the highlight under the number (on today's filled
+                // square, in the number's colour). It takes the place of the events' dot; the hover names both.
+                var due = new Rectangle { Width = 9, Height = 2, RadiusX = 1, RadiusY = 1, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 1) };
+                due.SetResourceReference(Shape.FillProperty, d == today && _inPanel ? "RodaBarBack" : "RodaBarAmber");
+                cell.Children.Add(due);
+            }
+            else if (events.Count > 0)
                 cell.Children.Add(new Ellipse { Width = 3, Height = 3, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 1) }.Ink(stroke: false, fill: true));
 
+            var named = new List<string>(events);
+            named.AddRange(tasks);
             var tip = new List<string> { d.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) };
             if (holiday != null) tip.Add(holiday);
-            tip.AddRange(events);
+            tip.AddRange(named);
             cell.ToolTip = string.Join("\n", tip);
             cell.Background = System.Windows.Media.Brushes.Transparent;   // hit-testable for the tooltip
             if (_dayLine != null)
@@ -322,7 +341,7 @@ namespace Roda.ActionCentre
                 cell.Cursor = System.Windows.Input.Cursors.Hand;
                 cell.MouseLeftButtonUp += (s, e) =>
                 {
-                    _dayLine.Text = StatusClock.DayLine(d, holiday, events) ?? d.ToString("ddd d MMM", System.Globalization.CultureInfo.InvariantCulture);
+                    _dayLine.Text = StatusClock.DayLine(d, holiday, named) ?? d.ToString("ddd d MMM", System.Globalization.CultureInfo.InvariantCulture);
                     e.Handled = true;
                 };
             }

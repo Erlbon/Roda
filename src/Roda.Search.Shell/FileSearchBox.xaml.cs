@@ -114,16 +114,22 @@ namespace Roda.Search.Shell
             if (request == null) return null;
             _rows.Add(SearchRow.Header("Clock"));
             bool timer = request.Kind == ClockRequestKind.Timer || request.Kind == ClockRequestKind.Stopwatch;
+            bool task = request.Kind == ClockRequestKind.Task;   // 2551A (9 Dec 2026)
             if (timer && !ClockHub.TimersAvailable)
             {
                 _rows.Add(SearchRow.Message("Timers live in the action centre, which is off (Menu bar settings)"));
+                return null;
+            }
+            if (task && !ClockHub.TasksAvailable)
+            {
+                _rows.Add(SearchRow.Message("Tasks live in the status panel, which is off (Menu bar settings)"));
                 return null;
             }
             var row = new SearchRow
             {
                 Kind = SearchRowKind.Clock,
                 Title = request.Text,
-                Subtitle = timer ? "Enter: start it" : "Enter: copy " + request.CopyText,
+                Subtitle = timer ? "Enter: start it" : task ? "Enter: add it" : "Enter: copy " + request.CopyText,
                 ToolTip = request.Text,
                 Payload = request
             };
@@ -180,6 +186,10 @@ namespace Roda.Search.Shell
                 case ClockRequestKind.Stopwatch:
                     ClockHub.Timers.StartStopwatch();
                     ClockHub.ShowTimers?.Invoke();
+                    break;
+                case ClockRequestKind.Task:
+                    ClockHub.Tasks.Add(request.TaskText, request.Due);
+                    ClockHub.ShowTasks?.Invoke();   // the status panel opens on the list, with the new task in it
                     break;
                 default:
                     try { Clipboard.SetText(request.CopyText); }
@@ -424,6 +434,10 @@ namespace Roda.Search.Shell
                         Close();
                         ClockRequest quick = ClockRequests.Parse(searchStr.Text.Trim(), DateTime.Now);
                         bool needsTimers = quick != null && (quick.Kind == ClockRequestKind.Timer || quick.Kind == ClockRequestKind.Stopwatch);
+                        // "task manager" typed fast is a search for the program, not a task to add (see SelectFirst)
+                        if (quick != null && quick.Kind == ClockRequestKind.Task
+                            && (!ClockHub.TasksAvailable || FindPrograms(searchStr.Text.Trim()).Count > 0))
+                            quick = null;
                         if (quick != null && (!needsTimers || ClockHub.TimersAvailable))
                         {
                             RunClockRequest(quick);
@@ -454,9 +468,16 @@ namespace Roda.Search.Shell
         {
             lstResults.SelectedIndex = -1;
             // Roda change (6 Dec 2026, 1923B): a clock request stays chosen when the files arrive, so Enter acts on it
+            // Roda change (9 Dec 2026, 2551A): "task ..." is the exception to the exception when a program matches the
+            // same words ("task manager", "task scheduler"): then nothing is chosen, as for any other search, and the
+            // "Add the task" row is one press of Down away.
+            bool programs = _rows.Any(r => r.Kind == SearchRowKind.Program);
             foreach (SearchRow r in _rows)
             {
-                if (r.Kind == SearchRowKind.Clock && r.CanActivate) { lstResults.SelectedItem = r; return; }
+                if (r.Kind != SearchRowKind.Clock || !r.CanActivate) continue;
+                if (programs && r.Payload is ClockRequest c && c.Kind == ClockRequestKind.Task) break;
+                lstResults.SelectedItem = r;
+                return;
             }
             // 2117A: otherwise the first matching machine, so Enter connects to it
             foreach (SearchRow r in _rows)

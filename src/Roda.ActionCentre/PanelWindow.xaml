@@ -40,6 +40,10 @@
         <!-- 2547A (9 Dec 2026): the signs in the corner of the block with the big clock and the month view -->
         <Geometry x:Key="IconClock">M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 7v5l3 2</Geometry>
         <Geometry x:Key="IconCalendar">M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M4 10h16 M8 3v4 M16 3v4</Geometry>
+        <!-- 2549B (9 Dec 2026): the third sign, the task list; and the plus in its line to type into -->
+        <Geometry x:Key="IconList">M10 6h10 M10 12h10 M10 18h10 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2</Geometry>
+        <Geometry x:Key="IconPlus">M12 5v14 M5 12h14</Geometry>
+        <Geometry x:Key="IconTick">M6 12.5l4 4 8-9</Geometry>
         <!-- one sign of that toggle: Tag "sel" marks the state shown -->
         <Style x:Key="BlockToggle" TargetType="Button">
             <Setter Property="Width" Value="30"/>
@@ -329,7 +333,7 @@
                      always shown under the top rows and above the alerts. Its top line keeps the date and the week in
                      both states; the two signs in its corner flip it, and it remembers the last one. Both states take
                      the same height, so nothing under the block moves. Built in PanelWindow.Clock.cs; the task list
-                     becomes its third state (2549B). -->
+                     is its third state (2549B), built in PanelWindow.Tasks.cs. -->
                 <Border x:Name="ClockBlock" Margin="0,0,0,8" Padding="12,10" CornerRadius="8"
                         Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                         TextElement.Foreground="{DynamicResource RodaBarText}">
@@ -343,6 +347,9 @@
                                     </Button>
                                     <Button x:Name="BlockMonthButton" Style="{StaticResource BlockToggle}" Click="BlockMonth_Click" ToolTip="Month view">
                                         <Path Style="{StaticResource IconPath}" Data="{StaticResource IconCalendar}" Width="16" Height="16"/>
+                                    </Button>
+                                    <Button x:Name="BlockTasksButton" Style="{StaticResource BlockToggle}" Click="BlockTasks_Click" ToolTip="Tasks">
+                                        <Path Style="{StaticResource IconPath}" Data="{StaticResource IconList}" Width="16" Height="16"/>
                                     </Button>
                                 </StackPanel>
                             </Border>
