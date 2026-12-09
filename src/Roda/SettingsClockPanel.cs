@@ -51,6 +51,7 @@ namespace Roda
             }
 
             buildClockFaces();
+            buildBigClock();       // 2548C (9 Dec 2026)
             buildClockCounts();
             buildWorldClocks();
             buildWorkingDay();
@@ -106,6 +107,78 @@ namespace Roda
                 }
                 pnlClock.Children.Add(line);
             }
+        }
+
+        #endregion
+
+        #region The status panel's big clock (2548C)
+
+        private static readonly string[] BigClockNames = { "Round face and digits", "Round face only", "Digits only" };
+
+        /// <summary>One line: what the big clock in the status panel's block shows (9 Dec 2026). The order is
+        /// Roda.Clock.BigClockLook's.</summary>
+        private void buildBigClock()
+        {
+            ClockSubHeader("Status panel", "(the block with the big clock, the month view and the tasks)");
+            var line = new StackPanel { Orientation = Orientation.Horizontal };
+            line.Children.Add(RowLabel("Big clock", 200));
+            var box = new ComboBox { Width = 190, IsEditable = false };
+            foreach (string name in BigClockNames) box.Items.Add(name);
+            box.SelectedIndex = (int)StatusClock.ParseLook(_settings.StatusPanelBigClock);
+            box.SelectionChanged += (s, e) =>
+            {
+                if (box.SelectedIndex >= 0) _settings.StatusPanelBigClock = ((BigClockLook)box.SelectedIndex).ToString();
+            };
+            line.Children.Add(box);
+            pnlClock.Children.Add(line);
+            buildTasksFile();
+        }
+
+        /// <summary>One line: the file the status panel's task list is kept in (2550A, 9 Dec 2026). It starts as
+        /// tasks.md in Roda's settings folder; "Choose..." points it at another file, which need not exist yet.</summary>
+        private void buildTasksFile()
+        {
+            var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
+            line.Children.Add(RowLabel("Tasks file", 200));
+            var path = new TextBox
+            {
+                Width = 330, IsReadOnly = true, VerticalContentAlignment = VerticalAlignment.Center,
+                Text = Roda.Common.Settings.TasksFileInUse(_settings.TasksFile)
+            };
+            path.ToolTip = path.Text;
+            line.Children.Add(path);
+            Button own = null;
+            void Show()
+            {
+                path.Text = Roda.Common.Settings.TasksFileInUse(_settings.TasksFile);
+                path.ToolTip = path.Text;
+                own.IsEnabled = !string.IsNullOrWhiteSpace(_settings.TasksFile);
+            }
+            line.Children.Add(SmallButton("Choose...", () =>
+            {
+                using var dlg = new System.Windows.Forms.OpenFileDialog
+                {
+                    Filter = "Markdown files|*.md|Text files|*.txt|All files|*.*", CheckFileExists = false,
+                    FileName = System.IO.Path.GetFileName(path.Text),
+                    InitialDirectory = System.IO.Path.GetDirectoryName(path.Text)
+                };
+                if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+                _settings.TasksFile = dlg.FileName;
+                Show();
+            }));
+            own = SmallButton("Roda's own file", () =>
+            {
+                _settings.TasksFile = "";
+                Show();
+            });
+            line.Children.Add(own);
+            Show();
+            pnlClock.Children.Add(line);
+            pnlClock.Children.Add(new TextBlock
+            {
+                Text = "A Markdown checklist, one task a line. Roda reads the file again when it changes, so it can be edited anywhere.",
+                Opacity = 0.75, Margin = new Thickness(5, 2, 5, 0), TextWrapping = TextWrapping.Wrap
+            });
         }
 
         #endregion

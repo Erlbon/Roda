@@ -16,6 +16,8 @@ namespace Roda.MenuBarExtensions
             {
                 if (e.PropertyName == nameof(Settings.ActionCentrePlacements))
                     PlacementsChanged?.Invoke(this, EventArgs.Empty);
+                if (e.PropertyName == nameof(Settings.TasksFile))
+                    TasksFileChanged?.Invoke(this, EventArgs.Empty);
             };
         }
 
@@ -57,5 +59,33 @@ namespace Roda.MenuBarExtensions
         public string[] EggTimes => _settings.EggTimes;
 
         public bool TimeSyncCheck => _settings.EnableTimeSyncCheck;
+
+        // 2547A, 2548C (9 Dec 2026): the status panel's block with the big clock and the month view
+        public string StatusBlockView
+        {
+            get => _settings.StatusPanelBlockView;
+            set => _settings.StatusPanelBlockView = value;
+        }
+
+        public string BigClockLook => _settings.StatusPanelBigClock;
+
+        public Roda.Clock.WorkingWeek WorkingWeek => Roda.Clock.WorkingWeek.Parse(_settings.WorkingFreeDays);
+
+        public Func<DateTime, System.Collections.Generic.IReadOnlyList<string>> CalendarEvents()
+        {
+            var events = ClockSupport.Events(_settings.ClockIcsFiles);
+            return day => ClockSupport.EventsOn(events, day);
+        }
+
+        // 2550A, 2552B (9 Dec 2026): the task list's file and the day of its last alert
+        public string TasksFile => Settings.TasksFileInUse(_settings.TasksFile);
+
+        public event EventHandler TasksFileChanged;
+
+        public string TasksAlertDay
+        {
+            get => _settings.TasksAlertDay;
+            set => _settings.TasksAlertDay = value;
+        }
     }
 }

@@ -1,0 +1,229 @@
+using System;
+using System.IO;
+using System.Text;
+using System.Threading;
+
+namespace Roda.Clock
+{
+    /// <summary>The tasks file (2550A, 9 Dec 2026): reads tasks.md, writes it after every change made here, and reads
+    /// it again when it changes on disk (an editor, a synced folder). Editors write in several steps, so the read
+    /// waits until the file has been quiet for a moment. <see cref="Changed"/> is raised on the caller's thread for
+    /// a change made here, and through <see cref="Post"/> for a change on disk.</summary>
+    public sealed class TaskStore : IDisposable
+    {
+        private FileSystemWatcher _watcher;
+        private Timer _quiet;
+        private string _onDisk;     // the file's text as last read or written; null = no file
+        private bool _bom;
+        private int _retries;
+
+        /// <summary>Runs the read after a change on disk on the owner's thread (Roda sets its dispatcher here). Null
+        /// (the tests): it runs on the timer's pool thread.</summary>
+        public Action<Action> Post { get; set; }
+
+        /// <summary>How long the file must be quiet before it is read again.</summary>
+        public int QuietMs { get; set; } = 400;
+
+        /// <summary>The file in use; null while closed.</summary>
+        public string FilePath { get; private set; }
+
+        public bool IsOpen => FilePath != null;
+
+        public TaskList List { get; private set; } = TaskList.Parse(null);
+
+        /// <summary>Why the last write or read failed; null when it went well.</summary>
+        public string Problem { get; private set; }
+
+        /// <summary>The list changed: here, or in the file.</summary>
+        public event EventHandler Changed;
+
+        /// <summary>Starts using a file (it need not exist yet: it is made when the first task is added).</summary>
+        public void Open(string path)
+        {
+            Close();
+            if (string.IsNullOrWhiteSpace(path)) return;
+            FilePath = path;
+            Read();
+            Watch();
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void Close()
+        {
+            _watcher?.Dispose();
+            _watcher = null;
+            _quiet?.Dispose();
+            _quiet = null;
+            FilePath = null;
+            _onDisk = null;
+            Problem = null;
+            List = TaskList.Parse(null);
+        }
+
+        public void Dispose() => Close();
+
+        // ---- changes made here: read what is on disk first, change, write ----
+
+        public ClockTask Add(string text, DateTime? due)
+        {
+            if (!IsOpen) return null;
+            Read();
+            ClockTask task = List.Add(text, due);
+            if (task != null) Written();
+            return task;
+        }
+
+        public bool SetDone(ClockTask task, bool done, DateTime today)
+        {
+            if (!IsOpen) return false;
+            Read();
+            bool changed = List.SetDone(task, done, today);
+            if (changed) Written();
+            return changed;
+        }
+
+        public bool Edit(ClockTask task, string text, DateTime? due)
+        {
+            if (!IsOpen) return false;
+            Read();
+            bool changed = List.Edit(task, text, due);
+            if (changed) Written();
+            return changed;
+        }
+
+        public bool Remove(ClockTask task)
+        {
+            if (!IsOpen) return false;
+            Read();
+            bool changed = List.Remove(task);
+            if (changed) Written();
+            return changed;
+        }
+
+        private void Written()
+        {
+            Save();
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Reads the file now if it differs from what is known; true (and <see cref="Changed"/>) when it did.</summary>
+        public bool Refresh()
+        {
+            if (!IsOpen || !Read()) return false;
+            Changed?.Invoke(this, EventArgs.Empty);
+            return true;
+        }
+
+        // ---- the file ----
+
+        /// <summary>True when the file's text differed from what was known and the list was read anew.</summary>
+        private bool Read()
+        {
+            string text;
+            try
+            {
+                if (!File.Exists(FilePath)) text = null;
+                else
+                {
+                    using (var stream = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    {
+                        var bytes = new byte[stream.Length];
+                        int read = 0;
+                        while (read < bytes.Length)
+                        {
+                            int n = stream.Read(bytes, read, bytes.Length - read);
+                            if (n <= 0) break;
+                            read += n;
+                        }
+                        bool bom = read >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
+                        text = new UTF8Encoding(false).GetString(bytes, bom ? 3 : 0, read - (bom ? 3 : 0));
+                        _bom = bom;
+                    }
+                }
+                Problem = null;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Problem = ex.Message;   // being written right now: what is known stays, the watcher tries again
+                return false;
+            }
+            if (text == _onDisk) return false;
+            _onDisk = text;
+            List = TaskList.Parse(text);
+            return true;
+        }
+
+        private void Save()
+        {
+            string text = List.ToText();
+            try
+            {
+                string folder = Path.GetDirectoryName(FilePath);
+                if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+                File.WriteAllText(FilePath, text, new UTF8Encoding(_bom));
+                _onDisk = text;   // so the watcher's echo of our own write changes nothing
+                Problem = null;
+                if (_watcher == null) Watch();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Problem = ex.Message;
+            }
+        }
+
+        private void Watch()
+        {
+            try
+            {
+                string folder = Path.GetDirectoryName(FilePath);
+                if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
+                _quiet = _quiet ?? new Timer(QuietPassed, null, Timeout.Infinite, Timeout.Infinite);
+                _watcher = new FileSystemWatcher(folder, Path.GetFileName(FilePath))
+                {
+                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.CreationTime
+                };
+                FileSystemEventHandler touched = (s, e) => Touched();
+                _watcher.Changed += touched;
+                _watcher.Created += touched;
+                _watcher.Deleted += touched;
+                _watcher.Renamed += (s, e) => Touched();
+                _watcher.EnableRaisingEvents = true;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
+            {
+                Problem = ex.Message;
+                _watcher?.Dispose();
+                _watcher = null;
+            }
+        }
+
+        // every touch pushes the read further off, so a save in several steps is read once, when it is over
+        private void Touched()
+        {
+            _retries = 0;
+            try { _quiet?.Change(QuietMs, Timeout.Infinite); }
+            catch (ObjectDisposedException) { }
+        }
+
+        private void QuietPassed(object state)
+        {
+            Action<Action> post = Post;
+            if (post != null) post(AfterQuiet);
+            else AfterQuiet();
+        }
+
+        private void AfterQuiet()
+        {
+            if (!IsOpen) return;
+            bool changed = Read();
+            if (Problem != null && _retries++ < 5)
+            {
+                // still locked by whoever writes it: try again shortly
+                try { _quiet?.Change(QuietMs, Timeout.Infinite); }
+                catch (ObjectDisposedException) { }
+                return;
+            }
+            if (changed) Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+}
