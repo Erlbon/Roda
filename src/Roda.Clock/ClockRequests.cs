@@ -45,6 +45,12 @@ namespace Roda.Clock
             @"^(?<d>\d{1,2})[./-](?<mo>\d{1,2})[./-](?<y>\d{1,4})\s*(?<s>os|o\.s\.|ns|n\.s\.|julian|gregorian)$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+        /// <summary>2558A (9 Dec 2026): what is typed in the search box. A command starts with a space; the same words
+        /// without it are a plain search (null here). The space is the only mark, so a program or file called
+        /// "task manager" never collides with the task command.</summary>
+        public static ClockRequest ParseTyped(string typed, DateTime now)
+            => string.IsNullOrEmpty(typed) || !char.IsWhiteSpace(typed[0]) ? null : Parse(typed, now);
+
         public static ClockRequest Parse(string query, DateTime now)
         {
             if (string.IsNullOrWhiteSpace(query)) return null;
