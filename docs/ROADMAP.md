@@ -113,6 +113,8 @@ New sources for cards already decided (no question needed): 933 PearUI `Dock/Doc
 
 ## 3f. Decided Yes: Roda's action centre (5 Dec 2026, cards 1760-1768)
 
+The action centre is now called the status panel (2534A, section 6).
+
 Erlend's own design, in his words in `docs/action-centre-design.md`; ideas from other shells in `docs/action-centre-survey.md`. Desktop build; RodaPE keeps hiding the Windows Action Center item (1530A). Build status (5 Dec 2026, branch `claude/action-centre-ab5678`): slice 1 is built (project `Roda.ActionCentre`, tests in `Roda.ActionCentre.Tests`): the panel with edge open/close and pin (1760A), the two strips (1777, 1778; the five round icons are shown but not wired yet, 1761 and 1765 are slice 3), the do-not-disturb switch with the urgency rules and fullscreen toast (1763, 1767, 1768 fullscreen part, 1772-1774), alerts that stay until dismissed, expiry and a history (1762). Slice 2 is built too: disk on fixed drives (1769), CPU temperature through Windows' thermal zone counter (1770; on Erlend's laptop this reads one ACPI zone, not the CPU package, so a real CPU reading needs a hardware driver and is undecided), Windows Update through the Windows Update Agent (1771), each posting only when its level changes. Also in: a power strip at the bottom of the panel with Sleep, Log off, Restart and Shut down (1780, Erlend 5 Dec: the Roda menu keeps its own entries too, "for now"). Slice 3 is built: the five objects (Wi-Fi, volume, battery, Bluetooth, brightness) sit in the action centre or the menu bar, never both, all five in the panel on a fresh install (1761, 1775); they move by dragging (panel to bar, and bar to panel, which opens the panel at the edge during the drag), by right-click ("Move to ..."), and from a "where each item sits" list in Roda's settings (1765). Wi-Fi is the existing network item; volume (slider, mute, wheel) and battery (percent, charging) are new small items; Bluetooth and brightness are dimmed stand-ins that move too until 891 and 892 are built. With the action centre ticked off, the old behaviour returns. Not built: Windows notifications (1764), screen-sharing detection, history kept across restarts. It replaces the menu-bar item that only opens Windows' own Action Center, and it carries 487, 894, 1305 and 1306 inside it.
 
 | Card | What | Effort | Source |
@@ -253,6 +255,8 @@ Built in this order (1942A): 1. the Machines menu, then containers in it (3r), t
 | 1937C-1941B | Feature desktops: a desktop given over to one program or one kind of program, which fills it as part of the desktop (a media desktop, a machine's desktop). On a whole screen or on a virtual desktop; between Roda's bars, or truly full screen with a tick; machines only through Roda's own remote desktop window; the desktop's icon keeps its number, with a small mark for the kind | large | - |
 
 ## 3m. Decided Yes: feature desktops (6 Dec 2026, cards 1960-1973)
+
+Feature desktops are now called rooms, and the feature bar the room bar (2530A, 2533A, section 6). A room can also open in a window (2531A, 2532A).
 
 A feature desktop gives one screen to one task (media, a machine, hardware readings, a web page, an AI) and keeps every other window off it. It is step 3 of the order in 1942A, on a whole screen first; feature desktops on virtual desktops come with 494.
 
@@ -574,3 +578,28 @@ Both Roda and Ianitor were weak on spyware (Erlend, 9 Dec 2026: "common weakness
   - Spoke-Indago: search (RodaFind, RodaSearchHost), which Erlend has plans for (8 Dec 2026: "in my head it is seeker", then "Spoke-Indago then"; "Seeker" is taken by other Windows search tools and Solana's phone). Indago is Latin for "I track down, I search out".
   - Spoke-Vigil: the PC's watchman, shared by Roda and Ianitor (Erlend, 9 Dec 2026: "Is this heading into Spoke-Vigil country?", then A). Not only spyware (Erlend: "Vigil is a lot more than spyware, though. virus, overheating, low storage space etc...."): it watches for whatever is wrong with the PC and says so in plain words. First the spyware checks of section 3w: the list of monitoring programs (2500A), "Ways into this PC" (2501B), the root-certificate check (2502A) and the live watcher (2503C). Then viruses, overheating, low storage space and the like. Ianitor's product is an executable of Vigil that Ianitor calls (Erlend: "the product for Ianitor has to be an executable of vigil, which can be called"); it checks a switched-off Windows offline, while Roda uses Vigil live. Ianitor's Startup doctor becomes its offline mode. Self-contained .NET runs in the Ianitor PE, as Roda does, so the executable can be C#. Decided 9 Dec 2026 (cards 2506-2515, section 3x). Vigil is Latin for "watchman", beside Ianitor, "doorkeeper". Name checked: no active trademark for the bare word VIGIL; see section 3x.
   Stays in Roda (Erlend, 8 Dec 2026, "I think you are right"): the Web page desktop with Roda's one shared web engine, which several desktops use.
+
+## 6. Names (9 Dec 2026, cards 2530-2545)
+
+A review of the names of Roda's parts: correct, easy to understand, not used for something else (Erlend, 9 Dec 2026: "we need a critical analysis of the different named parts of Roda ... I am especially thinking about the feature desktop", then "also the \"action centre\" is probably misnamed"). Decision page: https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d. The page first showed these cards as 2510-2525; Spoke-Vigil had taken 2506-2515 (3x) in the meantime, so they were renumbered by adding 20, and Erlend's answers are recorded under the new numbers.
+
+Older sections keep the old words as they were decided; the new names below apply from now on, in the roadmap and in what people see. Code names (FeatureDesktop, ActionCentre, RodaBar, AppBar) stay until a quiet moment (2533A).
+
+| Card | What | Size | Note |
+|---|---|---|---|
+| 2530A | The feature desktop is now a **room**: the Media room, the Machine room, the Hardware room, the Web page room, the AI room (later Code), the Games room, the SoMe room; "Make this screen a room...". A room is one place for one kind of tool, on a whole screen, a virtual desktop or in a window | - | Xerox PARC's Rooms (1980s) was the first desktop given to one task |
+| 2531A | A room in a window works in two ways, by what is inside. Rooms Roda draws itself (Web page, Hardware, a machine through Roda's own remote desktop window) open as one real Roda window. Rooms of other programs (Media, AI, Games, SoMe) get a frame: a window-sized area Roda keeps, where the layouts place and guard the programs' own windows; moving or resizing the frame moves them. 2159A holds: Roda never takes another program's window into a frame of its own | medium | - |
+| 2532A | A PC with one screen gets the room in a window first, and a room on a virtual desktop when 494 comes (1972A now gives both) | - | Changes 1972A |
+| 2533A | The words around it follow: room bar (was feature bar), room wallpaper, a "Rooms" page in Roda's settings, "kinds of room" in the roadmap. Code names stay until a quiet moment | small | - |
+| 2534A | The action centre is now the **status panel**: the menu bar's right side made large (1924A). Windows 11 dropped the name Action Center, and the panel holds mostly state, timers, the calendar and the account, not actions | small | - |
+| 2535A | The app bar is now the **program panel**: pinned and open programs on the left, the mirror of the status panel. "Appbar" is Windows' API word for any docked bar, and Roda says "programs" everywhere else | small | - |
+| 2536A | RodaBar is now the **window bar**: open windows at the bottom; menu bar at the top, window bar at the bottom | small | - |
+| 2537B | The info stamp keeps its name, one spelling everywhere: "info stamp" (Erlend: "desktop info is too generic and used by other programs. info stamp is rather unique"). The "Information stamp" section on the Desktop settings page becomes "Info stamp" | small | - |
+| 2538A | Roda's own settings window is always "Roda settings", with the wheel icon; the Settings menu (3u) keeps its name | small | - |
+| 2539A | Developer tools are now the **developer channel** (as 1977A already says), apart from browsers' F12 developer tools | small | - |
+| 2540B | Spoke names show in Roda and carry over to separate programs (Erlend: "We want to offer seperate programs based on most of the spokes. That means the names need to carry over"). Each Spoke name is a product name, so each gets a name check before its first release | - | - |
+| 2541A | Percipio (the screen grabber) keeps its name. With 2540B it is a product name, not only a codename: Skillsoft's learning platform is called Percipio, so this needs the name check before release | - | - |
+| 2542A | Sincere keeps its name | - | - |
+| 2543A | Vigil keeps its name | - | - |
+| 2544A | Fingo keeps its name | - | - |
+| 2545 | The edge strips: open. Erlend proposes "borderlines" ("2525?: \"borderlines\"") | - | - |
