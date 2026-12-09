@@ -42,6 +42,14 @@ namespace Roda.MenuBarExtensions
                                          line => ShellLogger.Warning(line));
             // 9 Dec 2026: a copied grab goes into the status panel while it is pinned open on the grab's screen
             _grabber.PostToPanel = PostToPanel;
+            // 9 Dec 2026: "Copy text" on the panel's grabs reads the kept picture as the camera menu does ("Read as");
+            // a copy of it, since ReadAndCopy frees what it reads. The note shows at the mouse, by the panel.
+            if (GrabText.Available)
+                _grabber.ReadText = bmp =>
+                {
+                    var at = System.Windows.Forms.Cursor.Position;
+                    ReadAndCopy(new GrabbedPicture { Image = new System.Drawing.Bitmap(bmp), Mouse = new System.Drawing.Point(at.X, at.Y) });
+                };
             _settings.PropertyChanged += Settings_PropertyChanged;
             if (_settings.EnableScreenGrabber) RegisterKeys();
             SendToAiHook.GrabAndSend = kind => GrabAndSend(kind, fromMenu: true);   // 2145A: the AI desktop's menu
@@ -121,6 +129,7 @@ namespace Roda.MenuBarExtensions
                 Name = p.Name ?? "",
                 Taken = p.Taken,
                 Save = p.Save,
+                CopyText = p.CopyText,
                 Released = p.Release
             }, p.Mouse);
         }
