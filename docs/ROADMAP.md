@@ -18,7 +18,8 @@ Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec),
   same day (1190A-1202A, commit 36d70e5): Renew address, Repair, the step-by-step internet check and sign-in page,
   Details, Forget, hidden networks, public DNS, Wi-Fi radio on, bands, Windows' failure reasons, WPA3-Personal; in
   RodaPE also networks remembered on the stick and a driver search in the PC's own Windows. Volume and battery
-  still open.
+  items built 5 Dec 2026 (1761): volume slider, mute and mouse wheel; battery charge. Gaps in
+  `shell-gap-analysis.md`.
 - 487 app notifications (toasts) and their history.
 - 488 Windows-key shortcuts: which ones Windows still handles.
 - 498 speed on a real desktop, measured.
