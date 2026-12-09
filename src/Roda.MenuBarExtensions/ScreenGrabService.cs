@@ -40,6 +40,8 @@ namespace Roda.MenuBarExtensions
             _grabber = new ScreenGrabber(ReadOptions,
                                          folder => _settings.ScreenGrabLastFolder = folder ?? "",
                                          line => ShellLogger.Warning(line));
+            // 9 Dec 2026: a copied grab goes into the status panel while it is pinned open on the grab's screen
+            _grabber.PostToPanel = PostToPanel;
             _settings.PropertyChanged += Settings_PropertyChanged;
             if (_settings.EnableScreenGrabber) RegisterKeys();
             SendToAiHook.GrabAndSend = kind => GrabAndSend(kind, fromMenu: true);   // 2145A: the AI desktop's menu
@@ -66,6 +68,20 @@ namespace Roda.MenuBarExtensions
             // Shift held at the menu click opens the list of AI windows; Shift+Print Screen's own Shift does not
             bool pick = fromMenu && (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
             _grabber?.Grab(kind, fromMenu, p => { p.PickWindow = pick; send(p); });
+        }
+
+        private static bool PostToPanel(PanelPost p)
+        {
+            var host = Roda.ActionCentre.ActionCentreHost.Instance;
+            if (host == null || p == null) return false;
+            return host.PostGrab(new Roda.ActionCentre.PanelGrab
+            {
+                Thumb = p.Thumb,
+                Name = p.Name ?? "",
+                Taken = p.Taken,
+                Save = p.Save,
+                Released = p.Release
+            }, p.Mouse);
         }
 
         internal static string LastFolder => _settings?.ScreenGrabLastFolder ?? "";
