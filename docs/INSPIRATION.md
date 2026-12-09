@@ -231,6 +231,15 @@ CSV files, opened as a sheet with formulas, or queried with SQL. Licences checke
   mirror as GPL-3.0). ONLYOFFICE (AGPL-3.0) and Gnumeric: ideas only. HyperFormula: GitHub
   cannot read its licence (GPL or paid, as far as known), ideas only.
 
+### Direction: ReoGrid + Grist (Erlend, 9 Dec 2026)
+
+"Reogrid + Grist is looking like what I want." ReoGrid gives the sheet on screen (C#,
+upcycled); Grist gives the model behind it: typed columns, one formula per column instead of
+per cell, and tables linked to each other. Grist is Apache-2.0 but written in TypeScript and
+Python, so its ideas and logic are ported to C#, not its code dropped in. Grist keeps a
+document as one SQLite file; Roda keeps CSV as the truth (decision A above), so column types,
+column formulas and links go in a small side file next to the CSV.
+
 ### Features to aim for
 
 - Open a CSV as a sheet and save it back as plain CSV, formulas kept in a side file.
