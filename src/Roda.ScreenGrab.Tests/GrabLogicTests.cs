@@ -283,6 +283,18 @@ namespace Roda.ScreenGrab.Tests
         }
 
         [Fact]
+        public void ReaderFor_UsesTheChosenReaderOnlyWhenInstalled()
+        {
+            var installed = new List<string> { "en-US", "nb", "fr-FR" };
+            Assert.Equal("fr-FR", GrabLogic.ReaderFor("fr-FR", installed));
+            Assert.Equal("fr-FR", GrabLogic.ReaderFor(" FR-fr ", installed));   // Windows' spelling of the tag comes back
+            Assert.Equal("", GrabLogic.ReaderFor("es-ES", installed));          // removed from Windows: Windows' choice
+            Assert.Equal("", GrabLogic.ReaderFor("", installed));
+            Assert.Equal("", GrabLogic.ReaderFor(null, installed));
+            Assert.Equal("", GrabLogic.ReaderFor("nb", null));
+        }
+
+        [Fact]
         public void TextNote_CountsLines()
         {
             Assert.Equal("No text found", GrabLogic.TextNote(""));

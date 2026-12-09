@@ -60,7 +60,7 @@ namespace Roda.MenuBarExtensions
         internal static bool CanSendToAi => SendToAiHook.Picture != null;
 
         // 9 Dec 2026: the camera menu shows "Send to AI" only with the Screenshots tick on (the key works either way)
-        internal static bool ShowSendToAi => CanSendToAi && (_settings?.ScreenGrabShowSendToAi ?? true);
+        internal static bool ShowSendToAi => CanSendToAi && (_settings?.ScreenGrabShowSendToAi ?? false);
 
         internal static void GrabAndSend(GrabKind kind, bool fromMenu)
         {
@@ -85,12 +85,19 @@ namespace Roda.MenuBarExtensions
             _grabber?.Grab(kind, fromMenu, ReadAndCopy);
         }
 
+        /// <summary>"Read as": the chosen reader's tag, or "" for Windows' own choice.</summary>
+        internal static string TextLanguage
+        {
+            get => _settings?.ScreenGrabTextLanguage ?? "";
+            set { if (_settings != null) _settings.ScreenGrabTextLanguage = value ?? ""; }
+        }
+
         private static async void ReadAndCopy(GrabbedPicture p)
         {
             try
             {
                 string text;
-                using (p.Image) text = await GrabText.Read(p.Image);
+                using (p.Image) text = await GrabText.Read(p.Image, TextLanguage);
                 if (!string.IsNullOrWhiteSpace(text))
                     System.Windows.Forms.Clipboard.SetDataObject(text, true, 10, 100);
                 ScreenGrabber.ShowNote(GrabLogic.TextNote(text), p.Mouse);

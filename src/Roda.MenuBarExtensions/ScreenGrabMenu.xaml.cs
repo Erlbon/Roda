@@ -4,6 +4,7 @@
 using ManagedShell.Common.Helpers;
 using Roda.ScreenGrab;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -27,6 +28,28 @@ namespace Roda.MenuBarExtensions
             var text = ScreenGrabService.CanReadText ? Visibility.Visible : Visibility.Collapsed;
             CopyTextItem.Visibility = text;
             CopyTextSeparator.Visibility = text;
+            ReadAsItem.Visibility = text;
+            if (text == Visibility.Visible) FillReadAs();
+        }
+
+        // 9 Dec 2026 ("Read as"): Windows' own choice first, then every installed reader; the chosen one is ticked.
+        private void FillReadAs()
+        {
+            ReadAsItem.Items.Clear();
+            var languages = GrabText.Languages;
+            string chosen = GrabLogic.ReaderFor(ScreenGrabService.TextLanguage, languages.Select(l => l.Tag).ToList());
+            string windows = GrabText.WindowsChoice;
+            string windowsName = languages.FirstOrDefault(l => l.Tag == windows).Name;
+            AddReadAs(string.IsNullOrEmpty(windowsName) ? "Windows' choice" : $"Windows' choice ({windowsName})", "", chosen.Length == 0);
+            ReadAsItem.Items.Add(new Separator());
+            foreach (var (tag, name) in languages) AddReadAs(name, tag, chosen == tag);
+        }
+
+        private void AddReadAs(string header, string tag, bool ticked)
+        {
+            var item = new MenuItem { Header = header, IsCheckable = true, IsChecked = ticked, Style = (Style)FindResource(typeof(MenuItem)) };
+            item.Click += (s, e) => ScreenGrabService.TextLanguage = tag;
+            ReadAsItem.Items.Add(item);
         }
 
         // Text extractor (9 Dec 2026)

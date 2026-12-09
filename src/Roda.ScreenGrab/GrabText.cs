@@ -7,6 +7,7 @@
 // GrabText is the stub at the end: Available is false, the camera menu hides the item and Win+Shift+T is not registered.
 
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Threading.Tasks;
 #if !RODAPE
@@ -37,7 +38,7 @@ namespace Roda.ScreenGrab
                     try
                     {
                         _available = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240)
-                                     && OcrEngine.TryCreateFromUserProfileLanguages() != null;
+                                     && OcrEngine.AvailableRecognizerLanguages.Count > 0;
                     }
                     catch (Exception) { _available = false; }
                 }
@@ -45,12 +46,42 @@ namespace Roda.ScreenGrab
             }
         }
 
-        /// <summary>The text in <paramref name="picture"/>, line by line; "" when there is none. Throws when Windows
-        /// has no reader.</summary>
-        public static async Task<string> Read(Bitmap picture)
+        /// <summary>
+        /// 9 Dec 2026 ("Read as"): the readers installed in Windows, as (language tag, name), e.g. ("fr-FR", "French
+        /// (France)"). Read fresh each time, so a reader installed while Roda runs shows at the next menu.
+        /// </summary>
+        public static IReadOnlyList<(string Tag, string Name)> Languages
         {
-            var engine = OcrEngine.TryCreateFromUserProfileLanguages()
-                         ?? throw new InvalidOperationException("Windows has no text reader for the user's languages");
+            get
+            {
+                try
+                {
+                    if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240)) return Array.Empty<(string, string)>();
+                    return OcrEngine.AvailableRecognizerLanguages.Select(l => (l.LanguageTag, l.DisplayName)).ToList();
+                }
+                catch (Exception) { return Array.Empty<(string, string)>(); }
+            }
+        }
+
+        /// <summary>The language Windows picks by itself (the first in the user's language list that has a reader), or "".</summary>
+        public static string WindowsChoice
+        {
+            get
+            {
+                try { return OcrEngine.TryCreateFromUserProfileLanguages()?.RecognizerLanguage?.LanguageTag ?? ""; }
+                catch (Exception) { return ""; }
+            }
+        }
+
+        /// <summary>The text in <paramref name="picture"/>, line by line; "" when there is none. Throws when Windows
+        /// has no reader. <paramref name="language"/>: a reader's tag ("Read as"), or "" for Windows' own choice.</summary>
+        public static async Task<string> Read(Bitmap picture, string language = "")
+        {
+            string tag = GrabLogic.ReaderFor(language, Languages.Select(l => l.Tag).ToList());
+            var engine = (tag.Length > 0 ? OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language(tag)) : null)
+                         ?? OcrEngine.TryCreateFromUserProfileLanguages()
+                         ?? Languages.Select(l => OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language(l.Tag))).FirstOrDefault(e => e != null)
+                         ?? throw new InvalidOperationException("Windows has no text reader");
 
             double scale = GrabLogic.OcrScale(picture.Size, (int)OcrEngine.MaxImageDimension);
             using var scaled = Scaled(picture, scale);
@@ -86,7 +117,11 @@ namespace Roda.ScreenGrab
     {
         public static bool Available => false;
 
-        public static Task<string> Read(Bitmap picture) =>
+        public static IReadOnlyList<(string Tag, string Name)> Languages => Array.Empty<(string, string)>();
+
+        public static string WindowsChoice => "";
+
+        public static Task<string> Read(Bitmap picture, string language = "") =>
             throw new PlatformNotSupportedException("Windows PE has no text reader");
     }
 #endif
