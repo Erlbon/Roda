@@ -33,6 +33,8 @@ namespace Roda.ActionCentre
             Width = Height = Box;
             LayoutTransform = new ScaleTransform(size / Box, size / Box);
             SnapsToDevicePixels = false;
+            // drawn a little smaller inside its frame, so the rim does not touch the block's edge
+            RenderTransform = new ScaleTransform(0.94, 0.94, Mid, Mid);
             if (kind == WatchKind.Dress) DrawDress();
             else DrawCommander(dial);
         }
@@ -45,6 +47,13 @@ namespace Roda.ActionCentre
             "cream" => 0xEEE5D0,
             _ => 0x14181C
         };
+
+        /// <summary>A colour moved a part (0 to 1) of the way to another.</summary>
+        private static int Blend(int from, int to, double part)
+        {
+            int Ch(int shift) => (int)Math.Round(((from >> shift) & 0xFF) * (1 - part) + ((to >> shift) & 0xFF) * part);
+            return (Ch(16) << 16) | (Ch(8) << 8) | Ch(0);
+        }
 
         private static SolidColorBrush Rgb(int rgb)
         {
@@ -114,6 +123,9 @@ namespace Roda.ActionCentre
             Brush mark = Rgb(0x26282C);
             Disc(Mid, Mid, 64, Rgb(0xEEE5D0), Rgb(0xAEB4BD), 4);
             Disc(Mid, Mid, 63.5, null, new SolidColorBrush(Color.FromArgb(0x30, 0, 0, 0)), 1);
+            // the case's edge: a dark line outside and a bright one inside the steel ring
+            Disc(Mid, Mid, 66.2, null, Rgb(0x6F757E), 0.8);
+            Disc(Mid, Mid, 61.8, null, new SolidColorBrush(Color.FromArgb(0xC0, 0xFF, 0xFF, 0xFF)), 0.8);
             for (int i = 0; i < 12; i++)
             {
                 bool numeral = _h24 ? i % 3 == 0 : i % 6 == 0;
@@ -144,13 +156,26 @@ namespace Roda.ActionCentre
             bool light = dialRgb == 0xEEE5D0;
             Brush num = Rgb(light ? 0x1E2226 : 0xEDE6CC), lume = Rgb(light ? 0x5E7A3C : 0xCFE3B4);
             Brush red = Rgb(0xD2362F), silver = Rgb(0xC9CED6);
-            Disc(Mid, Mid, 65.5, null, Rgb(0x474D57), 7);
+            // the ring: a steel tone leaning to the dial's colour, with a bright outer edge and a thin silver line against
+            // the dial (Erlend, 9 Dec 2026: the blue and green just needed something little extra, "the edge feels off")
+            Disc(Mid, Mid, 65.5, null, Rgb(Blend(0x474D57, dialRgb, dialRgb == 0x14181C ? 0 : 0.35)), 7);
+            Disc(Mid, Mid, 68.8, null, new SolidColorBrush(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF)), 0.8);   // he likes this one
+            Disc(Mid, Mid, 61.6, null, new SolidColorBrush(Color.FromArgb(0x55, 0, 0, 0)), 1.6);   // a soft groove, not a hard line
             for (int i = 0; i < 12; i++)
             {
                 var (x, y) = P(65.5, i * 30);
                 Disc(x, y, i == 0 ? 1.9 : 1.2, i == 0 ? red : silver);
             }
-            Disc(Mid, Mid, 61, Rgb(dialRgb));
+            // a soft glow from the middle, so a coloured dial is not a flat disc (black stays black)
+            Brush face = Rgb(dialRgb);
+            if (dialRgb != 0x14181C)
+            {
+                var glow = new RadialGradientBrush(Color.FromRgb((byte)(Blend(dialRgb, 0xFFFFFF, light ? 0.0 : 0.16) >> 16), (byte)(Blend(dialRgb, 0xFFFFFF, light ? 0.0 : 0.16) >> 8), (byte)Blend(dialRgb, 0xFFFFFF, light ? 0.0 : 0.16)),
+                    Color.FromRgb((byte)(Blend(dialRgb, 0x000000, 0.22) >> 16), (byte)(Blend(dialRgb, 0x000000, 0.22) >> 8), (byte)Blend(dialRgb, 0x000000, 0.22)));
+                glow.Freeze();
+                face = glow;
+            }
+            Disc(Mid, Mid, 61, face);
             for (int i = 0; i < 60; i++) Tick(59.5, 57.5, i * 6, num, 0.6);
             for (int i = 0; i < 12; i++)
             {
