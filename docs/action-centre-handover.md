@@ -571,6 +571,18 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     right". A click on the round face opens a menu (face, 24-hour dial, Commander's dial): built, not yet tried
     with a real click. Open: "clicking on the clock face would be a better place to configure it" (Erlend); "this one looks a bit
     strange" about Dress with the 24-hour dial (not said what; the wedges are sparse between four numerals).
+  - Third try, 9 Dec 20:10 (branch claude/beautiful-villani-9dd858, not merged). Erlend rejected the rings ("1996-era
+    graphics", "you learned nothing from the white line debacle") and the flat zones, and gave two models: a
+    brushed-steel commander's watch with a minute bezel, and a gold dress watch with a silver sunburst dial, open
+    numerals at the even hours and sticks at the odd ones. WatchFaces.cs is rewritten: the parts that never move
+    (the shadow under the watch, case, bezel, dial) are a picture worked out once, point by point (WatchPaint, 560
+    pixels, four samples a pixel, kept per dial colour): the metal is shaded by how its surface faces a light at the
+    top left, with the grain of brushed steel, the cuts beside each bezel number, a milled side, polished gold and
+    the sunburst's rays; nothing is white (steel stops at 0.86, gold at 0.93). Numerals (Bahnschrift, as shapes),
+    marks, the star, the date window and the hands (steel swords with a glowing middle, two-faceted gold, each
+    with a blurred shadow) are shapes on top. The Dress is no longer the cream dial with wedges.
+    Faces are drawn to PNG without Roda by C:\Temp\Claude\roda-face-render (dotnet run -c Release -- out), so a try
+    costs no restart of his desktop. Shown to Erlend as pictures; not yet seen live.
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
