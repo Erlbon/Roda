@@ -69,11 +69,23 @@ namespace Roda.MenuBarExtensions
 
         public string BigClockLook => _settings.StatusPanelBigClock;
 
-        public string ClockFace => _settings.StatusPanelFace;
+        public string ClockFace
+        {
+            get => _settings.StatusPanelFace;
+            set => _settings.StatusPanelFace = value;
+        }
 
-        public bool ClockDial24 => _settings.StatusPanelDial24;
+        public bool ClockDial24
+        {
+            get => _settings.StatusPanelDial24;
+            set => _settings.StatusPanelDial24 = value;
+        }
 
-        public string CommanderDial => _settings.StatusPanelCommanderDial;
+        public string CommanderDial
+        {
+            get => _settings.StatusPanelCommanderDial;
+            set => _settings.StatusPanelCommanderDial = value;
+        }
 
         public Roda.Clock.WorkingWeek WorkingWeek => Roda.Clock.WorkingWeek.Parse(_settings.WorkingFreeDays);
 
