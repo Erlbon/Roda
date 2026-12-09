@@ -484,6 +484,19 @@ power buttons with words and the user's picture).
   one click; brightness as a slider for each screen, a laptop's own screen through Windows and external screens through
   their own controls (DDC/CI). Until then neither icon is shown. Sources: 892's PowerDisplay and twinkle-tray (above).
 
+## 3w. Decided Yes: spyware checks, shared with Ianitor (9 Dec 2026, cards 2500-2505)
+
+Both Roda and Ianitor were weak on spyware (Erlend, 9 Dec 2026: "common weakness. Low or none anti-spyware protection"). One set of checks, the same code in both: Ianitor runs it offline on a switched-off Windows, Roda runs it live. It builds on Ianitor's Startup doctor and keeps its marks (Looks fine / Look at this / Suspicious) and plain-words reasons. ClamAV stays Ianitor's only engine (177A-184A).
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 2500A | A list of known monitoring programs (keyloggers, "parental" or "employee" monitors, stalkerware), started now, for monitoring programs only, not adware. Each entry has a public source; none is made up. A match is "Suspicious", with the reason in plain words. Roda and Ianitor use the same list. This brings forward 184A's "later" for spyware only | medium | - |
+| 2501B | A section of its own, "Ways into this PC", at the top of the results: remote-control programs (AnyDesk, TeamViewer, RustDesk, ScreenConnect and the like) and Windows' own doors (Remote Desktop on, an SSH server, Tailscale, open shares). A RustDesk that Roda set up itself is marked "Known" | small | - |
+| 2502A | Added root certificates: every trusted root certificate that is not in Windows' own set, for the PC and for each user, marked "Look at this" with who issued it and when it was added. Offline and live | small | - |
+| 2503C | Roda checks the PC it runs on in two ways: a watcher on the startup places that raises an action-centre alert when a new entry appears (Turn off, which can be undone, Keep, Show in folder), and a "Check this PC" command for the full check | medium | - |
+| 2504A | Roda shows the PC's own virus protection: which antivirus, real-time on or off, how old its definitions are, as one action-centre line; an alert if it is turned off or the definitions are more than a week old | small | - |
+| 2505A | A Roda window listing the programs with internet connections open now: program, where to (name and country where known), signed or not, with the same marks as the checks. Live only | small | - |
+
 ## 4. Later (ask again when this list is planned)
 
 - 930 jump lists: right-click a program on RodaBar for its recent files and its tasks (1624B; mockups first). Source: 1302.
