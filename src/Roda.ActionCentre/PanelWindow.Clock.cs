@@ -128,15 +128,17 @@ namespace Roda.ActionCentre
             BigClockFace face = StatusClock.ParseFace(_options.ClockFace);
             bool dial24 = _options.ClockDial24;
             string dial = StatusClock.ParseDial(_options.CommanderDial);
-            string key = look + "|" + face + "|" + dial24 + "|" + dial;
+            bool dressDark = StatusClock.ParseOf(StatusClock.DressDials, _options.DressDial) == "Dark";
+            bool plainDark = StatusClock.ParseOf(StatusClock.PlainDials, _options.PlainDial) == "Dark";
+            string key = look + "|" + face + "|" + dial24 + "|" + dial + "|" + dressDark + "|" + plainDark;
             if (_bigClock != null && key == _bigKey && !force) return;
             _bigKey = key;
             _bigLook = look;
             FrameworkElement MakeFace(double size) => face switch
             {
-                BigClockFace.Dress => new WatchFace(size, WatchKind.Dress, dial24, dial),
+                BigClockFace.Dress => new WatchFace(size, dressDark ? WatchKind.DressDark : WatchKind.Dress, dial24, dial),
                 BigClockFace.Commander => new WatchFace(size, WatchKind.Commander, dial24, dial),
-                _ => new PlainFace(size, dial24)
+                _ => new PlainFace(size, dial24, plainDark)
             };
             if (_bigClock != null) BlockBody.Children.Remove(_bigClock);
             _bigFace = null;
@@ -150,6 +152,7 @@ namespace Roda.ActionCentre
                     FrameworkElement only = MakeFace(190);
                     only.HorizontalAlignment = HorizontalAlignment.Center;
                     only.VerticalAlignment = VerticalAlignment.Center;
+                    MakeFaceClickable(only);
                     _bigFace = (IBigFace)only;
                     _bigClock = only;
                     break;
@@ -170,6 +173,7 @@ namespace Roda.ActionCentre
                     FrameworkElement round = MakeFace(180);
                     round.Margin = new Thickness(0, 0, 14, 0);
                     round.VerticalAlignment = VerticalAlignment.Center;
+                    MakeFaceClickable(round);
                     _bigFace = (IBigFace)round;
                     DockPanel.SetDock(round, Dock.Left);
                     row.Children.Add(round);
@@ -184,6 +188,55 @@ namespace Roda.ActionCentre
                 }
             }
             BlockBody.Children.Add(_bigClock);
+        }
+
+        /// <summary>A click on the round face opens its menu (Erlend, 9 Dec 2026: "clicking on the clock face would be a
+        /// better place to configure it"): the face, the 24-hour dial and, for the Commander, the dial's colour. The same
+        /// choices as Settings, Status panel; a choice shows at once.</summary>
+        private void MakeFaceClickable(FrameworkElement face)
+        {
+            if (face is Canvas canvas) canvas.Background = System.Windows.Media.Brushes.Transparent;   // a click anywhere on the face
+            face.Cursor = System.Windows.Input.Cursors.Hand;
+            face.MouseLeftButtonUp += (s, e) =>
+            {
+                ShowFaceMenu(face);
+                e.Handled = true;
+            };
+        }
+
+        private void ShowFaceMenu(FrameworkElement face)
+        {
+            // Erlend, 9 Dec 2026: every face is treated alike: its dials are in a side menu, and choosing a dial also
+            // chooses that face. The tick is on the face in use and, in its side menu, on its dial.
+            var menu = new ContextMenu { PlacementTarget = face, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            BigClockFace current = StatusClock.ParseFace(_options.ClockFace);
+
+            MenuItem Face(BigClockFace f, string[] dials, string inUse, Action<string> setDial)
+            {
+                var item = new MenuItem { Header = f.ToString(), IsChecked = f == current };
+                foreach (string name in dials)
+                {
+                    string pick = name;
+                    var sub = new MenuItem { Header = pick == "Theme" ? "Follows the theme" : pick, IsChecked = f == current && pick == inUse };
+                    sub.Click += (s, e) =>
+                    {
+                        setDial(pick);
+                        _options.ClockFace = f.ToString();
+                        UpdateClockBlock(DateTime.Now);   // built and set to the time at once
+                    };
+                    item.Items.Add(sub);
+                }
+                return item;
+            }
+
+            menu.Items.Add(Face(BigClockFace.Plain, StatusClock.PlainDials, StatusClock.ParseOf(StatusClock.PlainDials, _options.PlainDial), v => _options.PlainDial = v));
+            menu.Items.Add(Face(BigClockFace.Dress, StatusClock.DressDials, StatusClock.ParseOf(StatusClock.DressDials, _options.DressDial), v => _options.DressDial = v));
+            menu.Items.Add(Face(BigClockFace.Commander, StatusClock.CommanderDials, StatusClock.ParseDial(_options.CommanderDial), v => _options.CommanderDial = v));
+            menu.Items.Add(new Separator());
+            var dial24 = new MenuItem { Header = "24-hour dial", IsCheckable = true, IsChecked = _options.ClockDial24 };
+            dial24.Click += (s, e) => { _options.ClockDial24 = dial24.IsChecked; UpdateClockBlock(DateTime.Now); };
+            menu.Items.Add(dial24);
+            menu.IsOpen = true;
         }
 
         /// <summary>The big digits with the small, muted seconds after them, on one baseline.</summary>

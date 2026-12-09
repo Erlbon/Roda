@@ -126,6 +126,9 @@ namespace Roda.Clock.Tests
             Assert.Equal((90d, 0d, 0d), StatusClock.HandAngles(new DateTime(2026, 12, 9, 15, 0, 0)));
             Assert.Equal((195d, 180d, 0d), StatusClock.HandAngles(new DateTime(2026, 12, 9, 18, 30, 0)));
             Assert.Equal(270d, StatusClock.HandAngles(new DateTime(2026, 12, 9, 18, 30, 45)).Second);
+            // a sweeping second hand glides between the seconds; a stepping one does not
+            Assert.Equal(273d, StatusClock.HandAngles(new DateTime(2026, 12, 9, 18, 30, 45, 500), sweep: true).Second, 6);
+            Assert.Equal(270d, StatusClock.HandAngles(new DateTime(2026, 12, 9, 18, 30, 45, 500)).Second);
         }
 
         [Fact]
