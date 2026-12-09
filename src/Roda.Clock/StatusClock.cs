@@ -97,11 +97,12 @@ namespace Roda.Clock
 
         /// <summary>The hands' angles in degrees, clockwise from the top. The hour and minute hands creep; the second
         /// hand steps. On a 24-hour dial (2554A, the faces slice) the hour hand goes round once a day.</summary>
-        public static (double Hour, double Minute, double Second) HandAngles(DateTime now, bool dial24 = false)
+        public static (double Hour, double Minute, double Second) HandAngles(DateTime now, bool dial24 = false, bool sweep = false)
         {
             double minutes = now.TimeOfDay.TotalMinutes;
             double hour = dial24 ? minutes / 1440.0 * 360.0 : minutes % 720.0 / 720.0 * 360.0;
-            return (hour, minutes % 60.0 * 6.0, now.Second * 6.0);
+            // sweep (Erlend, 9 Dec 2026: the watch faces are precision watches): the second hand glides, it does not step
+            return (hour, minutes % 60.0 * 6.0, sweep ? now.TimeOfDay.TotalSeconds % 60.0 * 6.0 : now.Second * 6.0);
         }
 
         /// <summary>The line under the month view for a day that was clicked: "Fri 11 Dec: Dentist; 18:00 Choir".
