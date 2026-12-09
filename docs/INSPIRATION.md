@@ -1,0 +1,291 @@
+# Projects to look at for inspiration
+
+Projects Erlend has flagged to look at, and possibly be inspired by. Nothing here is decided.
+Licence rule (ROADMAP.md section 5): MIT, BSD and Apache code may be ported with its notice;
+GPL, LGPL and AGPL code is ideas only, or runs as a separate engine (its own .exe and repo).
+
+## Features to look for, by Spoke (added 9 Dec 2026)
+
+Suggestions for what to hunt for next. Licences checked on GitHub 9 Dec 2026.
+The best finds are permissive (MIT, BSD, Apache), in C# or .NET, and stalled but sound:
+those are the upcycles, like BitShelter.
+
+- Shell itself: window snapping into zones (PowerToys FancyZones; PowerToys is MIT);
+  virtual desktops with their own wallpaper and taskbar; a tabbed file manager with a
+  "Previous versions" pane (ties to BitShelter); clipboard history that survives a reboot.
+- Negotium (work): one inbox for mail and chat (Matrix, XMPP clients); local-first notes and
+  tasks in the Obsidian style (Joplin: GitHub cannot read its licence, ideas only until
+  checked); a PDF signer and editor.
+- Struo (code): local LLM runner with a model manager (Ollama, MIT, Go); terminal with split
+  panes and saved layouts; git GUI; API tester (Bruno, MIT).
+- Quadrum (machines): a small QEMU front end; container dashboard; remote desktop client
+  (FreeRDP, Apache-2.0); the CSV and SQL client below.
+- Fruor (media): music and video library with tags and covers; podcasts; home media server
+  client.
+- Otium (games): one launcher over all game stores (Playnite, MIT, C#, about 15k stars; it is
+  active, so ideas and code to port, not an upcycle); controller mapping.
+- Vigil (watchman): disk-space map (WinDirStat is GPL-3.0, ideas only; look for MIT ones);
+  temperature and fan monitor (LibreHardwareMonitor, MPL-2.0, C#); an autoruns-style
+  startup checker.
+- Indago (search): instant file-name search like Everything (voidtools, closed source, ideas
+  only); full-text search inside documents.
+- Percipio (screen): recording of a region or window (ShareX, GPL-3.0, C#, ideas only); text
+  recognition on screenshots.
+- Garrio (social): one reader over several networks (Mastodon, Bluesky, RSS).
+
+## Mail and calendar: Flectar Mail (added 9 Dec 2026)
+
+- Link: https://github.com/flectar/mail
+- What: a native desktop and mobile mail client that also holds calendars, contacts and files,
+  stored locally so it works offline. README says it is not yet stable.
+- Stack: Rust, Slint UI, HTML mail drawn by Blitz (a Rust HTML/CSS renderer, not a WebView).
+- Licence: AGPL-3.0, so ideas only for Roda itself. Could only ever be a separate engine.
+- Platforms: Windows x64/arm64, Linux, macOS 14+, Android, iOS.
+- Size: about 3.6k stars, about 2,950 commits (checked 9 Dec 2026).
+- Ideas worth taking:
+  - mail, calendar, contacts and files open as tabs in one window;
+  - profiles (Work / Personal) that group accounts, with a colour per account;
+  - calendar and contacts over CalDAV / CardDAV, files over WebDAV / JMAP;
+  - offline-first store with storage view, snapshots and account backups;
+  - importers for Thunderbird, mbox, .eml, maildir, Apple Mail;
+  - remote images blocked until allowed; OpenPGP through GnuPG.
+- Fits: Spoke-Negotium (work), or the shell's own calendar flyout.
+
+## Coding desktop: EnvKit (added 9 Dec 2026)
+
+- Link: https://envkit.net/ (releases on GitHub: Env-Kit/envkit-releases)
+- What: a free local development stack for Windows, macOS and Linux. Runs nginx or Apache,
+  several PHP versions, databases, Redis, Mailpit, Node and Python, and gives each project
+  a trusted https://name.test address.
+- Stack: not found on the site. Licence: not found (the releases repo was not opened).
+  Treat as ideas only until a licence is found.
+- Ideas worth taking:
+  - tray app with a dashboard of services (start, stop, port-conflict check);
+  - one-click local hostnames with a locally trusted certificate, no hand-editing of hosts;
+  - per-project version pinning (PHP, Node via .nvmrc);
+  - mail catcher, log viewer, built-in Git panel;
+  - one config file that renders hosts, vhosts and settings;
+  - imports existing Laragon / XAMPP / WampServer projects;
+  - a local MCP server so AI agents can start services and read logs (compare 1982C).
+- Fits: Spoke-Struo (Code desktop).
+
+## Other systems' apps on Windows (added 9 Dec 2026)
+
+Erlend remembered "projects for running Mac apps on Windows and Android apps on Windows".
+These are the likely ones (found by web search 9 Dec 2026; repos and licences not yet checked):
+
+- WSM, Windows Subsystem for macOS (https://github.com/mxhm11cr/wsm): confirmed by Erlend
+  9 Dec 2026 as the one he meant. Apache-2.0, C++, about 6.2k stars, active (checked 9 Dec
+  2026), so its code may be ported with its notice. Runs a headless macOS virtual
+  machine in the background and shows its apps as Windows windows, like WSLg; a virtual GPU
+  turns Metal into Vulkan. Release 0.2.4 on 4 Dec 2026. Apple's licence terms say macOS
+  is for Apple hardware only. What Apple's terms say and what the law lets Apple enforce are
+  not the same thing (Erlend, 9 Dec 2026); not a blocker.
+- Uncorked (https://github.com/grubwire/Uncorked): came up in the same search, not looked at.
+- WSA-Next (wesmar): a community revival of Microsoft's discontinued Windows Subsystem for
+  Android, on Android 15 with Google Play, runs on Windows 11 26H2.
+- WSABuilds (https://github.com/MustardChef/WSABuilds): community builds of the original WSA
+  with Google apps and root; its README reports crashes on newer Windows 11 builds.
+- Fits: Spoke-Quadrum (machines: VMs, containers, WSL). Each would be an outside engine,
+  started and shown through Roda, never built in.
+
+## CSV and SQL client (need, added 9 Dec 2026)
+
+Erlend: "some kind of csv/sql client for the Spoke-Quadro interface against databases. Since
+this is what I work with daily, I would also like it to become good." He will put effort in.
+Filed under Spoke-Quadrum (he wrote "Quadro"). Licences checked on GitHub 9 Dec 2026.
+
+### Upcycle candidate
+
+- SQL Notebook (https://github.com/brianluft/sqlnotebook): MIT, C#, about 650 stars, last
+  push March 2026. Notebook-style SQL over imported CSV, Excel and databases, on SQLite.
+  Same language as Roda and permissive, so the closest thing to a base to take over.
+
+### Building blocks (all permissive)
+
+- DuckDB (https://github.com/duckdb/duckdb, MIT) through DuckDB.NET
+  (https://github.com/Giorgi/DuckDB.NET, MIT, C#): SQL straight on CSV, Parquet and JSON
+  files, fast on millions of rows, and can attach PostgreSQL, MySQL and SQLite. The engine
+  for the CSV half.
+- DuckLake (https://github.com/duckdb/ducklake): MIT, a DuckDB extension, about 3.4k stars,
+  active. Erlend, 9 Dec 2026: "why not put ducklake in it?" Yes. A data lake format: the
+  data sits as Parquet files in a plain folder, and a small catalog database (DuckDB, SQLite or
+  PostgreSQL) records every change. That gives snapshots and time travel (query a table as it
+  was last week), and transactions over many files. Use: an opt-in local "workspace" where
+  pulls from databases and saved results are kept as versioned tables (CSV stays the main
+  file; see "CSV stays the main local file"). It also links to the
+  local versioning need below (versions of data, not just of files).
+  Erlend, 9 Dec 2026: "Ducklake looks like a shoo-in, unless there are reasons not to."
+  No reason not to; five things to design for:
+  1. Only DuckDB reads it. Databricks and Snowflake will not open a DuckLake, so sharing
+     goes out as Parquet or CSV (both read everywhere).
+  2. Time travel keeps old files. The folder grows until old snapshots are expired, and many
+     small writes make many small files that need merging. The client needs a cleanup
+     setting (keep N days) from the start.
+  3. A DuckDB-file catalog takes one writer at a time. Fine for one person; a shared
+     workspace would need a PostgreSQL catalog.
+  4. Work data on the laptop. Copies of insurance data kept locally may break the
+     employer's rules. Keeping results in the workspace must be a choice per connection,
+     and the folder should be encrypted.
+  5. The repo has no releases; it ships as a DuckDB extension downloaded on INSTALL. Roda
+     should pin the DuckDB version and ship the extension itself, so it works offline.
+- Microsoft.Data.SqlClient (https://github.com/dotnet/SqlClient, MIT): SQL Server.
+
+### Drivers for the databases Erlend works with
+
+Erlend, 9 Dec 2026: "I work with databricks, snowflake, MSSQL, IBM Netezza, Oracle - but
+anything can happen." So: these five first, and a way in for anything else. Checked on GitHub
+9 Dec 2026.
+
+- MSSQL: Microsoft.Data.SqlClient (MIT, C#), above.
+- Snowflake: Snowflake Connector for .NET (https://github.com/snowflakedb/snowflake-connector-net),
+  Apache-2.0, C#, active.
+- Databricks: Apache Arrow ADBC (https://github.com/apache/arrow-adbc), Apache-2.0, has a C#
+  Databricks driver (csharp/src/Drivers/Databricks), active. ADBC moves results as Arrow
+  columns, which suits big result sets and DuckDB.
+- Oracle: Oracle's managed .NET driver (Oracle.ManagedDataAccess.Core on NuGet). Free to ship,
+  but under Oracle's own licence, not an open-source one; read its terms before bundling.
+- IBM Netezza: no open .NET driver found. IBM ships an ODBC driver (closed). IBM's own open
+  drivers are nzgo (https://github.com/IBM/nzgo, MIT, Go) and nzpy
+  (https://github.com/IBM/nzpy, Apache-2.0, Python): readable code for the wire protocol, if
+  we ever write our own.
+- Anything else: ODBC through System.Data.Odbc (part of .NET, MIT) reaches every database
+  that has an ODBC driver, and ADBC covers more over time (BigQuery and Flight SQL already).
+- CsvHelper (https://github.com/JoshClose/CsvHelper) and Dapper
+  (https://github.com/DapperLib/Dapper): GitHub cannot read their licences; read the
+  LICENSE files before use.
+
+### Yardsticks (ideas, and code where the licence allows)
+
+- DBeaver (https://github.com/dbeaver/dbeaver): Apache-2.0, Java, about 53k stars. The feature
+  yardstick: every database, schema browser, ER diagrams, data compare, import and export.
+- Azure Data Studio (https://github.com/microsoft/azuredatastudio): MIT, TypeScript, archived
+  (retired by Microsoft). Notebooks, query plans, dashboards. Code is free to take.
+- Tad (https://github.com/antonycourtney/tad): MIT, TypeScript. Fast CSV/Parquet viewer on
+  DuckDB with pivots.
+- Harlequin (https://github.com/tconbeer/harlequin): MIT, Python. Terminal SQL IDE on DuckDB.
+- Antares SQL (https://github.com/antares-sql/antares) and Sqlectron
+  (https://github.com/sqlectron/sqlectron): MIT, small SQL clients.
+- VisiData (https://github.com/saulpw/visidata): GPL-3.0, Python, ideas only. Erlend: "an
+  interesting reference in that regard, but not really bullseye". Ideas: everything from the
+  keyboard, a column's frequency table in one key, quick pivots and joins, opens almost any
+  file type.
+- Ideas only (GPL or unclear licence): DbGate (GPL-3.0), HeidiSQL (GPL-2.0), Beekeeper
+  Studio, DB Browser for SQLite, SQLiteStudio. SmoothCSV, which Erlend already uses.
+
+### Features to aim for
+
+- One window for files and databases: open a CSV and query it with SQL, join it to a table.
+- Big files without waiting: stream, never load all of a 2 GB CSV into memory.
+- Grid: sort, filter, freeze columns, copy as CSV / Excel / INSERT statements.
+- Column profile: count, distinct, nulls, min / max, top values.
+- Editor: autocomplete from the schema, format SQL, run the statement under the cursor.
+- Query history kept across sessions, saved queries, results kept in tabs.
+- Schema browser; compare two tables or two result sets.
+- Import and export between CSV, Excel, Parquet and database tables.
+- Opt-in workspace on DuckLake: a database pull or saved result can be kept as a versioned
+  table with time travel; CSV files stay as they are.
+- Connections kept in Windows Credential Manager, never in a plain file.
+
+### CSV stays the main local file (Erlend, 9 Dec 2026)
+
+"I like the idea of keeping csv as the main files locally. that suits my idea of thinking."
+Local data lives as CSV files the user can open anywhere. DuckDB queries them in place.
+With DuckLake (decided 9 Dec 2026, A): CSV files are the truth and DuckDB queries them in
+place. DuckLake (Parquet) is an opt-in workspace for what needs versions, such as pulls from
+the work databases and saved results; anything in it can be exported back to CSV.
+
+## Spreadsheet: an Excel alternative (need, added 9 Dec 2026)
+
+Erlend: "We do need some kind of excel alternate". Sits with the CSV and SQL client: the same
+CSV files, opened as a sheet with formulas, or queried with SQL. Licences checked on GitHub
+9 Dec 2026.
+
+### Upcycle candidate
+
+- ReoGrid (https://github.com/unvell/ReoGrid): MIT, C#, about 1.6k stars, last push Sept
+  2026. A spreadsheet control for WinForms and WPF with formulas, cell styles, charts and
+  xlsx. The only real .NET base found; quiet, so an upcycle fit.
+
+### Engines and file libraries (permissive)
+
+- IronCalc (https://github.com/ironcalc/IronCalc): Apache-2.0, Rust, about 4.3k stars,
+  active. A spreadsheet engine with Excel formulas and xlsx. Would run as an engine (own
+  process) or through a C binding, since Roda stays C#.
+- ClosedXML (https://github.com/ClosedXML/ClosedXML, MIT, C#), NPOI
+  (https://github.com/nissl-lab/npoi, Apache-2.0, C#), ExcelDataReader
+  (https://github.com/ExcelDataReader/ExcelDataReader, MIT, C#) and the Open XML SDK
+  (https://github.com/dotnet/Open-XML-SDK, MIT, C#): reading and writing .xlsx, so work
+  files come in and go out as Excel.
+
+### Yardsticks
+
+- Grist (https://github.com/gristlabs/grist-core): Apache-2.0, TypeScript and Python. A
+  spreadsheet that is really a database: typed columns, formulas per column, linked tables.
+  Closest to "CSV plus SQL" thinking.
+- Univer (https://github.com/dream-num/univer): Apache-2.0, TypeScript, about 33k stars.
+  Full Excel-like sheet in the browser; could sit inside Roda's web engine.
+- Luckysheet (MIT, archived; Univer is its successor) and x-spreadsheet (MIT, quiet): small
+  web sheets.
+- LibreOffice Calc: the full-size yardstick (LibreOffice is MPL-2.0; GitHub shows its
+  mirror as GPL-3.0). ONLYOFFICE (AGPL-3.0) and Gnumeric: ideas only. HyperFormula: GitHub
+  cannot read its licence (GPL or paid, as far as known), ideas only.
+
+### Direction: ReoGrid + Grist (Erlend, 9 Dec 2026)
+
+"Reogrid + Grist is looking like what I want." ReoGrid gives the sheet on screen (C#,
+upcycled); Grist gives the model behind it: typed columns, one formula per column instead of
+per cell, and tables linked to each other. Grist is Apache-2.0 but written in TypeScript and
+Python, so its ideas and logic are ported to C#, not its code dropped in. Grist keeps a
+document as one SQLite file; Roda keeps CSV as the truth (decision A above), so column types,
+column formulas and links go in a small side file next to the CSV.
+
+### Features to aim for
+
+- Open a CSV as a sheet and save it back as plain CSV, formulas kept in a side file.
+- Excel formulas people already know (SUM, VLOOKUP/XLOOKUP, IF, pivots).
+- Pivot tables and filters; a chart from a selection.
+- Import and export .xlsx without losing data.
+- Switch between sheet view and SQL view on the same file.
+
+## Local versioning system (need, added 9 Dec 2026)
+
+Erlend: "also need for a local versioning system". Both kinds matter; he meant A first.
+
+### A. Versions of ordinary files (the one he meant)
+
+Every save is kept, and the user can go back to an earlier version of a file or folder,
+like Windows File History or Time Machine. Licences checked on GitHub 9 Dec 2026.
+
+- BitShelter (https://github.com/alexis-/BitShelter): MIT, C#, "Snapshots & Backups for
+  Windows", built on Volume Shadow Copy. Small (30 stars), last push April 2024. Same language
+  as Roda and permissive, so its code can be ported.
+  Erlend, 9 Dec 2026: "a good fit for our upcycle approach", meaning we take it over and bring it
+  back to life. What the README says: a tray Agent plus a Windows service; version history per
+  file in Explorer's Previous Versions; snapshots on a flexible schedule; backups to other
+  drives (zip/tar, encryption) still half done; .NET 6; "incompatible with Windows 11", and work
+  on it has stopped. Its core is AlphaVSS (https://github.com/alphaleonis/AlphaVSS, Apache-2.0,
+  C#, last push Feb 2024). Limits: 512 snapshots per drive, and System Protection must be
+  switched on by hand per drive. The first job of an upcycle is to find out why it fails on
+  Windows 11 and move it to net10.0-windows.
+- Kopia (https://github.com/kopia/kopia): Apache-2.0, Go, about 15k stars, active. Snapshots
+  with dedup, compression and encryption; has a GUI. Portable as ideas or run as an engine.
+- restic (https://github.com/restic/restic): BSD-2-Clause, Go, about 38k stars, active.
+  Snapshot backups, command line only. Good engine candidate.
+- Duplicati (https://github.com/duplicati/duplicati): C#, about 15k stars, active. GitHub
+  cannot read its licence ("NOASSERTION"); read its LICENSE file before using any code.
+- AmviBackUp (https://sourceforge.net/projects/amvibackup/): MIT, Windows, keeps versioned
+  copies and restores whole versions or single files. Not looked at further.
+- FileHistoryClone (winget id tomoyukioya.FileHistoryClone): continuous versioned copies
+  kept as plain files. Licence not checked.
+- Windows' own File History and Shadow Copies (Previous Versions) are there to build on.
+- Fits: an engine of its own (Vigil watches the PC, Indago searches it; this one keeps
+  history), shown in Roda as "Previous versions" on files and folders.
+
+### B. Code versioning on the PC itself
+
+- Gitea (https://github.com/go-gitea/gitea): MIT, Go, about 60k stars. Full local Git
+  server with a web view.
+- Soft Serve (https://github.com/charmbracelet/soft-serve): MIT, Go, about 7k stars.
+  A small Git server for the command line.
+- Fits: Spoke-Struo (Code desktop).
