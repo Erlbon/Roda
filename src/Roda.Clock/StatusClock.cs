@@ -17,7 +17,8 @@ namespace Roda.Clock
     {
         Plain,
         Dress,
-        Commander
+        Commander,
+        Skeleton   // the movement shows through a cut-out dial (9 Dec 2026; rates in Movement)
     }
 
     /// <summary>What the status panel's block shows (2547A); the corner signs flip it and it is remembered. The task
@@ -61,10 +62,23 @@ namespace Roda.Clock
             return list[0];
         }
 
-        /// <summary>The Dress face's dials and the Plain face's (9 Dec 2026): the first is the start value. "Theme" =
-        /// Plain follows the theme (2557A).</summary>
+        /// <summary>The Dress face's dials and the Plain face's (9 Dec 2026): the first is the start value. Plain was
+        /// "Theme" (it followed the theme, 2557A) or "Dark"; it is now Light or Dark in every theme (Erlend, 9 Dec
+        /// 2026: "follow the theme is not important here"), and a saved "Theme" reads as Light.</summary>
         public static readonly string[] DressDials = { "Silver", "Dark" };
-        public static readonly string[] PlainDials = { "Theme", "Dark" };
+        public static readonly string[] PlainDials = { "Light", "Dark" };
+
+        /// <summary>The Skeleton face's dials: steel bridges over brass wheels, or gilt bridges over steel wheels.</summary>
+        public static readonly string[] SkeletonDials = { "Steel", "Gold" };
+
+        /// <summary>A face's dials, the first being its start value.</summary>
+        public static string[] DialsOf(BigClockFace face) => face switch
+        {
+            BigClockFace.Dress => DressDials,
+            BigClockFace.Commander => CommanderDials,
+            BigClockFace.Skeleton => SkeletonDials,
+            _ => PlainDials
+        };
 
         /// <summary>The saved view; anything unknown is the month view.</summary>
         public static StatusBlockView ParseView(string saved)

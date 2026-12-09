@@ -288,8 +288,8 @@ namespace Roda.Common
             set => Set(ref _statusPanelCommanderDial, value ?? "Black");
         }
 
-        // The Dress face's dial, "Silver" (start) or "Dark", and the Plain face's, "Theme" (start: it follows the theme)
-        // or "Dark" (9 Dec 2026).
+        // The Dress face's dial, "Silver" (start) or "Dark", and the Plain face's, "Light" (start) or "Dark"
+        // (9 Dec 2026).
         private string _statusPanelDressDial = "Silver";
         public string StatusPanelDressDial
         {
@@ -297,11 +297,20 @@ namespace Roda.Common
             set => Set(ref _statusPanelDressDial, value ?? "Silver");
         }
 
-        private string _statusPanelPlainDial = "Theme";
+        // The Skeleton face's dial, "Steel" (start) or "Gold" (9 Dec 2026).
+        private string _statusPanelSkeletonDial = "Steel";
+        public string StatusPanelSkeletonDial
+        {
+            get => _statusPanelSkeletonDial;
+            set => Set(ref _statusPanelSkeletonDial, value ?? "Steel");
+        }
+
+        // "Light" (start) or "Dark"; an older saved "Theme" reads as Light (StatusClock.PlainDials).
+        private string _statusPanelPlainDial = "Light";
         public string StatusPanelPlainDial
         {
             get => _statusPanelPlainDial;
-            set => Set(ref _statusPanelPlainDial, value ?? "Theme");
+            set => Set(ref _statusPanelPlainDial, value ?? "Light");
         }
 
         // What the status panel's block was left on (2547A): "Month" or "Clock" (Roda.Clock.StatusBlockView).

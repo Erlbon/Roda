@@ -93,6 +93,12 @@ namespace Roda.MenuBarExtensions
             set => _settings.StatusPanelPlainDial = value;
         }
 
+        public string SkeletonDial
+        {
+            get => _settings.StatusPanelSkeletonDial;
+            set => _settings.StatusPanelSkeletonDial = value;
+        }
+
         public string CommanderDial
         {
             get => _settings.StatusPanelCommanderDial;
