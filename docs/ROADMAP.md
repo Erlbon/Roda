@@ -497,7 +497,22 @@ Both Roda and Ianitor were weak on spyware (Erlend, 9 Dec 2026: "common weakness
 | 2504A | Roda shows the PC's own virus protection: which antivirus, real-time on or off, how old its definitions are, as one action-centre line; an alert if it is turned off or the definitions are more than a week old | small | - |
 | 2505A | A Roda window listing the programs with internet connections open now: program, where to (name and country where known), signed or not, with the same marks as the checks. Live only | small | - |
 
-## 3x. Decided Yes: Tailscale in the network item; provider sign-in, calendars and tasks (9 Dec 2026, no cards yet)
+## 3x. Decided Yes: Spoke-Vigil (9 Dec 2026, cards 2506-2515)
+
+| Card | What |
+|---|---|
+| 2506A | Sincere reads the sensors, Vigil judges: Vigil owns the limits and the plain-words warnings. Erlend's addition: Vigil holds the mandate to interact with the user. Any other program that wants to do more than a toast message goes through Vigil |
+| 2507A | Vigil starts ClamAV's `clamscan.exe` as its own program and reads the result; ClamAV is never built into Vigil. Vigil is version-agnostic, so the ClamAV line (1.4 LTS in Ianitor today, 75B) is Ianitor's choice |
+| 2508A | Vigil is Apache-2.0, as Roda |
+| 2509A | C#, self-contained .NET 10: `vigil.exe` plus a class library. Erlend's addition: see section 4, code review and .NET 10 for Roda's older parts |
+| 2510B | A command line with JSON out and exit codes (`vigil check --target <drive>` offline, `--live`), and Roda uses the class library in-process for live checks. Vigil reads; it never changes the target |
+| 2511A | Repository Erlbon/Spoke-Vigil, private first (no GitHub Actions); public at its first real release, before Roda ships with it |
+| 2512A | First build: the offline spyware checks 2500A, 2501B, 2502A with JSON and exit codes, tested on a fake offline Windows tree. Live parts (2503C) next |
+| 2513A | Vigil is built on the laptop; wiring it into Ianitor (build, menu entry, VM round) is done on erbo2 afterwards |
+| 2514A | The Startup doctor's scanning is ported from PowerShell to C# in steps after the first build; the PowerShell doctor stays until Vigil does all it did. Its reversible "Turn off" (quarantine) stays in Ianitor's PowerShell |
+| 2515A | The name stays: Spoke-Vigil, `vigil.exe`. A web search on 9 Dec 2026 found no active trademark for the bare word (the USPTO record for VIGIL, serial 76177547, is abandoned); similar names exist (Timesys Vigiles, VIGILON) and a self-hosted SIEM tool is called "Vigil". Not checked outside the US |
+
+## 3y. Decided Yes: Tailscale in the network item; provider sign-in, calendars and tasks (9 Dec 2026, no cards yet)
 
 Erlend, 9 Dec 2026: "network gets tailscale /headscale support built in. Action centre clock/calendar gets task list
 added", then "Ical support for the calendar. We need to offer to link to different providers", then "Add option to log
@@ -508,10 +523,10 @@ row are settled in the build thread, not on a decision page first (Erlend, 9 Dec
 |---|---|---|
 | Tailscale in the network item: Tailscale and headscale built in, beside Wi-Fi and Ethernet in the menu-bar and action-centre network item (486). Signed in or not, this PC's tailnet address, the other machines with their state, connect and disconnect, and sign in to a tailnet on tailscale.com or on your own headscale server (its address set in Roda) | medium | The info stamp already reads a Tailscale row (2015C, 2021B). Tailscale's client and headscale are both BSD-3, so ports are allowed with their notices. To decide: Roda drives Windows' own Tailscale client (its `tailscale.exe` command line and local service), or carries the network part itself as a Spoke (section 5); exit nodes, MagicDNS and Taildrop in the first build or later; in RodaPE too; the Machines menu reaching tailnet machines (3l) |
 | Calendars in the action centre's clock: iCalendar (.ics) support, and an offer to link the calendar to a provider. Events show under the month view and as a mark on their day; a link is added, named, coloured and removed in the Clock group of Roda's settings | medium | Providers to offer: an .ics subscription address (any provider's "secret address", read only), CalDAV (iCloud, Fastmail, Nextcloud, many others; read and write), Google Calendar and Microsoft 365 / Outlook.com (each through its own sign-in and API). To decide: which providers in the first build; read only or also make events; how often to fetch, and offline use; where sign-in tokens are kept (Windows' credential store); reminders as action-centre alerts; an iCalendar library under MIT, BSD or Apache, or our own reader; whether a CalDAV link also brings its tasks (VTODO) to the task list below |
-| Sign in to the major providers from the user page: the action centre's footer with the account picture and name (`PanelWindow.User.cs`) opens the identity store's page (3y): Google, Microsoft and Apple, plus CalDAV and other servers, each with Sign in or Sign out. The calendars and the task list above are its first users | small, on top of 3x | Every sign-in goes through the browser, Microsoft included; Windows' own account broker only as an option where Windows is already signed in with a Microsoft account (3y) |
+| Sign in to the major providers from the user page: the action centre's footer with the account picture and name (`PanelWindow.User.cs`) opens the identity store's page (3z): Google, Microsoft and Apple, plus CalDAV and other servers, each with Sign in or Sign out. The calendars and the task list above are its first users | small, on top of 3z | Every sign-in goes through the browser, Microsoft included; Windows' own account broker only as an option where Windows is already signed in with a Microsoft account (3z) |
 | A task list in the action centre's clock and calendar: tasks beside the month view, ticked off there, with a due date shown on its day | medium | Sits with the clock's box and menu (1909B-1922A, 2420B-2426B). To decide: Roda's own list kept on the PC, or tasks from somewhere else (Microsoft To Do, Outlook, CalDAV, a Markdown file); reminders as action-centre alerts; whether a task's day shows in the month view |
 
-## 3y. Decided Yes: the identity store and approvals, Spoke-Ego (9 Dec 2026, no cards yet)
+## 3z. Decided Yes: the identity store and approvals, Spoke-Ego (9 Dec 2026, no cards yet)
 
 Erlend, 9 Dec 2026: "I am imagining a central identity store, which can help approve other parts of the programs",
 then, on Windows' account broker, "That is IF you signed into windows with an MS account. I rarely do, because i think
@@ -528,7 +543,7 @@ and keeps a log. No part of Roda signs in on its own or keeps its own secrets.
 | The store: secrets encrypted with the user's Windows login (Windows' credential store; the TPM where the PC has one). Never in `settings.json`, the logs or the control channel | medium | - |
 | Grants: which part of Roda may use which identity, for what, and how it is approved: silently, ask once, ask every time, or Windows Hello (face, fingerprint or PIN) | medium | The store checks which program is asking (its file path and signature) before it answers |
 | Use without handing over: where it can, the secret never leaves the store. SSH works as an agent (the store signs, the key stays in); online accounts give out short-lived tokens only, never the long-lived one | medium | - |
-| The page: every identity, each part that used it and when, Sign in, Sign out and revoke. Opened from the user page in the action centre (3x) | medium | - |
+| The page: every identity, each part that used it and when, Sign in, Sign out and revoke. Opened from the user page in the action centre (3y) | medium | - |
 | Sign-in: every online account through the provider's own page in the browser, Microsoft included. Windows' own account broker only as an option, offered only where Windows is already signed in with a Microsoft account; Roda never suggests adding one or "Use this account everywhere on your device" | small | Apple has no sign-in for other programs: iCloud and CalDAV use app-specific passwords. Google needs Roda registered and, for a public release, verified (calendar access counts as sensitive; unverified, users see a warning and at most 100 can sign in) |
 | A program of its own, a Spoke (section 5): its own process, repository and licence, with a small fixed set of commands over Roda's local channel. Roda works without it; what needs it greys out | - | It is the most valuable target on the PC, so it stays apart from Roda's interface, whose crashes and bugs cannot reach the secrets. Spoke-Ego |
 
@@ -543,9 +558,9 @@ the store keeps Roda's own parts to their grants and shows what was used.
 Decisions it touches, for the build thread:
 - 3n says the AI desktop holds "no AI account, password or API key". Either the AI desktop stays outside the store, or
   3n is opened again.
-- Tailscale and headscale (3x) and the Machines menu (3l) keep their logins in the store instead of each their own.
+- Tailscale and headscale (3y) and the Machines menu (3l) keep their logins in the store instead of each their own.
 
-### 3y security (Erlend, 9 Dec 2026: "We might need some security protocols and encryptions on this?", then "yes, please add")
+### 3z security (Erlend, 9 Dec 2026: "We might need some security protocols and encryptions on this?", then "yes, please add")
 
 Rule: no cryptography of our own. Every algorithm comes from Windows or .NET, or from a reviewed library below.
 
@@ -560,7 +575,7 @@ Rule: no cryptography of our own. Every algorithm comes from Windows or .NET, or
 | Backup and a new PC | Off by default. On: an export encrypted with a passphrase of the user's (Argon2id). Without it: sign in again on the new PC | Open: offer a backup at all |
 | Before release | Tests for the security parts, including attempts to break them; an outside review of Spoke-Ego, whose code stays small enough for one | - |
 
-### 3y: open source to use, and what we build ourselves
+### 3z: open source to use, and what we build ourselves
 
 Licences as found on 9 Dec 2026 by listing, to be checked again in each repository before use. MIT, BSD, ISC and
 Apache code can be used with its notice; GPL code only as ideas, unless Spoke-Ego takes a GPL licence of its own
@@ -587,6 +602,8 @@ Apache code can be used with its notice; GPL code only as ideas, unless Spoke-Eg
 | Grants, approvals and their rules | No library fits a desktop shell | - | Ours: the grant model, the ask-once and Windows Hello rules, the hash-chained log, the page in the action centre |
 
 ## 4. Later (ask again when this list is planned)
+
+- Code review and move to .NET 10 for Roda's older parts (Erlend, 9 Dec 2026, with 2509A): review the older code, and bring every part still on an older .NET (for example the .NET 6 helpers found in the Ianitor PE round of 4 Dec: RodaFind, RodaSearchHost) up to .NET 10. Today all 35 projects in the repository's `src` target net10.0-windows, so first check which parts are meant.
 
 - 930 jump lists: right-click a program on RodaBar for its recent files and its tasks (1624B; mockups first). Source: 1302.
 - 931 window previews on hover, with a full-size peek (1623B). Bring Cairo's own preview code (`TaskThumbWindow`, `TaskThumbnail`) back from the parent of `c968d87` (413).
@@ -644,8 +661,8 @@ Apache code can be used with its notice; GPL code only as ideas, unless Spoke-Eg
   - Spoke-Percipio: the screen grabber, with screen and sound recording later (Erlend, 8 Dec 2026: "Yes, Screen grabber is a spoke", then "ok, go percipio"). Percipio is Latin for "I take hold of, I perceive"; "Percy" was dropped because BrowserStack's screenshot-testing tool is called Percy.
   - Spoke-Fingo: creative work, image and video editing (Erlend, 8 Dec 2026: "Spoke-Creo ?", then "Spoke-Fingo is fine"). Fingo is Latin for "I shape, I mould"; Creo is PTC's well-known CAD program.
   - Spoke-Indago: search (RodaFind, RodaSearchHost), which Erlend has plans for (8 Dec 2026: "in my head it is seeker", then "Spoke-Indago then"; "Seeker" is taken by other Windows search tools and Solana's phone). Indago is Latin for "I track down, I search out".
-  - Spoke-Vigil: the PC's watchman, shared by Roda and Ianitor (Erlend, 9 Dec 2026: "Is this heading into Spoke-Vigil country?", then A). Not only spyware (Erlend: "Vigil is a lot more than spyware, though. virus, overheating, low storage space etc...."): it watches for whatever is wrong with the PC and says so in plain words. First the spyware checks of section 3w: the list of monitoring programs (2500A), "Ways into this PC" (2501B), the root-certificate check (2502A) and the live watcher (2503C). Then viruses, overheating, low storage space and the like. Ianitor's product is an executable of Vigil that Ianitor calls (Erlend: "the product for Ianitor has to be an executable of vigil, which can be called"); it checks a switched-off Windows offline, while Roda uses Vigil live. Ianitor's Startup doctor becomes its offline mode. Self-contained .NET runs in the Ianitor PE, as Roda does, so the executable can be C#. To settle when planned: where Vigil ends and Spoke-Sincere begins (Sincere reads the sensors; Vigil would watch the readings and warn of overheating), and how Vigil uses ClamAV (GPL-2: called as its own program, never built into Vigil, unless Vigil itself is GPL). Vigil is Latin for "watchman", beside Ianitor, "doorkeeper". The name is not yet checked for clashes.
-  - Spoke-Ego: the identity store and approvals (3y; Erlend, 9 Dec 2026: "Spoke-Ego if you need a codename", then "or is
+  - Spoke-Vigil: the PC's watchman, shared by Roda and Ianitor (Erlend, 9 Dec 2026: "Is this heading into Spoke-Vigil country?", then A). Not only spyware (Erlend: "Vigil is a lot more than spyware, though. virus, overheating, low storage space etc...."): it watches for whatever is wrong with the PC and says so in plain words. First the spyware checks of section 3w: the list of monitoring programs (2500A), "Ways into this PC" (2501B), the root-certificate check (2502A) and the live watcher (2503C). Then viruses, overheating, low storage space and the like. Ianitor's product is an executable of Vigil that Ianitor calls (Erlend: "the product for Ianitor has to be an executable of vigil, which can be called"); it checks a switched-off Windows offline, while Roda uses Vigil live. Ianitor's Startup doctor becomes its offline mode. Self-contained .NET runs in the Ianitor PE, as Roda does, so the executable can be C#. Decided 9 Dec 2026 (cards 2506-2515, section 3x). Vigil is Latin for "watchman", beside Ianitor, "doorkeeper". Name checked: no active trademark for the bare word VIGIL; see section 3x.
+  - Spoke-Ego: the identity store and approvals (3z; Erlend, 9 Dec 2026: "Spoke-Ego if you need a codename", then "or is
     that superego?"). Ego is Latin for "I": the identity. Freud's superego, the conscience that approves, fits the
     approval side, but the word is a modern translation of his German "Über-Ich", not Latin like the other Spokes' names.
   Stays in Roda (Erlend, 8 Dec 2026, "I think you are right"): the Web page desktop with Roda's one shared web engine, which several desktops use.
