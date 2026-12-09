@@ -1,7 +1,7 @@
 // Roda addition (new file, 9 Dec 2026). Licensed under the Apache License 2.0.
 // The "Screen grabs" block: while the panel is pinned open, a copied grab lands here instead of in the corner picture
 // (PanelGrabs.cs has the rules). Each entry: a thumbnail, the program's name and the time, "Save..." (the grabber's
-// Save As box, 923) and an x. The last 3, newest on top; "Clear" empties the block, which hides when empty. Kept only
+// Save As box, 923), "Copy text" (the text extractor, where Windows has a reader) and an x. The last 3, newest on top; "Clear" empties the block, which hides when empty. Kept only
 // while Roda runs. Colours are the theme's brushes only.
 
 using System;
@@ -106,13 +106,27 @@ namespace Roda.ActionCentre
             var when = new TextBlock { Text = PanelGrabRules.WhenText(grab.Taken, now), FontSize = 11, Margin = new Thickness(0, 1, 0, 0) };
             when.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             text.Children.Add(when);
+            // Save... and (9 Dec 2026, the text extractor) Copy text, side by side
+            var links = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
             if (grab.Save != null)
             {
-                var save = new Button { Content = "Save...", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
+                var save = new Button { Content = "Save..." };
                 save.SetResourceReference(StyleProperty, "LinkButton");
                 save.Click += (s, e) => grab.Save?.Invoke();
-                text.Children.Add(save);
+                links.Children.Add(save);
             }
+            if (grab.CopyText != null)
+            {
+                var copy = new Button
+                {
+                    Content = "Copy text", ToolTip = "Windows reads the text in this grab and Roda copies it to the clipboard",
+                    Margin = new Thickness(links.Children.Count > 0 ? 12 : 0, 0, 0, 0)
+                };
+                copy.SetResourceReference(StyleProperty, "LinkButton");
+                copy.Click += (s, e) => grab.CopyText?.Invoke();
+                links.Children.Add(copy);
+            }
+            if (links.Children.Count > 0) text.Children.Add(links);
             row.Children.Add(text);
             return row;
         }
