@@ -486,7 +486,7 @@ power buttons with words and the user's picture).
 
 ## 3w. Decided Yes: spyware checks, shared with Ianitor (9 Dec 2026, cards 2500-2505)
 
-Both Roda and Ianitor were weak on spyware (Erlend, 9 Dec 2026: "common weakness. Low or none anti-spyware protection"). One set of checks, the same code in both: Ianitor runs it offline on a switched-off Windows, Roda runs it live. It builds on Ianitor's Startup doctor and keeps its marks (Looks fine / Look at this / Suspicious) and plain-words reasons. ClamAV stays Ianitor's only engine (177A-184A).
+Both Roda and Ianitor were weak on spyware (Erlend, 9 Dec 2026: "common weakness. Low or none anti-spyware protection"). One set of checks, the same code in both, in its own engine Spoke-Vigil (section 5): Ianitor runs it offline on a switched-off Windows, Roda runs it live. It builds on Ianitor's Startup doctor and keeps its marks (Looks fine / Look at this / Suspicious) and plain-words reasons. ClamAV stays Ianitor's only engine (177A-184A).
 
 | Card | What | Size | Source |
 |---|---|---|---|
@@ -555,4 +555,5 @@ Both Roda and Ianitor were weak on spyware (Erlend, 9 Dec 2026: "common weakness
   - Spoke-Percipio: the screen grabber, with screen and sound recording later (Erlend, 8 Dec 2026: "Yes, Screen grabber is a spoke", then "ok, go percipio"). Percipio is Latin for "I take hold of, I perceive"; "Percy" was dropped because BrowserStack's screenshot-testing tool is called Percy.
   - Spoke-Fingo: creative work, image and video editing (Erlend, 8 Dec 2026: "Spoke-Creo ?", then "Spoke-Fingo is fine"). Fingo is Latin for "I shape, I mould"; Creo is PTC's well-known CAD program.
   - Spoke-Indago: search (RodaFind, RodaSearchHost), which Erlend has plans for (8 Dec 2026: "in my head it is seeker", then "Spoke-Indago then"; "Seeker" is taken by other Windows search tools and Solana's phone). Indago is Latin for "I track down, I search out".
+  - Spoke-Vigil: the spyware checks shared by Roda and Ianitor (section 3w; Erlend, 9 Dec 2026: "Is this heading into Spoke-Vigil country?", then A). It holds the checks, the list of monitoring programs (2500A), "Ways into this PC" (2501B), the root-certificate check (2502A) and the live watcher (2503C). Ianitor calls it offline on a switched-off Windows, Roda live; Ianitor's Startup doctor becomes its offline mode. To settle when planned: C# (self-contained .NET runs in the Ianitor PE, as Roda does) or PowerShell like the Startup doctor today. Vigil is Latin for "watchman", beside Ianitor, "doorkeeper". The name is not yet checked for clashes.
   Stays in Roda (Erlend, 8 Dec 2026, "I think you are right"): the Web page desktop with Roda's one shared web engine, which several desktops use.
