@@ -522,6 +522,14 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     Edit, so it is probably the no-activate window's first click). Not tried: the "Tasks file" line in Settings,
     Norwegian, the timers' "Other..." and alarm boxes (they still only call Focus(); not changed). Left for later
     slices: Dress and Commander, the 24-hour dial, 2553A.
+  - Decided by Erlend 9 Dec after the live try (2558A, not built yet): an emptied edit line removing the task stays
+    as built. Commands in the search box start with a space: a leading space plus a known verb (task, timer,
+    stopwatch, until, since, the old/new style dates) is a command and the verb turns bold; the same words without
+    the space are a plain search. This replaces the "no match for the same words" rule for "task ...", and it holds
+    for ALL clock requests, not only task, so it is its own change (parsing in Roda.Clock.ClockRequests, the search
+    box in Roda.Search.Shell/FileSearchBox.xaml.cs, texts, tests). Open for it: the bold in the typed text needs
+    a layer over the plain TextBox (or the bold sits in the result row only); a help line so the mode can be found;
+    "task ..." without the space stops being a command.
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
