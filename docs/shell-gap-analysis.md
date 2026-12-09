@@ -4,7 +4,7 @@ As of 9 Dec 2026, main at 188de93 (after PR #26). Each row is one job Windows' o
 processes it hosts) does, set against what Roda has. Status comes from the code on main (file named in the row) and
 from `ROADMAP.md`; card numbers point there. Nothing here has been tried with Roda as the logon shell yet.
 
-**Summary.** Of 107 shell jobs, Roda has 38, has 11 in part, misses 44, and 14 cannot be judged until the VM
+**Summary.** Of 109 shell jobs, Roda has 38, has 11 in part, misses 46, and 14 cannot be judged until the VM
 round. The largest risk is not a missing feature but the 17 jobs marked *Explorer-hosted*: Windows runs them inside explorer.exe, so they may stop working
 when Roda replaces Explorer. Only the Windows 11 VM round (section 1 of the roadmap) can say which ones do.
 
@@ -91,15 +91,17 @@ Status words:
 | Overflow and hidden icons | Has | `SystemTray.xaml` | - |
 | Own icon order, dead icons removed | Missing | Decided | 874 |
 | Clock, calendar, world clocks | Has | `Roda.Clock`, clock menu | 1909B-1922A |
+| Task list by the calendar | Missing | Decided 9 Dec | 3w |
 | Clock menu tidy-up | Missing | Decided 8 Dec (PR #30), not built | 2420B-2426B |
 | Network | Has | Network item, repair, internet check | 486 |
+| Tailscale and headscale | Missing | Decided 9 Dec; not part of Windows' shell, but in Roda's network item | 3w |
 | Volume, mute, wheel | Has | `VolumePanelItem.cs` | 1761 |
 | Per-program volume, output device | Missing | Decided | 887 |
 | Volume events instead of polling | Missing | Decided | 888 |
 | Battery | Has | `BatteryItem.cs` | 1761 |
 | Wireless device batteries | Missing | Decided | 935 |
-| Bluetooth | Missing | Slot exists, no control (`BarObjects.cs`) | - |
-| Brightness | Missing | Slot exists, no control | - |
+| Bluetooth | Missing | Decided: on/off and paired devices; slot exists, no control (`BarObjects.cs`) | 2362A |
+| Brightness | Missing | Decided: a slider per screen, DDC/CI for external ones; slot exists, no control | 2362A |
 | Keyboard layout | Part | Wrong in Teams, WebView2, new Notepad | 897 |
 | Mic, camera, location in use | Missing | Decided | 935, 1926B |
 | Safely remove hardware | Untested ⚠ | Comes as a tray icon; on the VM list | 902 |
@@ -113,7 +115,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | --- | --- | --- | --- |
 | Wi-Fi on/off | Has | Network item | 486 |
 | Airplane mode | Missing | Not decided | - |
-| Bluetooth on/off | Missing | See section 5 | - |
+| Bluetooth on/off | Missing | Decided | 2362A |
 | Battery saver, power mode | Missing | Not decided | - |
 | Night light | Missing | Only a Settings link | - |
 | Mobile hotspot | Missing | Not decided | - |
@@ -198,5 +200,5 @@ Win+V, Win+., the touch keyboard, touch gestures, and the Settings app.
 3. **Small taskbar ports from RetroBar (Apache):** 877, 868, 869, 871, 903, then auto-hide 867.
 4. **Daily-use gaps:** 870 progress and badge, 878 and 879 for the Programs menu, 885 Switch user, 901 Alt+F4,
    900 desktop Recycle Bin, 897 keyboard layout.
-5. **Quick Settings decisions:** Bluetooth, brightness, airplane mode, battery saver and night light have no card
-   yet; they need Erlend's decision before any build.
+5. **Quick Settings:** Bluetooth and brightness are decided (2362A) and wait for a build; airplane mode, battery
+   saver, night light and mobile hotspot have no card yet and need Erlend's decision first.
