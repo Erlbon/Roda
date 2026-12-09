@@ -562,7 +562,14 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     Then Erlend sent his photo of the real watch ("this is the true bevel"): the Commander's ring is now a wide
     polished steel bezel (a light-to-dark gradient, a red dot at the top, the minute scale 10 to 50 upright with 40
     and 50 in red and the 30 on a dark plate), the dial sits inside it at 91.5 per cent; no text or logo from the
-    photo. Not yet seen by him. Open: "clicking on the clock face would be a better place to configure it" (Erlend); "this one looks a bit
+    photo. Redrawn after measuring the photo (19:40): the dial is about 73 per cent of the bezel's radius; from
+    outside in a thin darker-grey edge, a flat mid-silver band with the five numbers (each on a raised block: a
+    groove, a dark line with a bright one beside it, on each side; no plate behind the 30, "all or none"; the numbers
+    follow the ring), and a bright sloped chamfer by the glass. The band's colour went back and forth: the photo's
+    own CED5DB looked "all white" on the panel, so it is mid silver (B4BAC2 / 959CA6 / AAB1BA). Hands are sharp
+    swords. Erlend: "I think we have a good design now with the extra lines. It is just the matter of colouring
+    right". A click on the round face opens a menu (face, 24-hour dial, Commander's dial): built, not yet tried
+    with a real click. Open: "clicking on the clock face would be a better place to configure it" (Erlend); "this one looks a bit
     strange" about Dress with the 24-hour dial (not said what; the wedges are sparse between four numerals).
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in

@@ -172,27 +172,53 @@ namespace Roda.ActionCentre
             // Erlend, 9 Dec 2026: "the metal ring should be much wider, and a small counter-bevel ring outside". The main
             // steel ring is 45.5 to 64 wide; outside it a narrow ring (64 to 69.5) shaded the other way round.
             var counter = new LinearGradientBrush { StartPoint = new Point(0.9, 0.95), EndPoint = new Point(0.1, 0.05) };
-            counter.GradientStops.Add(new GradientStop(Color.FromRgb(0xE6, 0xE9, 0xED), 0));
-            counter.GradientStops.Add(new GradientStop(Color.FromRgb(0x8A, 0x91, 0x9B), 0.5));
+            counter.GradientStops.Add(new GradientStop(Color.FromRgb(0xF1, 0xF6, 0xFA), 0));   // the photo's bright chamfer and outer edge
+            counter.GradientStops.Add(new GradientStop(Color.FromRgb(0x98, 0xA0, 0xA8), 0.5));
             counter.GradientStops.Add(new GradientStop(Color.FromRgb(0xCDD2D8 >> 16, (0xCDD2D8 >> 8) & 0xFF, 0xCDD2D8 & 0xFF), 1));
             counter.Freeze();
-            Disc(Mid, Mid, 54.75, null, steel, 18.5);
-            Disc(Mid, Mid, 66.75, null, counter, 5.5);
-            Disc(Mid, Mid, 64, null, new SolidColorBrush(Color.FromArgb(0x60, 0x20, 0x26, 0x30)), 0.8);   // the groove between the two rings
+            // Measured on the photo (the dial is about 73 per cent of the bezel's radius): from outside in, a thin outer
+            // edge (65 to 69.5), a flat light band with the numbers (56 to 65) and a bright sloped chamfer by the glass
+            // (50.7 to 56), shaded the other way round.
+            var band = new LinearGradientBrush { StartPoint = new Point(0.1, 0.05), EndPoint = new Point(0.9, 0.95) };
+            band.GradientStops.Add(new GradientStop(Color.FromRgb(0xB4, 0xBA, 0xC2), 0));   // mid silver: the photo's band (CED5DB) looked white on the panel
+            band.GradientStops.Add(new GradientStop(Color.FromRgb(0x95, 0x9C, 0xA6), 0.5));
+            band.GradientStops.Add(new GradientStop(Color.FromRgb(0xAA, 0xB1, 0xBA), 1));
+            band.Freeze();
+            // the outermost edge is a darker grey in the photo (B4B8BB), only a thin line of it is bright
+            var edge = new LinearGradientBrush { StartPoint = new Point(0.9, 0.95), EndPoint = new Point(0.1, 0.05) };
+            edge.GradientStops.Add(new GradientStop(Color.FromRgb(0xB4, 0xB8, 0xBB), 0));
+            edge.GradientStops.Add(new GradientStop(Color.FromRgb(0x84, 0x8B, 0x93), 0.5));
+            edge.GradientStops.Add(new GradientStop(Color.FromRgb(0xA9, 0xAE, 0xB4), 1));
+            edge.Freeze();
+            Disc(Mid, Mid, 67.25, null, edge, 4.5);
+            Disc(Mid, Mid, 60.5, null, band, 9);
+            Disc(Mid, Mid, 53.35, null, counter, 5.3);
+            Disc(Mid, Mid, 65, null, new SolidColorBrush(Color.FromArgb(0x60, 0x20, 0x26, 0x30)), 0.7);   // the grooves between the zones
+            Disc(Mid, Mid, 56, null, new SolidColorBrush(Color.FromArgb(0x60, 0x20, 0x26, 0x30)), 0.7);
             Disc(Mid, Mid, 69.7, null, new SolidColorBrush(Color.FromArgb(0x70, 0x30, 0x36, 0x40)), 0.6);   // a shadow edge, for light panels
             Disc(Mid, Mid, 69.2, null, new SolidColorBrush(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF)), 0.7);   // the bright outer line
-            Disc(Mid, Mid, 45.3, null, new SolidColorBrush(Color.FromArgb(0x70, 0, 0, 0)), 1.2);   // the bezel's inner edge, a soft shadow
-            var (rx, ry) = P(54.75, 0);
-            Disc(rx, ry, 3.2, red, new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)), 0.5);
+            Disc(Mid, Mid, 50.5, null, new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)), 1.0);   // the glass's edge
+            var (rx, ry) = P(60.5, 0);
+            Disc(rx, ry, 3, red, new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)), 0.5);
             string[] minutes = { "10", "20", "30", "40", "50" };
             for (int k = 0; k < 5; k++)
             {
-                // all five on the steel, the 30 too (no plate behind it)
+                double deg = 60 * (k + 1);
+                // each number is a raised block: a groove (a dark line with a bright one beside it) on each side of it
+                foreach (double side in new[] { -9.0, 9.0 })
+                {
+                    Tick(56.2, 64.8, deg + side, new SolidColorBrush(Color.FromArgb(0x90, 0x20, 0x26, 0x30)), 0.7);
+                    Tick(56.2, 64.8, deg + side + (side < 0 ? -0.9 : 0.9), new SolidColorBrush(Color.FromArgb(0xC0, 0xFF, 0xFF, 0xFF)), 0.5);
+                }
+                // all five alike (Erlend: the 30 on its own plate was "the odd man out"): dark, 40 and 50 red, no plates
                 Brush ink = k >= 3 ? Rgb(0xC62828) : Rgb(0x23272C);
-                Text(54.75, 60 * (k + 1), minutes[k], 8.5, ink, "Segoe UI", FontWeights.Bold);
+                TextBlock t = Text(60.5, deg, minutes[k], 8.6, ink, "Segoe UI", FontWeights.Bold);
+                // the numbers follow the ring: the top ones lean out, the lower ones turn the other way round
+                t.RenderTransformOrigin = new Point(0.5, 0.5);
+                t.RenderTransform = new RotateTransform(deg > 90 && deg < 270 ? deg - 180 : deg);
             }
-            // the dial, its numerals and the hands sit in a layer drawn smaller, inside the wide bezel
-            var layer = new Canvas { Width = Box, Height = Box, RenderTransform = new ScaleTransform(0.74, 0.74, Mid, Mid) };
+            // the dial, its numerals and the hands sit in a layer drawn smaller, inside the bezel
+            var layer = new Canvas { Width = Box, Height = Box, RenderTransform = new ScaleTransform(0.83, 0.83, Mid, Mid) };
             Target.Children.Add(layer);
             _into = layer;
             // a soft glow from the middle, so a coloured dial is not a flat disc (black stays black)
@@ -230,8 +256,8 @@ namespace Roda.ActionCentre
                 star.Add(new Point(Mid + r * Math.Sin(a), 50 - r * Math.Cos(a)));
             }
             Target.Children.Add(new Polygon { Points = star, Fill = red });
-            Baton(42, 7.2, num, lume, _hour);
-            Baton(58, 5.4, num, lume, _minute);
+            Baton(40, 6.6, num, lume, _hour);
+            Baton(57, 5, num, lume, _minute);
             Hand(62, 16, 1.3, red, _second);
             Disc(Mid, Mid, 3, silver);
         }
