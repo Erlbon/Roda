@@ -183,6 +183,60 @@ namespace Roda.ScreenGrab
             return new Size(Math.Max(1, (int)Math.Round(picture.Width * s)), Math.Max(1, (int)Math.Round(picture.Height * s)));
         }
 
+        /// <summary>
+        /// Text extractor (9 Dec 2026): how much a grab is scaled before Windows reads its text. Small grabs are
+        /// enlarged (Windows' reader misses small print; PowerToys Text Extractor enlarges too), up to 2x, and a
+        /// grab larger than the reader takes (<paramref name="maxSide"/>, OcrEngine.MaxImageDimension) is shrunk.
+        /// </summary>
+        public static double OcrScale(Size picture, int maxSide)
+        {
+            if (picture.Width <= 0 || picture.Height <= 0 || maxSide <= 0) return 1.0;
+            int longest = Math.Max(picture.Width, picture.Height);
+            double scale = longest < 1000 ? 2.0 : 1.0;
+            if (longest * scale > maxSide) scale = (double)maxSide / longest;
+            return scale;
+        }
+
+        /// <summary>
+        /// Text extractor: Chinese and Japanese are written without spaces between words, and Windows' reader puts one
+        /// between every word it finds; for those the words are joined without spaces (as PowerToys Text Extractor does).
+        /// </summary>
+        public static bool WritesWithoutSpaces(string languageTag)
+        {
+            if (string.IsNullOrWhiteSpace(languageTag)) return false;
+            string lang = languageTag.Trim().Split('-')[0].ToLowerInvariant();
+            return lang == "zh" || lang == "ja";
+        }
+
+        /// <summary>Text extractor: the words the reader found, line by line, made into the text that is copied.</summary>
+        public static string JoinOcrLines(IEnumerable<IEnumerable<string>> lines, bool withoutSpaces)
+        {
+            if (lines == null) return "";
+            var text = lines
+                .Select(words => string.Join(withoutSpaces ? "" : " ",
+                    (words ?? Enumerable.Empty<string>()).Where(w => !string.IsNullOrWhiteSpace(w)).Select(w => w.Trim())))
+                .Where(line => line.Length > 0);
+            return string.Join(Environment.NewLine, text);
+        }
+
+        /// <summary>
+        /// "Read as" (9 Dec 2026): the reader to use: the chosen language's tag as Windows writes it when that reader is
+        /// installed, else "" (Windows' own choice). A chosen reader that was removed from Windows falls back quietly.
+        /// </summary>
+        public static string ReaderFor(string chosen, IList<string> installed)
+        {
+            if (string.IsNullOrWhiteSpace(chosen) || installed == null) return "";
+            return installed.FirstOrDefault(t => string.Equals(t, chosen.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "";
+        }
+
+        /// <summary>Text extractor: the note after a read ("Copied 3 lines of text", "No text found").</summary>
+        public static string TextNote(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return "No text found";
+            int lines = text.Split('\n').Length;
+            return lines == 1 ? "Copied 1 line of text" : $"Copied {lines} lines of text";
+        }
+
         /// <summary>The rectangle two drag points span, whichever way the mouse went.</summary>
         public static Rectangle Span(Point a, Point b)
         {

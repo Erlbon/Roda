@@ -58,6 +58,9 @@ namespace Roda.Services
                 case "menubar": // Roda addition (6 Dec 2026, 1900B): "Menu bar settings..." on the bar's right-click
                     SettingsUi.TabMenuBar.IsSelected = true;
                     break;
+                case "statuspanel": // Roda addition (9 Dec 2026): the Status panel page
+                    if (SettingsUi.TabStatusPanel != null) SettingsUi.TabStatusPanel.IsSelected = true;
+                    break;
                 case "featuredesktops": // Roda addition (7 Dec 2026, 2169A): "Feature desktops in Settings..." on a feature desktop's menu
                     if (SettingsUi.TabFeatureDesktops != null) SettingsUi.TabFeatureDesktops.IsSelected = true;
                     break;
