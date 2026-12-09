@@ -522,7 +522,12 @@ power buttons with words and the user's picture).
 ## 5. Platform
 
 - .NET 6 to .NET 10: done on 6 Dec 2026, before the first release (Erlend, 6 Dec 2026, replacing 403B's "after the release": the release is late anyway). Roda, RodaFind and RodaSearchHost carry their own .NET 10 runtime.
-- First Roda release only on Erlend's go (219A).
+- First releases (Erlend's go, 219A): RodaPE 0.4.532 on 6 Dec 2026 (pre-release, for Ianitor), then Roda 0.4.600,
+  0.4.605 and 0.4.610 on 7 Dec 2026 (zip and installer, `RodaSetup-<version>-x64.exe`, with SHA256SUMS), all built on
+  Erlend's PC. GitHub was to build nothing before a release (6 Dec 2026, commit a473b7e); with the releases out, the
+  GitHub build (`.github/workflows/build.yml`, 9 Dec 2026) builds on pushes to main and on pull requests, once GitHub
+  Actions is turned on for the repository. Later releases come from it, which SignPath Foundation needs before it
+  signs (3x).
 - Background engines may carry their own licence (Erlend, 8 Dec 2026: "I think all of the features or themes will have a background engine, it is fine if those engines have a seperate license"). Each feature desktop or theme can have an engine behind it, and an engine may be GPL, LGPL or AGPL code (a retooled Pidgin, for example), while Roda itself stays Apache-2.0 and the borrowing rule (GPL code is ideas only inside Roda) is unchanged. What keeps them apart, so the GPL does not reach Roda:
   1. The engine is a program of its own (its own .exe and process), never a DLL or library loaded into Roda.
   2. Roda talks to it only from outside, through a small written-up channel: command line, a pipe or local socket with simple messages, or files (as the AI state command, 1977A, and the sensor helper, 1967B, already do). No shared internal data structures.
