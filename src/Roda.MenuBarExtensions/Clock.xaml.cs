@@ -167,8 +167,10 @@ namespace Roda.MenuBarExtensions
             bool running = ClockHub.TimersAvailable && ClockHub.Timers.AnyRunning;
             bool paused = ClockHub.TimersAvailable && !running && ClockHub.Timers.AnyPaused;
             timerMark.Visibility = running || paused ? Visibility.Visible : Visibility.Collapsed;
-            if (running) timerMarkPath.Fill = timerMarkPath.Stroke;
-            else timerMarkPath.ClearValue(System.Windows.Shapes.Shape.FillProperty);
+            // 9 Dec 2026 (Erlend: the filled one "looks like a bomb"): never filled. Running: the ring with a hand, drawn
+            // heavier; paused: the ring with two pause bars.
+            timerMarkPath.Data = System.Windows.Media.Geometry.Parse(running ? StopwatchRunning : StopwatchPaused);
+            timerMarkPath.StrokeThickness = running ? 1.6 : 1.2;
             string tip = running ? "A timer or the stopwatch is running. Click to see it in the action centre."
                                  : "A timer or the stopwatch is paused. Click to see it in the action centre.";
             if (!Equals(timerMark.ToolTip, tip)) timerMark.ToolTip = tip;
@@ -201,6 +203,10 @@ namespace Roda.MenuBarExtensions
             ClockFace.French => ClockFaces.FrenchDecimal(now, _seconds),
             _ => IsoWeek.Format(now, _settings.TimeFormat)
         };
+
+        private const string StopwatchRing = "M6,3.5 A4.5,4.5 0 1 1 5.99,3.5 z M6,3.5 V1.5 M4.5,1 H7.5";
+        private const string StopwatchRunning = StopwatchRing + " M6,8 V5.5";
+        private const string StopwatchPaused = StopwatchRing + " M4.8,6.2 V9.8 M7.2,6.2 V9.8";
 
         private void TimerMark_Click(object sender, MouseButtonEventArgs e)
         {
