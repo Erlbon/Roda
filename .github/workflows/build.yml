@@ -7,9 +7,14 @@
 
 name: Build
 
-# Started by hand only (Actions > Build > Run workflow): Erlend, 6 Dec 2026, "I don't think github should be building
-# anything of Roda before we release a build" (commit a473b7e). GitHub Actions is off for the repository until then.
+# Erlend, 6 Dec 2026: "I don't think github should be building anything of Roda before we release a build" (commit
+# a473b7e). The first releases came on 6 and 7 Dec, so it builds now: on pushes to main, on pull requests to main, and
+# by hand (Actions > Build > Run workflow). Runs only once GitHub Actions is turned on in the repository's settings.
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
