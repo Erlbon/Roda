@@ -96,6 +96,14 @@ ShareX and Greenshot are GPL: ideas only. ScreenToGif (MS-PL) is left out. Captu
 
 **Built 4 Dec 2026** (commit cf15ed6, merged 1939241); in RodaPE too from bd3131d (Erlend: "Publish it to the RodaPE build too"; there the first Save As opens on the Ianitor stick), published to `roda-build\publish-pe` 4 Dec 01:51. Both builds: project `Roda.ScreenGrab` (+ 25 tests), the camera item, the Print Screen keys, Settings > Menu Bar > Screenshots, `THIRD-PARTY-NOTICES.md`. Look per Erlend: a rounded, soft, thin frame; 70 % dim outside, a faint blue wash inside. Tried on a laptop through a test harness; still to test inside Roda and in the VM round (does Roda get Print Screen while Windows' own Print Screen setting is on; does the delay catch an open menu).
 
+### 3d, 9 Dec 2026: grabs in the status panel
+
+Erlend, 9 Dec 2026: "should the screengrabs post to the side panel when the panel is open instead of shown as toasts?"; the three questions after it answered in chat (no cards).
+
+| What | Size | Note |
+|---|---|---|
+| While the status panel is pinned open on the screen a grab was taken on, a copied grab goes into the panel instead of the corner picture (2218B): a "Screen grabs" block of its own above the alerts, the last 3 grabs, newest on top. Each has a thumbnail, the program's name and the time, "Save..." (the Save As box, 923) and an x; "Clear" empties the block, which hides when empty. Kept only while Roda runs. Panel closed, only slid open, on another screen, or behind a fullscreen program: the corner picture, as before | small | Built 9 Dec 2026 (branch claude/screengrab-in-panel): `PanelGrabs.cs` (rules, tested), `PanelWindow.Grabs.cs`, `ScreenGrabber.PostToPanel`. Open: "Copy text" on each entry once the text extractor (PR 56) is in |
+
 ## 3e. Decided Yes, from the GitHub sweep (4 Dec 2026)
 
 A wide GitHub search for Windows 11 shells, taskbars, docks and tray tools (about 100 projects, with licences and file paths). MIT, BSD and Apache code is ported with its notice in Roda's notices.
