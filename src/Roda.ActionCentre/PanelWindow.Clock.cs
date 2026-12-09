@@ -219,7 +219,7 @@ namespace Roda.ActionCentre
                 foreach (string name in dials)
                 {
                     string pick = name;
-                    var sub = new MenuItem { Header = pick == "Theme" ? "Follows the theme" : pick, IsChecked = f == current && pick == inUse };
+                    var sub = new MenuItem { Header = pick,IsChecked = f == current && pick == inUse };
                     sub.Click += (s, e) =>
                     {
                         setDial(pick);

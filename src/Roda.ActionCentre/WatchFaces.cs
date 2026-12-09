@@ -67,11 +67,18 @@ namespace Roda.ActionCentre
 
         private void HookGlide()
         {
-            // the hands glide: set at every frame the screen draws, while the face is on screen (Erlend, 9 Dec 2026: "why do
-            // the hands move like on a $10 timex")
-            Loaded += (s, e) => { CompositionTarget.Rendering -= Glide; CompositionTarget.Rendering += Glide; };
-            Unloaded += (s, e) => CompositionTarget.Rendering -= Glide;
+            // the hands glide while the face is on screen (Erlend, 9 Dec 2026: "why do the hands move like on a $10 timex").
+            // Not at every frame the screen draws: that cost a quarter of a processor core (measured 9 Dec 2026). The
+            // tip of the second hand moves under a tenth of the face's width a second, so it glides as smoothly when it
+            // is set Pace times a second; the angles come from the clock, so an uneven tick does not show.
+            var glide = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(1000.0 / (_movement != null ? MovementPace : HandPace)) };
+            glide.Tick += Glide;
+            Loaded += (s, e) => glide.Start();
+            Unloaded += (s, e) => glide.Stop();
         }
+
+        /// <summary>How many times a second the hands are set; the Skeleton's, whose balance swings three times a second.</summary>
+        internal static double HandPace = 20, MovementPace = 30;
 
         /// <summary>The four dials of the Commander (2556C): the setting's words.</summary>
         public static int DialColour(string dial) => (dial ?? "").ToLowerInvariant() switch
@@ -138,7 +145,9 @@ namespace Roda.ActionCentre
             var shadowTurn = new TransformGroup();
             shadowTurn.Children.Add(turn);
             shadowTurn.Children.Add(new TranslateTransform(0.8, 1.3));
-            _shadows.Children.Add(new Polygon { Points = points, Fill = Rgb(0x000000, 0x70), RenderTransform = shadowTurn });
+            // soft without a blur effect (which was redrawn at every move of a hand and cost a third of the face's
+            // processor time): a darker middle and a lighter fringe, the outline drawn wide and round
+            _shadows.Children.Add(new Polygon { Points = points, Fill = Rgb(0x000000, ShadowBlur ? (byte)0x70 : (byte)0x48), Stroke = ShadowBlur ? null : Rgb(0x000000, 0x26), StrokeThickness = 1.5, StrokeLineJoin = PenLineJoin.Round, RenderTransform = shadowTurn });
             var hand = new Polygon { Points = points, Fill = fill, Stroke = stroke, StrokeThickness = strokeThickness, StrokeLineJoin = PenLineJoin.Round, RenderTransform = turn };
             Children.Add(hand);
             return hand;
@@ -146,9 +155,12 @@ namespace Roda.ActionCentre
 
         private void AddShadowLayer()
         {
-            _shadows.Effect = new BlurEffect { Radius = 1.6, KernelType = KernelType.Gaussian };
+            if (ShadowBlur) _shadows.Effect = new BlurEffect { Radius = 1.6, KernelType = KernelType.Gaussian };
             Children.Add(_shadows);
         }
+
+        /// <summary>The old blurred shadows; kept only so the two can be compared.</summary>
+        internal static bool ShadowBlur = false;
 
         private static LinearGradientBrush Across(int left, int right)
         {

@@ -610,6 +610,17 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     dots at the odd hours. Pictures: C:\Temp\Claude\roda-skeleton-render (dotnet run -c Release -- out). Shown to
     Erlend as pictures at 21:06; NOT seen live: the motion, and what turning six pictures at every frame costs the
     processor, need a running Roda (ask him first).
+  - 9 Dec 21:11 to 21:22, what the faces cost (2560B: bring it down before merging). Measured in a test window of
+    the file renderer (dotnet run -c Release -- cpu), ten seconds a face, share of one processor core while shown:
+    before: Plain 3 %, Dress 20 %, Commander 18 to 26 %, Skeleton 25 %. Two causes: the hands were set at every
+    frame the screen draws (60 a second), and the hands' shadows went through a blur effect that was redrawn at
+    every move. Now the hands are set by a timer, 20 times a second (the Skeleton 30, for its balance):
+    WatchFace.HandPace and MovementPace; and the shadows are soft without the effect (a darker middle, a lighter
+    wide outline). After: Commander about 2 %, Dress about 5 %, Skeleton about 8 % (3 % at 20 a second). The
+    figures swing by a few points from run to run. Not seen live at the new pace.
+  - 9 Dec 21:14 (2562A): the Plain face is Light or Dark in every theme and no longer follows the theme (Erlend:
+    "Plain has dark and follow the theme, but no light?", "follow the theme is not important here"). PlainDials is
+    Light, Dark; a saved "Theme" reads as Light. This replaces 2557A for the Plain face.
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's

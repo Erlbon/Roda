@@ -79,6 +79,10 @@ namespace Roda.Clock.Tests
             Assert.Equal("Gold", StatusClock.ParseOf(StatusClock.SkeletonDials, "gold"));
             Assert.Same(StatusClock.SkeletonDials, StatusClock.DialsOf(BigClockFace.Skeleton));
             Assert.Same(StatusClock.PlainDials, StatusClock.DialsOf(BigClockFace.Plain));
+            // Plain is Light or Dark in every theme; an older saved "Theme" reads as Light
+            Assert.Equal(new[] { "Light", "Dark" }, StatusClock.PlainDials);
+            Assert.Equal("Light", StatusClock.ParseOf(StatusClock.PlainDials, "Theme"));
+            Assert.Equal("Dark", StatusClock.ParseOf(StatusClock.PlainDials, "dark"));
             Assert.Same(StatusClock.DressDials, StatusClock.DialsOf(BigClockFace.Dress));
             Assert.Same(StatusClock.CommanderDials, StatusClock.DialsOf(BigClockFace.Commander));
         }

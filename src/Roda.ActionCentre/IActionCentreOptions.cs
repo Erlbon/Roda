@@ -46,7 +46,7 @@ namespace Roda.ActionCentre
         /// <summary>The Commander's dial colour (2556C): "Black", "Green", "Blue" or "Cream".</summary>
         string CommanderDial { get => ""; set { } }
 
-        /// <summary>The Dress face's dial ("Silver", "Dark") and the Plain face's ("Theme", "Dark").</summary>
+        /// <summary>The Dress face's dial ("Silver", "Dark") and the Plain face's ("Light", "Dark").</summary>
         string DressDial { get => ""; set { } }
 
         string PlainDial { get => ""; set { } }
