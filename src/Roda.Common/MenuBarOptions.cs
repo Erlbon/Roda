@@ -25,7 +25,9 @@ namespace Roda.Common
 
         public static readonly IReadOnlyList<string> Default = new[]
         {
-            Tray, Camera, Volume, Battery, Bluetooth, Brightness, ActionCentre, WiFi, Keyboard, Clock, Search
+            // 9 Dec 2026 (Erlend: the button "might be better ... all the way to the right, where the panel starts"):
+            // the status panel's button is the last item. A saved order keeps its own place for it.
+            Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, ActionCentre
         };
 
         public static List<string> Parse(string saved)
