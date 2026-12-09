@@ -152,6 +152,8 @@ While something is going, it has a small live card above the alerts, and the ico
 | 2183A, 2184A | "Again" on a timer's alert, "Snooze 10 min" on an alarm's | small | - |
 | - | Egg timer: "Egg..." on the Timer tab gives Soft, Medium and Hard (6, 8 and 10 min from when the water boils), each a named timer; the lengths are set in the Clock group of Settings | small | - |
 
+Found in use (Erlend, 9 Dec 2026, no card yet): "The pinned sidebar panel is overlapping even mstsc in fullscreen. That is not good". Fixed on branch `claude/status-panel-fullscreen`: a pinned status panel, and a pinned program panel, now get out of the way of a full-screen program in front on their screen (a Remote Desktop window, a game, a video), and come back when it leaves the front. Before this only an unpinned panel was kept shut (1768). Fullscreen is read from ManagedShell's `FullScreenHelper`, the same list the menu bar uses, and counts only on the panel's own screen (`ScreenEdges.HasFullscreenProgram`). The pinned width stays reserved meanwhile (the full-screen window covers it anyway; releasing it would resize every maximised window twice). Rule in `FullscreenYield.cs`, tested in `FullscreenYieldTests.cs`.
+
 ## 3g. From the feature go-through (5 Dec 2026, cards 1611 and 1620-1659)
 
 Erlend went through every feature against the Windows 11 shell. Changes from his answers:
