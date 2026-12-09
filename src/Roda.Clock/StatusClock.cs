@@ -62,10 +62,11 @@ namespace Roda.Clock
             return list[0];
         }
 
-        /// <summary>The Dress face's dials and the Plain face's (9 Dec 2026): the first is the start value. "Theme" =
-        /// Plain follows the theme (2557A).</summary>
+        /// <summary>The Dress face's dials and the Plain face's (9 Dec 2026): the first is the start value. Plain was
+        /// "Theme" (it followed the theme, 2557A) or "Dark"; it is now Light or Dark in every theme (Erlend, 9 Dec
+        /// 2026: "follow the theme is not important here"), and a saved "Theme" reads as Light.</summary>
         public static readonly string[] DressDials = { "Silver", "Dark" };
-        public static readonly string[] PlainDials = { "Theme", "Dark" };
+        public static readonly string[] PlainDials = { "Light", "Dark" };
 
         /// <summary>The Skeleton face's dials: steel bridges over brass wheels, or gilt bridges over steel wheels.</summary>
         public static readonly string[] SkeletonDials = { "Steel", "Gold" };

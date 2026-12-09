@@ -102,21 +102,22 @@ namespace Roda.ActionCentre
             LayoutTransform = new ScaleTransform(size / Box, size / Box);
             UseLayoutRounding = false;   // rounding to whole pixels bent the round rim (Erlend, 9 Dec 2026: "is this wobbly?")
             SnapsToDevicePixels = false;
-            if (dark)
             {
-                // "Dark" (Erlend, 9 Dec 2026): a dark dial with light ink in every theme. The colours the drawing asks
-                // the theme for are answered here instead, and the ink is the text colour this face hands down.
-                Resources["RodaBarMuted"] = new SolidColorBrush(Color.FromRgb(0x8A, 0x93, 0xA5));
-                Resources["RodaBarAmber"] = new SolidColorBrush(Color.FromRgb(0xE8, 0xA3, 0x3D));
-                TextElement.SetForeground(this, new SolidColorBrush(Color.FromRgb(0xE6, 0xE9, 0xEE)));
-                var back = new Ellipse { Width = 134, Height = 134, Fill = new SolidColorBrush(Color.FromRgb(0x1B, 0x20, 0x2B)) };
+                // "Dark" (Erlend, 9 Dec 2026): a dark dial with light ink in every theme; "Light": a light grey dial
+                // with dark ink in every theme. The Plain face no longer follows the theme (Erlend, 9 Dec 2026: "follow
+                // the theme is not important here"). The colours the drawing asks the theme for are answered here
+                // instead, and the ink is the text colour this face hands down.
+                Resources["RodaBarMuted"] = new SolidColorBrush(dark ? Color.FromRgb(0x8A, 0x93, 0xA5) : Color.FromRgb(0x6A, 0x72, 0x82));
+                Resources["RodaBarAmber"] = new SolidColorBrush(dark ? Color.FromRgb(0xE8, 0xA3, 0x3D) : Color.FromRgb(0xC2, 0x6F, 0x0E));
+                TextElement.SetForeground(this, new SolidColorBrush(dark ? Color.FromRgb(0xE6, 0xE9, 0xEE) : Color.FromRgb(0x1F, 0x24, 0x30)));
+                var back = new Ellipse { Width = 134, Height = 134, Fill = new SolidColorBrush(dark ? Color.FromRgb(0x1B, 0x20, 0x2B) : Color.FromRgb(0xE2, 0xE4, 0xE9)) };
                 SetLeft(back, 3);
                 SetTop(back, 3);
                 Children.Add(back);
             }
 
             var rim = new Ellipse { Width = 132, Height = 132, StrokeThickness = 1.5 }.Ink();
-            if (dark) rim.Stroke = new SolidColorBrush(Color.FromRgb(0x0E, 0x11, 0x17));   // a dark edge, not a light ring
+            rim.Stroke = new SolidColorBrush(dark ? Color.FromRgb(0x0E, 0x11, 0x17) : Color.FromRgb(0x9A, 0xA0, 0xAC));   // a darker edge, not a light ring
             SetLeft(rim, 4);
             SetTop(rim, 4);
             Children.Add(rim);

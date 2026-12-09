@@ -135,7 +135,7 @@ namespace Roda
             pnlStatus.Children.Add(line);
 
             // 2554A-2557A (9 Dec 2026): the face, the 24-hour dial tick (every face) and the face's dial. Every face has
-            // dials (Erlend, 9 Dec): Plain follows the theme or is dark, Dress is silver or dark, Commander has four.
+            // dials (Erlend, 9 Dec): Plain is light or dark, Dress is silver or dark, Commander has four.
             var faceLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
             faceLine.Children.Add(RowLabel("Face", 200));
             var faceBox = new ComboBox { Width = 190, IsEditable = false };
@@ -160,7 +160,7 @@ namespace Roda
                     : f == (int)BigClockFace.Dress ? StatusClock.ParseOf(list, _settings.StatusPanelDressDial)
                     : f == (int)BigClockFace.Skeleton ? StatusClock.ParseOf(list, _settings.StatusPanelSkeletonDial) : StatusClock.ParseOf(list, _settings.StatusPanelPlainDial);
                 dialBox.Items.Clear();
-                foreach (string name in list) dialBox.Items.Add(name == "Theme" ? "Follows the theme" : name);
+                foreach (string name in list) dialBox.Items.Add(name);
                 dialBox.SelectedIndex = System.Array.IndexOf(list, inUse);
                 filling = false;
             }

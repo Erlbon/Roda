@@ -2828,7 +2828,6 @@
   "Plain": "Enkel",
   "Dress": "Kjole",
   "Silver": "Sølv",
-  "Follows the theme": "Følger temaet",
   "Commander": "Kommandør",
   "Skeleton": "Skjelett",
   "Steel": "Stål",
@@ -5159,7 +5158,6 @@
  },
  "_keep": {
   "Bahnschrift": "name (a font: the watch faces' numerals, WatchFaces.cs)",
-  "Theme": "name (a saved setting word: the Plain face follows the theme, StatusClock.PlainDials; shown as Follows the theme)",
   "M6,3.5 A4.5,4.5 0 1 1 5.99,3.5 z M6,3.5 V1.5 M4.5,1 H7.5": "geometry (the menu bar clock's stopwatch mark, Clock.xaml.cs)",
   " M6,8 V5.5": "geometry (the stopwatch mark's hand)",
   " M4.8,6.2 V9.8 M7.2,6.2 V9.8": "geometry (the stopwatch mark's pause bars)",
