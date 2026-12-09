@@ -37,6 +37,39 @@
         <Geometry x:Key="IconPlay">M8 5.5l10.5 6.5-10.5 6.5z</Geometry>
         <Geometry x:Key="IconStop">M7 7h10v10H7z</Geometry>
         <Geometry x:Key="IconLap">M5.5 21V4 M5.5 4h11l-2.5 4 2.5 4h-11</Geometry>
+        <!-- 2547A (9 Dec 2026): the signs in the corner of the block with the big clock and the month view -->
+        <Geometry x:Key="IconClock">M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 7v5l3 2</Geometry>
+        <Geometry x:Key="IconCalendar">M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M4 10h16 M8 3v4 M16 3v4</Geometry>
+        <!-- 2549B (9 Dec 2026): the third sign, the task list; and the plus in its line to type into -->
+        <Geometry x:Key="IconList">M10 6h10 M10 12h10 M10 18h10 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2</Geometry>
+        <Geometry x:Key="IconPlus">M12 5v14 M5 12h14</Geometry>
+        <Geometry x:Key="IconTick">M6 12.5l4 4 8-9</Geometry>
+        <!-- one sign of that toggle: Tag "sel" marks the state shown -->
+        <Style x:Key="BlockToggle" TargetType="Button">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Foreground" Value="{DynamicResource RodaBarMuted}"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="6" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
+                            </Trigger>
+                            <Trigger Property="Tag" Value="sel">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarActive}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource RodaBarAmber}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <!-- a round icon button on a live card (Pause, Stop, Lap) -->
         <Style x:Key="RoundButton" TargetType="Button">
             <Setter Property="Width" Value="30"/>
@@ -307,7 +340,11 @@
             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="12,20,12,6">
                 <!-- 7 Dec 2026: the pin first, at the left end (Erlend: "It is awkwardly placed now") -->
                 <Button x:Name="PinButton" Style="{StaticResource StripButton}" Click="Pin_Click" ToolTip="Keep the panel open">
-                    <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}"/>
+                    <!-- 9 Dec 2026: tilted 45 degrees, point down to the left, like a pushpin stuck in a board (Erlend:
+                         "so that it looks like an actual pushpin that is being used") -->
+                    <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}" RenderTransformOrigin="0.5,0.5">
+                        <Path.RenderTransform><RotateTransform Angle="45"/></Path.RenderTransform>
+                    </Path>
                 </Button>
                 <StackPanel x:Name="ObjectStrip" Orientation="Horizontal"/>
             </StackPanel>
@@ -347,9 +384,45 @@
             <!-- Roda addition (6 Dec 2026, 1911B, 1922A; redone 7 Dec, 2170-2184): the timers block (folded away until
                  the clock icon opens it) and the live cards of what is going, built in PanelWindow.Timers.cs -->
             <StackPanel Grid.Row="3" Margin="12,0">
+                <!-- Roda addition (9 Dec 2026, 2546A, 2547A, 2548C): the block with the big clock or the month view,
+                     always shown under the top rows and above the alerts. Its top line keeps the date and the week in
+                     both states; the two signs in its corner flip it, and it remembers the last one. Both states take
+                     the same height, so nothing under the block moves. Built in PanelWindow.Clock.cs; the task list
+                     is its third state (2549B), built in PanelWindow.Tasks.cs. -->
+                <Border x:Name="ClockBlock" Margin="0,0,0,8" Padding="12,10" CornerRadius="8"
+                        Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
+                        TextElement.Foreground="{DynamicResource RodaBarText}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <Border DockPanel.Dock="Right" CornerRadius="8" Padding="2" BorderThickness="1" VerticalAlignment="Center"
+                                    Background="{DynamicResource RodaBarBack}" BorderBrush="{DynamicResource RodaBarLine}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="BlockClockButton" Style="{StaticResource BlockToggle}" Click="BlockClock_Click" ToolTip="Big clock">
+                                        <Path Style="{StaticResource IconPath}" Data="{StaticResource IconClock}" Width="16" Height="16"/>
+                                    </Button>
+                                    <Button x:Name="BlockMonthButton" Style="{StaticResource BlockToggle}" Click="BlockMonth_Click" ToolTip="Month view">
+                                        <Path Style="{StaticResource IconPath}" Data="{StaticResource IconCalendar}" Width="16" Height="16"/>
+                                    </Button>
+                                    <Button x:Name="BlockTasksButton" Style="{StaticResource BlockToggle}" Click="BlockTasks_Click" ToolTip="Tasks">
+                                        <Path Style="{StaticResource IconPath}" Data="{StaticResource IconList}" Width="16" Height="16"/>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="BlockDate" DockPanel.Dock="Left" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="BlockWeek" Margin="8,2,8,0" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource RodaBarMuted}"/>
+                        </DockPanel>
+                        <Grid x:Name="BlockBody" Height="212"/>
+                    </StackPanel>
+                </Border>
                 <Border x:Name="TimersHost" Margin="0,0,0,8" Padding="12,10" CornerRadius="8" Visibility="Collapsed"
                         Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"/>
                 <StackPanel x:Name="LiveCards"/>
+                <!-- Roda addition (9 Dec 2026): the last 3 screen grabs, newest on top, while the panel is pinned open
+                     (PanelWindow.Grabs.cs); hidden while there are none -->
+                <Border x:Name="GrabsHost" Margin="0,0,0,8" Padding="12,10" CornerRadius="8" Visibility="Collapsed"
+                        Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
+                        TextElement.Foreground="{DynamicResource RodaBarText}"/>
             </StackPanel>
 
             <!-- 4. Alerts, or the history -->

@@ -71,6 +71,13 @@ namespace Roda.ActionCentre
         /// outside it when its window has the focus (as RodaBar does).</summary>
         public static void TakeFocus(IntPtr hwnd) => SetForegroundWindow(hwnd);
 
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        /// <summary>The window that has the keyboard now (2551A): remembered before the panel takes the keyboard for
+        /// its task line, and given it back with <see cref="TakeFocus"/> on Esc.</summary>
+        public static IntPtr FocusedWindow() => GetForegroundWindow();
+
         /// <summary>Places a window in device pixels, topmost, without activating it.</summary>
         public static void PlaceTopmost(IntPtr hwnd, int x, int y, int width, int height)
         {

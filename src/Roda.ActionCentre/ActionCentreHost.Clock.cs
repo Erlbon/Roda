@@ -31,6 +31,8 @@ namespace Roda.ActionCentre
                 if (!Timers.AnyActive) _panel?.OpenTimersBlock();
             };
 
+            StartTasks();
+
             if (_options.TimeSyncCheck)
             {
                 _syncTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };
@@ -80,8 +82,59 @@ namespace Roda.ActionCentre
         /// <summary>Developer tools: whether the timers block is open, and on which tab.</summary>
         public (bool Open, string Tab) TimersBlockState => _panel == null ? (false, "") : (_panel.TimersBlockOpen, _panel.TimersTabName);
 
+        // ---- the task list (2549B-2552B, 9 Dec 2026) ----
+
+        /// <summary>The shared task list (also ClockHub.Tasks).</summary>
+        public static TaskStore Tasks => ClockHub.Tasks;
+
+        private void StartTasks()
+        {
+            Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+            Tasks.Post = read => dispatcher.BeginInvoke(read);
+            Tasks.Open(_options.TasksFile);
+            _options.TasksFileChanged += OnTasksFileChanged;
+            ClockHub.ShowTasks = () =>
+            {
+                Open(manual: true);
+                _panel?.SetBlockView(StatusBlockView.Tasks);
+            };
+            TasksDayAlert();
+        }
+
+        private void StopTasks()
+        {
+            ClockHub.ShowTasks = null;
+            _options.TasksFileChanged -= OnTasksFileChanged;
+            Tasks.Close();
+        }
+
+        // Settings, Clock pointed the list at another file
+        private void OnTasksFileChanged(object sender, EventArgs e) => Tasks.Open(_options.TasksFile);
+
+        /// <summary>2552B: one alert a day, the first time Roda runs that day (at start, or when midnight passes while
+        /// it runs), saying what is due today and what is late. The day is remembered, so a restart does not repeat
+        /// it; a day with nothing due gives no alert and is remembered too.</summary>
+        private void TasksDayAlert()
+        {
+            DateTime today = DateTime.Today;
+            string key = ClockTasks.DayKey(today);
+            if (!Tasks.IsOpen || _options.TasksAlertDay == key) return;
+            _options.TasksAlertDay = key;
+            var alert = ClockTasks.DayAlert(Tasks.List.Tasks, today);
+            if (alert == null) return;
+            Center.Post(new Alert
+            {
+                Key = "tasks-day",
+                Source = "Tasks",
+                Title = alert.Value.Title,
+                Message = alert.Value.Message,
+                Colour = AlertColour.Blue
+            });
+        }
+
         private void StopClock()
         {
+            StopTasks();
             ClockHub.ShowTimers = null;
             Timers.Changed -= SaveTimerState;
             SaveTimerState(null, EventArgs.Empty);
@@ -105,6 +158,7 @@ namespace Roda.ActionCentre
 
         private void PollClock()
         {
+            TasksDayAlert();   // a string compare until the day changes
             foreach (ClockEnding ending in Timers.Poll())
             {
                 ClockEnding e = ending;

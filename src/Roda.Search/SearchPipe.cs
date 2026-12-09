@@ -31,7 +31,13 @@ namespace Roda.Search
     {
         public static readonly JsonSerializerOptions Json = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-        public static string NameFor(SecurityIdentifier user) => "Roda.Search." + user.Value;
+        /// <summary>
+        /// Tests only: added to the pipe's name and to the helper's single-instance mutex (RodaSearchHost --suffix), so a
+        /// test's own helper never meets the user's running one. Empty in Roda itself.
+        /// </summary>
+        public static string NameSuffix { get; set; } = "";
+
+        public static string NameFor(SecurityIdentifier user) => "Roda.Search." + user.Value + NameSuffix;
 
         public static string NameForCurrentUser()
         {
