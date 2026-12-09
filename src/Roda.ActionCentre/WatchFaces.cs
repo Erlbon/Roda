@@ -28,7 +28,7 @@ namespace Roda.ActionCentre
     // in it is white. The parts that carry meaning or move (numerals, marks, hands, the date) are shapes on top.
     // Models: Erlend's two pictures of 9 Dec 2026, a brushed-steel commander's watch with a minute bezel and a gold
     // dress watch with a silver sunburst dial.
-    public enum WatchKind { Dress, Commander }
+    public enum WatchKind { Dress, Commander, DressDark }
 
     public sealed class WatchFace : Canvas, IBigFace
     {
@@ -44,16 +44,17 @@ namespace Roda.ActionCentre
             _h24 = h24;
             Width = Height = Box;
             LayoutTransform = new ScaleTransform(size / Box, size / Box);
+            UseLayoutRounding = false;   // rounding to whole pixels bent the round rim (Erlend, 9 Dec 2026: "is this wobbly?")
             SnapsToDevicePixels = false;
             int dialRgb = DialColour(dial);
             var still = new Image
             {
                 Width = Box, Height = Box, Stretch = Stretch.Fill,
-                Source = kind == WatchKind.Dress ? WatchPaint.Dress() : WatchPaint.Commander(dialRgb)
+                Source = kind == WatchKind.Commander ? WatchPaint.Commander(dialRgb) : WatchPaint.Dress(kind == WatchKind.DressDark)
             };
             RenderOptions.SetBitmapScalingMode(still, BitmapScalingMode.HighQuality);
             Children.Add(still);
-            if (kind == WatchKind.Dress) DrawDress();
+            if (kind != WatchKind.Commander) DrawDress(kind == WatchKind.DressDark);
             else DrawCommander(dialRgb);
         }
 
@@ -240,7 +241,7 @@ namespace Roda.ActionCentre
             });
         }
 
-        private void DrawDress()
+        private void DrawDress(bool dark)
         {
             const string Din = "Bahnschrift";
             Brush goldLine = Rgb(0x6E5420), goldFace = Across(0xE2BE68, 0xA37C2C);
@@ -271,14 +272,14 @@ namespace Roda.ActionCentre
                 if (_h24)
                 {
                     var (dx, dy) = P(57.5, i * 30 + 15);   // the odd hours of a 24-hour dial
-                    Disc(dx, dy, 0.6, Rgb(0x6E5420));
+                    Disc(dx, dy, 0.6, Rgb(dark ? 0xC9A552 : 0x6E5420));
                 }
             }
             // the hands: two-faceted gold, a thin seconds hand, shadows under all
             AddShadowLayer();
             HandShape(_hour, goldFace, goldLine, 0.25, 0, 5, -2.5, 0, 0, -31, 2.5, 0);
             HandShape(_minute, goldFace, goldLine, 0.25, 0, 6, -2.0, 0, 0, -49, 2.0, 0);
-            HandShape(_second, Rgb(0x7A4E1C), null, 0, -0.22, 11, 0.22, 11, 0.16, -50, -0.16, -50);
+            HandShape(_second, Rgb(dark ? 0xD8B25E : 0x7A4E1C), null, 0, -0.22, 11, 0.22, 11, 0.16, -50, -0.16, -50);
             Disc(Mid, Mid, 1.7, Across(0xE2BE68, 0xA37C2C), goldLine, 0.25);
         }
 
@@ -304,7 +305,7 @@ namespace Roda.ActionCentre
 
         public static BitmapSource Commander(int dialRgb) => Get(dialRgb, (x, y) => CommanderAt(x, y, dialRgb));
 
-        public static BitmapSource Dress() => Get(-1, DressAt);
+        public static BitmapSource Dress(bool dark) => Get(dark ? -2 : -1, (x, y) => DressAt(x, y, dark));
 
         private struct Dab
         {
@@ -442,7 +443,7 @@ namespace Roda.ActionCentre
             return new Dab(dr * dim + sheen, dg * dim + sheen, db * dim + sheen);
         }
 
-        private static Dab DressAt(double x, double y)
+        private static Dab DressAt(double x, double y, bool dark)
         {
             double r = Math.Sqrt(x * x + y * y);
             if (r > Case) return ShadowUnder(x, y);
@@ -469,6 +470,12 @@ namespace Roda.ActionCentre
                          + 0.016 * Grain(deg * 3.1) + 0.011 * Grain(deg * 11.3 + 40) + 0.006 * Grain(deg * 37.0);
             sun *= 1 - Step(52, 61.2, r) * (0.10 + 0.12 * Math.Max(lit, -0.5));
             sun = Math.Min(0.91, sun);
+            if (dark)
+            {
+                // "Dress, dark" (Erlend, 9 Dec 2026): the same sunburst on an anthracite dial
+                double coal = 0.045 + (sun - 0.60) * 0.42;
+                return new Dab(coal, coal * 1.02, coal * 1.08);
+            }
             return new Dab(sun, sun * 0.99, sun * 0.965);
         }
     }

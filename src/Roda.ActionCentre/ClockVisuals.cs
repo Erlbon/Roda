@@ -100,6 +100,7 @@ namespace Roda.ActionCentre
         {
             Width = Height = Box;
             LayoutTransform = new ScaleTransform(size / Box, size / Box);
+            UseLayoutRounding = false;   // rounding to whole pixels bent the round rim (Erlend, 9 Dec 2026: "is this wobbly?")
             SnapsToDevicePixels = false;
 
             var rim = new Ellipse { Width = 132, Height = 132, StrokeThickness = 1.5 }.Ink();

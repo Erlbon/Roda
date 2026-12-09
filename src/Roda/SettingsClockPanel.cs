@@ -138,7 +138,7 @@ namespace Roda
             var faceLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
             faceLine.Children.Add(RowLabel("Face", 200));
             var faceBox = new ComboBox { Width = 190, IsEditable = false };
-            foreach (string name in new[] { "Plain", "Dress", "Commander" }) faceBox.Items.Add(name);
+            foreach (string name in new[] { "Plain", "Dress", "Commander", "Dress, dark" }) faceBox.Items.Add(name);
             faceBox.SelectedIndex = (int)StatusClock.ParseFace(_settings.StatusPanelFace);
             faceLine.Children.Add(faceBox);
             pnlStatus.Children.Add(faceLine);

@@ -17,7 +17,8 @@ namespace Roda.Clock
     {
         Plain,
         Dress,
-        Commander
+        Commander,
+        DressDark
     }
 
     /// <summary>What the status panel's block shows (2547A); the corner signs flip it and it is remembered. The task
