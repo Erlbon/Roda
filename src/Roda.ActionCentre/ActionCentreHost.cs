@@ -133,6 +133,7 @@ namespace Roda.ActionCentre
             _sources?.Stop();
             StopClock();
             Center.ToastRequested -= OnToast;
+            _panel?.ClearGrabs();
             _panel?.Close();
             _panel = null;
             CloseStrips();
@@ -202,6 +203,22 @@ namespace Roda.ActionCentre
         public bool Pinned => _options.Pinned;
         public IReadOnlyList<System.Drawing.Rectangle> FullscreenWindows => _fullscreenWindows;
         public System.Drawing.Rectangle? PanelBounds => PanelShown ? _panel.OpenBounds : (System.Drawing.Rectangle?)null;
+
+        /// <summary>
+        /// Roda addition (9 Dec 2026): a copied screen grab goes into the panel instead of the corner picture, but only
+        /// while the panel is pinned open on the screen the grab was taken on (<paramref name="at"/>, device pixels) and
+        /// no fullscreen program is in front there. Returns false when it was not taken: the grabber shows its corner
+        /// picture and keeps the picture's copy. Call on the UI thread.
+        /// </summary>
+        public bool PostGrab(PanelGrab grab, System.Drawing.Point at)
+        {
+            if (_panel == null || grab == null) return false;
+            System.Drawing.Rectangle screen = Screen.FromPoint(at).Bounds;
+            bool fullscreen = FullscreenOn(_edges.Any ? _edges.Current : null);
+            if (!PanelGrabRules.GoesToPanel(_panel.IsShown, _options.Pinned, fullscreen, _panel.OpenBounds, screen)) return false;
+            _panel.AddGrab(grab);
+            return true;
+        }
 
         public void OpenPanel()
         {
