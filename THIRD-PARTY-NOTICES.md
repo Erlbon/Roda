@@ -36,6 +36,9 @@ SOFTWARE.
 
 Source: https://github.com/microsoft/PowerToys, `src/modules/PowerOCR/PowerOCR/Services/ScreenCaptureService.cs`
 (Text Extractor). In Roda: `src/Roda.ScreenGrab/ScreenSnapshot.cs` (the screen capture, 4 Dec 2026).
+Also `src/modules/PowerOCR/PowerOCR/Helpers/OcrExtensions.cs` and `ImageMethods.cs` (Text Extractor's reading with
+Windows.Media.Ocr: enlarging small grabs, joining Chinese and Japanese words without spaces). In Roda:
+`src/Roda.ScreenGrab/GrabText.cs` and the text extractor's rules in `GrabLogic.cs` (9 Dec 2026).
 
 ```
 The MIT License

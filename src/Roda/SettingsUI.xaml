@@ -658,6 +658,12 @@
                                   Name="chkScreenGrabIncludePointer">
                             <Label Content="Include the mouse pointer" />
                         </CheckBox>
+                        <!-- Roda addition (9 Dec 2026): hide "Send to AI" in the camera menu; desktop build only -->
+                        <CheckBox IsChecked="{Binding Path=ScreenGrabShowSendToAi, UpdateSourceTrigger=PropertyChanged}"
+                                  Name="chkScreenGrabShowSendToAi"
+                                  ToolTip="Shift+Print Screen has its own tick in the Keys list.">
+                            <Label Content="Show Send to AI in the camera menu" />
+                        </CheckBox>
                     </StackPanel>
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_NotificationArea)}"
                                Style="{StaticResource SettingGroupHeader}" />
