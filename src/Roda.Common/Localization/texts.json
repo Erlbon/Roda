@@ -2798,6 +2798,14 @@
   "Warn in the action centre when the clock may be wrong (asks Windows' time service every 6 hours)": "Varsle i handlingssenteret når klokken kan gå feil (spør Windows-tidstjenesten hver 6. time)",
   " (not in RodaPE)": " (ikke i RodaPE)",
   "Timer buttons": "Nedtellingsknapper",
+  "Status panel": "Statuspanel",
+  "(the block with the big clock and the month view)": "(blokken med den store klokken og månedsvisningen)",
+  "Big clock": "Stor klokke",
+  "Month view": "Månedsvisning",
+  "Round face and digits": "Rund urskive og sifre",
+  "Round face only": "Bare rund urskive",
+  "Digits only": "Bare sifre",
+  "Week {0}": "Uke {0}",
   "the three buttons on the action centre's Timer tab": "de tre knappene på fanen Nedtelling i handlingssenteret",
   "Buttons": "Knapper",
   "write a length, then a name if you like: 25, 4 Tea, 1:30 Bread": "skriv en lengde, og et navn hvis du vil: 25, 4 Te, 1:30 Brød",
@@ -5090,6 +5098,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Month": "value (the saved state of the status panel's block, Settings.StatusPanelBlockView)",
   "Programs menu category: ": "fragment (the start of a category's own key, FreedesktopCategories.OwnKeyPrefix)",
   "Erlbon": "name (the GitHub account Roda's releases are on)",
   "WheelWallpaper: could not start: {0}": "log",

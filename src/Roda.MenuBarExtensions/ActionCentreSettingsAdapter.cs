@@ -57,5 +57,22 @@ namespace Roda.MenuBarExtensions
         public string[] EggTimes => _settings.EggTimes;
 
         public bool TimeSyncCheck => _settings.EnableTimeSyncCheck;
+
+        // 2547A, 2548C (9 Dec 2026): the status panel's block with the big clock and the month view
+        public string StatusBlockView
+        {
+            get => _settings.StatusPanelBlockView;
+            set => _settings.StatusPanelBlockView = value;
+        }
+
+        public string BigClockLook => _settings.StatusPanelBigClock;
+
+        public Roda.Clock.WorkingWeek WorkingWeek => Roda.Clock.WorkingWeek.Parse(_settings.WorkingFreeDays);
+
+        public Func<DateTime, System.Collections.Generic.IReadOnlyList<string>> CalendarEvents()
+        {
+            var events = ClockSupport.Events(_settings.ClockIcsFiles);
+            return day => ClockSupport.EventsOn(events, day);
+        }
     }
 }
