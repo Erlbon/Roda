@@ -583,6 +583,14 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     with a blurred shadow) are shapes on top. The Dress is no longer the cream dial with wedges.
     Faces are drawn to PNG without Roda by C:\Temp\Claude\roda-face-render (dotnet run -c Release -- out), so a try
     costs no restart of his desktop. Shown to Erlend as pictures; not yet seen live.
+  - 9 Dec 20:13 to 20:29: seen live ("These are gorgeous"). Every face now has dials, all treated alike (Erlend:
+    "why is the Dress watch treated differently than the commander", "should not both have a secondary popup menu"):
+    Plain: Theme (follows the theme) or Dark; Dress: Silver or Dark; Commander: Black, Green, Blue, Cream. Settings
+    StatusPanelPlainDial and StatusPanelDressDial (StatusClock.PlainDials, DressDials, ParseOf). The face menu is
+    Plain, Dress, Commander, each with its dials in a side menu (choosing a dial chooses the face), then the 24-hour
+    dial tick; he approved the mockup ("Perfect"). The Settings page has Face, one Dial line that follows the face,
+    and the tick. The face menu works with a real click (his). Layout rounding is off inside the round faces (the
+    Plain rim looked wobbly). Not yet seen live: the side menus and the dark Plain.
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
