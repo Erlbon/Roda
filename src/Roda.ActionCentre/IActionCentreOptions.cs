@@ -29,5 +29,29 @@ namespace Roda.ActionCentre
 
         /// <summary>The time-sync check (1914A): ask Windows' time service now and then, alert when it failed.</summary>
         bool TimeSyncCheck => false;
+
+        /// <summary>What the block with the big clock and the month view shows (2547A): "Month" or "Clock", as
+        /// Roda.Clock.StatusBlockView; saved whenever the corner signs flip it.</summary>
+        string StatusBlockView { get => ""; set { } }
+
+        /// <summary>The big clock's look (2548C), as Roda.Clock.BigClockLook; set in Settings, Clock.</summary>
+        string BigClockLook => "";
+
+        /// <summary>The free weekdays, for the month view (the same as the clock's menu uses).</summary>
+        Roda.Clock.WorkingWeek WorkingWeek => new Roda.Clock.WorkingWeek();
+
+        /// <summary>The .ics files' events as they are now: a function from a day to what is on it (1909B).</summary>
+        Func<DateTime, System.Collections.Generic.IReadOnlyList<string>> CalendarEvents() => day => new string[0];
+
+        /// <summary>The tasks file in use (2550A): the one set in Settings, Clock, else tasks.md in Roda's settings
+        /// folder. Empty = no task list.</summary>
+        string TasksFile => "";
+
+        /// <summary>Raised when Settings, Clock points the task list at another file.</summary>
+        event EventHandler TasksFileChanged { add { } remove { } }
+
+        /// <summary>The day ("2026-12-09") the tasks' one alert of the day was last given (2552B), so a restart the
+        /// same day does not repeat it.</summary>
+        string TasksAlertDay { get => ""; set { } }
     }
 }

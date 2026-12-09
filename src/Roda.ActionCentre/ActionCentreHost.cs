@@ -261,7 +261,8 @@ namespace Roda.ActionCentre
                 Screen primary = Screen.PrimaryScreen;
                 nearEdge = EdgeGeometry.AtScreenEdge(PanelSide.Right, primary.Bounds, primary.WorkingArea, p);
             }
-            bool overPanel = _panel.IsShown && _panel.OpenBounds.Contains(p);
+            // 2551A (9 Dec 2026): while a task is being typed the panel stays, wherever the pointer drifts
+            bool overPanel = _panel.IsShown && (_panel.OpenBounds.Contains(p) || _panel.IsTyping);
             // a full-screen program keeps the panel shut on its own screen only
             bool suppressed = FullscreenOn(_edges.Any ? _edges.Current : null) || (Control.MouseButtons != MouseButtons.None && !_objectDrag);
 
