@@ -219,6 +219,16 @@ namespace Roda.ScreenGrab
             return string.Join(Environment.NewLine, text);
         }
 
+        /// <summary>
+        /// "Read as" (9 Dec 2026): the reader to use: the chosen language's tag as Windows writes it when that reader is
+        /// installed, else "" (Windows' own choice). A chosen reader that was removed from Windows falls back quietly.
+        /// </summary>
+        public static string ReaderFor(string chosen, IList<string> installed)
+        {
+            if (string.IsNullOrWhiteSpace(chosen) || installed == null) return "";
+            return installed.FirstOrDefault(t => string.Equals(t, chosen.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "";
+        }
+
         /// <summary>Text extractor: the note after a read ("Copied 3 lines of text", "No text found").</summary>
         public static string TextNote(string text)
         {

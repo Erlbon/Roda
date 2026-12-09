@@ -657,12 +657,22 @@ namespace Roda.Common
         }
 
         // Roda addition (9 Dec 2026): "Send to AI" in the camera menu, shown or not (Erlend: with copy to the clipboard,
-        // that does the same job). On by default; Shift+Print Screen has its own tick in the Keys list (1906A).
-        private bool _screenGrabShowSendToAi = true;
+        // that does the same job). Off by default (Erlend: "tick off send to ai by default"); Shift+Print Screen has its
+        // own tick in the Keys list (1906A).
+        private bool _screenGrabShowSendToAi;
         public bool ScreenGrabShowSendToAi
         {
             get => _screenGrabShowSendToAi;
             set => Set(ref _screenGrabShowSendToAi, value);
+        }
+
+        // Roda addition (9 Dec 2026): the text extractor's reader ("Read as" in the camera menu): a language tag such as
+        // "fr-FR", or "" for Windows' own choice (the first language in the Windows language list that has a reader).
+        private string _screenGrabTextLanguage = "";
+        public string ScreenGrabTextLanguage
+        {
+            get => _screenGrabTextLanguage;
+            set => Set(ref _screenGrabTextLanguage, value ?? "");
         }
 
         // 924: the type the Save As box starts with, "jpg" (default) or "png".
