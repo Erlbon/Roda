@@ -534,6 +534,24 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     box in Roda.Search.Shell/FileSearchBox.xaml.cs, texts, tests). Open for it: the bold in the typed text needs
     a layer over the plain TextBox (or the bold sits in the result row only); a help line so the mode can be found;
     "task ..." without the space stops being a command.
+- Built 9 Dec, slice 3 (2554A-2557A), the faces and the 24-hour dial (branch claude/slice3-faces-bc2275):
+  - Settings, Clock, "Status panel": a "Face" line (Plain, start; Dress; Commander), a tick "24-hour dial" (every
+    face), and a "Dial" line (Black, start; Green; Blue; Cream) shown only while the face is Commander. Saved as
+    Settings.StatusPanelFace, StatusPanelDial24, StatusPanelCommanderDial; parsed by Roda.Clock.StatusClock
+    (ParseFace, ParseDial, BigClockFace, CommanderDials; tests in StatusClockTests); read by the panel through
+    IActionCentreOptions.ClockFace, ClockDial24, CommanderDial. The block redraws on the next tick after a change.
+  - Drawings: src/Roda.ActionCentre/WatchFaces.cs, WatchFace (Dress and Commander) on the mockup's 140 grid, scaled;
+    both keep their own colours in every theme (2557A). PlainFace got a 24-hour mode (24 ticks, 24 / 6 / 12 / 18 in
+    the muted colour, theme colours as before). On a 24-hour dial the hour hand goes round once a day with midnight
+    up (2555A): StatusClock.HandAngles(t, dial24). All faces share IBigFace.Update(time).
+  - Commander: the date window at three o'clock shows the real day of the month (the mockup had a fixed 9); on a
+    24-hour dial it takes the place of the "6". Dress on a 24-hour dial has numerals at 24, 6, 12 and 18 and a dot
+    between the wedges.
+  - Tried live through the control pipe (settings set one by one, pictures of the panel at 18:24): Dress, Dress 24,
+    Commander black, Commander 24 green, Commander cream, Plain 24; all drew as the mockup, hands right for 18:24.
+    Not seen yet by Erlend. The block's buttons can be pressed without the pointer through
+    C:\Temp\Claude\roda-status-clock\uia-click.ps1 (UI Automation; AutomationId BlockClockButton, BlockMonthButton,
+    BlockTasksButton).
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
