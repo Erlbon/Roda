@@ -256,6 +256,92 @@ namespace Roda.Common
             set => Set(ref _eggTimes, value ?? new string[0]);
         }
 
+        // The status panel's big clock (2548C, 9 Dec 2026): "FaceAndDigits" (start), "FaceOnly" or "DigitsOnly"
+        // (Roda.Clock.BigClockLook).
+        private string _statusPanelBigClock = "FaceAndDigits";
+        public string StatusPanelBigClock
+        {
+            get => _statusPanelBigClock;
+            set => Set(ref _statusPanelBigClock, value ?? "FaceAndDigits");
+        }
+
+        // The big clock's face (9 Dec 2026, 2554A-2557A): "Plain" (start), "Dress" or "Commander"; the 24-hour dial tick
+        // (every face); the Commander's dial: "Black" (start), "Green", "Blue" or "Cream".
+        private string _statusPanelFace = "Plain";
+        public string StatusPanelFace
+        {
+            get => _statusPanelFace;
+            set => Set(ref _statusPanelFace, value ?? "Plain");
+        }
+
+        private bool _statusPanelDial24;
+        public bool StatusPanelDial24
+        {
+            get => _statusPanelDial24;
+            set => Set(ref _statusPanelDial24, value);
+        }
+
+        private string _statusPanelCommanderDial = "Black";
+        public string StatusPanelCommanderDial
+        {
+            get => _statusPanelCommanderDial;
+            set => Set(ref _statusPanelCommanderDial, value ?? "Black");
+        }
+
+        // The Dress face's dial, "Silver" (start) or "Dark", and the Plain face's, "Light" (start) or "Dark"
+        // (9 Dec 2026).
+        private string _statusPanelDressDial = "Silver";
+        public string StatusPanelDressDial
+        {
+            get => _statusPanelDressDial;
+            set => Set(ref _statusPanelDressDial, value ?? "Silver");
+        }
+
+        // The Skeleton face's dial, "Steel" (start) or "Gold" (9 Dec 2026).
+        private string _statusPanelSkeletonDial = "Steel";
+        public string StatusPanelSkeletonDial
+        {
+            get => _statusPanelSkeletonDial;
+            set => Set(ref _statusPanelSkeletonDial, value ?? "Steel");
+        }
+
+        // "Light" (start) or "Dark"; an older saved "Theme" reads as Light (StatusClock.PlainDials).
+        private string _statusPanelPlainDial = "Light";
+        public string StatusPanelPlainDial
+        {
+            get => _statusPanelPlainDial;
+            set => Set(ref _statusPanelPlainDial, value ?? "Light");
+        }
+
+        // What the status panel's block was left on (2547A): "Month" or "Clock" (Roda.Clock.StatusBlockView).
+        private string _statusPanelBlockView = "Month";
+        public string StatusPanelBlockView
+        {
+            get => _statusPanelBlockView;
+            set => Set(ref _statusPanelBlockView, value ?? "Month");
+        }
+
+        // The status panel's task list (2550A, 9 Dec 2026): the Markdown file the tasks are kept in. Empty (the start
+        // value) = tasks.md in Roda's settings folder.
+        private string _tasksFile = "";
+        public string TasksFile
+        {
+            get => _tasksFile;
+            set => Set(ref _tasksFile, (value ?? "").Trim());
+        }
+
+        /// <summary>The tasks file in use: the one set, else tasks.md beside settings.json.</summary>
+        public static string TasksFileInUse(string set)
+            => string.IsNullOrWhiteSpace(set) ? System.IO.Path.Combine(RodaPaths.DataFolder, "tasks.md") : set.Trim();
+
+        // The day ("2026-12-09") the tasks' one alert of the day was last given (2552B).
+        private string _tasksAlertDay = "";
+        public string TasksAlertDay
+        {
+            get => _tasksAlertDay;
+            set => Set(ref _tasksAlertDay, value ?? "");
+        }
+
         // The pin of the box beneath the clock (1916A).
         private bool _clockBoxPinned = false;
         public bool ClockBoxPinned
