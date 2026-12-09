@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Roda.Clock
 {
-    public enum ClockRequestKind { Timer, Stopwatch, Until, Since, OldStyle, NewStyle }
+    public enum ClockRequestKind { Timer, Stopwatch, Until, Since, OldStyle, NewStyle, Task }
 
     /// <summary>A clock request typed in the search box (1923B).</summary>
     public sealed class ClockRequest
@@ -19,16 +19,23 @@ namespace Roda.Clock
         public DateTime Date { get; set; }
         /// <summary>What Enter copies or does: the timer starts; dates copy this text.</summary>
         public string CopyText { get; set; } = "";
+        /// <summary>The new task's words (Task).</summary>
+        public string TaskText { get; set; } = "";
+        /// <summary>The new task's due day, when one was typed at its end (Task).</summary>
+        public DateTime? Due { get; set; }
     }
 
     /// <summary>The clock's requests in the search box (1923B): "timer 25" (minutes; "1:30", "90s", "2h" too),
-    /// "stopwatch", "until 24.12", "since 1.1.2026", "25.10.1917 os" (an Old Style date) and "7.11.1917 ns".
+    /// "stopwatch", "until 24.12", "since 1.1.2026", "25.10.1917 os" (an Old Style date), "7.11.1917 ns" and
+    /// "task order printer ink fri" (2551A).
     /// Dates are day.month[.year]; anything else is not a clock request (null) and the search runs as before.</summary>
     public static class ClockRequests
     {
         private static readonly Regex TimerRx = new Regex(
             @"^(?:timer|countdown)\s+(?:(?<h>\d{1,2}):(?<m>\d{1,2})|(?<n>\d{1,4})\s*(?<u>s|sec|m|min|h|hr|hours?|minutes?|seconds?)?)$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private static readonly Regex TaskRx = new Regex(@"^task\s+(?<t>\S.*)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private static readonly Regex DateWordRx = new Regex(
             @"^(?<w>until|since|to|from)\s+(?<d>\d{1,2})[./-](?<mo>\d{1,2})(?:[./-](?<y>\d{1,4}))?\.?$",
@@ -63,6 +70,20 @@ namespace Roda.Clock
                 {
                     Kind = ClockRequestKind.Timer, Duration = length,
                     Text = $"Start a {DurationText(length)} timer in the action centre"
+                };
+            }
+
+            // 2551A (9 Dec 2026): "task order printer ink fri" adds a task, due the day at its end
+            m = TaskRx.Match(q);
+            if (m.Success)
+            {
+                ClockTasks.SplitDue(m.Groups["t"].Value, now, out string taskText, out DateTime? due);
+                if (taskText.Length == 0) return null;
+                string dueLabel = due == null ? null : due.Value.Date == now.Date ? "today" : ClockTasks.DayLabel(due.Value, now);
+                return new ClockRequest
+                {
+                    Kind = ClockRequestKind.Task, TaskText = taskText, Due = due,
+                    Text = dueLabel == null ? $"Add the task: {taskText}" : $"Add the task: {taskText} (due {dueLabel})"
                 };
             }
 

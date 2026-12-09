@@ -39,7 +39,8 @@ namespace Roda.Clock.Tests
         public void View_starts_as_the_month_and_remembers_the_clock()
         {
             Assert.Equal(StatusBlockView.Month, StatusClock.ParseView(null));
-            Assert.Equal(StatusBlockView.Month, StatusClock.ParseView("Tasks"));   // not built yet: falls back
+            Assert.Equal(StatusBlockView.Tasks, StatusClock.ParseView("Tasks"));   // the third state (2549B)
+            Assert.Equal(StatusBlockView.Month, StatusClock.ParseView("Notes"));
             Assert.Equal(StatusBlockView.Month, StatusClock.ParseView("9"));
             Assert.Equal(StatusBlockView.Clock, StatusClock.ParseView(StatusBlockView.Clock.ToString()));
             Assert.Equal(StatusBlockView.Month, StatusClock.ParseView(StatusBlockView.Month.ToString()));

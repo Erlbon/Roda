@@ -273,6 +273,27 @@ namespace Roda.Common
             set => Set(ref _statusPanelBlockView, value ?? "Month");
         }
 
+        // The status panel's task list (2550A, 9 Dec 2026): the Markdown file the tasks are kept in. Empty (the start
+        // value) = tasks.md in Roda's settings folder.
+        private string _tasksFile = "";
+        public string TasksFile
+        {
+            get => _tasksFile;
+            set => Set(ref _tasksFile, (value ?? "").Trim());
+        }
+
+        /// <summary>The tasks file in use: the one set, else tasks.md beside settings.json.</summary>
+        public static string TasksFileInUse(string set)
+            => string.IsNullOrWhiteSpace(set) ? System.IO.Path.Combine(RodaPaths.DataFolder, "tasks.md") : set.Trim();
+
+        // The day ("2026-12-09") the tasks' one alert of the day was last given (2552B).
+        private string _tasksAlertDay = "";
+        public string TasksAlertDay
+        {
+            get => _tasksAlertDay;
+            set => Set(ref _tasksAlertDay, value ?? "");
+        }
+
         // The pin of the box beneath the clock (1916A).
         private bool _clockBoxPinned = false;
         public bool ClockBoxPinned

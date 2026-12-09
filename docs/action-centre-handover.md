@@ -443,7 +443,7 @@ PanelWindow.Timers.cs rewritten; alerts carry "Again" / "Snooze 10 min" (ActionC
 filled or hollow (Clock.xaml.cs). The tick runs only while the panel shows. Not tried live yet.
 
 Answers of 9 Dec 2026 on the status panel's clock, calendar and task list (build thread for roadmap 3y's task list
-row and the 8 Dec big-clock idea; decision page with mockups). Not built yet.
+row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 are built (see "Built" below).
 - 2546A the block is always shown, under the two rows at the top of the panel, above the alerts.
 - 2547A a toggle: the block shows either the big clock or the month view, flipped by small signs in its corner; it
   remembers the last one. The date and week number stay in its top line.
@@ -480,6 +480,38 @@ row and the 8 Dec big-clock idea; decision page with mockups). Not built yet.
   Clock has the "Status panel / Big clock" line. A click on a day names its holiday and .ics events under the month.
   Not tried live yet. Left for later slices: the tasks (third state), Dress and Commander, the 24-hour dial, 2553A.
   Known: the block's date words (weekday, month) are English in every language, as in the box beneath the clock.
+- Slice 1, changed the same day while Erlend looked at it live: the round face beside the digits is 180 px (the
+  mockup had 150; "Lots of space around the clock"), and the pin is tilted 45 degrees in the status panel and the app
+  bar. Erlend saw slice 1 live and flipped the block himself.
+- Built 9 Dec, slice 2 (2549B, 2550A, 2551A, 2552B), the task list:
+  - The store is src/Roda.Clock/ClockTasks.cs (TaskList: the lines of tasks.md, the order, add, tick, edit, remove;
+    ClockTasks: the due labels, the day typed at the end, the day's alert) and TaskStore.cs (the file: written after
+    every change made here, read again 0.4 s after it was last touched on disk; a byte order mark and the file's line
+    ends are kept). Lines that are not checklist lines, and task lines nobody changed, are written back as they were;
+    a changed task is written as "- [ ] text  due:2026-12-11". A ticked task keeps its due: beside done:, so
+    unticking brings the day back. Tests: ClockTaskTests. Shared as Roda.Clock.ClockHub.Tasks.
+  - Order: late (the longest late first), due today, dated (the nearest first), undated, done last (the latest done
+    first). Labels: "2 days late", "today", "Fri 11 Dec" (with the year when it is another year's).
+  - The day at the end of what is typed: today, tomorrow, a weekday (mon ... sunday: the next one, never today),
+    day.month[.year] ("12.12": the next one ahead) or 2026-12-11. English words only. A day alone is not split off.
+  - The file: Settings.TasksFile (empty = tasks.md beside settings.json), Settings, Clock, "Tasks file" with
+    "Choose..." and "Roda's own file". The file is made when the first task is added.
+  - The block: a third sign, StatusBlockView.Tasks, PanelWindow.Tasks.cs. The list scrolls inside the block's 212 px.
+    A ring ticks a task off or on again. The line at the bottom: Enter adds and stays ready, Esc gives the keyboard
+    back to the window that had it; a small line under it says what Enter will do ("Enter adds it, due Fri 11 Dec").
+    A click on a task's text edits it in its place, the due day written after the words as 11.12.2026; Enter saves,
+    and an emptied line removes the task (not asked: the only way to remove a task from the panel). While typing, the
+    panel does not close when the pointer leaves it. The panel takes the keyboard with Native.TakeFocus and hands it
+    back the same way.
+  - Due days: a short amber line under the number in the month view (it takes the place of the events' dot; hover and
+    a click name the tasks too). One alert a day (source "Tasks", blue, "1 due today, 1 late" and the names), at
+    start or when midnight passes while Roda runs; Settings.TasksAlertDay remembers the day, also a day with nothing
+    due. Do not disturb holds it like any normal alert.
+  - The search box: "task order printer ink fri" gives "Add the task: order printer ink (due Fri 11 Dec)"; Enter adds
+    it and opens the status panel on the list. Not asked: when a program matches the same words ("task manager",
+    "task scheduler") the task row is not chosen at once, so Enter still means the search; Down reaches the row.
+  - Not tried live yet (the keyboard in the no-activate panel above all; the timers' "Other..." and alarm boxes
+    still only call Focus() and are not changed). Left for later slices: Dress and Commander, the 24-hour dial, 2553A.
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's

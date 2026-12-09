@@ -42,5 +42,16 @@ namespace Roda.ActionCentre
 
         /// <summary>The .ics files' events as they are now: a function from a day to what is on it (1909B).</summary>
         Func<DateTime, System.Collections.Generic.IReadOnlyList<string>> CalendarEvents() => day => new string[0];
+
+        /// <summary>The tasks file in use (2550A): the one set in Settings, Clock, else tasks.md in Roda's settings
+        /// folder. Empty = no task list.</summary>
+        string TasksFile => "";
+
+        /// <summary>Raised when Settings, Clock points the task list at another file.</summary>
+        event EventHandler TasksFileChanged { add { } remove { } }
+
+        /// <summary>The day ("2026-12-09") the tasks' one alert of the day was last given (2552B), so a restart the
+        /// same day does not repeat it.</summary>
+        string TasksAlertDay { get => ""; set { } }
     }
 }
