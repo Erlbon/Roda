@@ -442,6 +442,25 @@ Snooze, StateLines/LoadState; ClockRequests.TryLength/TryPreset. Settings: Clock
 PanelWindow.Timers.cs rewritten; alerts carry "Again" / "Snooze 10 min" (ActionCentreHost.Clock.cs); the bar's mark is
 filled or hollow (Clock.xaml.cs). The tick runs only while the panel shows. Not tried live yet.
 
+Answers of 9 Dec 2026 on the status panel's clock, calendar and task list (build thread for roadmap 3y's task list
+row and the 8 Dec big-clock idea; decision page with mockups). Not built yet.
+- 2546A the block is always shown, under the two rows at the top of the panel, above the alerts.
+- 2547A a toggle: the block shows either the big clock or the month view, flipped by small signs in its corner; it
+  remembers the last one. The date and week number stay in its top line.
+- 2548C the big clock's look is a choice in the Clock group of Roda's settings: round face and digits (start value),
+  round face only, digits only. Erlend, same day: "we should be making some options for the clock face. I want one of
+  them to be based on the Vostok Komandirskie. I think that should be legally okay, Rolex probably not". So more faces
+  follow, on a mockup page of their own.
+- 2549B the task list is a third state of the same block (clock, month view, tasks), one at a time. (The suggestion
+  was a box of its own under the block; he chose the shorter panel.)
+- 2550A tasks are kept in a plain Markdown file, tasks.md, one checklist line per task with due: and done: dates; it
+  starts in Roda's settings folder, Settings, Clock can point it at another file, and Roda reads it again when it
+  changes. Provider tasks can come later beside it (3z).
+- 2551A a line at the bottom of the list to click and type into; Enter adds and keeps the line ready, Esc gives the
+  keyboard back; a click on a task's text edits it. Dates as the search box reads them; the search box learns "task ...".
+- 2552B a late or due task turns amber and moves to the top, its day is marked in the month view, and one alert a
+  day (the first time Roda runs that day) says what is due and what is late. No time of day on a task.
+
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
 About menu into both builds); 1930A, 1980C and 2012 assume Places, so it comes back on the desktop build (not built yet).
@@ -1639,7 +1658,7 @@ the pwsh 7 default thread; page C:\Temp\Claude\ianitor-pwsh7-default). 2420-2429
 thread; its entry is on branch claude/clock-menu-decisions, not yet in main). 2430-2479 the Ianitor code review of main
 66ecbd3..e0bcd12 (9 Dec 2026, 50 cards; all answered 9 Dec: Yes to all except Later for 2458, 2463, 2476 and 2478; fixes
 in Erlbon/Ianitor pull request 11; record C:\Temp\Claude\ianitor-dev\records\ianitor-code-review-2026-12-09, answers in
-answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x). 2530-2545 the naming review (9 Dec 2026, roadmap section 6; first claimed as 2510-2525, renumbered by adding 20 because of the clash with Vigil; all answered 9 Dec; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d). 2546-2559 the status panel's clock, calendar and task list (9 Dec 2026, the build thread for roadmap 3y's task list row and the 8 Dec big-clock idea; 2546-2552 asked on a decision page, not answered yet). Next free 2560.
+answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x). 2530-2545 the naming review (9 Dec 2026, roadmap section 6; first claimed as 2510-2525, renumbered by adding 20 because of the clash with Vigil; all answered 9 Dec; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d). 2546-2559 the status panel's clock, calendar and task list (9 Dec 2026, the build thread for roadmap 3y's task list row and the 8 Dec big-clock idea; 2546-2552 answered 9 Dec: A, A, C, B, A, A, B). Next free 2553 in it; 2560 for other threads.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
