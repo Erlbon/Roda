@@ -153,51 +153,47 @@ namespace Roda.ActionCentre
             Disc(Mid, Mid, 2.6, Rgb(0x8E949C));
         }
 
+        /// <summary>An arc of a circle round the middle, from one clock angle to another (0 = up, clockwise), as a line
+        /// with round ends: the highlights and shadows of the flat steel.</summary>
+        private void Arc(double r, double deg0, double deg1, Brush brush, double thickness)
+        {
+            var (x0, y0) = P(r, deg0);
+            var (x1, y1) = P(r, deg1);
+            var geometry = new StreamGeometry();
+            using (StreamGeometryContext g = geometry.Open())
+            {
+                g.BeginFigure(new Point(x0, y0), false, false);
+                g.ArcTo(new Point(x1, y1), new Size(r, r), 0, Math.Abs(deg1 - deg0) > 180, SweepDirection.Clockwise, true, false);
+            }
+            geometry.Freeze();
+            Target.Children.Add(new System.Windows.Shapes.Path
+            {
+                Data = geometry, Stroke = brush, StrokeThickness = thickness,
+                StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round
+            });
+        }
+
         private void DrawCommander(string dial)
         {
             int dialRgb = DialColour(dial);
             bool light = dialRgb == 0xEEE5D0;
             Brush num = Rgb(light ? 0x1E2226 : 0xEDE6CC), lume = Rgb(light ? 0x5E7A3C : 0xCFE3B4);
             Brush red = Rgb(0xD2362F), silver = Rgb(0xC9CED6);
-            // The bezel after Erlend's photo of the real watch (9 Dec 2026, "this is the true bevel"): a wide polished
-            // steel ring, light at the top left and dark at the bottom right, a red dot at the top and the minute
-            // scale 10 to 50 (40 and 50 in red, 30 at the bottom), upright. A bright thin line sits on its outer edge.
-            var steel = new LinearGradientBrush { StartPoint = new Point(0.1, 0.05), EndPoint = new Point(0.9, 0.95) };
-            steel.GradientStops.Add(new GradientStop(Color.FromRgb(0xDDE1E6 >> 16, (0xDDE1E6 >> 8) & 0xFF, 0xDDE1E6 & 0xFF), 0));
-            steel.GradientStops.Add(new GradientStop(Color.FromRgb(0x98, 0xA0, 0xAA), 0.3));
-            steel.GradientStops.Add(new GradientStop(Color.FromRgb(0xD2, 0xD7, 0xDD), 0.5));
-            steel.GradientStops.Add(new GradientStop(Color.FromRgb(0x7C, 0x83, 0x8D), 0.75));
-            steel.GradientStops.Add(new GradientStop(Color.FromRgb(0xC3, 0xC8, 0xD0), 1));
-            steel.Freeze();
-            // Erlend, 9 Dec 2026: "the metal ring should be much wider, and a small counter-bevel ring outside". The main
-            // steel ring is 45.5 to 64 wide; outside it a narrow ring (64 to 69.5) shaded the other way round.
-            var counter = new LinearGradientBrush { StartPoint = new Point(0.9, 0.95), EndPoint = new Point(0.1, 0.05) };
-            counter.GradientStops.Add(new GradientStop(Color.FromRgb(0xF1, 0xF6, 0xFA), 0));   // the photo's bright chamfer and outer edge
-            counter.GradientStops.Add(new GradientStop(Color.FromRgb(0x98, 0xA0, 0xA8), 0.5));
-            counter.GradientStops.Add(new GradientStop(Color.FromRgb(0xCDD2D8 >> 16, (0xCDD2D8 >> 8) & 0xFF, 0xCDD2D8 & 0xFF), 1));
-            counter.Freeze();
-            // Measured on the photo (the dial is about 73 per cent of the bezel's radius): from outside in, a thin outer
-            // edge (65 to 69.5), a flat light band with the numbers (56 to 65) and a bright sloped chamfer by the glass
-            // (50.7 to 56), shaded the other way round.
-            var band = new LinearGradientBrush { StartPoint = new Point(0.1, 0.05), EndPoint = new Point(0.9, 0.95) };
-            band.GradientStops.Add(new GradientStop(Color.FromRgb(0xB4, 0xBA, 0xC2), 0));   // mid silver: the photo's band (CED5DB) looked white on the panel
-            band.GradientStops.Add(new GradientStop(Color.FromRgb(0x95, 0x9C, 0xA6), 0.5));
-            band.GradientStops.Add(new GradientStop(Color.FromRgb(0xAA, 0xB1, 0xBA), 1));
-            band.Freeze();
-            // the outermost edge is a darker grey in the photo (B4B8BB), only a thin line of it is bright
-            var edge = new LinearGradientBrush { StartPoint = new Point(0.9, 0.95), EndPoint = new Point(0.1, 0.05) };
-            edge.GradientStops.Add(new GradientStop(Color.FromRgb(0xB4, 0xB8, 0xBB), 0));
-            edge.GradientStops.Add(new GradientStop(Color.FromRgb(0x84, 0x8B, 0x93), 0.5));
-            edge.GradientStops.Add(new GradientStop(Color.FromRgb(0xA9, 0xAE, 0xB4), 1));
-            edge.Freeze();
-            Disc(Mid, Mid, 67.25, null, edge, 4.5);
-            Disc(Mid, Mid, 60.5, null, band, 9);
-            Disc(Mid, Mid, 53.35, null, counter, 5.3);
-            Disc(Mid, Mid, 65, null, new SolidColorBrush(Color.FromArgb(0x60, 0x20, 0x26, 0x30)), 0.7);   // the grooves between the zones
-            Disc(Mid, Mid, 56, null, new SolidColorBrush(Color.FromArgb(0x60, 0x20, 0x26, 0x30)), 0.7);
-            Disc(Mid, Mid, 69.7, null, new SolidColorBrush(Color.FromArgb(0x70, 0x30, 0x36, 0x40)), 0.6);   // a shadow edge, for light panels
-            Disc(Mid, Mid, 69.2, null, new SolidColorBrush(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF)), 0.7);   // the bright outer line
-            Disc(Mid, Mid, 50.5, null, new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)), 1.0);   // the glass's edge
+            // The bezel after Erlend's photo of the real watch (9 Dec 2026). Measured on it: the dial is about 73 per cent
+            // of the bezel's radius; from outside in a rounded outer edge (65 to 69.5), a flat silver band with the
+            // numbers (56 to 65) and a sloped chamfer by the glass (50.7 to 56). Erlend: "just a collection of circles, it
+            // does not give an impression of a bevel": so each zone is cut into small segments, shaded by the direction
+            // it faces (light from the top left): the outer edge is bright at the top left, the chamfer slopes the other
+            // way and is bright at the bottom right, the chamfer in three strips with a bright crest, the band flat.
+            // Erlend, 9 Dec 2026: "the clock does not belong on the background; you need something artistic or
+            // photorealistic, this is 1996-era graphics". Route A (the artistic one): a flat illustration in the panel's
+            // own language. Solid zones, no pretend chrome; the steel is said with one bright arc on the side that faces
+            // the light (top left) and one dark arc on the other, and a thin outline round it all.
+            Disc(Mid, Mid, 62.75, null, Rgb(0xB4B8BD), 13.5);   // the band with the numbers, one light grey ring out to the outline (Erlend: no white, no second ring)
+            Disc(Mid, Mid, 53.35, null, Rgb(0x868C94), 5.3);   // the chamfer by the glass
+            Disc(Mid, Mid, 56, null, Rgb(0x7E848C), 0.5);
+            Disc(Mid, Mid, 69.8, null, Rgb(0x4F555D), 0.7);    // the outline
+            Disc(Mid, Mid, 50.5, null, Rgb(0x2A2E33), 1.0);    // the glass's edge
             var (rx, ry) = P(60.5, 0);
             Disc(rx, ry, 3, red, new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)), 0.5);
             string[] minutes = { "10", "20", "30", "40", "50" };
