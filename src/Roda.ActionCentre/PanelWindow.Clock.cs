@@ -136,6 +136,7 @@ namespace Roda.ActionCentre
             {
                 BigClockFace.Dress => new WatchFace(size, WatchKind.Dress, dial24, dial),
                 BigClockFace.Commander => new WatchFace(size, WatchKind.Commander, dial24, dial),
+                BigClockFace.DressDark => new WatchFace(size, WatchKind.DressDark, dial24, dial),
                 _ => new PlainFace(size, dial24)
             };
             if (_bigClock != null) BlockBody.Children.Remove(_bigClock);
@@ -210,7 +211,7 @@ namespace Roda.ActionCentre
             foreach (BigClockFace f in Enum.GetValues(typeof(BigClockFace)))
             {
                 BigClockFace pick = f;
-                var item = new MenuItem { Header = pick.ToString(), IsCheckable = true, IsChecked = pick == current, StaysOpenOnClick = false };
+                var item = new MenuItem { Header = pick == BigClockFace.DressDark ? "Dress, dark" : pick.ToString(), IsCheckable = true, IsChecked = pick == current, StaysOpenOnClick = false };
                 item.Click += (s, e) => { _options.ClockFace = pick.ToString(); BuildBigClock(force: false); };
                 menu.Items.Add(item);
             }
