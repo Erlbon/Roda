@@ -86,6 +86,19 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
   Android, on Android 15 with Google Play, runs on Windows 11 26H2.
 - WSABuilds (https://github.com/MustardChef/WSABuilds): community builds of the original WSA
   with Google apps and root; its README reports crashes on newer Windows 11 builds.
+- Waydroid (https://github.com/waydroid/waydroid; write-up
+  https://www.opensourceprojects.dev/post/waydroid): confirmed by Erlend 9 Dec 2026 as the
+  Android project he meant ("It seems it is linux. Let us see what we can reuse").
+  GPL-3.0, Python, about 12.7k stars, release 1.6.3 on 28 May 2026 (checked on GitHub).
+  Runs a full Android 13 (LineageOS-based) in a Linux container, not a VM; apps can open as
+  separate windows on the Linux desktop ("multi-window" mode). Linux only: its docs list no
+  Windows or WSL route; for a VM they name QEMU with virtio-gpu 3D or GPU passthrough.
+  What we can reuse: the code is GPL-3.0, so ideas only inside Roda, or Waydroid runs
+  untouched as an outside engine inside a Linux machine of Spoke-Quadrum (WSL 2 or a VM),
+  with its app windows shown on the Windows desktop the way WSLg shows Linux windows. The
+  Android images are mostly Apache-2.0 (from AOSP) with some GPL-2.0 parts. Not checked yet:
+  whether WSL 2's kernel can carry what Waydroid needs (Android's binder), which decides WSL
+  against a VM. Its docs also name a paid licence as an option.
 - Fits: Spoke-Quadrum (machines: VMs, containers, WSL). Each would be an outside engine,
   started and shown through Roda, never built in.
 
@@ -337,6 +350,24 @@ ROADMAP.md 2530A; Spoke-Struo).
 - Ideas for the Code room: Project, then Session, then Agent as the layout; Goal mode;
   Allow / Ask / Deny tying in with Spoke-Ego's approvals; importing sessions from other
   tools; the phone view (compare PhoneBox).
+
+## Screenshot compression: Caesium (added 9 Dec 2026)
+
+Erlend: "This seems especially well for the compression of screenshots" (Spoke-Percipio).
+
+- Links: https://github.com/Lymphatus/caesium-image-compressor (the app; write-up
+  https://www.opensourceprojects.dev/post/caesium-image-compressor) and
+  https://github.com/Lymphatus/libcaesium (its engine).
+- Licences (checked on GitHub 9 Dec 2026): the app is GPL-3.0 (C++ and Qt), ideas only.
+  The engine, libcaesium, is Apache-2.0, written in Rust with a C interface, so Roda can call
+  it from C# and ship it with its notice.
+- Size: the app about 6.5k stars, last release 2.8.5 in May 2025; libcaesium last push
+  Sept 2026.
+- What: shrinks JPG, PNG, WebP and TIFF files while keeping them looking the same; can also
+  scale them down. Lossless or lossy, quality chosen by the user.
+- Use in Percipio: compress each screenshot as it is saved (PNG made smaller without loss,
+  or WebP for sharing), a size setting per save folder, and a "make smaller" action on any
+  picture in the file manager.
 
 ## Local versioning system (need, added 9 Dec 2026)
 
