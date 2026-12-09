@@ -1084,6 +1084,46 @@ current desktop's windows by accident. Never ask these again:
   screen stops being a feature desktop or Roda ends. The AI desktop thread gets the same rule.
 - 2203A a program that always opens on one desktop: a Later line on the roadmap (wording needs his yes).
 
+Answers of 7-8 Dec 2026 on per-screen desktops (per-screen-desktops thread, branch claude/per-screen-desktops-2ab96a;
+a survey of komorebi, GlazeWM, FancyWM, Dexpot, i3/sway, bspwm, xmonad,
+Hyprland, KDE 6.7, GNOME and macOS). Erlend, 7 Dec: "I expect each desktop to get its own number";
+"We have four screens. Only 1 of them is desktop 1 - the master"; the wheel on a screen's bar changes only that screen.
+Settled before the page (his words, 7 Dec): "the master screen can never be a feature desktop. Numbers should be unique.
+Windows own desktops are reserved the first numbers. We have four real desktops here, those are 1-4."; "I don't see why
+we cannot open machines on the master desktop."; "I think we need a dropdown list from the virtual desktop icon, at
+least if we have a number of desktops to chose from". This changes 494 and 2195A (all screens follow Windows' desktops),
+1942A step 4, 1972A, 2197B, 2198B and 2202A as below. Never ask these again:
+- 2340A the real desktops 1-4 are each screen's ordinary desktop: the master's is 1, the other screens 2-4; machine,
+  feature and extra ordinary desktops get the numbers after them.
+- 2341C screens 2-4 are numbered by place (top row first, left to right, then the next row), kept by the monitor's own
+  id, and can be changed in Settings on a drawing of the screens (as 1905C). erbo2: DISPLAY1 2, DISPLAY3 3, DISPLAY4 4.
+- 2342A a new desktop gets the lowest free number and keeps it while it exists; a feature desktop keeps it across
+  restarts.
+- 2343A, with Erlend's note: "\"desktops made on it\" ? You need to be able to select all feature desktops + virtual
+  desktops, unless you are master screen, in which case you do not get to choose feature desktop, but can still
+  select virtual desktops". So a screen is not limited to desktops made on it: every screen can pick every virtual
+  desktop, and every screen but the master can pick every feature desktop.
+- 2355C (asked in chat, 8 Dec: a screen picks a desktop another screen is showing) a desktop shown on another screen
+  is greyed out in the list and skipped by the wheel until that screen lets it go; no swapping, no taking it over.
+- 2344A Windows' own desktops are the master's row (the first build's list, keys, Task View and app-bar marks work on
+  the master); screens 2-4 use Roda's own desktops, their windows kept on every Windows desktop (as 2202A does).
+- 2345C Roda hides a desktop's windows by cloaking; on a Windows build Roda does not know, by minimizing, with a line in
+  Settings saying so.
+- 2346A a new window opens on its screen's current desktop when that is an ordinary one; on a machine or feature
+  desktop it goes to the master's current desktop.
+- 2347A a window dragged to another screen joins the desktop that screen shows.
+- 2348A an unplugged screen's ordinary windows join the master's current desktop; its machine and feature desktops wait
+  with their numbers until it is back (as 1969B); a running machine stays in the Machines menu.
+- 2349B the dropdown list on a screen's bar: this screen's desktops first, then the other screens', each under its
+  screen; a click on another screen's desktop shows it there.
+- 2350B next / previous desktop and moving the window act on the screen of the window in front.
+- 2351A any screen may have extra ordinary desktops ("New desktop on this screen").
+- 2352A feature desktops are desktops in a row; a screen may hold several; the short bar and the missing app bar
+  follow the desktop shown, not the screen; media keeps playing when stepped away from.
+- 2353A on a one-screen PC the master's row may hold feature desktops; Desktop 1 itself stays ordinary.
+- 2354C a machine's desktop opens on the screen whose bar it was opened from (the master too), and a machine given a
+  screen in Settings always opens there.
+
 ### Virtual desktops, first build (7 Dec 2026, branch claude/virtual-desktops-adb49c, commit 9522be6, pushed, not in main)
 
 - `src/Roda.VirtualDesktops` (+ `Roda.VirtualDesktops.Tests`, 11 tests): `Interop.cs` (the COM layout for builds
