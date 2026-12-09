@@ -131,8 +131,19 @@ namespace Roda.ActionCentre
         public void SetFullscreen(IEnumerable<System.Drawing.Rectangle> windows)
         {
             _fullscreenWindows = windows?.ToList() ?? new List<System.Drawing.Rectangle>();
-            if (_panel != null && _panel.IsShown && !_options.Pinned && EdgeStripSet.FullscreenOn(_edges.Current, _fullscreenWindows)) Close();
+            if (_panel == null) return;
+            bool here = EdgeStripSet.FullscreenOn(_edges.Current, _fullscreenWindows);
+            if (_panel.IsShown && !_options.Pinned && here) { Close(); return; }
+            // Roda change (9 Dec 2026, status panel over fullscreen): a pinned program panel gets out of the way too,
+            // and comes back when the full-screen program leaves the front
+            switch (_yield.Update(_options.Pinned, _panel.IsShown, here))
+            {
+                case YieldAction.Hide: Close(); break;
+                case YieldAction.Return: Open(manual: true); break;
+            }
         }
+
+        private readonly FullscreenYield _yield = new FullscreenYield();
 
         // For the control channel (1804A).
         public bool PanelShown => _panel != null && _panel.IsShown;

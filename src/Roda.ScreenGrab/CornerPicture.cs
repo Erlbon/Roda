@@ -46,7 +46,7 @@ namespace Roda.ScreenGrab
 
             var image = new Image
             {
-                Source = ToImageSource(picture),
+                Source = Thumbnail(picture, new System.Drawing.Size(_thumb.Width * 2, _thumb.Height * 2)),
                 Width = _thumb.Width,
                 Height = _thumb.Height,
                 Stretch = Stretch.Uniform,
@@ -132,10 +132,11 @@ namespace Roda.ScreenGrab
             _timer.Start();
         }
 
-        // A scaled-down copy for the picture, so the window does not hold a full four-screen grab twice.
-        private ImageSource ToImageSource(System.Drawing.Bitmap picture)
+        // A scaled-down frozen copy for the picture, so the window does not hold a full four-screen grab twice. Also the
+        // status panel's thumbnail (9 Dec 2026).
+        internal static ImageSource Thumbnail(System.Drawing.Bitmap picture, System.Drawing.Size box)
         {
-            var size = GrabLogic.FitInside(picture.Size, new System.Drawing.Size(_thumb.Width * 2, _thumb.Height * 2));
+            var size = GrabLogic.FitInside(picture.Size, box);
             using var small = new System.Drawing.Bitmap(picture, size);
             using var ms = new MemoryStream();
             small.Save(ms, ImageFormat.Png);
