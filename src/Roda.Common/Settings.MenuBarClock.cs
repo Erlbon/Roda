@@ -297,6 +297,14 @@ namespace Roda.Common
             set => Set(ref _statusPanelDressDial, value ?? "Silver");
         }
 
+        // The Skeleton face's dial, "Steel" (start) or "Gold" (9 Dec 2026).
+        private string _statusPanelSkeletonDial = "Steel";
+        public string StatusPanelSkeletonDial
+        {
+            get => _statusPanelSkeletonDial;
+            set => Set(ref _statusPanelSkeletonDial, value ?? "Steel");
+        }
+
         private string _statusPanelPlainDial = "Theme";
         public string StatusPanelPlainDial
         {
