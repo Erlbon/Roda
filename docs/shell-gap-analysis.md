@@ -191,8 +191,8 @@ Win+V, Win+., the touch keyboard, touch gestures, and the Settings app.
 
 ## Order to close the gaps
 
-1. **The VM round.** Roda as the logon shell, with cards 890, 902 and 915 plus Win+. and touch keyboard added. It
-   turns every ⚠ row into Has, Part or Missing.
+1. **The VM round** (`vm-shell-test.md`, scripts in `dev/vm-shell-test`). Roda as the logon shell, with cards 890,
+   902 and 915 plus Win+. and touch keyboard added. It turns every ⚠ row into Has, Part or Missing.
 2. **Whatever the VM round finds broken** among Settings, notifications (487), Snap and virtual desktops: these are
    daily needs.
 3. **Small taskbar ports from RetroBar (Apache):** 877, 868, 869, 871, 903, then auto-hide 867.
