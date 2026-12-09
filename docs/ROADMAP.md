@@ -18,7 +18,8 @@ Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec),
   same day (1190A-1202A, commit 36d70e5): Renew address, Repair, the step-by-step internet check and sign-in page,
   Details, Forget, hidden networks, public DNS, Wi-Fi radio on, bands, Windows' failure reasons, WPA3-Personal; in
   RodaPE also networks remembered on the stick and a driver search in the PC's own Windows. Volume and battery
-  still open.
+  items built 5 Dec 2026 (1761): volume slider, mute and mouse wheel; battery charge. Gaps in
+  `shell-gap-analysis.md`.
 - 487 app notifications (toasts) and their history.
 - 488 Windows-key shortcuts: which ones Windows still handles.
 - 498 speed on a real desktop, measured.
@@ -95,6 +96,16 @@ ShareX and Greenshot are GPL: ideas only. ScreenToGif (MS-PL) is left out. Captu
 
 **Built 4 Dec 2026** (commit cf15ed6, merged 1939241); in RodaPE too from bd3131d (Erlend: "Publish it to the RodaPE build too"; there the first Save As opens on the Ianitor stick), published to `roda-build\publish-pe` 4 Dec 01:51. Both builds: project `Roda.ScreenGrab` (+ 25 tests), the camera item, the Print Screen keys, Settings > Menu Bar > Screenshots, `THIRD-PARTY-NOTICES.md`. Look per Erlend: a rounded, soft, thin frame; 70 % dim outside, a faint blue wash inside. Tried on a laptop through a test harness; still to test inside Roda and in the VM round (does Roda get Print Screen while Windows' own Print Screen setting is on; does the delay catch an open menu).
 
+**The text extractor (9 Dec 2026).** Erlend had asked for the text extractor with the screen grabber; on 4 Dec only its screen capture was taken from PowerToys (921A) and the text reading itself was never carded, so it was missing. Now built: "Copy text from an area" in the camera menu and Win+Shift+T (PowerToys' key) crop an area, Windows' own reader (Windows.Media.Ocr: offline, the languages installed in Windows) reads it, and the text goes to the clipboard as plain text, with a note at the mouse ("Copied 3 lines of text", "No text found"). Ported from PowerToys Text Extractor (`PowerOCR\Helpers\OcrExtensions.cs`, `ImageMethods.cs`, MIT): small grabs are enlarged 2x before reading, Chinese and Japanese words are joined without spaces. The build stays `net10.0-windows`: `Roda.ScreenGrab` references Microsoft's two WinRT projection files (`Microsoft.Windows.SDK.NET.dll`, `WinRT.Runtime.dll`) straight from their package, so no project, path or installer step moves. Desktop build only: Windows PE has no reader, so RodaPE leaves the DLLs out (24 MB), hides the item and does not register the key. Tested 9 Dec on Homeserver3: Windows' Norwegian (nb) reader read two lines of 14 pt text exactly; at 9 pt one "l" came out as "I". Languages (Erlend: "Do we need additional dictionaries to capture different languages?", "also french and spanish, please"): Windows reads with the first language in the user's Windows language list that has a reader (here nb; en-US is installed too). With the nb reader, English, Norwegian (æøå) and German (äöüß) read exactly; French and Spanish lose their accents to Nordic letters ("à" became "å", "ô" "å", "ç" "q", "ñ" "fi", "¿" "i"); Russian (Cyrillic) came out as nonsense. Those need their own reader installed in Windows and a way to pick it. So (Erlend: "Yes, both"): the camera menu got "Read as" under "Copy text from an area": "Windows' choice (…)" first, then every reader installed in Windows, the chosen one ticked and kept in settings (`ScreenGrabTextLanguage`; a reader later removed from Windows falls back to Windows' choice). French and Spanish readers were installed on Homeserver3 to test it (Windows' optional features `Language.OCR~~~fr-FR` and `~~~es-ES`, no restart): with its own reader French read exactly, and Spanish was right except the opening "¡", read as "i". Same day, Erlend on "Send to AI" in the camera menu: "As it is now with copy to clipboard, that does the same job"; Settings > Menu Bar > Screenshots got "Show Send to AI in the camera menu", off by default ("tick off send to ai by default"); Shift+Print Screen keeps its own tick in the Keys list.
+
+### 3d, 9 Dec 2026: grabs in the status panel
+
+Erlend, 9 Dec 2026: "should the screengrabs post to the side panel when the panel is open instead of shown as toasts?"; the three questions after it answered in chat (no cards).
+
+| What | Size | Note |
+|---|---|---|
+| While the status panel is pinned open on the screen a grab was taken on, a copied grab goes into the panel instead of the corner picture (2218B): a "Screen grabs" block of its own above the alerts, the last 3 grabs, newest on top. Each has a thumbnail, the program's name and the time, "Save..." (the Save As box, 923) and an x; "Clear" empties the block, which hides when empty. Kept only while Roda runs. Panel closed, only slid open, on another screen, or behind a fullscreen program: the corner picture, as before | small | Built 9 Dec 2026 (branch claude/screengrab-in-panel): `PanelGrabs.cs` (rules, tested), `PanelWindow.Grabs.cs`, `ScreenGrabber.PostToPanel`. "Copy text" on each entry added with the text extractor (PR 56, 9 Dec, Erlend: "Yes, add it"): beside Save..., it reads the kept grab with the camera menu's "Read as" reader and copies the text; hidden where Windows has no reader |
+
 ## 3e. Decided Yes, from the GitHub sweep (4 Dec 2026)
 
 A wide GitHub search for Windows 11 shells, taskbars, docks and tray tools (about 100 projects, with licences and file paths). MIT, BSD and Apache code is ported with its notice in Roda's notices.
@@ -112,6 +123,8 @@ A wide GitHub search for Windows 11 shells, taskbars, docks and tray tools (abou
 New sources for cards already decided (no question needed): 933 PearUI `Dock/DockWindow.xaml.cs:735-760`, Atrium `native/core/bar_stacking.cpp`; 931 WindowScatter `ThumbnailManager.cs`, and DevShell's note that DWM thumbnails draw nothing in a transparent popup (`Interop/WindowPreview.cs`); 900 Files' folder watch on `$RECYCLE.BIN` (`RecycleBinCatalog.cs`, MIT file; Files has two licences, read each file's header); 881 Atrium's Settings-page table (`system_search_scope.cpp`); 888 tb-vol-scroll's step rule; 878-880 SemanticStart's `NameMatcher.cs` for acronyms. Not to be read: ExplorerEx (built from leaked Windows source); Explorip is non-commercial. Nothing open-source found for 899, 870 or 874.
 
 ## 3f. Decided Yes: Roda's action centre (5 Dec 2026, cards 1760-1768)
+
+The action centre is now called the status panel (2534A, section 6).
 
 Erlend's own design, in his words in `docs/action-centre-design.md`; ideas from other shells in `docs/action-centre-survey.md`. Desktop build; RodaPE keeps hiding the Windows Action Center item (1530A). Build status (5 Dec 2026, branch `claude/action-centre-ab5678`): slice 1 is built (project `Roda.ActionCentre`, tests in `Roda.ActionCentre.Tests`): the panel with edge open/close and pin (1760A), the two strips (1777, 1778; the five round icons are shown but not wired yet, 1761 and 1765 are slice 3), the do-not-disturb switch with the urgency rules and fullscreen toast (1763, 1767, 1768 fullscreen part, 1772-1774), alerts that stay until dismissed, expiry and a history (1762). Slice 2 is built too: disk on fixed drives (1769), CPU temperature through Windows' thermal zone counter (1770; on Erlend's laptop this reads one ACPI zone, not the CPU package, so a real CPU reading needs a hardware driver and is undecided), Windows Update through the Windows Update Agent (1771), each posting only when its level changes. Also in: a power strip at the bottom of the panel with Sleep, Log off, Restart and Shut down (1780, Erlend 5 Dec: the Roda menu keeps its own entries too, "for now"). Slice 3 is built: the five objects (Wi-Fi, volume, battery, Bluetooth, brightness) sit in the action centre or the menu bar, never both, all five in the panel on a fresh install (1761, 1775); they move by dragging (panel to bar, and bar to panel, which opens the panel at the edge during the drag), by right-click ("Move to ..."), and from a "where each item sits" list in Roda's settings (1765). Wi-Fi is the existing network item; volume (slider, mute, wheel) and battery (percent, charging) are new small items; Bluetooth and brightness are dimmed stand-ins that move too until 891 and 892 are built. With the action centre ticked off, the old behaviour returns. Not built: Windows notifications (1764), screen-sharing detection, history kept across restarts. It replaces the menu-bar item that only opens Windows' own Action Center, and it carries 487, 894, 1305 and 1306 inside it.
 
@@ -148,6 +161,8 @@ While something is going, it has a small live card above the alerts, and the ico
 | 2180A-2182B | "Other..." takes a length in the search box's words and a name; "Add alarm..." has a time, a name and day buttons; the three timer buttons are set in the Clock group of Settings | small | - |
 | 2183A, 2184A | "Again" on a timer's alert, "Snooze 10 min" on an alarm's | small | - |
 | - | Egg timer: "Egg..." on the Timer tab gives Soft, Medium and Hard (6, 8 and 10 min from when the water boils), each a named timer; the lengths are set in the Clock group of Settings | small | - |
+
+Found in use (Erlend, 9 Dec 2026, no card yet): "The pinned sidebar panel is overlapping even mstsc in fullscreen. That is not good". Fixed on branch `claude/status-panel-fullscreen`: a pinned status panel, and a pinned program panel, now get out of the way of a full-screen program in front on their screen (a Remote Desktop window, a game, a video), and come back when it leaves the front. Before this only an unpinned panel was kept shut (1768). Fullscreen is read from ManagedShell's `FullScreenHelper`, the same list the menu bar uses, and counts only on the panel's own screen (`ScreenEdges.HasFullscreenProgram`). The pinned width stays reserved meanwhile (the full-screen window covers it anyway; releasing it would resize every maximised window twice). Rule in `FullscreenYield.cs`, tested in `FullscreenYieldTests.cs`.
 
 ## 3g. From the feature go-through (5 Dec 2026, cards 1611 and 1620-1659)
 
@@ -253,6 +268,8 @@ Built in this order (1942A): 1. the Machines menu, then containers in it (3r), t
 | 1937C-1941B | Feature desktops: a desktop given over to one program or one kind of program, which fills it as part of the desktop (a media desktop, a machine's desktop). On a whole screen or on a virtual desktop; between Roda's bars, or truly full screen with a tick; machines only through Roda's own remote desktop window; the desktop's icon keeps its number, with a small mark for the kind | large | - |
 
 ## 3m. Decided Yes: feature desktops (6 Dec 2026, cards 1960-1973)
+
+Feature desktops are now called rooms, and the feature bar the room bar (2530A, 2533A, section 6). A room can also open in a window (2531A, 2532A).
 
 A feature desktop gives one screen to one task (media, a machine, hardware readings, a web page, an AI) and keeps every other window off it. It is step 3 of the order in 1942A, on a whole screen first; feature desktops on virtual desktops come with 494.
 
@@ -484,7 +501,161 @@ power buttons with words and the user's picture).
   one click; brightness as a slider for each screen, a laptop's own screen through Windows and external screens through
   their own controls (DDC/CI). Until then neither icon is shown. Sources: 892's PowerDisplay and twinkle-tray (above).
 
+## 3w. Decided Yes: spyware checks, shared with Ianitor (9 Dec 2026, cards 2500-2505)
+
+Both Roda and Ianitor were weak on spyware (Erlend, 9 Dec 2026: "common weakness. Low or none anti-spyware protection"). One set of checks, the same code in both, in its own engine Spoke-Vigil (section 5), which covers more than spyware: Ianitor runs it offline on a switched-off Windows, Roda runs it live. It builds on Ianitor's Startup doctor and keeps its marks (Looks fine / Look at this / Suspicious) and plain-words reasons. ClamAV stays Ianitor's only engine (177A-184A).
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 2500A | A list of known monitoring programs (keyloggers, "parental" or "employee" monitors, stalkerware), started now, for monitoring programs only, not adware. Each entry has a public source; none is made up. A match is "Suspicious", with the reason in plain words. Roda and Ianitor use the same list. This brings forward 184A's "later" for spyware only | medium | - |
+| 2501B | A section of its own, "Ways into this PC", at the top of the results: remote-control programs (AnyDesk, TeamViewer, RustDesk, ScreenConnect and the like) and Windows' own doors (Remote Desktop on, an SSH server, Tailscale, open shares). A RustDesk that Roda set up itself is marked "Known" | small | - |
+| 2502A | Added root certificates: every trusted root certificate that is not in Windows' own set, for the PC and for each user, marked "Look at this" with who issued it and when it was added. Offline and live | small | - |
+| 2503C | Roda checks the PC it runs on in two ways: a watcher on the startup places that raises an action-centre alert when a new entry appears (Turn off, which can be undone, Keep, Show in folder), and a "Check this PC" command for the full check | medium | - |
+| 2504A | Roda shows the PC's own virus protection: which antivirus, real-time on or off, how old its definitions are, as one action-centre line; an alert if it is turned off or the definitions are more than a week old | small | - |
+| 2505A | A Roda window listing the programs with internet connections open now: program, where to (name and country where known), signed or not, with the same marks as the checks. Live only | small | - |
+
+## 3x. Decided Yes: Spoke-Vigil (9 Dec 2026, cards 2506-2515)
+
+| Card | What |
+|---|---|
+| 2506A | Sincere reads the sensors, Vigil judges: Vigil owns the limits and the plain-words warnings. Erlend's addition: Vigil holds the mandate to interact with the user. Any other program that wants to do more than a toast message goes through Vigil |
+| 2507A | Vigil starts ClamAV's `clamscan.exe` as its own program and reads the result; ClamAV is never built into Vigil. Vigil is version-agnostic, so the ClamAV line (1.4 LTS in Ianitor today, 75B) is Ianitor's choice |
+| 2508A | Vigil is Apache-2.0, as Roda |
+| 2509A | C#, self-contained .NET 10: `vigil.exe` plus a class library. Erlend's addition: see section 4, code review and .NET 10 for Roda's older parts |
+| 2510B | A command line with JSON out and exit codes (`vigil check --target <drive>` offline, `--live`), and Roda uses the class library in-process for live checks. Vigil reads; it never changes the target |
+| 2511A | Repository Erlbon/Spoke-Vigil, private first (no GitHub Actions); public at its first real release, before Roda ships with it |
+| 2512A | First build: the offline spyware checks 2500A, 2501B, 2502A with JSON and exit codes, tested on a fake offline Windows tree. Live parts (2503C) next |
+| 2513A | Vigil is built on the laptop; wiring it into Ianitor (build, menu entry, VM round) is done on erbo2 afterwards |
+| 2514A | The Startup doctor's scanning is ported from PowerShell to C# in steps after the first build; the PowerShell doctor stays until Vigil does all it did. Its reversible "Turn off" (quarantine) stays in Ianitor's PowerShell |
+| 2515A | The name stays: Spoke-Vigil, `vigil.exe`. A web search on 9 Dec 2026 found no active trademark for the bare word (the USPTO record for VIGIL, serial 76177547, is abandoned); similar names exist (Timesys Vigiles, VIGILON) and a self-hosted SIEM tool is called "Vigil". Not checked outside the US |
+| Built 9 Dec 2026 | Live-only checks 2504A (virus protection state) and 2505A (programs with internet connections) are in Spoke-Vigil (PR 2, private repo). Vigil gives the programs and their signature state; the country of each address is not found (no address-to-country list). Still to build: Roda's own watcher and Check this PC (2503C), the Startup doctor port (2514A), the ClamAV runner (2507A), low storage space and overheating (no cards yet) |
+
+## 3y. Decided Yes: Tailscale in the network item; provider sign-in, calendars and tasks (9 Dec 2026, no cards yet)
+
+Erlend, 9 Dec 2026: "network gets tailscale /headscale support built in. Action centre clock/calendar gets task list
+added", then "Ical support for the calendar. We need to offer to link to different providers", then "Add option to log
+onto the major providers from our user page in the action bar". All four are on the list. The open questions in each
+row are settled in the build thread, not on a decision page first (Erlend, 9 Dec 2026: "defer to a build thread").
+
+| What | Size | Note |
+|---|---|---|
+| Tailscale in the network item: Tailscale and headscale built in, beside Wi-Fi and Ethernet in the menu-bar and action-centre network item (486). Signed in or not, this PC's tailnet address, the other machines with their state, connect and disconnect, and sign in to a tailnet on tailscale.com or on your own headscale server (its address set in Roda) | medium | The info stamp already reads a Tailscale row (2015C, 2021B). Tailscale's client and headscale are both BSD-3, so ports are allowed with their notices. To decide: Roda drives Windows' own Tailscale client (its `tailscale.exe` command line and local service), or carries the network part itself as a Spoke (section 5); exit nodes, MagicDNS and Taildrop in the first build or later; in RodaPE too; the Machines menu reaching tailnet machines (3l) |
+| Calendars in the action centre's clock: iCalendar (.ics) support, and an offer to link the calendar to a provider. Events show under the month view and as a mark on their day; a link is added, named, coloured and removed in the Clock group of Roda's settings | medium | Providers to offer: an .ics subscription address (any provider's "secret address", read only), CalDAV (iCloud, Fastmail, Nextcloud, many others; read and write), Google Calendar and Microsoft 365 / Outlook.com (each through its own sign-in and API). To decide: which providers in the first build; read only or also make events; how often to fetch, and offline use; where sign-in tokens are kept (Windows' credential store); reminders as action-centre alerts; an iCalendar library under MIT, BSD or Apache, or our own reader; whether a CalDAV link also brings its tasks (VTODO) to the task list below |
+| Sign in to the major providers from the user page: the action centre's footer with the account picture and name (`PanelWindow.User.cs`) opens the identity store's page (3z): Google, Microsoft and Apple, plus CalDAV and other servers, each with Sign in or Sign out. The calendars and the task list above are its first users | small, on top of 3z | Every sign-in goes through the browser, Microsoft included; Windows' own account broker only as an option where Windows is already signed in with a Microsoft account (3z) |
+| A task list in the action centre's clock and calendar: tasks beside the month view, ticked off there, with a due date shown on its day | medium | Sits with the clock's box and menu (1909B-1922A, 2420B-2426B). To decide: Roda's own list kept on the PC, or tasks from somewhere else (Microsoft To Do, Outlook, CalDAV, a Markdown file); reminders as action-centre alerts; whether a task's day shows in the month view |
+
+## 3z. Decided Yes: the identity store and approvals, Spoke-Ego (9 Dec 2026, no cards yet)
+
+Erlend, 9 Dec 2026: "I am imagining a central identity store, which can help approve other parts of the programs",
+then, on Windows' account broker, "That is IF you signed into windows with an MS account. I rarely do, because i think
+it should be optional, not mandatory", then "Keep in mind this is more far-reaching than a simple calendar. This
+contains all kinds of identity accesses", and "yes, do that". The open questions are settled in the build thread.
+
+One place that holds every identity Roda uses, decides which part of Roda may use which, asks the user when needed,
+and keeps a log. No part of Roda signs in on its own or keeps its own secrets.
+
+| What | Size | Note |
+|---|---|---|
+| What it holds: online accounts (Google, Microsoft, Apple, GitHub, and what the SoMe, media and Code desktops need); server and service logins (CalDAV, headscale and Tailscale, Proxmox and other machines in the Machines menu, 1946A; VNC, 1811B); SSH keys for machines and git; API keys | large | Every identity is optional: nothing in Roda needs an account, and Windows' own sign-in is never touched. Links to the user's own accounts, not a Roda account (Roda's web page lists "an account to sign in to" as not wanted) |
+| Approvals with no account behind them: the MCP tools that act (1982C), an AI agent working inside a machine (1983A), administrator steps (the sensor helper, 1967B; Hyper-V access, 1935A) | medium | The same grants and log as for accounts |
+| The store: secrets encrypted with the user's Windows login (Windows' credential store; the TPM where the PC has one). Never in `settings.json`, the logs or the control channel | medium | - |
+| Grants: which part of Roda may use which identity, for what, and how it is approved: silently, ask once, ask every time, or Windows Hello (face, fingerprint or PIN) | medium | The store checks which program is asking (its file path and signature) before it answers |
+| Use without handing over: where it can, the secret never leaves the store. SSH works as an agent (the store signs, the key stays in); online accounts give out short-lived tokens only, never the long-lived one | medium | - |
+| The page: every identity, each part that used it and when, Sign in, Sign out and revoke. Opened from the user page in the action centre (3y) | medium | - |
+| Sign-in: every online account through the provider's own page in the browser, Microsoft included. Windows' own account broker only as an option, offered only where Windows is already signed in with a Microsoft account; Roda never suggests adding one or "Use this account everywhere on your device" | small | Apple has no sign-in for other programs: iCloud and CalDAV use app-specific passwords. Google needs Roda registered and, for a public release, verified (calendar access counts as sensitive; unverified, users see a warning and at most 100 can sign in) |
+| A program of its own, a Spoke (section 5): its own process, repository and licence, with a small fixed set of commands over Roda's local channel. Roda works without it; what needs it greys out | - | It is the most valuable target on the PC, so it stays apart from Roda's interface, whose crashes and bugs cannot reach the secrets. Spoke-Ego |
+
+Stays as it is:
+- No Windows passwords, ever: running a program as another user stays Windows' own prompt (3j, "Roda never sees it").
+- Not a password manager for websites (Bitwarden and KeePass do that); a link to one may come later.
+- Not in RodaPE: a rescue stick carries no accounts.
+
+What it is not: a wall against harmful programs. Any program running as the user can read Windows' credential store;
+the store keeps Roda's own parts to their grants and shows what was used.
+
+Decisions it touches, for the build thread:
+- 3n says the AI desktop holds "no AI account, password or API key". Either the AI desktop stays outside the store, or
+  3n is opened again.
+- Tailscale and headscale (3y) and the Machines menu (3l) keep their logins in the store instead of each their own.
+
+### 3z security (Erlend, 9 Dec 2026: "We might need some security protocols and encryptions on this?", then "yes, please add")
+
+Rule: no cryptography of our own. Every algorithm comes from Windows or .NET, or from a reviewed library below.
+
+| Part | What | Note |
+|---|---|---|
+| What it guards against | A stolen or lost PC and a disk read elsewhere (encryption at rest); another Windows user on the PC (keys per user); a part of Roda going past its grant (checked on every call); someone at the PC while the user is away (Windows Hello again for sensitive grants). Harmful programs running as the user: slowed and logged, not stopped | Written down as a threat model in the repository before the build |
+| Encryption at rest | One key per secret (AES-256-GCM), those keys wrapped by one master key; the master key protected by DPAPI (the user's Windows login) and, where the PC has a TPM, sealed in it, so a copied disk alone opens nothing. Sensitive items can need Windows Hello each time | No secret in plain text in files, logs, crash dumps or `settings.json`; secrets wiped from memory after use where .NET allows |
+| The channel | A local named pipe only, never a network port, locked to the user. Every call: the calling process, its file path and its code signature are checked, then the grant. Each request carries a fresh random value and a time limit, so a caught request cannot be sent again | Needs Roda and every Spoke code-signed: open, for the release |
+| Sign-in | OAuth 2.0 with PKCE in the browser, back to a local address that listens only during the sign-in; no client secret inside Roda. Only the access a grant needs, more asked for later. Parts get short-lived tokens; the long-lived one stays in Spoke-Ego, and Sign out also revokes it at the provider | - |
+| SSH | Spoke-Ego answers as an SSH agent on the pipe Windows' own OpenSSH agent uses, so git and ssh work without ever seeing the key | Turned on by the user; Windows' own agent service off while it is |
+| The log | Every use, each entry chained to the one before by a hash, so a changed or removed entry shows. Never a secret in it | - |
+| Backup and a new PC | Off by default. On: an export encrypted with a passphrase of the user's (Argon2id). Without it: sign in again on the new PC | Open: offer a backup at all |
+| Before release | Tests for the security parts, including attempts to break them; an outside review of Spoke-Ego, whose code stays small enough for one | - |
+
+### 3z: open source to use, and what we build ourselves
+
+Licences as found on 9 Dec 2026 by listing, to be checked again in each repository before use. MIT, BSD, ISC and
+Apache code can be used with its notice; GPL code only as ideas, unless Spoke-Ego takes a GPL licence of its own
+(section 5 allows a Spoke its own licence).
+
+| Need | Use | Licence | Build ourselves |
+|---|---|---|---|
+| AES-GCM, random numbers, hashes | .NET's `System.Security.Cryptography` (Windows CNG underneath) | MIT (.NET) | - |
+| Master key under the Windows login | DPAPI through `System.Security.Cryptography.ProtectedData` | MIT (.NET) | - |
+| Master key in the TPM | Windows' Platform Crypto Provider through CNG; Microsoft's TSS.MSR only if CNG falls short | Windows API; MIT | The thin layer that seals and opens the key |
+| Windows Hello before a secret opens | Windows' `KeyCredentialManager` and `UserConsentVerifier` | Windows API | When to ask, per grant |
+| Passphrase for a backup (Argon2id) | NSec (on libsodium) or Konscious.Security.Cryptography.Argon2 | MIT (libsodium ISC) | The export format |
+| Microsoft sign-in in the browser | MSAL.NET (`Microsoft.Identity.Client`) with the system browser, not Windows' broker | MIT | - |
+| Google sign-in | `Google.Apis.Auth` | Apache-2.0 | Roda's registration with Google |
+| Other OAuth and OpenID providers | Duende `IdentityModel.OidcClient` | Apache-2.0 (check: Duende changed licences on some of its products) | - |
+| Token cache encrypted on disk | MSAL's cache extensions (`Microsoft.Identity.Client.Extensions.Msal`) as a model | MIT | Our own store holds all tokens, not MSAL's cache |
+| Talking over the pipe | StreamJsonRpc (JSON-RPC over the pipe) | MIT | The command set; the caller check (the pipe's client process id, then its signature through Windows' `WinVerifyTrust`) |
+| SSH agent | SSH.NET for key formats; PuTTY's Pageant and Windows OpenSSH's agent as the protocol to answer | MIT; MIT; ideas only | The agent itself (a small protocol) |
+| Code signing | SignPath Foundation (free code signing for open-source projects) or Azure Trusted Signing (paid) | service | The signing step in the release build |
+| Threat model | OWASP Threat Dragon | Apache-2.0 | The model itself |
+| Fuzz tests on the channel | SharpFuzz | MIT | The tests |
+| A whole password store to learn from | KeePassXC (its database format, Windows Hello unlock, SSH agent) | GPL-3: ideas only | - |
+| A secrets server | OpenBao (the open fork of HashiCorp Vault) | MPL-2.0 | Not used: made for servers, far more than one PC needs |
+| Grants, approvals and their rules | No library fits a desktop shell | - | Ours: the grant model, the ask-once and Windows Hello rules, the hash-chained log, the page in the action centre |
+
+## 3aa. Decided Yes: remote desktop, out of this PC and into it (9 Dec 2026, cards 2560-2579)
+
+A review of remote desktop both ways against 3j, 3l and what is built (Erlend, 9 Dec 2026: "Roda - remote desktop client/server - open a thread and look at the roadmap and gaps"). All nineteen answers on the page were the recommendation; 2579A (VNC) was decided in chat afterwards. Decision page: `C:\Temp\Claude\roda-remote-desktop\index.html`. Most rows belong to Roda's own remote desktop window (step 2 of 1942A); where a row says so, it also reaches Remote Desktop Connection in step 1 through Roda's .rdp file (2114A). Licences checked on GitHub on 9 Dec 2026.
+
+Out of this PC:
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 2560A | Each session runs in its own process: a small program of Spoke-Quadrum (`quadrum.exe`, its own repository) that draws the session in a window that looks and behaves like Roda's, placed by the room. A session that crashes closes alone; Roda says the session ended and offers Reconnect. The Machines menu stays in Roda until Quadrum's first build, and is asked about again then | medium | - |
+| 2561A | Roda's window holds Windows' own remote desktop control through Devolutions' MsRdpEx package, for the control only, without its hooking into mstsc | small | MsRdpEx (MIT, C#, net10.0-windows) |
+| 2562A | What travels with a session is chosen for each computer in "Edit remote computer": the clipboard (also files) and sound played here are on; the microphone, the camera, drives (picked one by one), printers, smart cards and USB devices are off. Written into Roda's .rdp file, so it works in step 1 too; Roda's own window reads the same choices | small | - |
+| 2563A | Screens, for each computer: this screen (the default), all screens, or screens picked on a drawing of the screens. The picture follows the window's or room's size and the screen's scaling, also after a move to another screen | medium | - |
+| 2564A | Windows keys (the Windows key, Alt+Tab, Win+D) go to the remote computer only while the session fills its screen or room. Ctrl+Alt+Home, or the pointer resting at a borderline, gives Roda back its keys and bars | small | - |
+| 2565A | After a drop, Roda tries again quietly for two minutes over the last picture, with a strip "Reconnecting to (name)... try n" and Stop. Then one status panel alert with Reconnect (1936B); the room keeps the picture until it is closed | small | - |
+| 2566A | Certificates: the first time, the certificate's name, issuer and fingerprint with "Trust this computer", remembered for that computer. A changed certificate stops the connection with a red screen that says what changed; only "Trust the new one" goes on. Network level authentication always; never the older sign-in | small | - |
+| 2567A | Gateways are saved once and picked for each computer: an RD Gateway or an SSH jump host. SSH computers pass the jump host to ssh; for an RDP computer behind a jump host, Roda opens the tunnel with Windows' own ssh and connects through it. RD Gateway lines go into Roda's .rdp file, so step 1 has them too | medium | FreeRDP's gateway code (Apache-2.0) for Roda's own client |
+| 2568A | Remote computers get a dot: when the Machines menu opens, Roda knocks once on each one's port (3389, 22 or its own); green if it answers, grey if not. Nothing runs in the background | small | - |
+| 2569A | "Wake" in a remote computer's submenu (Wake-on-LAN). Roda learns the network card's address when it sees the computer on the local network, or it is typed in. Away from that network, Roda asks a computer you pick there (over SSH, for example one on the tailnet) to send the packet. A tick lets Connect wake the computer first | small | - |
+| 2570A | "Look on this network" in the "Add a remote computer" window lists the names computers announce on the local network (mDNS, NetBIOS), only when it is clicked. No port scan | small | Zeroconf (MIT, C#) or net-mdns (MIT, C#) |
+| 2571A | "Save as .rdp file..." on a computer's right-click menu, never with a password; an .rdp file dropped on the Machines menu or opened in the Add window becomes a computer. Windows' own program keeps opening .rdp files from Explorer | small | - |
+| 2572A | "Open its files" on an SSH computer opens the file program chosen for it (WinSCP, FileZilla or another already on the PC), as databases do (2121A). Roda installs none | small | - |
+| 2579A | VNC (Erlend, 9 Dec 2026: "We also need a discussion about VNC and other standards. When to add", answered in chat). Now: VNC computers in Roda's list of remote computers, a third kind beside Remote Desktop and SSH, each opening in the VNC viewer chosen for it that is already on the PC, as databases do (2121A); Roda installs none. Later, with QEMU and Proxmox (1945A, 1946A), whose consoles need it: Roda's own VNC session, a second kind of session in Quadrum's program (2560A) | small, then medium | MarcusW.VncClient (MIT, C#) for Roda's own session |
+| 2580B | SPICE, the other console of QEMU and Proxmox, in chat: a Proxmox machine (1946A) and a QEMU machine on this PC (1945A) can also open in the SPICE viewer already on the PC; Roda installs none. For QEMU on this PC, SPICE is offered only when that QEMU build has it (Roda checks QEMU's own help for `-spice`); otherwise only VNC (2579A), which stays the default either way. Why the check: many Windows builds of QEMU have no SPICE, and where they do it has failed to open its sockets (QEMU issue 1426) and run slowly (SPICE issue 36, from 2019 and closed); found 9 Dec 2026, sources from 2019 to 2023; checked again the same day, see section 4 (2581A) | small | No client to port: spice-gtk and the SPICE server are LGPL-2.1 (by Debian's and openSUSE's packaging); the viewer's licence not found |
+
+Into this PC:
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 2573A | While someone is connected in, a line in the status panel: who, from where (the Tailscale name where it is known) and since when, with Disconnect, and Sign out, which asks first (the other user's unsaved work is lost). "Connections into this PC..." shows a read-only history of connections and failed attempts for the last 30 days, from Windows' own event log. This fills in 1812C's alert | medium | - |
+| 2574A | 1812C's setting: network level authentication always; only your own account at first, others added from a list; Windows' firewall rule for remote desktop limited to the local network and Tailscale (100.64.0.0/10), with "Anywhere" as a tick that warns | small | - |
+| 2575D | A way in where Windows has none (Windows Home, RodaPE): FreeRDP's shadow server and RustDesk are tried side by side on a Windows Home VM, as the FreeRDP probe did for the client, and the choice is made after. RemoteViewing's VNC server (BSD, archived) and the GPL VNC servers are not in the probe | medium (the probe) | FreeRDP's shadow server (Apache-2.0, has a Windows part, untested); RustDesk (AGPL-3.0, only as an engine, section 5) |
+| 2576A | Helping the person at another PC: "Help the signed-in user" in a remote computer's submenu, through Windows' own shadow mode (Remote Desktop Connection's `/shadow`) on a PC where you are an administrator. Watch, or take over, after the person there says yes | small | - |
+| 2577B | RodaPE connects out: Roda's own FreeRDP client goes into RodaPE once it is built (WinPE has no Remote Desktop Connection). A way into RodaPE is asked again after the 2575D probe | small | Tell Ianitor |
+
 ## 4. Later (ask again when this list is planned)
+
+- Code review and move to .NET 10 for Roda's older parts (Erlend, 9 Dec 2026, with 2509A): review the older code, and bring every part still on an older .NET (for example the .NET 6 helpers found in the Ianitor PE round of 4 Dec: RodaFind, RodaSearchHost) up to .NET 10. Today all 35 projects in the repository's `src` target net10.0-windows, so first check which parts are meant.
 
 - 930 jump lists: right-click a program on RodaBar for its recent files and its tasks (1624B; mockups first). Source: 1302.
 - 931 window previews on hover, with a full-size peek (1623B). Bring Cairo's own preview code (`TaskThumbWindow`, `TaskThumbnail`) back from the parent of `c968d87` (413).
@@ -496,9 +667,15 @@ power buttons with words and the user's picture).
 - 494 virtual desktops, with an icon for each desktop: the current one in the menu bar, and each program's desktop beside it in the app bar. 1 a circle, 2 a line, 3 to 12 the shape with that many corners, each with its number inside; 20 px; the current desktop filled, the others outlined (1822C-1827A). Windows' own taskbar never shows which desktop you are on. Brought forward by the Machines menu (1782B), which puts each machine on its own desktop. Feature desktops on virtual desktops come with it (1942A).
 - With 494: different programs on different desktops, and Roda's own names. The app bar shows the pins kept on every desktop at the top, then the pins of the current desktop, and lists only the programs open on this desktop, with "Show all desktops" at the bottom; pins are per desktop, the same on every screen (1844B-1846A). Every desktop can be named in Roda, so desktops can be sorted as you like; the name is Windows' own desktop name, so Task view shows it too. Virtual machines and remote computers get a Roda name besides their own, which stays untouched and shows on hover. The menu bar shows the current desktop's name beside its icon, with the full name on hover. A machine's desktop starts with the machine's name and closes with it; once renamed in Roda, it keeps the new name (1847C-1849A).
 - Windows' accent colour as Roda's highlight colour (1882B).
-- VNC connections in the Machines menu (1811B): needs a VNC library under the MIT or BSD licence, or our own code. Libraries that allow it: MarcusW.VncClient (community fork, MIT) and RemoteViewing (BSD).
-- QEMU in the Machines menu (1945A): it runs the .qcow2 images Ianitor supports. Roda never installs it.
-- Virtual machines on other computers in the Machines menu, with start, stop and state: Proxmox and another PC's Hyper-V first (1946A).
+- VNC connections in the Machines menu (1811B), Roda's own VNC session with QEMU and Proxmox (2579A; until then VNC computers open in a viewer already on the PC, section 3aa): needs a VNC library under the MIT or BSD licence, or our own code. Libraries that allow it: MarcusW.VncClient (community fork, MIT) and RemoteViewing (BSD). RemoteViewing is archived on GitHub, last change August 2023 (checked 9 Dec 2026).
+- QEMU in the Machines menu (1945A): it runs the .qcow2 images Ianitor supports. Roda never installs it. Its consoles: VNC (2579A), and SPICE where its build has it (2580B).
+- Virtual machines on other computers in the Machines menu, with start, stop and state: Proxmox and another PC's Hyper-V first (1946A). Proxmox consoles over VNC (2579A) or SPICE (2580B).
+- Our own work on SPICE and QEMU on Windows. Decided 9 Dec 2026 in chat, 2581A and 2582B: start now, with fixes and tests sent upstream. Erlend, 9 Dec 2026, on SPICE being unstable on Windows: "if spice is unstable, then that sounds like a task for us", then "and we might very well end up doing something special to qemu as well". The SPICE server and spice-gtk are LGPL-2.1 and QEMU is GPL-2.0, so this is never code inside Roda: fixes sent to the SPICE and QEMU projects, or a Windows build of QEMU with SPICE of our own, in a Spoke of its own. Not in Spoke-Quadrum: a Spoke has one licence, and a GPL part makes the whole Spoke GPL (section 5). Roda and Quadrum start it as a program and talk to it from outside, as for every engine.
+  - 2581A, QEMU issue 1426 first: `-display spice-app` cannot work on Windows. QEMU always asks for a Unix socket, and the SPICE server leaves Unix sockets out of its Windows build. We work out a small fix (on Windows, spice-app falls back to TCP on 127.0.0.1), build QEMU on the laptop and test it there; Erlend writes and sends the patch. QEMU's SPICE code has no maintainer ("Orphan" in QEMU's MAINTAINERS file), and the issue has had no maintainer reply since January 2023.
+  - 2582B, WHPX testing with the same build: the WHPX patches waiting on the qemu-devel list (the CET patch of 8 Dec 2026, the migration series) are tested on the laptop and on erbo2, and Erlend sends the Tested-by replies. QEMU's stable releases now leave WHPX out, and QEMU does not count WHPX as a security boundary.
+  - QEMU's rules for AI help (in QEMU master from 8 Dec 2026): commit messages, cover letters, issue texts and replies to reviewers are written by a human, and no agent posts anything; small LLM-assisted fixes are allowed when disclosed with an `AI-used-for:` line. So Erlend writes and sends; Claude reproduces, measures, tests and drafts code he can explain.
+  - State found 9 Dec 2026: QEMU 11.1.0 (11 Aug 2026) is 4,162 commits behind master; 11.1.4 (28 Nov 2026) is the latest stable release; 11.2.0 is due 8 or 15 Dec. The MSYS2 and Stefan Weil builds for Windows now build with SPICE (read from their build recipes; the binaries not checked), so "missing from many builds" (2021) no longer holds; the socket fault of 1426 does. SPICE issue 36 (slow) is from 2019 and was closed four days after it was opened.
+  - Not decided: a Windows build of QEMU of our own, in a Spoke. It is worth it only if we carry fixes upstream has not taken. QEMU in the Machines menu (1945A) is planned on its own.
 - A sound device for each feature desktop, so a media desktop can play through the TV's speakers (1971B). Until then, Windows' own setting for each program in the Volume mixer.
 - An AI agent working inside a machine (1983A): an agent with computer use works in a virtual machine, Windows Sandbox or WSL, shown on the AI screen through Roda's own remote desktop window, where you can take over at any time. After that window (step 2 of 1942A).
 - Tools that act, for Roda's MCP server for users (1982C): open a program, move a window or bring it forward, post an alert. Each is off until it is ticked in Roda's settings.
@@ -518,11 +695,19 @@ power buttons with words and the user's picture).
 - The AI desktop is likely to become the Code desktop (Erlend, 8 Dec 2026: "the AI feature is likely to become the Code feature, I think programming tools also fit in under the same umbrella"). The AI kind (3n, built) would widen to programming tools beside the AI programs: editors and IDEs, terminals, git tools, each as a client profile (1985C), with the same three layouts, session states and "Send to". To settle when planned: the kind's name on the bar and in Settings, whether chat-only AI apps stay on it, and which programming tools come ready-made. Not decided.
 - "Add recommended programs" in the Programs menu (Erlend, 8 Dec 2026: "we should wrap choco or pinget so we can have a "add recommended programs" to the menu"). Roda would install them through a package manager it wraps, not with installer code of its own: Chocolatey (choco) or Pinget (Devolutions' portable winget, MIT: one exe, no MSIX, the winget community source and its ids). Erlend's other projects already do this: the Ianitor builder always uses Pinget, never winget (913B); W11PPI tries Pinget first with winget as backup (1387A, `Deploy\Engine\Software.ps1`), and winget ids are its fallback when a Chocolatey install fails. Study: `C:\Temp\Claude\w11ppi-pinget\findings.md` (27 Nov 2026). It would be the Programs menu's first part that uses the network: the edit mode's uninstalling stays offline (2386C). To settle when planned: which package manager, where the recommended list comes from, and what is asked before an install. Not decided.
 - Small USB sensor panels that Windows does not see as a monitor (Turing Smart Screen and the like): Roda would draw its page and send it as a picture, with a driver of its own for each model (1973C).
+- Built-in RustDesk support (idea, to be discussed; Erlend, 9 Dec 2026: "roda could have built-in rustdesk support"). RustDesk is an open remote-control program (Rust, with its own relay and ID server that can be self-hosted). It would join remote desktop (3j) and the Machines menu: RustDesk connections in Roda's list of remote computers, sessions on their own virtual desktop, and incoming RustDesk sessions as action-centre alerts like 1812C. The licence is AGPL-3.0 by its repository (to check), so for Roda it is ideas only: RustDesk runs as its own program that Roda starts and talks to from outside, never code inside Roda (section 5, engines). Likely home: Spoke-Quadrum. Tie to the spyware checks (Ianitor and Roda, 9 Dec 2026): remote-control programs are a common way in, so a RustDesk that Roda set up itself must not be marked as an unknown remote-access tool. Not decided. 2575D (9 Dec 2026): RustDesk is tried beside FreeRDP's shadow server on a Windows Home VM as a way into this PC, and decided after (section 3aa).
+- Reaching this PC from a web browser, with nothing installed on the other side (2578A). Sources: Myrtille (Apache-2.0, C#, a gateway on Windows; last change March 2024) and Apache Guacamole (Apache-2.0, a Linux server).
+- Game-grade streaming with very low delay (2578A): Sunshine and Moonlight, both GPL-3.0, so only as an engine; it would sit with the Games room (Spoke-Otium).
 
 ## 5. Platform
 
 - .NET 6 to .NET 10: done on 6 Dec 2026, before the first release (Erlend, 6 Dec 2026, replacing 403B's "after the release": the release is late anyway). Roda, RodaFind and RodaSearchHost carry their own .NET 10 runtime.
-- First Roda release only on Erlend's go (219A).
+- First releases (Erlend's go, 219A): RodaPE 0.4.532 on 6 Dec 2026 (pre-release, for Ianitor), then Roda 0.4.600,
+  0.4.605 and 0.4.610 on 7 Dec 2026 (zip and installer, `RodaSetup-<version>-x64.exe`, with SHA256SUMS), all built on
+  Erlend's PC. GitHub was to build nothing before a release (6 Dec 2026, commit a473b7e); with the releases out, the
+  GitHub build (`.github/workflows/build.yml`, 9 Dec 2026) builds on pushes to main and on pull requests, once GitHub
+  Actions is turned on for the repository. Later releases come from it, which SignPath Foundation needs before it
+  signs (3x).
 - Background engines may carry their own licence (Erlend, 8 Dec 2026: "I think all of the features or themes will have a background engine, it is fine if those engines have a seperate license"). Each feature desktop or theme can have an engine behind it, and an engine may be GPL, LGPL or AGPL code (a retooled Pidgin, for example), while Roda itself stays Apache-2.0 and the borrowing rule (GPL code is ideas only inside Roda) is unchanged. What keeps them apart, so the GPL does not reach Roda:
   1. The engine is a program of its own (its own .exe and process), never a DLL or library loaded into Roda.
   2. Roda talks to it only from outside, through a small written-up channel: command line, a pipe or local socket with simple messages, or files (as the AI state command, 1977A, and the sensor helper, 1967B, already do). No shared internal data structures.
@@ -536,14 +721,44 @@ power buttons with words and the user's picture).
   - Spoke-Otium (first Spoke-Leisure; 2402B, "leisure"): games (the games desktop). Pairs with Negotium.
   - Spoke-Negotium (first Spoke-Work; 2403B, "business", literally "not leisure"): work programs.
   - Spoke-Struo (first Spoke-Code; 2404A, "I build, I arrange"): the AI desktop as it becomes the Code desktop, with programming tools, Roda's MCP server for users (1982C) and the AI agent in a machine (1983A). Kept apart from Work.
-  - Spoke-Quadrum (Erlend, 8 Dec 2026: "I think Spoke-Desktop handles the machines part. Everything happens through a desktop", then "spoke-Quadrum for Desktop"): the Machines menu, virtual machines, containers, WSL, Roda's own remote desktop window, VNC and QEMU later (3l, 3r). Every machine is reached through a desktop.
+  - Spoke-Quadrum (Erlend, 8 Dec 2026: "I think Spoke-Desktop handles the machines part. Everything happens through a desktop", then "spoke-Quadrum for Desktop"): the Machines menu, virtual machines, containers, WSL, Roda's own remote desktop window, VNC and QEMU later (3l, 3r). Every machine is reached through a desktop. Each remote session runs in its own Quadrum program (2560A, section 3aa).
   - Spoke-Sincere (Erlend, 8 Dec 2026: "Spoke-Sincere for hardware"): the hardware desktop's readings and the sensor helper with administrator rights (1967B, 1968A, 1770), carrying LibreHardwareMonitorLib (MPL-2.0); small USB sensor panels later (1973C).
-  - Spoke-Percipio: the screen grabber, with screen and sound recording later (Erlend, 8 Dec 2026: "Yes, Screen grabber is a spoke", then "ok, go percipio"). Percipio is Latin for "I take hold of, I perceive"; "Percy" was dropped because BrowserStack's screenshot-testing tool is called Percy.
+  - Spoke-Fanum: the screen grabber, with screen and sound recording later (Erlend, 8 Dec 2026: "Yes, Screen grabber is a spoke"). Named Percipio until 9 Dec 2026, when Erlend renamed it (2541, section 6): "Profanum?", then "In front of the shrine", then "We can ditch Pro, and call it Fanum instead". Fanum is Latin for "shrine"; the message still comes across: "we offer up our grabs to the shrine". Percipio clashed with Skillsoft's learning platform, and "Percy" with BrowserStack's screenshot-testing tool.
   - Spoke-Fingo: creative work, image and video editing (Erlend, 8 Dec 2026: "Spoke-Creo ?", then "Spoke-Fingo is fine"). Fingo is Latin for "I shape, I mould"; Creo is PTC's well-known CAD program.
   - Spoke-Indago: search (RodaFind, RodaSearchHost), which Erlend has plans for (8 Dec 2026: "in my head it is seeker", then "Spoke-Indago then"; "Seeker" is taken by other Windows search tools and Solana's phone). Indago is Latin for "I track down, I search out".
+    Wanted for it (Erlend, 9 Dec 2026, no card yet): Alt+Space zooms the search toward the user: it takes the centre of the screen with a dropdown, for the more serious queries (the box in the status panel and menu bar stays for quick ones). "We also need to add a lot of logic to that search field" ("Det skal få kjørt seg"). First piece, decided 2558A: commands start with a space and the verb turns bold (see `docs/action-centre-handover.md`). Check before building: the launcher already answers Alt+Space (the "What is where" card 2012 names it), and Alt+Space is Windows' own window menu; one of them has to give way or the two share the key.
     - Search by picture (Erlend, 9 Dec 2026: "add the dhash to roda roadmap for the seeker"): find the pictures that look like a given one, wherever they are on the PC's disks, also when they were resized, re-saved in another format or downloaded twice under another name. "Where else do I have this picture?", and near-copies of the same picture side by side. Not decided: where it shows (RodaFind, a right-click item on a picture), and which disks are indexed by default.
       - The fingerprint is a dHash: a 64-bit difference hash of a 9x8 greyscale thumbnail, each bit saying whether a pixel is brighter than its right-hand neighbour; two pictures are the same when at most 8 bits differ (unrelated pictures differ by about 32). Near-blank pictures (greyscale standard deviation under 10) are never matched, since they all hash alike. Exactly as in cbzredactor (`core/credit_pages.py`, `dhash`, `is_plain`, MATCH_DISTANCE 8), so Indago's fingerprints and cbzredactor's comic-cover stamps can be compared. cbzredactor is GPL-3.0: Indago writes its own C# for it (the algorithm is a few lines and widely published), or Erlend relicenses that part of his own code.
       - Where the fingerprints are kept: in an index of Indago's own (path, size, change time, picture size, dHash), never inside the files. cbzredactor can keep its stamp in a CBZ's ZIP comment, but JPG, PNG and PDF have no such place, and writing EXIF or XMP would change the files (exact-copy checks and backups would then see them as changed). A file whose size and change time are unchanged is never read again, the role the page's CRC and size play in cbzredactor's stamp.
       - PDFs: the first page, drawn by Windows' own PDF renderer (Windows.Data.Pdf). Not PyMuPDF/MuPDF, which is AGPL.
       - Tried first outside Roda (9 Dec 2026), in a Python prototype on F:\Maritime: 26,763 pictures fingerprinted in about 5 minutes with 22 processes on the 5900X, none unreadable. 1,043 unsorted research pictures were then searched among 19,563 filed ones and the pairs checked by eye: at 0-3 bits apart every pair was the same picture (also recoloured, re-tinted and watermarked copies), at 4-5 bits about 1 in 6, at 6-8 bits none: printed pages, tables and archive cards share a layout and land within 8 bits of each other. So cbzredactor's 8 is far too loose for a search among thousands of pictures (it works there because a page is compared with a few marked credit pages). Indago starts at 3 bits for "the same picture" and shows 4-5 as "maybe", side by side; to be tried when planned: a 16x16 dHash (256 bits), or a second fingerprint (pHash) and the picture's proportions, to tell look-alike pages apart. Prototype: `D:\temp\_Claude\maritime_reorg\image_index.py` (index, find, buckets).
+  - Spoke-Vigil: the PC's watchman, shared by Roda and Ianitor (Erlend, 9 Dec 2026: "Is this heading into Spoke-Vigil country?", then A). Not only spyware (Erlend: "Vigil is a lot more than spyware, though. virus, overheating, low storage space etc...."): it watches for whatever is wrong with the PC and says so in plain words. First the spyware checks of section 3w: the list of monitoring programs (2500A), "Ways into this PC" (2501B), the root-certificate check (2502A) and the live watcher (2503C). Then viruses, overheating, low storage space and the like. Ianitor's product is an executable of Vigil that Ianitor calls (Erlend: "the product for Ianitor has to be an executable of vigil, which can be called"); it checks a switched-off Windows offline, while Roda uses Vigil live. Ianitor's Startup doctor becomes its offline mode. Self-contained .NET runs in the Ianitor PE, as Roda does, so the executable can be C#. Decided 9 Dec 2026 (cards 2506-2515, section 3x). Vigil is Latin for "watchman", beside Ianitor, "doorkeeper". Name checked: no active trademark for the bare word VIGIL; see section 3x.
+  - Spoke-Ego: the identity store and approvals (3z; Erlend, 9 Dec 2026: "Spoke-Ego if you need a codename", then "or is
+    that superego?"). Ego is Latin for "I": the identity. Freud's superego, the conscience that approves, fits the
+    approval side, but the word is a modern translation of his German "Über-Ich", not Latin like the other Spokes' names.
   Stays in Roda (Erlend, 8 Dec 2026, "I think you are right"): the Web page desktop with Roda's one shared web engine, which several desktops use.
+
+## 6. Names (9 Dec 2026, cards 2530-2545)
+
+A review of the names of Roda's parts: correct, easy to understand, not used for something else (Erlend, 9 Dec 2026: "we need a critical analysis of the different named parts of Roda ... I am especially thinking about the feature desktop", then "also the \"action centre\" is probably misnamed"). Decision page: https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d. The page first showed these cards as 2510-2525; Spoke-Vigil had taken 2506-2515 (3x) in the meantime, so they were renumbered by adding 20, and Erlend's answers are recorded under the new numbers.
+
+Older sections keep the old words as they were decided; the new names below apply from now on, in the roadmap and in what people see. Code names (FeatureDesktop, ActionCentre, RodaBar, AppBar) stay until a quiet moment (2533A).
+
+| Card | What | Size | Note |
+|---|---|---|---|
+| 2530A | The feature desktop is now a **room**: the Media room, the Machine room, the Hardware room, the Web page room, the AI room (later Code), the Games room, the SoMe room; "Make this screen a room...". A room is one place for one kind of tool, on a whole screen, a virtual desktop or in a window | - | Xerox PARC's Rooms (1980s) was the first desktop given to one task |
+| 2531A | A room in a window works in two ways, by what is inside. Rooms Roda draws itself (Web page, Hardware, a machine through Roda's own remote desktop window) open as one real Roda window. Rooms of other programs (Media, AI, Games, SoMe) get a frame: a window-sized area Roda keeps, where the layouts place and guard the programs' own windows; moving or resizing the frame moves them. 2159A holds: Roda never takes another program's window into a frame of its own | medium | - |
+| 2532A | A PC with one screen gets the room in a window first, and a room on a virtual desktop when 494 comes (1972A now gives both) | - | Changes 1972A |
+| 2533A | The words around it follow: room bar (was feature bar), room wallpaper, a "Rooms" page in Roda's settings, "kinds of room" in the roadmap. Code names stay until a quiet moment | small | - |
+| 2534A | The action centre is now the **status panel**: the menu bar's right side made large (1924A). Windows 11 dropped the name Action Center, and the panel holds mostly state, timers, the calendar and the account, not actions | small | - |
+| 2535A | The app bar is now the **program panel**: pinned and open programs on the left, the mirror of the status panel. "Appbar" is Windows' API word for any docked bar, and Roda says "programs" everywhere else | small | - |
+| 2536A | RodaBar is now the **window bar**: open windows at the bottom; menu bar at the top, window bar at the bottom | small | - |
+| 2537B | The info stamp keeps its name, one spelling everywhere: "info stamp" (Erlend: "desktop info is too generic and used by other programs. info stamp is rather unique"). The "Information stamp" section on the Desktop settings page becomes "Info stamp" | small | - |
+| 2538A | Roda's own settings window is always "Roda settings", with the wheel icon; the Settings menu (3u) keeps its name | small | - |
+| 2539A | Developer tools are now the **developer channel** (as 1977A already says), apart from browsers' F12 developer tools | small | - |
+| 2540B | Spoke names show in Roda and carry over to separate programs (Erlend: "We want to offer seperate programs based on most of the spokes. That means the names need to carry over"). Each Spoke name is a product name, so each gets a name check before its first release | - | - |
+| 2541 | The screen grabber's Spoke is renamed from Percipio to **Fanum** (Erlend, 9 Dec 2026: "Profanum?", then "In front of the shrine", then "We can ditch Pro, and call it Fanum instead"): fanum is Latin for "shrine", and "we offer up our grabs to the shrine". This also ends the clash with Skillsoft's Percipio, which 2540B made a product-name clash | - | - |
+| 2542A | Sincere keeps its name | - | - |
+| 2543A | Vigil keeps its name | - | - |
+| 2544A | Fingo keeps its name | - | - |
+| 2545 | The edge strips are now **borderlines**: the 10 px lines kept free at a screen's edge, from which the status panel and the program panel open (Erlend, 9 Dec 2026: "I said borderlines") | small | - |

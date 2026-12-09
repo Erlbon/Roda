@@ -1,0 +1,73 @@
+# The VM round: Roda as the logon shell in Windows 11
+
+The test that turns every ⚠ and Untested row of `shell-gap-analysis.md` into Has, Part or Missing. It covers the
+logon basics (1863B), the 17 Explorer-hosted jobs, Windows' own panels (890), the rest of the VM list (902) and
+PowerToys (915). Written 9 Dec 2026; run it on the PC that hosts the Hyper-V VM, not in a cloud session (it needs
+the VM and its screen).
+
+Scripts: `dev/vm-shell-test/Host-RodaVm.ps1` (on the host) and `dev/vm-shell-test/Test-RodaShell.ps1` (in the VM).
+Neither has been run yet: the first run is also the scripts' own test, so expect to fix small things on the way.
+
+## What it needs
+
+- A Windows 11 Hyper-V VM, signed in once as a local test user, with Guest Services on (PowerShell Direct).
+- A Roda build for the VM: the publish folder with `Roda.exe` (x64).
+- An elevated PowerShell on the host. Optional: a USB stick or a spare VHD (B17), an .iso (B18), and in Roda's
+  Settings the Developer tools tick, so the script can read Roda's status and log through `Roda.exe /ctl`.
+
+## Steps
+
+1. **Prepare** (host): `.\Host-RodaVm.ps1 -Action Prepare -VMName <vm> -RodaFolder <publish folder>`.
+   It checkpoints the VM ("Before Roda shell test"), copies Roda and the test script to `C:\RodaTest`, and sets
+   the test user's `Shell` value to `C:\RodaTest\Roda\Roda.exe`, the change `Roda.exe /makeshell` makes.
+2. **Sign out and in** (VM), without Shift. Note how long it takes until Roda's bars are up.
+3. **Run the test** (VM, a normal Windows PowerShell 5.1 window, opened with Win+R or Ctrl+Shift+Esc > Run new task):
+   `powershell -ExecutionPolicy Bypass -File C:\RodaTest\Test-RodaShell.ps1`.
+   It gathers the facts first, then goes through the checks one by one: it says what it will do, presses the keys
+   or opens the page, takes a screenshot, lists the windows that appeared, and asks for a verdict (W works,
+   P partly, M missing, N cannot test here) and a note. Click back into its window to answer.
+   `-FactsOnly` stops after the facts; `-Only B01,B02` runs those checks; `-NoEndChecks` leaves out round Z.
+4. **Round Z last.** Z01 and Z02 kill Roda to test the watchdog (482); after Z02 Explorer is running, so sign out.
+   Z03 (sign out, restart, shut down, Shift at sign-in) is answered in a second run: `-Only Z03`.
+5. **Collect** (host): `.\Host-RodaVm.ps1 -Action Collect -VMName <vm>` copies `C:\RodaTest\results` to
+   `dev\vm-shell-test\results\<vm>` (not checked in: screenshots are large and show the VM).
+6. **Restore** (host): `.\Host-RodaVm.ps1 -Action Restore -VMName <vm>` reverts to the checkpoint (asks first), or
+   `-Action Explorer` makes Explorer the shell again and keeps the VM as it is.
+
+Ways back if Roda will not start: hold Shift while signing in (Explorer starts), the watchdog's fallback, or
+Restore from the host.
+
+## What it gathers without asking (facts.json)
+
+| Fact | Why |
+| --- | --- |
+| Windows build, the `Shell` value for the user and for every user | Which shell this session really is |
+| Which shell hosts run: explorer, sihost, ShellExperienceHost, StartMenuExperienceHost, SearchHost, TextInputHost, ctfmon, SystemSettings, TabTip and more | The Explorer-hosted jobs need these; a host that never starts explains a Missing |
+| Run keys and Startup folders, each with enabled and running | Start-up programs (A03) |
+| Store apps' start-up tasks, each with running | 1861B |
+| Active Setup components that would run for this user, with their commands | 1861B: Erlend wants to check each against the "Not wanted" list before Roda runs any |
+| Virtual desktops in the registry | Whether Windows' desktops exist with Roda as the shell (1862C, 494) |
+| Permission to read other programs' notifications | Decides 487 (902) |
+| Screens; Roda's version, status and logged errors | Context for every verdict |
+
+## The checks and the gap rows they settle
+
+| Round | Checks | Gap rows |
+| --- | --- | --- |
+| A, logon basics (1863B) | A01 Roda is the shell; A02 wallpaper per screen; A03 start-up programs; A04 tray icons; A05-A07 Settings app, Personalisation, Lock screen; A08 Control Panel | Be the logon shell; Wallpaper; Run keys; Tray icons; Settings app |
+| B, Explorer-hosted | B01 Win+X; B02 Alt+Tab; B03 Task View; B04 Win+Left; B05 Win+Z; B06-B07 a virtual desktop made and closed; B08 Win+V; B09 Win+.; B10 Win+K; B11 Win+P; B12 Win+A; B13 Win+N; B14 volume key pop-up; B15 a program's toast; B16 touch keyboard; B17 safely remove; B18 AutoPlay; B19 gestures | The 17 ⚠ rows |
+| C, Windows' panels by route (890) | C01 `ms-availablenetworks:`; C02 `ms-actioncenter:`; C03 Roda's Task View command | Quick Settings panel; Task View |
+| D, the rest of 902 and 915 | D01 dead tray icons; D02 the other Win shortcuts; D03 resolution and scale changes (908); D04 PowerToys | Tray icons (874); Win shortcuts (488); Screen changes; 915 |
+| Z, ends the session | Z01 one kill, Roda comes back; Z02 two kills, Explorer starts; Z03 sign out, restart, shut down, Shift at sign-in | Crash recovery (482); Power and session (483) |
+
+Not covered here: B19 touch gestures need a touch screen or touchpad, which a Hyper-V VM lacks; answer N and test
+on a laptop later. 890's second route (calling the shell's experience managers from Roda) needs Roda code; this
+round only shows whether the plain routes work.
+
+## After the run
+
+1. Bring `results.md` back (a cloud session can read it once it is in a branch or pasted into chat).
+2. Each check names its gap row: set that row in `shell-gap-analysis.md` to Has (W), Part (P) or Missing (M), and
+   drop the ⚠ where Windows' own feature works with Roda as the shell.
+3. New cards for what the round finds missing and wanted; the Active Setup list goes to Erlend as its own page
+   (1861B).
