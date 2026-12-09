@@ -330,6 +330,24 @@ namespace Roda.Clock.Tests
             Assert.Equal(ClockRequestKind.Timer, ClockRequests.Parse("timer 25", Today).Kind);   // the others still work
         }
 
+        [Fact]
+        public void A_command_typed_in_the_search_box_starts_with_a_space()
+        {
+            // 2558A: the space is the mark; the same words without it are a plain search
+            Assert.Equal(ClockRequestKind.Task, ClockRequests.ParseTyped(" task buy milk", Today).Kind);
+            Assert.Equal(ClockRequestKind.Timer, ClockRequests.ParseTyped(" timer 25", Today).Kind);
+            Assert.Equal(ClockRequestKind.Stopwatch, ClockRequests.ParseTyped(" stopwatch", Today).Kind);
+            Assert.Equal(ClockRequestKind.Until, ClockRequests.ParseTyped(" until 24.12", Today).Kind);
+            Assert.Equal(ClockRequestKind.OldStyle, ClockRequests.ParseTyped(" 25.10.1917 os", Today).Kind);
+            Assert.Null(ClockRequests.ParseTyped("task buy milk", Today));
+            Assert.Null(ClockRequests.ParseTyped("task manager", Today));
+            Assert.Null(ClockRequests.ParseTyped("timer 25", Today));
+            Assert.Null(ClockRequests.ParseTyped("", Today));
+            Assert.Null(ClockRequests.ParseTyped(null, Today));
+            Assert.Null(ClockRequests.ParseTyped("   ", Today));
+            Assert.Null(ClockRequests.ParseTyped(" taskbar settings", Today));   // a space and no known verb: a search
+        }
+
         // ---- the file ----
 
         private sealed class TempFolder : IDisposable
