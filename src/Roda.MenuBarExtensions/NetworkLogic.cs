@@ -189,17 +189,34 @@ namespace Roda.MenuBarExtensions
         public static bool IsSelfAssigned(string ipv4) => ipv4 != null && ipv4.StartsWith("169.254.", StringComparison.Ordinal);
 
         /// <summary>
-        /// Whether an adapter that is up is shown as a wired link. With a gateway it is a working link. Without one it is
-        /// shown only when its address failed (none, or 169.254: the router did not answer, 1190A), and it is not one of
-        /// the virtual adapters that never have a gateway (a Hyper-V switch, a VPN or Tailscale tunnel, Bluetooth).
+        /// What Windows itself says about an adapter (MIB_IF_ROW2.InterfaceAndOperStatusFlags, read by GetIfTable2):
+        /// a real device, one of Windows' hidden filter layers, and whether it has a port (8 Dec 2026).
         /// </summary>
-        public static bool ShowAsWired(string description, string address, string gateway)
+        public sealed class AdapterFlags
         {
+            public bool Hardware { get; set; }
+            public bool Filter { get; set; }
+            public bool ConnectorPresent { get; set; }
+        }
+
+        /// <summary>
+        /// Whether an adapter that is up is shown as a wired link. With a gateway it is a working link. Without one it is
+        /// shown only when its address failed (none, or 169.254: the router did not answer, 1190A), and it is a real
+        /// adapter: not one of Windows' hidden filter layers (WFP, QoS Packet Scheduler, "...-0000") or WAN Miniports,
+        /// and not one of the virtual adapters that never have a gateway (a Hyper-V switch, a VPN or Tailscale tunnel,
+        /// Bluetooth). 8 Dec 2026: on a real PC every filter layer showed as "Wired: no address" and pushed the Wi-Fi
+        /// section out of sight; Windows' own flags now decide, and the words are the fallback when they cannot be read.
+        /// </summary>
+        public static bool ShowAsWired(string description, string address, string gateway, AdapterFlags flags = null)
+        {
+            if (flags != null && flags.Filter) return false;
             if (gateway != null && address != null && !IsSelfAssigned(address)) return true;
             if (address != null && !IsSelfAssigned(address)) return false; // a fixed address and no gateway: a virtual switch
             string d = description ?? "";
-            string[] virtualWords = { "Virtual", "Hyper-V", "VPN", "Tailscale", "Wintun", "WireGuard", "TAP-", "Bluetooth", "Loopback", "VMware", "VirtualBox" };
             if (d.IndexOf("Hyper-V Network Adapter", StringComparison.OrdinalIgnoreCase) >= 0) return true; // the VM's own NIC
+            if (flags != null) return flags.Hardware && flags.ConnectorPresent;
+            string[] virtualWords = { "Virtual", "Hyper-V", "VPN", "Tailscale", "Wintun", "WireGuard", "TAP-", "Bluetooth", "Loopback", "VMware", "VirtualBox",
+                                      "WAN Miniport", "Packet Scheduler", "LightWeight Filter", "Filter Driver", "Filter-0", "Kernel Debug", "Teredo", "6to4", "IP-HTTPS", "ISATAP" };
             return !virtualWords.Any(w => d.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
