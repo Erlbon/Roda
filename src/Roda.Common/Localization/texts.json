@@ -5124,6 +5124,9 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "M6,3.5 A4.5,4.5 0 1 1 5.99,3.5 z M6,3.5 V1.5 M4.5,1 H7.5": "geometry (the menu bar clock's stopwatch mark, Clock.xaml.cs)",
+  " M6,8 V5.5": "geometry (the stopwatch mark's hand)",
+  " M4.8,6.2 V9.8 M7.2,6.2 V9.8": "geometry (the stopwatch mark's pause bars)",
   "Month": "value (the saved state of the status panel's block, Settings.StatusPanelBlockView; \"Tasks\" is one too, and has Norwegian because the panel also shows it)",
   "Programs menu category: ": "fragment (the start of a category's own key, FreedesktopCategories.OwnKeyPrefix)",
   "Erlbon": "name (the GitHub account Roda's releases are on)",
