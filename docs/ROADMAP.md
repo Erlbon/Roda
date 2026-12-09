@@ -495,8 +495,42 @@ row are settled in the build thread, not on a decision page first (Erlend, 9 Dec
 |---|---|---|
 | Tailscale in the network item: Tailscale and headscale built in, beside Wi-Fi and Ethernet in the menu-bar and action-centre network item (486). Signed in or not, this PC's tailnet address, the other machines with their state, connect and disconnect, and sign in to a tailnet on tailscale.com or on your own headscale server (its address set in Roda) | medium | The info stamp already reads a Tailscale row (2015C, 2021B). Tailscale's client and headscale are both BSD-3, so ports are allowed with their notices. To decide: Roda drives Windows' own Tailscale client (its `tailscale.exe` command line and local service), or carries the network part itself as a Spoke (section 5); exit nodes, MagicDNS and Taildrop in the first build or later; in RodaPE too; the Machines menu reaching tailnet machines (3l) |
 | Calendars in the action centre's clock: iCalendar (.ics) support, and an offer to link the calendar to a provider. Events show under the month view and as a mark on their day; a link is added, named, coloured and removed in the Clock group of Roda's settings | medium | Providers to offer: an .ics subscription address (any provider's "secret address", read only), CalDAV (iCloud, Fastmail, Nextcloud, many others; read and write), Google Calendar and Microsoft 365 / Outlook.com (each through its own sign-in and API). To decide: which providers in the first build; read only or also make events; how often to fetch, and offline use; where sign-in tokens are kept (Windows' credential store); reminders as action-centre alerts; an iCalendar library under MIT, BSD or Apache, or our own reader; whether a CalDAV link also brings its tasks (VTODO) to the task list below |
-| Sign in to the major providers from the user page: the action centre's footer with the account picture and name (`PanelWindow.User.cs`) opens a page listing Google, Microsoft (365 and Outlook.com) and Apple (iCloud), plus CalDAV for any other, each with Sign in or Sign out and what it is linked to. One sign-in per provider serves every Roda part that uses it: the calendars and the task list above first | medium | Each provider's own sign-in in the browser (OAuth); for iCloud and CalDAV an app-specific password; Roda never sees a provider password, and tokens are kept in Windows' credential store. These are links to the user's own accounts, not a Roda account (Roda's web page lists "an account to sign in to" as not wanted). To settle in the build thread: which Roda parts may use each link besides calendars and tasks (mail counts, contacts, files), and what Sign out removes |
+| Sign in to the major providers from the user page: the action centre's footer with the account picture and name (`PanelWindow.User.cs`) opens the identity store's page (3x): Google, Microsoft and Apple, plus CalDAV and other servers, each with Sign in or Sign out. The calendars and the task list above are its first users | small, on top of 3x | Every sign-in goes through the browser, Microsoft included; Windows' own account broker only as an option where Windows is already signed in with a Microsoft account (3x) |
 | A task list in the action centre's clock and calendar: tasks beside the month view, ticked off there, with a due date shown on its day | medium | Sits with the clock's box and menu (1909B-1922A, 2420B-2426B). To decide: Roda's own list kept on the PC, or tasks from somewhere else (Microsoft To Do, Outlook, CalDAV, a Markdown file); reminders as action-centre alerts; whether a task's day shows in the month view |
+
+## 3x. Decided Yes: the identity store and approvals, Spoke-Ego (9 Dec 2026, no cards yet)
+
+Erlend, 9 Dec 2026: "I am imagining a central identity store, which can help approve other parts of the programs",
+then, on Windows' account broker, "That is IF you signed into windows with an MS account. I rarely do, because i think
+it should be optional, not mandatory", then "Keep in mind this is more far-reaching than a simple calendar. This
+contains all kinds of identity accesses", and "yes, do that". The open questions are settled in the build thread.
+
+One place that holds every identity Roda uses, decides which part of Roda may use which, asks the user when needed,
+and keeps a log. No part of Roda signs in on its own or keeps its own secrets.
+
+| What | Size | Note |
+|---|---|---|
+| What it holds: online accounts (Google, Microsoft, Apple, GitHub, and what the SoMe, media and Code desktops need); server and service logins (CalDAV, headscale and Tailscale, Proxmox and other machines in the Machines menu, 1946A; VNC, 1811B); SSH keys for machines and git; API keys | large | Every identity is optional: nothing in Roda needs an account, and Windows' own sign-in is never touched. Links to the user's own accounts, not a Roda account (Roda's web page lists "an account to sign in to" as not wanted) |
+| Approvals with no account behind them: the MCP tools that act (1982C), an AI agent working inside a machine (1983A), administrator steps (the sensor helper, 1967B; Hyper-V access, 1935A) | medium | The same grants and log as for accounts |
+| The store: secrets encrypted with the user's Windows login (Windows' credential store; the TPM where the PC has one). Never in `settings.json`, the logs or the control channel | medium | - |
+| Grants: which part of Roda may use which identity, for what, and how it is approved: silently, ask once, ask every time, or Windows Hello (face, fingerprint or PIN) | medium | The store checks which program is asking (its file path and signature) before it answers |
+| Use without handing over: where it can, the secret never leaves the store. SSH works as an agent (the store signs, the key stays in); online accounts give out short-lived tokens only, never the long-lived one | medium | - |
+| The page: every identity, each part that used it and when, Sign in, Sign out and revoke. Opened from the user page in the action centre (3w) | medium | - |
+| Sign-in: every online account through the provider's own page in the browser, Microsoft included. Windows' own account broker only as an option, offered only where Windows is already signed in with a Microsoft account; Roda never suggests adding one or "Use this account everywhere on your device" | small | Apple has no sign-in for other programs: iCloud and CalDAV use app-specific passwords. Google needs Roda registered and, for a public release, verified (calendar access counts as sensitive; unverified, users see a warning and at most 100 can sign in) |
+| A program of its own, a Spoke (section 5): its own process, repository and licence, with a small fixed set of commands over Roda's local channel. Roda works without it; what needs it greys out | - | It is the most valuable target on the PC, so it stays apart from Roda's interface, whose crashes and bugs cannot reach the secrets. Spoke-Ego |
+
+Stays as it is:
+- No Windows passwords, ever: running a program as another user stays Windows' own prompt (3j, "Roda never sees it").
+- Not a password manager for websites (Bitwarden and KeePass do that); a link to one may come later.
+- Not in RodaPE: a rescue stick carries no accounts.
+
+What it is not: a wall against harmful programs. Any program running as the user can read Windows' credential store;
+the store keeps Roda's own parts to their grants and shows what was used.
+
+Decisions it touches, for the build thread:
+- 3n says the AI desktop holds "no AI account, password or API key". Either the AI desktop stays outside the store, or
+  3n is opened again.
+- Tailscale and headscale (3w) and the Machines menu (3l) keep their logins in the store instead of each their own.
 
 ## 4. Later (ask again when this list is planned)
 
@@ -555,4 +589,7 @@ row are settled in the build thread, not on a decision page first (Erlend, 9 Dec
   - Spoke-Percipio: the screen grabber, with screen and sound recording later (Erlend, 8 Dec 2026: "Yes, Screen grabber is a spoke", then "ok, go percipio"). Percipio is Latin for "I take hold of, I perceive"; "Percy" was dropped because BrowserStack's screenshot-testing tool is called Percy.
   - Spoke-Fingo: creative work, image and video editing (Erlend, 8 Dec 2026: "Spoke-Creo ?", then "Spoke-Fingo is fine"). Fingo is Latin for "I shape, I mould"; Creo is PTC's well-known CAD program.
   - Spoke-Indago: search (RodaFind, RodaSearchHost), which Erlend has plans for (8 Dec 2026: "in my head it is seeker", then "Spoke-Indago then"; "Seeker" is taken by other Windows search tools and Solana's phone). Indago is Latin for "I track down, I search out".
+  - Spoke-Ego: the identity store and approvals (3x; Erlend, 9 Dec 2026: "Spoke-Ego if you need a codename", then "or is
+    that superego?"). Ego is Latin for "I": the identity. Freud's superego, the conscience that approves, fits the
+    approval side, but the word is a modern translation of his German "Über-Ich", not Latin like the other Spokes' names.
   Stays in Roda (Erlend, 8 Dec 2026, "I think you are right"): the Web page desktop with Roda's one shared web engine, which several desktops use.
