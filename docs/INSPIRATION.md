@@ -111,8 +111,9 @@ Filed under Spoke-Quadrum (he wrote "Quadro"). Licences checked on GitHub 9 Dec 
   active. Erlend, 9 Dec 2026: "why not put ducklake in it?" Yes. A data lake format: the
   data sits as Parquet files in a plain folder, and a small catalog database (DuckDB, SQLite or
   PostgreSQL) records every change. That gives snapshots and time travel (query a table as it
-  was last week), and transactions over many files. Use: a local "workspace" where imported
-  CSVs and query results are kept as versioned tables, not loose files. It also links to the
+  was last week), and transactions over many files. Use: an opt-in local "workspace" where
+  pulls from databases and saved results are kept as versioned tables (CSV stays the main
+  file; see "CSV stays the main local file"). It also links to the
   local versioning need below (versions of data, not just of files).
   Erlend, 9 Dec 2026: "Ducklake looks like a shoo-in, unless there are reasons not to."
   No reason not to; five things to design for:
@@ -182,8 +183,70 @@ anything can happen." So: these five first, and a way in for anything else. Chec
 - Query history kept across sessions, saved queries, results kept in tabs.
 - Schema browser; compare two tables or two result sets.
 - Import and export between CSV, Excel, Parquet and database tables.
-- Workspace on DuckLake: every import and saved result is a versioned table with time travel.
+- Opt-in workspace on DuckLake: a database pull or saved result can be kept as a versioned
+  table with time travel; CSV files stay as they are.
 - Connections kept in Windows Credential Manager, never in a plain file.
+
+### CSV stays the main local file (Erlend, 9 Dec 2026)
+
+"I like the idea of keeping csv as the main files locally. that suits my idea of thinking."
+Local data lives as CSV files the user can open anywhere. DuckDB queries them in place.
+With DuckLake (decided 9 Dec 2026, A): CSV files are the truth and DuckDB queries them in
+place. DuckLake (Parquet) is an opt-in workspace for what needs versions, such as pulls from
+the work databases and saved results; anything in it can be exported back to CSV.
+
+## Spreadsheet: an Excel alternative (need, added 9 Dec 2026)
+
+Erlend: "We do need some kind of excel alternate". Sits with the CSV and SQL client: the same
+CSV files, opened as a sheet with formulas, or queried with SQL. Licences checked on GitHub
+9 Dec 2026.
+
+### Upcycle candidate
+
+- ReoGrid (https://github.com/unvell/ReoGrid): MIT, C#, about 1.6k stars, last push Sept
+  2026. A spreadsheet control for WinForms and WPF with formulas, cell styles, charts and
+  xlsx. The only real .NET base found; quiet, so an upcycle fit.
+
+### Engines and file libraries (permissive)
+
+- IronCalc (https://github.com/ironcalc/IronCalc): Apache-2.0, Rust, about 4.3k stars,
+  active. A spreadsheet engine with Excel formulas and xlsx. Would run as an engine (own
+  process) or through a C binding, since Roda stays C#.
+- ClosedXML (https://github.com/ClosedXML/ClosedXML, MIT, C#), NPOI
+  (https://github.com/nissl-lab/npoi, Apache-2.0, C#), ExcelDataReader
+  (https://github.com/ExcelDataReader/ExcelDataReader, MIT, C#) and the Open XML SDK
+  (https://github.com/dotnet/Open-XML-SDK, MIT, C#): reading and writing .xlsx, so work
+  files come in and go out as Excel.
+
+### Yardsticks
+
+- Grist (https://github.com/gristlabs/grist-core): Apache-2.0, TypeScript and Python. A
+  spreadsheet that is really a database: typed columns, formulas per column, linked tables.
+  Closest to "CSV plus SQL" thinking.
+- Univer (https://github.com/dream-num/univer): Apache-2.0, TypeScript, about 33k stars.
+  Full Excel-like sheet in the browser; could sit inside Roda's web engine.
+- Luckysheet (MIT, archived; Univer is its successor) and x-spreadsheet (MIT, quiet): small
+  web sheets.
+- LibreOffice Calc: the full-size yardstick (LibreOffice is MPL-2.0; GitHub shows its
+  mirror as GPL-3.0). ONLYOFFICE (AGPL-3.0) and Gnumeric: ideas only. HyperFormula: GitHub
+  cannot read its licence (GPL or paid, as far as known), ideas only.
+
+### Direction: ReoGrid + Grist (Erlend, 9 Dec 2026)
+
+"Reogrid + Grist is looking like what I want." ReoGrid gives the sheet on screen (C#,
+upcycled); Grist gives the model behind it: typed columns, one formula per column instead of
+per cell, and tables linked to each other. Grist is Apache-2.0 but written in TypeScript and
+Python, so its ideas and logic are ported to C#, not its code dropped in. Grist keeps a
+document as one SQLite file; Roda keeps CSV as the truth (decision A above), so column types,
+column formulas and links go in a small side file next to the CSV.
+
+### Features to aim for
+
+- Open a CSV as a sheet and save it back as plain CSV, formulas kept in a side file.
+- Excel formulas people already know (SUM, VLOOKUP/XLOOKUP, IF, pivots).
+- Pivot tables and filters; a chart from a selection.
+- Import and export .xlsx without losing data.
+- Switch between sheet view and SQL view on the same file.
 
 ## Local versioning system (need, added 9 Dec 2026)
 
