@@ -4,6 +4,35 @@ Projects Erlend has flagged to look at, and possibly be inspired by. Nothing her
 Licence rule (ROADMAP.md section 5): MIT, BSD and Apache code may be ported with its notice;
 GPL, LGPL and AGPL code is ideas only, or runs as a separate engine (its own .exe and repo).
 
+## Features to look for, by Spoke (added 9 Dec 2026)
+
+Suggestions for what to hunt for next. Licences checked on GitHub 9 Dec 2026.
+The best finds are permissive (MIT, BSD, Apache), in C# or .NET, and stalled but sound:
+those are the upcycles, like BitShelter.
+
+- Shell itself: window snapping into zones (PowerToys FancyZones; PowerToys is MIT);
+  virtual desktops with their own wallpaper and taskbar; a tabbed file manager with a
+  "Previous versions" pane (ties to BitShelter); clipboard history that survives a reboot.
+- Negotium (work): one inbox for mail and chat (Matrix, XMPP clients); local-first notes and
+  tasks in the Obsidian style (Joplin: GitHub cannot read its licence, ideas only until
+  checked); a PDF signer and editor.
+- Struo (code): local LLM runner with a model manager (Ollama, MIT, Go); terminal with split
+  panes and saved layouts; git GUI; API tester (Bruno, MIT).
+- Quadrum (machines): a small QEMU front end; container dashboard; remote desktop client
+  (FreeRDP, Apache-2.0); the CSV and SQL client below.
+- Fruor (media): music and video library with tags and covers; podcasts; home media server
+  client.
+- Otium (games): one launcher over all game stores (Playnite, MIT, C#, about 15k stars; it is
+  active, so ideas and code to port, not an upcycle); controller mapping.
+- Vigil (watchman): disk-space map (WinDirStat is GPL-3.0, ideas only; look for MIT ones);
+  temperature and fan monitor (LibreHardwareMonitor, MPL-2.0, C#); an autoruns-style
+  startup checker.
+- Indago (search): instant file-name search like Everything (voidtools, closed source, ideas
+  only); full-text search inside documents.
+- Percipio (screen): recording of a region or window (ShareX, GPL-3.0, C#, ideas only); text
+  recognition on screenshots.
+- Garrio (social): one reader over several networks (Mastodon, Bluesky, RSS).
+
 ## Mail and calendar: Flectar Mail (added 9 Dec 2026)
 
 - Link: https://github.com/flectar/mail
@@ -59,6 +88,67 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
   with Google apps and root; its README reports crashes on newer Windows 11 builds.
 - Fits: Spoke-Quadrum (machines: VMs, containers, WSL). Each would be an outside engine,
   started and shown through Roda, never built in.
+
+## CSV and SQL client (need, added 9 Dec 2026)
+
+Erlend: "some kind of csv/sql client for the Spoke-Quadro interface against databases. Since
+this is what I work with daily, I would also like it to become good." He will put effort in.
+Filed under Spoke-Quadrum (he wrote "Quadro"). Licences checked on GitHub 9 Dec 2026.
+
+### Upcycle candidate
+
+- SQL Notebook (https://github.com/brianluft/sqlnotebook): MIT, C#, about 650 stars, last
+  push March 2026. Notebook-style SQL over imported CSV, Excel and databases, on SQLite.
+  Same language as Roda and permissive, so the closest thing to a base to take over.
+
+### Building blocks (all permissive)
+
+- DuckDB (https://github.com/duckdb/duckdb, MIT) through DuckDB.NET
+  (https://github.com/Giorgi/DuckDB.NET, MIT, C#): SQL straight on CSV, Parquet and JSON
+  files, fast on millions of rows, and can attach PostgreSQL, MySQL and SQLite. The engine
+  for the CSV half.
+- DuckLake (https://github.com/duckdb/ducklake): MIT, a DuckDB extension, about 3.4k stars,
+  active. Erlend, 9 Dec 2026: "why not put ducklake in it?" Yes. A data lake format: the
+  data sits as Parquet files in a plain folder, and a small catalog database (DuckDB, SQLite or
+  PostgreSQL) records every change. That gives snapshots and time travel (query a table as it
+  was last week), and transactions over many files. Use: a local "workspace" where imported
+  CSVs and query results are kept as versioned tables, not loose files. It also links to the
+  local versioning need below (versions of data, not just of files).
+- Microsoft.Data.SqlClient (https://github.com/dotnet/SqlClient, MIT): SQL Server.
+- CsvHelper (https://github.com/JoshClose/CsvHelper) and Dapper
+  (https://github.com/DapperLib/Dapper): GitHub cannot read their licences; read the
+  LICENSE files before use.
+
+### Yardsticks (ideas, and code where the licence allows)
+
+- DBeaver (https://github.com/dbeaver/dbeaver): Apache-2.0, Java, about 53k stars. The feature
+  yardstick: every database, schema browser, ER diagrams, data compare, import and export.
+- Azure Data Studio (https://github.com/microsoft/azuredatastudio): MIT, TypeScript, archived
+  (retired by Microsoft). Notebooks, query plans, dashboards. Code is free to take.
+- Tad (https://github.com/antonycourtney/tad): MIT, TypeScript. Fast CSV/Parquet viewer on
+  DuckDB with pivots.
+- Harlequin (https://github.com/tconbeer/harlequin): MIT, Python. Terminal SQL IDE on DuckDB.
+- Antares SQL (https://github.com/antares-sql/antares) and Sqlectron
+  (https://github.com/sqlectron/sqlectron): MIT, small SQL clients.
+- VisiData (https://github.com/saulpw/visidata): GPL-3.0, Python, ideas only. Erlend: "an
+  interesting reference in that regard, but not really bullseye". Ideas: everything from the
+  keyboard, a column's frequency table in one key, quick pivots and joins, opens almost any
+  file type.
+- Ideas only (GPL or unclear licence): DbGate (GPL-3.0), HeidiSQL (GPL-2.0), Beekeeper
+  Studio, DB Browser for SQLite, SQLiteStudio. SmoothCSV, which Erlend already uses.
+
+### Features to aim for
+
+- One window for files and databases: open a CSV and query it with SQL, join it to a table.
+- Big files without waiting: stream, never load all of a 2 GB CSV into memory.
+- Grid: sort, filter, freeze columns, copy as CSV / Excel / INSERT statements.
+- Column profile: count, distinct, nulls, min / max, top values.
+- Editor: autocomplete from the schema, format SQL, run the statement under the cursor.
+- Query history kept across sessions, saved queries, results kept in tabs.
+- Schema browser; compare two tables or two result sets.
+- Import and export between CSV, Excel, Parquet and database tables.
+- Workspace on DuckLake: every import and saved result is a versioned table with time travel.
+- Connections kept in Windows Credential Manager, never in a plain file.
 
 ## Local versioning system (need, added 9 Dec 2026)
 
