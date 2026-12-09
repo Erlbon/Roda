@@ -248,6 +248,33 @@ column formulas and links go in a small side file next to the CSV.
 - Import and export .xlsx without losing data.
 - Switch between sheet view and SQL view on the same file.
 
+## Info screen on an old Android phone: PhoneBox (added 9 Dec 2026)
+
+Erlend: "something I want to approach - to use an old android phone as an infoscreen - like a
+'info room'".
+
+- Link: https://ersinkoc.github.io/phonebox/ (repo https://github.com/ersinkoc/phonebox)
+- Licence: MIT (checked on GitHub 9 Dec 2026), so its code can be ported with its notice.
+- Size: about 14.4k stars, about 1,160 commits; release 0.10.20 on 8 Dec 2026; active.
+- How it works: the phone runs a full-screen Android app (Kotlin + WebView) that only shows
+  widgets written in plain JavaScript. The PC runs a .NET 10 agent (tray icon, settings page
+  on 127.0.0.1) that collects the data and holds the credentials and commands; the phone
+  only asks for actions by ID. They talk over USB (adb reverse, pinned TLS) or, if switched
+  on, over Wi-Fi or Tailscale (HTTPS, pinned certificate, paired key). Webhooks and MQTT for
+  automation.
+- Phone: Android 5.0 and newer (6 or newer recommended); sideloaded APK, no app store.
+- PC: Windows 10/11 x64 and ARM64, Linux, macOS. The Windows agent is not signed yet.
+- Features: PC stats (CPU, GPU, RAM, disks, network, processes, Docker); media and volume
+  controls; clocks, weather, calendars, notes, timers; Home Assistant; AI coding quotas and
+  sessions; rules that switch pages on events (a call, a waiting AI session); a 12 x 6 grid
+  with pages, portrait and landscape, and a layout editor in the browser.
+- Why it fits Roda: the agent is .NET 10, the same target as Roda, and the widgets are plain
+  JavaScript, which suits Roda's shared web engine. Roda could be the PC side (the shell
+  already knows the clock, alerts, media and programs), and the old phone becomes a second
+  screen for the "info room".
+- Not yet read: setup and guide docs (keep-awake, charging, mounting an always-on phone).
+- Fits: the shell itself, with data from Vigil (PC health) and Fruor (media).
+
 ## Local versioning system (need, added 9 Dec 2026)
 
 Erlend: "also need for a local versioning system". Both kinds matter; he meant A first.
