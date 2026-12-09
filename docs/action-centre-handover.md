@@ -522,7 +522,11 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     Edit, so it is probably the no-activate window's first click). Not tried: the "Tasks file" line in Settings,
     Norwegian, the timers' "Other..." and alarm boxes (they still only call Focus(); not changed). Left for later
     slices: Dress and Commander, the 24-hour dial, 2553A.
-  - Decided by Erlend 9 Dec after the live try (2558A, not built yet): an emptied edit line removing the task stays
+  - Built 9 Dec (branch claude/space-commands): `ClockRequests.ParseTyped` (a leading space makes the typed text a
+    command; all clock requests and task), used by the search box's clock row and quick Enter; the "program matches
+    the same words" exception is gone. NOT built: the bold verb in the typed text (a plain TextBox cannot bold one
+    word; it needs a layer over the box), the help line. Not tried live yet.
+  - Decided by Erlend 9 Dec after the live try (2558A): an emptied edit line removing the task stays
     as built. Commands in the search box start with a space: a leading space plus a known verb (task, timer,
     stopwatch, until, since, the old/new style dates) is a command and the verb turns bold; the same words without
     the space are a plain search. This replaces the "no match for the same words" rule for "task ...", and it holds
