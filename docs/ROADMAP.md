@@ -532,6 +532,47 @@ Decisions it touches, for the build thread:
   3n is opened again.
 - Tailscale and headscale (3w) and the Machines menu (3l) keep their logins in the store instead of each their own.
 
+### 3x security (Erlend, 9 Dec 2026: "We might need some security protocols and encryptions on this?", then "yes, please add")
+
+Rule: no cryptography of our own. Every algorithm comes from Windows or .NET, or from a reviewed library below.
+
+| Part | What | Note |
+|---|---|---|
+| What it guards against | A stolen or lost PC and a disk read elsewhere (encryption at rest); another Windows user on the PC (keys per user); a part of Roda going past its grant (checked on every call); someone at the PC while the user is away (Windows Hello again for sensitive grants). Harmful programs running as the user: slowed and logged, not stopped | Written down as a threat model in the repository before the build |
+| Encryption at rest | One key per secret (AES-256-GCM), those keys wrapped by one master key; the master key protected by DPAPI (the user's Windows login) and, where the PC has a TPM, sealed in it, so a copied disk alone opens nothing. Sensitive items can need Windows Hello each time | No secret in plain text in files, logs, crash dumps or `settings.json`; secrets wiped from memory after use where .NET allows |
+| The channel | A local named pipe only, never a network port, locked to the user. Every call: the calling process, its file path and its code signature are checked, then the grant. Each request carries a fresh random value and a time limit, so a caught request cannot be sent again | Needs Roda and every Spoke code-signed: open, for the release |
+| Sign-in | OAuth 2.0 with PKCE in the browser, back to a local address that listens only during the sign-in; no client secret inside Roda. Only the access a grant needs, more asked for later. Parts get short-lived tokens; the long-lived one stays in Spoke-Ego, and Sign out also revokes it at the provider | - |
+| SSH | Spoke-Ego answers as an SSH agent on the pipe Windows' own OpenSSH agent uses, so git and ssh work without ever seeing the key | Turned on by the user; Windows' own agent service off while it is |
+| The log | Every use, each entry chained to the one before by a hash, so a changed or removed entry shows. Never a secret in it | - |
+| Backup and a new PC | Off by default. On: an export encrypted with a passphrase of the user's (Argon2id). Without it: sign in again on the new PC | Open: offer a backup at all |
+| Before release | Tests for the security parts, including attempts to break them; an outside review of Spoke-Ego, whose code stays small enough for one | - |
+
+### 3x: open source to use, and what we build ourselves
+
+Licences as found on 9 Dec 2026 by listing, to be checked again in each repository before use. MIT, BSD, ISC and
+Apache code can be used with its notice; GPL code only as ideas, unless Spoke-Ego takes a GPL licence of its own
+(section 5 allows a Spoke its own licence).
+
+| Need | Use | Licence | Build ourselves |
+|---|---|---|---|
+| AES-GCM, random numbers, hashes | .NET's `System.Security.Cryptography` (Windows CNG underneath) | MIT (.NET) | - |
+| Master key under the Windows login | DPAPI through `System.Security.Cryptography.ProtectedData` | MIT (.NET) | - |
+| Master key in the TPM | Windows' Platform Crypto Provider through CNG; Microsoft's TSS.MSR only if CNG falls short | Windows API; MIT | The thin layer that seals and opens the key |
+| Windows Hello before a secret opens | Windows' `KeyCredentialManager` and `UserConsentVerifier` | Windows API | When to ask, per grant |
+| Passphrase for a backup (Argon2id) | NSec (on libsodium) or Konscious.Security.Cryptography.Argon2 | MIT (libsodium ISC) | The export format |
+| Microsoft sign-in in the browser | MSAL.NET (`Microsoft.Identity.Client`) with the system browser, not Windows' broker | MIT | - |
+| Google sign-in | `Google.Apis.Auth` | Apache-2.0 | Roda's registration with Google |
+| Other OAuth and OpenID providers | Duende `IdentityModel.OidcClient` | Apache-2.0 (check: Duende changed licences on some of its products) | - |
+| Token cache encrypted on disk | MSAL's cache extensions (`Microsoft.Identity.Client.Extensions.Msal`) as a model | MIT | Our own store holds all tokens, not MSAL's cache |
+| Talking over the pipe | StreamJsonRpc (JSON-RPC over the pipe) | MIT | The command set; the caller check (the pipe's client process id, then its signature through Windows' `WinVerifyTrust`) |
+| SSH agent | SSH.NET for key formats; PuTTY's Pageant and Windows OpenSSH's agent as the protocol to answer | MIT; MIT; ideas only | The agent itself (a small protocol) |
+| Code signing | SignPath Foundation (free code signing for open-source projects) or Azure Trusted Signing (paid) | service | The signing step in the release build |
+| Threat model | OWASP Threat Dragon | Apache-2.0 | The model itself |
+| Fuzz tests on the channel | SharpFuzz | MIT | The tests |
+| A whole password store to learn from | KeePassXC (its database format, Windows Hello unlock, SSH agent) | GPL-3: ideas only | - |
+| A secrets server | OpenBao (the open fork of HashiCorp Vault) | MPL-2.0 | Not used: made for servers, far more than one PC needs |
+| Grants, approvals and their rules | No library fits a desktop shell | - | Ours: the grant model, the ask-once and Windows Hello rules, the hash-chained log, the page in the action centre |
+
 ## 4. Later (ask again when this list is planned)
 
 - 930 jump lists: right-click a program on RodaBar for its recent files and its tasks (1624B; mockups first). Source: 1302.
