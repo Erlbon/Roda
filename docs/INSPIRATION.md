@@ -297,6 +297,47 @@ Erlend: "Add Kiri - rust docker desktop replacement".
   Roda talks to it over the Docker API; Roda stays C#. Its window is the yardstick for
   Quadrum's container dashboard.
 
+## Identity: Leapp, for Spoke-Ego (added 9 Dec 2026)
+
+Erlend: "This one seems to be made for the new Spoke-Ego" (ROADMAP.md section 3z).
+
+- Link: https://github.com/Noovolari/leapp (write-up: https://www.opensourceprojects.dev/post/leapp)
+- Licence: MPL-2.0 (checked on GitHub 9 Dec 2026). MPL is copyleft per file: its own files
+  stay MPL and open, the rest of a program can have any licence. Fine for Spoke-Ego, which
+  has a licence of its own.
+- Size: about 1.8k stars, about 3,700 commits; last push Nov 2026, but the last release is
+  0.26.1 from June 2024, so it is slow now.
+- Stack: Electron and TypeScript; also a CLI, browser extensions and plugins.
+- What: makes, stores and rotates short-lived cloud credentials for many accounts at once.
+  Secrets kept encrypted in the system's own vault (the repo has a DPAPI part for Windows).
+  AWS first: AWS single sign-on sessions set up by themselves, several AWS consoles open
+  side by side, straight into EC2 machines. Azure appears in its tags.
+- What Spoke-Ego takes from it: short-lived tokens handed out while the long-lived secret
+  stays in the store; rotation without the user noticing; sessions pulled in from a
+  company's single sign-on; a CLI so scripts ask the store instead of keeping keys.
+
+## Code room: PI-Desktop (added 9 Dec 2026)
+
+Erlend: "This seems to be something like we are doing with Rooms-Code" (the Code room,
+ROADMAP.md 2530A; Spoke-Struo).
+
+- Link: https://github.com/vastsa/PI-Desktop (write-up: https://www.opensourceprojects.dev/post/pi-desktop)
+- Licence: LGPL-3.0 (checked on GitHub 9 Dec 2026), so ideas only for Roda; could run as
+  an outside program.
+- Size: about 8.5k stars, about 7,400 commits; 0.25.0-beta.3 on 9 Dec 2026; very active.
+- Stack: Electron, a Rust core, TypeScript and React; the agent engine is the "pi" coding
+  agent.
+- What: a local-first desktop for AI coding agents. Projects hold sessions; sessions are
+  kept, pinned, archived, branched and searched. Subagents and an orchestrator run worker
+  sessions side by side. Modes: Agent, Plan, Goal (a locked goal with acceptance criteria).
+  Allow / Ask / Deny for every tool request. Any model: OpenAI, Anthropic, Ollama, LM Studio,
+  local ones, switched per session. Imports sessions from Claude Code, Codex, OpenCode. A
+  web view on the local network lets a phone carry on a session (off by default). Keys in
+  the system keychain, no telemetry, no account.
+- Ideas for the Code room: Project, then Session, then Agent as the layout; Goal mode;
+  Allow / Ask / Deny tying in with Spoke-Ego's approvals; importing sessions from other
+  tools; the phone view (compare PhoneBox).
+
 ## Local versioning system (need, added 9 Dec 2026)
 
 Erlend: "also need for a local versioning system". Both kinds matter; he meant A first.
