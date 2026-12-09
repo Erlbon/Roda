@@ -11,6 +11,15 @@ namespace Roda.Clock
         DigitsOnly
     }
 
+    /// <summary>The look of the big clock's round face (9 Dec 2026): Plain follows the theme; Dress and Commander keep
+    /// their own colours (2557A).</summary>
+    public enum BigClockFace
+    {
+        Plain,
+        Dress,
+        Commander
+    }
+
     /// <summary>What the status panel's block shows (2547A); the corner signs flip it and it is remembered. The task
     /// list is the third state (2549B).</summary>
     public enum StatusBlockView
@@ -29,6 +38,20 @@ namespace Roda.Clock
         /// <summary>The saved look; anything unknown is the start value, round face and digits.</summary>
         public static BigClockLook ParseLook(string saved)
             => Enum.TryParse(saved, true, out BigClockLook look) && Enum.IsDefined(typeof(BigClockLook), look) ? look : BigClockLook.FaceAndDigits;
+
+        /// <summary>The saved face (2554A-2557A): anything unknown is Plain.</summary>
+        public static BigClockFace ParseFace(string saved)
+            => Enum.TryParse(saved, true, out BigClockFace face) && Enum.IsDefined(typeof(BigClockFace), face) ? face : BigClockFace.Plain;
+
+        /// <summary>The saved Commander dial (2556C): Black, Green, Blue or Cream; anything unknown is Black.</summary>
+        public static string ParseDial(string saved)
+        {
+            foreach (string name in CommanderDials)
+                if (string.Equals(name, saved, StringComparison.OrdinalIgnoreCase)) return name;
+            return CommanderDials[0];
+        }
+
+        public static readonly string[] CommanderDials = { "Black", "Green", "Blue", "Cream" };
 
         /// <summary>The saved view; anything unknown is the month view.</summary>
         public static StatusBlockView ParseView(string saved)

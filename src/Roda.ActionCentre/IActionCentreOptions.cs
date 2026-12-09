@@ -37,6 +37,15 @@ namespace Roda.ActionCentre
         /// <summary>The big clock's look (2548C), as Roda.Clock.BigClockLook; set in Settings, Clock.</summary>
         string BigClockLook => "";
 
+        /// <summary>The big clock's face (2554A-2557A): "Plain", "Dress" or "Commander".</summary>
+        string ClockFace => "";
+
+        /// <summary>The 24-hour dial tick: every face, 24 at the top.</summary>
+        bool ClockDial24 => false;
+
+        /// <summary>The Commander's dial colour (2556C): "Black", "Green", "Blue" or "Cream".</summary>
+        string CommanderDial => "";
+
         /// <summary>The free weekdays, for the month view (the same as the clock's menu uses).</summary>
         Roda.Clock.WorkingWeek WorkingWeek => new Roda.Clock.WorkingWeek();
 
