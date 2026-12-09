@@ -65,6 +65,8 @@ namespace Roda.ScreenGrab
         public Point Mouse { get; set; }
         /// <summary>Opens the Save As box (923) for this grab.</summary>
         public Action Save { get; set; }
+        /// <summary>Reads the text in this grab and copies it (the text extractor); null where Windows has no reader.</summary>
+        public Action CopyText { get; set; }
         /// <summary>Call once when the grab leaves the panel: frees the grabber's copy of the picture.</summary>
         public Action Release { get; set; }
     }
@@ -79,6 +81,12 @@ namespace Roda.ScreenGrab
         /// open on the grab's screen). Then it owns the post and calls Release; otherwise the corner picture shows.
         /// </summary>
         public Func<PanelPost, bool> PostToPanel { get; set; }
+
+        /// <summary>
+        /// Roda addition (9 Dec 2026): set by the host when Windows has a text reader; reads the text in a picture and
+        /// copies it (the panel's "Copy text"). The picture stays the caller's: the handler works on its own copy.
+        /// </summary>
+        public Action<Bitmap> ReadText { get; set; }
 
         public const int JpegQuality = 90;
 
@@ -340,6 +348,11 @@ namespace Roda.ScreenGrab
                         if (released) return;
                         string saved = AskAndSave(kept, name, o);
                         if (saved != null) Note($"Saved: {Path.GetFileName(saved)}", null);
+                    },
+                    CopyText = ReadText == null ? null : () =>
+                    {
+                        if (released) return;
+                        ReadText?.Invoke(kept);
                     },
                     Release = () => { if (released) return; released = true; kept.Dispose(); }
                 };
