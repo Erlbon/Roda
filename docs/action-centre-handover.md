@@ -467,7 +467,12 @@ row and the 8 Dec big-clock idea; decision page with mockups). Not built yet.
 - Clock faces (9 Dec): a face after an old Vostok dress watch (his photo: cream dial, wedge markers, numerals at 12
   and 6, tapering hands) and one after the Komandirskie, each also with a 24-hour dial ("Some vostoks also has a 24h
   dial. I want that as an option"). Our own drawings; the Vostok name, logo and text lines are left off (Erlend:
-  "Leave vostok off and that is fine"). Open choices 2554-2557 are on a faces page.
+  "Leave vostok off and that is fine"). The faces' working names are Plain, Dress and Commander; a "Face" line in
+  Settings, Clock picks one. Answered on the faces page, 9 Dec, all four as recommended:
+- 2554A a tick "24-hour dial" under the Face line; it works on every face, Plain included.
+- 2555A a 24-hour dial has 24 at the top (midnight up), as on Vostok's 24-hour watches.
+- 2556C a "Dial" line shown when the face is Commander: black (start value), green, blue or cream.
+- 2557A Dress and Commander keep their own colours in every theme; Plain follows the theme.
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
@@ -1666,7 +1671,7 @@ the pwsh 7 default thread; page C:\Temp\Claude\ianitor-pwsh7-default). 2420-2429
 thread; its entry is on branch claude/clock-menu-decisions, not yet in main). 2430-2479 the Ianitor code review of main
 66ecbd3..e0bcd12 (9 Dec 2026, 50 cards; all answered 9 Dec: Yes to all except Later for 2458, 2463, 2476 and 2478; fixes
 in Erlbon/Ianitor pull request 11; record C:\Temp\Claude\ianitor-dev\records\ianitor-code-review-2026-12-09, answers in
-answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x). 2530-2545 the naming review (9 Dec 2026, roadmap section 6; first claimed as 2510-2525, renumbered by adding 20 because of the clash with Vigil; all answered 9 Dec; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d). 2546-2559 the status panel's clock, calendar and task list (9 Dec 2026, the build thread for roadmap 3y's task list row and the 8 Dec big-clock idea; 2546-2552 answered 9 Dec: A, A, C, B, A, A, B). 2553A the top rows, in chat; 2554-2557 clock faces, asked 9 Dec. Next free 2558 in it; 2560 for other threads.
+answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x). 2530-2545 the naming review (9 Dec 2026, roadmap section 6; first claimed as 2510-2525, renumbered by adding 20 because of the clash with Vigil; all answered 9 Dec; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d). 2546-2559 the status panel's clock, calendar and task list (9 Dec 2026, the build thread for roadmap 3y's task list row and the 8 Dec big-clock idea; 2546-2552 answered 9 Dec: A, A, C, B, A, A, B). 2553A the top rows, in chat; 2554-2557 clock faces, answered 9 Dec: A, A, C, A. Next free 2558 in it; 2560 for other threads.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
