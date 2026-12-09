@@ -18,6 +18,9 @@
 !define SRCDIR "${SRCDIR_DEFAULT}"
 !endif
 
+!getdllversion "${SRCDIR}\Roda.exe" RODA_V_
+!define RODA_VERSION "${RODA_V_1}.${RODA_V_2}.${RODA_V_3}"
+
 Name "Roda"
 Unicode True
 OutFile "RodaSetup_${ARCNAME}.exe"
@@ -30,8 +33,8 @@ RequestExecutionLevel user
 !define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
 
 !define MUI_ABORTWARNING
-!define MUI_ICON "..\Cairo Desktop\Cairo Desktop\Application.ico"
-!define MUI_UNICON "..\Cairo Desktop\Cairo Desktop\Application.ico"
+!define MUI_ICON "..\src\Roda\Application.ico"
+!define MUI_UNICON "..\src\Roda\Application.ico"
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "Start Roda now"
 !define MUI_FINISHPAGE_RUN_FUNCTION StartRoda
@@ -59,7 +62,26 @@ Section "Roda (required)" secRoda
 
   Call CloseRodaIfRunning
 
+  ; 1866A-1868A (6 Dec 2026): the parts were CairoDesktop.*.dll and the default theme Themes\Cairo.xaml before the
+  ; rename; an install over an older Roda removes them, so the theme list does not offer "Cairo" again.
+  DetailPrint "Removing the old CairoDesktop.*.dll files and Themes\Cairo.xaml"
+  Delete "$INSTDIR\CairoDesktop.*.dll"
+  Delete "$INSTDIR\CairoDesktop.*.pdb"
+  Delete "$INSTDIR\Themes\Cairo.xaml"
+  ; 1873C 1883B (6 Dec 2026): Cairo's five old themes are gone and Ianitor / Ianitor Light are now Dark / Light
+  DetailPrint "Removing the old theme files (Fade, Flat, Flat Accent, White, MiniMeow, Ianitor, Ianitor Light)"
+  Delete "$INSTDIR\Themes\Fade.xaml"
+  Delete "$INSTDIR\Themes\Flat.xaml"
+  Delete "$INSTDIR\Themes\Flat Accent.xaml"
+  Delete "$INSTDIR\Themes\White.xaml"
+  Delete "$INSTDIR\Themes\MiniMeow.xaml"
+  Delete "$INSTDIR\Themes\Ianitor.xaml"
+  Delete "$INSTDIR\Themes\Ianitor Light.xaml"
+
   DetailPrint "Installing Roda"
+  ; 1999A (7 Dec 2026): the publish folder holds Roda's five wheel pictures, compressed (art\Make-Wallpapers.py), with
+  ; their list; they go to $INSTDIR\Wallpapers. Windows' wallpaper is not touched here: Roda asks first (2000A).
+  DetailPrint "Roda's wallpapers (dark, bright, dawn, night, black; about 4.4 MB) go to $INSTDIR\Wallpapers"
   File /r "${SRCDIR}\*.*"
 
   CreateDirectory "$SMPROGRAMS\Roda"
@@ -71,7 +93,9 @@ Section "Roda (required)" secRoda
   WriteRegStr HKCU "Software\Roda" "Install_Dir" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "Roda"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" '"$INSTDIR\Roda.exe"'
-  WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "BUILD_VERSION"
+  ; The version shown in Windows' list of installed apps, read from Roda.exe when the installer is compiled
+  ; (was the placeholder "BUILD_VERSION", 7 Dec 2026)
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${RODA_VERSION}"
   WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "Roda"
   WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall Roda.exe"'
@@ -153,6 +177,15 @@ Section "Uninstall"
       DeleteRegValue HKCU "${WINLOGON}" "Shell"
     ${EndIf}
   ${EndIf}
+
+  ; 2025D (6 Dec 2026): W11PPI's info panel comes back. The per-user file that asked it to step aside goes; if Roda
+  ; switched its task off for the whole PC (2025A), Roda.exe switches it on again, with administrator rights (Windows asks)
+  Delete "$LOCALAPPDATA\Roda\info-stamp.json"
+  ; (NSIS has no $COMMONAPPDATA; the old line never found the file. Fixed 7 Dec 2026)
+  ReadEnvStr $2 "PROGRAMDATA"
+  IfFileExists "$2\Roda\w11ppi-panel-off.txt" 0 panelDone
+    ExecShellWait "runas" "$INSTDIR\Roda.exe" "/w11ppi-panel on"
+  panelDone:
 
   DeleteRegValue HKCU "${RUNKEY}" "Roda"
   DeleteRegKey HKCU "${UNINSTKEY}"

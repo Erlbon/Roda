@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Roda addition (6 Dec 2026, 1903A, 1907C-1923B): the clock's pure logic, plain C# with tests (Roda.Clock.Tests):
+       ISO week, the composed time format, the faces (.beats, French decimal, hexadecimal, binary, words), Norway's
+       public holidays and working days. No WPF; the menu bar and the action centre use it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU</Platforms>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,778 @@
+﻿using Roda.Common;
+using Microsoft.Win32;
+using System;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Forms;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Roda.Application.Interfaces;
+using Roda.Infrastructure.ObjectModel;
+using Roda.DynamicDesktop.Services;
+using ManagedShell.AppBar;
+using ManagedShell.Common.Helpers;
+using ManagedShell.Common.Logging;
+using ManagedShell.Interop;
+using ManagedShell.ShellFolders;
+using ManagedShell.ShellFolders.Enums;
+using DataFormats = System.Windows.DataFormats;
+using DragDropEffects = System.Windows.DragDropEffects;
+using DragEventArgs = System.Windows.DragEventArgs;
+using System.Collections.Generic;
+
+namespace Roda.DynamicDesktop
+{
+    /// <summary>
+    /// Interaction logic for Desktop.xaml
+    /// </summary>
+    public partial class Desktop : Window, INotifyPropertyChanged
+    {
+        private WindowInteropHelper helper;
+        private bool altF4Pressed;
+        private readonly IRodaApplication _rodaApplication;
+        private readonly ICommandService _commandService;
+        private readonly DesktopManager _desktopManager;
+        private readonly FullScreenHelper _fullScreenHelper;
+        private readonly FileOperationWorker _fileWorker;
+        private readonly Settings _settings;
+
+        public bool AllowClose;
+        public IntPtr Handle;
+        public EventHandler WorkAreaChanged;
+
+        private Brush BackgroundBrush { get; set; }
+        private Dictionary<uint, string> ContextMenuCommandUIDs = new Dictionary<uint, string>();
+
+        // Roda addition (7 Dec 2026, 2167B): the feature desktop line of the desktop's menu, and where the menu opened.
+        // Its id is given out with the Roda commands' ids; this name is not a command of the command service.
+        private const string MakeFeatureDesktopCommand = "Roda.FeatureDesktops.Make";
+        private System.Drawing.Point _menuPoint;
+
+        public Desktop(DesktopManager desktopManager, IRodaApplication rodaApplication, FullScreenHelper fullScreenHelper, ICommandService commandService, Settings settings)
+        {
+            InitializeComponent();
+
+            _rodaApplication = rodaApplication;
+            _commandService = commandService;
+            _desktopManager = desktopManager;
+            _fullScreenHelper = fullScreenHelper;
+            _fileWorker = new FileOperationWorker();
+            _settings = settings;
+
+            if (_desktopManager.ShellWindow != null)
+            {
+                AllowsTransparency = false;
+            }
+
+            setBackground();
+
+            _settings.PropertyChanged += Settings_PropertyChanged;
+            // Roda change (5 Dec 2026, 1649A, Erlend): no video wallpaper, so nothing to pause for full-screen programs
+        }
+
+        private void SetupPostInit()
+        {
+            WindowHelper.HideWindowFromTasks(Handle);
+
+            ResetPosition();
+            SendToBottom();
+
+            _desktopManager.ConfigureDesktop();
+
+            // Roda addition (7 Dec 2026, 2192A): the feature wallpaper sits just above this window on a feature screen
+            FeatureScreens.DesktopWindow = Handle;
+
+            // 2019A: the info stamp lies in this window's layer under the icons
+            InfoStamp.InfoStampService.Current?.AttachDesktop(stampLayer, StampDpiScale);
+        }
+
+        private double StampDpiScale() => PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? DpiHelper.DpiScale;
+
+        private void TryAndEat(Action action)
+        {
+            try
+            { action.Invoke(); }
+            catch { }
+        }
+
+        #region Window events
+        public IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == (int)NativeMethods.WM.WINDOWPOSCHANGING)
+            {
+                if (_desktopManager.ShellWindow == null && !_desktopManager.AllowProgmanChild)
+                {
+                    // Extract the WINDOWPOS structure corresponding to this message
+                    NativeMethods.WINDOWPOS wndPos = NativeMethods.WINDOWPOS.FromMessage(lParam);
+
+                    // Determine if the z-order is changing (absence of SWP_NOZORDER flag)
+                    if ((wndPos.flags & NativeMethods.SetWindowPosFlags.SWP_NOZORDER) == 0)
+                    {
+                        // get the lowest window, we want to insert after it
+                        IntPtr lowestHwnd = WindowHelper.GetLowestDesktopParentHwnd();
+
+                        if (lowestHwnd != IntPtr.Zero)
+                        {
+                            wndPos.hwndInsertAfter = NativeMethods.GetWindow(lowestHwnd, NativeMethods.GetWindow_Cmd.GW_HWNDPREV);
+                        }
+                        else
+                        {
+                            // this will bring us lower but not always as low as we want to go; better than nothing
+                            wndPos.hwndInsertAfter = (IntPtr)NativeMethods.WindowZOrder.HWND_BOTTOM;
+                        }
+
+                        wndPos.UpdateMessage(lParam);
+                    }
+                }
+            }
+            else if (msg == (int)NativeMethods.WM.SETTINGCHANGE &&
+                    wParam.ToInt32() == (int)NativeMethods.SPI.SETWORKAREA)
+            {
+                WorkAreaChanged?.Invoke(this, new EventArgs());
+                handled = true;
+            }
+
+            return IntPtr.Zero;
+        }
+
+        private void Window_Closing(object sender, CancelEventArgs e)
+        {
+            if (altF4Pressed) // Show the Shutdown Confirmation Window
+            {
+                SystemPower.ShowShutdownConfirmation();
+                altF4Pressed = false;
+                e.Cancel = true;
+            }
+            else if (!AllowClose) // Eat it !!!
+            {
+                e.Cancel = true;
+            }
+        }
+
+        private void RodaDesktopWindow_Closed(object sender, EventArgs e)
+        {
+            // unsubscribe from things
+            _settings.PropertyChanged -= Settings_PropertyChanged;
+            InfoStamp.InfoStampService.Current?.DetachDesktop(stampLayer);
+        }
+
+        private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey == Key.F4)
+            {
+                altF4Pressed = true;
+            }
+        }
+
+        private void Window_SourceInitialized(object sender, EventArgs e)
+        {
+            helper = new WindowInteropHelper(this);
+            Handle = helper.Handle;
+            HwndSource.FromHwnd(Handle).AddHook(new HwndSourceHook(WndProc));
+
+            SetupPostInit();
+        }
+
+        private void grid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.OriginalSource.GetType() == typeof(ScrollViewer))
+            {
+                _desktopManager.IsOverlayOpen = false;
+            }
+        }
+
+        private void RodaDesktopWindow_LocationChanged(object sender, EventArgs e)
+        {
+            ResetPosition();
+        }
+
+        private void RodaDesktopWindow_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            // handle desktop context menu
+            // 2023B: a right-click on the empty desktop over the info stamp opens the stamp's menu (an icon there keeps its own)
+            Type src = e.OriginalSource?.GetType();
+            bool emptyDesktop = src == typeof(ScrollViewer) || e.Source is Desktop || e.Source is Grid || e.Source is Canvas
+                || IsInStamp(e.OriginalSource as DependencyObject);
+            if (emptyDesktop && InfoStamp.InfoStampService.Current?.TryOpenMenu(el => e.GetPosition(el)) == true)
+            {
+                e.Handled = true;
+                return;
+            }
+
+            // we check source here so that we don't override the rename textbox context menu
+            if (_desktopManager.DesktopLocation != null && (e.OriginalSource.GetType() == typeof(ScrollViewer) || e.Source.GetType() == typeof(Desktop) || e.Source.GetType() == typeof(Grid)))
+            {
+                // Roda addition (7 Dec 2026, 2169A): on a feature desktop's screen only its own menu (the feature
+                // wallpaper normally takes the click there; this is for a moment it is not drawn yet)
+                System.Drawing.Point at = System.Windows.Forms.Cursor.Position;
+                if (FeatureScreens.IsFeatureScreenAt?.Invoke(at.X, at.Y) == true && FeatureScreens.OpenDesktopMenuAt != null)
+                {
+                    FeatureScreens.OpenDesktopMenuAt(at.X, at.Y);
+                    e.Handled = true;
+                    return;
+                }
+                _menuPoint = at;
+
+                ShellFolderContextMenu cm = new ShellFolderContextMenu(_desktopManager.DesktopLocation, HandleFolderAction, GetFolderCommandBuilder());
+                e.Handled = true;
+            }
+        }
+
+        private void RodaDesktopWindow_MouseUp(object sender, MouseButtonEventArgs e)
+        {
+            switch (e.ChangedButton)
+            {
+                case MouseButton.Left:
+                    break;
+                case MouseButton.Right:
+                    // Handled by RodaDesktopWindow_MouseRightButtonUp
+                    break;
+                case MouseButton.Middle:
+                    break;
+                case MouseButton.XButton1:
+                    if (_settings.EnableDynamicDesktop) _desktopManager.NavigationManager.NavigateBackward();
+                    break;
+                case MouseButton.XButton2:
+                    if (_settings.EnableDynamicDesktop) _desktopManager.NavigationManager.NavigateForward();
+                    break;
+            }
+        }
+        #endregion
+
+        #region Change notifications
+        private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e != null && !string.IsNullOrWhiteSpace(e.PropertyName))
+            {
+                switch (e.PropertyName)
+                {
+                    case "DesktopBackgroundType":
+                    case "BackgroundImagePath":
+                    case "BackgroundImageStyle":
+                        ReloadBackground();
+                        break;
+                }
+            }
+        }
+        #endregion
+
+        #region Size and positioning
+        public void SendToBottom()
+        {
+            if (_desktopManager.ShellWindow == null && !_desktopManager.AllowProgmanChild)
+            {
+                WindowHelper.ShowWindowDesktop(Handle);
+            }
+        }
+
+        public void ResetPosition()
+        {
+            setSize();
+            setGridPosition();
+            InfoStamp.InfoStampService.Current?.Layout();
+        }
+
+        private static bool IsInStamp(DependencyObject d)
+        {
+            while (d != null)
+            {
+                if (d is InfoStamp.InfoStampView) return true;
+                d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return false;
+        }
+
+        private void setSize()
+        {
+            int width = SystemInformation.VirtualScreen.Width;
+            int height = SystemInformation.VirtualScreen.Height - (EnvironmentHelper.IsAppRunningAsShell ? 0 : 1); // making size of screen causes explorer to send ABN_FULLSCREENAPP
+
+            int top = SystemInformation.VirtualScreen.Y;
+            int left = SystemInformation.VirtualScreen.X;
+
+            if (_desktopManager.ShellWindow != null || _desktopManager.AllowProgmanChild)
+            {
+                // We are positioned relative to our owner, which is already in the right place
+                top = 0;
+                left = 0;
+            }
+
+            int swp = (int)NativeMethods.SetWindowPosFlags.SWP_NOZORDER | (int)NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE;
+            if (width < 0 || height < 0)
+            {
+                swp |= (int)NativeMethods.SetWindowPosFlags.SWP_NOSIZE;
+            }
+
+            NativeMethods.SetWindowPos(Handle, IntPtr.Zero, left, top, width, height, swp);
+        }
+
+        private void setGridPosition()
+        {
+            Rect posRect = _desktopManager.GetUsableDesktopRect();
+            // Because the desktop spans monitors, which may each have different DPI, our DPI may not match the primary monitor DPI, so get our DPI.
+            double dpiScale = PresentationSource.FromVisual(this)?.CompositionTarget.TransformToDevice.M11 ?? DpiHelper.DpiScale;
+
+            double top = (0 - SystemInformation.VirtualScreen.Top + posRect.Y) / dpiScale;
+            double left = (0 - SystemInformation.VirtualScreen.Left + posRect.X) / dpiScale;
+
+            grid.Width = posRect.Width / dpiScale;
+            grid.Height = posRect.Height / dpiScale;
+
+            grid.Margin = new Thickness(left, top, 0, 0);
+        }
+        #endregion
+
+        #region Background
+        private void setBackground()
+        {
+            if (_desktopManager.ShellWindow != null)
+            {
+                try
+                {
+                    if (BackgroundBrush == null)
+                    {
+                        BackgroundBrush = GetRodaBackgroundBrush();
+                    }
+
+                    Background = BackgroundBrush;
+                }
+                catch
+                {
+                    ShellLogger.Error("Failed setting desktop background.");
+                }
+            }
+            else
+            {
+                Background = new SolidColorBrush(Color.FromArgb(0x01, 0, 0, 0));
+            }
+        }
+
+        private Brush GetRodaBackgroundBrush()
+        {
+            // 1995D 2032: Roda's wheel through the day, while it is on (its picture fills the screen)
+            string wheel = _desktopManager.Wheel?.DrawnPicture;
+            if (!string.IsNullOrEmpty(wheel))
+            {
+                Brush brush = GetRodaBackgroundBrush_Image(wheel, RodaWallpaperStyle.Fill);
+                if (brush != null) return brush;
+            }
+
+            switch (_settings.DesktopBackgroundType)
+            {
+                case "imageWallpaper":
+                    return GetRodaBackgroundBrush_Image();
+                // RodaPE change (5 Dec 2026, Erlend): the Bing picture of the day is removed from both builds; a saved
+                // "bingWallpaper" falls through to the Windows background.
+                // Roda change (5 Dec 2026, 1649A, Erlend): Cairo's video wallpaper is removed too; a saved
+                // "cairoVideoWallpaper" also falls through to the Windows background.
+                case "colorWallpaper":
+                    return GetRodaBackgroundBrush_Color();
+                case "windowsDefaultBackground":
+                default:
+                    return GetRodaBackgroundBrush_Windows();
+            }
+        }
+
+        private Brush GetRodaBackgroundBrush_Windows()
+        {
+            string wallpaper = string.Empty;
+            RodaWallpaperStyle style = RodaWallpaperStyle.Stretch;
+
+            try
+            {
+                wallpaper = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "Wallpaper", "") as string;
+                string regWallpaperStyle = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallpaperStyle", "") as string;
+                string regTileWallpaper = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "TileWallpaper", "") as string;
+
+                // https://docs.microsoft.com/en-us/windows/desktop/Controls/themesfileformat-overview
+                switch ($"{regWallpaperStyle}{regTileWallpaper}")
+                {
+                    case "01": // Tiled { WallpaperStyle = 0; TileWallpaper = 1 }
+                        style = RodaWallpaperStyle.Tile;
+                        break;
+                    case "00": // Centered { WallpaperStyle = 0; TileWallpaper = 0 }
+                        style = RodaWallpaperStyle.Center;
+                        break;
+                    case "60": // Fit { WallpaperStyle = 6; TileWallpaper = 0 }
+                        style = RodaWallpaperStyle.Fit;
+                        break;
+                    case "100": // Fill { WallpaperStyle = 10; TileWallpaper = 0 }
+                        style = RodaWallpaperStyle.Fill;
+                        break;
+                    case "220": // Span { WallpaperStyle = 22; TileWallpaper = 0 }
+                        style = RodaWallpaperStyle.Span;
+                        break;
+                    case "20": // Stretched { WallpaperStyle = 2; TileWallpaper = 0 }
+                    default:
+                        style = RodaWallpaperStyle.Stretch;
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Debug("Problem loading Windows background", ex);
+            }
+
+            return GetRodaBackgroundBrush_Image(wallpaper, style) ?? GetRodaBackgroundBrush_Color();
+        }
+
+        private Brush GetRodaBackgroundBrush_Image()
+        {
+            string wallpaper = _settings.BackgroundImagePath;
+
+            RodaWallpaperStyle wallpaperStyle = RodaWallpaperStyle.Stretch;
+            if (Enum.IsDefined(typeof(RodaWallpaperStyle), _settings.BackgroundImageStyle))
+                wallpaperStyle = (RodaWallpaperStyle)_settings.BackgroundImageStyle;
+
+            return GetRodaBackgroundBrush_Image(wallpaper, wallpaperStyle) ?? GetRodaBackgroundBrush_Windows();
+        }
+
+        private Brush GetRodaBackgroundBrush_Color()
+        {
+            int[] regRgb = { 0, 0, 0 };
+
+            TryAndEat(() =>
+            {
+                string regColor = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Colors", "Background", "0 0 0") as string;
+                string[] regRgbStr = regColor.Split(' ');
+
+                if (regRgbStr.Length == 3)
+                {
+                    for (int i = 0; i < regRgbStr.Length; i++)
+                    {
+                        if (int.TryParse(regRgbStr[i], out int color))
+                        {
+                            regRgb[i] = color;
+                        }
+                    }
+                }
+            });
+
+            return new SolidColorBrush(Color.FromRgb((byte)regRgb[0], (byte)regRgb[1], (byte)regRgb[2]));
+        }
+
+        private Brush GetRodaBackgroundBrush_Image(string wallpaper, RodaWallpaperStyle wallpaperStyle)
+        {
+            ImageBrush backgroundImageBrush = null;
+            if (!string.IsNullOrWhiteSpace(wallpaper) && ShellHelper.Exists(wallpaper))
+            {
+                try
+                {
+                    Uri backgroundImageUri = new Uri(wallpaper, UriKind.Absolute);
+                    BitmapImage backgroundBitmapImage = new BitmapImage(backgroundImageUri);
+                    backgroundBitmapImage.Freeze();
+                    backgroundImageBrush = new ImageBrush(backgroundBitmapImage);
+
+                    switch (wallpaperStyle)
+                    {
+                        case RodaWallpaperStyle.Tile:
+                            backgroundImageBrush.AlignmentX = AlignmentX.Left;
+                            backgroundImageBrush.AlignmentY = AlignmentY.Top;
+                            backgroundImageBrush.TileMode = TileMode.Tile;
+                            backgroundImageBrush.Stretch =
+                                Stretch
+                                    .Fill; // stretch to fill viewport, which is pixel size of image, as WPF is DPI-aware
+                            backgroundImageBrush.Viewport = new Rect(0, 0,
+                                (backgroundImageBrush.ImageSource as BitmapSource).PixelWidth,
+                                (backgroundImageBrush.ImageSource as BitmapSource).PixelHeight);
+                            backgroundImageBrush.ViewportUnits = BrushMappingMode.Absolute;
+                            break;
+                        case RodaWallpaperStyle.Center:
+                            // need to find a way to ignore image DPI for this case
+                            backgroundImageBrush.AlignmentX = AlignmentX.Center;
+                            backgroundImageBrush.AlignmentY = AlignmentY.Center;
+                            backgroundImageBrush.TileMode = TileMode.None;
+                            backgroundImageBrush.Stretch = Stretch.None;
+                            break;
+                        case RodaWallpaperStyle.Fit:
+                            backgroundImageBrush.AlignmentX = AlignmentX.Center;
+                            backgroundImageBrush.AlignmentY = AlignmentY.Center;
+                            backgroundImageBrush.TileMode = TileMode.None;
+                            backgroundImageBrush.Stretch = Stretch.Uniform;
+                            break;
+                        case RodaWallpaperStyle.Fill:
+                        case RodaWallpaperStyle.Span: // TODO: Implement multiple monitor backgrounds
+                            backgroundImageBrush.AlignmentX = AlignmentX.Center;
+                            backgroundImageBrush.AlignmentY = AlignmentY.Center;
+                            backgroundImageBrush.TileMode = TileMode.None;
+                            backgroundImageBrush.Stretch = Stretch.UniformToFill;
+                            break;
+                        case RodaWallpaperStyle.Stretch:
+                        default:
+                            backgroundImageBrush.AlignmentX = AlignmentX.Center;
+                            backgroundImageBrush.AlignmentY = AlignmentY.Center;
+                            backgroundImageBrush.TileMode = TileMode.None;
+                            backgroundImageBrush.Stretch = Stretch.Fill;
+                            break;
+                    }
+
+                    backgroundImageBrush.Freeze();
+                }
+                catch
+                {
+                    backgroundImageBrush = null;
+                }
+            }
+            return backgroundImageBrush;
+        }
+
+        internal void ReloadBackground()
+        {
+            BackgroundBrush = null;
+            setBackground();
+        }
+
+        /// <summary>
+        /// 1998B: as the shell, the wheel's next picture (or the usual background when the wheel goes off) fades in over
+        /// about a minute: the old picture lies on top and fades out.
+        /// </summary>
+        public void ShowWheel()
+        {
+            if (_desktopManager.ShellWindow == null) return;
+            Brush old = Background;
+            ReloadBackground();
+            if (old == null || ReferenceEquals(old, Background)) return;
+
+            fadeLayer.BeginAnimation(OpacityProperty, null);
+            fadeLayer.Background = old;
+            fadeLayer.Opacity = 1;
+            fadeLayer.Visibility = Visibility.Visible;
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromSeconds(60));
+            System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(fade, 10);   // a slow fade needs few frames
+            fade.Completed += (s, e) =>
+            {
+                if (fadeLayer.Background != old) return;   // a newer fade took over
+                fadeLayer.BeginAnimation(OpacityProperty, null);
+                fadeLayer.Visibility = Visibility.Collapsed;
+                fadeLayer.Background = null;
+            };
+            fadeLayer.BeginAnimation(OpacityProperty, fade);
+        }
+        #endregion
+
+        #region Desktop context menu
+        private ShellMenuCommandBuilder GetFolderCommandBuilder()
+        {
+            if (_desktopManager.DesktopLocation == null)
+            {
+                return new ShellMenuCommandBuilder();
+            }
+
+            ShellMenuCommandBuilder builder = new ShellMenuCommandBuilder();
+            MFT flags = MFT.BYCOMMAND;
+
+            if (!_desktopManager.DesktopLocation.IsFileSystem)
+            {
+                flags |= MFT.DISABLED;
+            }
+
+            var commands = _commandService.Commands.Where(command => command is IRodaShellFolderCommandInfo);
+            uint uid = (uint)Enum.GetValues(typeof(CommonContextMenuItem)).Cast<CommonContextMenuItem>().Max();
+
+            ContextMenuCommandUIDs.Clear();
+
+            foreach (var command in commands)
+            {
+                if (command is IRodaShellFolderCommandInfo fileCommand && fileCommand.IsAvailableForShellFolder(_desktopManager.DesktopLocation))
+                {
+                    uid++;
+                    ContextMenuCommandUIDs.Add(uid, command.Identifier);
+                    builder.AddCommand(new ShellMenuCommand
+                    {
+                        Flags = MFT.BYCOMMAND,
+                        Label = fileCommand.LabelForShellFolder(_desktopManager.DesktopLocation),
+                        UID = uid
+                    });
+                }
+            }
+
+            builder.AddSeparator();
+
+            builder.AddCommand(new ShellMenuCommand
+            {
+                Flags = flags,
+                Label = Common.Localization.DisplayString.sInterface_Paste,
+                UID = (uint)CommonContextMenuItem.Paste
+            });
+            builder.AddSeparator();
+
+            if (_desktopManager.DesktopLocation.IsFileSystem && _desktopManager.DesktopLocation.IsFolder)
+            {
+                builder.AddShellNewMenu();
+                builder.AddSeparator();
+            }
+
+            if (EnvironmentHelper.IsWindows10OrBetter || !_desktopManager.DesktopLocation.IsDesktop)
+            {
+                // On Windows < 10, this does the same thing as Personalize when on the Desktop folder.
+                // Show it only if this isn't the Desktop folder, or if we are on Windows 10 (or later).
+                builder.AddCommand(new ShellMenuCommand
+                {
+                    Flags = flags,
+                    Label = Common.Localization.DisplayString.sInterface_Properties,
+                    UID = (uint)CommonContextMenuItem.Properties
+                });
+                builder.AddSeparator();
+            }
+
+            // Roda addition (7 Dec 2026, 1960C, 2167B): "Make this screen a feature desktop" at the bottom, beside the
+            // screen's own settings; Windows' menu has no submenus of ours, so the kinds open in Roda's menu after the click
+            if (FeatureScreens.Available)
+            {
+                uid++;
+                ContextMenuCommandUIDs.Add(uid, MakeFeatureDesktopCommand);
+                builder.AddCommand(new ShellMenuCommand
+                {
+                    Flags = MFT.BYCOMMAND,
+                    Label = "Make this screen a feature desktop...",
+                    UID = uid
+                });
+            }
+
+            // Roda change (7 Dec 2026, 2295A): the AI desktop's own "AiScreen" line went; AI is a kind under "Make this screen a feature desktop..."
+            var desktopCommands = new string[] { "OpenDisplayControlPanel", "OpenPersonalizeControlPanel" };
+
+            foreach (var identifier in desktopCommands)
+            {
+                var command = _commandService.Commands.FirstOrDefault(cmd => cmd.Identifier == identifier);
+                if (command != null && command is IRodaCommandInfo commandInfo && commandInfo.IsAvailable)
+                {
+                    uid++;
+                    ContextMenuCommandUIDs.Add(uid, command.Identifier);
+                    builder.AddCommand(new ShellMenuCommand
+                    {
+                        Flags = MFT.BYCOMMAND,
+                        Label = commandInfo.Label,
+                        UID = uid
+                    });
+                }
+            }
+
+            return builder;
+        }
+        
+        private void HandleFolderAction(uint action, string path)
+        {
+            switch (action)
+            {
+                case (uint)CommonContextMenuItem.Paste:
+                    _fileWorker.PasteFromClipboard(path);
+                    break;
+                case (uint)CommonContextMenuItem.Properties:
+                    _desktopManager.IsOverlayOpen = false;
+                    _commandService.InvokeCommand("ShowFileProperties", ("Path", path));
+                    break;
+                default:
+                    // handle Roda actions
+                    if (ContextMenuCommandUIDs.TryGetValue(action, out string identifier) && identifier == MakeFeatureDesktopCommand)
+                    {
+                        // Roda addition (7 Dec 2026, 2167B): the kinds, for the screen under the pointer when the menu opened
+                        System.Drawing.Point at = _menuPoint;
+                        _rodaApplication.Dispatch(() => FeatureScreens.OpenMakeMenuAt?.Invoke(at.X, at.Y));
+                        break;
+                    }
+                    if (identifier != null)
+                    {
+                        _desktopManager.IsOverlayOpen = false;
+                        _commandService.InvokeCommand(identifier, ("Path", path));
+                        break;
+                    }
+                    // must be "New" menu
+                    _rodaApplication.Dispatch(() =>
+                    {
+                        if (_desktopManager.IsOverlayOpen)
+                        {
+                            _desktopManager.DesktopOverlayWindow.Activate();
+                        }
+                        else
+                        {
+                            Activate();
+                        }
+                    });
+                    // watch for new file to be created so we can perform an action
+                    _desktopManager.DesktopLocation.Files.CollectionChanged += ShellNew_FileCreated;
+                    break;
+            }
+        }
+
+        private void ShellNew_FileCreated(object sender, NotifyCollectionChangedEventArgs e)
+        {
+            // file was created due to usage of the shell new menu
+            _rodaApplication.Dispatch(() =>
+            {
+                _desktopManager.DesktopLocation.Files.CollectionChanged -= ShellNew_FileCreated;
+
+                _desktopManager.DesktopIconsControl.RenameNewIcon = true;
+            });
+        }
+        #endregion
+
+        #region Drop
+        private bool isDropMove;
+        private void RodaDesktopWindow_DragOver(object sender, DragEventArgs e)
+        {
+            if (_desktopManager.DesktopLocation != null && _desktopManager.DesktopLocation.IsFileSystem && (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent(typeof(ShellItem))))
+            {
+                if ((e.KeyStates & DragDropKeyStates.RightMouseButton) != 0)
+                {
+                    e.Effects = DragDropEffects.Copy;
+                    isDropMove = false;
+                }
+                else if ((e.KeyStates & DragDropKeyStates.LeftMouseButton) != 0)
+                {
+                    if ((e.KeyStates & DragDropKeyStates.ControlKey) != 0)
+                    {
+                        e.Effects = DragDropEffects.Copy;
+                        isDropMove = false;
+                    }
+                    else
+                    {
+                        e.Effects = DragDropEffects.Move;
+                        isDropMove = true;
+                    }
+                }
+            }
+            else
+            {
+                e.Effects = DragDropEffects.None;
+                isDropMove = false;
+            }
+
+            e.Handled = true;
+        }
+
+        private void RodaDesktopWindow_Drop(object sender, DragEventArgs e)
+        {
+            string[] fileNames = e.Data.GetData(DataFormats.FileDrop) as string[];
+            if (e.Data.GetDataPresent(typeof(ShellItem)) && e.Data.GetData(typeof(ShellItem)) is ShellItem dropData)
+            {
+                fileNames = new[] { dropData.Path };
+            }
+
+            if (fileNames != null && _desktopManager.DesktopLocation != null && _fileWorker != null)
+            {
+                _fileWorker.PerformOperation(isDropMove ? FileOperation.Move : FileOperation.Copy, 
+                    fileNames, 
+                    _desktopManager.DesktopLocation.Path);
+
+                e.Handled = true;
+            }
+        }
+        #endregion
+
+        #region INotifyPropertyChanged
+        public event PropertyChangedEventHandler PropertyChanged;
+        private void OnPropertyChanged([CallerMemberName] string propertyName = "")
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+        #endregion
+    }
+}

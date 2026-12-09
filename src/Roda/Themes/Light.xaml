@@ -1,0 +1,135 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Light (Roda change, 6 Dec 2026, 1883B: was "Ianitor Light", made 3 Dec 2026 from questions 849-853). Roda's own
+  light theme, loaded on top of the base layer (Default.xaml, Roda's shape and the Dark colours); it sets colours only.
+  Saved in settings.json as "Ianitor Light" until Ianitor pins a RodaPE built after this change (ThemeNames).
+  Palette: Dossier's light tokens (dossier/gui/theme.py, from Pluteus): background #FFFFFF, card #F5F6FA,
+  line #D9DDE7, text #1D2330, dim #636B7D, selection #ECDFBD, gold #8A6410, danger #B3382C.
+  Windows' own parts (title bars, check boxes, dropdowns) go light only if Roda starts in this theme: once a dark theme
+  has switched them to dark, Windows keeps them dark until Roda restarts.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/netfx/2009/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:Boolean x:Key="EnableDarkMode">False</sys:Boolean>
+    <!-- Tray icons are drawn for a dark bar; inverted on a light one -->
+    <sys:Boolean x:Key="EnableInvertSystemNotifyIcons">True</sys:Boolean>
+
+    <!-- The menu bar's boxed buttons -->
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="MenuHeaderButtonBackground" />
+    <SolidColorBrush Color="#FFD9DDE7" x:Key="MenuHeaderButtonBorder" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="MenuHeaderButtonHoverBorder" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="MenuHeaderButtonOpenBorder" />
+
+    <!-- Top bar and its menus -->
+    <SolidColorBrush Color="#FFF5F6FA" x:Key="MenuBarWindowStyleBackground" />
+    <SolidColorBrush Color="#FFF5F6FA" x:Key="MenuBarBackground" />
+    <SolidColorBrush Color="#FFD9DDE7" x:Key="MenuBarBorder" />
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="MenuBackgroundGradient" />
+    <SolidColorBrush Color="#FFECDFBD" x:Key="MenuItemHoverGradient" />
+    <SolidColorBrush Color="#FFECDFBD" x:Key="MenuHeaderPressedGradient" />
+    <SolidColorBrush Color="#FFF3ECDA" x:Key="MenuHeaderHoverBackground" />
+    <SolidColorBrush Color="#FFF5F6FA" x:Key="ProgramsMenuCategoryHoverBackground" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="MenuHeaderForeground" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="MenuItemForeground" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="ProgramsMenuCategoryForeground" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="MenuTopBorderBrush" />
+    <SolidColorBrush Color="#FFD9DDE7" x:Key="MenuBorderBrush" />
+    <SolidColorBrush Color="#FFD9DDE7" x:Key="MenuSeparator" />
+    <SolidColorBrush Color="#FF636B7D" x:Key="NoItemsForeground" />
+    <SolidColorBrush Color="#FF636B7D" x:Key="SysTrayExpanderColor" />
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="NotifyBalloonBackground" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="RodaAccent" />
+    <SolidColorBrush Color="#FF636B7D" x:Key="RodaMuted" />
+
+    <!-- Search lists and the keyboard-layout list -->
+    <SolidColorBrush Color="#FFF5F6FA" x:Key="SearchTitleBackground" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="SearchTitleText" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="SearchResultText" />
+    <SolidColorBrush Color="#FF636B7D" x:Key="SearchResultSubtext" />
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="SearchResultBackground0" />
+    <SolidColorBrush Color="#FFF5F6FA" x:Key="SearchResultBackground1" />
+    <SolidColorBrush Color="#FFECDFBD" x:Key="SearchResultHover" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="SearchViewAllResultsBackground" />
+    <SolidColorBrush Color="#FFA07617" x:Key="SearchViewAllResultsHoverBackground" />
+    <SolidColorBrush Color="#FF6F500C" x:Key="SearchViewAllResultsPressedBackground" />
+
+    <!-- Desktop icons: the desktop itself stays dark (850A), so the hover keeps Ianitor's amber -->
+    <SolidColorBrush Color="#40E8A33D" x:Key="DesktopHoverBackground" />
+    <SolidColorBrush Color="#80E8A33D" x:Key="DesktopHoverTopBorder" />
+    <SolidColorBrush Color="#80E8A33D" x:Key="DesktopHoverBottomBorder" />
+    <SolidColorBrush Color="#60E8A33D" x:Key="DesktopPressedBackground" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="DesktopPressedTopBorder" />
+    <SolidColorBrush Color="#FFE8A33D" x:Key="DesktopPressedBottomBorder" />
+    <!-- Roda change (4 Dec 2026, VM round part 3): RodaPE's light desktop is Ianitor's pale wallpaper, so the icon
+         labels are dark text without the dark halo (Icon.xaml.cs reads these two keys in RodaPE only; the desktop
+         build keeps white labels on the user's own wallpaper, 850A) -->
+    <SolidColorBrush Color="#FF1D2330" x:Key="PeDesktopIconText" />
+    <sys:Boolean x:Key="PeDesktopIconShadow">False</sys:Boolean>
+
+    <!-- Roda change (4 Dec 2026, VM round part 3): the top bar's picture icons in their dark versions (Cairo's white
+         ones nearly vanished on the light bar: the search magnifier, the Action Center item) -->
+    <BitmapImage x:Key="SearchIcon" UriSource="pack://application:,,,/Roda;component/Resources/searchBlack.png" />
+    <BitmapImage x:Key="ActionCenterIcon" UriSource="pack://application:,,,/Roda;component/Resources/actionCenterBlack.png" />
+    <BitmapImage x:Key="VolumeIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeIconBlack.png" />
+    <BitmapImage x:Key="VolumeLowIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeLowIconBlack.png" />
+    <BitmapImage x:Key="VolumeOffIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeOffIconBlack.png" />
+    <BitmapImage x:Key="VolumeMuteIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeMuteIconBlack.png" />
+
+    <!-- Roda's own dialogs (Run, shutdown, messages) -->
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="DialogWindowBackground" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="DialogWindowForeground" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="DialogMessageForeground" />
+    <SolidColorBrush Color="#FFF5F6FA" x:Key="DialogButtonNormalBackground" />
+    <SolidColorBrush Color="#FFD9DDE7" x:Key="DialogButtonNormalBorder" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="DialogButtonNormalForeground" />
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="DialogButtonHoverBackground" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="DialogButtonHoverBorder" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="DialogButtonHoverForeground" />
+    <SolidColorBrush Color="#FFECDFBD" x:Key="DialogButtonPressedBackground" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="DialogButtonPressedBorder" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="DialogButtonPressedForeground" />
+    <SolidColorBrush Color="#FFF5F6FA" x:Key="DialogButtonDisabledBackground" />
+    <SolidColorBrush Color="#FF9AA1B0" x:Key="DialogButtonDisabledForeground" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="DialogButtonDefaultBorder" />
+    <SolidColorBrush Color="#FF9AA1B0" x:Key="DisabledColor" />
+
+    <!-- The Settings window -->
+    <SolidColorBrush Color="#FFF5F6FA" x:Key="SettingsWindowBackground" />
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="SettingsContentBackground" />
+    <SolidColorBrush Color="#FFEAECF2" x:Key="SettingsTabHoverBackground" />
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="SettingsTabSelectedBackground" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="SettingsTabSelectedMarker" />
+    <SolidColorBrush Color="#FF636B7D" x:Key="SettingsTabForeground" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="SettingsTabSelectedForeground" />
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="SettingsTextBoxBackground" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="SettingsText" />
+    <SolidColorBrush Color="#FF636B7D" x:Key="SettingsMutedText" />
+    <SolidColorBrush Color="#FFF5F6FA" x:Key="SettingsButtonBackground" />
+    <SolidColorBrush Color="#FFD9DDE7" x:Key="SettingsButtonBorder" />
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="SettingsButtonHoverBackground" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="SettingsButtonHoverBorder" />
+    <SolidColorBrush Color="#FFECDFBD" x:Key="SettingsButtonPressedBackground" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="SettingsButtonForeground" />
+
+    <!-- RodaBar: the window in front is the selection colour with a gold top edge -->
+    <SolidColorBrush Color="#FFF5F6FA" x:Key="RodaBarBack" />
+    <SolidColorBrush Color="#FFD9DDE7" x:Key="RodaBarLine" />
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="RodaBarRise" />
+    <SolidColorBrush Color="#FFECDFBD" x:Key="RodaBarActive" />
+    <SolidColorBrush Color="#FF8A6410" x:Key="RodaBarAmber" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="RodaBarText" />
+    <SolidColorBrush Color="#FF1D2330" x:Key="RodaBarActiveText" />
+    <SolidColorBrush Color="#FF636B7D" x:Key="RodaBarMuted" />
+    <SolidColorBrush Color="#FFF6DCD8" x:Key="RodaBarHung" />
+    <SolidColorBrush Color="#FFB3382C" x:Key="RodaBarHungLine" />
+    <SolidColorBrush Color="#FF8E2A20" x:Key="RodaBarHungText" />
+    <SolidColorBrush Color="#FFF1E3BF" x:Key="RodaBarAttention" />
+    <SolidColorBrush Color="#FFEEF0F5" x:Key="RodaBarHover" />
+    <SolidColorBrush Color="#FFB9BFCC" x:Key="RodaBarHoverLine" />
+    <SolidColorBrush Color="#FF636B7D" x:Key="RodaBarCloseGlyph" />
+    <SolidColorBrush Color="#FFB3382C" x:Key="RodaBarCloseHover" />
+    <SolidColorBrush Color="#F2FFFFFF" x:Key="RodaBarPanel" />
+    <Color x:Key="RodaBarAccentColor">#FF8A6410</Color>
+
+</ResourceDictionary>

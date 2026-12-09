@@ -1,0 +1,8 @@
+{
+  "id": "ollama",
+  "name": "Ollama",
+  "kind": "ai",
+  "windows": { "programs": [ "ollama app.exe", "Ollama.exe" ], "appIds": [], "sites": [] },
+  "takes": "picture",
+  "state": { "report": "none" }
+}

@@ -1,0 +1,8 @@
+{
+  "id": "claude-app",
+  "name": "Claude",
+  "kind": "ai",
+  "windows": { "programs": [ "claude.exe" ], "appIds": [ "Claude_pzs8sxrjxfjjc" ], "sites": [ "claude.ai" ] },
+  "takes": "picture",
+  "state": { "report": "none" }
+}

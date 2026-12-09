@@ -1,0 +1,140 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+
+namespace Roda.ActionCentre
+{
+    /// <summary>
+    /// What is common to the five movable objects (1761, 1765): their icons and names, a stand-in for the objects that
+    /// do not exist yet (Bluetooth, brightness), and the way they move: right-click and drag.
+    /// </summary>
+    public static class BarObjectUi
+    {
+        public const string DragFormat = "Roda.BarObject";
+
+        public static string Name(BarObject o)
+        {
+            switch (o)
+            {
+                case BarObject.WiFi: return "Wi-Fi";
+                case BarObject.Volume: return "Volume";
+                case BarObject.Battery: return "Battery";
+                case BarObject.Bluetooth: return "Bluetooth";
+                case BarObject.Keyboard: return "Keyboard layout";
+                default: return "Brightness";
+            }
+        }
+
+        /// <summary>Outline icon paths on a 24 grid, drawn for Roda in the Tabler outline style.</summary>
+        public static string IconData(BarObject o)
+        {
+            switch (o)
+            {
+                case BarObject.WiFi: return "M5 12.5a10 10 0 0 1 14 0 M8.5 16a5.5 5.5 0 0 1 7 0 M12 19.5h.01 M2 9a14.5 14.5 0 0 1 20 0";
+                case BarObject.Volume: return "M6 15H3V9h3l5-4v14l-5-4z M15.5 8.5a5 5 0 0 1 0 7 M18.5 5.5a9 9 0 0 1 0 13";
+                case BarObject.Battery: return "M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M22 11v2 M6 10v4 M9 10v4";
+                case BarObject.Bluetooth: return "M7 8l10 8-5 4V4l5 4-10 8";
+                case BarObject.Keyboard: return "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 10h.01 M10 10h.01 M14 10h.01 M18 10h.01 M8 14h8";
+                default: return "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4";
+            }
+        }
+
+        public static Path CreateIcon(BarObject o, double size, string brushKey)
+        {
+            var p = new Path
+            {
+                Data = Geometry.Parse(IconData(o)),
+                StrokeThickness = 1.7,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                StrokeLineJoin = PenLineJoin.Round,
+                Width = size,
+                Height = size,
+                Stretch = Stretch.Uniform,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+            p.SetResourceReference(Shape.StrokeProperty, brushKey);
+            return p;
+        }
+
+        /// <summary>The stand-in for an object that is not built yet: a dimmed icon that still moves.</summary>
+        public static FrameworkElement CreatePlaceholder(BarObject o, double size, string brushKey)
+        {
+            Path icon = CreateIcon(o, size, brushKey);
+            var b = new Border
+            {
+                Background = Brushes.Transparent,
+                Opacity = 0.45,
+                MinWidth = size + 16,
+                Child = icon,
+                ToolTip = Name(o) + " (not available yet)"
+            };
+            return b;
+        }
+
+        /// <summary>
+        /// Gives an element the two ways to move (1765): a right-click menu and dragging. Moving never happens by
+        /// itself: it asks the host, which saves the place and rebuilds both bars.
+        /// </summary>
+        public static void AttachMoving(FrameworkElement element, BarObject o, Func<BarPlace> currentPlace, Action<BarObject, BarPlace> move)
+        {
+            Point? start = null;
+
+            element.PreviewMouseRightButtonUp += (s, e) =>
+            {
+                BarPlace now = currentPlace();
+                var item = new MenuItem { Header = now == BarPlace.Panel ? "Move to the menu bar" : "Move to the action centre" };
+                item.Click += (s2, e2) => move(o, now == BarPlace.Panel ? BarPlace.MenuBar : BarPlace.Panel);
+                var menu = new ContextMenu();
+                menu.Items.Add(item);
+                menu.PlacementTarget = element;
+                menu.IsOpen = true;
+                e.Handled = true;
+            };
+
+            element.PreviewMouseLeftButtonDown += (s, e) => start = e.GetPosition(null);
+            element.PreviewMouseLeftButtonUp += (s, e) => start = null;
+            element.PreviewMouseMove += (s, e) =>
+            {
+                if (start == null || e.LeftButton != MouseButtonState.Pressed) return;
+                Vector d = e.GetPosition(null) - start.Value;
+                if (Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance * 2 &&
+                    Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance * 2) return;
+                start = null;
+
+                ActionCentreHost.Instance?.SetObjectDrag(true);
+                try
+                {
+                    var data = new DataObject(DragFormat, o.ToString());
+                    DragDrop.DoDragDrop(element, data, DragDropEffects.Move);
+                }
+                finally
+                {
+                    ActionCentreHost.Instance?.SetObjectDrag(false);
+                }
+            };
+        }
+
+        /// <summary>Makes a window accept a dragged object and move it to <paramref name="place"/>.</summary>
+        public static void AcceptDrops(UIElement target, BarPlace place)
+        {
+            target.AllowDrop = true;
+            target.PreviewDragOver += (s, e) =>
+            {
+                e.Effects = e.Data.GetDataPresent(DragFormat) ? DragDropEffects.Move : DragDropEffects.None;
+                e.Handled = true;
+            };
+            target.PreviewDrop += (s, e) =>
+            {
+                if (!e.Data.GetDataPresent(DragFormat)) return;
+                if (Enum.TryParse((string)e.Data.GetData(DragFormat), out BarObject o))
+                    ActionCentreHost.Instance?.MoveObject(o, place);
+                e.Handled = true;
+            };
+        }
+    }
+}

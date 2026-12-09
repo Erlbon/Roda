@@ -1,0 +1,165 @@
+using Roda.ActionCentre;
+using Roda.Common;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Roda.MenuBar
+{
+    public enum MenuBarItemSwitchKind
+    {
+        /// <summary>On or off on the bar.</summary>
+        Tick,
+        /// <summary>In the menu bar or in the action centre (the movable five while the action centre is on).</summary>
+        Place
+    }
+
+    /// <summary>One line of the "Menu bar items" list (1900B).</summary>
+    public sealed class MenuBarItemSwitch
+    {
+        public string Id { get; set; }
+        public string Label { get; set; }
+        public MenuBarItemSwitchKind Kind { get; set; }
+        /// <summary>Tick: shown. Place: in the menu bar.</summary>
+        public bool On { get; set; }
+        /// <summary>False when the item does not exist in this build or setup; it is then listed greyed with Note.</summary>
+        public bool Available { get; set; } = true;
+        public string Note { get; set; }
+        public Action<bool> Set { get; set; }
+    }
+
+    /// <summary>
+    /// Roda addition (6 Dec 2026, 1900B): the right side's items with one switch each, in the bar's saved order
+    /// (1901C). Used by the Menu Bar page's list and by the right-click menu of an empty part of the bar, so both say
+    /// the same. Every switch is a setting; the bar rebuilds on the change, no restart.
+    /// </summary>
+    public static class MenuBarItemSwitches
+    {
+        public static bool PanelOn(Settings s)
+        {
+#if RODAPE
+            return false;
+#else
+            return s.EnableMenuExtraActionCenter;
+#endif
+        }
+
+        public static string LabelOf(string id)
+        {
+            switch (id)
+            {
+                case MenuBarItemOrder.Tray: return "Notification area";
+                case MenuBarItemOrder.Camera: return "Screen grabber (camera)";
+                case MenuBarItemOrder.Volume: return "Volume";
+                case MenuBarItemOrder.Battery: return "Battery";
+                case MenuBarItemOrder.Bluetooth: return "Bluetooth";
+                case MenuBarItemOrder.Brightness: return "Brightness";
+                case MenuBarItemOrder.ActionCentre: return "Action centre button";
+                case MenuBarItemOrder.WiFi: return "Wi-Fi";
+                case MenuBarItemOrder.Keyboard: return "Keyboard layout";
+                case MenuBarItemOrder.Clock: return "Clock";
+                case MenuBarItemOrder.Search: return "Search box";
+                default: return id;
+            }
+        }
+
+        public static List<MenuBarItemSwitch> For(Settings s)
+        {
+            var list = new List<MenuBarItemSwitch>();
+            bool panel = PanelOn(s);
+            foreach (string id in MenuBarItemOrder.Parse(s.MenuBarItemOrder))
+            {
+                var sw = new MenuBarItemSwitch { Id = id, Label = LabelOf(id), Kind = MenuBarItemSwitchKind.Tick };
+                switch (id)
+                {
+                    case MenuBarItemOrder.Tray:
+                        sw.On = s.EnableSysTray; sw.Set = v => s.EnableSysTray = v; break;
+                    case MenuBarItemOrder.Camera:
+                        sw.On = s.EnableMenuExtraScreenGrab; sw.Set = v => s.EnableMenuExtraScreenGrab = v;
+                        if (!s.EnableScreenGrabber) { sw.Available = false; sw.Note = "the screen grabber is off"; }
+                        break;
+                    case MenuBarItemOrder.ActionCentre:
+                        sw.On = s.ShowActionCentreButton; sw.Set = v => s.ShowActionCentreButton = v; break;
+                    case MenuBarItemOrder.Keyboard:
+                        sw.On = s.EnableMenuExtraKeyboardLayout; sw.Set = v => s.EnableMenuExtraKeyboardLayout = v;
+                        // 7 Dec 2026: with the action centre on, the tick says "in the menu bar" (the panel otherwise),
+                        // like Wi-Fi and volume; the item is on in the panel unless its own setting is off
+                        if (panel && s.EnableMenuExtraKeyboardLayout)
+                        {
+                            sw.Kind = MenuBarItemSwitchKind.Place;
+                            sw.On = Placements.Parse(s.ActionCentrePlacements).IsInMenuBar(BarObject.Keyboard);
+                            sw.Set = v => Move(s, BarObject.Keyboard, v ? BarPlace.MenuBar : BarPlace.Panel);
+                        }
+                        break;
+                    case MenuBarItemOrder.Clock:
+                        sw.On = s.EnableMenuExtraClock; sw.Set = v => s.EnableMenuExtraClock = v; break;
+                    case MenuBarItemOrder.Search:
+                        sw.On = s.EnableMenuExtraSearch; sw.Set = v => s.EnableMenuExtraSearch = v; break;
+                    default:
+                        if (!Enum.TryParse(id, out BarObject o)) continue;
+                        if (panel)
+                        {
+                            sw.Kind = MenuBarItemSwitchKind.Place;
+                            sw.On = Placements.Parse(s.ActionCentrePlacements).IsInMenuBar(o);
+                            sw.Set = v => Move(s, o, v ? BarPlace.MenuBar : BarPlace.Panel);
+                        }
+                        else if (o == BarObject.WiFi)
+                        {
+                            sw.On = s.EnableMenuExtraNetwork; sw.Set = v => s.EnableMenuExtraNetwork = v;
+                        }
+                        else if (o == BarObject.Volume)
+                        {
+                            sw.On = s.EnableMenuExtraVolume; sw.Set = v => s.EnableMenuExtraVolume = v;
+                        }
+                        else
+                        {
+                            sw.Available = false; sw.Note = "needs the action centre";
+                        }
+                        break;
+                }
+#if RODAPE
+                // the PE has no action centre and no audio, battery, Bluetooth or brightness items; Wi-Fi is always there
+                if (id == MenuBarItemOrder.ActionCentre || id == nameof(BarObject.Volume) || id == nameof(BarObject.Battery)
+                    || id == nameof(BarObject.Bluetooth) || id == nameof(BarObject.Brightness))
+                {
+                    sw.Available = false;
+                    sw.Note = "not in RodaPE";
+                }
+                else if (id == nameof(BarObject.WiFi))
+                {
+                    sw.On = true;
+                    sw.Available = false;
+                    sw.Note = "always on in RodaPE";
+                }
+#endif
+                list.Add(sw);
+            }
+            return list;
+        }
+
+        private static void Move(Settings s, BarObject o, BarPlace place)
+        {
+            if (ActionCentreHost.Instance != null)
+            {
+                ActionCentreHost.Instance.MoveObject(o, place);
+                return;
+            }
+            var p = Placements.Parse(s.ActionCentrePlacements);
+            if (p.Move(o, place)) s.ActionCentrePlacements = p.ToString();
+        }
+
+        /// <summary>Settings whose change rebuilds the bar's right side.</summary>
+        public static readonly string[] RebuildOn =
+        {
+            nameof(Settings.EnableMenuExtraActionCenter), nameof(Settings.ActionCentrePlacements),
+            nameof(Settings.EnableMenuExtraClock), nameof(Settings.EnableMenuExtraSearch),
+            nameof(Settings.EnableMenuExtraVolume), nameof(Settings.EnableMenuExtraNetwork),
+            nameof(Settings.EnableSysTray), nameof(Settings.EnableMenuExtraScreenGrab), nameof(Settings.EnableScreenGrabber),
+            nameof(Settings.ShowActionCentreButton), nameof(Settings.EnableMenuExtraKeyboardLayout),
+            nameof(Settings.MenuBarItemOrder), nameof(Settings.MenuBarScreenModes), nameof(Settings.EnableMenuBarMultiMon),
+            nameof(Settings.ClockFaces), nameof(Settings.ClockCounts), nameof(Settings.WorldClocks)
+        };
+
+        public static bool Rebuilds(string propertyName) => RebuildOn.Contains(propertyName);
+    }
+}

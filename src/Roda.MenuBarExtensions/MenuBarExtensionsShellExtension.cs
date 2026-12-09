@@ -1,0 +1,325 @@
+﻿using Roda.Application.Interfaces;
+using Roda.Infrastructure.ExtensionMethods;
+using ManagedShell;
+using System.Collections.Generic;
+using System.Linq;
+using Roda.Infrastructure.Services;
+using Roda.Common;
+using Roda.Search.Shell;
+using Roda.AppGrabber;
+
+namespace Roda.MenuBarExtensions
+{
+    public sealed class MenuBarExtensionsShellExtension : IShellExtension
+    {
+        private readonly IRodaApplication _rodaApplication;
+        private readonly ICommandService _commandService;
+        private readonly Settings _settings;
+        private readonly ShellManager _shellManager;
+        private readonly IAppGrabber _appGrabber;
+
+        public List<IMenuBarExtension> MenuExtras { get; private set; }
+
+        // Roda change (3 Dec 2026, 825B): IAppGrabber added, for the Programs part of the file search box.
+        public MenuBarExtensionsShellExtension(IRodaApplication rodaApplication, ShellManagerService shellManagerService, ICommandService commandService, Settings settings, IAppGrabber appGrabber)
+        {
+            _appGrabber = appGrabber;
+            _rodaApplication = rodaApplication;
+            _commandService = commandService;
+            _settings = settings;
+            _shellManager = shellManagerService.ShellManager;
+            MenuExtras = new List<IMenuBarExtension>();
+        }
+
+        public void Start()
+        {
+            // RodaPE change (2 Dec 2026, card 418): Volume and Search are desktop-build only (the PE has no audio
+            // service and no Windows Search; its settings turned them off already).
+#if RODAPE
+            MenuExtras.AddRange(new SystemTrayMenuBarExtension(_shellManager.NotificationArea, _settings),
+                                // Roda change (4 Dec 2026): the screen grabber's camera item in the PE too
+                                new ScreenGrabMenuBarExtension(_settings),
+                                // Roda change (4 Dec 2026, 3B): no Action Center item in the PE. WinPE has no Windows
+                                // Action Center, so the button opened nothing.
+                                // Roda change (4 Dec 2026, 1178B/1179B): the network item, left of the keyboard item
+                                new NetworkMenuBarExtension(_settings),
+                                // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
+                                new KeyboardLayoutMenuBarExtension(),
+                                new ClockMenuBarExtension(_commandService, _settings, FullscreenWindows),
+                                // Roda change (3 Dec 2026, 861A): the file search box in the PE too, fed by the search
+                                // helper that Roda starts here (no logon task in the PE)
+                                new FileSearchMenuBarExtension(_appGrabber, _settings));
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try { Roda.Search.HostControl.StartLocal(); }
+                catch (System.Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning($"Search helper: could not start: {ex.Message}"); }
+            });
+#else
+            MenuExtras.AddRange(new SystemTrayMenuBarExtension(_shellManager.NotificationArea, _settings),
+                                // Roda change (4 Dec 2026, 920A): the screen grabber's camera item (Settings tick)
+                                new ScreenGrabMenuBarExtension(_settings),
+                                new VolumeMenuBarExtension(_settings),
+                                // Roda change (5 Dec 2026, 1761, 1765): the movable objects that sit in the bar (Wi-Fi is the
+                                // network item further down). Each shows only if moved to the menu bar.
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Volume),
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Battery),
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Bluetooth),
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Brightness),
+                                new ActionCenterMenuBarExtension(_settings),
+                                // Roda change (4 Dec 2026, 1179B): the network item, left of the keyboard item (Settings tick)
+                                new NetworkMenuBarExtension(_settings),
+                                // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
+                                new KeyboardLayoutMenuBarExtension(),
+                                new ClockMenuBarExtension(_commandService, _settings, FullscreenWindows),
+                                // Roda change (3 Dec 2026, 825B): Roda's file search box (NTFS file table, via
+                                // RodaSearchHost) instead of the Windows Search box (SearchMenuBarExtension).
+                                new FileSearchMenuBarExtension(_appGrabber, _settings));
+#endif
+
+            // Roda change (4 Dec 2026, 920A): the Print Screen keys, both builds, registered once on the UI thread (hot
+            // keys arrive on the thread that registered them)
+            _rodaApplication.Dispatch(() => ScreenGrabService.Start(_settings));
+
+#if !RODAPE
+            // Roda change (5 Dec 2026, 1760A-1778): the action centre panel (desktop build; RodaPE keeps hiding the
+            // Windows Action Center item, 1530A). Started before the menu bar extensions are added, so the menu-bar
+            // button finds it.
+            _rodaApplication.Dispatch(() =>
+            {
+                _settings.PropertyChanged += ActionCentreSettingChanged;
+                ApplyActionCentreSetting();
+                // Roda change (6 Dec 2026, 1798A, 1821A): the app bar at the left edge, following the "App bar" tick
+                _settings.PropertyChanged += AppBarSettingChanged;
+                ApplyAppBarSetting();
+                // Roda addition (7 Dec 2026, 1937C, 1960C, 1964B): feature desktops. Started after the strips, then
+                // the strips are told which screens are feature screens (none there) and rebuilt.
+                StartFeatureDesktops();
+            });
+#endif
+
+            MenuExtras.AddTo(_rodaApplication.MenuBarExtensions);
+
+            // Roda change (3 Dec 2026, 821A): "Find files..." in the Roda menu, both builds (opens RodaFind.exe).
+            _findFilesMenuItem = new FindFilesMenuItem();
+            _rodaApplication.RodaMenu.Add(_findFilesMenuItem);
+        }
+
+        private FindFilesMenuItem _findFilesMenuItem;
+
+        // Roda change (6 Dec 2026, 1916A): the full-screen windows' places, for the box beneath the clock
+        private IReadOnlyList<System.Drawing.Rectangle> FullscreenWindows()
+            => _shellManager.FullScreenHelper.FullScreenApps
+                            .Where(a => a != null)
+                            .Select(a => System.Drawing.Rectangle.FromLTRB(a.rect.Left, a.rect.Top, a.rect.Right, a.rect.Bottom))
+                            .ToList();
+
+#if !RODAPE
+        // Roda change (5 Dec 2026): action centre start/stop, following the "Action Center" tick in Settings.
+        private System.Collections.Specialized.NotifyCollectionChangedEventHandler _fullScreenChanged;
+
+        private void ActionCentreSettingChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(Settings.EnableMenuExtraActionCenter))
+                _rodaApplication.Dispatch(ApplyActionCentreSetting);
+        }
+
+        private void ApplyActionCentreSetting()
+        {
+            bool running = Roda.ActionCentre.ActionCentreHost.Instance != null;
+            if (_settings.EnableMenuExtraActionCenter && !running)
+            {
+                var host = Roda.ActionCentre.ActionCentreHost.Start(new ActionCentreSettingsAdapter(_settings), id => _commandService.InvokeCommand(id), BarObjects.CreateControl, _shellManager);
+                var apps = _shellManager.FullScreenHelper.FullScreenApps;
+                // with each full-screen window's place, so the panel stays shut only on that screen (6 Dec 2026)
+                System.Collections.Generic.List<System.Drawing.Rectangle> Windows() =>
+                    apps.Where(a => a != null)
+                        .Select(a => System.Drawing.Rectangle.FromLTRB(a.rect.Left, a.rect.Top, a.rect.Right, a.rect.Bottom))
+                        .ToList();
+                _fullScreenChanged = (s, a) => _rodaApplication.Dispatch(() => host.SetFullscreen(Windows()));
+                apps.CollectionChanged += _fullScreenChanged;
+                host.SetFullscreen(Windows());
+            }
+            else if (!_settings.EnableMenuExtraActionCenter && running)
+            {
+                StopActionCentre();
+            }
+        }
+
+        private void StopActionCentre()
+        {
+            if (_fullScreenChanged != null)
+            {
+                _shellManager.FullScreenHelper.FullScreenApps.CollectionChanged -= _fullScreenChanged;
+                _fullScreenChanged = null;
+            }
+            Roda.ActionCentre.ActionCentreHost.Stop();
+        }
+
+        // Roda change (6 Dec 2026, 1798A-1800A, 1816A-1821A): app bar start/stop, following the "App bar" tick.
+        private AppBarProgramsAdapter _appBarPrograms;
+        private System.Collections.Specialized.NotifyCollectionChangedEventHandler _appBarFullScreenChanged;
+
+        private void AppBarSettingChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(Settings.EnableAppBar))
+                _rodaApplication.Dispatch(ApplyAppBarSetting);
+        }
+
+        private void ApplyAppBarSetting()
+        {
+            bool running = Roda.ActionCentre.AppBarHost.Instance != null;
+            if (_settings.EnableAppBar && !running)
+            {
+                _appBarPrograms = new AppBarProgramsAdapter(_appGrabber);
+                var host = Roda.ActionCentre.AppBarHost.Start(new AppBarSettingsAdapter(_settings), _appBarPrograms, _shellManager);
+                var apps = _shellManager.FullScreenHelper.FullScreenApps;
+                System.Collections.Generic.List<System.Drawing.Rectangle> Windows() =>
+                    apps.Where(a => a != null)
+                        .Select(a => System.Drawing.Rectangle.FromLTRB(a.rect.Left, a.rect.Top, a.rect.Right, a.rect.Bottom))
+                        .ToList();
+                _appBarFullScreenChanged = (s, a) => _rodaApplication.Dispatch(() => host.SetFullscreen(Windows()));
+                apps.CollectionChanged += _appBarFullScreenChanged;
+                host.SetFullscreen(Windows());
+            }
+            else if (!_settings.EnableAppBar && running)
+            {
+                StopAppBar();
+            }
+        }
+
+        private void StopAppBar()
+        {
+            if (_appBarFullScreenChanged != null)
+            {
+                _shellManager.FullScreenHelper.FullScreenApps.CollectionChanged -= _appBarFullScreenChanged;
+                _appBarFullScreenChanged = null;
+            }
+            Roda.ActionCentre.AppBarHost.Stop();
+            _appBarPrograms?.Detach();
+            _appBarPrograms = null;
+        }
+
+        // Roda addition (7 Dec 2026, 1937C, 1960C, 1964B): feature desktops, a whole screen given to one task.
+        private sealed class FeatureDesktopSettingsAdapter : Roda.FeatureDesktops.IFeatureDesktopOptions
+        {
+            private readonly Settings _settings;
+            public FeatureDesktopSettingsAdapter(Settings settings) => _settings = settings;
+
+            public string FeatureDesktops
+            {
+                get => _settings.FeatureDesktops;
+                set => _settings.FeatureDesktops = value;
+            }
+
+            // 2295A: the AI desktop's old settings, read once into FeatureDesktops and then cleared
+            public string LegacyAiScreen
+            {
+                get => _settings.AiScreen;
+                set => _settings.AiScreen = value;
+            }
+
+            public string LegacyAiLayout
+            {
+                get => _settings.AiLayout;
+                set => _settings.AiLayout = value;
+            }
+
+            public string LegacyAiStripSide
+            {
+                get => _settings.AiStripSide;
+                set => _settings.AiStripSide = value;
+            }
+        }
+
+        /// <summary>The action-centre notes the feature desktops put up (a window Roda may not move), by key, so they
+        /// can be taken away again.</summary>
+        private readonly System.Collections.Generic.Dictionary<string, System.Guid> _featureNotes = new System.Collections.Generic.Dictionary<string, System.Guid>();
+
+        private void StartFeatureDesktops()
+        {
+            try
+            {
+                var host = Roda.FeatureDesktops.FeatureDesktopHost.Start(new FeatureDesktopSettingsAdapter(_settings), _shellManager);
+                Roda.ActionCentre.ScreenRoles.IsFeatureScreen = host.IsFeatureScreen;
+                Roda.ActionCentre.ScreenRoles.FillScreenMenu = host.FillScreenMenu;
+                Roda.ActionCentre.ScreenRoles.RedockFeatureBars = host.RedockBars;
+                // Roda addition (7 Dec 2026, 2165A-2169A): the Settings page, and the desktop's right-click
+                host.OpenSettings = () => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "featuredesktops"));
+                Roda.Common.FeatureScreens.IsFeatureScreenAt = host.IsFeatureScreenAt;
+                Roda.Common.FeatureScreens.OpenMakeMenuAt = host.OpenMakeMenuAt;
+                Roda.Common.FeatureScreens.OpenDesktopMenuAt = host.OpenDesktopMenuAt;
+                Roda.FeatureDesktops.FeatureWallpaper.RodaDesktopWindow = () => Roda.Common.FeatureScreens.DesktopWindow;
+                host.Changed += (s, e) => Roda.ActionCentre.ScreenRoles.RaiseChanged();
+                // the games desktop (7 Dec 2026): its bars step aside while a game is in front (2245B), and its one-time
+                // note about a game in exclusive full screen on another screen goes to the action centre (2243C)
+                Roda.FeatureDesktops.FeatureDesktopHost.MenuBarsAside = Roda.ActionCentre.ScreenRoles.RaiseBarsAside;
+                host.Alert += (key, title, message) => Roda.ActionCentre.ActionCentreHost.Instance?.Center.Post(new Roda.ActionCentre.Alert
+                {
+                    Key = key,
+                    Source = "Games",
+                    Title = title,
+                    Message = message,
+                    Colour = Roda.ActionCentre.AlertColour.Yellow,
+                });
+                // 2295A: a window Roda may not move off a feature screen (an administrator's window) gets one note,
+                // taken away once it has gone or been moved off by hand (folded from the AI desktop)
+                host.Note += (key, source, title, message) =>
+                {
+                    var alert = Roda.ActionCentre.ActionCentreHost.Instance?.Center.Post(new Roda.ActionCentre.Alert
+                    {
+                        Key = key,
+                        Source = source,
+                        Title = title,
+                        Message = message,
+                        Colour = Roda.ActionCentre.AlertColour.Neutral,
+                    });
+                    if (alert != null) _featureNotes[key] = alert.Id;
+                };
+                host.NoteGone += key =>
+                {
+                    if (_featureNotes.Remove(key, out System.Guid id)) Roda.ActionCentre.ActionCentreHost.Instance?.Center.Dismiss(id);
+                };
+                Roda.ActionCentre.ScreenRoles.RaiseChanged();
+            }
+            catch (System.Exception ex)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Error("Feature desktops did not start: " + ex.Message);
+            }
+        }
+
+        private static void StopFeatureDesktops()
+        {
+            Roda.ActionCentre.ScreenRoles.IsFeatureScreen = null;
+            Roda.ActionCentre.ScreenRoles.FillScreenMenu = null;
+            Roda.ActionCentre.ScreenRoles.RedockFeatureBars = null;
+            Roda.FeatureDesktops.FeatureDesktopHost.MenuBarsAside = null;
+            Roda.Common.FeatureScreens.IsFeatureScreenAt = null;
+            Roda.Common.FeatureScreens.OpenMakeMenuAt = null;
+            Roda.Common.FeatureScreens.OpenDesktopMenuAt = null;
+            Roda.FeatureDesktops.FeatureDesktopHost.Stop();
+        }
+#endif
+
+        public void Stop()
+        {
+#if !RODAPE
+            _settings.PropertyChanged -= ActionCentreSettingChanged;
+            StopActionCentre();
+            _settings.PropertyChanged -= AppBarSettingChanged;
+            StopAppBar();
+            StopFeatureDesktops();
+#endif
+
+            if (_findFilesMenuItem != null)
+            {
+                _rodaApplication.RodaMenu.Remove(_findFilesMenuItem);
+                _findFilesMenuItem = null;
+            }
+
+            ScreenGrabService.Stop();
+            MenuExtras.RemoveFrom(_rodaApplication.MenuBarExtensions);
+            MenuExtras.Clear();
+            MenuExtras = null;
+        }
+    }
+}

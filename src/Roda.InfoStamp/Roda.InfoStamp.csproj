@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Roda addition (6 Dec 2026, 2002C, cards 2015-2025): the info stamp's logic, with tests (Roda.InfoStamp.Tests).
+       The rows (W11PPI's Show-Info.ps1 rules), where the stamp sits, the red-row watch, the settings' small formats,
+       W11PPI's hand-over (the per-user file its panel reads, the task fallback), and the reader that asks Windows.
+       No WPF: the desktop (Roda.DynamicDesktop) draws it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU</Platforms>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="6.0.2" />
+  </ItemGroup>
+
+</Project>
