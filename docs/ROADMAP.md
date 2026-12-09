@@ -149,7 +149,7 @@ Links to program and hardware settings (Windows system and other settings) sit i
 The countdown timers, the stopwatch and the alarms (1911B, 1921B, 1922A; redone 7 Dec 2026, cards 2170-2184) are
 folded away behind a clock icon in the Windows tools strip. Clicking the icon opens a block with three tabs: Timer, Stopwatch and Alarms.
 While something is going, it has a small live card above the alerts, and the icon turns amber. Decision page:
-`C:\Temp\Claude\roda-stopwatch\index.html`.
+`roda-stopwatch` (outside the repo).
 
 | Card | What | Size | Source |
 |---|---|---|---|
@@ -369,7 +369,7 @@ Roda has five themes of its own: Dark (the default), Light, Glass, Metal Light a
 
 ## 3p. Decided Yes: Roda's wheel wallpapers (6-7 Dec 2026, cards 1995-2002 and 2032-2035)
 
-Three pictures of Roda's wheel, made by Erlend with Gemini (ours to use): black (the wheel alone in a dark studio), dark barn (the barn by torchlight) and bright barn (the same barn by day, lined up with the dark one). Originals: `K:\temp\Roda\Roda_desktop_{black,dark,bright}.jpg`, 2752x1536. Tried on erbo2 on 6 Dec: the dark barn looks good with Roda's bars. On 7 Dec two more, made with Nano Banana and lined up with the barns: dawn (cold blue, torch out; first tried as night and found too weak for it) and night (moonlight, torch out), `K:\temp\Roda\Roda_desktop_{dawn,night}.jpg`. The four barn pictures are the steps of one day (2032-2035 below), which changes 1995D's two-step switch and drops 1997A.
+Three pictures of Roda's wheel, made by Erlend with Gemini (ours to use): black (the wheel alone in a dark studio), dark barn (the barn by torchlight) and bright barn (the same barn by day, lined up with the dark one). Originals: `Roda_desktop_{black,dark,bright}.jpg`, 2752x1536, kept outside the repo. Tried on erbo2 on 6 Dec: the dark barn looks good with Roda's bars. On 7 Dec two more, made with Nano Banana and lined up with the barns: dawn (cold blue, torch out; first tried as night and found too weak for it) and night (moonlight, torch out), `Roda_desktop_{dawn,night}.jpg` (outside the repo). The four barn pictures are the steps of one day (2032-2035 below), which changes 1995D's two-step switch and drops 1997A.
 
 | Card | What | Size | Note |
 |---|---|---|---|
@@ -379,16 +379,16 @@ Three pictures of Roda's wheel, made by Erlend with Gemini (ours to use): black 
 | 1998B | As the shell, the picture fades over about a minute; beside Explorer, Windows' own switch | small | - |
 | 1999A | All three in the installer, compressed first (about 1 to 1.5 MB each; Erlend: "Remember to compress these before shipping") | small | - |
 | 2000A | Beside Explorer: offered on the Welcome page, unticked; nothing changes unless ticked. As the shell: the wheel is the default, the Windows wallpaper one click away. Erlend: the Welcome page and tour need a go-through of their own, little there is useful now | small | - |
-| 2001A | New versions from Gemini at 4K, the wheel a little smaller, more room at the top, the bottom and the right, the torch flame whole, both barn pictures still lined up. Prompt: `C:\Temp\Claude\roda-wallpaper\gemini-prompt.md` | - | Erlend makes them |
+| 2001A | New versions from Gemini at 4K, the wheel a little smaller, more room at the top, the bottom and the right, the torch flame whole, both barn pictures still lined up. Prompt: `gemini-prompt.md` in `roda-wallpaper` (outside the repo) | - | Erlend makes them |
 | 2002C | Roda draws its own stamp of information about the PC on the desktop (brought forward from Later, 1852), and W11PPI's info panel is switched off where Roda runs (its `InfoOverlay` task, or `enabled` in `%ProgramData%\W11PPI\overlay.json`). Why: W11PPI keeps its own copy of the wallpaper and redraws its panel every 10 minutes, so on 6 Dec it put its old picture back over the wheel. W11PPI's rows (`C:\ProgramData\W11PPI\Show-Info.ps1`) are the starting list; what the stamp shows and where it sits (it must not cover the wheel) go on a page when it is built. Erlend first leaned to 2002A (Roda hands each picture to W11PPI), then chose C | medium | - |
-| 2032 | The day cycle: four equal shares of six hours, each with its barn picture: dawn 04-10, day (bright barn) 10-16, evening (dark barn, torch lit) 16-22, night 22-04. Fixed clock times (Erlend, 7 Dec, in chat) | small | Page `C:\Temp\Claude\roda-daycycle\index.html` |
+| 2032 | The day cycle: four equal shares of six hours, each with its barn picture: dawn 04-10, day (bright barn) 10-16, evening (dark barn, torch lit) 16-22, night 22-04. Fixed clock times (Erlend, 7 Dec, in chat) | small | Page `roda-daycycle` (outside the repo) |
 | 2033A | The bars follow the picture: the light theme only in the day share; dark in night, dawn and evening | small | - |
 | 2034A | Dark, Light, Glass and Metal Light follow the four barn pictures; Metal Dark keeps the black studio all day (1996A) | small | - |
 | 2035A | No town list and no sun calculation: the four shares are the only clock (1997A dropped) | - | - |
 
 ## 3q. Decided Yes: the first run, instead of Cairo's tour (6 Dec 2026, cards 2003-2014)
 
-The Welcome window and its four-page tour were Cairo's: Cairo's screenshots and texts, wrong for Roda in most places. All twelve proposals Yes. Review: `C:\Temp\Claude\roda-welcome\welcome-review.md`. RodaPE keeps no first run (Ianitor writes `IsFirstRun = false`).
+The Welcome window and its four-page tour were Cairo's: Cairo's screenshots and texts, wrong for Roda in most places. All twelve proposals Yes. Review: `welcome-review.md` in `roda-welcome` (outside the repo). RodaPE keeps no first run (Ianitor writes `IsFirstRun = false`).
 
 | Card | What | Size | Note |
 |---|---|---|---|
@@ -402,7 +402,7 @@ The Welcome window and its four-page tour were Cairo's: Cairo's screenshots and 
 | 2013 | A Keys part in the same window, read from the hotkey services that register them, so it cannot drift from the code | small | - |
 | 2014 | On the first run Roda brings the Windows taskbar's pinned programs into the app bar's pins by itself (check first whether Cairo's import lives only in the App Grabber dialog), and the setup page says so in one line | small | - |
 
-Answers while building (first-run session, branch `claude/first-run-2460c0`, 6 Dec 2026; page `C:\Temp\Claude\roda-first-run\index.html`, all as recommended). Also decided in chat: the desktop's navigation bar is deleted, and with it browsing into folders on the desktop; a folder opened on the desktop opens in a window (Erlend: "A - get it the hell out"). It is not in "What is where".
+Answers while building (first-run session, branch `claude/first-run-2460c0`, 6 Dec 2026; page `roda-first-run` (outside the repo), all as recommended). Also decided in chat: the desktop's navigation bar is deleted, and with it browsing into folders on the desktop; a folder opened on the desktop opens in a window (Erlend: "A - get it the hell out"). It is not in "What is where".
 
 | Card | What | Size | Note |
 |---|---|---|---|
@@ -434,7 +434,7 @@ Containers join the Machines menu (3l): start, stop, logs and a shell. Each cont
 
 ## 3s. Decided Yes: Roda's info stamp (6 Dec 2026, cards 2015-2025, for 2002C)
 
-Roda draws its own stamp of facts about the PC on the desktop, and W11PPI's info panel steps aside where Roda does (2002C, section 3p). All eleven answers were the recommendation. Decision page: `C:\Temp\Claude\roda-info-stamp\index.html`. Built on branch `claude/info-stamp-e765fa` (575c6ed); W11PPI's side is W11PPI commit 6f7d6de, installed on erbo2 on 6 Dec.
+Roda draws its own stamp of facts about the PC on the desktop, and W11PPI's info panel steps aside where Roda does (2002C, section 3p). All eleven answers were the recommendation. Decision page: `roda-info-stamp` (outside the repo). Built on branch `claude/info-stamp-e765fa` (575c6ed); W11PPI's side is W11PPI commit 6f7d6de, installed on erbo2 on 6 Dec.
 
 | Card | What | Size | Note |
 |---|---|---|---|
@@ -448,11 +448,11 @@ Roda draws its own stamp of facts about the PC on the desktop, and W11PPI's info
 | 2022C | On by default where W11PPI's panel was running, off elsewhere; decided once at the first start and kept in settings.json (`InfoStampOn`). The settings are in an "Information stamp" section on the Desktop page until the wallpaper page (1850B) is built | small | Done 6 Dec |
 | 2023B | Right-click on the stamp: Copy all, Copy this row, Hide the stamp, Stamp settings. A left click goes to the desktop; an icon over the stamp keeps its own menu | small | Done 6 Dec |
 | 2024B | In RodaPE too, with the network, Tailscale, memory, CPU, graphics and disk rows; off unless Ianitor writes `"InfoStampOn": true` in settings.json | small | Done 6 Dec. Tell Ianitor |
-| 2025D | W11PPI's panel steps aside by itself, for each user: while the stamp is on, Roda keeps `%LOCALAPPDATA%\Roda\info-stamp.json` naming its running process, and W11PPI's `Show-Info.ps1` (changed in `D:\Dev\w11ppi`) draws nothing while that process runs, and puts its clean picture back once. It comes back by itself when Roda exits, the stamp is off, or Roda is removed. On a PC whose W11PPI is older, Roda offers to switch the panel's task off for the whole PC (administrator, `Roda.exe /w11ppi-panel off`, noted in `%ProgramData%\Roda\w11ppi-panel-off.txt`); "Give the panel back to W11PPI" on the settings page and Roda's uninstaller switch it on again | medium | Done 6 Dec. W11PPI's change needs a redeploy to reach a PC (erbo2 has it) |
+| 2025D | W11PPI's panel steps aside by itself, for each user: while the stamp is on, Roda keeps `%LOCALAPPDATA%\Roda\info-stamp.json` naming its running process, and W11PPI's `Show-Info.ps1` (changed in the W11PPI repo) draws nothing while that process runs, and puts its clean picture back once. It comes back by itself when Roda exits, the stamp is off, or Roda is removed. On a PC whose W11PPI is older, Roda offers to switch the panel's task off for the whole PC (administrator, `Roda.exe /w11ppi-panel off`, noted in `%ProgramData%\Roda\w11ppi-panel-off.txt`); "Give the panel back to W11PPI" on the settings page and Roda's uninstaller switch it on again | medium | Done 6 Dec. W11PPI's change needs a redeploy to reach a PC (erbo2 has it) |
 
 ## 3t. Decided Yes: what the menu bar is for (7 Dec 2026, cards 1924-1929)
 
-The menu bar's job (1924A): go somewhere, and see the state of things. The left side holds places to go (the Roda menu, Programs, Places, Machines, Settings, the stacks, the current desktop). The right side shows what is happening now (time, sound, network, battery, what is recording you, what is downloading). Work that takes longer goes into a menu, the box beneath the clock or the action centre; open windows stay in the app bar. Feature desktops' icons, states and programs are not on the menu bar; they go on a secondary bar under it, on each feature desktop's screen only, always there while it holds anything (2142A, 2143). A feature desktop's screen gets a short menu bar: the Roda menu, the clock and the tray, without Programs, Places or Machines (2119A). The machines desktop keeps Machines, which also stays on the main desktop (2120). Ordinary screens get neither. Survey of other systems' top bars: `C:\Temp\Claude\roda-topbar\survey.md`. Decision page: `C:\Temp\Claude\roda-topbar\index.html`.
+The menu bar's job (1924A): go somewhere, and see the state of things. The left side holds places to go (the Roda menu, Programs, Places, Machines, Settings, the stacks, the current desktop). The right side shows what is happening now (time, sound, network, battery, what is recording you, what is downloading). Work that takes longer goes into a menu, the box beneath the clock or the action centre; open windows stay in the app bar. Feature desktops' icons, states and programs are not on the menu bar; they go on a secondary bar under it, on each feature desktop's screen only, always there while it holds anything (2142A, 2143). A feature desktop's screen gets a short menu bar: the Roda menu, the clock and the tray, without Programs, Places or Machines (2119A). The machines desktop keeps Machines, which also stays on the main desktop (2120). Ordinary screens get neither. Survey of other systems' top bars: `survey.md`, beside the decision page in `roda-topbar` (both outside the repo).
 
 | Card | What | Size | Source |
 |---|---|---|---|
@@ -466,7 +466,7 @@ Not on the bar: weather (1929).
 
 ## 3u. Decided Yes: the Settings menu (7 Dec 2026, cards 2040-2051)
 
-A word menu "Settings" on the left of the menu bar, after Machines (2040A), with Windows Settings' own hierarchy and links: each page opens with its `ms-settings:` address (Microsoft's list: "Launch the Windows Settings app" on learn.microsoft.com). Desktop build only; RodaPE is unchanged (2050). Decision page: `C:\Temp\Claude\roda-topbar\settings.html`.
+A word menu "Settings" on the left of the menu bar, after Machines (2040A), with Windows Settings' own hierarchy and links: each page opens with its `ms-settings:` address (Microsoft's list: "Launch the Windows Settings app" on learn.microsoft.com). Desktop build only; RodaPE is unchanged (2050). Decision page: `settings.html` in `roda-topbar` (outside the repo).
 
 | Card | What | Size | Source |
 |---|---|---|---|
@@ -483,7 +483,7 @@ A word menu "Settings" on the left of the menu bar, after Machines (2040A), with
 
 ## 3v. Decided Yes: the action centre and the menu bar's pop-ups (7 Dec 2026, cards 2360-2363)
 
-Decision page: `C:\Temp\Claude\roda-menubar-look\index.html`. Built on 7 Dec in branch claude/menubar-look-fixes-c1fa9f
+Decision page: `roda-menubar-look` (outside the repo). Built on 7 Dec in branch claude/menubar-look-fixes-c1fa9f
 (with Erlend's change requests of the same evening: the keyboard item in the action centre, no icons without a
 function, no Windows tool buttons in the panel, the pin on the left, flat buttons, a small do-not-disturb button, the
 power buttons with words and the user's picture).
@@ -621,7 +621,7 @@ Apache code can be used with its notice; GPL code only as ideas, unless Spoke-Eg
 
 ## 3aa. Decided Yes: remote desktop, out of this PC and into it (9 Dec 2026, cards 2560-2579)
 
-A review of remote desktop both ways against 3j, 3l and what is built (Erlend, 9 Dec 2026: "Roda - remote desktop client/server - open a thread and look at the roadmap and gaps"). All nineteen answers on the page were the recommendation; 2579A (VNC) was decided in chat afterwards. Decision page: `C:\Temp\Claude\roda-remote-desktop\index.html`. Most rows belong to Roda's own remote desktop window (step 2 of 1942A); where a row says so, it also reaches Remote Desktop Connection in step 1 through Roda's .rdp file (2114A). Licences checked on GitHub on 9 Dec 2026.
+A review of remote desktop both ways against 3j, 3l and what is built (Erlend, 9 Dec 2026: "Roda - remote desktop client/server - open a thread and look at the roadmap and gaps"). All nineteen answers on the page were the recommendation; 2579A (VNC) was decided in chat afterwards. Decision page: `roda-remote-desktop` (outside the repo). Most rows belong to Roda's own remote desktop window (step 2 of 1942A); where a row says so, it also reaches Remote Desktop Connection in step 1 through Roda's .rdp file (2114A). Licences checked on GitHub on 9 Dec 2026.
 
 Out of this PC:
 
@@ -693,7 +693,7 @@ Into this PC:
   An idea, not decided (Erlend, 8 Dec 2026, on Pidgin: "a almost abandoned LGPL project... hmmmmm.. too bad we have no experience in retooling those"): retool Pidgin or libpurple ourselves, as Roda was retooled from Cairo. It would be a separate project and program, never part of Roda's code: libpurple is GPL (a few parts LGPL by some packagers' listings), so for Roda it is ideas only, while a fork of our own stays GPL and Roda only starts it. Ask again when this list is planned.
   Check before planning: maturity, Windows builds and licence of each client and plugin above in its own repository (all were found through listings and READMEs, none installed), and the licence of ZapFast and whatsapp-rust.
 - The AI desktop is likely to become the Code desktop (Erlend, 8 Dec 2026: "the AI feature is likely to become the Code feature, I think programming tools also fit in under the same umbrella"). The AI kind (3n, built) would widen to programming tools beside the AI programs: editors and IDEs, terminals, git tools, each as a client profile (1985C), with the same three layouts, session states and "Send to". To settle when planned: the kind's name on the bar and in Settings, whether chat-only AI apps stay on it, and which programming tools come ready-made. Not decided.
-- "Add recommended programs" in the Programs menu (Erlend, 8 Dec 2026: "we should wrap choco or pinget so we can have a "add recommended programs" to the menu"). Roda would install them through a package manager it wraps, not with installer code of its own: Chocolatey (choco) or Pinget (Devolutions' portable winget, MIT: one exe, no MSIX, the winget community source and its ids). Erlend's other projects already do this: the Ianitor builder always uses Pinget, never winget (913B); W11PPI tries Pinget first with winget as backup (1387A, `Deploy\Engine\Software.ps1`), and winget ids are its fallback when a Chocolatey install fails. Study: `C:\Temp\Claude\w11ppi-pinget\findings.md` (27 Nov 2026). It would be the Programs menu's first part that uses the network: the edit mode's uninstalling stays offline (2386C). To settle when planned: which package manager, where the recommended list comes from, and what is asked before an install. Not decided.
+- "Add recommended programs" in the Programs menu (Erlend, 8 Dec 2026: "we should wrap choco or pinget so we can have a "add recommended programs" to the menu"). Roda would install them through a package manager it wraps, not with installer code of its own: Chocolatey (choco) or Pinget (Devolutions' portable winget, MIT: one exe, no MSIX, the winget community source and its ids). Erlend's other projects already do this: the Ianitor builder always uses Pinget, never winget (913B); W11PPI tries Pinget first with winget as backup (1387A, `Deploy\Engine\Software.ps1`), and winget ids are its fallback when a Chocolatey install fails. Study: `findings.md` in `w11ppi-pinget` (27 Nov 2026, outside the repo). It would be the Programs menu's first part that uses the network: the edit mode's uninstalling stays offline (2386C). To settle when planned: which package manager, where the recommended list comes from, and what is asked before an install. Not decided.
 - Small USB sensor panels that Windows does not see as a monitor (Turing Smart Screen and the like): Roda would draw its page and send it as a picture, with a driver of its own for each model (1973C).
 - Roda's own task switcher (Erlend, 8 Dec 2026: "need to build a task switcher for Roda later"). RodaBar's Switch button (the windows as big tiles) is off by default until then (setting ShowRodaBarSwitch, Settings > Taskbar). To settle when planned: whether it takes over Alt+Tab, what each tile shows (live preview, icon, title), and whether it spans every screen and virtual desktop. Not decided.
 - Greyscale program icons (Erlend, 8 Dec 2026: "option to turn existing app icons greyscale, so they fit into the Roda design"). A setting that shows other programs' icons in grey, so that they match Roda's own monochrome icons. Roda would draw them that way itself; the program files are never changed. To settle when planned: where it applies (the Programs menu, the app bar, RodaBar, the tray, search results, the desktop), whether icons return to colour on hover or for the window in front, and whether a theme can turn it on. Not decided.
@@ -717,7 +717,7 @@ Into this PC:
   4. Shipped beside Roda (installer, RodaPE stick) as a separate program, with its source published as its licence asks.
   5. Roda works without it: a missing engine greys out that feature, as a missing program does today (2150B).
 - Roda's engines are named Spoke-something (Erlend, 8 Dec 2026: "All the Roda engines will be named Spoke-something"): the spokes of Roda's wheel, one repository each, with one licence each (so group only code whose licences fit: a retooled Pidgin makes its whole Spoke GPL). None exists yet. The Spokes (Erlend, 8 Dec 2026):
-  The first five were renamed on 8 Dec 2026 (Erlend: "we need to rename the first spokes I started on, I think"; cards 2400A-2404A on page C:\Temp\Claude\roda-spoke-names):
+  The first five were renamed on 8 Dec 2026 (Erlend: "we need to rename the first spokes I started on, I think"; cards 2400A-2404A on page `roda-spoke-names`, outside the repo):
   - Spoke-Garrio (first Spoke-Interact; 2400A, "I chatter"): social media and messaging (the SoMe desktop).
   - Spoke-Fruor (first Spoke-Consume; 2401A, "I enjoy"): media, video, music and reading (the media desktop; the local player, 2158C).
   - Spoke-Otium (first Spoke-Leisure; 2402B, "leisure"): games (the games desktop). Pairs with Negotium.
