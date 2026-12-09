@@ -147,8 +147,8 @@ namespace Roda.ActionCentre
                     Disc(dx, dy, 1, mark);
                 }
             }
-            Kite(34, 4.4, 8, mark, _hour);
-            Kite(53, 3.4, 9, mark, _minute);
+            Kite(34, 3.4, 8, mark, _hour);
+            Kite(54, 2.6, 9, mark, _minute);
             Hand(56, 14, 0.8, mark, _second);
             Disc(Mid, Mid, 2.6, Rgb(0x8E949C));
         }
@@ -169,29 +169,30 @@ namespace Roda.ActionCentre
             steel.GradientStops.Add(new GradientStop(Color.FromRgb(0x7C, 0x83, 0x8D), 0.75));
             steel.GradientStops.Add(new GradientStop(Color.FromRgb(0xC3, 0xC8, 0xD0), 1));
             steel.Freeze();
-            Disc(Mid, Mid, 62.5, null, steel, 13);
-            Disc(Mid, Mid, 69.4, null, new SolidColorBrush(Color.FromArgb(0x70, 0x30, 0x36, 0x40)), 0.7);   // a shadow edge, for light panels
-            Disc(Mid, Mid, 68.9, null, new SolidColorBrush(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF)), 0.8);   // he likes this line
-            Disc(Mid, Mid, 56.3, null, new SolidColorBrush(Color.FromArgb(0x70, 0, 0, 0)), 1.2);   // the bezel's inner edge, a soft shadow
-            var (rx, ry) = P(62.5, 0);
-            Disc(rx, ry, 2.6, red, new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)), 0.5);
+            // Erlend, 9 Dec 2026: "the metal ring should be much wider, and a small counter-bevel ring outside". The main
+            // steel ring is 45.5 to 64 wide; outside it a narrow ring (64 to 69.5) shaded the other way round.
+            var counter = new LinearGradientBrush { StartPoint = new Point(0.9, 0.95), EndPoint = new Point(0.1, 0.05) };
+            counter.GradientStops.Add(new GradientStop(Color.FromRgb(0xE6, 0xE9, 0xED), 0));
+            counter.GradientStops.Add(new GradientStop(Color.FromRgb(0x8A, 0x91, 0x9B), 0.5));
+            counter.GradientStops.Add(new GradientStop(Color.FromRgb(0xCDD2D8 >> 16, (0xCDD2D8 >> 8) & 0xFF, 0xCDD2D8 & 0xFF), 1));
+            counter.Freeze();
+            Disc(Mid, Mid, 54.75, null, steel, 18.5);
+            Disc(Mid, Mid, 66.75, null, counter, 5.5);
+            Disc(Mid, Mid, 64, null, new SolidColorBrush(Color.FromArgb(0x60, 0x20, 0x26, 0x30)), 0.8);   // the groove between the two rings
+            Disc(Mid, Mid, 69.7, null, new SolidColorBrush(Color.FromArgb(0x70, 0x30, 0x36, 0x40)), 0.6);   // a shadow edge, for light panels
+            Disc(Mid, Mid, 69.2, null, new SolidColorBrush(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF)), 0.7);   // the bright outer line
+            Disc(Mid, Mid, 45.3, null, new SolidColorBrush(Color.FromArgb(0x70, 0, 0, 0)), 1.2);   // the bezel's inner edge, a soft shadow
+            var (rx, ry) = P(54.75, 0);
+            Disc(rx, ry, 3.2, red, new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)), 0.5);
             string[] minutes = { "10", "20", "30", "40", "50" };
             for (int k = 0; k < 5; k++)
             {
-                if (k == 2)
-                {
-                    // the 30 stands on a small dark plate, as on the watch
-                    var (px, py) = P(62.5, 180);
-                    var plate = new Rectangle { Width = 12, Height = 7.6, RadiusX = 1.6, RadiusY = 1.6, Fill = Rgb(0x23272C) };
-                    SetLeft(plate, px - 6);
-                    SetTop(plate, py - 3.8);
-                    Target.Children.Add(plate);
-                }
-                Brush ink = k >= 3 ? Rgb(0xC62828) : Rgb(k == 2 ? 0xEEF0F2 : 0x23272C);
-                Text(62.5, 60 * (k + 1), minutes[k], 6.4, ink, "Segoe UI", FontWeights.Bold);
+                // all five on the steel, the 30 too (no plate behind it)
+                Brush ink = k >= 3 ? Rgb(0xC62828) : Rgb(0x23272C);
+                Text(54.75, 60 * (k + 1), minutes[k], 8.5, ink, "Segoe UI", FontWeights.Bold);
             }
-            // the dial and everything on it sit in a layer drawn a little smaller, inside the wider bezel
-            var layer = new Canvas { Width = Box, Height = Box, RenderTransform = new ScaleTransform(0.915, 0.915, Mid, Mid) };
+            // the dial, its numerals and the hands sit in a layer drawn smaller, inside the wide bezel
+            var layer = new Canvas { Width = Box, Height = Box, RenderTransform = new ScaleTransform(0.74, 0.74, Mid, Mid) };
             Target.Children.Add(layer);
             _into = layer;
             // a soft glow from the middle, so a coloured dial is not a flat disc (black stays black)
@@ -229,22 +230,29 @@ namespace Roda.ActionCentre
                 star.Add(new Point(Mid + r * Math.Sin(a), 50 - r * Math.Cos(a)));
             }
             Target.Children.Add(new Polygon { Points = star, Fill = red });
-            _into = null;
-            Baton(33, 5.4, num, lume, _hour);
-            Baton(52, 4.2, num, lume, _minute);
-            Hand(54, 14, 1, red, _second);
+            Baton(42, 7.2, num, lume, _hour);
+            Baton(58, 5.4, num, lume, _minute);
+            Hand(62, 16, 1.3, red, _second);
             Disc(Mid, Mid, 3, silver);
         }
 
         private void Baton(double len, double w, Brush body, Brush lume, RotateTransform turn)
         {
             var g = new Canvas { RenderTransform = turn };
-            var outer = new Rectangle { Width = w, Height = len + 8, RadiusX = w / 2, RadiusY = w / 2, Fill = body };
-            SetLeft(outer, Mid - w / 2);
-            SetTop(outer, Mid - len);
-            var inner = new Rectangle { Width = w - 2.4, Height = len - 14, RadiusX = 1, RadiusY = 1, Fill = lume };
-            SetLeft(inner, Mid - w / 2 + 1.2);
-            SetTop(inner, Mid - len + 3);
+            // pointed, so the reading is easy (Erlend, 9 Dec 2026): full width over the first part, then a straight taper to
+            // a sharp tip; the lume follows inside it
+            double h = w / 2, shoulder = Mid - len * 0.5;
+            var outer = new Polygon
+            {
+                Points = new PointCollection { new Point(Mid - h, Mid + 8), new Point(Mid - h, shoulder), new Point(Mid, Mid - len), new Point(Mid + h, shoulder), new Point(Mid + h, Mid + 8) },
+                Fill = body
+            };
+            double hi = h - 1.2;
+            var inner = new Polygon
+            {
+                Points = new PointCollection { new Point(Mid - hi, Mid + 4), new Point(Mid - hi, shoulder), new Point(Mid, Mid - len + 6), new Point(Mid + hi, shoulder), new Point(Mid + hi, Mid + 4) },
+                Fill = lume
+            };
             g.Children.Add(outer);
             g.Children.Add(inner);
             Target.Children.Add(g);
