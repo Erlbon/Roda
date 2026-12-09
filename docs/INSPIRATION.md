@@ -185,6 +185,56 @@ anything can happen." So: these five first, and a way in for anything else. Chec
 - Workspace on DuckLake: every import and saved result is a versioned table with time travel.
 - Connections kept in Windows Credential Manager, never in a plain file.
 
+### CSV stays the main local file (Erlend, 9 Dec 2026)
+
+"I like the idea of keeping csv as the main files locally. that suits my idea of thinking."
+Local data lives as CSV files the user can open anywhere. DuckDB queries them in place.
+Open: how this sits with DuckLake, which stores Parquet, not CSV.
+
+## Spreadsheet: an Excel alternative (need, added 9 Dec 2026)
+
+Erlend: "We do need some kind of excel alternate". Sits with the CSV and SQL client: the same
+CSV files, opened as a sheet with formulas, or queried with SQL. Licences checked on GitHub
+9 Dec 2026.
+
+### Upcycle candidate
+
+- ReoGrid (https://github.com/unvell/ReoGrid): MIT, C#, about 1.6k stars, last push Sept
+  2026. A spreadsheet control for WinForms and WPF with formulas, cell styles, charts and
+  xlsx. The only real .NET base found; quiet, so an upcycle fit.
+
+### Engines and file libraries (permissive)
+
+- IronCalc (https://github.com/ironcalc/IronCalc): Apache-2.0, Rust, about 4.3k stars,
+  active. A spreadsheet engine with Excel formulas and xlsx. Would run as an engine (own
+  process) or through a C binding, since Roda stays C#.
+- ClosedXML (https://github.com/ClosedXML/ClosedXML, MIT, C#), NPOI
+  (https://github.com/nissl-lab/npoi, Apache-2.0, C#), ExcelDataReader
+  (https://github.com/ExcelDataReader/ExcelDataReader, MIT, C#) and the Open XML SDK
+  (https://github.com/dotnet/Open-XML-SDK, MIT, C#): reading and writing .xlsx, so work
+  files come in and go out as Excel.
+
+### Yardsticks
+
+- Grist (https://github.com/gristlabs/grist-core): Apache-2.0, TypeScript and Python. A
+  spreadsheet that is really a database: typed columns, formulas per column, linked tables.
+  Closest to "CSV plus SQL" thinking.
+- Univer (https://github.com/dream-num/univer): Apache-2.0, TypeScript, about 33k stars.
+  Full Excel-like sheet in the browser; could sit inside Roda's web engine.
+- Luckysheet (MIT, archived; Univer is its successor) and x-spreadsheet (MIT, quiet): small
+  web sheets.
+- LibreOffice Calc: the full-size yardstick (LibreOffice is MPL-2.0; GitHub shows its
+  mirror as GPL-3.0). ONLYOFFICE (AGPL-3.0) and Gnumeric: ideas only. HyperFormula: GitHub
+  cannot read its licence (GPL or paid, as far as known), ideas only.
+
+### Features to aim for
+
+- Open a CSV as a sheet and save it back as plain CSV, formulas kept in a side file.
+- Excel formulas people already know (SUM, VLOOKUP/XLOOKUP, IF, pivots).
+- Pivot tables and filters; a chart from a selection.
+- Import and export .xlsx without losing data.
+- Switch between sheet view and SQL view on the same file.
+
 ## Local versioning system (need, added 9 Dec 2026)
 
 Erlend: "also need for a local versioning system". Both kinds matter; he meant A first.
