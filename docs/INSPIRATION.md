@@ -114,6 +114,20 @@ Filed under Spoke-Quadrum (he wrote "Quadro"). Licences checked on GitHub 9 Dec 
   was last week), and transactions over many files. Use: a local "workspace" where imported
   CSVs and query results are kept as versioned tables, not loose files. It also links to the
   local versioning need below (versions of data, not just of files).
+  Erlend, 9 Dec 2026: "Ducklake looks like a shoo-in, unless there are reasons not to."
+  No reason not to; five things to design for:
+  1. Only DuckDB reads it. Databricks and Snowflake will not open a DuckLake, so sharing
+     goes out as Parquet or CSV (both read everywhere).
+  2. Time travel keeps old files. The folder grows until old snapshots are expired, and many
+     small writes make many small files that need merging. The client needs a cleanup
+     setting (keep N days) from the start.
+  3. A DuckDB-file catalog takes one writer at a time. Fine for one person; a shared
+     workspace would need a PostgreSQL catalog.
+  4. Work data on the laptop. Copies of insurance data kept locally may break the
+     employer's rules. Keeping results in the workspace must be a choice per connection,
+     and the folder should be encrypted.
+  5. The repo has no releases; it ships as a DuckDB extension downloaded on INSTALL. Roda
+     should pin the DuckDB version and ship the extension itself, so it works offline.
 - Microsoft.Data.SqlClient (https://github.com/dotnet/SqlClient, MIT): SQL Server.
 
 ### Drivers for the databases Erlend works with
