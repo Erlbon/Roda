@@ -215,6 +215,61 @@
             </Setter>
         </Style>
 
+        <!-- 8 Dec 2026: the four power buttons. Icon above the word; on hover the box lights and icon and word turn amber
+             (the icon's stroke follows the button's Foreground through IconPath). -->
+        <Style x:Key="PowerButton" TargetType="Button">
+            <Setter Property="Height" Value="62"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarHoverLine}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource RodaBarAmber}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 8 Dec 2026: an alert's own action ("Switch W11PPI's panel off", "Restart Roda") as a real button: an outlined
+             box that lights on hover. As amber link text it read as more of the message (Erlend, real-PC test). -->
+        <Style x:Key="AlertActionButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource RodaBarAmber}"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="4" BorderThickness="1" Padding="10,3,10,4"
+                                Background="Transparent" BorderBrush="{DynamicResource RodaBarAmber}">
+                            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="13"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.7"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- 1881A (6 Dec 2026): do-not-disturb as a sliding switch in the theme's colours. Off: an outline track with
              the knob on the left; on: the track filled with the highlight and the knob slid to the right. Still a
              CheckBox underneath, so Click, IsChecked and screen readers work as before. -->
@@ -405,7 +460,7 @@
                                                            Visibility="{Binding MessageVisibility}"/>
                                                 <TextBlock Text="{Binding When}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" Margin="0,4,0,0"/>
                                                 <!-- 1877B (6 Dec 2026): the alert's own button, such as "Restart Roda" -->
-                                                <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                                <Button Style="{StaticResource AlertActionButton}" HorizontalAlignment="Left" Margin="0,6,0,2"
                                                         Content="{Binding ActionText}" Tag="{Binding Id}" Click="AlertAction_Click"
                                                         Visibility="{Binding ActionVisibility}"/>
                                             </StackPanel>
@@ -428,27 +483,35 @@
                  bottom should really have their windows text next to them. Also a small profile image". -->
             <Border Grid.Row="5" Padding="12,8,12,8" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
                 <StackPanel>
-                    <DockPanel Margin="2,0,0,6">
+                    <!-- 8 Dec 2026 (Erlend, real-PC test): the picture and the name twice the size, and the two together
+                         are one button to the account's settings ("or a page we make later") -->
+                    <DockPanel Margin="0,0,0,8">
                         <Button x:Name="HistoryLink" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Click="History_Click"/>
-                        <Grid Width="28" Height="28" VerticalAlignment="Center">
-                            <Ellipse x:Name="UserPictureBack" Fill="{DynamicResource RodaBarActive}"/>
-                            <TextBlock x:Name="UserInitial" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13"
-                                       FontWeight="SemiBold" Foreground="{DynamicResource RodaBarText}"/>
-                            <Ellipse x:Name="UserPicture" Visibility="Collapsed"/>
-                        </Grid>
-                        <TextBlock x:Name="UserName" Margin="8,0,8,0" VerticalAlignment="Center" FontSize="13"
-                                   Foreground="{DynamicResource RodaBarText}" TextTrimming="CharacterEllipsis"/>
+                        <Button x:Name="UserButton" Style="{StaticResource StripButton}" Width="Auto" Height="Auto" Margin="0"
+                                HorizontalAlignment="Left" Padding="0" Click="User_Click">
+                            <StackPanel Orientation="Horizontal" Margin="4">
+                                <Grid Width="56" Height="56" VerticalAlignment="Center">
+                                    <Ellipse x:Name="UserPictureBack" Fill="{DynamicResource RodaBarActive}"/>
+                                    <TextBlock x:Name="UserInitial" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="26"
+                                               FontWeight="SemiBold" Foreground="{DynamicResource RodaBarText}"/>
+                                    <Ellipse x:Name="UserPicture" Visibility="Collapsed"/>
+                                </Grid>
+                                <TextBlock x:Name="UserName" Margin="12,0,8,0" VerticalAlignment="Center" FontSize="26"
+                                           Foreground="{DynamicResource RodaBarText}" TextTrimming="CharacterEllipsis" MaxWidth="220"/>
+                            </StackPanel>
+                        </Button>
                     </DockPanel>
-                    <!-- Power strip (1780): the Roda menu keeps its own entries too. Each opens Roda's confirmation dialog. -->
+                    <!-- Power strip (1780): the Roda menu keeps its own entries too. Each opens Roda's confirmation dialog.
+                         8 Dec 2026: icons 28 px (were 16), the word under the icon, and both light up amber on hover. -->
                     <UniformGrid Columns="4">
-                        <Button Style="{StaticResource StripButton}" Width="Auto" Height="34" Tag="Sleep" Click="Power_Click" ToolTip="Sleep">
-                            <StackPanel Orientation="Horizontal"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconMoon}" Width="16" Height="16"/><TextBlock Text="Sleep" Margin="5,0,0,0" FontSize="12" VerticalAlignment="Center"/></StackPanel></Button>
-                        <Button Style="{StaticResource StripButton}" Width="Auto" Height="34" Tag="LogOff" Click="Power_Click" ToolTip="Sign out">
-                            <StackPanel Orientation="Horizontal"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconLogOff}" Width="16" Height="16"/><TextBlock Text="Sign out" Margin="5,0,0,0" FontSize="12" VerticalAlignment="Center"/></StackPanel></Button>
-                        <Button Style="{StaticResource StripButton}" Width="Auto" Height="34" Tag="Restart" Click="Power_Click" ToolTip="Restart">
-                            <StackPanel Orientation="Horizontal"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconRestart}" Width="16" Height="16"/><TextBlock Text="Restart" Margin="5,0,0,0" FontSize="12" VerticalAlignment="Center"/></StackPanel></Button>
-                        <Button Style="{StaticResource StripButton}" Width="Auto" Height="34" Tag="ShutDown" Click="Power_Click" ToolTip="Shut down">
-                            <StackPanel Orientation="Horizontal"><Path Style="{StaticResource IconPath}" Data="{StaticResource IconPower}" Width="16" Height="16"/><TextBlock Text="Shut down" Margin="5,0,0,0" FontSize="12" VerticalAlignment="Center"/></StackPanel></Button>
+                        <Button Style="{StaticResource PowerButton}" Tag="Sleep" Click="Power_Click" ToolTip="Sleep">
+                            <StackPanel><Path Style="{StaticResource IconPath}" Data="{StaticResource IconMoon}" Width="28" Height="28"/><TextBlock Text="Sleep" Margin="0,5,0,0" FontSize="13" HorizontalAlignment="Center"/></StackPanel></Button>
+                        <Button Style="{StaticResource PowerButton}" Tag="LogOff" Click="Power_Click" ToolTip="Sign out">
+                            <StackPanel><Path Style="{StaticResource IconPath}" Data="{StaticResource IconLogOff}" Width="28" Height="28"/><TextBlock Text="Sign out" Margin="0,5,0,0" FontSize="13" HorizontalAlignment="Center"/></StackPanel></Button>
+                        <Button Style="{StaticResource PowerButton}" Tag="Restart" Click="Power_Click" ToolTip="Restart">
+                            <StackPanel><Path Style="{StaticResource IconPath}" Data="{StaticResource IconRestart}" Width="28" Height="28"/><TextBlock Text="Restart" Margin="0,5,0,0" FontSize="13" HorizontalAlignment="Center"/></StackPanel></Button>
+                        <Button Style="{StaticResource PowerButton}" Tag="ShutDown" Click="Power_Click" ToolTip="Shut down">
+                            <StackPanel><Path Style="{StaticResource IconPath}" Data="{StaticResource IconPower}" Width="28" Height="28"/><TextBlock Text="Shut down" Margin="0,5,0,0" FontSize="13" HorizontalAlignment="Center"/></StackPanel></Button>
                     </UniformGrid>
                 </StackPanel>
             </Border>

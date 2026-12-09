@@ -32,7 +32,7 @@ namespace Roda.ActionCentre
                 var bmp = new BitmapImage();
                 bmp.BeginInit();
                 bmp.CacheOption = BitmapCacheOption.OnLoad;   // the file is not kept open
-                bmp.DecodePixelWidth = 64;
+                bmp.DecodePixelWidth = 128;   // 8 Dec 2026: the circle is 56 px now (was 28); sharp at 200 % scaling
                 bmp.UriSource = new Uri(picture);
                 bmp.EndInit();
                 bmp.Freeze();
@@ -40,6 +40,23 @@ namespace Roda.ActionCentre
                 UserPicture.Visibility = Visibility.Visible;
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: account picture: " + ex.Message); }
+        }
+
+        /// <summary>
+        /// 8 Dec 2026 (Erlend: "Click on that should take the user to user settings or a page we make later"): the account's
+        /// settings. Windows Settings (Accounts, Your info) when it can open; while Roda is the logon shell it cannot
+        /// (2049A), so Control Panel's User Accounts, which opens without Explorer.
+        /// </summary>
+        private void User_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var start = ManagedShell.Common.Helpers.EnvironmentHelper.IsAppRunningAsShell
+                    ? new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "control.exe"), "/name Microsoft.UserAccounts")
+                    : new System.Diagnostics.ProcessStartInfo("ms-settings:yourinfo") { UseShellExecute = true };
+                System.Diagnostics.Process.Start(start);
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: account settings did not open: " + ex.Message); }
         }
 
         /// <summary>The picture Windows keeps for this account (HKLM ...\AccountPicture\Users\{SID}, Image96 or the

@@ -135,6 +135,25 @@ namespace Roda.InfoStamp
             catch (Exception) { return null; }
         }
 
+        /// <summary>Exit codes of "Roda.exe /w11ppi-panel" (8 Dec 2026, so a failure can say why).</summary>
+        public const int SwitchBadArgument = 2, SwitchTaskRefused = 3, SwitchTimedOut = 4, SwitchError = 5;
+
+        /// <summary>The plain-words reason for a "/w11ppi-panel" exit code other than 0.</summary>
+        public static string SwitchProblem(int exitCode)
+        {
+            switch (exitCode)
+            {
+                case SwitchTaskRefused:
+                    return $"Windows' Task Scheduler would not change W11PPI's task \"{TaskName}\": it may not exist on this PC under that name.";
+                case SwitchTimedOut:
+                    return "Windows' Task Scheduler did not answer within 20 seconds.";
+                case SwitchBadArgument:
+                    return "Roda asked for the switch the wrong way (a Roda bug).";
+                default:
+                    return $"The switch failed (code {exitCode}).";
+            }
+        }
+
         /// <summary>schtasks.exe's arguments to switch the panel's task on or off.</summary>
         public static string TaskSwitchArguments(bool on) => $"/Change /TN \"{TaskName}\" /{(on ? "ENABLE" : "DISABLE")}";
 

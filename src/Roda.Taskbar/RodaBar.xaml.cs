@@ -433,7 +433,7 @@ namespace Roda.Taskbar
 
         private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(Settings.ShowRodaBarButtonNames))
+            if (e.PropertyName == nameof(Settings.ShowRodaBarButtonNames) || e.PropertyName == nameof(Settings.ShowRodaBarSwitch))
             {
                 ApplyButtonNames();
             }
@@ -452,6 +452,8 @@ namespace Roda.Taskbar
             nameDesktop.Visibility = v;
             nameList.Visibility = v;
             nameSwitch.Visibility = v;
+            // 8 Dec 2026: the Switch button only when ticked in Settings > Taskbar (off by default)
+            btnSwitch.Visibility = (_settings?.ShowRodaBarSwitch ?? false) ? Visibility.Visible : Visibility.Collapsed;
             // The window count stays beside the list icon; without the name it needs less room on its left.
             txtCount.Margin = show ? new Thickness(5, 0, 0, 0) : new Thickness(4, 0, 0, 0);
         }

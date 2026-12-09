@@ -166,6 +166,7 @@ namespace Roda.MenuBarExtensions
                 {
                     message = "Could not run w32tm: " + ex.Message;
                 }
+                Roda.Clock.ClockHub.RecheckTimeSync?.Invoke();   // 8 Dec 2026: the clock alert clears itself when right
                 Dispatcher.BeginInvoke(new Action(() => Roda.Common.RodaMessage.Show(message, "Set the time now", Roda.Common.RodaMessageImage.Default)));
             });
         }
