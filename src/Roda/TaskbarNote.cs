@@ -38,10 +38,18 @@ namespace Roda
             catch { }
         }
 
-        /// <summary>After a clean end (Explorer's setting already put back by Roda itself).</summary>
+        /// <summary>After a clean end: Roda (ManagedShell) has put Explorer's setting back itself, but that message can go to
+        /// Roda's own tray window (same class name, Shell_TrayWnd) while it still exists, and miss Explorer (seen in the
+        /// live test, 9 Dec 2026: the taskbar stayed on auto-hide after a clean quit). Roda's windows are gone by now, so
+        /// the noted setting is sent once more, then the note is deleted.</summary>
         internal static void AtCleanEnd()
         {
-            try { File.Delete(NotePath); } catch { }
+            try
+            {
+                if (TryReadNote(out int noted)) SetState(noted);
+                File.Delete(NotePath);
+            }
+            catch { }
         }
 
         /// <summary>For the watchdog, after Roda ended unexpectedly: put the noted setting back and drop the note (a
