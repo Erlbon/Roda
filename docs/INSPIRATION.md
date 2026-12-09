@@ -111,8 +111,9 @@ Filed under Spoke-Quadrum (he wrote "Quadro"). Licences checked on GitHub 9 Dec 
   active. Erlend, 9 Dec 2026: "why not put ducklake in it?" Yes. A data lake format: the
   data sits as Parquet files in a plain folder, and a small catalog database (DuckDB, SQLite or
   PostgreSQL) records every change. That gives snapshots and time travel (query a table as it
-  was last week), and transactions over many files. Use: a local "workspace" where imported
-  CSVs and query results are kept as versioned tables, not loose files. It also links to the
+  was last week), and transactions over many files. Use: an opt-in local "workspace" where
+  pulls from databases and saved results are kept as versioned tables (CSV stays the main
+  file; see "CSV stays the main local file"). It also links to the
   local versioning need below (versions of data, not just of files).
   Erlend, 9 Dec 2026: "Ducklake looks like a shoo-in, unless there are reasons not to."
   No reason not to; five things to design for:
@@ -182,14 +183,17 @@ anything can happen." So: these five first, and a way in for anything else. Chec
 - Query history kept across sessions, saved queries, results kept in tabs.
 - Schema browser; compare two tables or two result sets.
 - Import and export between CSV, Excel, Parquet and database tables.
-- Workspace on DuckLake: every import and saved result is a versioned table with time travel.
+- Opt-in workspace on DuckLake: a database pull or saved result can be kept as a versioned
+  table with time travel; CSV files stay as they are.
 - Connections kept in Windows Credential Manager, never in a plain file.
 
 ### CSV stays the main local file (Erlend, 9 Dec 2026)
 
 "I like the idea of keeping csv as the main files locally. that suits my idea of thinking."
 Local data lives as CSV files the user can open anywhere. DuckDB queries them in place.
-Open: how this sits with DuckLake, which stores Parquet, not CSV.
+With DuckLake (decided 9 Dec 2026, A): CSV files are the truth and DuckDB queries them in
+place. DuckLake (Parquet) is an opt-in workspace for what needs versions, such as pulls from
+the work databases and saved results; anything in it can be exported back to CSV.
 
 ## Spreadsheet: an Excel alternative (need, added 9 Dec 2026)
 
