@@ -119,7 +119,7 @@ namespace Roda.Ai
             return client + " " + shortId;
         }
 
-        /// <summary>The last part of a folder path ("C:\Dev\Roda\" gives "Roda"), or null.</summary>
+        /// <summary>The last part of a folder path ("C:\Code\Roda\" gives "Roda"), or null.</summary>
         public static string FolderName(string path)
         {
             if (string.IsNullOrWhiteSpace(path)) return null;
