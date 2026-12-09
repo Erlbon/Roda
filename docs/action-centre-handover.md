@@ -1639,7 +1639,7 @@ the pwsh 7 default thread; page C:\Temp\Claude\ianitor-pwsh7-default). 2420-2429
 thread; its entry is on branch claude/clock-menu-decisions, not yet in main). 2430-2479 the Ianitor code review of main
 66ecbd3..e0bcd12 (9 Dec 2026, 50 cards; all answered 9 Dec: Yes to all except Later for 2458, 2463, 2476 and 2478; fixes
 in Erlbon/Ianitor pull request 11; record C:\Temp\Claude\ianitor-dev\records\ianitor-code-review-2026-12-09, answers in
-answers-2026-12-09.md). 2480-2499 still free. 2510-2525 the naming review (claimed 9 Dec 2026: feature desktop, action centre, app bar, RodaBar and smaller names; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d, not yet answered). Next free 2526 (2480-2499 also free).
+answers-2026-12-09.md). 2480-2499 still free. 2510-2525 the naming review (claimed 9 Dec 2026: feature desktop, action centre, app bar, RodaBar and smaller names; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d, not yet answered). Next free 2526.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
