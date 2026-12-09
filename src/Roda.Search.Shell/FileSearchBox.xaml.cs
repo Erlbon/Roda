@@ -85,7 +85,7 @@ namespace Roda.Search.Shell
             var programRows = FindPrograms(text);
 
             _rows.Clear();
-            ClockRow(text);
+            ClockRow(searchStr.Text);   // the leading space is what makes it a command (2558A), so not the trimmed text
             MachineRows(text);
             if (programRows.Count > 0)
             {
@@ -110,7 +110,7 @@ namespace Roda.Search.Shell
         // "since 1.1.2026", "25.10.1917 os"); the search for programs and files runs below them as before.
         private SearchRow ClockRow(string text)
         {
-            ClockRequest request = ClockRequests.Parse(text, DateTime.Now);
+            ClockRequest request = ClockRequests.ParseTyped(text, DateTime.Now);
             if (request == null) return null;
             _rows.Add(SearchRow.Header("Clock"));
             bool timer = request.Kind == ClockRequestKind.Timer || request.Kind == ClockRequestKind.Stopwatch;
@@ -432,11 +432,9 @@ namespace Roda.Search.Shell
                         // the window.
                         _debounce.Stop();
                         Close();
-                        ClockRequest quick = ClockRequests.Parse(searchStr.Text.Trim(), DateTime.Now);
+                        ClockRequest quick = ClockRequests.ParseTyped(searchStr.Text, DateTime.Now);
                         bool needsTimers = quick != null && (quick.Kind == ClockRequestKind.Timer || quick.Kind == ClockRequestKind.Stopwatch);
-                        // "task manager" typed fast is a search for the program, not a task to add (see SelectFirst)
-                        if (quick != null && quick.Kind == ClockRequestKind.Task
-                            && (!ClockHub.TasksAvailable || FindPrograms(searchStr.Text.Trim()).Count > 0))
+                        if (quick != null && quick.Kind == ClockRequestKind.Task && !ClockHub.TasksAvailable)
                             quick = null;
                         if (quick != null && (!needsTimers || ClockHub.TimersAvailable))
                         {
@@ -468,14 +466,11 @@ namespace Roda.Search.Shell
         {
             lstResults.SelectedIndex = -1;
             // Roda change (6 Dec 2026, 1923B): a clock request stays chosen when the files arrive, so Enter acts on it
-            // Roda change (9 Dec 2026, 2551A): "task ..." is the exception to the exception when a program matches the
-            // same words ("task manager", "task scheduler"): then nothing is chosen, as for any other search, and the
-            // "Add the task" row is one press of Down away.
-            bool programs = _rows.Any(r => r.Kind == SearchRowKind.Program);
+            // 2558A (9 Dec 2026): a command starts with a space, so it never collides with a program's name and is
+            // always the chosen row.
             foreach (SearchRow r in _rows)
             {
                 if (r.Kind != SearchRowKind.Clock || !r.CanActivate) continue;
-                if (programs && r.Payload is ClockRequest c && c.Kind == ClockRequestKind.Task) break;
                 lstResults.SelectedItem = r;
                 return;
             }
