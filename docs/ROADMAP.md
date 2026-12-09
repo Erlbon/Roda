@@ -602,4 +602,4 @@ Older sections keep the old words as they were decided; the new names below appl
 | 2542A | Sincere keeps its name | - | - |
 | 2543A | Vigil keeps its name | - | - |
 | 2544A | Fingo keeps its name | - | - |
-| 2545 | The edge strips: open. Erlend proposes "borderlines" ("2525?: \"borderlines\"") | - | - |
+| 2545 | The edge strips are now **borderlines**: the 10 px lines kept free at a screen's edge, from which the status panel and the program panel open (Erlend, 9 Dec 2026: "I said borderlines") | small | - |
