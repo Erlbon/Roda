@@ -1,6 +1,6 @@
 # Roda action centre: design note (draft, in Erlend's words)
 
-Question numbers 1760-1779 (reserved in C:\Temp\Claude\ianitor\HANDOVER.md). Nothing built.
+Question numbers 1760-1779 (reserved in ianitor\HANDOVER.md). Nothing built.
 
 ## What he said (5 Dec 2026)
 - Card 1631: "We will add this with action center, I think. Having a settings icon on the bottom of a bar that slides in from the right is good."

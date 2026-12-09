@@ -36,7 +36,7 @@ categorise programs? check their categories in choco/winget/pinget or something?
    Wikidata (CC0), winget-pkgs and Chocolatey tags, mapped to freedesktop names; (3) a classification text per
    category (keywords, file types, examples) matched against the program's own text; (4) only if Erlend allows the
    network: Store categories or the AI.
-5. **Answered 8 Dec 2026** on the decision page `C:\Temp\Claude\roda-programs-decisions\index.html` (all as
+5. **Answered 8 Dec 2026** on the decision page `roda-programs-decisions\index.html` (all as
    recommended; the layers in point 4 are therefore decided too):
    - 2370C: one shared program list read once in the background at start, icons fetched right after it at low
      priority, and the menu built hidden at start, so the first open is instant. No icon cache on disk.
@@ -79,7 +79,7 @@ categorise programs? check their categories in choco/winget/pinget or something?
      programs sorted in 0.3 s, 33 left unplaced.
    - StrategyGame was missing from the games row of freedesktop-ddc.md; added with the other games' 794.8.
    - Norwegian category names are not written yet (2377A's condition).
-7. **Edit mode, answered 8 Dec 2026** (all as recommended, on `C:\Temp\Claude\roda-programs-edit\index.html`).
+7. **Edit mode, answered 8 Dec 2026** (all as recommended, on `roda-programs-edit\index.html`).
    Settled before the page, in his words: one Edit toggle in the menu, then one click on a blue tick per program to
    show or hide it, no right-click needed; dragging between categories and picking a finer category are wanted.
    RodaPE gets the toggle but no uninstalling (WinPE has no uninstaller list).
@@ -201,8 +201,8 @@ Rough cover on erbo2 if the folder rules, the Chocolatey tags and a bigger built
    `DisplayIcon`) gives the uninstall-entry match.
 
 The scripts are in `docs/programs-categories/` (`targets.ps1`, `match.py`, `folders.py`, `icons.ps1`; the original
-findings note is `findings-note.md` there). They read and write `C:\Temp\Claude\roda-programs`; run `targets.ps1`
-first. Their output (`match.txt`, a list of the PC's installed programs) is not in the repo, which is public. Mind the
+findings note is `findings-note.md` there). They read and write a `roda-programs` folder in the temp folder, or the one
+given (`targets.ps1 -Out <folder>`, `match.py <folder>\targets.tsv`); run `targets.ps1` first. Their output (`match.txt`, a list of the PC's installed programs) is not in the repo, which is public. Mind the
 backslash trap: write such scripts as files, not with inline `python -c` or heredocs.
 
 ## Rules that apply
@@ -210,6 +210,6 @@ backslash trap: write such scripts as files, not with inline `python -c` or here
 - Ask Erlend in plain text, one point at a time; two or more choices go on a decision page, not in chat.
 - Nothing that installs, downloads or changes something without showing what (winget's index or the Store catalog
   would be network fetches: ask first).
-- Temp files in `C:\Temp\Claude\roda-programs`. No commits or pushes of code without his go.
+- Temp files in the `roda-programs` scratch folder, outside the repo. No commits or pushes of code without his go.
 - Another session worked on the menu bar's looks (`menubar-look-fixes`, merged as PR #20). Check `ProgramsMenu.xaml`
   for its changes before editing.
