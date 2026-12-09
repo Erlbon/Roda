@@ -460,6 +460,14 @@ row and the 8 Dec big-clock idea; decision page with mockups). Not built yet.
   keyboard back; a click on a task's text edits it. Dates as the search box reads them; the search box learns "task ...".
 - 2552B a late or due task turns amber and moves to the top, its day is marked in the month view, and one alert a
   day (the first time Roda runs that day) says what is due and what is late. No time of day on a task.
+- 2553A (asked in chat, 9 Dec; Erlend: "What is really the difference between icon and buttons in the side panel, and
+  why should we treat them differently?") the panel's two top rows become one group with no dividing line, and all
+  eight items (Wi-Fi, volume, battery, Bluetooth, brightness, light/dark, timers, do not disturb) can move between the
+  menu bar and the panel. The pin stays in the panel. The group wraps to two lines.
+- Clock faces (9 Dec): a face after an old Vostok dress watch (his photo: cream dial, wedge markers, numerals at 12
+  and 6, tapering hands) and one after the Komandirskie, each also with a 24-hour dial ("Some vostoks also has a 24h
+  dial. I want that as an option"). Our own drawings; the Vostok name, logo and text lines are left off (Erlend:
+  "Leave vostok off and that is fine"). Open choices 2554-2557 are on a faces page.
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
@@ -1658,7 +1666,7 @@ the pwsh 7 default thread; page C:\Temp\Claude\ianitor-pwsh7-default). 2420-2429
 thread; its entry is on branch claude/clock-menu-decisions, not yet in main). 2430-2479 the Ianitor code review of main
 66ecbd3..e0bcd12 (9 Dec 2026, 50 cards; all answered 9 Dec: Yes to all except Later for 2458, 2463, 2476 and 2478; fixes
 in Erlbon/Ianitor pull request 11; record C:\Temp\Claude\ianitor-dev\records\ianitor-code-review-2026-12-09, answers in
-answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x). 2530-2545 the naming review (9 Dec 2026, roadmap section 6; first claimed as 2510-2525, renumbered by adding 20 because of the clash with Vigil; all answered 9 Dec; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d). 2546-2559 the status panel's clock, calendar and task list (9 Dec 2026, the build thread for roadmap 3y's task list row and the 8 Dec big-clock idea; 2546-2552 answered 9 Dec: A, A, C, B, A, A, B). Next free 2553 in it; 2560 for other threads.
+answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x). 2530-2545 the naming review (9 Dec 2026, roadmap section 6; first claimed as 2510-2525, renumbered by adding 20 because of the clash with Vigil; all answered 9 Dec; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d). 2546-2559 the status panel's clock, calendar and task list (9 Dec 2026, the build thread for roadmap 3y's task list row and the 8 Dec big-clock idea; 2546-2552 answered 9 Dec: A, A, C, B, A, A, B). 2553A the top rows, in chat; 2554-2557 clock faces, asked 9 Dec. Next free 2558 in it; 2560 for other threads.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
