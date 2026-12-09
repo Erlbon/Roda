@@ -212,12 +212,12 @@ namespace Roda.ActionCentre
             {
                 BigClockFace pick = f;
                 var item = new MenuItem { Header = pick == BigClockFace.DressDark ? "Dress, dark" : pick.ToString(), IsCheckable = true, IsChecked = pick == current, StaysOpenOnClick = false };
-                item.Click += (s, e) => { _options.ClockFace = pick.ToString(); BuildBigClock(force: false); };
+                item.Click += (s, e) => { _options.ClockFace = pick.ToString(); UpdateClockBlock(DateTime.Now); };   // built and set to the time at once
                 menu.Items.Add(item);
             }
             menu.Items.Add(new Separator());
             var dial24 = new MenuItem { Header = "24-hour dial", IsCheckable = true, IsChecked = _options.ClockDial24 };
-            dial24.Click += (s, e) => { _options.ClockDial24 = dial24.IsChecked; BuildBigClock(force: false); };
+            dial24.Click += (s, e) => { _options.ClockDial24 = dial24.IsChecked; UpdateClockBlock(DateTime.Now); };   // built and set to the time at once
             menu.Items.Add(dial24);
             if (current == BigClockFace.Commander)
             {
@@ -227,7 +227,7 @@ namespace Roda.ActionCentre
                 {
                     string pick = name;
                     var item = new MenuItem { Header = pick, IsCheckable = true, IsChecked = pick == dial };
-                    item.Click += (s, e) => { _options.CommanderDial = pick; BuildBigClock(force: false); };
+                    item.Click += (s, e) => { _options.CommanderDial = pick; UpdateClockBlock(DateTime.Now); };   // built and set to the time at once
                     menu.Items.Add(item);
                 }
             }
