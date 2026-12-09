@@ -1,0 +1,107 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ManagedShell;
+using ManagedShell.AppBar;
+
+namespace Roda.ActionCentre
+{
+    /// <summary>
+    /// The reserved strips of one side (1795A, 1797A, 1799A), shared by the action centre and the app bar: which
+    /// screens get one, which strip the panel opens on, where the open panel goes, and the pinned width (1796A).
+    /// Without a ShellManager (the preview rig) there are no strips.
+    /// </summary>
+    internal sealed class EdgeStripSet
+    {
+        private readonly ShellManager _shell;
+        private readonly string _owner;
+        private readonly Action<EdgeStrip> _prepare;
+
+        public PanelSide Side { get; }
+        public List<EdgeStrip> Strips { get; } = new List<EdgeStrip>();
+
+        /// <summary>The strip whose screen the panel opens on.</summary>
+        public EdgeStrip Current { get; set; }
+
+        /// <param name="owner">For log lines ("Action centre", "App bar").</param>
+        /// <param name="prepare">Called for each new strip before it is shown (may be null).</param>
+        public EdgeStripSet(ShellManager shell, PanelSide side, string owner, Action<EdgeStrip> prepare = null)
+        {
+            _shell = shell;
+            Side = side;
+            _owner = owner;
+            _prepare = prepare;
+        }
+
+        public bool Any => Strips.Count > 0;
+
+        public void Build(bool pinned, double panelWidthDip)
+        {
+            if (_shell == null) return;
+            List<AppBarScreen> screens = AppBarScreen.FromAllScreens();
+            List<System.Drawing.Rectangle> wanted = EdgeGeometry.ScreensWithStrip(Side, screens.Select(s => s.Bounds).ToList());
+            // 7 Dec 2026, 1964B: no strip on a feature desktop's screen (every kind, the AI one too since 2295A, through
+            // ScreenRoles)
+            foreach (AppBarScreen s in screens.Where(s => wanted.Contains(s.Bounds)))
+            {
+                if (ScreenRoles.IsFeature(s.DeviceName))
+                {
+                    ManagedShell.Common.Logging.ShellLogger.Info(_owner + ": no strip on " + s.DeviceName + " (a feature desktop)");
+                    continue;
+                }
+                BuildOne(s);
+            }
+            Current = Strips.FirstOrDefault(x => x.Screen.Primary) ?? Strips.FirstOrDefault();
+            if (pinned) Current?.SetReservedWidth(panelWidthDip);
+        }
+
+        private void BuildOne(AppBarScreen s)
+        {
+            {
+                try
+                {
+                    var strip = new EdgeStrip(_shell.AppBarManager, _shell.ExplorerHelper, _shell.FullScreenHelper, s, Side);
+                    _prepare?.Invoke(strip);
+                    strip.Show();
+                    Strips.Add(strip);
+                }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine(_owner + ": no strip on " + s.DeviceName + ": " + ex.Message); }
+            }
+        }
+
+        public void Close()
+        {
+            foreach (EdgeStrip strip in Strips)
+            {
+                try { strip.CloseStrip(); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine(_owner + ": closing a strip: " + ex.Message); }
+            }
+            Strips.Clear();
+            Current = null;
+        }
+
+        /// <summary>The pin widens the current strip to the panel (programs end at the panel, 1796A); unpinning narrows it.</summary>
+        public void SetPinned(bool pinned, double panelWidthDip) =>
+            Current?.SetReservedWidth(pinned ? panelWidthDip : EdgeStrip.StripWidthDip);
+
+        /// <summary>The strip the pointer is in (between the menu bar and RodaBar), or null.</summary>
+        public EdgeStrip Hit(System.Drawing.Point p) => Strips.FirstOrDefault(s => EdgeGeometry.InStrip(s.Bounds, s.WorkArea, p));
+
+        /// <summary>The open panel's rectangle on a strip's screen (device pixels).</summary>
+        public static System.Drawing.Rectangle TargetFor(EdgeStrip strip, double panelWidthDip)
+        {
+            int w = (int)Math.Round(panelWidthDip * (strip.DpiScale > 0 ? strip.DpiScale : 1));
+            return EdgeGeometry.PanelTarget(strip.Side, strip.Bounds, strip.WorkArea, w);
+        }
+
+        /// <summary>A full-screen program on the screen of this strip (no strip: the primary screen).</summary>
+        public static bool FullscreenOn(EdgeStrip strip, IReadOnlyCollection<System.Drawing.Rectangle> fullscreenWindows)
+        {
+            if (fullscreenWindows == null || fullscreenWindows.Count == 0) return false;
+            System.Drawing.Rectangle screen = strip != null
+                ? System.Windows.Forms.Screen.FromRectangle(strip.Bounds).Bounds
+                : System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+            return ScreenEdges.HasFullscreenProgram(screen, fullscreenWindows);
+        }
+    }
+}

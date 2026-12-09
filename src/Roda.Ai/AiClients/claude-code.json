@@ -1,0 +1,22 @@
+{
+  "id": "claude-code",
+  "name": "Claude Code",
+  "kind": "ai",
+  "windows": { "terminal": true, "programs": [], "appIds": [], "sites": [] },
+  "takes": "path",
+  "state": {
+    "report": "hooks",
+    "file": "~/.claude/settings.json",
+    "format": "json",
+    "note": "UserPromptSubmit and PostToolUse: working. Notification for a permission question or a question to you: waiting (not the idle reminder, which would turn every finished session into an alert). Stop: done. SessionEnd: the icon goes.",
+    "lines": {
+      "hooks": {
+        "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "\"{roda}\" --ai-state - working client=claude-code" } ] } ],
+        "PostToolUse": [ { "matcher": "*", "hooks": [ { "type": "command", "command": "\"{roda}\" --ai-state - working client=claude-code" } ] } ],
+        "Notification": [ { "matcher": "permission_prompt|elicitation_dialog", "hooks": [ { "type": "command", "command": "\"{roda}\" --ai-state - waiting client=claude-code" } ] } ],
+        "Stop": [ { "hooks": [ { "type": "command", "command": "\"{roda}\" --ai-state - done client=claude-code" } ] } ],
+        "SessionEnd": [ { "hooks": [ { "type": "command", "command": "\"{roda}\" --ai-state - ended client=claude-code" } ] } ]
+      }
+    }
+  }
+}

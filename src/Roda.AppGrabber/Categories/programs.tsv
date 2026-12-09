@@ -1,0 +1,288 @@
+# Roda's table of known programs, the hand lines (2373B, 2381C). Written and checked by hand on 8 Dec 2026.
+# programs-generated.tsv holds the lines generated from open data (see programs-sources.md); a line here wins over a
+# line there with the same key.
+#
+# Columns, TAB-separated: key, categories, source.
+#   key         a program name as the Start Menu shows it, normalised (ProgramTable.Normalize: lowercase, no (...),
+#               no version numbers, no x64/64-bit); or exe:<the target's file name>; or store:<a Store app's package
+#               name, the part of its id before the first "_">
+#   categories  freedesktop categories, main first (categories.tsv)
+#   source      hand = known by its maker's own words; name = from the program's name only, not checked further
+#
+# Windows' own programs, by their exe (the names differ with the language of Windows).
+exe:notepad.exe	Utility;TextEditor	hand
+exe:mspaint.exe	Graphics;RasterGraphics	hand
+exe:pbrush.exe	Graphics;RasterGraphics	hand
+exe:calc.exe	Utility;Calculator	hand
+exe:cmd.exe	System;TerminalEmulator	hand
+exe:powershell.exe	System;TerminalEmulator	hand
+exe:pwsh.exe	System;TerminalEmulator	hand
+exe:powershell_ise.exe	Development;IDE	hand
+exe:wt.exe	System;TerminalEmulator	hand
+exe:taskmgr.exe	System;Monitor	hand
+exe:resmon.exe	System;Monitor	hand
+exe:perfmon.exe	System;Monitor	hand
+exe:perfmon.msc	System;Monitor	hand
+exe:eventvwr.msc	System;Monitor	hand
+exe:eventvwr.exe	System;Monitor	hand
+exe:regedit.exe	System	hand
+exe:msconfig.exe	System	hand
+exe:msinfo32.exe	System;Monitor	hand
+exe:mdsched.exe	System	hand
+exe:recoverydrive.exe	System	hand
+exe:rstrui.exe	System	hand
+exe:cleanmgr.exe	System;Filesystem	hand
+exe:dfrgui.exe	System;Filesystem	hand
+exe:diskmgmt.msc	System;Filesystem	hand
+exe:compmgmt.msc	System	hand
+exe:devmgmt.msc	Settings;HardwareSettings	hand
+exe:services.msc	System	hand
+exe:taskschd.msc	System	hand
+exe:gpedit.msc	System	hand
+exe:secpol.msc	System;Security	hand
+exe:wf.msc	System;Security	hand
+exe:lusrmgr.msc	System	hand
+exe:printmanagement.msc	Settings;Printing	hand
+exe:control.exe	Settings	hand
+exe:explorer.exe	System;FileManager	hand
+exe:snippingtool.exe	Utility	hand
+exe:wordpad.exe	Office;WordProcessor	hand
+exe:write.exe	Office;WordProcessor	hand
+exe:mstsc.exe	Network;RemoteAccess	hand
+exe:quickassist.exe	Network;RemoteAccess	hand
+exe:magnify.exe	Utility;Accessibility	hand
+exe:narrator.exe	Utility;Accessibility	hand
+exe:osk.exe	Utility;Accessibility	hand
+exe:charmap.exe	Utility;TextTools	hand
+exe:wmplayer.exe	AudioVideo;Player	hand
+exe:psr.exe	Utility	hand
+exe:mip.exe	Utility;Calculator	hand
+exe:xpsrvw.exe	Office;Viewer	hand
+exe:wfs.exe	Graphics;Scanning	hand
+exe:msedge.exe	Network;WebBrowser	hand
+exe:iexplore.exe	Network;WebBrowser	hand
+exe:onedrive.exe	Network;FileTransfer	hand
+exe:winver.exe	System	hand
+exe:dxdiag.exe	System;Monitor	hand
+exe:iscsicpl.exe	System;Filesystem	hand
+exe:odbcad32.exe	System	hand
+exe:virtmgmt.msc	System;Emulator	hand
+# Windows' own programs, by their English name.
+notepad	Utility;TextEditor	hand
+paint	Graphics;RasterGraphics	hand
+paint 3d	Graphics;3DGraphics	hand
+command prompt	System;TerminalEmulator	hand
+windows powershell	System;TerminalEmulator	hand
+windows powershell ise	Development;IDE	hand
+powershell	System;TerminalEmulator	hand
+windows terminal	System;TerminalEmulator	hand
+task manager	System;Monitor	hand
+registry editor	System	hand
+control panel	Settings	hand
+file explorer	System;FileManager	hand
+snipping tool	Utility	hand
+wordpad	Office;WordProcessor	hand
+remote desktop connection	Network;RemoteAccess	hand
+quick assist	Network;RemoteAccess	hand
+on-screen keyboard	Utility;Accessibility	hand
+character map	Utility;TextTools	hand
+system information	System;Monitor	hand
+resource monitor	System;Monitor	hand
+performance monitor	System;Monitor	hand
+event viewer	System;Monitor	hand
+disk cleanup	System;Filesystem	hand
+defragment and optimize drives	System;Filesystem	hand
+system configuration	System	hand
+recovery drive	System	hand
+windows memory diagnostic	System	hand
+windows media player	AudioVideo;Player	hand
+windows media player legacy	AudioVideo;Player	hand
+steps recorder	Utility	hand
+math input panel	Utility;Calculator	hand
+xps viewer	Office;Viewer	hand
+windows fax and scan	Graphics;Scanning	hand
+microsoft edge	Network;WebBrowser	hand
+internet explorer	Network;WebBrowser	hand
+windows security	System;Security	hand
+windows tools	System	hand
+hyper-v manager	System;Emulator	hand
+# Windows' own Store apps, by package name.
+store:microsoft.windowsterminal	System;TerminalEmulator	hand
+store:microsoft.windowsterminalpreview	System;TerminalEmulator	hand
+store:microsoft.powershell	System;TerminalEmulator	hand
+store:microsoft.windowscalculator	Utility;Calculator	hand
+store:microsoft.windowsnotepad	Utility;TextEditor	hand
+store:microsoft.paint	Graphics;RasterGraphics	hand
+store:microsoft.mspaint	Graphics;3DGraphics	hand
+store:microsoft.screensketch	Utility	hand
+store:microsoft.windowsstore	Settings;PackageManager	hand
+store:microsoft.desktopappinstaller	Settings;PackageManager	hand
+store:microsoft.windows.photos	Graphics;Viewer	hand
+store:microsoft.zunemusic	AudioVideo;Player	hand
+store:microsoft.zunevideo	AudioVideo;Player	hand
+store:microsoft.windowscamera	AudioVideo;Recorder	hand
+store:microsoft.windowsalarms	Utility;Clock	hand
+store:microsoft.windowssoundrecorder	AudioVideo;Recorder	hand
+store:microsoft.bingweather	Utility	hand
+store:microsoft.windowsmaps	Utility;Maps	hand
+store:microsoft.todos	Office;ProjectManagement	hand
+store:microsoft.microsoftstickynotes	Utility	hand
+store:microsoft.gethelp	Utility;Documentation	hand
+store:microsoft.getstarted	Utility;Documentation	hand
+store:microsoft.windowsfeedbackhub	Utility	hand
+store:microsoft.xboxgamingoverlay	Game;GameTool	hand
+store:microsoft.gamingapp	Game;LauncherStore	hand
+store:microsoft.xboxapp	Game;LauncherStore	hand
+store:microsoft.microsoftsolitairecollection	Game;CardGame	hand
+store:microsoft.yourphone	Office;PDA	hand
+store:microsoft.outlookforwindows	Network;Email	hand
+store:microsoft.windowscommunicationsapps	Network;Email	hand
+store:msteams	Network;VideoConference	hand
+store:microsoftteams	Network;VideoConference	hand
+store:microsoft.bingnews	Network;News	hand
+store:microsoft.powerautomatedesktop	Development	hand
+store:microsoft.windbg	Development;Debugger	hand
+store:microsoft.devhome	Development	hand
+store:clipchamp.clipchamp	AudioVideo;AudioVideoEditing	hand
+store:microsoft.secHealthui	System;Security	hand
+store:microsoft.microsoftofficehub	Office	hand
+store:microsoft.office.onenote	Office	hand
+store:microsoft.windows.devhome	Development	hand
+store:microsoftwindows.client.webexperience	Utility	hand
+store:microsoftcorporationii.quickassist	Network;RemoteAccess	hand
+store:microsoftcorporationii.windowssubsystemforlinux	System;Emulator	hand
+store:nvidiacorp.nvidiacontrolpanel	Settings;HardwareSettings	hand
+store:realteksemiconductorcorp.realtekaudiocontrol	Settings;HardwareSettings	hand
+store:5319275a.whatsappdesktop	Network;InstantMessaging	hand
+store:spotifyab.spotifymusic	AudioVideo;Audio;Player	hand
+# Common Windows programs (by their makers' own descriptions of what they are).
+microsoft word	Office;WordProcessor	hand
+word	Office;WordProcessor	hand
+microsoft excel	Office;Spreadsheet	hand
+excel	Office;Spreadsheet	hand
+microsoft powerpoint	Office;Presentation	hand
+powerpoint	Office;Presentation	hand
+microsoft outlook	Network;Email	hand
+outlook	Network;Email	hand
+microsoft onenote	Office	hand
+onenote	Office	hand
+microsoft access	Office;Database	hand
+microsoft publisher	Office;Publishing	hand
+microsoft visio	Office;FlowChart	hand
+microsoft teams	Network;VideoConference	hand
+microsoft project	Office;ProjectManagement	hand
+visual studio	Development;IDE	hand
+exe:devenv.exe	Development;IDE	hand
+visual studio code	Development;IDE	hand
+exe:code.exe	Development;IDE	hand
+visual studio installer	Settings;PackageManager	hand
+developer command prompt for vs	Development;TerminalEmulator	hand
+developer powershell for vs	Development;TerminalEmulator	hand
+sql server management studio	Development;Database	hand
+git bash	Development;RevisionControl	hand
+git gui	Development;RevisionControl	hand
+git cmd	Development;RevisionControl	hand
+github desktop	Development;RevisionControl	hand
+notepad++	Development;TextEditor	hand
+exe:notepad++.exe	Development;TextEditor	hand
+7-zip file manager	Utility;Archiving	hand
+7-zip	Utility;Archiving	hand
+exe:7zfm.exe	Utility;Archiving	hand
+winrar	Utility;Archiving	hand
+everything	Utility;FileTools	hand
+sumatrapdf	Office;Viewer	hand
+adobe acrobat reader	Office;Viewer	hand
+adobe acrobat	Office;Viewer	hand
+acrobat reader	Office;Viewer	hand
+irfanview	Graphics;Viewer	hand
+paint.net	Graphics;RasterGraphics	hand
+adobe photoshop	Graphics;RasterGraphics	hand
+adobe lightroom	Graphics;Photography	hand
+adobe illustrator	Graphics;VectorGraphics	hand
+adobe indesign	Graphics;Publishing	hand
+adobe premiere pro	AudioVideo;AudioVideoEditing	hand
+adobe after effects	AudioVideo;AudioVideoEditing	hand
+foobar2000	AudioVideo;Audio;Player	hand
+itunes	AudioVideo;Audio;Player	hand
+spotify	AudioVideo;Audio;Player	hand
+putty	Network;RemoteAccess	hand
+winscp	Network;FileTransfer	hand
+teamviewer	Network;RemoteAccess	hand
+anydesk	Network;RemoteAccess	hand
+total commander	System;FileManager	hand
+process explorer	System;Monitor	hand
+process monitor	System;Monitor	hand
+autoruns	System	hand
+cpu-z	System;Monitor	hand
+hwinfo	System;Monitor	hand
+hwinfo64	System;Monitor	hand
+crystaldiskinfo	System;Filesystem	hand
+crystaldiskmark	System;Filesystem	hand
+rufus	System;Filesystem	hand
+ventoy2disk	System;Filesystem	hand
+macrium reflect	Utility;Archiving	hand
+vmware workstation	System;Emulator	hand
+vmware workstation pro	System;Emulator	hand
+oracle virtualbox	System;Emulator	hand
+oracle vm virtualbox	System;Emulator	hand
+virtualbox	System;Emulator	hand
+docker desktop	Development	hand
+wsl	System;Emulator	hand
+nvidia control panel	Settings;HardwareSettings	hand
+geforce experience	Settings;HardwareSettings	hand
+nvidia app	Settings;HardwareSettings	hand
+logitech g hub	Settings;HardwareSettings	hand
+dropbox	Network;FileTransfer	hand
+google drive	Network;FileTransfer	hand
+onedrive	Network;FileTransfer	hand
+malwarebytes	System;Security	hand
+ccleaner	System	hand
+revo uninstaller	Settings;PackageManager	hand
+chocolatey gui	Settings;PackageManager	hand
+steam	Game;LauncherStore	hand
+epic games launcher	Game;LauncherStore	hand
+gog galaxy	Game;LauncherStore	hand
+battle.net	Game;LauncherStore	hand
+ea	Game;LauncherStore	hand
+ea app	Game;LauncherStore	hand
+ubisoft connect	Game;LauncherStore	hand
+whatsapp	Network;InstantMessaging	hand
+telegram desktop	Network;InstantMessaging	hand
+signal	Network;InstantMessaging	hand
+discord	Network;Chat	hand
+slack	Network;Chat	hand
+zoom	Network;VideoConference	hand
+zoom workplace	Network;VideoConference	hand
+skype	Network;Telephony	hand
+obs studio	AudioVideo;Recorder	hand
+claude	Science;ArtificialIntelligence	hand
+chatgpt	Science;ArtificialIntelligence	hand
+unity hub	Development	hand
+unity	Development	hand
+exe:unity.exe	Development	hand
+windbg	Development;Debugger	hand
+# Erlend's own programs. "hand" = from the program's README or repository description; "name" = from the name only.
+dossier	System;FileTools;FileManager	hand
+accipio	Network;FileTransfer	hand
+manuscriptum	Office;WordProcessor	hand
+cbz redactor	Utility;FileTools	hand
+cbzredactor	Utility;FileTools	hand
+epub redactor	Utility;FileTools	hand
+epubredactor	Utility;FileTools	hand
+mp3 redactor	Utility;FileTools	hand
+mp3redactor	Utility;FileTools	hand
+video redactor	Utility;FileTools	hand
+videoredactor	Utility;FileTools	hand
+folder redactor	Utility;FileTools	hand
+folderredactor	Utility;FileTools	hand
+w11di	Settings;HardwareSettings	hand
+w11ppi	System	hand
+ianitor	System	hand
+comicrack	Office;Viewer	hand
+photocraft	Graphics;RasterGraphics	name
+wordcraft	Office;WordProcessor	name
+pdfcraft	Office;Viewer	name
+gridcraft	Office;Spreadsheet	name
+artcraft	Graphics;2DGraphics	name
+uniterm	System;TerminalEmulator	name
+vmcreate	System;Emulator	name

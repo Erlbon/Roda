@@ -277,3 +277,5 @@ __pycache__/
 
 ### VisualStudio Patch ###
 build/
+# The built installer (makensis Installer\Roda_x64.nsi); it goes on the GitHub release, not in the repo
+Installer/RodaSetup_*.exe

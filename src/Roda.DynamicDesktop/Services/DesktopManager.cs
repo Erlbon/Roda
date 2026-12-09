@@ -1,0 +1,614 @@
+﻿using Roda.Application.Interfaces;
+using Roda.Common;
+using Roda.Infrastructure.ObjectModel;
+using Roda.Infrastructure.Services;
+using ManagedShell;
+using ManagedShell.AppBar;
+using ManagedShell.Common.Helpers;
+using ManagedShell.Common.SupportingClasses;
+using ManagedShell.ShellFolders;
+using Microsoft.Extensions.Logging;
+using System;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Forms;
+using System.Windows.Media;
+using NativeMethods = ManagedShell.Interop.NativeMethods;
+
+namespace Roda.DynamicDesktop.Services
+{
+    public class DesktopManager : IDesktopManager, INotifyPropertyChanged, IDisposable
+    {
+        public bool IsEnabled => _settings.EnableDesktop && !GroupPolicyHelper.NoDesktop;
+
+        public Desktop DesktopWindow { get; private set; }
+
+        public DesktopOverlay DesktopOverlayWindow { get; private set; }
+
+        public ShellWindow ShellWindow { get; private set; }
+
+        private bool _isOverlayOpen;
+        private bool _isOverlayClosing;
+        private int _renderOverlayFrames;
+        private HotKey _overlayHotKey;
+        private IWindowManager _windowManager;
+        private readonly ShellManager _shellManager;
+        private readonly IRodaApplication _rodaApplication;
+        private readonly ILogger<DesktopManager> _logger;
+        private readonly ICommandService _commandService;
+        private readonly Settings _settings;
+
+        public DesktopIcons DesktopIconsControl { get; private set; }
+
+        public NavigationManager NavigationManager { get; private set; }
+
+        public bool IsOverlayOpen
+        {
+            get => _isOverlayOpen;
+            set
+            {
+                if (_isOverlayOpen == value || _isOverlayClosing)
+                    return;
+
+                _isOverlayOpen = value;
+
+                if (value)
+                {
+                    OpenOverlay();
+                }
+                else
+                {
+                    CloseOverlay();
+                }
+
+                OnPropertyChanged();
+            }
+        }
+
+        public bool AllowProgmanChild => ShellWindow == null && EnvironmentHelper.IsWindows8OrBetter; // doesn't work in win7 due to layered child window restrictions
+
+        public ShellFolder DesktopLocation => DesktopIconsControl?.Location;
+
+        public DesktopManager(ILogger<DesktopManager> logger, IRodaApplication rodaApplication, ShellManagerService shellManagerService, ICommandService commandService, IWindowManager windowManager, Settings settings)
+        {
+            // DesktopManager is always created on startup, regardless of desktop preferences
+            // this allows for dynamic creation and destruction of the desktop per user preference
+            _rodaApplication = rodaApplication;
+            _shellManager = shellManagerService.ShellManager;
+            _logger = logger;
+            _commandService = commandService;
+            _windowManager = windowManager;
+            _settings = settings;
+
+            _settings.PropertyChanged += Settings_PropertyChanged;
+            _windowManager.DwmChanged += DwmChanged;
+
+            // 2002C: the info stamp, whether or not Roda's desktop is on (without it, the stamp has windows of its own)
+            _infoStamp = new InfoStamp.InfoStampService(_settings)
+            {
+                OpenSettings = () => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "desktop"))
+            };
+            _windowManager.ScreensChanged += ScreensChanged;
+            _windowManager.TaskbarCreated += TaskbarCreated;
+
+            // 1995D 1998B 2032: Roda's wheel wallpaper through the day. As the shell Roda's desktop draws it; beside
+            // Explorer (or with no shell window) Windows shows it.
+            Wheel = new Wallpaper.WheelWallpaperService(_settings, DayClock.Shared, EnvironmentHelper.IsAppRunningAsShell)
+            {
+                DrawsItself = () => ShellWindow != null,
+                Draw = path => DesktopWindow?.ShowWheel(),
+            };
+        }
+
+        private readonly InfoStamp.InfoStampService _infoStamp;
+        private bool _infoStampStarted;
+
+        /// <summary>Roda's wheel wallpaper (1995D 2032); the desktop window asks it for the picture to draw.</summary>
+        public Wallpaper.WheelWallpaperService Wheel { get; }
+
+        // started once Roda's shell window is there (or is known not to come), so it knows who draws the picture
+        private void StartWheel()
+        {
+#if RODAPE
+            return;   // RodaPE ships no wheel pictures (1999A is the installer's); Ianitor's wallpaper stays
+#endif
+            try
+            {
+                Wheel.Start();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"WheelWallpaper: could not start: {ex.Message}");
+            }
+        }
+
+        public void Initialize()
+        {
+            if (!_infoStampStarted)
+            {
+                _infoStampStarted = true;
+                try
+                {
+                    _infoStamp.Start();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError($"InfoStamp: could not start: {ex.Message}");
+                }
+            }
+
+            if (!IsEnabled && !EnvironmentHelper.IsAppRunningAsShell)
+            {
+                StartWheel();
+                return;
+            }
+
+            ToggleDesktopIcons(false);
+            CreateShellWindow();
+            CreateDesktopBrowser();
+            CreateDesktopWindow();
+            StartWheel();
+        }
+
+        private void CreateDesktopBrowser()
+        {
+            if (!IsEnabled)
+                return;
+
+            if (NavigationManager == null)
+            {
+                NavigationManager = new NavigationManager();
+                NavigationManager.PropertyChanged += NavigationManager_PropertyChanged;
+            }
+
+            if (DesktopIconsControl == null)
+            {
+                DesktopIconsControl = new DesktopIcons(this, _commandService, _settings);
+            }
+
+            RegisterHotKey();
+
+            ConfigureDesktopBrowser();
+        }
+
+        private void CreateDesktopWindow()
+        {
+            if (DesktopWindow != null)
+                return;
+
+            DesktopWindow = new Desktop(this, _rodaApplication, _shellManager.FullScreenHelper, _commandService, _settings);
+            DesktopWindow.WorkAreaChanged += WorkAreaChanged;
+            DesktopWindow.Show();
+        }
+
+        // Roda change (6 Dec 2026, Erlend: "get it the hell out"): Cairo's desktop navigation toolbar (back, up, home,
+        // browse, forward over the desktop) is deleted, with its Settings tick. The desktop always shows the Desktop
+        // folder; a folder opened on it opens in a window (Settings.EnableDynamicDesktop is always false).
+
+        private void DestroyDesktopBrowser()
+        {
+            DesktopOverlayWindow?.Close();
+            DesktopOverlayWindow = null;
+            if (NavigationManager != null)
+            {
+                NavigationManager.PropertyChanged -= NavigationManager_PropertyChanged;
+                NavigationManager.Dispose();
+                NavigationManager = null;
+            }
+
+            // remove desktop icons control
+            DesktopWindow?.grid.Children.Clear();
+
+            DesktopIconsControl = null;
+
+            UnregisterHotKey();
+        }
+
+        private void DestroyDesktopWindow()
+        {
+            if (DesktopWindow == null)
+                return;
+
+            DesktopWindow.grid.Children.Clear();
+            DesktopWindow.WorkAreaChanged -= WorkAreaChanged;
+
+            DesktopWindow.AllowClose = true;
+            DesktopWindow.Close();
+
+            DesktopWindow = null;
+        }
+
+        private void TeardownDesktop()
+        {
+            DestroyDesktopBrowser();
+            DestroyDesktopWindow();
+            DestroyShellWindow();
+            ToggleDesktopIcons(true);
+        }
+
+        private void ToggleDesktopIcons(bool enable)
+        {
+            if (IsEnabled)
+                ShellHelper.ToggleDesktopIcons(enable);
+        }
+
+        private void RegisterHotKey()
+        {
+            if (IsEnabled && _settings.EnableDesktopOverlayHotKey && _overlayHotKey == null)
+            {
+                _overlayHotKey = HotKeyManager.RegisterHotKey(_settings.DesktopOverlayHotKey, OnShowDesktop, Roda.Common.Localization.DisplayString.sKeys_DesktopOverlay);
+            }
+        }
+
+        private void UnregisterHotKey()
+        {
+            _overlayHotKey?.Unregister();
+            _overlayHotKey?.Dispose();
+            _overlayHotKey = null;
+        }
+
+        public void ConfigureDesktop()
+        {
+            if (DesktopWindow != null)
+            {
+                if (ShellWindow != null || AllowProgmanChild)
+                {
+                    // set the desktop window as a child of the shell window
+                    NativeMethods.SetWindowLong(DesktopWindow.Handle, NativeMethods.WindowLongFlags.GWL_STYLE, (NativeMethods.GetWindowLong(DesktopWindow.Handle, NativeMethods.WindowLongFlags.GWL_STYLE) | (int)NativeMethods.WindowStyles.WS_CHILD) & ~unchecked((int)NativeMethods.WindowStyles.WS_OVERLAPPED));
+                    NativeMethods.SetParent(DesktopWindow.Handle, ShellWindow?.Handle ?? WindowHelper.GetLowestDesktopChildHwnd());
+                }
+
+                ConfigureDesktopBrowser();
+            }
+            else
+            {
+                _logger.LogWarning("Attempted to configure desktop with uninitialized values");
+            }
+        }
+
+        private void ConfigureDesktopBrowser()
+        {
+            if (DesktopWindow == null)
+                return;
+
+            if (DesktopIconsControl != null && DesktopOverlayWindow == null)
+            {
+                DesktopWindow.grid.Children.Add(DesktopIconsControl);
+            }
+        }
+
+        public void SetPath(string path)
+        {
+            NavigationManager.NavigateTo(path);
+        }
+
+        public void ResetPosition(bool displayChanged)
+        {
+            ShellWindow?.SetSize();
+
+            DesktopOverlayWindow?.ResetPosition();
+
+            if (displayChanged && DesktopWindow != null)
+            {
+                DestroyDesktopWindow();
+                CreateDesktopWindow();
+            }
+            else
+            {
+                DesktopWindow?.ResetPosition();
+            }
+        }
+
+        public Rect GetUsableDesktopRect()
+        {
+            Rect rect = new Rect();
+
+            int top = SystemInformation.WorkingArea.Top;
+            int taskbarHeight = 0;
+
+            if (_settings.TaskbarMode != 0)
+            {
+                // special case, since work area is not reduced with this setting
+                // this keeps the desktop from going beneath the TaskBar
+                // get the TaskBar's height
+                AppBarScreen screen = AppBarScreen.FromPrimaryScreen();
+                NativeMethods.Rect workAreaRect = _shellManager.AppBarManager.GetWorkArea(screen, false, false, IntPtr.Zero);
+                taskbarHeight = screen.Bounds.Bottom - workAreaRect.Bottom;
+
+                // top TaskBar means we should push down
+                if (_settings.TaskbarEdge == AppBarEdge.Top)
+                {
+                    top = workAreaRect.Top;
+                }
+            }
+
+            rect.X = SystemInformation.WorkingArea.Left;
+            rect.Y = top;
+            rect.Width = SystemInformation.WorkingArea.Width;
+            rect.Height = SystemInformation.WorkingArea.Height - taskbarHeight;
+
+            return rect;
+        }
+
+        #region Shell window
+        private void CreateShellWindow()
+        {
+            if (!EnvironmentHelper.IsAppRunningAsShell || ShellWindow != null)
+                return;
+
+            // create native shell window; we must pass a native window's handle to SetShellWindow
+            ShellWindow = new ShellWindow();
+            ShellWindow.WallpaperChanged += WallpaperChanged;
+            ShellWindow.WorkAreaChanged += WorkAreaChanged;
+
+            if (ShellWindow.IsShellWindow)
+            {
+                // we did it
+                _logger.LogDebug("Successfully set as shell window");
+            }
+        }
+
+        private void DestroyShellWindow()
+        {
+            if (ShellWindow == null)
+                return;
+
+            ShellWindow.WallpaperChanged -= WallpaperChanged;
+            ShellWindow.WorkAreaChanged -= WorkAreaChanged;
+            ShellWindow?.Dispose();
+            ShellWindow = null;
+        }
+        #endregion
+
+        #region Overlay
+        private void OpenOverlay()
+        {
+            if (DesktopOverlayWindow == null && DesktopWindow != null && DesktopIconsControl != null)
+            {
+                DesktopOverlayWindow = new DesktopOverlay(this);
+
+                // create mask image to show while the icons control is rendered on the overlay window
+                Image maskImage = new Image
+                {
+                    Source = DesktopIconsControl?.GenerateBitmap(DesktopWindow.grid)
+                };
+
+                // add the mask image to and show the overlay
+                DesktopOverlayWindow.grid.Children.Add(maskImage);
+                DesktopOverlayWindow.Show();
+                DesktopOverlayWindow.BringToFront();
+
+                // migrate the desktop icons control
+                DesktopWindow.grid.Children.Clear();
+                DesktopOverlayWindow.grid.Children.Add(DesktopIconsControl);
+
+                // remove the mask image
+                DesktopOverlayWindow.grid.Children.Remove(maskImage);
+            }
+            else if (DesktopOverlayWindow != null)
+            {
+                _logger.LogDebug("Desktop overlay already open, ignoring");
+            }
+            else
+            {
+                _logger.LogWarning("Attempted to show desktop overlay using uninitialized properties");
+            }
+        }
+
+        private void CloseOverlay()
+        {
+            if (DesktopOverlayWindow != null && DesktopWindow != null && DesktopIconsControl != null)
+            {
+                _isOverlayClosing = true;
+
+                // create mask image to show while the icons control is rendered on the desktop window
+                Image maskImage = new Image();
+                maskImage.Source = DesktopIconsControl?.GenerateBitmap(DesktopOverlayWindow.grid);
+
+                // add the mask image to the desktop
+                DesktopWindow.grid.Children.Add(maskImage);
+
+                // setup render callback to hide overlay and continue once image is rendered
+                _renderOverlayFrames = 0;
+                CompositionTarget.Rendering += CloseOverlay_CompositionTarget_Rendering;
+            }
+            else if (DesktopOverlayWindow == null)
+            {
+                _logger.LogDebug("Desktop overlay already closed, ignoring");
+            }
+            else
+            {
+                _logger.LogWarning("Attempted to close desktop overlay using uninitialized properties");
+            }
+        }
+
+        public void ToggleOverlay()
+        {
+            IsOverlayOpen = !IsOverlayOpen;
+        }
+
+        private void CloseOverlay_CompositionTarget_Rendering(object sender, EventArgs e)
+        {
+            // runs once per frame during overlay close
+
+            // it generally takes 2 frames to render the mask image
+            const int waitFrames = 2;
+
+            if (_renderOverlayFrames == waitFrames)
+            {
+                // close the overlay window
+                DesktopOverlayWindow.Close();
+
+                // migrate the icons control to the desktop window
+                DesktopOverlayWindow.grid.Children.Clear();
+                DesktopWindow.grid.Children.Add(DesktopIconsControl);
+
+                // once the control has been migrated, remove the mask image
+                DesktopWindow.grid.Children.RemoveAt(0);
+
+                // remove reference to the overlay window to allow GC
+                DesktopOverlayWindow = null;
+
+                // we're done here, stop this callback from executing again
+                CompositionTarget.Rendering -= CloseOverlay_CompositionTarget_Rendering;
+
+                _isOverlayClosing = false;
+            }
+
+            _renderOverlayFrames++;
+        }
+        #endregion
+
+        #region Event handling
+        private void WallpaperChanged(object sender, EventArgs e)
+        {
+            DesktopWindow?.ReloadBackground();
+        }
+
+        private void WorkAreaChanged(object sender, EventArgs e)
+        {
+            ResetPosition(false);
+        }
+
+        private void NavigationManager_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != "CurrentPath")
+                return;
+
+            if (DesktopIconsControl.Location != null &&
+                DesktopIconsControl.Location.Path == NavigationManager.CurrentItem.Path)
+                return;
+
+            // dispose of current directory so that we don't keep a lock on it
+            ShellFolder previousFolder = null;
+            if (DesktopIconsControl.Location != null)
+            {
+                previousFolder = DesktopIconsControl.Location;
+            }
+
+            DesktopIconsControl.SetIconLocation();
+
+            try
+            {
+                previousFolder?.Dispose();
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning($"Exception during ShellFolder disposal: {exception.Message}");
+            }
+        }
+
+        private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e == null || string.IsNullOrWhiteSpace(e.PropertyName)) return;
+            switch (e.PropertyName)
+            {
+                case "EnableDesktop":
+                    if (EnvironmentHelper.IsAppRunningAsShell)
+                    {
+                        if (_settings.EnableDesktop)
+                        {
+                            CreateDesktopBrowser();
+                        }
+                        else
+                        {
+                            DestroyDesktopBrowser();
+                        }
+                    }
+                    else
+                    {
+                        if (_settings.EnableDesktop)
+                        {
+                            Initialize();
+                        }
+                        else
+                        {
+                            TeardownDesktop();
+                        }
+                    }
+
+                    break;
+                case "EnableDesktopOverlayHotKey" when IsEnabled:
+                    if (_settings.EnableDesktopOverlayHotKey)
+                    {
+                        RegisterHotKey();
+                    }
+                    else
+                    {
+                        UnregisterHotKey();
+                    }
+
+                    break;
+                case "DesktopOverlayHotKey" when IsEnabled:
+                    if (_settings.EnableDesktopOverlayHotKey)
+                    {
+                        UnregisterHotKey();
+                        RegisterHotKey();
+                    }
+
+                    break;
+            }
+        }
+
+        private void ScreensChanged(object sender, WindowManagerEventArgs e)
+        {
+            if (e.Reason == WindowManagerEventReason.DpiChange)
+            {
+                // treat dpi change as display change
+                ResetPosition(true);
+            }
+            else
+            {
+                ResetPosition(e.DisplaysChanged);
+            }
+        }
+
+        private void TaskbarCreated(object sender, EventArgs e)
+        {
+            if (AllowProgmanChild)
+            {
+                ResetPosition(true);
+            }
+        }
+
+        private void DwmChanged(object sender, WindowManagerEventArgs e)
+        {
+            if (DesktopWindow == null || !AllowProgmanChild)
+                return;
+
+            // When we are a child of progman, we need to handle redrawing when DWM restarts
+            DestroyDesktopWindow();
+            CreateDesktopWindow();
+        }
+
+        private void OnShowDesktop(HotKey hotKey)
+        {
+            _commandService.InvokeCommand("ToggleDesktopOverlay");
+        }
+        #endregion
+
+        #region INotifyPropertyChanged
+        public event PropertyChangedEventHandler PropertyChanged;
+        private void OnPropertyChanged([CallerMemberName] string propertyName = "")
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+        #endregion
+
+        public void Dispose()
+        {
+            if (_windowManager != null)
+            {
+                _windowManager.DwmChanged -= DwmChanged;
+                _windowManager.ScreensChanged -= ScreensChanged;
+                _windowManager.TaskbarCreated -= TaskbarCreated;
+            }
+
+            TeardownDesktop();
+            _infoStamp?.Dispose();
+            Wheel?.Dispose();
+        }
+    }
+}

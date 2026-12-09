@@ -1,0 +1,190 @@
+using Roda.Clock;
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+
+namespace Roda.ActionCentre
+{
+    // Roda addition (6 Dec 2026, 1911B, 1914A, 1921B, 1922A): the countdown timer, the stopwatch and the alarms live in
+    // the action centre; what ends is an alert (do not disturb holds the toast, no sound, 1766). The time-sync check asks
+    // Windows' time service ("w32tm /query /status /verbose", read only, no window) two minutes after start and then every
+    // six hours, when its tick in the Clock group is on.
+    public sealed partial class ActionCentreHost
+    {
+        private DispatcherTimer _syncTimer;
+
+        /// <summary>The shared timers (also ClockHub.Timers).</summary>
+        public static ClockTimers Timers => ClockHub.Timers;
+
+        private void StartClock()
+        {
+            Timers.LoadAlarms(_options.Alarms);
+            Timers.LoadState(_options.ClockTimerState);   // 2177A: running timers and the stopwatch carry on
+            Timers.Changed += SaveTimerState;
+            ClockHub.ShowTimers = () =>
+            {
+                Open(manual: true);
+                // the live cards show what runs; with nothing going, the block opens (2170A, 2172A)
+                if (!Timers.AnyActive) _panel?.OpenTimersBlock();
+            };
+
+            StartTasks();
+
+            if (_options.TimeSyncCheck)
+            {
+                _syncTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };
+                _syncTimer.Tick += (s, e) =>
+                {
+                    _syncTimer.Interval = TimeSpan.FromHours(6);
+                    CheckTimeSync();
+                };
+                _syncTimer.Start();
+            }
+        }
+
+        /// <summary>Developer tools (1804A, "/ctl timers"): opens the panel and its timers block on a tab.</summary>
+        public void ShowTimersTab(string tab, bool egg)
+        {
+            if (_panel == null) return;
+            Open(manual: true);
+            _panel.ShowTimersTab(tab, egg);
+        }
+
+        /// <summary>Developer tools: whether the timers block is open, and on which tab.</summary>
+        public (bool Open, string Tab) TimersBlockState => _panel == null ? (false, "") : (_panel.TimersBlockOpen, _panel.TimersTabName);
+
+        // ---- the task list (2549B-2552B, 9 Dec 2026) ----
+
+        /// <summary>The shared task list (also ClockHub.Tasks).</summary>
+        public static TaskStore Tasks => ClockHub.Tasks;
+
+        private void StartTasks()
+        {
+            Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+            Tasks.Post = read => dispatcher.BeginInvoke(read);
+            Tasks.Open(_options.TasksFile);
+            _options.TasksFileChanged += OnTasksFileChanged;
+            ClockHub.ShowTasks = () =>
+            {
+                Open(manual: true);
+                _panel?.SetBlockView(StatusBlockView.Tasks);
+            };
+            TasksDayAlert();
+        }
+
+        private void StopTasks()
+        {
+            ClockHub.ShowTasks = null;
+            _options.TasksFileChanged -= OnTasksFileChanged;
+            Tasks.Close();
+        }
+
+        // Settings, Clock pointed the list at another file
+        private void OnTasksFileChanged(object sender, EventArgs e) => Tasks.Open(_options.TasksFile);
+
+        /// <summary>2552B: one alert a day, the first time Roda runs that day (at start, or when midnight passes while
+        /// it runs), saying what is due today and what is late. The day is remembered, so a restart does not repeat
+        /// it; a day with nothing due gives no alert and is remembered too.</summary>
+        private void TasksDayAlert()
+        {
+            DateTime today = DateTime.Today;
+            string key = ClockTasks.DayKey(today);
+            if (!Tasks.IsOpen || _options.TasksAlertDay == key) return;
+            _options.TasksAlertDay = key;
+            var alert = ClockTasks.DayAlert(Tasks.List.Tasks, today);
+            if (alert == null) return;
+            Center.Post(new Alert
+            {
+                Key = "tasks-day",
+                Source = "Tasks",
+                Title = alert.Value.Title,
+                Message = alert.Value.Message,
+                Colour = AlertColour.Blue
+            });
+        }
+
+        private void StopClock()
+        {
+            StopTasks();
+            ClockHub.ShowTimers = null;
+            Timers.Changed -= SaveTimerState;
+            SaveTimerState(null, EventArgs.Empty);
+            _syncTimer?.Stop();
+            _syncTimer = null;
+        }
+
+        /// <summary>Saves the alarms (after a change in the panel or a once-alarm switching itself off).</summary>
+        internal void SaveAlarms() => _options.Alarms = Timers.AlarmLines();
+
+        /// <summary>Saves the timers and the stopwatch (2177A) whenever one starts, stops or changes.</summary>
+        private void SaveTimerState(object sender, EventArgs e)
+        {
+            string[] lines = Timers.StateLines();
+            if (!lines.SequenceEqual(_options.ClockTimerState ?? new string[0])) _options.ClockTimerState = lines;
+        }
+
+        private void PollClock()
+        {
+            TasksDayAlert();   // a string compare until the day changes
+            foreach (ClockEnding ending in Timers.Poll())
+            {
+                ClockEnding e = ending;
+                Center.Post(new Alert
+                {
+                    Key = e.Key,
+                    Source = "Clock",
+                    Title = e.Title,
+                    Message = e.Message,
+                    Colour = AlertColour.Blue,
+                    // 2183A "Again" on a timer's alert, 2184A "Snooze 10 min" on an alarm's
+                    ActionText = e.IsAlarm ? "Snooze 10 min" : "Again",
+                    Act = e.IsAlarm ? (Action)(() => Timers.Snooze(e.Name)) : () => Timers.StartCountdown(e.Length, e.Name)
+                });
+                if (e.AlarmsChanged) SaveAlarms();
+            }
+        }
+
+        private async void CheckTimeSync()
+        {
+            string text = await Task.Run(ReadTimeStatus);
+            string message = TimeSyncStatus.Parse(text)?.AlertMessage();
+            if (message == null || _instance != this) return;
+            Center.Post(new Alert
+            {
+                Key = "clock-timesync",
+                Source = "Clock",
+                Title = "The clock may be wrong",
+                Message = message,
+                Colour = AlertColour.Yellow
+            });
+        }
+
+        private static string ReadTimeStatus()
+        {
+            try
+            {
+                var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "w32tm.exe"), "/query /status /verbose")
+                {
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    CreateNoWindow = true
+                };
+                using (Process p = Process.Start(start))
+                {
+                    if (p == null) return null;
+                    string output = p.StandardOutput.ReadToEnd();
+                    p.WaitForExit(5000);
+                    return output;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Action centre: time status failed: " + ex.Message);
+                return null;
+            }
+        }
+    }
+}

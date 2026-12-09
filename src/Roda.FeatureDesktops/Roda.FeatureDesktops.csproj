@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Roda addition (7 Dec 2026, 1937C, 1960C-1973C, 1987A-1991B, 2150B-2157A): feature desktops, a whole screen given
+       to one task. The rules (which screens, the three layouts, where a window may go) are plain C# with tests; the
+       windows (the feature desktop's own bar, the guard) come in later slices. Not in RodaPE. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU</Platforms>
+    <UseWPF>True</UseWPF>
+    <UseWindowsForms>True</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <!-- MediaSessions.cs calls Windows' media controls through raw COM interfaces (no 25 MB Windows SDK library) -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The feature desktop's own bar is an app bar under the menu bar, like the menu bar itself (MIT) -->
+    <PackageReference Include="ManagedShell" Version="0.0.374" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(RodaPE)'!='true'">
+    <!-- 1966D, 1991B: Roda's own web window for the Web page kind, with Edge's web engine (WebView2, part of Windows;
+         Microsoft's SDK licence allows it to be shipped). Not in RodaPE: the web code is behind #if !RODAPE. -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Roda addition (7 Dec 2026, 2202A): a feature screen's programs are shown on every virtual desktop -->
+    <ProjectReference Include="..\Roda.VirtualDesktops\Roda.VirtualDesktops.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(RodaPE)'!='true'">
+    <!-- Roda addition (7 Dec 2026, 2295A): the AI kind (folded in from Roda.AiDesktop) reads the client profiles and
+         the AI sessions, and its menu sends to AI through the screen grabber. Not in RodaPE. -->
+    <ProjectReference Include="..\Roda.Ai\Roda.Ai.csproj" />
+    <ProjectReference Include="..\Roda.ScreenGrab\Roda.ScreenGrab.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,65 @@
+# AI client profiles and the state command
+
+Roda works with any AI program through a client profile: one small JSON file per program. Roda holds no AI account,
+password or API key, and sends nothing to an AI by itself.
+
+## Where profiles live
+
+- `AiClients\` beside `Roda.exe`: the profiles Roda ships (Claude Code, Claude, ChatGPT, Copilot, Gemini, Codex CLI,
+  Gemini CLI, LM Studio, Ollama).
+- `%LOCALAPPDATA%\Roda\AiClients\`: your own. A file there with the same `id` replaces the shipped one.
+
+## The format
+
+```json
+{
+  "id": "claude-code",
+  "name": "Claude Code",
+  "kind": "ai",
+  "windows": { "terminal": true, "programs": [], "appIds": [], "sites": [] },
+  "takes": "path",
+  "state": {
+    "report": "hooks",
+    "file": "~/.claude/settings.json",
+    "format": "json",
+    "lines": { "hooks": { "Stop": [ { "hooks": [ { "type": "command", "command": "\"{roda}\" --ai-state - done client=claude-code" } ] } ] } }
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | Lower-case letters, digits and dashes. Also the file's name (`claude-code.json`). |
+| `name` | The name Roda shows. |
+| `kind` | The feature desktop kind it belongs to: `ai`, `media`, `machine`, `hardware` or `web`. |
+| `windows.programs` | Program file names, without a folder (`claude.exe`). |
+| `windows.appIds` | App ids of Store apps or site apps. A package family name (`Claude_pzs8sxrjxfjjc`) matches every app in the package. |
+| `windows.sites` | Web addresses a site app of the program opens (`chatgpt.com`). |
+| `windows.terminal` | `true` for a tool that runs in a terminal. Its window is found from the state command, not from a program file. |
+| `takes` | `picture` (pasted into the window), `path` (a file's path typed into the window, for terminal tools) or `none`. |
+| `state.report` | `hooks`, `notify` (a program run when a turn ends: done only), `media` (playing or paused, from Windows' media controls; no settings file) or `none` (no state is shown). |
+| `state.file` | The program's settings file that the lines go into. `~` is your user folder. |
+| `state.format` | `json` (the lines are a JSON object merged into the file) or `toml` (the lines are text). |
+| `state.lines` | What "Connect" adds to the settings file and "Disconnect" takes out. `{roda}` is the full path of `Roda.exe`, with forward slashes. |
+| `state.note` | Optional. What each line does, for people reading the profile. |
+
+## The state command
+
+```
+Roda.exe --ai-state <session> <state> [client=<id>] [name=<text>] [cwd=<folder>]
+```
+
+- `<state>` is `working`, `waiting`, `done` or `ended`. `ended` takes the session off the menu bar.
+- `<session>` is any id for the session. Use `-` to read it from the hook's JSON: on standard input (`session_id`
+  and `cwd`, as Claude Code and Gemini CLI send it) or as a JSON argument at the end (`thread-id` and `cwd`, as Codex
+  CLI's notify adds it).
+- `name` is shown on hover. Without it Roda shows the last part of `cwd`, the project folder's name.
+- Write `--ai-state`, not `/ai-state`: Git Bash, which runs Claude Code's hooks on Windows, turns `/ai-state` into a
+  file path.
+
+The command finds the window the session runs in (the terminal or app that ran the hook) and passes the state to
+Roda over a pipe that only this Windows user in this Windows session can open. It takes only state messages. It ends
+at once, with exit code 0, when Roda is not running, so a hook never fails because of Roda. Exit code 1 means the
+words were not a state message.
+
+To see what Roda has received, with Developer tools on: `Roda.exe /ctl ai`.

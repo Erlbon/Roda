@@ -1,0 +1,94 @@
+﻿using System.Threading.Tasks;
+using Roda.Common;
+using System.Windows.Input;
+using Roda.Application.Interfaces;
+using Roda.Infrastructure.DependencyInjection;
+using ManagedShell.Common.Helpers;
+
+namespace Roda.Services
+{
+    public sealed class ShellHotKeyService : RodaBackgroundService
+    {
+        private readonly IRodaApplication _rodaApplication;
+        private readonly ICommandService _commandService;
+
+        public ShellHotKeyService(IRodaApplication rodaApplication, ICommandService commandService)
+        {
+            _rodaApplication = rodaApplication;
+
+            ServiceStartTask = new Task(RegisterSystemHotkeys);
+            _commandService = commandService;
+        }
+
+        private void RegisterSystemHotkeys()
+        {
+            // Roda change (3 Dec 2026): RodaShellRole, so these also work in RodaPE (they were all off there)
+            if (RodaShellRole.OwnsWinKeys)
+            {
+                _rodaApplication.Dispatch(() =>
+                {
+                    // Roda change (3 Dec 2026, 861A): Win+S opens Roda's file search box (the ToggleSearch command)
+                    new HotKey(Key.S, HotKeyModifier.Win | HotKeyModifier.NoRepeat, _ => _commandService.InvokeCommand("ToggleSearch"), true, Roda.Common.Localization.DisplayString.sKeys_SearchBox);
+                    new HotKey(Key.R, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinRCommand, true, Roda.Common.Localization.DisplayString.sKeys_Run);
+                    new HotKey(Key.D, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinDCommand, true, Roda.Common.Localization.DisplayString.sKeys_ShowDesktop);
+                    new HotKey(Key.OemComma, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinDCommand);
+                    new HotKey(Key.E, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinECommand, true, Roda.Common.Localization.DisplayString.sKeys_ThisPC);
+                    new HotKey(Key.I, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinICommand, true, Roda.Common.Localization.DisplayString.sKeys_ControlPanel);
+                    new HotKey(Key.Pause, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinPauseCommand, true, Roda.Common.Localization.DisplayString.sKeys_SystemProperties);
+                });
+            }
+        }
+
+        private void OnWinDCommand(HotKey obj)
+        {
+#if RODAPE
+            _commandService.InvokeCommand("ToggleDesktopOverlay");
+#else
+            // Roda change (2 Dec 2026, card 499, question 452A): Win+D shows the desktop as in Windows (RodaBar's
+            // Show-desktop button); the overlay keeps its own button. Without a RodaBar the overlay as before.
+            if (!_commandService.InvokeCommand("ShowDesktop"))
+                _commandService.InvokeCommand("ToggleDesktopOverlay");
+#endif
+        }
+        
+        private void OnWinRCommand(HotKey cmd)
+        {
+            _commandService.InvokeCommand("ShowRunDialog");
+        }
+
+        private void OnWinECommand(HotKey cmd)
+        {
+#if RODAPE
+            // Roda change (4 Dec 2026, 1530A): Win+E opens Dossier, the PE's file manager. WinPE has no This PC shell
+            // folder, so the old OpenLocation with its shell ID did nothing. If Dossier is missing, the drives in the
+            // desktop overlay as a fallback (X:\ is always there).
+            string drive = System.Environment.GetEnvironmentVariable("SystemDrive") ?? "X:";
+            string dossier = drive + @"\Program Files\Dossier\dossier.exe";
+            if (System.IO.File.Exists(dossier) && ShellHelper.StartProcess(dossier))
+                return;
+            ManagedShell.Common.Logging.ShellLogger.Warning($"Win+E: could not start {dossier}; opening the desktop overlay instead");
+            _commandService.InvokeCommand("OpenLocation", ("Path", drive + @"\"));
+#else
+            // Roda change (2 Dec 2026, card 499, question 452A): Win+E opens This PC in a file window (the file manager
+            // set in Roda's settings), not in the desktop overlay.
+            _commandService.InvokeCommand("OpenLocationInWindow", ("Path", "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"));
+#endif
+        }
+
+        private void OnWinICommand(HotKey cmd)
+        {
+            _commandService.InvokeCommand("OpenControlPanel");
+        }
+
+        private void OnWinPauseCommand(HotKey cmd)
+        {
+            ShellHelper.StartProcess("system.cpl");
+        }
+
+        // TODO: Add window management related HotKeys
+        // Win + [up]
+        // Win + [down]
+        // Win + [left]
+        // Win + [right]
+    }
+}

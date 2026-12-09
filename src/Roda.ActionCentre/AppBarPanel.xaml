@@ -1,0 +1,76 @@
+<!-- The app bar (1798A, 6 Dec 2026): the left-hand mirror of the action centre. The same navy look and theme keys as
+     the menu bar, the action centre and RodaBar (1794C), with the thin line on the inner (right) edge. -->
+<Window x:Class="Roda.ActionCentre.AppBarPanel"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
+        Width="260" Height="600" Background="{DynamicResource RodaSurfaceBack}"
+        Focusable="False" AllowDrop="True" Title="Roda app bar">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Roda.ActionCentre;component/EdgePanelStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- A program line, or a window title line under it (1816A): full width, left-aligned, hover like the strip buttons. -->
+            <Style x:Key="LineButton" TargetType="Button">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
+                <Setter Property="Focusable" Value="False"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="bd" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="Transparent"
+                                    CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
+                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarHoverLine}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Border BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,0,1,0">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- The strip at the top, as in the action centre: the title and the pin. -->
+            <DockPanel Grid.Row="0" Margin="12,12,10,6">
+                <Button x:Name="PinButton" DockPanel.Dock="Right" Style="{StaticResource StripButton}" Click="Pin_Click" ToolTip="Keep the app bar open">
+                    <!-- 9 Dec 2026: tilted 45 degrees like the status panel's pin (a pushpin stuck in a board) -->
+                    <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}" RenderTransformOrigin="0.5,0.5">
+                        <Path.RenderTransform><RotateTransform Angle="45"/></Path.RenderTransform>
+                    </Path>
+                </Button>
+                <TextBlock Text="Programs" Foreground="{DynamicResource RodaBarMuted}" FontSize="12" VerticalAlignment="Center" Margin="4,0,0,0"/>
+            </DockPanel>
+
+            <Border Grid.Row="1" Margin="12,0,12,8" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-6,0,-6,0">
+                    <StackPanel x:Name="Lines" Margin="0,6,0,0"/>
+                </ScrollViewer>
+            </Border>
+
+            <!-- 1845B (7 Dec 2026): "Show all desktops" at the bottom, while Windows has more than one desktop -->
+            <Border Grid.Row="2" Margin="12,0,12,10" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0"
+                    x:Name="DesktopsRow" Visibility="Collapsed">
+                <Button x:Name="AllDesktopsButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Margin="-6,6,-6,0"
+                        Click="AllDesktops_Click">
+                    <TextBlock x:Name="AllDesktopsText" FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Show all desktops"/>
+                </Button>
+            </Border>
+        </Grid>
+    </Border>
+</Window>
