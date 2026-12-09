@@ -40,7 +40,11 @@ namespace Roda.Taskbar.Services
             if (EnableService)
             {
                 initTasks();
+                // Roda addition (8 Dec 2026): fine start-up laps. Hiding Explorer's taskbar takes 1-1.6 s while Explorer
+                // runs beside Roda (Windows moves every window's work area); with Roda as the shell there is none to hide.
+                Roda.Common.Logging.StartupMarks.Mark("commands: window list");
                 _shellManager.ExplorerHelper.HideExplorerTaskbar = true;
+                Roda.Common.Logging.StartupMarks.Mark("commands: hide Explorer's taskbar");
             }
         }
 
@@ -72,9 +76,12 @@ namespace Roda.Taskbar.Services
             // RodaPE change (2 Dec 2026, card 413): Cairo's Taskbar class and its dock parts are deleted (git history keeps them),
             // as is the auto-hide hand-off between bars (only Cairo's Taskbar auto-hid).
             // Roda change (5 Dec 2026, 1621B): no Programs list for RodaBar any more; its pinned programs (card 489) are gone
+            Roda.Common.Logging.StartupMarks.Mark("before window bar");   // Roda addition (8 Dec 2026): fine start-up laps
             RodaAppBarWindow newTaskbar = new RodaBar(_rodaApplication, _shellManager, _windowManager, _settings, screen, _settings.TaskbarMode);
+            Roda.Common.Logging.StartupMarks.Mark("window bar made");
             Windows.Add(newTaskbar);
             newTaskbar.Show();
+            Roda.Common.Logging.StartupMarks.Mark("window bar shown");
         }
 
         public override void Dispose()

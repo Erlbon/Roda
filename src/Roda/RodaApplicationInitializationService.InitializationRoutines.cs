@@ -97,12 +97,15 @@ namespace Roda
                 service.Register();
             }
             StartupTimer.ServicesMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, cards 407, 449)
+            Roda.Common.Logging.StartupMarks.Mark("services");   // Roda addition (8 Dec 2026): fine laps
 
             _host.Services.GetService<IDesktopManager>()?.Initialize();
             StartupTimer.DesktopMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, cards 407, 449)
+            Roda.Common.Logging.StartupMarks.Mark("desktop");
 
             _host.Services.GetService<IWindowManager>()?.InitialSetup(); // opens the bars on each screen
             StartupTimer.BarsMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, card 449)
+            Roda.Common.Logging.StartupMarks.Mark("bars (rest)");
         }
     }
 }
