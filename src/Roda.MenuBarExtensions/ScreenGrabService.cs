@@ -59,6 +59,9 @@ namespace Roda.MenuBarExtensions
         // Roda addition (7 Dec 2026, 1979A, 2135A): grab and send to AI (camera menu, Shift+Print Screen)
         internal static bool CanSendToAi => SendToAiHook.Picture != null;
 
+        // 9 Dec 2026: the camera menu shows "Send to AI" only with the Screenshots tick on (the key works either way)
+        internal static bool ShowSendToAi => CanSendToAi && (_settings?.ScreenGrabShowSendToAi ?? true);
+
         internal static void GrabAndSend(GrabKind kind, bool fromMenu)
         {
             var send = SendToAiHook.Picture;

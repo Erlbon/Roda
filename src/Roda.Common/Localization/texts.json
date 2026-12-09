@@ -2664,6 +2664,8 @@
   "No text found": "Fant ingen tekst",
   "Could not read the text": "Klarte ikke å lese teksten",
   "Windows has no text reader here": "Windows har ingen tekstleser her",
+  "Show Send to AI in the camera menu": "Vis «Send til AI» på kameramenyen",
+  "Shift+Print Screen has its own tick in the Keys list.": "Shift+Print Screen har sin egen hake i tastelisten.",
   "The screen grab failed": "Skjermbildet mislyktes",
   "Save the screen grab": "Lagre skjermbildet",
   "Files and folders": "Filer og mapper",

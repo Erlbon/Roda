@@ -441,6 +441,10 @@ namespace Roda
             cboScreenGrabFormat.SelectedIndex = string.Equals(_settings.ScreenGrabFormat, "png", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
             int d = Array.IndexOf(ScreenGrabDelays, _settings.ScreenGrabDelay);
             cboScreenGrabDelay.SelectedIndex = d < 0 ? 0 : d;
+#if RODAPE
+            // RodaPE has no Send to AI, so no tick for it either
+            chkScreenGrabShowSendToAi.Visibility = Visibility.Collapsed;
+#endif
         }
 
         private void cboScreenGrabFormat_SelectionChanged(object sender, SelectionChangedEventArgs e)

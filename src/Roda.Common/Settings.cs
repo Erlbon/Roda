@@ -656,6 +656,15 @@ namespace Roda.Common
             set => Set(ref _screenGrabIncludePointer, value);
         }
 
+        // Roda addition (9 Dec 2026): "Send to AI" in the camera menu, shown or not (Erlend: with copy to the clipboard,
+        // that does the same job). On by default; Shift+Print Screen has its own tick in the Keys list (1906A).
+        private bool _screenGrabShowSendToAi = true;
+        public bool ScreenGrabShowSendToAi
+        {
+            get => _screenGrabShowSendToAi;
+            set => Set(ref _screenGrabShowSendToAi, value);
+        }
+
         // 924: the type the Save As box starts with, "jpg" (default) or "png".
         private string _screenGrabFormat = "jpg";
         public string ScreenGrabFormat
