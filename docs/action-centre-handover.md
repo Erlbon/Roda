@@ -552,6 +552,15 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     Not seen yet by Erlend. The block's buttons can be pressed without the pointer through
     C:\Temp\Claude\roda-status-clock\uia-click.ps1 (UI Automation; AutomationId BlockClockButton, BlockMonthButton,
     BlockTasksButton).
+  - After PR 54, same day (Erlend, live): "we need a separate side panel menu": the status panel's lines (Big clock,
+    Face, 24-hour dial, Dial, Tasks file) left the Menu Bar page's Clock group and have their own Settings page
+    "Status panel" after Menu Bar (SettingsStatusPanelTab.cs; Show("statuspanel") opens it). "Black Commander is
+    nice, blue and green just need something little extra", "it is the edge that feels off": the Commander's ring
+    leans to the dial's colour, the blue and green dials have a soft glow from the middle, a thin bright line sits
+    outside the ring (he likes it) and a soft dark groove inside it (the first try, a thin hard silver line, was "very
+    rough"); the faces are drawn at 94 per cent inside their frame; Dress got two thin lines on its case.
+    Open: "clicking on the clock face would be a better place to configure it" (Erlend); "this one looks a bit
+    strange" about Dress with the 24-hour dial (not said what; the wedges are sparse between four numerals).
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
