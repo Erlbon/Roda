@@ -591,6 +591,25 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     dial tick; he approved the mockup ("Perfect"). The Settings page has Face, one Dial line that follows the face,
     and the tick. The face menu works with a real click (his). Layout rounding is off inside the round faces (the
     Plain rim looked wobbly). Not yet seen live: the side menus and the dark Plain.
+  - The Skeleton face, 9 Dec 20:52 to 21:10 (branch claude/skeleton-watch-6da54f, not pushed, not merged; Erlend
+    asked how a skeleton watch would be done and wanted a thread for it). The fourth face: the movement shows through
+    a cut-out dial. src/Roda.ActionCentre/SkeletonFace.cs, built in layers like the other watches: (1) a still picture
+    of the shadow, the bezel and the movement's dark floor; (2) the wheels, each a small picture that is turned, with
+    a sheen on top that does not turn (so the light stays at the top left) and a soft shadow under it: barrel with
+    its mainspring, centre, third and fourth wheels, escape wheel, pallet fork, balance and its hairspring (a line
+    worked out anew at each frame, so it breathes); (3) a still picture with holes: the finger bridges (slim at the
+    jewel, broad at the foot, cut edges that catch the light, Geneva stripes, rubies in gold settings, screws), the
+    striped plate at the lower left and the dark chapter ring, with the shadows they throw on the wheels; (4) marks
+    and thin blued hands as shapes. The bridges are one distance function (WatchPaint.BridgeDistance), so a bridge
+    is moved by changing a few numbers; wheel places are in SkeletonPlan. Rates are Roda.Clock.Movement's, pure and
+    tested (MovementTests): 21 600 beats an hour, the balance three swings a second, the escape wheel once in five
+    seconds in thirty steps, the fourth wheel once a minute, the third eight times an hour, the centre wheel with
+    the minute hand, the barrel once in eight hours; all set at every frame with the hands. Dials: Steel (steel
+    bridges, brass wheels) and Gold (gilt bridges, steel wheels): StatusClock.SkeletonDials, setting
+    StatusPanelSkeletonDial; in the face menu and Settings like the others; the 24-hour tick gives 24, 6, 12, 18 and
+    dots at the odd hours. Pictures: C:\Temp\Claude\roda-skeleton-render (dotnet run -c Release -- out). Shown to
+    Erlend as pictures at 21:06; NOT seen live: the motion, and what turning six pictures at every frame costs the
+    processor, need a running Roda (ask him first).
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's

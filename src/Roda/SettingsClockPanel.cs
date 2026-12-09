@@ -139,7 +139,7 @@ namespace Roda
             var faceLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
             faceLine.Children.Add(RowLabel("Face", 200));
             var faceBox = new ComboBox { Width = 190, IsEditable = false };
-            foreach (string name in new[] { "Plain", "Dress", "Commander" }) faceBox.Items.Add(name);
+            foreach (string name in new[] { "Plain", "Dress", "Commander", "Skeleton" }) faceBox.Items.Add(name);
             faceBox.SelectedIndex = (int)StatusClock.ParseFace(_settings.StatusPanelFace);
             faceLine.Children.Add(faceBox);
             pnlStatus.Children.Add(faceLine);
@@ -150,14 +150,15 @@ namespace Roda
             dialLine.Children.Add(dialBox);
             pnlStatus.Children.Add(dialLine);
             bool filling = false;
-            string[] DialsOf(int f) => f == (int)BigClockFace.Commander ? StatusClock.CommanderDials : f == (int)BigClockFace.Dress ? StatusClock.DressDials : StatusClock.PlainDials;
+            string[] DialsOf(int f) => StatusClock.DialsOf((BigClockFace)f);
             void FillDials()
             {
                 filling = true;
                 int f = faceBox.SelectedIndex;
                 string[] list = DialsOf(f);
                 string inUse = f == (int)BigClockFace.Commander ? StatusClock.ParseDial(_settings.StatusPanelCommanderDial)
-                    : f == (int)BigClockFace.Dress ? StatusClock.ParseOf(list, _settings.StatusPanelDressDial) : StatusClock.ParseOf(list, _settings.StatusPanelPlainDial);
+                    : f == (int)BigClockFace.Dress ? StatusClock.ParseOf(list, _settings.StatusPanelDressDial)
+                    : f == (int)BigClockFace.Skeleton ? StatusClock.ParseOf(list, _settings.StatusPanelSkeletonDial) : StatusClock.ParseOf(list, _settings.StatusPanelPlainDial);
                 dialBox.Items.Clear();
                 foreach (string name in list) dialBox.Items.Add(name == "Theme" ? "Follows the theme" : name);
                 dialBox.SelectedIndex = System.Array.IndexOf(list, inUse);
@@ -171,6 +172,7 @@ namespace Roda
                 string pick = DialsOf(f)[dialBox.SelectedIndex];
                 if (f == (int)BigClockFace.Commander) _settings.StatusPanelCommanderDial = pick;
                 else if (f == (int)BigClockFace.Dress) _settings.StatusPanelDressDial = pick;
+                else if (f == (int)BigClockFace.Skeleton) _settings.StatusPanelSkeletonDial = pick;
                 else _settings.StatusPanelPlainDial = pick;
             };
             faceBox.SelectionChanged += (s, e) =>

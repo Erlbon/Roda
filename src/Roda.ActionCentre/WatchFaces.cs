@@ -28,9 +28,9 @@ namespace Roda.ActionCentre
     // in it is white. The parts that carry meaning or move (numerals, marks, hands, the date) are shapes on top.
     // Models: Erlend's two pictures of 9 Dec 2026, a brushed-steel commander's watch with a minute bezel and a gold
     // dress watch with a silver sunburst dial.
-    public enum WatchKind { Dress, Commander, DressDark }
+    public enum WatchKind { Dress, Commander, DressDark, Skeleton }
 
-    public sealed class WatchFace : Canvas, IBigFace
+    public sealed partial class WatchFace : Canvas, IBigFace
     {
         private const double Box = 140, Mid = 70;
 
@@ -46,6 +46,12 @@ namespace Roda.ActionCentre
             LayoutTransform = new ScaleTransform(size / Box, size / Box);
             UseLayoutRounding = false;   // rounding to whole pixels bent the round rim (Erlend, 9 Dec 2026: "is this wobbly?")
             SnapsToDevicePixels = false;
+            if (kind == WatchKind.Skeleton)
+            {
+                DrawSkeleton(string.Equals(dial, "Gold", StringComparison.OrdinalIgnoreCase));   // SkeletonFace.cs
+                HookGlide();
+                return;
+            }
             int dialRgb = DialColour(dial);
             var still = new Image
             {
@@ -56,6 +62,11 @@ namespace Roda.ActionCentre
             Children.Add(still);
             if (kind != WatchKind.Commander) DrawDress(kind == WatchKind.DressDark);
             else DrawCommander(dialRgb);
+            HookGlide();
+        }
+
+        private void HookGlide()
+        {
             // the hands glide: set at every frame the screen draws, while the face is on screen (Erlend, 9 Dec 2026: "why do
             // the hands move like on a $10 timex")
             Loaded += (s, e) => { CompositionTarget.Rendering -= Glide; CompositionTarget.Rendering += Glide; };
@@ -299,13 +310,14 @@ namespace Roda.ActionCentre
             _minute.Angle = minute;
             _second.Angle = second;
             if (_date != null) _date.Text = t.Day.ToString();
+            _movement?.Invoke(t);   // the Skeleton's wheels
         }
     }
 
     /// <summary>The parts of a watch face that never move, as a picture worked out once: the shadow under the watch,
     /// the case and bezel, the dial. Each point of metal is shaded by how its surface faces a light at the top left
     /// (9 Dec 2026; see WatchFace). Four samples a pixel, so every edge is smooth. Kept for the life of the program.</summary>
-    internal static class WatchPaint
+    internal static partial class WatchPaint
     {
         private const int Pixels = 560;           // the 140 grid at four pixels a unit
         private const double Unit = 140.0 / Pixels;

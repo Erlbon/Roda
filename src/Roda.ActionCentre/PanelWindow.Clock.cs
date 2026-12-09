@@ -130,7 +130,8 @@ namespace Roda.ActionCentre
             string dial = StatusClock.ParseDial(_options.CommanderDial);
             bool dressDark = StatusClock.ParseOf(StatusClock.DressDials, _options.DressDial) == "Dark";
             bool plainDark = StatusClock.ParseOf(StatusClock.PlainDials, _options.PlainDial) == "Dark";
-            string key = look + "|" + face + "|" + dial24 + "|" + dial + "|" + dressDark + "|" + plainDark;
+            string skeleton = StatusClock.ParseOf(StatusClock.SkeletonDials, _options.SkeletonDial);
+            string key = look + "|" + face + "|" + dial24 + "|" + dial + "|" + dressDark + "|" + plainDark + "|" + skeleton;
             if (_bigClock != null && key == _bigKey && !force) return;
             _bigKey = key;
             _bigLook = look;
@@ -138,6 +139,7 @@ namespace Roda.ActionCentre
             {
                 BigClockFace.Dress => new WatchFace(size, dressDark ? WatchKind.DressDark : WatchKind.Dress, dial24, dial),
                 BigClockFace.Commander => new WatchFace(size, WatchKind.Commander, dial24, dial),
+                BigClockFace.Skeleton => new WatchFace(size, WatchKind.Skeleton, dial24, skeleton),
                 _ => new PlainFace(size, dial24, plainDark)
             };
             if (_bigClock != null) BlockBody.Children.Remove(_bigClock);
@@ -232,6 +234,7 @@ namespace Roda.ActionCentre
             menu.Items.Add(Face(BigClockFace.Plain, StatusClock.PlainDials, StatusClock.ParseOf(StatusClock.PlainDials, _options.PlainDial), v => _options.PlainDial = v));
             menu.Items.Add(Face(BigClockFace.Dress, StatusClock.DressDials, StatusClock.ParseOf(StatusClock.DressDials, _options.DressDial), v => _options.DressDial = v));
             menu.Items.Add(Face(BigClockFace.Commander, StatusClock.CommanderDials, StatusClock.ParseDial(_options.CommanderDial), v => _options.CommanderDial = v));
+            menu.Items.Add(Face(BigClockFace.Skeleton, StatusClock.SkeletonDials, StatusClock.ParseOf(StatusClock.SkeletonDials, _options.SkeletonDial), v => _options.SkeletonDial = v));
             menu.Items.Add(new Separator());
             var dial24 = new MenuItem { Header = "24-hour dial", IsCheckable = true, IsChecked = _options.ClockDial24 };
             dial24.Click += (s, e) => { _options.ClockDial24 = dial24.IsChecked; UpdateClockBlock(DateTime.Now); };

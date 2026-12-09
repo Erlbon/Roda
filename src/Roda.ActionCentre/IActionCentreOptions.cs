@@ -51,6 +51,9 @@ namespace Roda.ActionCentre
 
         string PlainDial { get => ""; set { } }
 
+        /// <summary>The Skeleton face's dial: "Steel" or "Gold".</summary>
+        string SkeletonDial { get => ""; set { } }
+
         /// <summary>The free weekdays, for the month view (the same as the clock's menu uses).</summary>
         Roda.Clock.WorkingWeek WorkingWeek => new Roda.Clock.WorkingWeek();
 
