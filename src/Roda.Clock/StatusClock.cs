@@ -17,8 +17,7 @@ namespace Roda.Clock
     {
         Plain,
         Dress,
-        Commander,
-        DressDark
+        Commander
     }
 
     /// <summary>What the status panel's block shows (2547A); the corner signs flip it and it is remembered. The task
@@ -53,6 +52,19 @@ namespace Roda.Clock
         }
 
         public static readonly string[] CommanderDials = { "Black", "Green", "Blue", "Cream" };
+
+        /// <summary>One of a list of saved words (a face's dials), whatever its case; anything unknown is the first.</summary>
+        public static string ParseOf(string[] list, string saved)
+        {
+            foreach (string name in list)
+                if (string.Equals(name, saved, StringComparison.OrdinalIgnoreCase)) return name;
+            return list[0];
+        }
+
+        /// <summary>The Dress face's dials and the Plain face's (9 Dec 2026): the first is the start value. "Theme" =
+        /// Plain follows the theme (2557A).</summary>
+        public static readonly string[] DressDials = { "Silver", "Dark" };
+        public static readonly string[] PlainDials = { "Theme", "Dark" };
 
         /// <summary>The saved view; anything unknown is the month view.</summary>
         public static StatusBlockView ParseView(string saved)

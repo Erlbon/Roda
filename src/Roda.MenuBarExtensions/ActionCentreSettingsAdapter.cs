@@ -81,6 +81,18 @@ namespace Roda.MenuBarExtensions
             set => _settings.StatusPanelDial24 = value;
         }
 
+        public string DressDial
+        {
+            get => _settings.StatusPanelDressDial;
+            set => _settings.StatusPanelDressDial = value;
+        }
+
+        public string PlainDial
+        {
+            get => _settings.StatusPanelPlainDial;
+            set => _settings.StatusPanelPlainDial = value;
+        }
+
         public string CommanderDial
         {
             get => _settings.StatusPanelCommanderDial;

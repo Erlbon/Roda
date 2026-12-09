@@ -134,38 +134,56 @@ namespace Roda
             line.Children.Add(box);
             pnlStatus.Children.Add(line);
 
-            // 2554A-2557A (9 Dec 2026): the face, the 24-hour dial tick (every face) and the Commander's dial colour
+            // 2554A-2557A (9 Dec 2026): the face, the 24-hour dial tick (every face) and the face's dial. Every face has
+            // dials (Erlend, 9 Dec): Plain follows the theme or is dark, Dress is silver or dark, Commander has four.
             var faceLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
             faceLine.Children.Add(RowLabel("Face", 200));
             var faceBox = new ComboBox { Width = 190, IsEditable = false };
-            foreach (string name in new[] { "Plain", "Dress", "Commander", "Dress, dark" }) faceBox.Items.Add(name);
+            foreach (string name in new[] { "Plain", "Dress", "Commander" }) faceBox.Items.Add(name);
             faceBox.SelectedIndex = (int)StatusClock.ParseFace(_settings.StatusPanelFace);
             faceLine.Children.Add(faceBox);
             pnlStatus.Children.Add(faceLine);
+
+            var dialLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
+            dialLine.Children.Add(RowLabel("Dial", 200));
+            var dialBox = new ComboBox { Width = 190, IsEditable = false };
+            dialLine.Children.Add(dialBox);
+            pnlStatus.Children.Add(dialLine);
+            bool filling = false;
+            string[] DialsOf(int f) => f == (int)BigClockFace.Commander ? StatusClock.CommanderDials : f == (int)BigClockFace.Dress ? StatusClock.DressDials : StatusClock.PlainDials;
+            void FillDials()
+            {
+                filling = true;
+                int f = faceBox.SelectedIndex;
+                string[] list = DialsOf(f);
+                string inUse = f == (int)BigClockFace.Commander ? StatusClock.ParseDial(_settings.StatusPanelCommanderDial)
+                    : f == (int)BigClockFace.Dress ? StatusClock.ParseOf(list, _settings.StatusPanelDressDial) : StatusClock.ParseOf(list, _settings.StatusPanelPlainDial);
+                dialBox.Items.Clear();
+                foreach (string name in list) dialBox.Items.Add(name == "Theme" ? "Follows the theme" : name);
+                dialBox.SelectedIndex = System.Array.IndexOf(list, inUse);
+                filling = false;
+            }
+            FillDials();
+            dialBox.SelectionChanged += (s, e) =>
+            {
+                if (filling || dialBox.SelectedIndex < 0) return;
+                int f = faceBox.SelectedIndex;
+                string pick = DialsOf(f)[dialBox.SelectedIndex];
+                if (f == (int)BigClockFace.Commander) _settings.StatusPanelCommanderDial = pick;
+                else if (f == (int)BigClockFace.Dress) _settings.StatusPanelDressDial = pick;
+                else _settings.StatusPanelPlainDial = pick;
+            };
+            faceBox.SelectionChanged += (s, e) =>
+            {
+                if (faceBox.SelectedIndex < 0) return;
+                _settings.StatusPanelFace = ((BigClockFace)faceBox.SelectedIndex).ToString();
+                FillDials();
+            };
 
             var dial24 = new CheckBox { Content = new Label { Content = "24-hour dial" }, IsChecked = _settings.StatusPanelDial24, Margin = new Thickness(200, 3, 0, 0) };
             dial24.Checked += (s, e) => _settings.StatusPanelDial24 = true;
             dial24.Unchecked += (s, e) => _settings.StatusPanelDial24 = false;
             pnlStatus.Children.Add(dial24);
-
-            var dialLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
-            dialLine.Children.Add(RowLabel("Dial", 200));
-            var dialBox = new ComboBox { Width = 190, IsEditable = false };
-            foreach (string name in new[] { "Black", "Green", "Blue", "Cream" }) dialBox.Items.Add(name);
-            dialBox.SelectedIndex = System.Array.IndexOf(StatusClock.CommanderDials, StatusClock.ParseDial(_settings.StatusPanelCommanderDial));
-            dialBox.SelectionChanged += (s, e) =>
-            {
-                if (dialBox.SelectedIndex >= 0) _settings.StatusPanelCommanderDial = StatusClock.CommanderDials[dialBox.SelectedIndex];
-            };
-            dialLine.Children.Add(dialBox);
-            pnlStatus.Children.Add(dialLine);
-            dialLine.Visibility = faceBox.SelectedIndex == (int)BigClockFace.Commander ? Visibility.Visible : Visibility.Collapsed;   // 2556C: shown for the Commander
-            faceBox.SelectionChanged += (s, e) =>
-            {
-                if (faceBox.SelectedIndex < 0) return;
-                _settings.StatusPanelFace = ((BigClockFace)faceBox.SelectedIndex).ToString();
-                dialLine.Visibility = faceBox.SelectedIndex == (int)BigClockFace.Commander ? Visibility.Visible : Visibility.Collapsed;
-            };
             buildTasksFile();
         }
 
