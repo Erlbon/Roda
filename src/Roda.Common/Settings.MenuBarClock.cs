@@ -265,6 +265,29 @@ namespace Roda.Common
             set => Set(ref _statusPanelBigClock, value ?? "FaceAndDigits");
         }
 
+        // The big clock's face (9 Dec 2026, 2554A-2557A): "Plain" (start), "Dress" or "Commander"; the 24-hour dial tick
+        // (every face); the Commander's dial: "Black" (start), "Green", "Blue" or "Cream".
+        private string _statusPanelFace = "Plain";
+        public string StatusPanelFace
+        {
+            get => _statusPanelFace;
+            set => Set(ref _statusPanelFace, value ?? "Plain");
+        }
+
+        private bool _statusPanelDial24;
+        public bool StatusPanelDial24
+        {
+            get => _statusPanelDial24;
+            set => Set(ref _statusPanelDial24, value);
+        }
+
+        private string _statusPanelCommanderDial = "Black";
+        public string StatusPanelCommanderDial
+        {
+            get => _statusPanelCommanderDial;
+            set => Set(ref _statusPanelCommanderDial, value ?? "Black");
+        }
+
         // What the status panel's block was left on (2547A): "Month" or "Clock" (Roda.Clock.StatusBlockView).
         private string _statusPanelBlockView = "Month";
         public string StatusPanelBlockView
