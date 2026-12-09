@@ -21,7 +21,7 @@ namespace Roda.MenuBarExtensions
         {
             string folder = ScreenGrabService.LastFolder;
             OpenFolderItem.IsEnabled = !string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder);
-            var send = ScreenGrabService.CanSendToAi ? Visibility.Visible : Visibility.Collapsed;
+            var send = ScreenGrabService.ShowSendToAi ? Visibility.Visible : Visibility.Collapsed;
             SendToAiItem.Visibility = send;
             SendToAiSeparator.Visibility = send;
             var text = ScreenGrabService.CanReadText ? Visibility.Visible : Visibility.Collapsed;
