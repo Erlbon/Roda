@@ -485,9 +485,20 @@
                 <StackPanel>
                     <!-- 8 Dec 2026 (Erlend, real-PC test): the picture and the name twice the size, and the two together
                          are one button to the account's settings ("or a page we make later") -->
-                    <DockPanel Margin="0,0,0,8">
-                        <Button x:Name="HistoryLink" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Click="History_Click"/>
-                        <Button x:Name="UserButton" Style="{StaticResource StripButton}" Width="Auto" Height="Auto" Margin="0"
+                    <!-- 9 Dec 2026: a grid, so the History link can move under the name when the two do not fit side by
+                         side (FitUserRow); in a DockPanel "< Back to alerts" cut the name to "Erlend Bonderuc" -->
+                    <Grid x:Name="UserRow" Margin="0,0,0,8" SizeChanged="UserRow_SizeChanged">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Button x:Name="HistoryLink" Grid.Column="1" Style="{StaticResource LinkButton}" VerticalAlignment="Center"
+                                HorizontalAlignment="Right" Click="History_Click"/>
+                        <Button x:Name="UserButton" Grid.Column="0" Style="{StaticResource StripButton}" Width="Auto" Height="Auto" Margin="0"
                                 HorizontalAlignment="Left" Padding="0" Click="User_Click">
                             <StackPanel Orientation="Horizontal" Margin="4">
                                 <Grid Width="56" Height="56" VerticalAlignment="Center">
@@ -500,7 +511,7 @@
                                            Foreground="{DynamicResource RodaBarText}" TextTrimming="CharacterEllipsis" MaxWidth="220"/>
                             </StackPanel>
                         </Button>
-                    </DockPanel>
+                    </Grid>
                     <!-- Power strip (1780): the Roda menu keeps its own entries too. Each opens Roda's confirmation dialog.
                          8 Dec 2026: icons 28 px (were 16), the word under the icon, and both light up amber on hover. -->
                     <UniformGrid Columns="4">
