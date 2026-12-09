@@ -56,6 +56,10 @@ namespace Roda.ActionCentre
             Children.Add(still);
             if (kind != WatchKind.Commander) DrawDress(kind == WatchKind.DressDark);
             else DrawCommander(dialRgb);
+            // the hands glide: set at every frame the screen draws, while the face is on screen (Erlend, 9 Dec 2026: "why do
+            // the hands move like on a $10 timex")
+            Loaded += (s, e) => { CompositionTarget.Rendering -= Glide; CompositionTarget.Rendering += Glide; };
+            Unloaded += (s, e) => CompositionTarget.Rendering -= Glide;
         }
 
         /// <summary>The four dials of the Commander (2556C): the setting's words.</summary>
@@ -283,9 +287,14 @@ namespace Roda.ActionCentre
             Disc(Mid, Mid, 1.7, Across(0xE2BE68, 0xA37C2C), goldLine, 0.25);
         }
 
+        private void Glide(object sender, EventArgs e)
+        {
+            if (IsVisible) Update(DateTime.Now);
+        }
+
         public void Update(DateTime t)
         {
-            var (hour, minute, second) = StatusClock.HandAngles(t, _h24);
+            var (hour, minute, second) = StatusClock.HandAngles(t, _h24, sweep: true);
             _hour.Angle = hour;
             _minute.Angle = minute;
             _second.Angle = second;
