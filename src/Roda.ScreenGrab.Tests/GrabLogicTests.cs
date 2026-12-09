@@ -250,5 +250,56 @@ namespace Roda.ScreenGrab.Tests
             Assert.Equal(new Size(62, 124), GrabLogic.FitInside(new Size(500, 1000), new Size(220, 124)));
             Assert.Equal(new Size(100, 50), GrabLogic.FitInside(new Size(100, 50), new Size(220, 124)));
         }
+
+        // Text extractor (9 Dec 2026)
+
+        [Fact]
+        public void OcrScale_EnlargesSmallGrabs_ShrinksTooLargeOnes()
+        {
+            Assert.Equal(2.0, GrabLogic.OcrScale(new Size(400, 60), 10000));
+            Assert.Equal(1.0, GrabLogic.OcrScale(new Size(1920, 1080), 10000));
+            Assert.Equal(0.5, GrabLogic.OcrScale(new Size(20000, 3000), 10000));
+            Assert.Equal(1.25, GrabLogic.OcrScale(new Size(800, 100), 1000));   // 2x would pass the reader's limit
+            Assert.Equal(1.0, GrabLogic.OcrScale(new Size(0, 0), 10000));
+        }
+
+        [Fact]
+        public void WritesWithoutSpaces_OnlyChineseAndJapanese()
+        {
+            Assert.True(GrabLogic.WritesWithoutSpaces("zh-Hans-CN"));
+            Assert.True(GrabLogic.WritesWithoutSpaces("ja"));
+            Assert.False(GrabLogic.WritesWithoutSpaces("ko"));
+            Assert.False(GrabLogic.WritesWithoutSpaces("nb-NO"));
+            Assert.False(GrabLogic.WritesWithoutSpaces(null));
+        }
+
+        [Fact]
+        public void JoinOcrLines_OneLinePerLine_SkipsEmpty()
+        {
+            var lines = new[] { new[] { "Hello", "world" }, new string[0], new[] { " second ", "", "line" } };
+            Assert.Equal("Hello world" + Environment.NewLine + "second line", GrabLogic.JoinOcrLines(lines, false));
+            Assert.Equal("日本語", GrabLogic.JoinOcrLines(new[] { new[] { "日", "本", "語" } }, true));
+            Assert.Equal("", GrabLogic.JoinOcrLines(null, false));
+        }
+
+        [Fact]
+        public void ReaderFor_UsesTheChosenReaderOnlyWhenInstalled()
+        {
+            var installed = new List<string> { "en-US", "nb", "fr-FR" };
+            Assert.Equal("fr-FR", GrabLogic.ReaderFor("fr-FR", installed));
+            Assert.Equal("fr-FR", GrabLogic.ReaderFor(" FR-fr ", installed));   // Windows' spelling of the tag comes back
+            Assert.Equal("", GrabLogic.ReaderFor("es-ES", installed));          // removed from Windows: Windows' choice
+            Assert.Equal("", GrabLogic.ReaderFor("", installed));
+            Assert.Equal("", GrabLogic.ReaderFor(null, installed));
+            Assert.Equal("", GrabLogic.ReaderFor("nb", null));
+        }
+
+        [Fact]
+        public void TextNote_CountsLines()
+        {
+            Assert.Equal("No text found", GrabLogic.TextNote(""));
+            Assert.Equal("Copied 1 line of text", GrabLogic.TextNote("one"));
+            Assert.Equal("Copied 2 lines of text", GrabLogic.TextNote("one" + Environment.NewLine + "two"));
+        }
     }
 }
