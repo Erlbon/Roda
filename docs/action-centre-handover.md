@@ -442,6 +442,29 @@ Snooze, StateLines/LoadState; ClockRequests.TryLength/TryPreset. Settings: Clock
 PanelWindow.Timers.cs rewritten; alerts carry "Again" / "Snooze 10 min" (ActionCentreHost.Clock.cs); the bar's mark is
 filled or hollow (Clock.xaml.cs). The tick runs only while the panel shows. Not tried live yet.
 
+Answers of 8 Dec 2026 on tidying the clock's menu (start-time thread, branch claude/clock-menu-decisions; page
+C:\Temp\Claude\roda-clock-menu). Erlend found the menu "pretty messy" on the real PC. Not built yet: build on a new
+branch from main, and show him a mockup of the box (2425B) before building it.
+- 2420B only the faces that are on (on the bar) keep their line in the menu; the rest sit behind one "More faces" line
+  with today's submenus. On the rejected A (every face with its own switch in one submenu): "A is insane. All of that
+  belongs in settings, not on the extended view of the app. Why is the interface so you can have all the time and
+  clocks at the same time? That is not happening."
+- 2421B the menu's "Pin the box" becomes "Keep the box open", with a tick when on, next to "More faces".
+- 2422A the last line (Cairo's "Open Date & Time settings", with Windows' calendar icon) becomes two lines, no icon:
+  "Clock settings..." opens the Clock group in Roda's settings; "Windows' date and time..." opens timedate.cpl as now.
+- 2423A "Set the time now" moves to the bottom group, after "Windows' date and time...".
+- 2424 (his note, ruled as worded) "Count-down...", "Count-up..." and "Timer and stopwatch..." leave the clock's menu;
+  only "Convert dates..." stays there. "Countdown and count-up are parts of the stopwatch, they don't have to be
+  there." Takes back the menu half of 1919B and 1921B.
+- 2425B no faces in the box beneath the clock: "only calendar and the settings lines we put in in the questions now."
+  So a face is Off or On the bar only (takes back the box half of 1915B). As worded, the box holds the month view and
+  the menu's lines; he did not name the world clocks: check them in the mockup.
+- 2426B the timer and stopwatch stay in the action centre as they are: "it is a wonderful timer/stopwatch. It is just
+  that it is an app of its own, we don't need to link to it from the clock anymore. It got too good".
+His idea, worked out and built on 9 Dec (the next entry): "I can see the value of having a fancy clock in the
+action center. Even a analogue/digital one." and "There should probably be a toggle between big clock and calendar in
+the action centre, so they take the same space."
+
 Answers of 9 Dec 2026 on the status panel's clock, calendar and task list (build thread for roadmap 3y's task list
 row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 are built (see "Built" below).
 - 2546A the block is always shown, under the two rows at the top of the panel, above the alerts.
@@ -1816,7 +1839,8 @@ the first Spokes, Roda's engines (claimed 8 Dec 2026 by the SoMe/Steam thread; p
 see ROADMAP section 5; 2400-2404 used and answered 8 Dec: 2400A 2401A 2402B 2403B 2404A, so Spoke-Garrio,
 Spoke-Fruor, Spoke-Otium, Spoke-Negotium, Spoke-Struo). 2410-2419 Ianitor on PowerShell 7, step 4: 7 as the default shell (claimed 8 Dec 2026 by
 the pwsh 7 default thread; page C:\Temp\Claude\ianitor-pwsh7-default). 2420-2429 the clock's menu (claimed 8 Dec 2026 by the start-time
-thread; its entry is on branch claude/clock-menu-decisions, not yet in main). 2430-2479 the Ianitor code review of main
+thread; page C:\Temp\Claude\roda-clock-menu; 2420-2426 used and answered 8 Dec: 2420B 2421B 2422A 2423A 2424 2425B
+2426B). 2430-2479 the Ianitor code review of main
 66ecbd3..e0bcd12 (9 Dec 2026, 50 cards; all answered 9 Dec: Yes to all except Later for 2458, 2463, 2476 and 2478; fixes
 in Erlbon/Ianitor pull request 11; record C:\Temp\Claude\ianitor-dev\records\ianitor-code-review-2026-12-09, answers in
 answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x). 2530-2545 the naming review (9 Dec 2026, roadmap section 6; first claimed as 2510-2525, renumbered by adding 20 because of the clash with Vigil; all answered 9 Dec; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d). 2546-2559 the status panel's clock, calendar and task list (9 Dec 2026, the build thread for roadmap 3y's task list row and the 8 Dec big-clock idea; 2546-2552 answered 9 Dec: A, A, C, B, A, A, B). 2553A the top rows, in chat; 2554-2557 clock faces, answered 9 Dec: A, A, C, A. Next free 2558 in it. 2560-2579 remote desktop, client and server: the roadmap's gaps (claimed 9 Dec 2026, branch claude/remote-desktop-gaps-72fcde; page C:\Temp\Claude\roda-remote-desktop; 2560-2578 answered 9 Dec, all as recommended: 2560A-2574A, 2575D, 2576A, 2577B, 2578A, see ROADMAP 3aa; 2579A VNC, in chat the same day). 2580-2589 remote desktop standards, the VNC and other standards discussion in chat (claimed 9 Dec 2026, branch claude/remote-standards-spice; 2580B SPICE answered 9 Dec, see ROADMAP 3aa; 2581A QEMU issue 1426 and 2582B WHPX testing, in chat 9 Dec after the QEMU research, branch claude/qemu-windows-2581, see ROADMAP section 4; next free in it 2583). Next free 2590 for other threads.
