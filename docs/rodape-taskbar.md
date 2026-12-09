@@ -33,17 +33,23 @@ own process. Any window the sweep adds that ManagedShell did not list is named o
 `RodaBar: added a window that ManagedShell did not list: "<title>" (<file>)`.
 
 ## Files
-- `CairoDesktop.Taskbar\RodaBar.xaml`, `RodaBar.xaml.cs` - the bar (new)
-- `CairoDesktop.Taskbar\RodaBarEntry.cs` - one entry and its state (new)
-- `CairoDesktop.Taskbar\RodaBarNative.cs` - the Win32 calls (new)
-- `CairoDesktop.Taskbar\Services\TaskbarWindowService.cs` - opens RodaBar instead of Taskbar (changed, marked
+- `Roda.Taskbar\RodaBar.xaml`, `RodaBar.xaml.cs` - the bar (new)
+- `Roda.Taskbar\RodaBarEntry.cs` - one entry and its state (new)
+- `Roda.Taskbar\RodaBarNative.cs` - the Win32 calls (new)
+- `Roda.Taskbar\Services\TaskbarWindowService.cs` - opens RodaBar instead of Taskbar (changed, marked
   "RodaPE change"). Cairo's `Taskbar` class stays in the tree; to go back, swap the two lines in `OpenWindow`.
 
 Colours are the Ianitor palette, kept as named brushes in RodaBar.xaml's resources (`RodaBarBack`, `RodaBarAmber`,
 ...), so a theme can replace them. Icons are drawn as XAML geometries (work offline). Cairo's taskbar settings
 (edge, labels, icon size, grouping, auto-hide) do not apply to RodaBar.
 
+RodaBar's own settings (Settings > Taskbar, 3 Dec 2026, 841A and 842B), applied at once:
+- **Show button names on RodaBar** (`ShowRodaBarButtonNames`, default on). Off: Show desktop, Window list, Switch and
+  On top are icons only; the tooltips keep the names and the window count stays.
+- **Under each window title on RodaBar** (`RodaBarProgramText`): 0 nothing, 1 the program's file name (default), 2 its
+  full path. The tooltip and the Window list always show the full path.
+
 ## Test harness (scratch, not shipped)
-`C:\Temp\Claude\ianitor-taskbar\harness` hosts the bar's real content in a test window:
+A scratch harness, kept outside the repo, hosts the bar's real content in a test window:
 `RodaBarHarness.exe render <dir>` (PNGs with made-up entries in every state) and
 `RodaBarHarness.exe selftest <dir>` (real test windows and real mouse clicks; writes selftest.txt).

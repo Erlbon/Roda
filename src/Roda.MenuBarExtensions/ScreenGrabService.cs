@@ -1,0 +1,297 @@
+// Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
+// The screen grabber's keys and its one ScreenGrabber (Roda.ScreenGrab), shared by the camera item on every menu bar
+// (920A): Print Screen = crop, Alt+Print Screen = the window in front, Ctrl+Print Screen = the whole screen the mouse
+// is on, Ctrl+Shift+Print Screen = all screens (2217A), Win+Shift+S = crop (2216A). Both builds (RodaPE since 4 Dec
+// 2026, Erlend: "Publish it to the RodaPE build too"); the "Screen grabber" tick in Settings turns the keys on and off
+// at once.
+//
+// Answered 7 Dec 2026: with Windows' own setting "Use the Print screen key to open screen capture" on (Windows 11's
+// default), Print Screen never reaches a registered hot key. The desktop build therefore holds the keys with its own key
+// watcher (GrabKeyWatcher, 2215A); RodaPE (no Snipping Tool, no Explorer) registers them as before.
+
+using Roda.Common;
+using ManagedShell.Common.Logging;
+using Roda.ScreenGrab;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Windows.Input;
+
+namespace Roda.MenuBarExtensions
+{
+    internal static class ScreenGrabService
+    {
+        private static ScreenGrabber _grabber;
+        private static Settings _settings;
+        private static readonly List<HotKey> _keys = new List<HotKey>();
+
+        internal static void Start(Settings settings)
+        {
+            if (_settings != null) return;
+            _settings = settings;
+#if !RODAPE
+            // 2219A: once, a stored "save and copy" (the old default) becomes copy only
+            if (!_settings.ScreenGrabCopyOnlyMoved)
+            {
+                _settings.ScreenGrabAfter = GrabLogic.MovedToCopyOnly(_settings.ScreenGrabAfter);
+                _settings.ScreenGrabCopyOnlyMoved = true;
+            }
+#endif
+            _grabber = new ScreenGrabber(ReadOptions,
+                                         folder => _settings.ScreenGrabLastFolder = folder ?? "",
+                                         line => ShellLogger.Warning(line));
+            // 9 Dec 2026: a copied grab goes into the status panel while it is pinned open on the grab's screen
+            _grabber.PostToPanel = PostToPanel;
+            // 9 Dec 2026: "Copy text" on the panel's grabs reads the kept picture as the camera menu does ("Read as");
+            // a copy of it, since ReadAndCopy frees what it reads. The note shows at the mouse, by the panel.
+            if (GrabText.Available)
+                _grabber.ReadText = bmp =>
+                {
+                    var at = System.Windows.Forms.Cursor.Position;
+                    ReadAndCopy(new GrabbedPicture { Image = new System.Drawing.Bitmap(bmp), Mouse = new System.Drawing.Point(at.X, at.Y) });
+                };
+            _settings.PropertyChanged += Settings_PropertyChanged;
+            if (_settings.EnableScreenGrabber) RegisterKeys();
+            SendToAiHook.GrabAndSend = kind => GrabAndSend(kind, fromMenu: true);   // 2145A: the AI desktop's menu
+        }
+
+        internal static void Stop()
+        {
+            if (_settings == null) return;
+            _settings.PropertyChanged -= Settings_PropertyChanged;
+            UnregisterKeys();
+            _settings = null;
+            _grabber = null;
+        }
+
+        internal static void Grab(GrabKind kind, bool fromMenu) => _grabber?.Grab(kind, fromMenu);
+
+        // Roda addition (7 Dec 2026, 1979A, 2135A): grab and send to AI (camera menu, Shift+Print Screen)
+        internal static bool CanSendToAi => SendToAiHook.Picture != null;
+
+        // 9 Dec 2026: the camera menu shows "Send to AI" only with the Screenshots tick on (the key works either way)
+        internal static bool ShowSendToAi => CanSendToAi && (_settings?.ScreenGrabShowSendToAi ?? false);
+
+        internal static void GrabAndSend(GrabKind kind, bool fromMenu)
+        {
+            var send = SendToAiHook.Picture;
+            if (send == null) return;
+            // Shift held at the menu click opens the list of AI windows; Shift+Print Screen's own Shift does not
+            bool pick = fromMenu && (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            _grabber?.Grab(kind, fromMenu, p => { p.PickWindow = pick; send(p); });
+        }
+
+        // Roda addition (9 Dec 2026): the text extractor. A grab whose text Windows reads (GrabText) and copies to the
+        // clipboard as plain text; the picture itself is neither copied nor saved. Camera menu and Win+Shift+T.
+        internal static bool CanReadText => GrabText.Available;
+
+        internal static void GrabAndReadText(GrabKind kind, bool fromMenu)
+        {
+            if (!GrabText.Available)
+            {
+                ScreenGrabber.ShowNote("Windows has no text reader here");
+                return;
+            }
+            _grabber?.Grab(kind, fromMenu, ReadAndCopy);
+        }
+
+        /// <summary>"Read as": the chosen reader's tag, or "" for Windows' own choice.</summary>
+        internal static string TextLanguage
+        {
+            get => _settings?.ScreenGrabTextLanguage ?? "";
+            set { if (_settings != null) _settings.ScreenGrabTextLanguage = value ?? ""; }
+        }
+
+        private static async void ReadAndCopy(GrabbedPicture p)
+        {
+            try
+            {
+                string text;
+                using (p.Image) text = await GrabText.Read(p.Image, TextLanguage);
+                if (!string.IsNullOrWhiteSpace(text))
+                    System.Windows.Forms.Clipboard.SetDataObject(text, true, 10, 100);
+                ScreenGrabber.ShowNote(GrabLogic.TextNote(text), p.Mouse);
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"Screen grabber: reading text failed: {ex.GetType().Name}: {ex.Message}");
+                ScreenGrabber.ShowNote("Could not read the text", p.Mouse);
+            }
+        }
+
+        private static bool PostToPanel(PanelPost p)
+        {
+            var host = Roda.ActionCentre.ActionCentreHost.Instance;
+            if (host == null || p == null) return false;
+            return host.PostGrab(new Roda.ActionCentre.PanelGrab
+            {
+                Thumb = p.Thumb,
+                Name = p.Name ?? "",
+                Taken = p.Taken,
+                Save = p.Save,
+                CopyText = p.CopyText,
+                Released = p.Release
+            }, p.Mouse);
+        }
+
+        internal static string LastFolder => _settings?.ScreenGrabLastFolder ?? "";
+
+        private static GrabOptions ReadOptions() => new GrabOptions
+        {
+            After = GrabLogic.AfterFromSetting(_settings.ScreenGrabAfter),
+            DelaySeconds = GrabLogic.DelayFromSetting(_settings.ScreenGrabDelay),
+            IncludePointer = _settings.ScreenGrabIncludePointer,
+            Format = GrabLogic.FormatFromSetting(_settings.ScreenGrabFormat),
+            LastFolder = _settings.ScreenGrabLastFolder,
+            FirstFolder = FirstFolder(),
+            SaveFolder = SaveFolder()
+        };
+
+        // 1533A (Erlend, 4 Dec 2026): WinPE has no Save As box, so RodaPE saves every grab at once to
+        // <stick>\Screen grabs (the PE's RAM disk is gone at restart); with no stick found, to X:\Screen grabs, and the
+        // bubble names the file either way. The desktop build keeps the Save As box (923).
+        private static string SaveFolder()
+        {
+#if RODAPE
+            try
+            {
+                string copy = RodaStick.SettingsCopyPath();
+                string root = string.IsNullOrEmpty(copy) ? null : System.IO.Path.GetPathRoot(copy);
+                if (string.IsNullOrEmpty(root)) root = (Environment.GetEnvironmentVariable("SystemDrive") ?? "X:") + @"\";
+                return System.IO.Path.Combine(root, "Screen grabs");
+            }
+            catch (Exception) { return System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Screen grabs"); }
+#else
+            return "";
+#endif
+        }
+
+        // RodaPE: the first Save As opens on the Ianitor stick (the PE's own profile is on the RAM disk and gone at
+        // reboot). The desktop build has no first-time folder: Pictures\Screenshots, else Pictures.
+        private static string FirstFolder()
+        {
+#if RODAPE
+            try
+            {
+                string copy = RodaStick.SettingsCopyPath();   // <stick>\ianitorpe\roda\settings.json
+                if (!string.IsNullOrEmpty(copy)) return System.IO.Path.GetPathRoot(copy);
+            }
+            catch (Exception) { }
+#endif
+            return "";
+        }
+
+        private static void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e?.PropertyName != nameof(Settings.EnableScreenGrabber) && e?.PropertyName != nameof(Settings.EnableSendToAiHotKey)) return;
+            if (_settings.EnableScreenGrabber) RegisterKeys();
+            else UnregisterKeys();
+        }
+
+        // The grabber's keys (920A, 2216A, 2217A). Win+Shift+S is Windows' own crop key: beside Explorer only the key
+        // watcher can have it; in RodaPE (no Explorer) it is free to register.
+        private static readonly (Key key, HotKeyModifier mods, GrabKind kind, string label, Func<string> description)[] KeyList =
+        {
+            (Key.Snapshot, HotKeyModifier.NoRepeat, GrabKind.Crop, "Print Screen", () => Roda.Common.Localization.DisplayString.sKeys_GrabArea),
+            (Key.Snapshot, HotKeyModifier.Alt | HotKeyModifier.NoRepeat, GrabKind.Window, "Alt+Print Screen", () => Roda.Common.Localization.DisplayString.sKeys_GrabWindow),
+            (Key.Snapshot, HotKeyModifier.Ctrl | HotKeyModifier.NoRepeat, GrabKind.Screen, "Ctrl+Print Screen", () => Roda.Common.Localization.DisplayString.sKeys_GrabScreen),
+            (Key.Snapshot, HotKeyModifier.Ctrl | HotKeyModifier.Shift | HotKeyModifier.NoRepeat, GrabKind.AllScreens, "Ctrl+Shift+Print Screen", () => "Grab all screens"),
+            (Key.S, HotKeyModifier.Win | HotKeyModifier.Shift | HotKeyModifier.NoRepeat, GrabKind.Crop, "Win+Shift+S", () => "Grab an area (as Print Screen)"),
+        };
+
+        private static GrabKeyWatcher _watcher;
+
+        private static void RegisterKeys()
+        {
+            UnregisterKeys();
+            // Text extractor (9 Dec 2026): Win+Shift+T, the key PowerToys Text Extractor uses. Not Print Screen, so it is
+            // registered in both builds, before the key watcher below; where Windows has no reader (PE) it is left out.
+            if (GrabText.Available)
+            {
+                var read = new HotKey(Key.T, HotKeyModifier.Win | HotKeyModifier.Shift | HotKeyModifier.NoRepeat,
+                                      _ => GrabAndReadText(GrabKind.Crop, fromMenu: false),
+                                      register: false, description: "Crop an area and copy its text");
+                if (read.Register()) _keys.Add(read);
+                else ShellLogger.Warning("Screen grabber: Win+Shift+T is taken by another program (PowerToys Text Extractor?); use Copy text in the camera menu");
+            }
+#if !RODAPE
+            // 2135A: Shift+Print Screen crops and sends to AI; its tick is in the Keys list (1906A). Registered first, since
+            // the key watcher below returns early; the watcher leaves Shift+Print Screen alone (GrabLogic.KeyToGrab).
+            if (_settings.EnableSendToAiHotKey)
+            {
+                var send = new HotKey(Key.Snapshot, HotKeyModifier.Shift | HotKeyModifier.NoRepeat, _ => GrabAndSend(GrabKind.Crop, fromMenu: false),
+                                      register: false, description: "Crop an area and send it to AI");
+                if (send.Register()) _keys.Add(send);
+                else ShellLogger.Warning("Screen grabber: Shift+Print Screen is taken by another program; use Send to AI in the camera menu");
+                HotKeyStatus.Report(HotKeyStatus.SendToAi, send);
+            }
+            else HotKeyStatus.Report(HotKeyStatus.SendToAi, null);
+
+            // 2215A (7 Dec 2026): Roda's key watcher sees the keys before Windows, so Print Screen starts Roda's grab even
+            // with Windows' "Use the Print screen key to open screen capture" on (Windows 11's default), and Win+Shift+S
+            // does too (2216A). The keys go back to Windows when Roda ends or the tick is turned off.
+            _watcher = GrabKeyWatcher.Start(kind => Grab(kind, fromMenu: false), System.Windows.Threading.Dispatcher.CurrentDispatcher,
+                                            line => ShellLogger.Warning(line));
+            if (_watcher != null)
+            {
+                foreach (var k in KeyList)
+                {
+                    var held = new HotKey(k.key, k.mods, null, register: false, description: k.description());
+                    held.HoldWithoutRegistering();   // listed in "What is where"; the watcher does the work
+                    _keys.Add(held);
+                }
+                return;
+            }
+#endif
+            foreach (var k in KeyList)
+                Register(k.key, k.mods, k.kind, k.label, k.description());
+        }
+
+        private static void Register(Key k, HotKeyModifier mods, GrabKind kind, string label, string description)
+        {
+            var key = new HotKey(k, mods, _ => Grab(kind, fromMenu: false), register: false, description: description);
+#if !RODAPE
+            // Found 7 Dec 2026: while Windows' Print Screen setting is on, registering plain Print Screen succeeds but the
+            // key never comes (the Snipping Tool gets it). Without the key watcher, say so and list it as taken (1906A).
+            if (k == Key.Snapshot && mods == HotKeyModifier.NoRepeat && WindowsHoldsPrintScreen())
+            {
+                ShellLogger.Warning("Screen grabber: Print Screen is Windows' (its setting \"Use the Print screen key to open screen capture\" is on); use the camera item in the menu bar");
+                key.ListAsTaken();
+                _keys.Add(key);
+                return;
+            }
+#endif
+            if (key.Register())
+            {
+                _keys.Add(key);
+            }
+            else
+            {
+                ShellLogger.Warning($"Screen grabber: {label} is taken by another program; use the camera item in the menu bar");
+            }
+        }
+
+#if !RODAPE
+        // Windows' "Use the Print screen key to open screen capture": HKCU\Control Panel\Keyboard
+        // PrintScreenKeyForSnippingEnabled; missing means on (Windows 11's default since 2023).
+        private static bool WindowsHoldsPrintScreen()
+        {
+            try
+            {
+                using var kb = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Keyboard");
+                object v = kb?.GetValue("PrintScreenKeyForSnippingEnabled");
+                return v == null || Convert.ToInt32(v) != 0;
+            }
+            catch (Exception) { return false; }
+        }
+#endif
+
+        private static void UnregisterKeys()
+        {
+            _watcher?.Dispose();
+            _watcher = null;
+            foreach (var k in _keys) k.Dispose();
+            _keys.Clear();
+        }
+    }
+}

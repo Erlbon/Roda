@@ -1,0 +1,161 @@
+using Roda.Common;
+using System;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+
+namespace Roda
+{
+    // Roda addition (6 Dec 2026): the General page's theme rows under the theme list, built in code so the XAML keeps
+    // one host panel each. 1879B 1880A 1891B pnlSeeThrough (the theme's own see-through step; "Blur behind" greyed
+    // while Off); 1875B 1876A 1887C 1892C pnlFollowWindows (the "Follow Windows" tick, the two lists, the light/dark
+    // switch and the "Windows colours..." link). Windows PE has neither a light/dark mode nor blur: hidden there.
+    public partial class SettingsUI
+    {
+        private ComboBox _cboSeeThrough;
+        private ComboBox _cboWhenDark;
+        private ComboBox _cboWhenLight;
+        private TextBlock _txtWindowsMode;
+        private Button _btnLightDark;
+        private bool _loadingThemeModes;
+
+#if RODAPE
+        private const bool ThemePanelPe = true;
+#else
+        private const bool ThemePanelPe = false;
+#endif
+
+        private void loadThemeModes()
+        {
+            if (ThemePanelPe)
+            {
+                pnlSeeThrough.Visibility = Visibility.Collapsed;
+                chkEnableMenuBarBlur.Visibility = Visibility.Collapsed;
+                pnlFollowWindows.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            buildSeeThrough();
+            buildFollowWindows();
+            refreshThemeModes();
+
+            PropertyChangedEventHandler changed = (s, e) =>
+            {
+                if (e.PropertyName == "Theme" || e.PropertyName == "SeeThroughSteps" ||
+                    e.PropertyName == "ThemeWhenDark" || e.PropertyName == "ThemeWhenLight")
+                {
+                    Dispatcher.BeginInvoke(new Action(refreshThemeModes));
+                }
+            };
+            _settings.PropertyChanged += changed;
+            Closed += (s, e) => _settings.PropertyChanged -= changed;
+            Activated += (s, e) => refreshThemeModes();   // Windows' mode may have changed in Windows' own Settings
+        }
+
+        private void buildSeeThrough()
+        {
+            pnlSeeThrough.Children.Add(new TextBlock
+            {
+                Text = "See-through:",
+                ToolTip = "How much of what is behind shows through the menu bar, the action centre, the app bar and RodaBar. Each theme keeps its own step; Glass starts at Strong."
+            });
+            _cboSeeThrough = new ComboBox { IsEditable = false };
+            foreach (SeeThroughStep step in Enum.GetValues(typeof(SeeThroughStep))) _cboSeeThrough.Items.Add(step);
+            _cboSeeThrough.SelectionChanged += (s, e) =>
+            {
+                if (_loadingThemeModes || !(_cboSeeThrough.SelectedItem is SeeThroughStep step)) return;
+                if (ThemeModes.StepFor(_settings.SeeThroughSteps, _settings.Theme) == step) return;
+                _settings.SeeThroughSteps = ThemeModes.WithStep(_settings.SeeThroughSteps, _settings.Theme, step, ThemePanelPe);
+            };
+            pnlSeeThrough.Children.Add(_cboSeeThrough);
+        }
+
+        private void buildFollowWindows()
+        {
+            var follow = new CheckBox { Content = new Label { Content = "Follow Windows' light/dark setting" } };
+            follow.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
+                new System.Windows.Data.Binding(nameof(Roda.Common.Settings.FollowWindowsMode))
+                {
+                    Source = _settings,
+                    UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged
+                });
+            follow.ToolTip = "Roda changes theme when Windows changes between light and dark (Windows mode: the taskbar and Start).";
+            pnlFollowWindows.Children.Add(follow);
+
+            var themes = _themeService.GetThemes();
+            _cboWhenDark = listRow("When Windows is dark:", ThemeModes.DarkList(themes), picked =>
+                _settings.ThemeWhenDark = ThemeNames.ToSaved(picked, ThemePanelPe));
+            _cboWhenLight = listRow("When Windows is light:", ThemeModes.LightList(themes), picked =>
+                _settings.ThemeWhenLight = ThemeNames.ToSaved(picked, ThemePanelPe));
+
+            // 1887C: the switch and the link
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 4) };
+            _txtWindowsMode = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+            _btnLightDark = new Button { Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(10, 0, 0, 0) };
+            _btnLightDark.ToolTip = "Switches Windows mode and App mode together; Roda takes the theme in the matching list.";
+            _btnLightDark.Click += (s, e) =>
+            {
+                _themeService.SwitchLightDark();
+                refreshThemeModes();
+            };
+            var link = new Hyperlink(new Run("Windows colours...")) { ToolTip = "Windows Settings, Personalisation, Colours" };
+            link.Click += (s, e) =>
+            {
+                try { Process.Start(new ProcessStartInfo("ms-settings:colors") { UseShellExecute = true }); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning($"Settings: could not open Windows colours: {ex.Message}"); }
+            };
+            row.Children.Add(_txtWindowsMode);
+            row.Children.Add(_btnLightDark);
+            row.Children.Add(new TextBlock(link) { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) });
+            pnlFollowWindows.Children.Add(row);
+        }
+
+        private ComboBox listRow(string label, System.Collections.Generic.List<string> names, Action<string> save)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 2, 0, 2) };
+            row.Children.Add(new TextBlock { Text = label });
+            var box = new ComboBox { IsEditable = false };
+            foreach (string name in names) box.Items.Add(name);
+            box.SelectionChanged += (s, e) =>
+            {
+                if (_loadingThemeModes || !(box.SelectedItem is string picked)) return;
+                save(picked);
+            };
+            row.Children.Add(box);
+            pnlFollowWindows.Children.Add(row);
+            return box;
+        }
+
+        private void refreshThemeModes()
+        {
+            if (_cboSeeThrough == null) return;
+            _loadingThemeModes = true;
+            try
+            {
+                SeeThroughStep step = ThemeModes.StepFor(_settings.SeeThroughSteps, _settings.Theme);
+                _cboSeeThrough.SelectedItem = step;
+                chkEnableMenuBarBlur.IsEnabled = step != SeeThroughStep.Off;   // 1880A: greyed while Off
+
+                selectIn(_cboWhenDark, ThemeModes.WhenDark(_settings.ThemeWhenDark));
+                selectIn(_cboWhenLight, ThemeModes.WhenLight(_settings.ThemeWhenLight));
+
+                bool light = _themeService.WindowsIsLight;
+                _txtWindowsMode.Text = light ? "Windows is light now." : "Windows is dark now.";
+                _btnLightDark.Content = light ? "Switch to dark" : "Switch to light";
+            }
+            finally
+            {
+                _loadingThemeModes = false;
+            }
+        }
+
+        private static void selectIn(ComboBox box, string name)
+        {
+            object item = box.Items.Cast<object>().FirstOrDefault(i => string.Equals(i as string, name, StringComparison.OrdinalIgnoreCase));
+            box.SelectedItem = item;
+        }
+    }
+}

@@ -1,0 +1,2 @@
+# Roda addition (2 Dec 2026): the git hooks are sh scripts and must keep LF line ends on Windows checkouts
+.githooks/* text eol=lf

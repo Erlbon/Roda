@@ -1,0 +1,121 @@
+# Programs people usually remove (2388A). In the Programs menu's edit mode a program on this list gets a small
+# "often removed" tag; nothing happens unless the user clicks.
+#
+# Columns, TAB-separated:
+#   kind     store: a Store app, matched when its package name contains the id (case ignored);
+#            name: a desktop program, matched when its menu name is the id (case ignored)
+#   id       the package name or program name
+#   source   where the line comes from
+#
+# The store lines are the apps Win11Debloat removes by default ("SelectedByDefault": true, removed as Appx) in its
+# Config/Apps.json, https://github.com/Raphire/Win11Debloat, commit a4549167bbae9729d57a49643cfc4dca9f64e009, read 8 Dec 2026.
+# Its WinGet lines are left out: Roda matches by package name, offline. The name lines are Roda's own (retired
+# programs). Win11Debloat's licence, kept as it asks:
+#
+#   MIT License
+#
+#   Copyright (c) 2020 Raphire (https://github.com/Raphire)
+#
+#   Permission is hereby granted, free of charge, to any person obtaining a copy
+#   of this software and associated documentation files (the "Software"), to deal
+#   in the Software without restriction, including without limitation the rights
+#   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+#   copies of the Software, and to permit persons to whom the Software is
+#   furnished to do so, subject to the following conditions:
+#
+#   The above copyright notice and this permission notice shall be included in all
+#   copies or substantial portions of the Software.
+#
+#   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+#   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+#   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+#   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+#   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+#   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+#   SOFTWARE.
+
+# kind	id	source
+store	Clipchamp.Clipchamp	Win11Debloat
+store	Microsoft.3DBuilder	Win11Debloat
+store	Microsoft.549981C3F5F10	Win11Debloat
+store	Microsoft.BingFinance	Win11Debloat
+store	Microsoft.BingFoodAndDrink	Win11Debloat
+store	Microsoft.BingHealthAndFitness	Win11Debloat
+store	Microsoft.BingNews	Win11Debloat
+store	Microsoft.BingSports	Win11Debloat
+store	Microsoft.BingTranslator	Win11Debloat
+store	Microsoft.BingTravel	Win11Debloat
+store	Microsoft.BingWeather	Win11Debloat
+store	Microsoft.Windows.AIHub	Win11Debloat
+store	Microsoft.PCManager	Win11Debloat
+store	Microsoft.MicrosoftPCManager	Win11Debloat
+store	Microsoft.Getstarted	Win11Debloat
+store	Microsoft.Messaging	Win11Debloat
+store	Microsoft.Microsoft3DViewer	Win11Debloat
+store	Microsoft.MicrosoftJournal	Win11Debloat
+store	Microsoft.MicrosoftOfficeHub	Win11Debloat
+store	Microsoft.MicrosoftPowerBIForWindows	Win11Debloat
+store	Microsoft.MicrosoftSolitaireCollection	Win11Debloat
+store	Microsoft.MicrosoftStickyNotes	Win11Debloat
+store	Microsoft.MixedReality.Portal	Win11Debloat
+store	Microsoft.NetworkSpeedTest	Win11Debloat
+store	Microsoft.Office.OneNote	Win11Debloat
+store	Microsoft.Office.Sway	Win11Debloat
+store	Microsoft.OneConnect	Win11Debloat
+store	Microsoft.Print3D	Win11Debloat
+store	Microsoft.PowerAutomateDesktop	Win11Debloat
+store	Microsoft.SkypeApp	Win11Debloat
+store	Microsoft.Todos	Win11Debloat
+store	Microsoft.Windows.DevHome	Win11Debloat
+store	Microsoft.WindowsAlarms	Win11Debloat
+store	Microsoft.WindowsFeedbackHub	Win11Debloat
+store	Microsoft.WindowsMaps	Win11Debloat
+store	Microsoft.WindowsSoundRecorder	Win11Debloat
+store	Microsoft.XboxApp	Win11Debloat
+store	Microsoft.ZuneVideo	Win11Debloat
+store	MicrosoftCorporationII.MicrosoftFamily	Win11Debloat
+store	MicrosoftCorporationII.QuickAssist	Win11Debloat
+store	MicrosoftTeams	Win11Debloat
+store	MSTeams	Win11Debloat
+store	ACGMediaPlayer	Win11Debloat
+store	ActiproSoftwareLLC	Win11Debloat
+store	AdobeSystemsIncorporated.AdobePhotoshopExpress	Win11Debloat
+store	Amazon.com.Amazon	Win11Debloat
+store	AmazonVideo.PrimeVideo	Win11Debloat
+store	Asphalt8Airborne	Win11Debloat
+store	AutodeskSketchBook	Win11Debloat
+store	CaesarsSlotsFreeCasino	Win11Debloat
+store	COOKINGFEVER	Win11Debloat
+store	CyberLinkMediaSuiteEssentials	Win11Debloat
+store	DisneyMagicKingdoms	Win11Debloat
+store	Disney.37853FC22B2CE	Win11Debloat
+store	DrawboardPDF	Win11Debloat
+store	Duolingo-LearnLanguagesforFree	Win11Debloat
+store	FACEBOOK.FACEBOOK	Win11Debloat
+store	FarmVille2CountryEscape	Win11Debloat
+store	Flipboard	Win11Debloat
+store	HiddenCity	Win11Debloat
+store	HULULLC.HULUPLUS	Win11Debloat
+store	iHeartRadio	Win11Debloat
+store	Facebook.Instagram	Win11Debloat
+store	king.com.BubbleWitch3Saga	Win11Debloat
+store	king.com.CandyCrushSaga	Win11Debloat
+store	king.com.CandyCrushSodaSaga	Win11Debloat
+store	LinkedInforWindows	Win11Debloat
+store	MarchofEmpires	Win11Debloat
+store	4DF9E0F8.Netflix	Win11Debloat
+store	NYTCrossword	Win11Debloat
+store	OneCalendar	Win11Debloat
+store	PandoraMediaInc	Win11Debloat
+store	PhototasticCollage	Win11Debloat
+store	PicsArt-PhotoStudio	Win11Debloat
+store	PolarrPhotoEditorAcademicEdition	Win11Debloat
+store	flaregamesGmbH.RoyalRevolt	Win11Debloat
+store	Sidia.LiveWallpaper	Win11Debloat
+store	SlingTV	Win11Debloat
+store	SpotifyAB.SpotifyMusic	Win11Debloat
+store	BytedancePte.Ltd.TikTok	Win11Debloat
+store	TuneInRadio	Win11Debloat
+store	WinZipUniversal	Win11Debloat
+name	Skype	Roda (retired program)
+name	Skype for Business	Roda (retired program)

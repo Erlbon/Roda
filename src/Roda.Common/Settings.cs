@@ -1,0 +1,828 @@
+﻿using Roda.Common.Logging;
+using ManagedShell.AppBar;
+using ManagedShell.Common.Enums;
+using ManagedShell.WindowsTray;
+using System;
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Text.Json.Serialization;
+
+namespace Roda.Common
+{
+    public partial class Settings : INotifyPropertyChanged
+    {
+        private static Settings instance;
+
+        public static Settings Instance
+        {
+            get
+            {
+                if (instance == null)
+                {
+                    instance = _settingsFile.Settings;
+                    _isInitializing = false;
+                }
+
+                return instance;
+            }
+        }
+
+        // RodaPE change (2 Dec 2026, card 439A): %LOCALAPPDATA%\Roda\settings.json; the old Cairo Desktop folder's
+        // settings.json is copied over once when the Roda folder does not exist yet.
+        private static string _settingsPath = RodaPaths.SettingsFile;
+        private static bool _isInitializing = true;
+#if RODAPE
+        // RodaPE change (3 Dec 2026): X: is a RAM disk, so the PE build also keeps settings.json on the Ianitor stick
+        // (<stick>\ianitorpe\roda\settings.json) and reads that copy first; without it every change was lost at reboot.
+        private static SettingsFile<Settings> _settingsFile = new SettingsFile<Settings>(_settingsPath, new Settings(), RodaStick.SettingsCopyPath);
+#else
+        private static SettingsFile<Settings> _settingsFile = new SettingsFile<Settings>(_settingsPath, new Settings());
+#endif
+        
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        // This should not be used directly! Unfortunately it must be public for JsonSerializer.
+        public Settings()
+        {
+            PropertyChanged += Settings_PropertyChanged;
+        }
+
+        private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (_isInitializing)
+            {
+                return;
+            }
+
+            _settingsFile.Settings = this;
+        }
+
+        private void OnPropertyChanged([CallerMemberName] string propertyName = "")
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
+
+        protected void Set<T>(ref T field, T value, [CallerMemberName] string propertyName = "")
+        {
+            if (field?.Equals(value) != true)
+            {
+                field = value;
+                OnPropertyChanged(propertyName);
+            }
+        }
+
+        protected void SetEnum<T>(ref T field, T value, [CallerMemberName] string propertyName = "") where T : Enum
+        {
+            if (!field.Equals(value))
+            {
+                if (!Enum.IsDefined(typeof(T), value))
+                {
+                    return;
+                }
+
+                field = value;
+                OnPropertyChanged(propertyName);
+            }
+        }
+
+        #region Public properties
+
+        #region General
+        private bool _isFirstRun = true;
+        public bool IsFirstRun
+        {
+            get => _isFirstRun;
+            set => Set(ref _isFirstRun, value);
+        }
+
+        private string _theme = "Default";
+        public string Theme
+        {
+            get => _theme;
+            set => Set(ref _theme, value);
+        }
+
+        public const string DefaultLanguage = "en_US";
+
+        private string _language = "";
+        public string Language
+        {
+            get
+            {
+                // Roda change (7 Dec 2026, 2255A): a new install starts in English, whatever Windows' language;
+                // another language only when picked (Settings or the first-run window)
+                if (string.IsNullOrEmpty(_language))
+                {
+                    _language = DefaultLanguage;
+                }
+
+                return _language;
+            }
+            set
+            {
+                if (string.IsNullOrEmpty(value))
+                {
+                    Set(ref _language, DefaultLanguage);
+                }
+                else if (_language != value)
+                {
+                    Set(ref _language, value);
+                }
+            }
+        }
+
+        private bool _foldersOpenDesktopOverlay = true;
+        public bool FoldersOpenDesktopOverlay
+        {
+            get => _foldersOpenDesktopOverlay;
+            set => Set(ref _foldersOpenDesktopOverlay, value);
+        }
+        #endregion
+
+        #region Desktop
+        private bool _enableDesktop = true;
+        public bool EnableDesktop
+        {
+            get => _enableDesktop;
+            set => Set(ref _enableDesktop, value);
+        }
+
+        // Roda change (6 Dec 2026, Erlend: "get it the hell out"): Cairo's dynamic desktop (the desktop browsing into
+        // folders, with its navigation toolbar) is gone. Always false, whatever an older settings.json holds, so a folder
+        // opened on the desktop opens in a window. The toolbar's saved place (DesktopNavigationToolbarLocation) is
+        // dropped; an old settings.json that still has it is read without error.
+        public bool EnableDynamicDesktop
+        {
+            get => false;
+            set { }
+        }
+
+        private string _desktopDirectory;
+        public string DesktopDirectory
+        {
+            get => _desktopDirectory;
+            set => Set(ref _desktopDirectory, value);
+        }
+
+        private int _desktopLabelPosition;
+        public int DesktopLabelPosition
+        {
+            get => _desktopLabelPosition;
+            set => Set(ref _desktopLabelPosition, value);
+        }
+
+        private IconSize _desktopIconSize = IconSize.ExtraLarge;
+        public IconSize DesktopIconSize
+        {
+            get => _desktopIconSize;
+            set => SetEnum(ref _desktopIconSize, value);
+        }
+
+        private bool _enableDesktopOverlayHotKey = true;
+        public bool EnableDesktopOverlayHotKey
+        {
+            get => _enableDesktopOverlayHotKey;
+            set => Set(ref _enableDesktopOverlayHotKey, value);
+        }
+
+        private string[] _desktopOverlayHotKey = { "Win", "Shift", "D" };
+        public string[] DesktopOverlayHotKey
+        {
+            get => _desktopOverlayHotKey;
+            set => Set(ref _desktopOverlayHotKey, value);
+        }
+
+        private string _desktopBackgroundType = "windowsDefaultBackground";
+        public string DesktopBackgroundType
+        {
+            get => _desktopBackgroundType;
+            // 1869A (6 Dec 2026): the image background was "cairoImageWallpaper"; a settings.json from before, or one
+            // written by Ianitor's builder, still says so and gets the new value.
+            set => Set(ref _desktopBackgroundType, value == "cairoImageWallpaper" ? "imageWallpaper" : value);
+        }
+
+        private string _backgroundImagePath;
+        public string BackgroundImagePath
+        {
+            get => _backgroundImagePath;
+            set => Set(ref _backgroundImagePath, value);
+        }
+
+        private int _backgroundImageStyle = 4;
+        public int BackgroundImageStyle
+        {
+            get => _backgroundImageStyle;
+            set => Set(ref _backgroundImageStyle, value);
+        }
+
+        // Roda change (5 Dec 2026, 1649A, Erlend): CairoBackgroundVideoPath removed with the video wallpaper (an old
+        // settings file that still has it loads: unknown keys are skipped)
+
+        // RodaPE change (2 Dec 2026, card 442): whether the desktop and the folder stacks load folders on a background
+        // thread (ManagedShell's loadAsync; Cairo's behaviour, the default). False loads them on the UI thread, which
+        // may make the PE's extra COM proxy DLL unnecessary (open VM test 4, 1 Dec). Set in settings.json; no UI.
+        private bool _shellFolderLoadAsync = true;
+        public bool ShellFolderLoadAsync
+        {
+            get => _shellFolderLoadAsync;
+            set => Set(ref _shellFolderLoadAsync, value);
+        }
+        #endregion
+
+        #region Taskbar
+        private bool _enableTaskbar = true;
+        public bool EnableTaskbar
+        {
+            get => _enableTaskbar;
+            set => Set(ref _enableTaskbar, value);
+        }
+
+        private int _taskbarMode;
+        public int TaskbarMode
+        {
+            get => _taskbarMode;
+            set
+            {
+                if (_taskbarMode != value)
+                {
+                    if (value == 2 && EnableMenuBarAutoHide && TaskbarEdge == MenuBarEdge)
+                    {
+                        // We cannot have multiple auto-hide bars on the same screen edge
+                        EnableMenuBarAutoHide = false;
+                    }
+
+                    Set(ref _taskbarMode, value);
+                }
+            }
+        }
+
+        private AppBarEdge _TaskbarEdge = AppBarEdge.Bottom;
+        public AppBarEdge TaskbarEdge
+        {
+            get => _TaskbarEdge;
+            set
+            {
+                if (_TaskbarEdge != value)
+                {
+                    if (value == AppBarEdge.Left || value == AppBarEdge.Right)
+                    {
+                        // Vertical orientation is not supported
+                        return;
+                    }
+
+                    if (EnableMenuBarAutoHide && TaskbarMode == 2 && value == MenuBarEdge)
+                    {
+                        // We cannot have multiple auto-hide bars on the same screen edge
+                        EnableMenuBarAutoHide = false;
+                    }
+
+                    SetEnum(ref _TaskbarEdge, value);
+                }
+            }
+        }
+
+        private IconSize _taskbarIconSize = IconSize.Medium;
+        public IconSize TaskbarIconSize
+        {
+            get => _taskbarIconSize;
+            set => SetEnum(ref _taskbarIconSize, value);
+        }
+
+        private int _taskbarGroupingStyle;
+        public int TaskbarGroupingStyle
+        {
+            get => _taskbarGroupingStyle;
+            set => Set(ref _taskbarGroupingStyle, value);
+        }
+
+        private bool _showTaskbarBadges = true;
+        public bool ShowTaskbarBadges
+        {
+            get => _showTaskbarBadges;
+            set => Set(ref _showTaskbarBadges, value);
+        }
+
+        private bool _showTaskbarLabels = true;
+        public bool ShowTaskbarLabels
+        {
+            get => _showTaskbarLabels;
+            set => Set(ref _showTaskbarLabels, value);
+        }
+
+        // Roda addition (3 Dec 2026, 841A): the names beside the icons on RodaBar's buttons (Show desktop, Window list,
+        // Switch, On top). Off: icons only; the tooltips keep the names. Settings > Taskbar.
+        private bool _showRodaBarButtonNames = true;
+        public bool ShowRodaBarButtonNames
+        {
+            get => _showRodaBarButtonNames;
+            set => Set(ref _showRodaBarButtonNames, value);
+        }
+
+        // Roda addition (3 Dec 2026, 842B): the line under each window title on RodaBar.
+        // 0 = nothing, 1 = the program's file name (dossier.exe, the old behaviour), 2 = its full path.
+        // The tooltip and the Window list always show the full path. Settings > Taskbar.
+        private int _rodaBarProgramText = 1;
+        public int RodaBarProgramText
+        {
+            get => _rodaBarProgramText;
+            set => Set(ref _rodaBarProgramText, value);
+        }
+
+        private int _taskbarButtonWidth = 140;
+        public int TaskbarButtonWidth
+        {
+            get => _taskbarButtonWidth;
+            set => Set(ref _taskbarButtonWidth, value);
+        }
+
+        private int _taskbarButtonHeight = 29;
+        public int TaskbarButtonHeight
+        {
+            get => _taskbarButtonHeight;
+            set => Set(ref _taskbarButtonHeight, value);
+        }
+
+#if RODAPE
+        private bool _enableTaskbarMultiMon;
+#else
+        // Roda change (2 Dec 2026, card 491): the desktop build puts a RodaBar on every screen by default
+        private bool _enableTaskbarMultiMon = true;
+#endif
+        public bool EnableTaskbarMultiMon
+        {
+            get => _enableTaskbarMultiMon;
+            set => Set(ref _enableTaskbarMultiMon, value);
+        }
+
+        private bool _fullWidthTaskBar;
+        public bool FullWidthTaskBar
+        {
+            get => _fullWidthTaskBar;
+            set => Set(ref _fullWidthTaskBar, value);
+        }
+
+        private int _taskbarMiddleClick;
+        public int TaskbarMiddleClick
+        {
+            get => _taskbarMiddleClick;
+            set => Set(ref _taskbarMiddleClick, value);
+        }
+
+        private bool _enableTaskbarThumbnails = true;
+        public bool EnableTaskbarThumbnails
+        {
+            get => _enableTaskbarThumbnails;
+            set => Set(ref _enableTaskbarThumbnails, value);
+        }
+
+        private int _taskbarMultiMonMode = 1;
+        public int TaskbarMultiMonMode
+        {
+            get => _taskbarMultiMonMode;
+            set => Set(ref _taskbarMultiMonMode, value);
+        }
+        #endregion
+
+        #region Menu Bar
+        private string _defaultProgramsCategory = "All";
+        public string DefaultProgramsCategory
+        {
+            get => _defaultProgramsCategory;
+            set => Set(ref _defaultProgramsCategory, value);
+        }
+
+        private bool _enableMenuBar = true;
+        public bool EnableMenuBar
+        {
+            get => _enableMenuBar;
+            set => Set(ref _enableMenuBar, value);
+        }
+
+        private bool _enablePlacesMenu = true;
+        public bool EnablePlacesMenu
+        {
+            get => _enablePlacesMenu;
+            set => Set(ref _enablePlacesMenu, value);
+        }
+
+        // Roda addition (7 Dec 2026, 1930A): the Machines menu after Places, on by default; like the left side's other
+        // menus it has a tick (1900B: the left side keeps its ticks). Desktop build only.
+        private bool _enableMachinesMenu = true;
+        public bool EnableMachinesMenu
+        {
+            get => _enableMachinesMenu;
+            set => Set(ref _enableMachinesMenu, value);
+        }
+
+        private bool _enableProgramsMenu = true;
+        public bool EnableProgramsMenu
+        {
+            get => _enableProgramsMenu;
+            set => Set(ref _enableProgramsMenu, value);
+        }
+
+        private bool _enableMenuBarShadow = true;
+        public bool EnableMenuBarShadow
+        {
+            get => _enableMenuBarShadow;
+            set => Set(ref _enableMenuBarShadow, value);
+        }
+
+        private bool _enableSysTray = true;
+        public bool EnableSysTray
+        {
+            get => _enableSysTray;
+            set => Set(ref _enableSysTray, value);
+        }
+
+        private bool _sysTrayAlwaysExpanded;
+        public bool SysTrayAlwaysExpanded
+        {
+            get => _sysTrayAlwaysExpanded;
+            set => Set(ref _sysTrayAlwaysExpanded, value);
+        }
+
+        private bool _enableMenuHotKey = true;
+        public bool EnableMenuHotKey
+        {
+            get => _enableMenuHotKey;
+            set => Set(ref _enableMenuHotKey, value);
+        }
+
+        private string[] _menuHotKey = { "Win", "Shift", "Z" };
+        public string[] MenuHotKey
+        {
+            get => _menuHotKey;
+            set => Set(ref _menuHotKey, value);
+        }
+
+        // 1869A (6 Dec 2026): the old names of four settings. A settings.json from before the rename, or one written by
+        // Ianitor's builder, still carries them. They are read from the file into the new settings; their private
+        // getters always give null, which the save skips, so they are never written back, and "/ctl setting list"
+        // lists only settings with a public getter.
+        [JsonInclude, JsonPropertyName("CairoBackgroundImagePath")]
+        public string OldBackgroundImagePath { private get => null; set { if (value != null) BackgroundImagePath = value; } }
+
+        [JsonInclude, JsonPropertyName("CairoBackgroundImageStyle")]
+        public int? OldBackgroundImageStyle { private get => null; set { if (value.HasValue) BackgroundImageStyle = value.Value; } }
+
+        [JsonInclude, JsonPropertyName("EnableCairoMenuHotKey")]
+        public bool? OldEnableMenuHotKey { private get => null; set { if (value.HasValue) EnableMenuHotKey = value.Value; } }
+
+        [JsonInclude, JsonPropertyName("CairoMenuHotKey")]
+        public string[] OldMenuHotKey { private get => null; set { if (value != null) MenuHotKey = value; } }
+
+        private bool _enableMenuBarBlur = true;
+        public bool EnableMenuBarBlur
+        {
+            get => _enableMenuBarBlur;
+            set => Set(ref _enableMenuBarBlur, value);
+        }
+
+        // Roda change (7 Dec 2026, Erlend: "short bar on the other screens by default"): on for a new install, so the
+        // other screens get the short bar (MenuBarScreenModes.ModeFor); a saved setting is kept.
+        private bool _enableMenuBarMultiMon = true;
+        public bool EnableMenuBarMultiMon
+        {
+            get => _enableMenuBarMultiMon;
+            set => Set(ref _enableMenuBarMultiMon, value);
+        }
+
+        private bool _showHibernate;
+        public bool ShowHibernate
+        {
+            get => _showHibernate;
+            set => Set(ref _showHibernate, value);
+        }
+
+        private int _programsMenuLayout;
+        public int ProgramsMenuLayout
+        {
+            get => _programsMenuLayout;
+            set => Set(ref _programsMenuLayout, value);
+        }
+
+        private string[] _pinnedNotifyIcons = { NotificationArea.HEALTH_GUID, NotificationArea.POWER_GUID, NotificationArea.NETWORK_GUID, NotificationArea.VOLUME_GUID };
+        public string[] PinnedNotifyIcons
+        {
+            get => _pinnedNotifyIcons;
+            set => Set(ref _pinnedNotifyIcons, value);
+        }
+
+        private bool _enableMenuExtraVolume = true;
+        public bool EnableMenuExtraVolume
+        {
+            get => _enableMenuExtraVolume;
+            set => Set(ref _enableMenuExtraVolume, value);
+        }
+
+        private bool _enableMenuExtraActionCenter = true;
+        public bool EnableMenuExtraActionCenter
+        {
+            get => _enableMenuExtraActionCenter;
+            set => Set(ref _enableMenuExtraActionCenter, value);
+        }
+
+        // Roda change (6 Dec 2026, 1806B): "Developer tools", the control channel for scripts and AI assistants
+        // (1804A, 1805A). Off until ticked; the desktop build only (RodaPE never has it).
+        private bool _enableDeveloperTools;
+        public bool EnableDeveloperTools
+        {
+            get => _enableDeveloperTools;
+            set => Set(ref _enableDeveloperTools, value);
+        }
+
+        // Roda change (5 Dec 2026, 1760A, 1763): the action centre's pin and its manual do-not-disturb switch.
+        // The action centre itself is switched on and off by EnableMenuExtraActionCenter (the "Action Center" tick).
+        private bool _actionCentrePinned;
+        public bool ActionCentrePinned
+        {
+            get => _actionCentrePinned;
+            set => Set(ref _actionCentrePinned, value);
+        }
+
+        // Roda change (5 Dec 2026, 1761, 1765, 1775): where Wi-Fi, volume, battery, Bluetooth and brightness sit,
+        // "WiFi=MenuBar;Battery=MenuBar". Empty = all five in the action centre (a fresh install).
+        private string _actionCentrePlacements = "";
+        public string ActionCentrePlacements
+        {
+            get => _actionCentrePlacements;
+            set => Set(ref _actionCentrePlacements, value ?? "");
+        }
+
+        private bool _actionCentreDoNotDisturb;
+        public bool ActionCentreDoNotDisturb
+        {
+            get => _actionCentreDoNotDisturb;
+            set => Set(ref _actionCentreDoNotDisturb, value);
+        }
+
+        // Roda change (6 Dec 2026, 1798A, 1821A): the app bar at the left edge, on by default ("App bar" tick on the
+        // Taskbar page; off = no app bar and no left strips), and its pin (1796A). Desktop build only.
+        private bool _enableAppBar = true;
+        public bool EnableAppBar
+        {
+            get => _enableAppBar;
+            set => Set(ref _enableAppBar, value);
+        }
+
+        private bool _appBarPinned;
+        public bool AppBarPinned
+        {
+            get => _appBarPinned;
+            set => Set(ref _appBarPinned, value);
+        }
+
+        // Roda addition (7 Dec 2026, 1937C, 1960C): the feature desktops, as JSON text (Roda.FeatureDesktops'
+        // FeatureDesktopSet): each one's monitor id, kind, layout and "Hide Roda's bars here". Empty = none.
+        // Desktop build only.
+        private string _featureDesktops = "";
+        public string FeatureDesktops
+        {
+            get => _featureDesktops;
+            set => Set(ref _featureDesktops, value ?? "");
+        }
+
+        private bool _enableMenuExtraClock = true;
+        public bool EnableMenuExtraClock
+        {
+            get => _enableMenuExtraClock;
+            set => Set(ref _enableMenuExtraClock, value);
+        }
+
+        private bool _enableMenuExtraSearch = true;
+        public bool EnableMenuExtraSearch
+        {
+            get => _enableMenuExtraSearch;
+            set => Set(ref _enableMenuExtraSearch, value);
+        }
+
+        // Roda change (4 Dec 2026, 1179B): the network item in the menu bar (desktop build; always on in RodaPE)
+        private bool _enableMenuExtraNetwork = true;
+        public bool EnableMenuExtraNetwork
+        {
+            get => _enableMenuExtraNetwork;
+            set => Set(ref _enableMenuExtraNetwork, value);
+        }
+
+        // Roda addition (4 Dec 2026, cards 919A-925B): the screen grabber. The tick turns on the Print Screen keys and
+        // the camera item in the menu bar (desktop build). Settings > Menu Bar > Screenshots.
+        private bool _enableScreenGrabber = true;
+        public bool EnableScreenGrabber
+        {
+            get => _enableScreenGrabber;
+            set => Set(ref _enableScreenGrabber, value);
+        }
+
+        // 922C: 0 = save and copy, 1 = save only, 2 = copy only. "Save" is always a Save As box (923).
+        // Roda change (7 Dec 2026, Erlend: "default behaviour should really be to put the screengrab into the
+        // clipboard"): copy only is the default in the desktop build; RodaPE keeps save and copy (2220B: there saving
+        // asks nothing and goes to the stick, which outlives the restart).
+#if RODAPE
+        private int _screenGrabAfter = 0;
+#else
+        private int _screenGrabAfter = 2;
+#endif
+        public int ScreenGrabAfter
+        {
+            get => _screenGrabAfter;
+            set => Set(ref _screenGrabAfter, value);
+        }
+
+        // 2219A (7 Dec 2026): true once a stored "save and copy" (the old default) has been moved to copy only, so the
+        // move happens once and a later choice of "save and copy" stays. Desktop build only.
+        private bool _screenGrabCopyOnlyMoved;
+        public bool ScreenGrabCopyOnlyMoved
+        {
+            get => _screenGrabCopyOnlyMoved;
+            set => Set(ref _screenGrabCopyOnlyMoved, value);
+        }
+
+        // 925B: the delay before a grab, in seconds: 0, 3, 5 or 10.
+        private int _screenGrabDelay;
+        public int ScreenGrabDelay
+        {
+            get => _screenGrabDelay;
+            set => Set(ref _screenGrabDelay, value);
+        }
+
+        // 925B: draw the mouse pointer into the grab (off by default).
+        private bool _screenGrabIncludePointer;
+        public bool ScreenGrabIncludePointer
+        {
+            get => _screenGrabIncludePointer;
+            set => Set(ref _screenGrabIncludePointer, value);
+        }
+
+        // Roda addition (9 Dec 2026): "Send to AI" in the camera menu, shown or not (Erlend: with copy to the clipboard,
+        // that does the same job). Off by default (Erlend: "tick off send to ai by default"); Shift+Print Screen has its
+        // own tick in the Keys list (1906A).
+        private bool _screenGrabShowSendToAi;
+        public bool ScreenGrabShowSendToAi
+        {
+            get => _screenGrabShowSendToAi;
+            set => Set(ref _screenGrabShowSendToAi, value);
+        }
+
+        // Roda addition (9 Dec 2026): the text extractor's reader ("Read as" in the camera menu): a language tag such as
+        // "fr-FR", or "" for Windows' own choice (the first language in the Windows language list that has a reader).
+        private string _screenGrabTextLanguage = "";
+        public string ScreenGrabTextLanguage
+        {
+            get => _screenGrabTextLanguage;
+            set => Set(ref _screenGrabTextLanguage, value ?? "");
+        }
+
+        // 924: the type the Save As box starts with, "jpg" (default) or "png".
+        private string _screenGrabFormat = "jpg";
+        public string ScreenGrabFormat
+        {
+            get => _screenGrabFormat;
+            set => Set(ref _screenGrabFormat, value);
+        }
+
+        // 923: the folder the last grab was saved in; the Save As box opens there.
+        private string _screenGrabLastFolder = "";
+        public string ScreenGrabLastFolder
+        {
+            get => _screenGrabLastFolder;
+            set => Set(ref _screenGrabLastFolder, value);
+        }
+
+        private bool _enableMenuBarAutoHide;
+        public bool EnableMenuBarAutoHide
+        {
+            get => _enableMenuBarAutoHide;
+            set
+            {
+                if (_enableMenuBarAutoHide != value)
+                {
+                    if (value && TaskbarEdge == MenuBarEdge && TaskbarMode == 2)
+                    {
+                        // We cannot have multiple auto-hide bars on the same screen edge
+                        TaskbarEdge = MenuBarEdge == AppBarEdge.Top ? AppBarEdge.Bottom : AppBarEdge.Top;
+                    }
+
+                    Set(ref _enableMenuBarAutoHide, value);
+                }
+            }
+        }
+
+        private AppBarEdge _menuBarEdge = AppBarEdge.Top;
+        public AppBarEdge MenuBarEdge
+        {
+            get => _menuBarEdge;
+            set
+            {
+                if (_menuBarEdge != value)
+                {
+                    if (value == AppBarEdge.Left || value == AppBarEdge.Right)
+                    {
+                        // Vertical orientation is not supported
+                        return;
+                    }
+
+                    if (EnableMenuBarAutoHide && TaskbarEdge == value && TaskbarMode == 2)
+                    {
+                        // We cannot have multiple auto-hide bars on the same screen edge
+                        EnableMenuBarAutoHide = false;
+                    }
+
+                    SetEnum(ref _menuBarEdge, value);
+                }
+            }
+        }
+
+        private bool _showStacksRemovableDrives = false;
+        public bool ShowStacksRemovableDrives
+        {
+            get => _showStacksRemovableDrives;
+            set => Set(ref _showStacksRemovableDrives, value);
+        }
+
+        private bool _enableWinKey = true;
+        public bool EnableWinKey
+        {
+            get => _enableWinKey;
+            set => Set(ref _enableWinKey, value);
+        }
+        #endregion
+
+        #region Advanced
+        private string _timeFormat;
+        public string TimeFormat
+        {
+            get
+            {
+                // if Null or Empty, get CurrentCulture
+                if (string.IsNullOrEmpty(_timeFormat))
+                {
+                    _timeFormat = $"ddd {CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern}";
+                }
+
+                return _timeFormat;
+            }
+            set
+            {
+                if (string.IsNullOrEmpty(value))
+                {
+                    Set(ref _timeFormat, $"ddd {CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern}");
+                }
+                else if (_timeFormat != value)
+                {
+                    Set(ref _timeFormat, value);
+                }
+            }
+        }
+
+        private string _dateFormat = "D";
+        public string DateFormat
+        {
+            get => _dateFormat;
+            set
+            {
+                if (string.IsNullOrEmpty(value))
+                {
+                    Set(ref _dateFormat, "D");
+                }
+                else if (_dateFormat != value)
+                {
+                    Set(ref _dateFormat, value);
+                }
+            }
+        }
+
+        private string _fileManager = "%WINDIR%\\explorer.exe";
+        public string FileManager
+        {
+            get => _fileManager;
+            set => Set(ref _fileManager, value);
+        }
+
+        private bool _forceSoftwareRendering;
+        public bool ForceSoftwareRendering
+        {
+            get => _forceSoftwareRendering;
+            set => Set(ref _forceSoftwareRendering, value);
+        }
+
+        private int _autoHideShowDelayMs = 250;
+        public int AutoHideShowDelayMs
+        {
+            get => _autoHideShowDelayMs;
+            set => Set(ref _autoHideShowDelayMs, value);
+        }
+        
+        private LogSeverity _logSeverity = LogSeverity.Info;
+        public LogSeverity LogSeverity
+        {
+            get => _logSeverity;
+            set => SetEnum(ref _logSeverity, value);
+        }
+        #endregion
+
+        #endregion
+    }
+}

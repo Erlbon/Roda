@@ -1,0 +1,170 @@
+# Roda's program categories (decided 8 Dec 2026, cards 2370C-2382C): freedesktop.org's categories as they are
+# (Desktop Menu Specification 1.1, appendix A), each with a DDC number from docs/programs-categories/freedesktop-ddc.md.
+# Where freedesktop and DDC disagree, freedesktop decides. The words in the "english" column are Roda's own.
+#
+# Columns, TAB-separated:
+#   code      the freedesktop name
+#   kind      main (a column of the menu), finer (a grey group heading inside a main category), or ignore (toolkits
+#             and markers: they say nothing about what a program is for)
+#   column    for main: the menu column it is shown in (Audio and Video are shown in AudioVideo's column);
+#             for finer: the main categories it belongs under, first one used when a program gives no main category
+#   ddc       the DDC number (empty for ignore)
+#   english   the name Roda shows, in plain words (translated like the rest of Roda; no Norwegian yet, 2377A)
+#   words     the classification text (layer 3): words and phrases matched, as whole words, against the program's own
+#             words (its name, its exe's description, its Start Menu folder). Comma-separated. May be empty.
+#
+# Main categories, in the order the menu shows them.
+AudioVideo	main	AudioVideo	006.7	Sound and video	media, multimedia
+Audio	main	AudioVideo	006.5	Sound	audio, sound, music
+Video	main	AudioVideo	006.696	Video	video, movie, movies
+Development	main	Development	005.1	Programming	developer, development, programming, sdk, compiler, source code
+Education	main	Education	371.334	Learning	education, learning, learn, school, tutor, course, typing tutor
+Game	main	Game	794.8	Games	game, games, gaming
+Graphics	main	Graphics	006.6	Pictures	graphics, image, images, picture, pictures
+Network	main	Network	004.6	Internet	internet, network, online, web
+Office	main	Office	005.5	Office	office, productivity
+Science	main	Science	502.85	Science	science, scientific, laboratory
+Settings	main	Settings	005.437	Settings	settings, control panel, configuration, preferences
+System	main	System	005.43	System	system, administrative tools, system tools, rescue, recovery, repair, troubleshooter, troubleshooting, diagnostics, administration, administrator
+Utility	main	Utility	005.3	Tools	utility, utilities, tool, tools, accessories
+HealthFitness	main	HealthFitness	613.0285	Health	health, fitness
+# Finer categories (freedesktop's additional categories).
+Building	finer	Development	005.13	Build tools	build tools, cmake, make, msbuild
+Debugger	finer	Development	005.14	Debugging	debugger, debug, debugging, windbg
+IDE	finer	Development	005.13	Programming environments	ide, integrated development environment, visual studio, code editor
+GUIDesigner	finer	Development	005.437	Screen designers	gui designer, ui designer, interface designer
+Profiling	finer	Development	005.14	Measuring programs	profiler, profiling
+RevisionControl	finer	Development	005.1	Version control	git, svn, subversion, mercurial, version control, source control
+Translation	finer	Development	418.020285	Translating	translation, translator, localization
+WebDevelopment	finer	Development	006.76	Web programming	web development, web developer, html editor
+Calendar	finer	Office	005.57	Calendars	calendar, agenda, planner
+ContactManagement	finer	Office	005.57	Address books	contacts, address book
+Database	finer	Office;Development	005.74	Databases	database, sql, sqlite, mysql, postgresql, dbeaver
+Dictionary	finer	Office;TextTools	413.0285	Dictionaries	dictionary, thesaurus
+Chart	finer	Office	005.54	Charts	chart, charts, diagram, diagrams
+Email	finer	Network;Office	004.692	Mail	email, e-mail, mail client, mail, outlook
+Finance	finer	Office	332.0285	Money	finance, finances, money, budget, accounting, bank, banking, invoice, tax
+FlowChart	finer	Office	005.5	Flowcharts	flowchart, flowcharts
+PDA	finer	Office	004.167	Handheld devices	pda, phone link, palm
+ProjectManagement	finer	Office;Development	658.4040285	Projects	project management, projects, kanban, gantt
+Presentation	finer	Office	005.58	Presentations	presentation, presentations, slides, slideshow, powerpoint, impress
+Spreadsheet	finer	Office	005.54	Spreadsheets	spreadsheet, spreadsheets, excel, calc, workbook
+WordProcessor	finer	Office	005.52	Writing	word processor, writer, word, document editor, writing, manuscript
+2DGraphics	finer	Graphics	006.6	2D pictures	2d
+VectorGraphics	finer	Graphics	006.686	Drawing programs	vector, vector graphics, illustrator, svg, drawing
+RasterGraphics	finer	Graphics	006.686	Painting and photo editing	paint, painting, photo editor, image editor, photoshop
+3DGraphics	finer	Graphics	006.693	3D	3d, modeling, modelling, render, rendering
+Scanning	finer	Graphics	006.62	Scanners	scan, scanner, scanning
+OCR	finer	Graphics	006.424	Text recognition	ocr, text recognition
+Photography	finer	Graphics;Office	770.285	Photography	photo, photos, photography, camera, raw
+Publishing	finer	Graphics;Office	686.22544	Desktop publishing	publishing, publisher, layout, desktop publishing, ebook, epub
+Viewer	finer	Graphics;Office	006.686	Picture and document viewers	viewer, reader, pdf, image viewer, picture viewer
+TextTools	finer	Utility	005.52	Text tools	text tools, text, diff, compare, spell
+DesktopSettings	finer	Settings	005.437	Desktop settings	desktop, wallpaper, theme, themes, personalization
+HardwareSettings	finer	Settings	005.43	Hardware and driver panels	hardware, driver, drivers, audio console, nvidia, realtek, intel graphics, bluetooth, keyboard, mouse, touchpad
+Printing	finer	Settings;HardwareSettings	004.77	Printers	print, printer, printers, printing
+PackageManager	finer	Settings	005.43	Installing programs	package manager, installer, packages, updater, update, updates, store, chocolatey, winget
+Dialup	finer	Network	004.6	Dial-up	dial-up, dialup, modem
+InstantMessaging	finer	Network	004.692	Messaging	messenger, messaging, instant messaging, whatsapp, signal, telegram
+Chat	finer	Network	004.692	Chat	chat, discord, slack
+IRCClient	finer	Network	004.693	IRC	irc
+Feed	finer	Network	004.678	Feeds and podcasts	feed, feeds, rss, podcast, podcasts, news reader
+FileTransfer	finer	Network	004.62	File transfer	ftp, sftp, scp, file transfer, download manager, downloader, downloads, sync, cloud storage
+HamRadio	finer	Network;Audio	621.3841	Amateur radio	ham radio, amateur radio
+News	finer	Network	004.693	Newsgroups and news	newsgroups, usenet, news
+P2P	finer	Network	004.652	Peer-to-peer	torrent, bittorrent, p2p, peer-to-peer
+RemoteAccess	finer	Network	004.6	Remote desktop	remote desktop, remote, vnc, rdp, ssh, teamviewer, anydesk, putty
+Telephony	finer	Network	004.695	Phone calls over the net	phone, telephony, voip, softphone, sip
+TelephonyTools	finer	Utility	621.385	Telephony tools	telephony tools
+VideoConference	finer	Network	004.695	Video calls	video conference, video call, meeting, meetings, zoom, webex, teams
+WebBrowser	finer	Network	025.0425	Web browsers	browser, web browser
+Midi	finer	AudioVideo;Audio	784.190285	MIDI	midi
+Mixer	finer	AudioVideo;Audio	006.5	Sound mixers	mixer, volume, equalizer
+Sequencer	finer	AudioVideo;Audio	781.34	Composing	sequencer, daw, composer, composing, music production
+Tuner	finer	AudioVideo;Audio	006.5	Tuners	tuner, radio
+TV	finer	AudioVideo;Video	384.55	Television	tv, television, iptv
+AudioVideoEditing	finer	AudioVideo	006.696	Sound and video editing	video editor, audio editor, sound editor, editing, convert, converter, encoder, transcoder
+Player	finer	AudioVideo	006.7	Players	player, media player, music player, video player
+Recorder	finer	AudioVideo	006.5	Recorders	recorder, recording, record, capture, screen recorder, streaming
+DiscBurning	finer	AudioVideo	004.565	Disc burning	burn, burner, burning, cd, dvd, blu-ray, iso
+ActionGame	finer	Game	794.8	Action games
+AdventureGame	finer	Game	794.8	Adventure games
+ArcadeGame	finer	Game	794.8	Arcade games
+BoardGame	finer	Game	794.8	Board games	chess, board game
+BlocksGame	finer	Game	794.8	Block games
+CardGame	finer	Game	794.8	Card games	solitaire, card game, cards
+KidsGame	finer	Game	794.8	Games for children
+LogicGame	finer	Game	794.8	Puzzle games	puzzle, sudoku, minesweeper, mahjong
+RolePlaying	finer	Game	794.8	Role-playing games	rpg, role-playing
+Shooter	finer	Game	794.8	Shooters	shooter
+Simulation	finer	Game	794.8	Simulations	simulator, simulation
+SportsGame	finer	Game	794.8	Sports games
+StrategyGame	finer	Game	794.8	Strategy games	strategy game, real-time strategy
+LauncherStore	finer	Game	794.8	Game stores and launchers	steam, epic games, gog galaxy, battle.net, ubisoft connect, ea app, origin, game launcher
+GameTool	finer	Game	794.8	Game tools	mod manager, game tool
+Exercise	finer	HealthFitness	613.70285	Exercise	exercise, workout, training
+Medication	finer	HealthFitness	615.10285	Medicine	medication
+Mindfulness	finer	HealthFitness	158.120285	Meditation	meditation, mindfulness
+Nutrition	finer	HealthFitness	613.20285	Food and diet	nutrition, diet, recipes
+CareProvider	finer	HealthFitness	362.10285	Health care
+Sleep	finer	HealthFitness	613.790285	Sleep	sleep
+Art	finer	Education;Science	700.285	The arts	art
+Construction	finer	Education;Science	690.0285	Building construction	construction
+Music	finer	AudioVideo;Education	780.285	Music	notation, sheet music, guitar, piano
+Languages	finer	Education	418.0285	Learning languages	languages, language learning
+ArtificialIntelligence	finer	Science;Education	006.3	AI	ai, artificial intelligence, assistant, claude, chatgpt, copilot, llm
+Astronomy	finer	Science;Education	520.285	Astronomy	astronomy, planetarium, telescope, stellarium
+Biology	finer	Science;Education	570.285	Biology	biology, dna
+Chemistry	finer	Science;Education	540.285	Chemistry	chemistry, molecule
+ComputerScience	finer	Science;Education	004	Computer science	computer science
+DataVisualization	finer	Science;Education	006.6	Charts of data	data visualization, plot, plotting, graphs
+Economy	finer	Science;Education	330.0285	Economics	economics, economy
+Electricity	finer	Science;Education	621.30285	Electricity	electricity, circuit
+Geography	finer	Science;Education	910.285	Geography and GIS	geography, gis
+Geology	finer	Science;Education	550.285	Geology	geology
+Geoscience	finer	Science;Education	910.285	GIS	geoscience
+History	finer	Science;Education	900.285	History	history, genealogy
+Humanities	finer	Science;Education	100.285	Philosophy and humanities	humanities, philosophy
+ImageProcessing	finer	Science;Education	006.42	Image processing	image processing
+Literature	finer	Science;Education	800.285	Literature	literature
+Maps	finer	Science;Education	912.0285	Maps	maps, map, atlas, navigation, gps
+Math	finer	Science;Education	510.285	Mathematics	math, mathematics, maths, algebra, geometry, matlab
+NumericalAnalysis	finer	Science;Education	518.0285	Numerical analysis	numerical analysis
+MedicalSoftware	finer	Science;Education	610.285	Medicine	medical, dicom
+Physics	finer	Science;Education	530.0285	Physics	physics
+Robotics	finer	Science;Education	629.8920285	Robots	robotics, robot
+Spirituality	finer	Science;Education	200.285	Religion	bible, religion, spirituality
+Sports	finer	Science;Education	796.0285	Sports	sports
+ParallelComputing	finer	Science;Education	004.35	Parallel computing	parallel computing, cluster
+Amusement	finer	Utility	790.0285	Amusements	amusement, fun
+Archiving	finer	Utility	005.86	Backup and recovery	archive, archiver, archiving, zip, 7-zip, unzip, rar, winrar, backup, restore
+Compression	finer	Utility	005.746	Compression	compression, compress, compressor
+Electronics	finer	Science;Education	621.381	Electronics	electronics, arduino, oscilloscope, pcb
+Emulator	finer	System;Game	005.43	Emulators	emulator, emulation, virtual machine, virtualbox, vmware, hyper-v, qemu, wsl
+Engineering	finer	Science;Education	620.00285	Engineering and CAD	engineering, cad, autocad, freecad
+FileTools	finer	Utility;System	005.43	File tools	file tools, rename, renamer, duplicate finder, search, everything, find
+FileManager	finer	System;Utility	005.43	File managers	file manager, file explorer, explorer, commander, total commander
+TerminalEmulator	finer	System	005.43	Terminals	terminal, console, command prompt, shell, powershell, cmd, bash
+Filesystem	finer	System	005.43	Disks and file systems	disk, disks, partition, partitions, defragment, defragmenter, drive, drives, file system, chkdsk
+Monitor	finer	System;Network	005.43	System monitors	monitor, task manager, performance, resource monitor, event viewer, process explorer, sensors, hwinfo
+Security	finer	System;Settings	005.8	Security	security, antivirus, anti-virus, firewall, malware, password, passwords, vault, encryption, defender, keepass
+Accessibility	finer	Utility;Settings	005.437	Accessibility	accessibility, magnifier, narrator, on-screen keyboard, screen reader, speech recognition
+Calculator	finer	Utility	510.285	Calculators	calculator
+Clock	finer	Utility	005.3	Clocks	clock, alarm, alarms, timer, stopwatch
+TextEditor	finer	Utility	005.52	Text editors	text editor, editor, notepad
+Documentation	finer	Utility	005.3	Help and documentation	help, documentation, manual, readme, read me, user guide
+# Toolkits, desktops and markers: ignored when a program states its categories.
+GNOME	ignore
+KDE	ignore
+XFCE	ignore
+LXQt	ignore
+DDE	ignore
+COSMIC	ignore
+GTK	ignore
+Qt	ignore
+Motif	ignore
+Java	ignore
+ConsoleOnly	ignore
+Core	ignore
+Adult	ignore
+Application	ignore

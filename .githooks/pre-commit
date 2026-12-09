@@ -1,0 +1,14 @@
+#!/bin/sh
+# Roda addition (2 Dec 2026): build gate. The whole solution must build (Release) before anything is committed.
+# Switch on per clone with: git config core.hooksPath .githooks
+root="$(git rev-parse --show-toplevel)" || exit 1
+cd "$root" || exit 1
+# -m:3: erbo2 crashes (Kernel-Power 41) when a full build uses every core (8 Dec 2026).
+dotnet build "src/Roda.sln" -c Release -m:3 -v q -nologo > /dev/null 2>&1
+code=$?
+if [ $code -ne 0 ]; then
+  echo "pre-commit: the solution does not build (dotnet build exit $code); not committing." >&2
+  echo "pre-commit: run: dotnet build \"src/Roda.sln\" -c Release" >&2
+  exit 1
+fi
+exit 0

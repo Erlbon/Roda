@@ -1,0 +1,8 @@
+{
+  "id": "lm-studio",
+  "name": "LM Studio",
+  "kind": "ai",
+  "windows": { "programs": [ "LM Studio.exe" ], "appIds": [], "sites": [] },
+  "takes": "picture",
+  "state": { "report": "none" }
+}

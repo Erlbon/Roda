@@ -1,0 +1,121 @@
+﻿using Roda.ActionCentre;
+using Roda.Application.Interfaces;
+using Roda.Common;
+using Roda.Infrastructure.DependencyInjection;
+using System.Threading.Tasks;
+
+namespace Roda.MenuBarExtensions.Services
+{
+    // Roda change (6 Dec 2026, 1906A): the calendar and search keys come from settings (CalendarHotKey, SearchHotKey,
+    // each with an Enable tick) instead of fixed Win+Alt+D and Win+S, and the action centre gets a key of its own
+    // (ActionCentreHotKey, off by default). Each registration is reported to HotKeyStatus, so the Keys list can show a
+    // key that Windows or another program already holds as taken.
+    public sealed class MenuExtraHotKeyService : RodaBackgroundService
+    {
+        private HotKey _calendarHotKey;
+        private HotKey _searchHotKey;
+        private HotKey _actionCentreHotKey;
+
+        private readonly IRodaApplication _rodaApplication;
+        private readonly ICommandService _commandService;
+        private readonly Settings _settings;
+
+        public MenuExtraHotKeyService(IRodaApplication rodaApplication, ICommandService commandService, Settings settings)
+        {
+            _rodaApplication = rodaApplication;
+            _settings = settings;
+            _settings.PropertyChanged += Settings_PropertyChanged;
+
+            ServiceStartTask = new Task(RegisterHotkeys);
+            _commandService = commandService;
+        }
+
+        private void Settings_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e == null || string.IsNullOrWhiteSpace(e.PropertyName)) return;
+
+            switch (e.PropertyName)
+            {
+                case nameof(_settings.EnableMenuExtraClock):
+                case nameof(_settings.EnableCalendarHotKey):
+                case nameof(_settings.CalendarHotKey):
+                    RegisterCalendarHotKey();
+                    break;
+                case nameof(_settings.EnableMenuExtraSearch):
+                case nameof(_settings.EnableSearchHotKey):
+                case nameof(_settings.SearchHotKey):
+                    RegisterSearchHotKey();
+                    break;
+                case nameof(_settings.EnableMenuExtraActionCenter):
+                case nameof(_settings.EnableActionCentreHotKey):
+                case nameof(_settings.ActionCentreHotKey):
+                    RegisterActionCentreHotKey();
+                    break;
+            }
+        }
+
+        private void RegisterHotkeys()
+        {
+            RegisterCalendarHotKey();
+            RegisterSearchHotKey();
+            RegisterActionCentreHotKey();
+        }
+
+        private void RegisterCalendarHotKey()
+        {
+            _rodaApplication.Dispatch(() =>
+            {
+                HotKeyManager.UnregisterHotKey(_calendarHotKey);
+                _calendarHotKey = null;
+                if (_settings.EnableMenuExtraClock && _settings.EnableCalendarHotKey)
+                {
+                    _calendarHotKey = HotKeyManager.RegisterHotKey(_settings.CalendarHotKey, OnToggleCalendar, Roda.Common.Localization.DisplayString.sKeys_Calendar);
+                }
+                HotKeyStatus.Report(HotKeyStatus.Calendar, _calendarHotKey);
+            });
+        }
+
+        private void RegisterSearchHotKey()
+        {
+            _rodaApplication.Dispatch(() =>
+            {
+                HotKeyManager.UnregisterHotKey(_searchHotKey);
+                _searchHotKey = null;
+                if (_settings.EnableMenuExtraSearch && _settings.EnableSearchHotKey)
+                {
+                    _searchHotKey = HotKeyManager.RegisterHotKey(_settings.SearchHotKey, OnToggleSearch, Roda.Common.Localization.DisplayString.sKeys_SearchBox);
+                }
+                HotKeyStatus.Report(HotKeyStatus.Search, _searchHotKey);
+            });
+        }
+
+        private void RegisterActionCentreHotKey()
+        {
+            _rodaApplication.Dispatch(() =>
+            {
+                HotKeyManager.UnregisterHotKey(_actionCentreHotKey);
+                _actionCentreHotKey = null;
+                if (_settings.EnableMenuExtraActionCenter && _settings.EnableActionCentreHotKey)
+                {
+                    _actionCentreHotKey = HotKeyManager.RegisterHotKey(_settings.ActionCentreHotKey, OnToggleActionCentre, Roda.Common.Localization.DisplayString.sKeys_ActionCentre);
+                }
+                HotKeyStatus.Report(HotKeyStatus.ActionCentre, _actionCentreHotKey);
+            });
+        }
+
+        private void OnToggleCalendar(HotKey obj)
+        {
+            _commandService.InvokeCommand("ToggleCalendar");
+        }
+
+        private void OnToggleSearch(HotKey obj)
+        {
+            _commandService.InvokeCommand("ToggleSearch");
+        }
+
+        private void OnToggleActionCentre(HotKey obj)
+        {
+            ActionCentreHost.Instance?.Toggle();
+        }
+    }
+}

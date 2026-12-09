@@ -1,75 +1,92 @@
+# Roda's build on GitHub (9 Dec 2026): the desktop build, the RodaPE build and the installer, built on GitHub's own
+# Windows runners, as SignPath Foundation requires before it signs anything (roadmap 3x). No signing step yet: it is
+# added after SignPath accepts the project. The files are kept as workflow artifacts for 30 days.
+#
+# Mirrors the local build: the desktop build through the x64 publish profile (the folder the installer packs), the
+# RodaPE build with the README's command plus -p:RodaPE=true, and Installer\Roda_x64.nsi through makensis.
+
 name: Build
 
+# Erlend, 6 Dec 2026: "I don't think github should be building anything of Roda before we release a build" (commit
+# a473b7e). The first releases came on 6 and 7 Dec, so it builds now: on pushes to main, on pull requests to main, and
+# by hand (Actions > Build > Run workflow). Runs only once GitHub Actions is turned on in the repository's settings.
 on:
   push:
-    branches:
-    - master
+    branches: [main]
   pull_request:
-    branches:
-    - master
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-    strategy:
-      matrix:
-        include:
-        -
-          profile: x64
-          framework: net6.0-windows
-          platform: x64
-          installer: 64-bit
-        -
-          profile: x86
-          framework: net6.0-windows
-          platform: AnyCPU
-          installer: 32-bit
-        -
-          profile: x64_net471
-          framework: net471
-          platform: x64
-          installer: "64-bit .NET 4.7.1"
-        -
-          profile: x86_net471
-          framework: net471
-          platform: AnyCPU
-          installer: "32-bit .NET 4.7.1"
-        -
-          profile: arm64
-          framework: net6.0-windows
-          platform: ARM64
-          installer: ARM64
-
-    runs-on: windows-2022
-
-    env:
-      installer: "Installer\\CairoShell.nsi"
-
+    runs-on: windows-latest
+    timeout-minutes: 45
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # Nerdbank.GitVersioning counts commits for the version number
 
-    - name: Install Nerdbank.GitVersioning
-      uses: dotnet/nbgv@v0.4.2
-      id: nbgv
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
 
-    - name: Publish app
-      run: |
-          cd "Cairo Desktop\\Cairo Desktop"
-          dotnet publish -p:PublishProfile=${{ matrix.profile }} -p:Platform=${{ matrix.platform }} -f ${{ matrix.framework }}
-    
-    - name: Set installer version
-      shell: pwsh
-      run: |
-        $fileContent = [System.IO.File]::ReadAllText("${{ env.installer }}").Replace("BUILD_VERSION", "${{ steps.nbgv.outputs.SimpleVersion }}")
-        [System.IO.File]::WriteAllText("${{ env.installer }}", $fileContent)
+      - name: Desktop build (x64 publish profile)
+        working-directory: src
+        run: dotnet publish Roda\Roda.csproj -p:PublishProfile=x64
 
-    - name: Generate installer
-      run: makensis Installer\CairoShell_${{ matrix.profile }}.nsi
+      - name: RodaPE build
+        working-directory: src
+        run: dotnet publish Roda\Roda.csproj -c Release -f net10.0-windows -r win-x64 --self-contained -p:RodaPE=true -o ..\out\RodaPE-x64
 
-    - name: Upload build artifacts
-      uses: actions/upload-artifact@v5
-      with:
-        name: "Installer ${{ matrix.installer }}"
-        path: "Installer\\*.exe"
+      - name: Installer
+        shell: pwsh
+        run: |
+          $makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+          if (-not $makensis) { $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+          if (-not (Test-Path $makensis)) {
+            choco install nsis -y --no-progress
+            $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          }
+          Push-Location Installer
+          & $makensis /V2 Roda_x64.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed ($LASTEXITCODE)" }
+          Pop-Location
+          New-Item -ItemType Directory -Force out | Out-Null
+          Move-Item Installer\RodaSetup_x64.exe out\
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $v = (Get-Item src\Roda\bin\Release\net10.0-windows\publish-x64\Roda.exe).VersionInfo.ProductVersion
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "Roda $v" >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Roda-x64-${{ steps.version.outputs.version }}
+          path: src/Roda/bin/Release/net10.0-windows/publish-x64/
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RodaPE-x64-${{ steps.version.outputs.version }}
+          path: out/RodaPE-x64/
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RodaSetup-x64-${{ steps.version.outputs.version }}
+          path: out/RodaSetup_x64.exe
+          retention-days: 30
+
+      - name: Tests
+        working-directory: src
+        run: dotnet test Roda.sln -c Release -p:Platform=x64 --logger "console;verbosity=normal"
