@@ -552,6 +552,45 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     Not seen yet by Erlend. The block's buttons can be pressed without the pointer through
     C:\Temp\Claude\roda-status-clock\uia-click.ps1 (UI Automation; AutomationId BlockClockButton, BlockMonthButton,
     BlockTasksButton).
+  - After PR 54, same day (Erlend, live): "we need a separate side panel menu": the status panel's lines (Big clock,
+    Face, 24-hour dial, Dial, Tasks file) left the Menu Bar page's Clock group and have their own Settings page
+    "Status panel" after Menu Bar (SettingsStatusPanelTab.cs; Show("statuspanel") opens it). "Black Commander is
+    nice, blue and green just need something little extra", "it is the edge that feels off": the Commander's ring
+    leans to the dial's colour, the blue and green dials have a soft glow from the middle, a thin bright line sits
+    outside the ring (he likes it) and a soft dark groove inside it (the first try, a thin hard silver line, was "very
+    rough"); the faces are drawn at 94 per cent inside their frame; Dress got two thin lines on its case.
+    Then Erlend sent his photo of the real watch ("this is the true bevel"): the Commander's ring is now a wide
+    polished steel bezel (a light-to-dark gradient, a red dot at the top, the minute scale 10 to 50 upright with 40
+    and 50 in red and the 30 on a dark plate), the dial sits inside it at 91.5 per cent; no text or logo from the
+    photo. Redrawn after measuring the photo (19:40): the dial is about 73 per cent of the bezel's radius; from
+    outside in a thin darker-grey edge, a flat mid-silver band with the five numbers (each on a raised block: a
+    groove, a dark line with a bright one beside it, on each side; no plate behind the 30, "all or none"; the numbers
+    follow the ring), and a bright sloped chamfer by the glass. The band's colour went back and forth: the photo's
+    own CED5DB looked "all white" on the panel, so it is mid silver (B4BAC2 / 959CA6 / AAB1BA). Hands are sharp
+    swords. Erlend: "I think we have a good design now with the extra lines. It is just the matter of colouring
+    right". A click on the round face opens a menu (face, 24-hour dial, Commander's dial): built, not yet tried
+    with a real click. Open: "clicking on the clock face would be a better place to configure it" (Erlend); "this one looks a bit
+    strange" about Dress with the 24-hour dial (not said what; the wedges are sparse between four numerals).
+  - Third try, 9 Dec 20:10 (branch claude/beautiful-villani-9dd858, not merged). Erlend rejected the rings ("1996-era
+    graphics", "you learned nothing from the white line debacle") and the flat zones, and gave two models: a
+    brushed-steel commander's watch with a minute bezel, and a gold dress watch with a silver sunburst dial, open
+    numerals at the even hours and sticks at the odd ones. WatchFaces.cs is rewritten: the parts that never move
+    (the shadow under the watch, case, bezel, dial) are a picture worked out once, point by point (WatchPaint, 560
+    pixels, four samples a pixel, kept per dial colour): the metal is shaded by how its surface faces a light at the
+    top left, with the grain of brushed steel, the cuts beside each bezel number, a milled side, polished gold and
+    the sunburst's rays; nothing is white (steel stops at 0.86, gold at 0.93). Numerals (Bahnschrift, as shapes),
+    marks, the star, the date window and the hands (steel swords with a glowing middle, two-faceted gold, each
+    with a blurred shadow) are shapes on top. The Dress is no longer the cream dial with wedges.
+    Faces are drawn to PNG without Roda by C:\Temp\Claude\roda-face-render (dotnet run -c Release -- out), so a try
+    costs no restart of his desktop. Shown to Erlend as pictures; not yet seen live.
+  - 9 Dec 20:13 to 20:29: seen live ("These are gorgeous"). Every face now has dials, all treated alike (Erlend:
+    "why is the Dress watch treated differently than the commander", "should not both have a secondary popup menu"):
+    Plain: Theme (follows the theme) or Dark; Dress: Silver or Dark; Commander: Black, Green, Blue, Cream. Settings
+    StatusPanelPlainDial and StatusPanelDressDial (StatusClock.PlainDials, DressDials, ParseOf). The face menu is
+    Plain, Dress, Commander, each with its dials in a side menu (choosing a dial chooses the face), then the 24-hour
+    dial tick; he approved the mockup ("Perfect"). The Settings page has Face, one Dial line that follows the face,
+    and the tick. The face menu works with a real click (his). Layout rounding is off inside the round faces (the
+    Plain rim looked wobbly). Not yet seen live: the side menus and the dark Plain.
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's

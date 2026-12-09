@@ -51,7 +51,7 @@ namespace Roda
             }
 
             buildClockFaces();
-            buildBigClock();       // 2548C (9 Dec 2026)
+
             buildClockCounts();
             buildWorldClocks();
             buildWorkingDay();
@@ -119,7 +119,9 @@ namespace Roda
         /// Roda.Clock.BigClockLook's.</summary>
         private void buildBigClock()
         {
-            ClockSubHeader("Status panel", "(the block with the big clock, the month view and the tasks)");
+            var header = new TextBlock { Text = "Status panel", FontWeight = FontWeights.SemiBold, Margin = new Thickness(5, 4, 5, 2) };
+            header.Inlines.Add(new System.Windows.Documents.Run("  " + "(the block with the big clock, the month view and the tasks)") { FontWeight = FontWeights.Normal });
+            pnlStatus.Children.Add(header);
             var line = new StackPanel { Orientation = Orientation.Horizontal };
             line.Children.Add(RowLabel("Big clock", 200));
             var box = new ComboBox { Width = 190, IsEditable = false };
@@ -130,40 +132,58 @@ namespace Roda
                 if (box.SelectedIndex >= 0) _settings.StatusPanelBigClock = ((BigClockLook)box.SelectedIndex).ToString();
             };
             line.Children.Add(box);
-            pnlClock.Children.Add(line);
+            pnlStatus.Children.Add(line);
 
-            // 2554A-2557A (9 Dec 2026): the face, the 24-hour dial tick (every face) and the Commander's dial colour
+            // 2554A-2557A (9 Dec 2026): the face, the 24-hour dial tick (every face) and the face's dial. Every face has
+            // dials (Erlend, 9 Dec): Plain follows the theme or is dark, Dress is silver or dark, Commander has four.
             var faceLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
             faceLine.Children.Add(RowLabel("Face", 200));
             var faceBox = new ComboBox { Width = 190, IsEditable = false };
             foreach (string name in new[] { "Plain", "Dress", "Commander" }) faceBox.Items.Add(name);
             faceBox.SelectedIndex = (int)StatusClock.ParseFace(_settings.StatusPanelFace);
             faceLine.Children.Add(faceBox);
-            pnlClock.Children.Add(faceLine);
-
-            var dial24 = new CheckBox { Content = new Label { Content = "24-hour dial" }, IsChecked = _settings.StatusPanelDial24, Margin = new Thickness(200, 3, 0, 0) };
-            dial24.Checked += (s, e) => _settings.StatusPanelDial24 = true;
-            dial24.Unchecked += (s, e) => _settings.StatusPanelDial24 = false;
-            pnlClock.Children.Add(dial24);
+            pnlStatus.Children.Add(faceLine);
 
             var dialLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
             dialLine.Children.Add(RowLabel("Dial", 200));
             var dialBox = new ComboBox { Width = 190, IsEditable = false };
-            foreach (string name in new[] { "Black", "Green", "Blue", "Cream" }) dialBox.Items.Add(name);
-            dialBox.SelectedIndex = System.Array.IndexOf(StatusClock.CommanderDials, StatusClock.ParseDial(_settings.StatusPanelCommanderDial));
+            dialLine.Children.Add(dialBox);
+            pnlStatus.Children.Add(dialLine);
+            bool filling = false;
+            string[] DialsOf(int f) => f == (int)BigClockFace.Commander ? StatusClock.CommanderDials : f == (int)BigClockFace.Dress ? StatusClock.DressDials : StatusClock.PlainDials;
+            void FillDials()
+            {
+                filling = true;
+                int f = faceBox.SelectedIndex;
+                string[] list = DialsOf(f);
+                string inUse = f == (int)BigClockFace.Commander ? StatusClock.ParseDial(_settings.StatusPanelCommanderDial)
+                    : f == (int)BigClockFace.Dress ? StatusClock.ParseOf(list, _settings.StatusPanelDressDial) : StatusClock.ParseOf(list, _settings.StatusPanelPlainDial);
+                dialBox.Items.Clear();
+                foreach (string name in list) dialBox.Items.Add(name == "Theme" ? "Follows the theme" : name);
+                dialBox.SelectedIndex = System.Array.IndexOf(list, inUse);
+                filling = false;
+            }
+            FillDials();
             dialBox.SelectionChanged += (s, e) =>
             {
-                if (dialBox.SelectedIndex >= 0) _settings.StatusPanelCommanderDial = StatusClock.CommanderDials[dialBox.SelectedIndex];
+                if (filling || dialBox.SelectedIndex < 0) return;
+                int f = faceBox.SelectedIndex;
+                string pick = DialsOf(f)[dialBox.SelectedIndex];
+                if (f == (int)BigClockFace.Commander) _settings.StatusPanelCommanderDial = pick;
+                else if (f == (int)BigClockFace.Dress) _settings.StatusPanelDressDial = pick;
+                else _settings.StatusPanelPlainDial = pick;
             };
-            dialLine.Children.Add(dialBox);
-            pnlClock.Children.Add(dialLine);
-            dialLine.Visibility = faceBox.SelectedIndex == (int)BigClockFace.Commander ? Visibility.Visible : Visibility.Collapsed;   // 2556C: shown for the Commander
             faceBox.SelectionChanged += (s, e) =>
             {
                 if (faceBox.SelectedIndex < 0) return;
                 _settings.StatusPanelFace = ((BigClockFace)faceBox.SelectedIndex).ToString();
-                dialLine.Visibility = faceBox.SelectedIndex == (int)BigClockFace.Commander ? Visibility.Visible : Visibility.Collapsed;
+                FillDials();
             };
+
+            var dial24 = new CheckBox { Content = new Label { Content = "24-hour dial" }, IsChecked = _settings.StatusPanelDial24, Margin = new Thickness(200, 3, 0, 0) };
+            dial24.Checked += (s, e) => _settings.StatusPanelDial24 = true;
+            dial24.Unchecked += (s, e) => _settings.StatusPanelDial24 = false;
+            pnlStatus.Children.Add(dial24);
             buildTasksFile();
         }
 
@@ -206,8 +226,8 @@ namespace Roda
             });
             line.Children.Add(own);
             Show();
-            pnlClock.Children.Add(line);
-            pnlClock.Children.Add(new TextBlock
+            pnlStatus.Children.Add(line);
+            pnlStatus.Children.Add(new TextBlock
             {
                 Text = "A Markdown checklist, one task a line. Roda reads the file again when it changes, so it can be edited anywhere.",
                 Opacity = 0.75, Margin = new Thickness(5, 2, 5, 0), TextWrapping = TextWrapping.Wrap
