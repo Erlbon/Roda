@@ -207,6 +207,11 @@ namespace Roda.Clock
             }
         }
 
+        /// <summary>The label of a done task's row: "done Tue 8 Dec"; empty for an open task and for a done one
+        /// whose line has no day.</summary>
+        public static string DoneLabel(ClockTask task, DateTime today)
+            => task.Done && task.DoneOn != null ? "done " + DayLabel(task.DoneOn.Value, today) : "";
+
         /// <summary>"Fri 11 Dec"; with the year when it is not this year's.</summary>
         public static string DayLabel(DateTime day, DateTime today)
             => day.ToString(day.Year == today.Year ? "ddd d MMM" : "ddd d MMM yyyy", En);

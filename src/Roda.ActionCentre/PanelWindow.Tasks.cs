@@ -61,7 +61,10 @@ namespace Roda.ActionCentre
             _tasksView.Children.Add(line);
 
             _taskRows = new StackPanel();
-            _tasksView.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = _taskRows });
+            var scroller = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = _taskRows };
+            // The bar takes room from the content only when it shows: keep the due labels clear of it.
+            scroller.ScrollChanged += (s, e) => _taskRows.Margin = new Thickness(0, 0, scroller.ComputedVerticalScrollBarVisibility == Visibility.Visible ? 14 : 0, 0);
+            _tasksView.Children.Add(scroller);
             BlockBody.Children.Add(_tasksView);
 
             Store.Changed += (s, e) => Dispatcher.BeginInvoke(new Action(TasksChanged));
@@ -136,7 +139,7 @@ namespace Roda.ActionCentre
             row.Children.Add(ring);
 
             // "2 days late" and "today" in the highlight, a later day muted; a done task shows none
-            string due = ClockTasks.DueLabel(task, today);
+            string due = task.Done ? ClockTasks.DoneLabel(task, today) : ClockTasks.DueLabel(task, today);
             if (due.Length > 0)
             {
                 bool amber = state == TaskDue.Late || state == TaskDue.Today;

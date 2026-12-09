@@ -174,6 +174,16 @@ namespace Roda.Clock.Tests
             Assert.Equal(TaskDue.Done, ClockTasks.State(TaskList.ParseLine("- [x] x  due:2026-12-01"), Today));
         }
 
+        [Fact]
+        public void A_done_task_shows_the_day_it_was_done()
+        {
+            Assert.Equal("done Tue 8 Dec", ClockTasks.DoneLabel(TaskList.ParseLine("- [x] x  done:2026-12-08"), Today));
+            Assert.Equal("done Mon 30 Nov", ClockTasks.DoneLabel(TaskList.ParseLine("- [x] x  done:2026-11-30"), Today));
+            Assert.Equal("done Fri 5 Dec 2025", ClockTasks.DoneLabel(TaskList.ParseLine("- [x] x  done:2025-12-05"), Today));
+            Assert.Equal("", ClockTasks.DoneLabel(TaskList.ParseLine("- [x] x"), Today));
+            Assert.Equal("", ClockTasks.DoneLabel(TaskList.ParseLine("- [ ] x  due:2026-12-08"), Today));
+        }
+
         // ---- the day typed at the end ----
 
         [Theory]
