@@ -484,16 +484,18 @@ power buttons with words and the user's picture).
   one click; brightness as a slider for each screen, a laptop's own screen through Windows and external screens through
   their own controls (DDC/CI). Until then neither icon is shown. Sources: 892's PowerDisplay and twinkle-tray (above).
 
-## 3w. Decided Yes: Tailscale in the network item; tasks and calendars by the clock (9 Dec 2026, no cards yet)
+## 3w. Decided Yes: Tailscale in the network item; provider sign-in, calendars and tasks (9 Dec 2026, no cards yet)
 
 Erlend, 9 Dec 2026: "network gets tailscale /headscale support built in. Action centre clock/calendar gets task list
-added", then "Ical support for the calendar. We need to offer to link to different providers". All three are on the
-list; how each is built goes on a decision page first.
+added", then "Ical support for the calendar. We need to offer to link to different providers", then "Add option to log
+onto the major providers from our user page in the action bar". All four are on the list. The open questions in each
+row are settled in the build thread, not on a decision page first (Erlend, 9 Dec 2026: "defer to a build thread").
 
 | What | Size | Note |
 |---|---|---|
 | Tailscale in the network item: Tailscale and headscale built in, beside Wi-Fi and Ethernet in the menu-bar and action-centre network item (486). Signed in or not, this PC's tailnet address, the other machines with their state, connect and disconnect, and sign in to a tailnet on tailscale.com or on your own headscale server (its address set in Roda) | medium | The info stamp already reads a Tailscale row (2015C, 2021B). Tailscale's client and headscale are both BSD-3, so ports are allowed with their notices. To decide: Roda drives Windows' own Tailscale client (its `tailscale.exe` command line and local service), or carries the network part itself as a Spoke (section 5); exit nodes, MagicDNS and Taildrop in the first build or later; in RodaPE too; the Machines menu reaching tailnet machines (3l) |
 | Calendars in the action centre's clock: iCalendar (.ics) support, and an offer to link the calendar to a provider. Events show under the month view and as a mark on their day; a link is added, named, coloured and removed in the Clock group of Roda's settings | medium | Providers to offer: an .ics subscription address (any provider's "secret address", read only), CalDAV (iCloud, Fastmail, Nextcloud, many others; read and write), Google Calendar and Microsoft 365 / Outlook.com (each through its own sign-in and API). To decide: which providers in the first build; read only or also make events; how often to fetch, and offline use; where sign-in tokens are kept (Windows' credential store); reminders as action-centre alerts; an iCalendar library under MIT, BSD or Apache, or our own reader; whether a CalDAV link also brings its tasks (VTODO) to the task list below |
+| Sign in to the major providers from the user page: the action centre's footer with the account picture and name (`PanelWindow.User.cs`) opens a page listing Google, Microsoft (365 and Outlook.com) and Apple (iCloud), plus CalDAV for any other, each with Sign in or Sign out and what it is linked to. One sign-in per provider serves every Roda part that uses it: the calendars and the task list above first | medium | Each provider's own sign-in in the browser (OAuth); for iCloud and CalDAV an app-specific password; Roda never sees a provider password, and tokens are kept in Windows' credential store. These are links to the user's own accounts, not a Roda account (Roda's web page lists "an account to sign in to" as not wanted). To settle in the build thread: which Roda parts may use each link besides calendars and tasks (mail counts, contacts, files), and what Sign out removes |
 | A task list in the action centre's clock and calendar: tasks beside the month view, ticked off there, with a due date shown on its day | medium | Sits with the clock's box and menu (1909B-1922A, 2420B-2426B). To decide: Roda's own list kept on the PC, or tasks from somewhere else (Microsoft To Do, Outlook, CalDAV, a Markdown file); reminders as action-centre alerts; whether a task's day shows in the month view |
 
 ## 4. Later (ask again when this list is planned)
