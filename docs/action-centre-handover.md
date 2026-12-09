@@ -1635,7 +1635,11 @@ on 8 Dec: 2390-2393 used and answered (2390B 2391A 2392A 2393A; first asked as 2
 the first Spokes, Roda's engines (claimed 8 Dec 2026 by the SoMe/Steam thread; page C:\Temp\Claude\roda-spoke-names;
 see ROADMAP section 5; 2400-2404 used and answered 8 Dec: 2400A 2401A 2402B 2403B 2404A, so Spoke-Garrio,
 Spoke-Fruor, Spoke-Otium, Spoke-Negotium, Spoke-Struo). 2410-2419 Ianitor on PowerShell 7, step 4: 7 as the default shell (claimed 8 Dec 2026 by
-the pwsh 7 default thread; page C:\Temp\Claude\ianitor-pwsh7-default). Next free 2420.
+the pwsh 7 default thread; page C:\Temp\Claude\ianitor-pwsh7-default). 2420-2429 the clock's menu (claimed 8 Dec 2026 by the start-time
+thread; its entry is on branch claude/clock-menu-decisions, not yet in main). 2430-2479 the Ianitor code review of main
+66ecbd3..e0bcd12 (9 Dec 2026, 50 cards; all answered 9 Dec: Yes to all except Later for 2458, 2463, 2476 and 2478; fixes
+in Erlbon/Ianitor pull request 11; record C:\Temp\Claude\ianitor-dev\records\ianitor-code-review-2026-12-09, answers in
+answers-2026-12-09.md). Next free 2480.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
