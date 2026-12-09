@@ -17,7 +17,11 @@ namespace Roda.Search.Tests
         {
             string exe = Path.Combine(AppContext.BaseDirectory, "RodaSearchHost.exe");
             Assert.True(File.Exists(exe), "RodaSearchHost.exe is not beside the tests");
-            using var host = Process.Start(new ProcessStartInfo(exe, "--drives -") { UseShellExecute = false });
+            // A pipe of its own: without it the test reached the user's running helper (9 Dec 2026) and would have
+            // sent it "stop".
+            string suffix = ".test-" + Guid.NewGuid().ToString("N");
+            SearchPipe.NameSuffix = suffix;
+            using var host = Process.Start(new ProcessStartInfo(exe, "--drives - --suffix " + suffix) { UseShellExecute = false });
             try
             {
                 PipeResponse status = null;
@@ -39,6 +43,7 @@ namespace Roda.Search.Tests
             finally
             {
                 if (!host.HasExited) host.Kill();
+                SearchPipe.NameSuffix = "";
             }
         }
     }

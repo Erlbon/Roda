@@ -442,6 +442,186 @@ Snooze, StateLines/LoadState; ClockRequests.TryLength/TryPreset. Settings: Clock
 PanelWindow.Timers.cs rewritten; alerts carry "Again" / "Snooze 10 min" (ActionCentreHost.Clock.cs); the bar's mark is
 filled or hollow (Clock.xaml.cs). The tick runs only while the panel shows. Not tried live yet.
 
+Answers of 9 Dec 2026 on the status panel's clock, calendar and task list (build thread for roadmap 3y's task list
+row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 are built (see "Built" below).
+- 2546A the block is always shown, under the two rows at the top of the panel, above the alerts.
+- 2547A a toggle: the block shows either the big clock or the month view, flipped by small signs in its corner; it
+  remembers the last one. The date and week number stay in its top line.
+- 2548C the big clock's look is a choice in the Clock group of Roda's settings: round face and digits (start value),
+  round face only, digits only. Erlend, same day: "we should be making some options for the clock face. I want one of
+  them to be based on the Vostok Komandirskie. I think that should be legally okay, Rolex probably not". So more faces
+  follow, on a mockup page of their own.
+- 2549B the task list is a third state of the same block (clock, month view, tasks), one at a time. (The suggestion
+  was a box of its own under the block; he chose the shorter panel.)
+- 2550A tasks are kept in a plain Markdown file, tasks.md, one checklist line per task with due: and done: dates; it
+  starts in Roda's settings folder, Settings, Clock can point it at another file, and Roda reads it again when it
+  changes. Provider tasks can come later beside it (3z).
+- 2551A a line at the bottom of the list to click and type into; Enter adds and keeps the line ready, Esc gives the
+  keyboard back; a click on a task's text edits it. Dates as the search box reads them; the search box learns "task ...".
+- 2552B a late or due task turns amber and moves to the top, its day is marked in the month view, and one alert a
+  day (the first time Roda runs that day) says what is due and what is late. No time of day on a task.
+- 2553A (asked in chat, 9 Dec; Erlend: "What is really the difference between icon and buttons in the side panel, and
+  why should we treat them differently?") the panel's two top rows become one group with no dividing line, and all
+  eight items (Wi-Fi, volume, battery, Bluetooth, brightness, light/dark, timers, do not disturb) can move between the
+  menu bar and the panel. The pin stays in the panel. The group wraps to two lines.
+- Clock faces (9 Dec): a face after an old Vostok dress watch (his photo: cream dial, wedge markers, numerals at 12
+  and 6, tapering hands) and one after the Komandirskie, each also with a 24-hour dial ("Some vostoks also has a 24h
+  dial. I want that as an option"). Our own drawings; the Vostok name, logo and text lines are left off (Erlend:
+  "Leave vostok off and that is fine"). The faces' working names are Plain, Dress and Commander; a "Face" line in
+  Settings, Clock picks one. Answered on the faces page, 9 Dec, all four as recommended:
+- 2554A a tick "24-hour dial" under the Face line; it works on every face, Plain included.
+- 2555A a 24-hour dial has 24 at the top (midnight up), as on Vostok's 24-hour watches.
+- 2556C a "Dial" line shown when the face is Commander: black (start value), green, blue or cream.
+- 2557A Dress and Commander keep their own colours in every theme; Plain follows the theme.
+- Built 9 Dec, slice 1 (2546A, 2547A, 2548C): the drawings moved to src/Roda.ActionCentre/ClockVisuals.cs (public;
+  ClockMonthView has an inPanel look, PlainFace is the big face) and are shared by the clock's menu and the panel.
+  The block is ClockBlock in PanelWindow.xaml, built in PanelWindow.Clock.cs; its words and hand angles are
+  Roda.Clock.StatusClock (tests: StatusClockTests). Settings: StatusPanelBigClock, StatusPanelBlockView; Settings,
+  Clock has the "Status panel / Big clock" line. A click on a day names its holiday and .ics events under the month.
+  Not tried live yet. Left for later slices: the tasks (third state), Dress and Commander, the 24-hour dial, 2553A.
+  Known: the block's date words (weekday, month) are English in every language, as in the box beneath the clock.
+- Slice 1, changed the same day while Erlend looked at it live: the round face beside the digits is 180 px (the
+  mockup had 150; "Lots of space around the clock"), and the pin is tilted 45 degrees in the status panel and the app
+  bar. Erlend saw slice 1 live and flipped the block himself.
+- Built 9 Dec, slice 2 (2549B, 2550A, 2551A, 2552B), the task list:
+  - The store is src/Roda.Clock/ClockTasks.cs (TaskList: the lines of tasks.md, the order, add, tick, edit, remove;
+    ClockTasks: the due labels, the day typed at the end, the day's alert) and TaskStore.cs (the file: written after
+    every change made here, read again 0.4 s after it was last touched on disk; a byte order mark and the file's line
+    ends are kept). Lines that are not checklist lines, and task lines nobody changed, are written back as they were;
+    a changed task is written as "- [ ] text  due:2026-12-11". A ticked task keeps its due: beside done:, so
+    unticking brings the day back. Tests: ClockTaskTests. Shared as Roda.Clock.ClockHub.Tasks.
+  - Order: late (the longest late first), due today, dated (the nearest first), undated, done last (the latest done
+    first). Labels: "2 days late", "today", "Fri 11 Dec" (with the year when it is another year's).
+  - The day at the end of what is typed: today, tomorrow, a weekday (mon ... sunday: the next one, never today),
+    day.month[.year] ("12.12": the next one ahead) or 2026-12-11. English words only. A day alone is not split off.
+  - The file: Settings.TasksFile (empty = tasks.md beside settings.json), Settings, Clock, "Tasks file" with
+    "Choose..." and "Roda's own file". The file is made when the first task is added.
+  - The block: a third sign, StatusBlockView.Tasks, PanelWindow.Tasks.cs. The list scrolls inside the block's 212 px.
+    A ring ticks a task off or on again. The line at the bottom: Enter adds and stays ready, Esc gives the keyboard
+    back to the window that had it; a small line under it says what Enter will do ("Enter adds it, due Fri 11 Dec").
+    A click on a task's text edits it in its place, the due day written after the words as 11.12.2026; Enter saves,
+    and an emptied line removes the task (not asked: the only way to remove a task from the panel). While typing, the
+    panel does not close when the pointer leaves it. The panel takes the keyboard with Native.TakeFocus and hands it
+    back the same way.
+  - Due days: a short amber line under the number in the month view (it takes the place of the events' dot; hover and
+    a click name the tasks too). One alert a day (source "Tasks", blue, "1 due today, 1 late" and the names), at
+    start or when midnight passes while Roda runs; Settings.TasksAlertDay remembers the day, also a day with nothing
+    due. Do not disturb holds it like any normal alert.
+  - The search box: "task order printer ink fri" gives "Add the task: order printer ink (due Fri 11 Dec)"; Enter adds
+    it and opens the status panel on the list. Not asked: when a program matches the same words ("task manager",
+    "task scheduler") the task row is not chosen at once, so Enter still means the search; Down reaches the row.
+  - Tried live 9 Dec (the `roda` MCP tools did not connect, so Roda was built and started by hand and driven through
+    its control pipe). Seen working: the list, its order and labels; typing in the "Add a task" line (the keys reach it
+    in the no-activate panel), Enter adds and keeps the line ready, Esc gives the keyboard back to the window it came
+    from; a click on a task's text edits it in place; the ring ticks (and writes done:DATE); the file is followed
+    within a second; scrolling with nine tasks; the due line in the month view; the day's alert ("Tasks: 1 due
+    today, 1 late"); "task ..." in the search box adds a task. Found and fixed: the scrollbar sat over the due labels
+    (the rows now keep 14 px clear while it shows). Added at Erlend's request: a done task shows "done Tue 8 Dec"
+    (ClockTasks.DoneLabel). Seen, not fixed: the first ring click after another program has been in front is slow
+    (noticeable delay; other clicks in the panel are only a little slower; the task code is the same path as Add and
+    Edit, so it is probably the no-activate window's first click). Not tried: the "Tasks file" line in Settings,
+    Norwegian, the timers' "Other..." and alarm boxes (they still only call Focus(); not changed). Left for later
+    slices: Dress and Commander, the 24-hour dial, 2553A.
+  - Built 9 Dec (branch claude/space-commands): `ClockRequests.ParseTyped` (a leading space makes the typed text a
+    command; all clock requests and task), used by the search box's clock row and quick Enter; the "program matches
+    the same words" exception is gone. NOT built: the bold verb in the typed text (a plain TextBox cannot bold one
+    word; it needs a layer over the box), the help line. Not tried live yet.
+  - Decided by Erlend 9 Dec after the live try (2558A): an emptied edit line removing the task stays
+    as built. Commands in the search box start with a space: a leading space plus a known verb (task, timer,
+    stopwatch, until, since, the old/new style dates) is a command and the verb turns bold; the same words without
+    the space are a plain search. This replaces the "no match for the same words" rule for "task ...", and it holds
+    for ALL clock requests, not only task, so it is its own change (parsing in Roda.Clock.ClockRequests, the search
+    box in Roda.Search.Shell/FileSearchBox.xaml.cs, texts, tests). Open for it: the bold in the typed text needs
+    a layer over the plain TextBox (or the bold sits in the result row only); a help line so the mode can be found;
+    "task ..." without the space stops being a command.
+- Built 9 Dec, slice 3 (2554A-2557A), the faces and the 24-hour dial (branch claude/slice3-faces-bc2275):
+  - Settings, Clock, "Status panel": a "Face" line (Plain, start; Dress; Commander), a tick "24-hour dial" (every
+    face), and a "Dial" line (Black, start; Green; Blue; Cream) shown only while the face is Commander. Saved as
+    Settings.StatusPanelFace, StatusPanelDial24, StatusPanelCommanderDial; parsed by Roda.Clock.StatusClock
+    (ParseFace, ParseDial, BigClockFace, CommanderDials; tests in StatusClockTests); read by the panel through
+    IActionCentreOptions.ClockFace, ClockDial24, CommanderDial. The block redraws on the next tick after a change.
+  - Drawings: src/Roda.ActionCentre/WatchFaces.cs, WatchFace (Dress and Commander) on the mockup's 140 grid, scaled;
+    both keep their own colours in every theme (2557A). PlainFace got a 24-hour mode (24 ticks, 24 / 6 / 12 / 18 in
+    the muted colour, theme colours as before). On a 24-hour dial the hour hand goes round once a day with midnight
+    up (2555A): StatusClock.HandAngles(t, dial24). All faces share IBigFace.Update(time).
+  - Commander: the date window at three o'clock shows the real day of the month (the mockup had a fixed 9); on a
+    24-hour dial it takes the place of the "6". Dress on a 24-hour dial has numerals at 24, 6, 12 and 18 and a dot
+    between the wedges.
+  - Tried live through the control pipe (settings set one by one, pictures of the panel at 18:24): Dress, Dress 24,
+    Commander black, Commander 24 green, Commander cream, Plain 24; all drew as the mockup, hands right for 18:24.
+    Not seen yet by Erlend. The block's buttons can be pressed without the pointer through
+    C:\Temp\Claude\roda-status-clock\uia-click.ps1 (UI Automation; AutomationId BlockClockButton, BlockMonthButton,
+    BlockTasksButton).
+  - After PR 54, same day (Erlend, live): "we need a separate side panel menu": the status panel's lines (Big clock,
+    Face, 24-hour dial, Dial, Tasks file) left the Menu Bar page's Clock group and have their own Settings page
+    "Status panel" after Menu Bar (SettingsStatusPanelTab.cs; Show("statuspanel") opens it). "Black Commander is
+    nice, blue and green just need something little extra", "it is the edge that feels off": the Commander's ring
+    leans to the dial's colour, the blue and green dials have a soft glow from the middle, a thin bright line sits
+    outside the ring (he likes it) and a soft dark groove inside it (the first try, a thin hard silver line, was "very
+    rough"); the faces are drawn at 94 per cent inside their frame; Dress got two thin lines on its case.
+    Then Erlend sent his photo of the real watch ("this is the true bevel"): the Commander's ring is now a wide
+    polished steel bezel (a light-to-dark gradient, a red dot at the top, the minute scale 10 to 50 upright with 40
+    and 50 in red and the 30 on a dark plate), the dial sits inside it at 91.5 per cent; no text or logo from the
+    photo. Redrawn after measuring the photo (19:40): the dial is about 73 per cent of the bezel's radius; from
+    outside in a thin darker-grey edge, a flat mid-silver band with the five numbers (each on a raised block: a
+    groove, a dark line with a bright one beside it, on each side; no plate behind the 30, "all or none"; the numbers
+    follow the ring), and a bright sloped chamfer by the glass. The band's colour went back and forth: the photo's
+    own CED5DB looked "all white" on the panel, so it is mid silver (B4BAC2 / 959CA6 / AAB1BA). Hands are sharp
+    swords. Erlend: "I think we have a good design now with the extra lines. It is just the matter of colouring
+    right". A click on the round face opens a menu (face, 24-hour dial, Commander's dial): built, not yet tried
+    with a real click. Open: "clicking on the clock face would be a better place to configure it" (Erlend); "this one looks a bit
+    strange" about Dress with the 24-hour dial (not said what; the wedges are sparse between four numerals).
+  - Third try, 9 Dec 20:10 (branch claude/beautiful-villani-9dd858, not merged). Erlend rejected the rings ("1996-era
+    graphics", "you learned nothing from the white line debacle") and the flat zones, and gave two models: a
+    brushed-steel commander's watch with a minute bezel, and a gold dress watch with a silver sunburst dial, open
+    numerals at the even hours and sticks at the odd ones. WatchFaces.cs is rewritten: the parts that never move
+    (the shadow under the watch, case, bezel, dial) are a picture worked out once, point by point (WatchPaint, 560
+    pixels, four samples a pixel, kept per dial colour): the metal is shaded by how its surface faces a light at the
+    top left, with the grain of brushed steel, the cuts beside each bezel number, a milled side, polished gold and
+    the sunburst's rays; nothing is white (steel stops at 0.86, gold at 0.93). Numerals (Bahnschrift, as shapes),
+    marks, the star, the date window and the hands (steel swords with a glowing middle, two-faceted gold, each
+    with a blurred shadow) are shapes on top. The Dress is no longer the cream dial with wedges.
+    Faces are drawn to PNG without Roda by C:\Temp\Claude\roda-face-render (dotnet run -c Release -- out), so a try
+    costs no restart of his desktop. Shown to Erlend as pictures; not yet seen live.
+  - 9 Dec 20:13 to 20:29: seen live ("These are gorgeous"). Every face now has dials, all treated alike (Erlend:
+    "why is the Dress watch treated differently than the commander", "should not both have a secondary popup menu"):
+    Plain: Theme (follows the theme) or Dark; Dress: Silver or Dark; Commander: Black, Green, Blue, Cream. Settings
+    StatusPanelPlainDial and StatusPanelDressDial (StatusClock.PlainDials, DressDials, ParseOf). The face menu is
+    Plain, Dress, Commander, each with its dials in a side menu (choosing a dial chooses the face), then the 24-hour
+    dial tick; he approved the mockup ("Perfect"). The Settings page has Face, one Dial line that follows the face,
+    and the tick. The face menu works with a real click (his). Layout rounding is off inside the round faces (the
+    Plain rim looked wobbly). Not yet seen live: the side menus and the dark Plain.
+  - The Skeleton face, 9 Dec 20:52 to 21:10 (branch claude/skeleton-watch-6da54f, not pushed, not merged; Erlend
+    asked how a skeleton watch would be done and wanted a thread for it). The fourth face: the movement shows through
+    a cut-out dial. src/Roda.ActionCentre/SkeletonFace.cs, built in layers like the other watches: (1) a still picture
+    of the shadow, the bezel and the movement's dark floor; (2) the wheels, each a small picture that is turned, with
+    a sheen on top that does not turn (so the light stays at the top left) and a soft shadow under it: barrel with
+    its mainspring, centre, third and fourth wheels, escape wheel, pallet fork, balance and its hairspring (a line
+    worked out anew at each frame, so it breathes); (3) a still picture with holes: the finger bridges (slim at the
+    jewel, broad at the foot, cut edges that catch the light, Geneva stripes, rubies in gold settings, screws), the
+    striped plate at the lower left and the dark chapter ring, with the shadows they throw on the wheels; (4) marks
+    and thin blued hands as shapes. The bridges are one distance function (WatchPaint.BridgeDistance), so a bridge
+    is moved by changing a few numbers; wheel places are in SkeletonPlan. Rates are Roda.Clock.Movement's, pure and
+    tested (MovementTests): 21 600 beats an hour, the balance three swings a second, the escape wheel once in five
+    seconds in thirty steps, the fourth wheel once a minute, the third eight times an hour, the centre wheel with
+    the minute hand, the barrel once in eight hours; all set at every frame with the hands. Dials: Steel (steel
+    bridges, brass wheels) and Gold (gilt bridges, steel wheels): StatusClock.SkeletonDials, setting
+    StatusPanelSkeletonDial; in the face menu and Settings like the others; the 24-hour tick gives 24, 6, 12, 18 and
+    dots at the odd hours. Pictures: C:\Temp\Claude\roda-skeleton-render (dotnet run -c Release -- out). Shown to
+    Erlend as pictures at 21:06; NOT seen live: the motion, and what turning six pictures at every frame costs the
+    processor, need a running Roda (ask him first).
+  - 9 Dec 21:11 to 21:22, what the faces cost (2560B: bring it down before merging). Measured in a test window of
+    the file renderer (dotnet run -c Release -- cpu), ten seconds a face, share of one processor core while shown:
+    before: Plain 3 %, Dress 20 %, Commander 18 to 26 %, Skeleton 25 %. Two causes: the hands were set at every
+    frame the screen draws (60 a second), and the hands' shadows went through a blur effect that was redrawn at
+    every move. Now the hands are set by a timer, 20 times a second (the Skeleton 30, for its balance):
+    WatchFace.HandPace and MovementPace; and the shadows are soft without the effect (a darker middle, a lighter
+    wide outline). After: Commander about 2 %, Dress about 5 %, Skeleton about 8 % (3 % at 20 a second). The
+    figures swing by a few points from run to run. Not seen live at the new pace.
+  - 9 Dec 21:14 (2562A): the Plain face is Light or Dark in every theme and no longer follows the theme (Erlend:
+    "Plain has dark and follow the theme, but no light?", "follow the theme is not important here"). PlainDials is
+    Light, Dark; a saved "Theme" reads as Light. This replaces 2557A for the Plain face.
+
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
 About menu into both builds); 1930A, 1980C and 2012 assume Places, so it comes back on the desktop build (not built yet).
@@ -1635,7 +1815,11 @@ on 8 Dec: 2390-2393 used and answered (2390B 2391A 2392A 2393A; first asked as 2
 the first Spokes, Roda's engines (claimed 8 Dec 2026 by the SoMe/Steam thread; page C:\Temp\Claude\roda-spoke-names;
 see ROADMAP section 5; 2400-2404 used and answered 8 Dec: 2400A 2401A 2402B 2403B 2404A, so Spoke-Garrio,
 Spoke-Fruor, Spoke-Otium, Spoke-Negotium, Spoke-Struo). 2410-2419 Ianitor on PowerShell 7, step 4: 7 as the default shell (claimed 8 Dec 2026 by
-the pwsh 7 default thread; page C:\Temp\Claude\ianitor-pwsh7-default). Next free 2420.
+the pwsh 7 default thread; page C:\Temp\Claude\ianitor-pwsh7-default). 2420-2429 the clock's menu (claimed 8 Dec 2026 by the start-time
+thread; its entry is on branch claude/clock-menu-decisions, not yet in main). 2430-2479 the Ianitor code review of main
+66ecbd3..e0bcd12 (9 Dec 2026, 50 cards; all answered 9 Dec: Yes to all except Later for 2458, 2463, 2476 and 2478; fixes
+in Erlbon/Ianitor pull request 11; record C:\Temp\Claude\ianitor-dev\records\ianitor-code-review-2026-12-09, answers in
+answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x). 2530-2545 the naming review (9 Dec 2026, roadmap section 6; first claimed as 2510-2525, renumbered by adding 20 because of the clash with Vigil; all answered 9 Dec; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d). 2546-2559 the status panel's clock, calendar and task list (9 Dec 2026, the build thread for roadmap 3y's task list row and the 8 Dec big-clock idea; 2546-2552 answered 9 Dec: A, A, C, B, A, A, B). 2553A the top rows, in chat; 2554-2557 clock faces, answered 9 Dec: A, A, C, A. Next free 2558 in it. 2560-2579 remote desktop, client and server: the roadmap's gaps (claimed 9 Dec 2026, branch claude/remote-desktop-gaps-72fcde; page C:\Temp\Claude\roda-remote-desktop; 2560-2578 answered 9 Dec, all as recommended: 2560A-2574A, 2575D, 2576A, 2577B, 2578A, see ROADMAP 3aa; 2579A VNC, in chat the same day). 2580-2589 remote desktop standards, the VNC and other standards discussion in chat (claimed 9 Dec 2026, branch claude/remote-standards-spice; 2580B SPICE answered 9 Dec, see ROADMAP 3aa; 2581A QEMU issue 1426 and 2582B WHPX testing, in chat 9 Dec after the QEMU research, branch claude/qemu-windows-2581, see ROADMAP section 4; next free in it 2583). Next free 2590 for other threads.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
