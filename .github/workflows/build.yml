@@ -69,19 +69,19 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
           "Roda $v" >> $env:GITHUB_STEP_SUMMARY
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Roda-x64-${{ steps.version.outputs.version }}
           path: src/Roda/bin/Release/net10.0-windows/publish-x64/
           retention-days: 30
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: RodaPE-x64-${{ steps.version.outputs.version }}
           path: out/RodaPE-x64/
           retention-days: 30
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: RodaSetup-x64-${{ steps.version.outputs.version }}
           path: out/RodaSetup_x64.exe
