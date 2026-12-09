@@ -70,6 +70,40 @@ namespace Roda.FeatureDesktops
             return Uri.TryCreate(whole, UriKind.Absolute, out u) && !string.IsNullOrEmpty(u.Host) ? u.AbsoluteUri : null;
         }
 
+        /// <summary>
+        /// 8 Dec 2026 (Erlend: "vg" became http://vg/, "needs to be a checker here"): the host of a whole address when it
+        /// is a bare name with no dot (a machine on the home network, or a site typed without its ending), which must be
+        /// looked up before the page is saved; null for localhost, an IP address or a name with a dot.
+        /// </summary>
+        public static string BareHostToCheck(string wholeAddress)
+        {
+            string host = HostOf(wholeAddress);
+            if (string.IsNullOrEmpty(host) || host.Contains('.') || host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) return null;
+            if (System.Net.IPAddress.TryParse(host, out _)) return null;
+            return host;
+        }
+
+        /// <summary>The whole names to try for a bare name that is not on the network: this country's ending first
+        /// ("vg" in Norway: vg.no), then .com. Region is a two-letter country code such as "NO".</summary>
+        public static IReadOnlyList<string> FullNameGuesses(string bareHost, string region)
+        {
+            var list = new List<string>();
+            if (string.IsNullOrEmpty(bareHost)) return list;
+            string r = (region ?? "").Trim().ToLowerInvariant();
+            if (r == "gb") r = "uk";
+            if (r.Length == 2 && r.All(char.IsLetter)) list.Add(bareHost + "." + r);
+            if (!list.Contains(bareHost + ".com")) list.Add(bareHost + ".com");
+            return list;
+        }
+
+        /// <summary>The whole address with its host swapped for another (path and query kept); https for a public name.</summary>
+        public static string WithHost(string wholeAddress, string newHost)
+        {
+            if (!Uri.TryCreate(wholeAddress ?? "", UriKind.Absolute, out Uri u)) return null;
+            var b = new UriBuilder(u) { Host = newHost, Scheme = Uri.UriSchemeHttps, Port = -1 };
+            return b.Uri.AbsoluteUri;
+        }
+
         private static bool IsPrivateAddress(string host)
         {
             if (!System.Net.IPAddress.TryParse(host, out System.Net.IPAddress ip)) return false;

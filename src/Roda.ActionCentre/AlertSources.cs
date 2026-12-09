@@ -102,9 +102,31 @@ namespace Roda.ActionCentre
                 {
                     _updateCheckRunning = false;
                     if (t.Status != TaskStatus.RanToCompletion || t.Result == null) return;
-                    Offer("windows-update", AlertRules.WindowsUpdate(t.Result.Value));
+                    Alert a = AlertRules.WindowsUpdate(t.Result.Value);
+                    if (a != null) AddOpenWindowsUpdate(a);
+                    Offer("windows-update", a);
                 }));
             });
+        }
+
+        /// <summary>
+        /// 8 Dec 2026: the update alert gets a button to Windows Update (clicking it did nothing). While Roda is the logon
+        /// shell, Windows Settings cannot open (2049A), so the alert says so instead of offering a button that cannot work.
+        /// </summary>
+        private static void AddOpenWindowsUpdate(Alert a)
+        {
+            if (ManagedShell.Common.Helpers.EnvironmentHelper.IsAppRunningAsShell)
+            {
+                const string note = "Windows Update is in Windows Settings, which cannot open while Roda is the shell.";
+                a.Message = string.IsNullOrEmpty(a.Message) ? note : a.Message + ". " + note;
+                return;
+            }
+            a.ActionText = "Open Windows Update";
+            a.Act = () =>
+            {
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:windowsupdate") { UseShellExecute = true }); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: Windows Update did not open: " + ex.Message); }
+            };
         }
     }
 }
