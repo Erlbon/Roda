@@ -1962,6 +1962,24 @@ on auto-hide until the watchdog or the next start puts them back (1807A). End it
 & "<path>\Roda.exe" /quit        # 0 ended, 2 not running, 3 did not end within 20 s
 ```
 
+Starting Roda from an AI thread (9 Dec 2026, Erlend: "Both, B and A"). A thread that started Roda from its own shell
+killed it when the thread was archived (the app ends the thread's processes), and Explorer's taskbar was left on
+auto-hide. Such a Roda also ran inside the Claude app's container, so its settings, logs and taskbar note went to the
+app's private copy (`%LOCALAPPDATA%\Packages\Claude_...\LocalCache\Local\Roda`), where Erlend's own Roda never sees them.
+Since then a Roda started by anything but the shell's Explorer has Explorer start it again and ends at once
+(ShellRelaunch.cs; logged in `Logs\roda-start.txt` of the starter's view). So:
+
+- Start Roda with a plain `Start-Process "<path>\Roda.exe"`. Never `& $exe` or `Start-Process -Wait`, and never wait on
+  the PID `Start-Process -PassThru` returns: that copy ends within a second. Find the running one with
+  `Get-Process Roda` a few seconds later (its parent is Explorer).
+- Never start it through `explorer.exe "<path>\Roda.exe"` in a build older than this change: that runs a short-lived
+  explorer.exe in the thread's job, and Roda still dies with the thread.
+- `/viashell=true` keeps a copy where it was started (a harness that must own the process). Such a copy dies with the
+  thread and writes to the private copy, so quit it with `/quit` before the thread ends.
+- A thread reading `%LOCALAPPDATA%\Roda` sees the private copy of a file wherever one exists, which hides the real file
+  (tested 9 Dec 2026: the log and the taskbar note looked stale). To see Roda's real logs or settings, ask Roda through
+  `/ctl`, or read them from a process outside the container.
+
 The control channel needs "Developer tools" ticked (Roda Settings, Advanced) and a restart of Roda. Then:
 
 ```powershell
