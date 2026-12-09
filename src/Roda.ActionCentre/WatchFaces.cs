@@ -28,9 +28,9 @@ namespace Roda.ActionCentre
     // in it is white. The parts that carry meaning or move (numerals, marks, hands, the date) are shapes on top.
     // Models: Erlend's two pictures of 9 Dec 2026, a brushed-steel commander's watch with a minute bezel and a gold
     // dress watch with a silver sunburst dial.
-    public enum WatchKind { Dress, Commander, DressDark }
+    public enum WatchKind { Dress, Commander, DressDark, Skeleton }
 
-    public sealed class WatchFace : Canvas, IBigFace
+    public sealed partial class WatchFace : Canvas, IBigFace
     {
         private const double Box = 140, Mid = 70;
 
@@ -46,6 +46,12 @@ namespace Roda.ActionCentre
             LayoutTransform = new ScaleTransform(size / Box, size / Box);
             UseLayoutRounding = false;   // rounding to whole pixels bent the round rim (Erlend, 9 Dec 2026: "is this wobbly?")
             SnapsToDevicePixels = false;
+            if (kind == WatchKind.Skeleton)
+            {
+                DrawSkeleton(string.Equals(dial, "Gold", StringComparison.OrdinalIgnoreCase));   // SkeletonFace.cs
+                HookGlide();
+                return;
+            }
             int dialRgb = DialColour(dial);
             var still = new Image
             {
@@ -56,11 +62,23 @@ namespace Roda.ActionCentre
             Children.Add(still);
             if (kind != WatchKind.Commander) DrawDress(kind == WatchKind.DressDark);
             else DrawCommander(dialRgb);
-            // the hands glide: set at every frame the screen draws, while the face is on screen (Erlend, 9 Dec 2026: "why do
-            // the hands move like on a $10 timex")
-            Loaded += (s, e) => { CompositionTarget.Rendering -= Glide; CompositionTarget.Rendering += Glide; };
-            Unloaded += (s, e) => CompositionTarget.Rendering -= Glide;
+            HookGlide();
         }
+
+        private void HookGlide()
+        {
+            // the hands glide while the face is on screen (Erlend, 9 Dec 2026: "why do the hands move like on a $10 timex").
+            // Not at every frame the screen draws: that cost a quarter of a processor core (measured 9 Dec 2026). The
+            // tip of the second hand moves under a tenth of the face's width a second, so it glides as smoothly when it
+            // is set Pace times a second; the angles come from the clock, so an uneven tick does not show.
+            var glide = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(1000.0 / (_movement != null ? MovementPace : HandPace)) };
+            glide.Tick += Glide;
+            Loaded += (s, e) => glide.Start();
+            Unloaded += (s, e) => glide.Stop();
+        }
+
+        /// <summary>How many times a second the hands are set; the Skeleton's, whose balance swings three times a second.</summary>
+        internal static double HandPace = 20, MovementPace = 30;
 
         /// <summary>The four dials of the Commander (2556C): the setting's words.</summary>
         public static int DialColour(string dial) => (dial ?? "").ToLowerInvariant() switch
@@ -127,7 +145,9 @@ namespace Roda.ActionCentre
             var shadowTurn = new TransformGroup();
             shadowTurn.Children.Add(turn);
             shadowTurn.Children.Add(new TranslateTransform(0.8, 1.3));
-            _shadows.Children.Add(new Polygon { Points = points, Fill = Rgb(0x000000, 0x70), RenderTransform = shadowTurn });
+            // soft without a blur effect (which was redrawn at every move of a hand and cost a third of the face's
+            // processor time): a darker middle and a lighter fringe, the outline drawn wide and round
+            _shadows.Children.Add(new Polygon { Points = points, Fill = Rgb(0x000000, ShadowBlur ? (byte)0x70 : (byte)0x48), Stroke = ShadowBlur ? null : Rgb(0x000000, 0x26), StrokeThickness = 1.5, StrokeLineJoin = PenLineJoin.Round, RenderTransform = shadowTurn });
             var hand = new Polygon { Points = points, Fill = fill, Stroke = stroke, StrokeThickness = strokeThickness, StrokeLineJoin = PenLineJoin.Round, RenderTransform = turn };
             Children.Add(hand);
             return hand;
@@ -135,9 +155,12 @@ namespace Roda.ActionCentre
 
         private void AddShadowLayer()
         {
-            _shadows.Effect = new BlurEffect { Radius = 1.6, KernelType = KernelType.Gaussian };
+            if (ShadowBlur) _shadows.Effect = new BlurEffect { Radius = 1.6, KernelType = KernelType.Gaussian };
             Children.Add(_shadows);
         }
+
+        /// <summary>The old blurred shadows; kept only so the two can be compared.</summary>
+        internal static bool ShadowBlur = false;
 
         private static LinearGradientBrush Across(int left, int right)
         {
@@ -299,13 +322,14 @@ namespace Roda.ActionCentre
             _minute.Angle = minute;
             _second.Angle = second;
             if (_date != null) _date.Text = t.Day.ToString();
+            _movement?.Invoke(t);   // the Skeleton's wheels
         }
     }
 
     /// <summary>The parts of a watch face that never move, as a picture worked out once: the shadow under the watch,
     /// the case and bezel, the dial. Each point of metal is shaded by how its surface faces a light at the top left
     /// (9 Dec 2026; see WatchFace). Four samples a pixel, so every edge is smooth. Kept for the life of the program.</summary>
-    internal static class WatchPaint
+    internal static partial class WatchPaint
     {
         private const int Pixels = 560;           // the 140 grid at four pixels a unit
         private const double Unit = 140.0 / Pixels;

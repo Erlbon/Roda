@@ -46,10 +46,13 @@ namespace Roda.ActionCentre
         /// <summary>The Commander's dial colour (2556C): "Black", "Green", "Blue" or "Cream".</summary>
         string CommanderDial { get => ""; set { } }
 
-        /// <summary>The Dress face's dial ("Silver", "Dark") and the Plain face's ("Theme", "Dark").</summary>
+        /// <summary>The Dress face's dial ("Silver", "Dark") and the Plain face's ("Light", "Dark").</summary>
         string DressDial { get => ""; set { } }
 
         string PlainDial { get => ""; set { } }
+
+        /// <summary>The Skeleton face's dial: "Steel" or "Gold".</summary>
+        string SkeletonDial { get => ""; set { } }
 
         /// <summary>The free weekdays, for the month view (the same as the clock's menu uses).</summary>
         Roda.Clock.WorkingWeek WorkingWeek => new Roda.Clock.WorkingWeek();
