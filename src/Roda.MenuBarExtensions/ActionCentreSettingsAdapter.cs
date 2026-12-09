@@ -69,6 +69,12 @@ namespace Roda.MenuBarExtensions
 
         public string BigClockLook => _settings.StatusPanelBigClock;
 
+        public string ClockFace => _settings.StatusPanelFace;
+
+        public bool ClockDial24 => _settings.StatusPanelDial24;
+
+        public string CommanderDial => _settings.StatusPanelCommanderDial;
+
         public Roda.Clock.WorkingWeek WorkingWeek => Roda.Clock.WorkingWeek.Parse(_settings.WorkingFreeDays);
 
         public Func<DateTime, System.Collections.Generic.IReadOnlyList<string>> CalendarEvents()

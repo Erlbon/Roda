@@ -90,12 +90,13 @@ namespace Roda.ActionCentre
     /// ones longer and stronger), hour and minute hands with a short tail, and a second hand and hub in the theme's
     /// highlight. It follows the theme (2557A): the ink is the inherited text colour, the lesser marks RodaBarMuted,
     /// the second hand RodaBarAmber. Drawn on a 140 grid, as the mockup's, and scaled to the size asked for.</summary>
-    public sealed class PlainFace : Canvas
+    public sealed class PlainFace : Canvas, IBigFace
     {
         private const double Box = 140, Mid = 70;
+        private readonly bool _h24;
         private readonly RotateTransform _hour = new RotateTransform(0, Mid, Mid), _minute = new RotateTransform(0, Mid, Mid), _second = new RotateTransform(0, Mid, Mid);
 
-        public PlainFace(double size)
+        public PlainFace(double size, bool h24 = false)
         {
             Width = Height = Box;
             LayoutTransform = new ScaleTransform(size / Box, size / Box);
@@ -105,10 +106,12 @@ namespace Roda.ActionCentre
             SetLeft(rim, 4);
             SetTop(rim, 4);
             Children.Add(rim);
-            for (int i = 0; i < 12; i++)
+            _h24 = h24;
+            int ticks = h24 ? 24 : 12;
+            for (int i = 0; i < ticks; i++)
             {
-                bool main = i % 3 == 0;
-                double a = i * Math.PI / 6, r1 = 62, r2 = main ? 52 : 56;
+                bool main = i % (ticks / 4) == 0;
+                double a = i * 2 * Math.PI / ticks, r1 = 62, r2 = main ? 52 : 56;
                 var mark = new Line
                 {
                     X1 = Mid + r1 * Math.Sin(a), Y1 = Mid - r1 * Math.Cos(a),
@@ -117,6 +120,20 @@ namespace Roda.ActionCentre
                 if (main) mark.Ink();
                 else mark.SetResourceReference(Shape.StrokeProperty, "RodaBarMuted");
                 Children.Add(mark);
+            }
+            if (h24)
+            {
+                // 2554A, 2555A: 24 at the top, then 6, 12 and 18 round the dial
+                string[] hours = { "24", "6", "12", "18" };
+                for (int k = 0; k < 4; k++)
+                {
+                    double a = k * Math.PI / 2;
+                    var label = new TextBlock { Text = hours[k], FontSize = 11, Width = 30, Height = 18, TextAlignment = TextAlignment.Center };
+                    label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+                    SetLeft(label, Mid + 42 * Math.Sin(a) - 15);
+                    SetTop(label, Mid - 42 * Math.Cos(a) - 9);
+                    Children.Add(label);
+                }
             }
             Children.Add(Hand(34, 6, 3.5, _hour).Ink());
             Children.Add(Hand(52, 8, 2.2, _minute).Ink());
@@ -138,7 +155,7 @@ namespace Roda.ActionCentre
 
         public void Update(DateTime t)
         {
-            var (hour, minute, second) = StatusClock.HandAngles(t);
+            var (hour, minute, second) = StatusClock.HandAngles(t, _h24);
             _hour.Angle = hour;
             _minute.Angle = minute;
             _second.Angle = second;

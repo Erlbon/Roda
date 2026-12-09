@@ -36,6 +36,33 @@ namespace Roda.Clock.Tests
         }
 
         [Fact]
+        public void Face_starts_plain_and_the_list_order_is_the_enums()
+        {
+            Assert.Equal(BigClockFace.Plain, StatusClock.ParseFace(null));
+            Assert.Equal(BigClockFace.Plain, StatusClock.ParseFace("Sundial"));
+            Assert.Equal(BigClockFace.Dress, StatusClock.ParseFace("dress"));
+            Assert.Equal(BigClockFace.Commander, StatusClock.ParseFace("Commander"));
+            Assert.Equal(2, (int)BigClockFace.Commander);   // Settings saves the list's index
+        }
+
+        [Fact]
+        public void Commander_dial_starts_black_and_knows_four_colours()
+        {
+            Assert.Equal("Black", StatusClock.ParseDial(null));
+            Assert.Equal("Black", StatusClock.ParseDial("Purple"));
+            Assert.Equal("Cream", StatusClock.ParseDial("cream"));
+            Assert.Equal(new[] { "Black", "Green", "Blue", "Cream" }, StatusClock.CommanderDials);
+        }
+
+        [Fact]
+        public void The_24_hour_hand_goes_round_once_a_day_with_midnight_up()
+        {
+            Assert.Equal(0, StatusClock.HandAngles(new DateTime(2026, 12, 9, 0, 0, 0), true).Hour, 6);
+            Assert.Equal(180, StatusClock.HandAngles(new DateTime(2026, 12, 9, 12, 0, 0), true).Hour, 6);
+            Assert.Equal(270, StatusClock.HandAngles(new DateTime(2026, 12, 9, 18, 0, 0), true).Hour, 6);
+        }
+
+        [Fact]
         public void View_starts_as_the_month_and_remembers_the_clock()
         {
             Assert.Equal(StatusBlockView.Month, StatusClock.ParseView(null));

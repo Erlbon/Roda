@@ -21,7 +21,8 @@ namespace Roda.ActionCentre
         private ClockMonthView _blockMonth;
         private Func<DateTime, IReadOnlyList<string>> _blockEvents = day => new string[0];
         private FrameworkElement _bigClock;
-        private PlainFace _bigFace;
+        private IBigFace _bigFace;
+        private string _bigKey = "";
         private Run _bigDigits, _bigSeconds;
         private TextBlock _bigDate, _bigYear, _bigUtc;
         private DateTime _blockShownDay, _bigShownSecond;
@@ -124,8 +125,19 @@ namespace Roda.ActionCentre
         private void BuildBigClock(bool force)
         {
             BigClockLook look = StatusClock.ParseLook(_options.BigClockLook);
-            if (_bigClock != null && look == _bigLook && !force) return;
+            BigClockFace face = StatusClock.ParseFace(_options.ClockFace);
+            bool dial24 = _options.ClockDial24;
+            string dial = StatusClock.ParseDial(_options.CommanderDial);
+            string key = look + "|" + face + "|" + dial24 + "|" + dial;
+            if (_bigClock != null && key == _bigKey && !force) return;
+            _bigKey = key;
             _bigLook = look;
+            FrameworkElement MakeFace(double size) => face switch
+            {
+                BigClockFace.Dress => new WatchFace(size, WatchKind.Dress, dial24, dial),
+                BigClockFace.Commander => new WatchFace(size, WatchKind.Commander, dial24, dial),
+                _ => new PlainFace(size, dial24)
+            };
             if (_bigClock != null) BlockBody.Children.Remove(_bigClock);
             _bigFace = null;
             _bigDigits = _bigSeconds = null;
@@ -135,8 +147,11 @@ namespace Roda.ActionCentre
             switch (look)
             {
                 case BigClockLook.FaceOnly:
-                    _bigFace = new PlainFace(190) { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-                    _bigClock = _bigFace;
+                    FrameworkElement only = MakeFace(190);
+                    only.HorizontalAlignment = HorizontalAlignment.Center;
+                    only.VerticalAlignment = VerticalAlignment.Center;
+                    _bigFace = (IBigFace)only;
+                    _bigClock = only;
                     break;
                 case BigClockLook.DigitsOnly:
                 {
@@ -152,9 +167,12 @@ namespace Roda.ActionCentre
                     var row = new DockPanel { VerticalAlignment = VerticalAlignment.Center, LastChildFill = true };
                     // 180 px (was the mockup's 150): it fills the block's height, which the month view sets (Erlend, 9 Dec
                     // 2026: "Lots of space around the clock")
-                    _bigFace = new PlainFace(180) { Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
-                    DockPanel.SetDock(_bigFace, Dock.Left);
-                    row.Children.Add(_bigFace);
+                    FrameworkElement round = MakeFace(180);
+                    round.Margin = new Thickness(0, 0, 14, 0);
+                    round.VerticalAlignment = VerticalAlignment.Center;
+                    _bigFace = (IBigFace)round;
+                    DockPanel.SetDock(round, Dock.Left);
+                    row.Children.Add(round);
                     var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                     column.Children.Add(DigitsRow(44, 18, HorizontalAlignment.Left));
                     column.Children.Add(_bigDate = BigLine(13, false, new Thickness(0, 8, 0, 0), TextAlignment.Left));
