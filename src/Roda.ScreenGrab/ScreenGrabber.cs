@@ -8,6 +8,8 @@
 //      "YYYY-MM-DD hhmmss - program/window name" (924), opening in the folder used last.
 // 7 Dec 2026: copy only is the default (Erlend; 2219A), and then a small picture in the corner offers "Save..." (2218B);
 // "All screens" grabs every screen at once (2217A).
+// 9 Dec 2026 (Erlend, in chat): while the status panel is pinned open on the grab's screen, the copied grab goes into
+// the panel (its last 3, with Save...) instead of the corner picture; PostToPanel is the way there.
 
 using System;
 using System.Drawing;
@@ -51,8 +53,33 @@ namespace Roda.ScreenGrab
         public bool PickWindow { get; set; }
     }
 
+    /// <summary>Roda addition (9 Dec 2026): a copied grab offered to the status panel (ScreenGrabber.PostToPanel).</summary>
+    public sealed class PanelPost
+    {
+        /// <summary>A small frozen picture for the panel's thumbnail.</summary>
+        public System.Windows.Media.ImageSource Thumb { get; set; }
+        /// <summary>The program or window name (924).</summary>
+        public string Name { get; set; }
+        public DateTime Taken { get; set; }
+        /// <summary>The mouse when the picture was taken, in screen pixels: the panel must be on this screen.</summary>
+        public Point Mouse { get; set; }
+        /// <summary>Opens the Save As box (923) for this grab.</summary>
+        public Action Save { get; set; }
+        /// <summary>Call once when the grab leaves the panel: frees the grabber's copy of the picture.</summary>
+        public Action Release { get; set; }
+    }
+
     public sealed class ScreenGrabber
     {
+        /// <summary>Thumbnail size the panel shows (device-independent pixels); the picture is made twice that.</summary>
+        public static readonly Size PanelThumb = new Size(112, 63);
+
+        /// <summary>
+        /// Roda addition (9 Dec 2026): set by the host; returns true when the status panel took the grab (it is pinned
+        /// open on the grab's screen). Then it owns the post and calls Release; otherwise the corner picture shows.
+        /// </summary>
+        public Func<PanelPost, bool> PostToPanel { get; set; }
+
         public const int JpegQuality = 90;
 
         private readonly Func<GrabOptions> _options;
@@ -154,7 +181,8 @@ namespace Roda.ScreenGrab
                 {
                     // 2218B (7 Dec 2026): with copy only (the default since 2219A), a small picture of the grab in the
                     // bottom-right corner for 5 seconds, with "Save..." (the Save As box, as 923), like macOS
-                    if (copied) ShowCorner(image, name, o, noteAt);
+                    // 9 Dec 2026: into the status panel instead, while it is pinned open on this screen
+                    if (copied && !PostedToPanel(image, name, o, noteAt)) ShowCorner(image, name, o, noteAt);
                     return;
                 }
 
@@ -287,6 +315,43 @@ namespace Roda.ScreenGrab
             {
                 _log($"Screen grabber: corner picture failed: {ex.Message}");
                 Note("Copied to the clipboard", noteAt);
+            }
+        }
+
+        // 9 Dec 2026: offers the grab to the status panel. Its own copy of the picture, freed when the panel lets go.
+        private bool PostedToPanel(Bitmap image, string name, GrabOptions o, Point noteAt)
+        {
+            var post = PostToPanel;
+            if (post == null) return false;
+            Bitmap copy = null;
+            try
+            {
+                copy = new Bitmap(image);
+                Bitmap kept = copy;
+                bool released = false;
+                var p = new PanelPost
+                {
+                    Thumb = CornerPicture.Thumbnail(kept, new Size(PanelThumb.Width * 2, PanelThumb.Height * 2)),
+                    Name = name,
+                    Taken = DateTime.Now,
+                    Mouse = noteAt,
+                    Save = () =>
+                    {
+                        if (released) return;
+                        string saved = AskAndSave(kept, name, o);
+                        if (saved != null) Note($"Saved: {Path.GetFileName(saved)}", null);
+                    },
+                    Release = () => { if (released) return; released = true; kept.Dispose(); }
+                };
+                if (post(p)) return true;
+                p.Release();
+                return false;
+            }
+            catch (Exception ex)
+            {
+                _log($"Screen grabber: status panel post failed: {ex.Message}");
+                copy?.Dispose();
+                return false;
             }
         }
 

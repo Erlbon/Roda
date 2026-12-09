@@ -363,6 +363,11 @@
                 <Border x:Name="TimersHost" Margin="0,0,0,8" Padding="12,10" CornerRadius="8" Visibility="Collapsed"
                         Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"/>
                 <StackPanel x:Name="LiveCards"/>
+                <!-- Roda addition (9 Dec 2026): the last 3 screen grabs, newest on top, while the panel is pinned open
+                     (PanelWindow.Grabs.cs); hidden while there are none -->
+                <Border x:Name="GrabsHost" Margin="0,0,0,8" Padding="12,10" CornerRadius="8" Visibility="Collapsed"
+                        Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
+                        TextElement.Foreground="{DynamicResource RodaBarText}"/>
             </StackPanel>
 
             <!-- 4. Alerts, or the history -->
