@@ -275,6 +275,28 @@ Erlend: "something I want to approach - to use an old android phone as an infosc
 - Not yet read: setup and guide docs (keep-awake, charging, mounting an always-on phone).
 - Fits: the shell itself, with data from Vigil (PC health) and Fruor (media).
 
+## Containers: Kiri, a Docker Desktop replacement (added 9 Dec 2026)
+
+Erlend: "Add Kiri - rust docker desktop replacement".
+
+- Link: https://github.com/libracoder/kiri (write-up: https://www.opensourceprojects.dev/post/kiri)
+- Licence: Apache-2.0 (checked on GitHub 9 Dec 2026). Its Linux guest kernel is GPL-2.0, and
+  the Kiri name and logo are not covered.
+- Size: about 17k stars, about 540 commits; release 0.3.2 on 7 Dec 2026; active.
+- What: a container runtime in Rust that speaks the Docker Engine API, so the docker command,
+  Compose and buildx work unchanged. Has its own window for containers, images, volumes and
+  networks.
+- How: on Windows it needs WSL 2; on macOS one small Linux VM with a Rust agent as PID 1; on
+  Linux straight on the host. No dockerd, containerd or runc.
+- Beyond Docker Desktop: Linux machines, local HTTPS names (name.kiri.local), sleeps when
+  idle, imports from Docker Desktop and OrbStack, public share links, single-node Kubernetes
+  (k3s), USB passthrough (beta). Free for work use, where Docker Desktop is paid for larger
+  companies. Its own speed numbers (container start in milliseconds, far ahead of Docker
+  Desktop) are the project's and not checked.
+- Fits: Spoke-Quadrum (machines: containers). Rust, so it runs as an engine of its own and
+  Roda talks to it over the Docker API; Roda stays C#. Its window is the yardstick for
+  Quadrum's container dashboard.
+
 ## Local versioning system (need, added 9 Dec 2026)
 
 Erlend: "also need for a local versioning system". Both kinds matter; he meant A first.
