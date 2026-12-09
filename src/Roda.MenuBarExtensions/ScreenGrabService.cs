@@ -40,6 +40,16 @@ namespace Roda.MenuBarExtensions
             _grabber = new ScreenGrabber(ReadOptions,
                                          folder => _settings.ScreenGrabLastFolder = folder ?? "",
                                          line => ShellLogger.Warning(line));
+            // 9 Dec 2026: a copied grab goes into the status panel while it is pinned open on the grab's screen
+            _grabber.PostToPanel = PostToPanel;
+            // 9 Dec 2026: "Copy text" on the panel's grabs reads the kept picture as the camera menu does ("Read as");
+            // a copy of it, since ReadAndCopy frees what it reads. The note shows at the mouse, by the panel.
+            if (GrabText.Available)
+                _grabber.ReadText = bmp =>
+                {
+                    var at = System.Windows.Forms.Cursor.Position;
+                    ReadAndCopy(new GrabbedPicture { Image = new System.Drawing.Bitmap(bmp), Mouse = new System.Drawing.Point(at.X, at.Y) });
+                };
             _settings.PropertyChanged += Settings_PropertyChanged;
             if (_settings.EnableScreenGrabber) RegisterKeys();
             SendToAiHook.GrabAndSend = kind => GrabAndSend(kind, fromMenu: true);   // 2145A: the AI desktop's menu
@@ -59,6 +69,9 @@ namespace Roda.MenuBarExtensions
         // Roda addition (7 Dec 2026, 1979A, 2135A): grab and send to AI (camera menu, Shift+Print Screen)
         internal static bool CanSendToAi => SendToAiHook.Picture != null;
 
+        // 9 Dec 2026: the camera menu shows "Send to AI" only with the Screenshots tick on (the key works either way)
+        internal static bool ShowSendToAi => CanSendToAi && (_settings?.ScreenGrabShowSendToAi ?? false);
+
         internal static void GrabAndSend(GrabKind kind, bool fromMenu)
         {
             var send = SendToAiHook.Picture;
@@ -66,6 +79,59 @@ namespace Roda.MenuBarExtensions
             // Shift held at the menu click opens the list of AI windows; Shift+Print Screen's own Shift does not
             bool pick = fromMenu && (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
             _grabber?.Grab(kind, fromMenu, p => { p.PickWindow = pick; send(p); });
+        }
+
+        // Roda addition (9 Dec 2026): the text extractor. A grab whose text Windows reads (GrabText) and copies to the
+        // clipboard as plain text; the picture itself is neither copied nor saved. Camera menu and Win+Shift+T.
+        internal static bool CanReadText => GrabText.Available;
+
+        internal static void GrabAndReadText(GrabKind kind, bool fromMenu)
+        {
+            if (!GrabText.Available)
+            {
+                ScreenGrabber.ShowNote("Windows has no text reader here");
+                return;
+            }
+            _grabber?.Grab(kind, fromMenu, ReadAndCopy);
+        }
+
+        /// <summary>"Read as": the chosen reader's tag, or "" for Windows' own choice.</summary>
+        internal static string TextLanguage
+        {
+            get => _settings?.ScreenGrabTextLanguage ?? "";
+            set { if (_settings != null) _settings.ScreenGrabTextLanguage = value ?? ""; }
+        }
+
+        private static async void ReadAndCopy(GrabbedPicture p)
+        {
+            try
+            {
+                string text;
+                using (p.Image) text = await GrabText.Read(p.Image, TextLanguage);
+                if (!string.IsNullOrWhiteSpace(text))
+                    System.Windows.Forms.Clipboard.SetDataObject(text, true, 10, 100);
+                ScreenGrabber.ShowNote(GrabLogic.TextNote(text), p.Mouse);
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"Screen grabber: reading text failed: {ex.GetType().Name}: {ex.Message}");
+                ScreenGrabber.ShowNote("Could not read the text", p.Mouse);
+            }
+        }
+
+        private static bool PostToPanel(PanelPost p)
+        {
+            var host = Roda.ActionCentre.ActionCentreHost.Instance;
+            if (host == null || p == null) return false;
+            return host.PostGrab(new Roda.ActionCentre.PanelGrab
+            {
+                Thumb = p.Thumb,
+                Name = p.Name ?? "",
+                Taken = p.Taken,
+                Save = p.Save,
+                CopyText = p.CopyText,
+                Released = p.Release
+            }, p.Mouse);
         }
 
         internal static string LastFolder => _settings?.ScreenGrabLastFolder ?? "";
@@ -138,6 +204,16 @@ namespace Roda.MenuBarExtensions
         private static void RegisterKeys()
         {
             UnregisterKeys();
+            // Text extractor (9 Dec 2026): Win+Shift+T, the key PowerToys Text Extractor uses. Not Print Screen, so it is
+            // registered in both builds, before the key watcher below; where Windows has no reader (PE) it is left out.
+            if (GrabText.Available)
+            {
+                var read = new HotKey(Key.T, HotKeyModifier.Win | HotKeyModifier.Shift | HotKeyModifier.NoRepeat,
+                                      _ => GrabAndReadText(GrabKind.Crop, fromMenu: false),
+                                      register: false, description: "Crop an area and copy its text");
+                if (read.Register()) _keys.Add(read);
+                else ShellLogger.Warning("Screen grabber: Win+Shift+T is taken by another program (PowerToys Text Extractor?); use Copy text in the camera menu");
+            }
 #if !RODAPE
             // 2135A: Shift+Print Screen crops and sends to AI; its tick is in the Keys list (1906A). Registered first, since
             // the key watcher below returns early; the watcher leaves Shift+Print Screen alone (GrabLogic.KeyToGrab).

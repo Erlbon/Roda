@@ -51,6 +51,7 @@ namespace Roda
             }
 
             buildClockFaces();
+
             buildClockCounts();
             buildWorldClocks();
             buildWorkingDay();
@@ -106,6 +107,133 @@ namespace Roda
                 }
                 pnlClock.Children.Add(line);
             }
+        }
+
+        #endregion
+
+        #region The status panel's big clock (2548C)
+
+        private static readonly string[] BigClockNames = { "Round face and digits", "Round face only", "Digits only" };
+
+        /// <summary>One line: what the big clock in the status panel's block shows (9 Dec 2026). The order is
+        /// Roda.Clock.BigClockLook's.</summary>
+        private void buildBigClock()
+        {
+            var header = new TextBlock { Text = "Status panel", FontWeight = FontWeights.SemiBold, Margin = new Thickness(5, 4, 5, 2) };
+            header.Inlines.Add(new System.Windows.Documents.Run("  " + "(the block with the big clock, the month view and the tasks)") { FontWeight = FontWeights.Normal });
+            pnlStatus.Children.Add(header);
+            var line = new StackPanel { Orientation = Orientation.Horizontal };
+            line.Children.Add(RowLabel("Big clock", 200));
+            var box = new ComboBox { Width = 190, IsEditable = false };
+            foreach (string name in BigClockNames) box.Items.Add(name);
+            box.SelectedIndex = (int)StatusClock.ParseLook(_settings.StatusPanelBigClock);
+            box.SelectionChanged += (s, e) =>
+            {
+                if (box.SelectedIndex >= 0) _settings.StatusPanelBigClock = ((BigClockLook)box.SelectedIndex).ToString();
+            };
+            line.Children.Add(box);
+            pnlStatus.Children.Add(line);
+
+            // 2554A-2557A (9 Dec 2026): the face, the 24-hour dial tick (every face) and the face's dial. Every face has
+            // dials (Erlend, 9 Dec): Plain is light or dark, Dress is silver or dark, Commander has four.
+            var faceLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
+            faceLine.Children.Add(RowLabel("Face", 200));
+            var faceBox = new ComboBox { Width = 190, IsEditable = false };
+            foreach (string name in new[] { "Plain", "Dress", "Commander", "Skeleton" }) faceBox.Items.Add(name);
+            faceBox.SelectedIndex = (int)StatusClock.ParseFace(_settings.StatusPanelFace);
+            faceLine.Children.Add(faceBox);
+            pnlStatus.Children.Add(faceLine);
+
+            var dialLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
+            dialLine.Children.Add(RowLabel("Dial", 200));
+            var dialBox = new ComboBox { Width = 190, IsEditable = false };
+            dialLine.Children.Add(dialBox);
+            pnlStatus.Children.Add(dialLine);
+            bool filling = false;
+            string[] DialsOf(int f) => StatusClock.DialsOf((BigClockFace)f);
+            void FillDials()
+            {
+                filling = true;
+                int f = faceBox.SelectedIndex;
+                string[] list = DialsOf(f);
+                string inUse = f == (int)BigClockFace.Commander ? StatusClock.ParseDial(_settings.StatusPanelCommanderDial)
+                    : f == (int)BigClockFace.Dress ? StatusClock.ParseOf(list, _settings.StatusPanelDressDial)
+                    : f == (int)BigClockFace.Skeleton ? StatusClock.ParseOf(list, _settings.StatusPanelSkeletonDial) : StatusClock.ParseOf(list, _settings.StatusPanelPlainDial);
+                dialBox.Items.Clear();
+                foreach (string name in list) dialBox.Items.Add(name);
+                dialBox.SelectedIndex = System.Array.IndexOf(list, inUse);
+                filling = false;
+            }
+            FillDials();
+            dialBox.SelectionChanged += (s, e) =>
+            {
+                if (filling || dialBox.SelectedIndex < 0) return;
+                int f = faceBox.SelectedIndex;
+                string pick = DialsOf(f)[dialBox.SelectedIndex];
+                if (f == (int)BigClockFace.Commander) _settings.StatusPanelCommanderDial = pick;
+                else if (f == (int)BigClockFace.Dress) _settings.StatusPanelDressDial = pick;
+                else if (f == (int)BigClockFace.Skeleton) _settings.StatusPanelSkeletonDial = pick;
+                else _settings.StatusPanelPlainDial = pick;
+            };
+            faceBox.SelectionChanged += (s, e) =>
+            {
+                if (faceBox.SelectedIndex < 0) return;
+                _settings.StatusPanelFace = ((BigClockFace)faceBox.SelectedIndex).ToString();
+                FillDials();
+            };
+
+            var dial24 = new CheckBox { Content = new Label { Content = "24-hour dial" }, IsChecked = _settings.StatusPanelDial24, Margin = new Thickness(200, 3, 0, 0) };
+            dial24.Checked += (s, e) => _settings.StatusPanelDial24 = true;
+            dial24.Unchecked += (s, e) => _settings.StatusPanelDial24 = false;
+            pnlStatus.Children.Add(dial24);
+            buildTasksFile();
+        }
+
+        /// <summary>One line: the file the status panel's task list is kept in (2550A, 9 Dec 2026). It starts as
+        /// tasks.md in Roda's settings folder; "Choose..." points it at another file, which need not exist yet.</summary>
+        private void buildTasksFile()
+        {
+            var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
+            line.Children.Add(RowLabel("Tasks file", 200));
+            var path = new TextBox
+            {
+                Width = 330, IsReadOnly = true, VerticalContentAlignment = VerticalAlignment.Center,
+                Text = Roda.Common.Settings.TasksFileInUse(_settings.TasksFile)
+            };
+            path.ToolTip = path.Text;
+            line.Children.Add(path);
+            Button own = null;
+            void Show()
+            {
+                path.Text = Roda.Common.Settings.TasksFileInUse(_settings.TasksFile);
+                path.ToolTip = path.Text;
+                own.IsEnabled = !string.IsNullOrWhiteSpace(_settings.TasksFile);
+            }
+            line.Children.Add(SmallButton("Choose...", () =>
+            {
+                using var dlg = new System.Windows.Forms.OpenFileDialog
+                {
+                    Filter = "Markdown files|*.md|Text files|*.txt|All files|*.*", CheckFileExists = false,
+                    FileName = System.IO.Path.GetFileName(path.Text),
+                    InitialDirectory = System.IO.Path.GetDirectoryName(path.Text)
+                };
+                if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+                _settings.TasksFile = dlg.FileName;
+                Show();
+            }));
+            own = SmallButton("Roda's own file", () =>
+            {
+                _settings.TasksFile = "";
+                Show();
+            });
+            line.Children.Add(own);
+            Show();
+            pnlStatus.Children.Add(line);
+            pnlStatus.Children.Add(new TextBlock
+            {
+                Text = "A Markdown checklist, one task a line. Roda reads the file again when it changes, so it can be edited anywhere.",
+                Opacity = 0.75, Margin = new Thickness(5, 2, 5, 0), TextWrapping = TextWrapping.Wrap
+            });
         }
 
         #endregion

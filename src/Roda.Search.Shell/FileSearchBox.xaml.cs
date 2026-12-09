@@ -85,7 +85,7 @@ namespace Roda.Search.Shell
             var programRows = FindPrograms(text);
 
             _rows.Clear();
-            ClockRow(text);
+            ClockRow(searchStr.Text);   // the leading space is what makes it a command (2558A), so not the trimmed text
             MachineRows(text);
             if (programRows.Count > 0)
             {
@@ -110,20 +110,26 @@ namespace Roda.Search.Shell
         // "since 1.1.2026", "25.10.1917 os"); the search for programs and files runs below them as before.
         private SearchRow ClockRow(string text)
         {
-            ClockRequest request = ClockRequests.Parse(text, DateTime.Now);
+            ClockRequest request = ClockRequests.ParseTyped(text, DateTime.Now);
             if (request == null) return null;
             _rows.Add(SearchRow.Header("Clock"));
             bool timer = request.Kind == ClockRequestKind.Timer || request.Kind == ClockRequestKind.Stopwatch;
+            bool task = request.Kind == ClockRequestKind.Task;   // 2551A (9 Dec 2026)
             if (timer && !ClockHub.TimersAvailable)
             {
                 _rows.Add(SearchRow.Message("Timers live in the action centre, which is off (Menu bar settings)"));
+                return null;
+            }
+            if (task && !ClockHub.TasksAvailable)
+            {
+                _rows.Add(SearchRow.Message("Tasks live in the status panel, which is off (Menu bar settings)"));
                 return null;
             }
             var row = new SearchRow
             {
                 Kind = SearchRowKind.Clock,
                 Title = request.Text,
-                Subtitle = timer ? "Enter: start it" : "Enter: copy " + request.CopyText,
+                Subtitle = timer ? "Enter: start it" : task ? "Enter: add it" : "Enter: copy " + request.CopyText,
                 ToolTip = request.Text,
                 Payload = request
             };
@@ -180,6 +186,10 @@ namespace Roda.Search.Shell
                 case ClockRequestKind.Stopwatch:
                     ClockHub.Timers.StartStopwatch();
                     ClockHub.ShowTimers?.Invoke();
+                    break;
+                case ClockRequestKind.Task:
+                    ClockHub.Tasks.Add(request.TaskText, request.Due);
+                    ClockHub.ShowTasks?.Invoke();   // the status panel opens on the list, with the new task in it
                     break;
                 default:
                     try { Clipboard.SetText(request.CopyText); }
@@ -422,8 +432,10 @@ namespace Roda.Search.Shell
                         // the window.
                         _debounce.Stop();
                         Close();
-                        ClockRequest quick = ClockRequests.Parse(searchStr.Text.Trim(), DateTime.Now);
+                        ClockRequest quick = ClockRequests.ParseTyped(searchStr.Text, DateTime.Now);
                         bool needsTimers = quick != null && (quick.Kind == ClockRequestKind.Timer || quick.Kind == ClockRequestKind.Stopwatch);
+                        if (quick != null && quick.Kind == ClockRequestKind.Task && !ClockHub.TasksAvailable)
+                            quick = null;
                         if (quick != null && (!needsTimers || ClockHub.TimersAvailable))
                         {
                             RunClockRequest(quick);
@@ -454,9 +466,13 @@ namespace Roda.Search.Shell
         {
             lstResults.SelectedIndex = -1;
             // Roda change (6 Dec 2026, 1923B): a clock request stays chosen when the files arrive, so Enter acts on it
+            // 2558A (9 Dec 2026): a command starts with a space, so it never collides with a program's name and is
+            // always the chosen row.
             foreach (SearchRow r in _rows)
             {
-                if (r.Kind == SearchRowKind.Clock && r.CanActivate) { lstResults.SelectedItem = r; return; }
+                if (r.Kind != SearchRowKind.Clock || !r.CanActivate) continue;
+                lstResults.SelectedItem = r;
+                return;
             }
             // 2117A: otherwise the first matching machine, so Enter connects to it
             foreach (SearchRow r in _rows)

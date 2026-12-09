@@ -11,4 +11,16 @@ if [ $code -ne 0 ]; then
   echo "pre-push: the RodaPE publish fails (dotnet publish exit $code); not pushing." >&2
   exit 1
 fi
+# Test gate (9 Dec 2026): the same test run as GitHub's Build (build.yml, step "Tests"), so a failing test stops
+# the push here instead of in a failure mail from GitHub. Two pull requests failed the Norwegian-text test on
+# GitHub on 9 Dec because nothing ran the tests before the push.
+log="C:/Temp/Claude/roda-compact/publish-hook-tests.log"
+dotnet test "src/Roda.sln" -c Release -p:Platform=x64 -m:3 -nologo --logger "console;verbosity=minimal" > "$log" 2>&1
+code=$?
+if [ $code -ne 0 ]; then
+  echo "pre-push: the tests fail (dotnet test exit $code); not pushing. Failed tests and errors:" >&2
+  grep -E -A 8 "^ *Failed [A-Za-z]|error [A-Z]+[0-9]+:" "$log" | head -n 60 >&2
+  echo "pre-push: full log in $log" >&2
+  exit 1
+fi
 exit 0

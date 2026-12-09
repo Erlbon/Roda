@@ -6,7 +6,7 @@ namespace Roda.Settings.Tests
     // 1901C, 1902B, 1905C (6 Dec 2026): the menu bar's saved order, screen modes and own Roda menu entries.
     public class MenuBarOptionsTests
     {
-        private const string Def = "Tray;Camera;Volume;Battery;Bluetooth;Brightness;ActionCentre;WiFi;Keyboard;Clock;Search";
+        private const string Def = "Tray;Camera;Volume;Battery;Bluetooth;Brightness;WiFi;Keyboard;Clock;Search;ActionCentre";
 
         [Fact]
         public void Empty_order_is_the_default()
@@ -18,8 +18,9 @@ namespace Roda.Settings.Tests
         public void Unknown_ids_are_dropped_and_missing_ones_return_after_their_default_neighbour()
         {
             var order = MenuBarItemOrder.Parse("Clock;Bogus;Tray");
-            // Clock, then Keyboard's neighbours: Camera..Keyboard follow Tray, Search follows Clock
-            Assert.Equal("Clock;Search;Tray;Camera;Volume;Battery;Bluetooth;Brightness;ActionCentre;WiFi;Keyboard",
+            // Clock, then Keyboard's neighbours: Camera..Keyboard follow Tray, Search and then the status panel's
+            // button (last by default) follow Clock
+            Assert.Equal("Clock;Search;ActionCentre;Tray;Camera;Volume;Battery;Bluetooth;Brightness;WiFi;Keyboard",
                 MenuBarItemOrder.Format(order));
         }
 
@@ -28,15 +29,16 @@ namespace Roda.Settings.Tests
         {
             Assert.StartsWith("Camera;Tray;", MenuBarItemOrder.Move("", "Camera", -1));
             Assert.StartsWith("Tray;", MenuBarItemOrder.Move("", "Tray", -1));
-            Assert.EndsWith("Clock;Search", MenuBarItemOrder.Move("", "Search", 1));
-            Assert.EndsWith("Search;Clock", MenuBarItemOrder.Move("", "Clock", 1));
+            Assert.EndsWith("Clock;ActionCentre;Search", MenuBarItemOrder.Move("", "Search", 1));
+            Assert.EndsWith("Search;Clock;ActionCentre", MenuBarItemOrder.Move("", "Clock", 1));
+            Assert.EndsWith("Search;ActionCentre", MenuBarItemOrder.Move("", "ActionCentre", 1));   // already last
         }
 
         [Fact]
         public void Move_before_another_or_to_the_end()
         {
             Assert.StartsWith("Clock;Tray;", MenuBarItemOrder.MoveBefore("", "Clock", "Tray"));
-            Assert.EndsWith("Search;Tray", MenuBarItemOrder.MoveBefore("", "Tray", null));
+            Assert.EndsWith("ActionCentre;Tray", MenuBarItemOrder.MoveBefore("", "Tray", null));
         }
 
         [Fact]

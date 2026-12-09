@@ -48,6 +48,7 @@ namespace Roda.ActionCentre
             _center.Changed += (s, e) => Refresh();
             _slideTimer.Tick += SlideTick;
 
+            BuildClockBlock();   // 2546A (9 Dec 2026), PanelWindow.Clock.cs
             BuildTimers();   // 1922A (6 Dec 2026), PanelWindow.Timers.cs
             Refresh();
             UpdatePinLook();
@@ -103,6 +104,7 @@ namespace Roda.ActionCentre
             Refresh();
             IsShown = true;
             TimersShownChanged();   // the live cards tick only while the panel shows
+            ClockBlockShownChanged();   // so does the big clock; the month view is read again
             if (!IsVisible) Show();
             _slideOpening = true;
             _slideStart = DateTime.UtcNow;
@@ -127,6 +129,7 @@ namespace Roda.ActionCentre
             if (!IsShown) return;
             IsShown = false;
             TimersShownChanged();   // stops the tick and folds the timers block (2172A)
+            ClockBlockShownChanged();
             _slideOpening = false;
             _slideStart = DateTime.UtcNow;
             _sliding = true;
