@@ -44,6 +44,9 @@ namespace Roda.Search.Host
                     case "--bench":
                         return Bench(args);
                     case "--drives": // run on the named drives only (tests and trials): --drives D or --drives -
+                        // --suffix X (tests): a pipe and mutex of its own, apart from the user's running helper
+                        int s = Array.FindIndex(args, a => a.Equals("--suffix", StringComparison.OrdinalIgnoreCase));
+                        if (s >= 0 && s + 1 < args.Length) SearchPipe.NameSuffix = args[s + 1];
                         return Run(args.Length > 1 ? args[1] : "-");
                     default:
                         return Run(null);
@@ -58,7 +61,7 @@ namespace Roda.Search.Host
 
         private static int Run(string onlyDrives)
         {
-            using var single = new Mutex(true, @"Local\Roda.SearchHost", out bool first);
+            using var single = new Mutex(true, @"Local\Roda.SearchHost" + SearchPipe.NameSuffix, out bool first);
             if (!first) return 0;
             using var process = Process.GetCurrentProcess();
             process.PriorityClass = ProcessPriorityClass.BelowNormal;
