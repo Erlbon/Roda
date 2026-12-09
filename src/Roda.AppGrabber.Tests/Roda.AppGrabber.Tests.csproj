@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests for the Programs menu's sorting (8 Dec 2026, cards 2370C-2382C): the freedesktop categories and their DDC
+       numbers, Roda's table of known programs, the layers of the classifier, the column packing and the one-time
+       re-sort. Nothing here reads the PC's own programs; files are written only under a fresh folder in the system temp
+       path, which each test deletes again. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU</Platforms>
+    <UseWPF>True</UseWPF>
+    <UseWindowsForms>True</UseWindowsForms>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Roda.AppGrabber\Roda.AppGrabber.csproj" />
+  </ItemGroup>
+
+</Project>

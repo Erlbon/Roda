@@ -1,0 +1,651 @@
+# Hand-written rows: key<TAB>freedesktop categories. Facts about well-known Windows programs, written by hand.
+# Keys are program names (normalised by generate_table.py) or exe:<file name>.
+mozilla firefox	Network;WebBrowser
+firefox	Network;WebBrowser
+exe:firefox.exe	Network;WebBrowser
+google chrome	Network;WebBrowser
+chrome	Network;WebBrowser
+exe:chrome.exe	Network;WebBrowser
+microsoft edge	Network;WebBrowser
+exe:msedge.exe	Network;WebBrowser
+brave	Network;WebBrowser
+exe:brave.exe	Network;WebBrowser
+opera	Network;WebBrowser
+opera gx	Network;WebBrowser
+exe:opera.exe	Network;WebBrowser
+vivaldi	Network;WebBrowser
+exe:vivaldi.exe	Network;WebBrowser
+tor browser	Network;WebBrowser
+librewolf	Network;WebBrowser
+waterfox	Network;WebBrowser
+exe:iexplore.exe	Network;WebBrowser
+internet explorer	Network;WebBrowser
+mozilla thunderbird	Network;Email
+thunderbird	Network;Email
+exe:thunderbird.exe	Network;Email
+outlook	Office;Email
+microsoft outlook	Office;Email
+exe:outlook.exe	Office;Email
+microsoft word	Office;WordProcessor
+exe:winword.exe	Office;WordProcessor
+microsoft excel	Office;Spreadsheet
+excel	Office;Spreadsheet
+exe:excel.exe	Office;Spreadsheet
+microsoft powerpoint	Office;Presentation
+powerpoint	Office;Presentation
+exe:powerpnt.exe	Office;Presentation
+microsoft access	Office;Database
+exe:msaccess.exe	Office;Database
+microsoft onenote	Office
+onenote	Office
+exe:onenote.exe	Office
+microsoft publisher	Office;Publishing
+exe:mspub.exe	Office;Publishing
+microsoft visio	Office;FlowChart
+exe:visio.exe	Office;FlowChart
+microsoft project	Office;ProjectManagement
+exe:winproj.exe	Office;ProjectManagement
+libreoffice	Office
+libreoffice writer	Office;WordProcessor
+libreoffice calc	Office;Spreadsheet
+libreoffice impress	Office;Presentation
+libreoffice draw	Office;Graphics;VectorGraphics
+libreoffice base	Office;Database
+libreoffice math	Office;Science;Math
+exe:soffice.exe	Office
+openoffice	Office
+apache openoffice	Office
+wps office	Office
+onlyoffice	Office
+onlyoffice desktop editors	Office
+exe:wps.exe	Office
+exe:et.exe	Office;Spreadsheet
+adobe acrobat	Office;Viewer
+adobe acrobat reader	Office;Viewer
+acrobat reader	Office;Viewer
+exe:acrord32.exe	Office;Viewer
+foxit reader	Office;Viewer
+foxit pdf reader	Office;Viewer
+sumatrapdf	Office;Viewer
+sumatra pdf	Office;Viewer
+exe:sumatrapdf.exe	Office;Viewer
+pdf-xchange editor	Office;Viewer
+pdf24	Office;Viewer
+calibre	Office;Viewer
+exe:calibre.exe	Office;Viewer
+visual studio code	Development;IDE;TextEditor
+vs code	Development;IDE;TextEditor
+vscodium	Development;IDE;TextEditor
+exe:code.exe	Development;IDE;TextEditor
+visual studio	Development;IDE
+microsoft visual studio	Development;IDE
+visual studio installer	Development
+exe:devenv.exe	Development;IDE
+android studio	Development;IDE
+exe:studio64.exe	Development;IDE
+intellij idea	Development;IDE
+pycharm	Development;IDE
+webstorm	Development;IDE
+phpstorm	Development;IDE
+clion	Development;IDE
+goland	Development;IDE
+rubymine	Development;IDE
+datagrip	Development;IDE;Database
+eclipse	Development;IDE
+netbeans	Development;IDE
+code::blocks	Development;IDE
+codeblocks	Development;IDE
+dev-c++	Development;IDE
+qt creator	Development;IDE
+arduino ide	Development;IDE
+thonny	Development;IDE
+idle	Development;IDE
+sublime text	Utility;TextEditor
+exe:sublime_text.exe	Utility;TextEditor
+notepad++	Utility;TextEditor
+exe:notepad++.exe	Utility;TextEditor
+notepad	Utility;TextEditor
+notepad3	Utility;TextEditor
+pspad	Utility;TextEditor
+editplus	Utility;TextEditor
+ultraedit	Utility;TextEditor
+vim	Utility;TextEditor
+gvim	Utility;TextEditor
+neovim	Utility;TextEditor
+emacs	Utility;TextEditor
+git	Development;RevisionControl
+git bash	Development;System;TerminalEmulator
+git gui	Development;RevisionControl
+github desktop	Development;RevisionControl
+exe:githubdesktop.exe	Development;RevisionControl
+sourcetree	Development;RevisionControl
+tortoisegit	Development;RevisionControl
+tortoisesvn	Development;RevisionControl
+gitkraken	Development;RevisionControl
+postman	Development;WebDevelopment
+insomnia	Development;WebDevelopment
+node.js	Development
+nodejs	Development
+python	Development
+docker desktop	Development;System
+exe:docker desktop.exe	Development;System
+wsl	System
+windows terminal	System;TerminalEmulator
+exe:windowsterminal.exe	System;TerminalEmulator
+powershell	System;TerminalEmulator
+windows powershell	System;TerminalEmulator
+exe:powershell.exe	System;TerminalEmulator
+exe:pwsh.exe	System;TerminalEmulator
+command prompt	System;TerminalEmulator
+putty	Network;RemoteAccess;TerminalEmulator
+exe:putty.exe	Network;RemoteAccess;TerminalEmulator
+mobaxterm	Network;RemoteAccess;TerminalEmulator
+cygwin terminal	System;TerminalEmulator
+mintty	System;TerminalEmulator
+winscp	Network;FileTransfer
+exe:winscp.exe	Network;FileTransfer
+filezilla	Network;FileTransfer
+exe:filezilla.exe	Network;FileTransfer
+cyberduck	Network;FileTransfer
+qbittorrent	Network;FileTransfer;P2P
+exe:qbittorrent.exe	Network;FileTransfer;P2P
+utorrent	Network;FileTransfer;P2P
+bittorrent	Network;FileTransfer;P2P
+transmission	Network;FileTransfer;P2P
+deluge	Network;FileTransfer;P2P
+internet download manager	Network;FileTransfer
+exe:idman.exe	Network;FileTransfer
+free download manager	Network;FileTransfer
+jdownloader	Network;FileTransfer
+discord	Network;InstantMessaging;Chat
+exe:discord.exe	Network;InstantMessaging;Chat
+slack	Network;InstantMessaging;Chat
+exe:slack.exe	Network;InstantMessaging;Chat
+telegram	Network;InstantMessaging;Chat
+telegram desktop	Network;InstantMessaging;Chat
+exe:telegram.exe	Network;InstantMessaging;Chat
+whatsapp	Network;InstantMessaging;Chat
+exe:signal.exe	Network;InstantMessaging;Chat
+pidgin	Network;InstantMessaging;Chat
+hexchat	Network;IRCClient
+mirc	Network;IRCClient
+microsoft teams	Network;VideoConference;InstantMessaging
+exe:ms-teams.exe	Network;VideoConference;InstantMessaging
+zoom	Network;VideoConference
+zoom workplace	Network;VideoConference
+exe:zoom.exe	Network;VideoConference
+skype	Network;Telephony;VideoConference;InstantMessaging
+exe:skype.exe	Network;Telephony;VideoConference;InstantMessaging
+teamviewer	Network;RemoteAccess
+exe:teamviewer.exe	Network;RemoteAccess
+anydesk	Network;RemoteAccess
+exe:anydesk.exe	Network;RemoteAccess
+remote desktop connection	Network;RemoteAccess
+exe:mstsc.exe	Network;RemoteAccess
+realvnc viewer	Network;RemoteAccess
+tightvnc	Network;RemoteAccess
+ultravnc	Network;RemoteAccess
+rustdesk	Network;RemoteAccess
+parsec	Network;RemoteAccess
+wireshark	Network;Monitor
+exe:wireshark.exe	Network;Monitor
+nmap	Network;Monitor
+zenmap	Network;Monitor
+tailscale	Network
+exe:tailscale-ipn.exe	Network
+openvpn	Network
+openvpn gui	Network
+wireguard	Network
+protonvpn	Network
+nordvpn	Network
+expressvpn	Network
+vlc media player	AudioVideo;Player
+vlc	AudioVideo;Player
+exe:vlc.exe	AudioVideo;Player
+media player classic	AudioVideo;Video;Player
+mpc-hc	AudioVideo;Video;Player
+mpc-be	AudioVideo;Video;Player
+exe:mpc-hc64.exe	AudioVideo;Video;Player
+exe:mpc-be64.exe	AudioVideo;Video;Player
+potplayer	AudioVideo;Video;Player
+exe:potplayermini64.exe	AudioVideo;Video;Player
+mpv	AudioVideo;Video;Player
+exe:mpv.exe	AudioVideo;Video;Player
+kodi	AudioVideo;Player
+exe:kodi.exe	AudioVideo;Player
+plex	AudioVideo;Player
+plex media server	AudioVideo;Player
+jellyfin	AudioVideo;Player
+foobar2000	AudioVideo;Audio;Player
+exe:foobar2000.exe	AudioVideo;Audio;Player
+winamp	AudioVideo;Audio;Player
+exe:winamp.exe	AudioVideo;Audio;Player
+aimp	AudioVideo;Audio;Player
+musicbee	AudioVideo;Audio;Player
+exe:musicbee.exe	AudioVideo;Audio;Player
+itunes	AudioVideo;Audio;Player
+exe:itunes.exe	AudioVideo;Audio;Player
+spotify	AudioVideo;Audio;Player
+exe:spotify.exe	AudioVideo;Audio;Player
+tidal	AudioVideo;Audio;Player
+deezer	AudioVideo;Audio;Player
+mediamonkey	AudioVideo;Audio;Player
+audacity	AudioVideo;Audio;AudioVideoEditing
+exe:audacity.exe	AudioVideo;Audio;AudioVideoEditing
+ocenaudio	AudioVideo;Audio;AudioVideoEditing
+reaper	AudioVideo;Audio;AudioVideoEditing
+fl studio	AudioVideo;Audio;AudioVideoEditing
+ableton live	AudioVideo;Audio;AudioVideoEditing
+lmms	AudioVideo;Audio;Sequencer
+musescore	AudioVideo;Audio;Music
+exe:musescore4.exe	AudioVideo;Audio;Music
+exe:musescore3.exe	AudioVideo;Audio;Music
+mixxx	AudioVideo;Audio
+obs studio	AudioVideo;Video;Recorder
+exe:obs64.exe	AudioVideo;Video;Recorder
+exe:obs32.exe	AudioVideo;Video;Recorder
+streamlabs desktop	AudioVideo;Video;Recorder
+shotcut	AudioVideo;Video;AudioVideoEditing
+exe:shotcut.exe	AudioVideo;Video;AudioVideoEditing
+kdenlive	AudioVideo;Video;AudioVideoEditing
+openshot video editor	AudioVideo;Video;AudioVideoEditing
+davinci resolve	AudioVideo;Video;AudioVideoEditing
+exe:resolve.exe	AudioVideo;Video;AudioVideoEditing
+adobe premiere pro	AudioVideo;Video;AudioVideoEditing
+exe:premiere pro.exe	AudioVideo;Video;AudioVideoEditing
+handbrake	AudioVideo;Video
+exe:handbrake.exe	AudioVideo;Video
+makemkv	AudioVideo;Video
+mkvtoolnix	AudioVideo;Video
+mkvtoolnix gui	AudioVideo;Video
+ffmpeg	AudioVideo
+mediainfo	AudioVideo
+avidemux	AudioVideo;Video;AudioVideoEditing
+cdburnerxp	AudioVideo;DiscBurning
+imgburn	AudioVideo;DiscBurning
+exe:imgburn.exe	AudioVideo;DiscBurning
+exact audio copy	AudioVideo;Audio
+musicbrainz picard	AudioVideo;Audio
+mp3tag	AudioVideo;Audio
+sharex	Graphics;Utility
+exe:sharex.exe	Graphics;Utility
+greenshot	Graphics;Utility
+lightshot	Graphics;Utility
+snipping tool	Graphics;Utility
+exe:snippingtool.exe	Graphics;Utility
+gimp	Graphics;RasterGraphics
+exe:gimp-2.10.exe	Graphics;RasterGraphics
+exe:gimp-3.exe	Graphics;RasterGraphics
+paint.net	Graphics;RasterGraphics
+exe:paintdotnet.exe	Graphics;RasterGraphics
+mspaint	Graphics;RasterGraphics
+exe:mspaint.exe	Graphics;RasterGraphics
+krita	Graphics;RasterGraphics
+exe:krita.exe	Graphics;RasterGraphics
+inkscape	Graphics;VectorGraphics
+exe:inkscape.exe	Graphics;VectorGraphics
+blender	Graphics;3DGraphics
+exe:blender.exe	Graphics;3DGraphics
+adobe photoshop	Graphics;RasterGraphics
+photoshop	Graphics;RasterGraphics
+exe:photoshop.exe	Graphics;RasterGraphics
+adobe illustrator	Graphics;VectorGraphics
+illustrator	Graphics;VectorGraphics
+exe:illustrator.exe	Graphics;VectorGraphics
+adobe lightroom	Graphics;Photography
+adobe lightroom classic	Graphics;Photography
+exe:lightroom.exe	Graphics;Photography
+adobe indesign	Graphics;Publishing
+adobe after effects	AudioVideo;Video;AudioVideoEditing
+darktable	Graphics;Photography
+rawtherapee	Graphics;Photography
+digikam	Graphics;Photography
+irfanview	Graphics;Viewer
+exe:i_view64.exe	Graphics;Viewer
+exe:i_view32.exe	Graphics;Viewer
+xnview	Graphics;Viewer
+xnviewmp	Graphics;Viewer
+exe:xnviewmp.exe	Graphics;Viewer
+faststone image viewer	Graphics;Viewer
+imageglass	Graphics;Viewer
+exe:imageglass.exe	Graphics;Viewer
+honeyview	Graphics;Viewer
+nomacs	Graphics;Viewer
+scribus	Graphics;Publishing
+sketchup	Graphics;3DGraphics
+autocad	Graphics;Engineering
+freecad	Graphics;Engineering;3DGraphics
+openscad	Graphics;3DGraphics
+fusion 360	Graphics;Engineering;3DGraphics
+solidworks	Graphics;Engineering;3DGraphics
+ultimaker cura	Graphics;3DGraphics
+prusaslicer	Graphics;3DGraphics
+orcaslicer	Graphics;3DGraphics
+figma	Graphics;VectorGraphics
+7-zip	Utility;Archiving;Compression
+7zip	Utility;Archiving;Compression
+exe:7zfm.exe	Utility;Archiving;Compression
+exe:7zg.exe	Utility;Archiving;Compression
+winrar	Utility;Archiving;Compression
+exe:winrar.exe	Utility;Archiving;Compression
+winzip	Utility;Archiving;Compression
+peazip	Utility;Archiving;Compression
+bandizip	Utility;Archiving;Compression
+nanazip	Utility;Archiving;Compression
+keepass	Utility;Security
+keepassxc	Utility;Security
+exe:keepassxc.exe	Utility;Security
+bitwarden	Utility;Security
+1password	Utility;Security
+lastpass	Utility;Security
+veracrypt	Utility;Security
+exe:veracrypt.exe	Utility;Security
+gpg4win	Utility;Security
+kleopatra	Utility;Security
+exe:everything.exe	Utility;FileManager
+voidtools everything	Utility;FileManager
+total commander	System;FileManager
+exe:totalcmd64.exe	System;FileManager
+exe:totalcmd.exe	System;FileManager
+file explorer	System;FileManager
+directory opus	System;FileManager
+freecommander	System;FileManager
+xyplorer	System;FileManager
+double commander	System;FileManager
+far manager	System;FileManager
+q-dir	System;FileManager
+windirstat	System;Utility;Monitor
+treesize	System;Utility;Monitor
+spacesniffer	System;Utility;Monitor
+wiztree	System;Utility;Monitor
+task manager	System;Monitor
+exe:taskmgr.exe	System;Monitor
+process explorer	System;Monitor
+process hacker	System;Monitor
+system informer	System;Monitor
+hwinfo	System;Monitor
+hwinfo64	System;Monitor
+exe:hwinfo64.exe	System;Monitor
+cpu-z	System;Monitor
+exe:cpuz.exe	System;Monitor
+gpu-z	System;Monitor
+exe:gpu-z.exe	System;Monitor
+hwmonitor	System;Monitor
+msi afterburner	System;Monitor
+exe:msiafterburner.exe	System;Monitor
+crystaldiskinfo	System;Monitor
+crystaldiskmark	System;Monitor
+speccy	System;Monitor
+aida64	System;Monitor
+cinebench	System;Monitor
+3dmark	System;Monitor
+furmark	System;Monitor
+prime95	System;Monitor
+memtest86	System
+rufus	System
+exe:rufus.exe	System
+balenaetcher	System
+etcher	System
+ventoy	System
+ccleaner	System
+exe:ccleaner64.exe	System
+bleachbit	System
+revo uninstaller	System
+bulk crap uninstaller	System
+geek uninstaller	System
+iobit uninstaller	System
+autoruns	System
+sysinternals	System
+sysinternals suite	System
+procmon	System
+process monitor	System
+tcpview	System;Monitor
+partition wizard	System
+minitool partition wizard	System
+easeus partition master	System
+gparted	System
+macrium reflect	System;Utility
+acronis true image	System;Utility
+veeam agent	System;Utility
+recuva	System
+testdisk	System
+photorec	System
+clonezilla	System
+virtualbox	System;Emulator
+oracle vm virtualbox	System;Emulator
+exe:virtualbox.exe	System;Emulator
+exe:virtualboxvm.exe	System;Emulator
+vmware workstation	System;Emulator
+vmware workstation pro	System;Emulator
+vmware workstation player	System;Emulator
+vmware player	System;Emulator
+exe:vmware.exe	System;Emulator
+hyper-v manager	System;Emulator
+qemu	System;Emulator
+dosbox	System;Emulator
+dosbox-x	System;Emulator
+retroarch	System;Emulator
+exe:retroarch.exe	System;Emulator
+pcsx2	System;Emulator
+rpcs3	System;Emulator
+yuzu	System;Emulator
+ryujinx	System;Emulator
+project64	System;Emulator
+mame	System;Emulator
+bluestacks	System;Emulator
+bluestacks 5	System;Emulator
+exe:hd-player.exe	System;Emulator
+nox player	System;Emulator
+ldplayer	System;Emulator
+windows sandbox	System
+control panel	Settings
+windows settings	Settings
+device manager	Settings;HardwareSettings
+registry editor	System;Settings
+exe:regedit.exe	System;Settings
+nvidia control panel	Settings;HardwareSettings
+nvidia geforce experience	Settings;HardwareSettings
+geforce experience	Settings;HardwareSettings
+nvidia app	Settings;HardwareSettings
+amd software adrenalin edition	Settings;HardwareSettings
+amd radeon software	Settings;HardwareSettings
+intel graphics command center	Settings;HardwareSettings
+realtek audio console	Settings;HardwareSettings
+logitech g hub	Settings;HardwareSettings
+exe:lghub.exe	Settings;HardwareSettings
+logi options+	Settings;HardwareSettings
+logitech options	Settings;HardwareSettings
+razer synapse	Settings;HardwareSettings
+exe:razer synapse 3.exe	Settings;HardwareSettings
+corsair icue	Settings;HardwareSettings
+icue	Settings;HardwareSettings
+steelseries gg	Settings;HardwareSettings
+armoury crate	Settings;HardwareSettings
+msi center	Settings;HardwareSettings
+dragon center	Settings;HardwareSettings
+lenovo vantage	Settings;HardwareSettings
+hp support assistant	Settings;HardwareSettings
+dell supportassist	Settings;HardwareSettings
+displayfusion	Settings;DesktopSettings
+powertoys	Utility;Settings
+microsoft powertoys	Utility;Settings
+exe:powertoys.exe	Utility;Settings
+autohotkey	Utility
+exe:autohotkey64.exe	Utility
+exe:autohotkeyu64.exe	Utility
+rainmeter	Settings;DesktopSettings
+exe:rainmeter.exe	Settings;DesktopSettings
+f.lux	Settings;DesktopSettings
+flux	Settings;DesktopSettings
+translucenttb	Settings;DesktopSettings
+windhawk	Settings;DesktopSettings
+startallback	Settings;DesktopSettings
+open-shell	Settings;DesktopSettings
+classic shell	Settings;DesktopSettings
+wallpaper engine	Settings;DesktopSettings
+exe:wallpaper32.exe	Settings;DesktopSettings
+exe:wallpaper64.exe	Settings;DesktopSettings
+calculator	Utility;Calculator
+exe:calc.exe	Utility;Calculator
+character map	Utility
+exe:charmap.exe	Utility
+sticky notes	Utility
+ditto	Utility
+clipclip	Utility
+exe:ditto.exe	Utility
+anki	Education
+exe:anki.exe	Education
+geogebra	Education;Science;Math
+stellarium	Education;Science;Astronomy
+exe:stellarium.exe	Education;Science;Astronomy
+celestia	Education;Science;Astronomy
+google earth pro	Education;Science;Geography
+google earth	Education;Science;Geography
+qgis	Education;Science;Geography
+exe:qgis-bin.exe	Education;Science;Geography
+r for windows	Education;Science;Math
+rstudio	Development;IDE;Science;Math
+exe:rstudio.exe	Development;IDE;Science;Math
+matlab	Science;Math;NumericalAnalysis
+octave	Science;Math;NumericalAnalysis
+gnu octave	Science;Math;NumericalAnalysis
+jupyter notebook	Development;Science
+anaconda navigator	Development;Science
+anaconda prompt	Development;System;TerminalEmulator
+spyder	Development;IDE;Science
+maxima	Education;Science;Math
+wxmaxima	Education;Science;Math
+scilab	Science;Math;NumericalAnalysis
+mathematica	Science;Math
+wolfram mathematica	Science;Math
+gnuplot	Science;DataVisualization
+xmind	Office;FlowChart
+freemind	Office;FlowChart
+draw.io	Graphics;FlowChart
+diagrams.net	Graphics;FlowChart
+obsidian	Office
+exe:obsidian.exe	Office
+notion	Office
+evernote	Office
+joplin	Office
+exe:joplin.exe	Office
+zotero	Office;Education
+exe:zotero.exe	Office;Education
+mendeley desktop	Office;Education
+mendeley reference manager	Office;Education
+endnote	Office;Education
+todoist	Office;ProjectManagement
+trello	Office;ProjectManagement
+typora	Office;WordProcessor
+marktext	Office;WordProcessor
+steam	Game;LauncherStore
+exe:steam.exe	Game;LauncherStore
+epic games launcher	Game;LauncherStore
+exe:epicgameslauncher.exe	Game;LauncherStore
+gog galaxy	Game;LauncherStore
+exe:galaxyclient.exe	Game;LauncherStore
+ubisoft connect	Game;LauncherStore
+exe:upc.exe	Game;LauncherStore
+ea app	Game;LauncherStore
+ea desktop	Game;LauncherStore
+battle.net	Game;LauncherStore
+exe:battle.net.exe	Game;LauncherStore
+xbox app	Game;LauncherStore
+rockstar games launcher	Game;LauncherStore
+itch	Game;LauncherStore
+exe:itch.exe	Game;LauncherStore
+heroic games launcher	Game;LauncherStore
+playnite	Game;LauncherStore
+exe:playnite.desktopapp.exe	Game;LauncherStore
+lutris	Game;LauncherStore
+prism launcher	Game
+minecraft launcher	Game
+exe:minecraftlauncher.exe	Game
+minecraft	Game
+curseforge	Game
+overwolf	Game
+razer cortex	Game
+unity hub	Development
+exe:unity hub.exe	Development
+unreal engine	Development;IDE
+epic games unreal engine	Development
+godot	Development;IDE
+godot engine	Development;IDE
+exe:godot.exe	Development;IDE
+gamemaker	Development;IDE
+sql server management studio	Development;Database
+ssms	Development;Database
+dbeaver	Development;Database
+heidisql	Development;Database
+mysql workbench	Development;Database
+pgadmin	Development;Database
+pgadmin 4	Development;Database
+db browser for sqlite	Development;Database
+azure data studio	Development;Database
+mongodb compass	Development;Database
+robo 3t	Development;Database
+xampp	Development;WebDevelopment
+wampserver	Development;WebDevelopment
+laragon	Development;WebDevelopment
+mamp	Development;WebDevelopment
+filezilla server	Network;FileTransfer
+hxd	Development;Utility
+hxd hex editor	Development;Utility
+010 editor	Development;Utility
+winmerge	Development;Utility
+beyond compare	Development;Utility
+exe:bcomp.exe	Development;Utility
+meld	Development;Utility
+ghidra	Development;Debugger
+x64dbg	Development;Debugger
+x32dbg	Development;Debugger
+ollydbg	Development;Debugger
+windbg	Development;Debugger
+ida pro	Development;Debugger
+ida free	Development;Debugger
+dnspy	Development;Debugger
+ilspy	Development;Debugger
+cheat engine	Development;Debugger
+exe:cheatengine-x86_64.exe	Development;Debugger
+fiddler	Development;Network;Monitor
+cmake	Development;Building
+msys2	Development;System
+mingw-w64	Development
+mingw	Development
+llvm	Development
+rustup	Development
+openjdk	Development
+adoptium	Development
+temurin	Development
+oracle java	Development
+windows security	System;Security
+windows defender	System;Security
+exe:msascui.exe	System;Security
+malwarebytes	System;Security
+exe:mbam.exe	System;Security
+avast	System;Security
+avg	System;Security
+kaspersky	System;Security
+norton	System;Security
+bitdefender	System;Security
+eset	System;Security
+mcafee	System;Security
+avira	System;Security
+sophos	System;Security
+spybot	System;Security
+adwcleaner	System;Security
+hitmanpro	System;Security
+rkill	System;Security
+autopsy	System;Security
+burp suite	Network;Security
+metasploit	Network;Security
+microsoft photos	Graphics;Viewer;Photography
+windows calculator	Utility;Calculator
+microsoft onedrive	Network;FileTransfer
+onedrive	Network;FileTransfer
+dropbox	Network;FileTransfer
+wordperfect	Office;WordProcessor
+gnu emacs	Utility;TextEditor
+signal desktop	Network;InstantMessaging;Chat
+dolphin emulator	System;Emulator
+heroic games launcher	Game;LauncherStore

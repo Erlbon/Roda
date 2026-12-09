@@ -1,0 +1,1374 @@
+# Roda programs table, generated from open data (Wikidata CC0, Flathub appstream names and categories, hand additions).
+# See programs-sources.md for sources, licences, mappings and counts. Made by docs/programs-categories/generate-table/generate_table.py.
+# Columns (TAB-separated): key, freedesktop categories (main first, ';'-separated), source tags.
+1password	Utility;Security	flathub,wikidata,hand
+3dmark	System;Monitor	hand
+7zip	Utility;Archiving;Compression	hand
+86box	System;Emulator	wikidata
+abiword	Office;WordProcessor	flathub,wikidata
+ableton live	AudioVideo;Audio;AudioVideoEditing	wikidata,hand
+acd chemsketch	Education;Science;Chemistry	wikidata
+acrobat reader	Office;Viewer	hand
+acronis true image	System;Utility	hand
+action taimanin	Game	wikidata
+activestate komodo	Development;IDE	wikidata
+adobe acrobat	Office;Viewer	hand
+adobe acrobat reader	Office;Viewer	hand
+adobe after effects	AudioVideo;Video;AudioVideoEditing	hand
+adobe animate	Graphics;VectorGraphics	wikidata
+adobe atmosphere	Graphics;3DGraphics	wikidata
+adobe authorware	Development;IDE	wikidata
+adobe bridge	System;FileManager	wikidata
+adobe creative suite	Graphics;RasterGraphics	wikidata
+adobe encore	AudioVideo;Video;AudioVideoEditing	wikidata
+adobe fireworks	Graphics;RasterGraphics	wikidata
+adobe flash	Graphics;VectorGraphics	wikidata
+adobe flex builder	Development;IDE	wikidata
+adobe illustrator	Graphics;VectorGraphics	wikidata,hand
+adobe imageready	Graphics;RasterGraphics	wikidata
+adobe incopy	Office;WordProcessor	wikidata
+adobe indesign	Graphics;Publishing	hand
+adobe lightroom	Graphics;Photography	hand
+adobe lightroom classic	Graphics;Photography	hand
+adobe livemotion	Graphics;VectorGraphics	wikidata
+adobe persuasion	Office;Presentation	wikidata
+adobe photoshop	Graphics;RasterGraphics	wikidata,hand
+adobe photoshop album	Graphics;Viewer	wikidata
+adobe photoshop elements	Graphics;RasterGraphics	wikidata
+adobe photoshop lightroom	Graphics;RasterGraphics	wikidata
+adobe prelude	AudioVideo;Video;AudioVideoEditing	wikidata
+adobe premiere pro	AudioVideo;Video;AudioVideoEditing	wikidata,hand
+adobe speedgrade	AudioVideo;Video;AudioVideoEditing	wikidata
+adoptium	Development	hand
+advanced systemcare ultimate	System	wikidata
+adwcleaner	System;Security	hand
+aegisub	AudioVideo;Graphics	flathub,wikidata
+aida64	System;Monitor	hand
+aimp	AudioVideo;Audio;Player	hand
+alacritty	System;TerminalEmulator	wikidata
+alaska gold fever	Game	wikidata
+alcohol	System;Emulator	wikidata
+allway sync	System	wikidata
+almazuela picross	Game	wikidata
+aloha browser	Network;WebBrowser	wikidata
+alpine	Network;Email	wikidata
+altap salamander	System;FileManager	wikidata
+alternative girls	Game	wikidata
+alzip	Utility;Archiving	wikidata
+amarok	AudioVideo;Audio;Player	flathub,wikidata
+amd radeon software	Settings;HardwareSettings	hand
+amd software adrenalin edition	Settings;HardwareSettings	hand
+anaconda navigator	Development;Science	hand
+anaconda prompt	Development;System;TerminalEmulator	hand
+andretti racing	Game	wikidata
+android studio	Development;IDE	hand
+angry golf	Game	wikidata
+animal jam	Game	wikidata
+anki	Education	hand
+another eden the cat beyond time and space	Game	wikidata
+anydesk	Network;RemoteAccess	hand
+aokana four rhythms across the blue	Game	wikidata
+aol active virus shield	System	wikidata
+aol instant messenger	Network;InstantMessaging	wikidata
+apache netbeans	Development;IDE	flathub,wikidata
+apache openoffice	Office	hand
+apple podcasts	AudioVideo;Player	wikidata
+applewin	System;Emulator	wikidata
+arcsoft videoimpression	AudioVideo;Video;AudioVideoEditing	wikidata
+arduino ide	Development;IDE	hand
+areca backup	System	wikidata
+ares galaxy	Network;FileTransfer;P2P	wikidata
+armoury crate	Settings;HardwareSettings	hand
+ascalaph designer	Education;Science;Chemistry	wikidata
+assemble with care	Game	wikidata
+astral heroes	Game	wikidata
+astromenace	Game;ArcadeGame	flathub,wikidata
+audacity	AudioVideo;Audio;AudioVideoEditing	hand
+audify music player	AudioVideo;Player	wikidata
+autocad	Graphics;Engineering	hand
+autohotkey	Utility	hand
+autopsy	System;Security	hand
+autoruns	System	hand
+avabel online	Game	wikidata
+avant browser	Network;WebBrowser	wikidata
+avast	System;Security	hand
+avg	System;Security	hand
+avidemux	AudioVideo;Video;AudioVideoEditing	hand
+avira	System;Security	hand
+aviutl	AudioVideo;Video;AudioVideoEditing	wikidata
+avogadro	Science;Chemistry;Physics;Education	flathub,wikidata
+avs video editor	AudioVideo;Video;AudioVideoEditing	wikidata
+awesome golf simulator	Game	wikidata
+axialis iconworkshop	Graphics;RasterGraphics	wikidata
+aynite download manager	Network;FileTransfer	wikidata
+azure data studio	Development;Database	hand
+b1 free archiver	Utility;Archiving	wikidata
+backup and restore	System	wikidata
+balenaetcher	System	hand
+bandizip	Utility;Archiving;Compression	hand
+bandlab	AudioVideo;Audio;AudioVideoEditing	wikidata
+basilisk	Network;WebBrowser	wikidata
+basilisk ii	System;Emulator	flathub,wikidata
+basketball stars	Game	wikidata
+battle for wesnoth	Game;StrategyGame	flathub,wikidata
+battle.net	Game;LauncherStore	hand
+battleship command	Game	wikidata
+beyond compare	Development;Utility	hand
+bibletime	Education;Literature;Dictionary	flathub,wikidata
+biglybt	Network;FileTransfer;P2P	flathub,wikidata
+bitdefender	System;Security	hand
+bittorrent	Network;FileTransfer;P2P	wikidata,hand
+bitwarden	Utility;Security	hand
+bitwig studio	AudioVideo;Music;Audio;Sequencer;Midi;Mixer;Player;Recorder	flathub,wikidata
+black gold oil drilling simulator	Game	wikidata
+blackbox component builder	Development;IDE	wikidata
+bleachbit	System	hand
+blender	Graphics;3DGraphics	flathub,wikidata,hand
+blob wars metal blob solid	Game	wikidata
+blockbench	Graphics;3DGraphics	flathub,wikidata
+bloons td	Game	wikidata
+blue archive	Game	wikidata
+bluefish	Development;WebDevelopment;IDE;Utility;TextEditor	flathub,wikidata
+bluestacks	System;Emulator	hand
+bluestacks app player	System;Emulator	wikidata
+bochs	System;Emulator	wikidata
+borland c++	Development;IDE	wikidata
+borland c++ builder	Development;IDE	wikidata
+borland office for windows	Office	wikidata
+borland pascal	Development;IDE	wikidata
+borland turbo c	Development;IDE	wikidata
+box backup	System	wikidata
+brackets	Utility;TextEditor	wikidata
+brave	Network;WebBrowser	flathub,wikidata,hand
+bricx command center	Development;IDE	wikidata
+brl cad	Graphics;3DGraphics	wikidata
+brown dust	Game	wikidata
+brush strokes image editor	Graphics;RasterGraphics	wikidata
+bsnes	Game;Emulator	flathub,wikidata
+bulk crap uninstaller	System	hand
+burp suite	Network;Security	hand
+bus flipper simulator	Game	wikidata
+butter project	AudioVideo;Player	wikidata
+by my side	Game	wikidata
+c dogs	Game;ActionGame	flathub,wikidata
+c dogs sdl	Game;ActionGame	flathub,wikidata
+cakewalk sonar	AudioVideo;Audio;AudioVideoEditing	wikidata
+calculator	Utility;Calculator	hand
+calibre	Office;Viewer	hand
+calligra sheets	Office;Spreadsheet	wikidata
+calligra stage	Office;Presentation	wikidata
+calligra suite	Office	wikidata
+capcut	AudioVideo;Video;AudioVideoEditing	wikidata
+captain dodger	Game	wikidata
+cataclysm bright nights	Game	wikidata
+cataclysm dark days ahead	Game	wikidata
+ccleaner	System	hand
+ccleaner browser	Network;WebBrowser	wikidata
+cdburnerxp	AudioVideo;DiscBurning	hand
+celestia	Education;Science;Astronomy	hand
+cemu	Game;Emulator	flathub,wikidata
+cent browser	Network;WebBrowser	wikidata
+central point backup	System	wikidata
+character map	Utility	hand
+cheat engine	Development;Debugger	hand
+cheyenne backup for windows	System	wikidata
+chocolate doom	Game;ActionGame	flathub,wikidata
+chop chop inc	Game	wikidata
+chrome	Network;WebBrowser	hand
+chrome remote desktop	Network;RemoteAccess	wikidata
+chromium	Network;WebBrowser	flathub,wikidata
+chromium web browser	Network;WebBrowser	flathub,wikidata
+cinebench	System;Monitor	hand
+city transport simulator	Game	wikidata
+claim denied	Game	wikidata
+classic shell	Settings;DesktopSettings	hand
+claws mail	Network;Email	flathub,wikidata
+clear the snow	Game	wikidata
+clementine	AudioVideo;Player;Audio	flathub,wikidata
+clion	Development;IDE	flathub,wikidata,hand
+clipclip	Utility	hand
+clonezilla	System	hand
+cloud commander	System;FileManager	wikidata
+cloudcompare	Graphics;Science;Engineering	flathub,wikidata
+cmake	Development;Building	hand
+cmap tools	Office;Chart	flathub,wikidata
+cmaptools	Office;Chart	flathub,wikidata
+cobian backup	System	wikidata
+code blocks	Development;IDE	hand
+code oss	Development;TextEditor;IDE	flathub,wikidata
+codeblocks	Development;IDE	hand
+codewarrior integrated development environment	Development;IDE	wikidata
+command prompt	System;TerminalEmulator	hand
+comodo backup	System	wikidata
+comodo dragon	Network;WebBrowser	wikidata
+comodo internet security	System	wikidata
+conemu	System;TerminalEmulator	wikidata
+container terminal simulator	Game	wikidata
+control panel	Settings	hand
+core temp	System;Monitor	wikidata
+corel aftershot pro	Graphics;RasterGraphics	wikidata
+corel draw	Graphics;VectorGraphics	wikidata
+corel painter x3	Graphics;RasterGraphics	wikidata
+corel photo paint	Graphics;RasterGraphics	wikidata
+corel wordperfect office	Office	wikidata
+corel wordperfect office suite	Office	wikidata
+corsair icue	Settings;HardwareSettings	hand
+counter side	Game	wikidata
+cpu z	System;Monitor	hand
+crab game	Game	wikidata
+crayon physics deluxe	Game	wikidata
+creative writer	Office;WordProcessor	wikidata
+cromite	Network;WebBrowser	wikidata
+cryptomator	Office;Security	flathub,wikidata
+crystaldiskinfo	System;Monitor	hand
+crystaldiskmark	System;Monitor	hand
+cubase	AudioVideo;Audio;AudioVideoEditing	wikidata
+curseforge	Game	hand
+custodio animae	Game	wikidata
+cyberduck	Network;FileTransfer	hand
+cygwin terminal	System;TerminalEmulator	hand
+danganronpa killing harmony	Game	wikidata
+danger from the deep	Game	wikidata
+dark and light	Game	wikidata
+dark echo	Game	wikidata
+darkest days	Game	wikidata
+darktable	Graphics;Photography	hand
+datagrip	Development;IDE;Database	hand
+davinci resolve	AudioVideo;Video;AudioVideoEditing	wikidata,hand
+davmail	Network;Email	flathub,wikidata
+days to die	Game	wikidata
+db browser for sqlite	Development;Database	hand
+dbeaver	Development;Database	hand
+ddnet	Game;ArcadeGame	flathub,wikidata
+deadbeef	AudioVideo;Player	wikidata
+deadly obsession	Game	wikidata
+deep insanity asylum	Game	wikidata
+deezer	AudioVideo;Audio;Player	hand
+dell supportassist	Settings;HardwareSettings	hand
+delphi	Development;IDE	wikidata
+delta chat	Network;InstantMessaging	wikidata
+deluge	Network;FileTransfer;P2P	flathub,wikidata,hand
+demon hunter revelation	Game	wikidata
+demon slayer	Game	wikidata
+denemo	AudioVideo;Audio;Music;Education	flathub,wikidata
+describe word processor	Office;WordProcessor	wikidata
+desmume	Game;Emulator	flathub,wikidata
+dev c++	Development;IDE	wikidata,hand
+dev pascal	Development;IDE	wikidata
+device manager	Settings;HardwareSettings	hand
+dhewm	Game;Shooter	flathub,wikidata
+dhewm3	Game;Shooter	flathub,wikidata
+diagrams.net	Graphics;FlowChart	hand
+digikam	Graphics;Photography	flathub,wikidata,hand
+directory opus	System;FileManager	wikidata,hand
+dired du	Utility;TextEditor	wikidata
+discord	Network;InstantMessaging;Chat	hand
+discord times	Game	wikidata
+displayfusion	Settings;DesktopSettings	hand
+distributed password recovery	Utility	wikidata
+ditto	Utility	hand
+dnspy	Development;Debugger	hand
+docker desktop	Development;System	hand
+dolphin emulator	System;Emulator	hand
+dooble	Network;WebBrowser	wikidata
+dosbox	System;Emulator	hand
+dosbox staging	System;Emulator	wikidata
+dosbox x	System;Emulator	hand
+double commander	System;FileManager	wikidata,hand
+dragon center	Settings;HardwareSettings	hand
+dragon quest rpg the cursed tree and the chosen isle	Game	wikidata
+draw.io	Graphics;FlowChart	hand
+drawplus x2	Graphics;VectorGraphics	wikidata
+dropbox	Network;FileTransfer	hand
+duckduckgo private browser	Network;WebBrowser	wikidata
+duckstation	Game;Emulator	flathub,wikidata
+dwarf fortress	Game	wikidata
+dxo photolab	Graphics;RasterGraphics	wikidata
+ea app	Game;LauncherStore	hand
+ea desktop	Game;LauncherStore	hand
+easeus partition master	System	hand
+easytag	AudioVideo;AudioVideoEditing;Audio	flathub,wikidata
+eclipse	Development;IDE	hand
+editor	Development;Utility	hand
+editplus	Utility;TextEditor	hand
+eduke32	Game;Shooter	flathub,wikidata
+effectslab pro	AudioVideo;Video;AudioVideoEditing	wikidata
+eiskaltdc++	Network;FileTransfer;P2P	flathub,wikidata
+elisa	AudioVideo;Audio	flathub,wikidata
+em client	Network;Email	wikidata
+emacs	Utility;TextEditor	hand
+emc networker	System	wikidata
+emsisoft anti malware	System	wikidata
+endgame singularity	Game	wikidata
+endling extinction is forever	Game	wikidata
+endnote	Office;Education	hand
+ente auth	Utility	wikidata
+epic games launcher	Game;LauncherStore	hand
+epic games unreal engine	Development	hand
+eset	System;Security	hand
+eset nod32 antivirus	System	wikidata
+etcher	System	hand
+eudora	Network;Email	wikidata
+evernote	Office	hand
+exact audio copy	AudioVideo;Audio	wikidata,hand
+excel	Office;Spreadsheet	hand
+exe:7zfm.exe	Utility;Archiving;Compression	hand
+exe:7zg.exe	Utility;Archiving;Compression	hand
+exe:acrord32.exe	Office;Viewer	hand
+exe:anki.exe	Education	hand
+exe:anydesk.exe	Network;RemoteAccess	hand
+exe:audacity.exe	AudioVideo;Audio;AudioVideoEditing	hand
+exe:autohotkey64.exe	Utility	hand
+exe:autohotkeyu64.exe	Utility	hand
+exe:battle.net.exe	Game;LauncherStore	hand
+exe:bcomp.exe	Development;Utility	hand
+exe:blender.exe	Graphics;3DGraphics	hand
+exe:brave.exe	Network;WebBrowser	hand
+exe:calc.exe	Utility;Calculator	hand
+exe:calibre.exe	Office;Viewer	hand
+exe:ccleaner64.exe	System	hand
+exe:charmap.exe	Utility	hand
+exe:cheatengine-x86_64.exe	Development;Debugger	hand
+exe:chrome.exe	Network;WebBrowser	hand
+exe:code.exe	Development;IDE;TextEditor	hand
+exe:cpuz.exe	System;Monitor	hand
+exe:devenv.exe	Development;IDE	hand
+exe:discord.exe	Network;InstantMessaging;Chat	hand
+exe:ditto.exe	Utility	hand
+exe:docker desktop.exe	Development;System	hand
+exe:epicgameslauncher.exe	Game;LauncherStore	hand
+exe:et.exe	Office;Spreadsheet	hand
+exe:everything.exe	Utility;FileManager	hand
+exe:excel.exe	Office;Spreadsheet	hand
+exe:filezilla.exe	Network;FileTransfer	hand
+exe:firefox.exe	Network;WebBrowser	hand
+exe:foobar2000.exe	AudioVideo;Audio;Player	hand
+exe:galaxyclient.exe	Game;LauncherStore	hand
+exe:gimp-2.10.exe	Graphics;RasterGraphics	hand
+exe:gimp-3.exe	Graphics;RasterGraphics	hand
+exe:githubdesktop.exe	Development;RevisionControl	hand
+exe:godot.exe	Development;IDE	hand
+exe:gpu-z.exe	System;Monitor	hand
+exe:handbrake.exe	AudioVideo;Video	hand
+exe:hd-player.exe	System;Emulator	hand
+exe:hwinfo64.exe	System;Monitor	hand
+exe:i_view32.exe	Graphics;Viewer	hand
+exe:i_view64.exe	Graphics;Viewer	hand
+exe:idman.exe	Network;FileTransfer	hand
+exe:iexplore.exe	Network;WebBrowser	hand
+exe:illustrator.exe	Graphics;VectorGraphics	hand
+exe:imageglass.exe	Graphics;Viewer	hand
+exe:imgburn.exe	AudioVideo;DiscBurning	hand
+exe:inkscape.exe	Graphics;VectorGraphics	hand
+exe:itch.exe	Game;LauncherStore	hand
+exe:itunes.exe	AudioVideo;Audio;Player	hand
+exe:joplin.exe	Office	hand
+exe:keepassxc.exe	Utility;Security	hand
+exe:kodi.exe	AudioVideo;Player	hand
+exe:krita.exe	Graphics;RasterGraphics	hand
+exe:lghub.exe	Settings;HardwareSettings	hand
+exe:lightroom.exe	Graphics;Photography	hand
+exe:mbam.exe	System;Security	hand
+exe:minecraftlauncher.exe	Game	hand
+exe:mpc-be64.exe	AudioVideo;Video;Player	hand
+exe:mpc-hc64.exe	AudioVideo;Video;Player	hand
+exe:mpv.exe	AudioVideo;Video;Player	hand
+exe:ms-teams.exe	Network;VideoConference;InstantMessaging	hand
+exe:msaccess.exe	Office;Database	hand
+exe:msascui.exe	System;Security	hand
+exe:msedge.exe	Network;WebBrowser	hand
+exe:msiafterburner.exe	System;Monitor	hand
+exe:mspaint.exe	Graphics;RasterGraphics	hand
+exe:mspub.exe	Office;Publishing	hand
+exe:mstsc.exe	Network;RemoteAccess	hand
+exe:musescore3.exe	AudioVideo;Audio;Music	hand
+exe:musescore4.exe	AudioVideo;Audio;Music	hand
+exe:musicbee.exe	AudioVideo;Audio;Player	hand
+exe:notepad++.exe	Utility;TextEditor	hand
+exe:obs32.exe	AudioVideo;Video;Recorder	hand
+exe:obs64.exe	AudioVideo;Video;Recorder	hand
+exe:obsidian.exe	Office	hand
+exe:onenote.exe	Office	hand
+exe:opera.exe	Network;WebBrowser	hand
+exe:outlook.exe	Office;Email	hand
+exe:paintdotnet.exe	Graphics;RasterGraphics	hand
+exe:photoshop.exe	Graphics;RasterGraphics	hand
+exe:playnite.desktopapp.exe	Game;LauncherStore	hand
+exe:potplayermini64.exe	AudioVideo;Video;Player	hand
+exe:powerpnt.exe	Office;Presentation	hand
+exe:powershell.exe	System;TerminalEmulator	hand
+exe:powertoys.exe	Utility;Settings	hand
+exe:premiere pro.exe	AudioVideo;Video;AudioVideoEditing	hand
+exe:putty.exe	Network;RemoteAccess;TerminalEmulator	hand
+exe:pwsh.exe	System;TerminalEmulator	hand
+exe:qbittorrent.exe	Network;FileTransfer;P2P	hand
+exe:qgis-bin.exe	Education;Science;Geography	hand
+exe:rainmeter.exe	Settings;DesktopSettings	hand
+exe:razer synapse 3.exe	Settings;HardwareSettings	hand
+exe:regedit.exe	System;Settings	hand
+exe:resolve.exe	AudioVideo;Video;AudioVideoEditing	hand
+exe:retroarch.exe	System;Emulator	hand
+exe:rstudio.exe	Development;IDE;Science;Math	hand
+exe:rufus.exe	System	hand
+exe:sharex.exe	Graphics;Utility	hand
+exe:shotcut.exe	AudioVideo;Video;AudioVideoEditing	hand
+exe:signal.exe	Network;InstantMessaging;Chat	hand
+exe:skype.exe	Network;Telephony;VideoConference;InstantMessaging	hand
+exe:slack.exe	Network;InstantMessaging;Chat	hand
+exe:snippingtool.exe	Graphics;Utility	hand
+exe:soffice.exe	Office	hand
+exe:spotify.exe	AudioVideo;Audio;Player	hand
+exe:steam.exe	Game;LauncherStore	hand
+exe:stellarium.exe	Education;Science;Astronomy	hand
+exe:studio64.exe	Development;IDE	hand
+exe:sublime_text.exe	Utility;TextEditor	hand
+exe:sumatrapdf.exe	Office;Viewer	hand
+exe:tailscale-ipn.exe	Network	hand
+exe:taskmgr.exe	System;Monitor	hand
+exe:teamviewer.exe	Network;RemoteAccess	hand
+exe:telegram.exe	Network;InstantMessaging;Chat	hand
+exe:thunderbird.exe	Network;Email	hand
+exe:totalcmd.exe	System;FileManager	hand
+exe:totalcmd64.exe	System;FileManager	hand
+exe:unity hub.exe	Development	hand
+exe:upc.exe	Game;LauncherStore	hand
+exe:veracrypt.exe	Utility;Security	hand
+exe:virtualbox.exe	System;Emulator	hand
+exe:virtualboxvm.exe	System;Emulator	hand
+exe:visio.exe	Office;FlowChart	hand
+exe:vivaldi.exe	Network;WebBrowser	hand
+exe:vlc.exe	AudioVideo;Player	hand
+exe:vmware.exe	System;Emulator	hand
+exe:wallpaper32.exe	Settings;DesktopSettings	hand
+exe:wallpaper64.exe	Settings;DesktopSettings	hand
+exe:winamp.exe	AudioVideo;Audio;Player	hand
+exe:windowsterminal.exe	System;TerminalEmulator	hand
+exe:winproj.exe	Office;ProjectManagement	hand
+exe:winrar.exe	Utility;Archiving;Compression	hand
+exe:winscp.exe	Network;FileTransfer	hand
+exe:winword.exe	Office;WordProcessor	hand
+exe:wireshark.exe	Network;Monitor	hand
+exe:wps.exe	Office	hand
+exe:xnviewmp.exe	Graphics;Viewer	hand
+exe:zoom.exe	Network;VideoConference	hand
+exe:zotero.exe	Office;Education	hand
+expressvpn	Network	hand
+f prot	System	wikidata
+f secure internet security	System	wikidata
+f.lux	Settings;DesktopSettings	hand
+far manager	System;FileManager	wikidata,hand
+fast picture viewer	Graphics;Viewer	wikidata
+faststone image viewer	Graphics;Viewer	wikidata,hand
+ffmpeg	AudioVideo	hand
+fhx restoration	Game	wikidata
+fiddler	Development;Network;Monitor	hand
+figma	Graphics;VectorGraphics	wikidata,hand
+file commander	System;FileManager	wikidata
+file explorer	System;FileManager	wikidata,hand
+filebot	AudioVideo;Video;Utility	flathub,wikidata
+filelight	Utility	flathub,wikidata
+filezilla	Network;FileTransfer	flathub,wikidata,hand
+filezilla server	Network;FileTransfer	hand
+filmora	AudioVideo;Video;AudioVideoEditing	wikidata
+filzip	Utility;Archiving	wikidata
+final combat	Game	wikidata
+final draft	Office;WordProcessor	wikidata
+final draft av	Office;WordProcessor	wikidata
+firefox	Network;WebBrowser	flathub,wikidata,hand
+firefox extended support release	Network;WebBrowser	wikidata
+first kiss at a spooky soiree	Game	wikidata
+fityk	Science;DataVisualization;NumericalAnalysis	flathub,wikidata
+fl studio	AudioVideo;Audio;AudioVideoEditing	wikidata,hand
+flameshot	Utility;Graphics	flathub,wikidata
+fldigi	Network;HamRadio	flathub,wikidata
+floorp	Network;WebBrowser	flathub,wikidata
+flux	Settings;DesktopSettings	hand
+foobar2000	AudioVideo;Audio;Player	hand
+football legacy	Game	wikidata
+fooyin	AudioVideo;Player;Audio	flathub,wikidata
+foxit pdf reader	Office;Viewer	hand
+foxit reader	Office;Viewer	hand
+free download manager	Network;FileTransfer	hand
+free studio	AudioVideo;Video;AudioVideoEditing	wikidata
+freearc	Utility;Archiving	wikidata
+freecad	Graphics;Engineering;3DGraphics	hand
+freecommander	System;FileManager	hand
+freehand mx	Graphics;VectorGraphics	wikidata
+freemake video converter	AudioVideo;Video;AudioVideoEditing	wikidata
+freemind	Office;FlowChart	hand
+freetube	AudioVideo;Video;Player;Feed;Network	flathub,wikidata
+frescobaldi	AudioVideo;Audio;Midi;Music;Publishing;TextEditor	flathub,wikidata
+friday night funkin	Game	wikidata
+ftp voyager	Network;FileTransfer	wikidata
+furmark	System;Monitor	hand
+fusion	Graphics;Engineering;3DGraphics	hand
+g data antivirus	System	wikidata
+g mic	Graphics;RasterGraphics	wikidata
+gacha life	Game	wikidata
+gajim	Network;InstantMessaging;Chat	flathub,wikidata
+gakuen idolmaster	Game	wikidata
+gallery dl	Network;FileTransfer	wikidata
+gamemaker	Development;IDE	hand
+gang garrison	Game	wikidata
+gap messenger	Network;InstantMessaging	wikidata
+garten of banban	Game	wikidata
+gcompris	Education;Game;KidsGame	flathub,wikidata
+gdevelop	Development	flathub,wikidata
+geek uninstaller	System	hand
+geforce experience	Settings;HardwareSettings	hand
+genshin impact	Game	wikidata
+geogebra	Education;Science;Math	hand
+ghidra	Development;Debugger	hand
+ghostwriter	Office;WordProcessor	flathub,wikidata
+gimp	Graphics;RasterGraphics	hand
+git	Development;RevisionControl	hand
+git bash	Development;System;TerminalEmulator	hand
+git gui	Development;RevisionControl	hand
+github desktop	Development;RevisionControl	hand
+gitkraken	Development;RevisionControl	flathub,wikidata,hand
+gladiator heroes	Game	wikidata
+gnu chess	Game	flathub,wikidata
+gnu emacs	Utility;TextEditor	hand
+gnu go	Game	wikidata
+gnu hyperbole	Utility;TextEditor	wikidata
+gnu icecat	Network;WebBrowser	wikidata
+gnu midnight commander	System;FileManager	wikidata
+gnu octave	Science;Math;NumericalAnalysis	hand
+gnu pspp	Science;Math;NumericalAnalysis	flathub,wikidata
+gnu texmacs	Science;Education	flathub,wikidata
+gnuplot	Science;DataVisualization	hand
+goblin sushi	Game	wikidata
+goddess of victory nikke	Game	wikidata
+godot	Development;IDE	flathub,wikidata,hand
+godot engine	Development;IDE	flathub,wikidata,hand
+gods vs horrors	Game	wikidata
+gog galaxy	Game;LauncherStore	hand
+goland	Development;IDE	hand
+golf max	Game	wikidata
+gom player	AudioVideo;Player	wikidata
+google chrome	Network;WebBrowser	flathub,wikidata,hand
+google docs	Office;WordProcessor	wikidata
+google earth	Education;Science;Geography	hand
+google earth pro	Education;Science;Geography	hand
+google slides	Office;Presentation	wikidata
+goxel	Graphics;3DGraphics	flathub,wikidata
+gparted	System	hand
+gpg4win	Utility;Security	hand
+gpu z	System;Monitor	hand
+grafx2	Graphics	flathub,wikidata
+grail to the thief	Game	wikidata
+greenshot	Graphics;Utility	hand
+groove coaster	Game	wikidata
+gtkradiant	Development	flathub,wikidata
+guider game	Game	wikidata
+gunman clive	Game	wikidata
+gvim	Utility;TextEditor	hand
+handbrake	AudioVideo;Video	flathub,wikidata,hand
+haunted chocolatier	Game	wikidata
+heidisql	Development;Database	hand
+helix	Utility;TextEditor	flathub,wikidata
+hell express	Game	wikidata
+her tears were my light	Game	wikidata
+heroes of might and magic iv	Game	wikidata
+heroic games launcher	Game;LauncherStore	hand
+hexchat	Network;IRCClient	hand
+higan	Game;Emulator	flathub,wikidata
+hitmanpro	System;Security	hand
+honeyview	Graphics;Viewer	hand
+honkai impact 3rd	Game	wikidata
+honkai star rail	Game	wikidata
+horizon walker	Game	wikidata
+hoverboard sdl	Game	wikidata
+how to take off your mask	Game	wikidata
+hp support assistant	Settings;HardwareSettings	hand
+hugin	Graphics	flathub,wikidata
+hwinfo	System;Monitor	hand
+hwinfo64	System;Monitor	hand
+hwmonitor	System;Monitor	hand
+hxd	Development;Utility	hand
+hxd hex editor	Development;Utility	hand
+hydrogen	AudioVideo;Audio;Midi;Sequencer	flathub,wikidata
+hydrus	Utility	flathub,wikidata
+hydrus network	Utility	flathub,wikidata
+hyper v manager	System;Emulator	hand
+hyperion daw	AudioVideo;Audio;AudioVideoEditing	wikidata
+ia writer	Utility;TextEditor	wikidata
+ibm lotus symphony	Office	wikidata
+ibm lotus word pro	Office;WordProcessor	wikidata
+ibm rational application developer	Development;IDE	wikidata
+ice cream surfer	Game	wikidata
+icq	Network;InstantMessaging	wikidata
+icue	Settings;HardwareSettings	hand
+ida free	Development;Debugger	hand
+ida pro	Development;Debugger	hand
+idle	Development;IDE	hand
+if red then stop	Game	wikidata
+illustrator	Graphics;VectorGraphics	hand
+illuvium zero	Game	wikidata
+ilspy	Development;Debugger	hand
+imageglass	Graphics;Viewer	hand
+imaging for windows	Graphics;Viewer	wikidata
+imgburn	AudioVideo;DiscBurning	hand
+inkscape	Graphics;VectorGraphics	hand
+insomnia	Development;WebDevelopment	hand
+intel graphics command center	Settings;HardwareSettings	hand
+intellij idea	Development;IDE	wikidata,hand
+internet channel	Network;WebBrowser	wikidata
+internet download accelerator	Network;FileTransfer	wikidata
+internet download manager	Network;FileTransfer	wikidata,hand
+internet explorer	Network;WebBrowser	wikidata,hand
+intervideo dvd	AudioVideo;Video;AudioVideoEditing	wikidata
+iobit malware fighter	System	wikidata
+iobit uninstaller	System	hand
+iperius backup	System	wikidata
+irfanview	Graphics;Viewer	wikidata,hand
+iridium	Network;WebBrowser	wikidata
+iron nest heavy turret simulator	Game	wikidata
+itch	Game;LauncherStore	hand
+itch.io app	Game;PackageManager	flathub,wikidata
+itunes	AudioVideo;Audio;Player	hand
+jabref	Office	flathub,wikidata
+jami	Network;Chat;FileTransfer;InstantMessaging;P2P;Telephony;VideoConference	flathub,wikidata
+jamovi	Science;NumericalAnalysis;Math	flathub,wikidata
+jasp	Science;Education;DataVisualization	flathub,wikidata
+jbss bahn	Game	wikidata
+jclic	Education;Game;KidsGame	flathub,wikidata
+jdownloader	Network;FileTransfer	hand
+jellyfin	AudioVideo;Player	hand
+jitsi	Network;InstantMessaging	wikidata
+jitsi meet	AudioVideo;VideoConference;Audio;Video;Network	flathub,wikidata
+joplin	Office	hand
+josm	Education;Geoscience;Maps	flathub,wikidata
+jupyter notebook	Development;Science	hand
+k 3d	Graphics;3DGraphics	wikidata
+kaidan	Network	flathub,wikidata
+karpov schach	Game	wikidata
+kaspersky	System;Security	hand
+kaspersky internet security	System	wikidata
+kasts	Network;Feed	flathub,wikidata
+katalon studio	Development;IDE	wikidata
+kate	Development;TextEditor	flathub,wikidata
+kdenlive	AudioVideo;Video;AudioVideoEditing	hand
+keepass	Utility;Security	hand
+keepassxc	Utility;Security	hand
+keyme pass	Utility	wikidata
+keysight vee	Development;IDE	wikidata
+kgb archiver	Utility;Archiving	wikidata
+kget	Network;FileTransfer	flathub,wikidata
+khangman	Education;Languages;Game;KidsGame	flathub,wikidata
+kid pix deluxe home edition	Graphics;RasterGraphics	wikidata
+kid3	AudioVideo;Audio;AudioVideoEditing	flathub,wikidata
+kiki the nano bot	Game	wikidata
+kinza browser	Network;WebBrowser	wikidata
+klavaro	Education	flathub,wikidata
+kleopatra	Utility;Security	hand
+kmymoney	Office;Finance	flathub,wikidata
+kodi	AudioVideo;Player	hand
+konqueror	Network;WebBrowser	wikidata
+kopete	Network;InstantMessaging	wikidata
+kristal audio engine	AudioVideo;Audio;AudioVideoEditing	wikidata
+krita	Graphics;RasterGraphics	hand
+kstars	Education;Science;Astronomy	flathub,wikidata
+kturtle	Education;ComputerScience	flathub,wikidata
+laka oznaka	AudioVideo;AudioVideoEditing;Audio	flathub,wikidata
+langrisser mobile	Game	wikidata
+laragon	Development;WebDevelopment	hand
+lasse majas detektivbyrå kameleontens hämnd	Game	wikidata
+lassemajas detektivbyrå	Game	wikidata
+last origin r+	Game	wikidata
+lastpass	Utility;Security	hand
+laundry store simulator	Game	wikidata
+ldplayer	System;Emulator	hand
+lego star wars the force awakens	Game	wikidata
+lenovo vantage	Settings;HardwareSettings	hand
+libreoffice	Office	flathub,wikidata,hand
+libreoffice base	Office;Database	hand
+libreoffice calc	Office;Spreadsheet	wikidata,hand
+libreoffice draw	Office;Graphics;VectorGraphics	hand
+libreoffice impress	Office;Presentation	wikidata,hand
+libreoffice math	Office;Science;Math	hand
+libreoffice writer	Office;WordProcessor	wikidata,hand
+librepcb	Development;Engineering;Electronics	flathub,wikidata
+librewolf	Network;WebBrowser	hand
+light alloy	AudioVideo;Player	wikidata
+light table	Development;IDE	wikidata
+lightshot	Graphics;Utility	hand
+lightworks	AudioVideo;Video;AudioVideoEditing	wikidata
+llvm	Development	hand
+lmms	AudioVideo;Audio;Sequencer	hand
+logi options+	Settings;HardwareSettings	hand
+logitech g hub	Settings;HardwareSettings	hand
+logitech options	Settings;HardwareSettings	hand
+logseq	Office	flathub,wikidata
+lonely wolf treat	Game	wikidata
+lords of the fallen	Game	wikidata
+lost sword tales of britania	Game	wikidata
+luminance hdr	Graphics	flathub,wikidata
+luna star rancher	Game	wikidata
+lunar client	Game	flathub,wikidata
+lure of the temptress	Game	wikidata
+lutris	Game;LauncherStore	hand
+lynx	Network;WebBrowser	wikidata
+löve	Game;Development;Utility	flathub,wikidata
+macrium reflect	System;Utility	hand
+madoka magica magia exedra	Game	wikidata
+mail.ru agent	Network;InstantMessaging	wikidata
+makemkv	AudioVideo;Video	hand
+malwarebytes	System;Security	hand
+mame	System;Emulator	hand
+mame plus	System;Emulator	wikidata
+mamp	Development;WebDevelopment	hand
+mandelbulber	Graphics;3DGraphics;Math;Science	flathub,wikidata
+mandelbulber2	Graphics;3DGraphics;Math;Science	flathub,wikidata
+marbles on stream	Game	wikidata
+marktext	Office;WordProcessor	hand
+mathcad	Education;Science;Math	wikidata
+mathematica	Science;Math	hand
+mathtype	Education;Science;Math	wikidata
+matlab	Science;Math;NumericalAnalysis	hand
+mattermost	Network;InstantMessaging	flathub,wikidata
+max syncup	System	wikidata
+maxima	Education;Science;Math	wikidata,hand
+mcafee	System;Security	hand
+mcomix	Graphics;Viewer	flathub,wikidata
+mcu ide	Development;IDE	wikidata
+meatspace chat	Network;InstantMessaging	wikidata
+media composer	AudioVideo;Video;AudioVideoEditing	wikidata
+media player classic	AudioVideo;Video;Player	hand
+mediainfo	AudioVideo	hand
+mediamonkey	AudioVideo;Audio;Player	hand
+megaglest	Game	flathub,wikidata
+meld	Development;Utility	hand
+melonds	Game;Emulator	flathub,wikidata
+memtest86	System	hand
+mendeley desktop	Office;Education	hand
+mendeley reference manager	Office;Education	hand
+messenger2050 business	Office	wikidata
+metafile companion	Graphics;VectorGraphics	wikidata
+metasploit	Network;Security	hand
+metro redux	Game	wikidata
+metrosim metro barcelona	Game	wikidata
+mgba	Game;Emulator	flathub,wikidata
+microsoft access	Office;Database	hand
+microsoft comic chat	Network;IRCClient	wikidata
+microsoft dangerous creatures	Game	wikidata
+microsoft defender antivirus	System	wikidata
+microsoft developer studio	Development;IDE	wikidata
+microsoft edge	Network;WebBrowser	flathub,wikidata,hand
+microsoft excel	Office;Spreadsheet	wikidata,hand
+microsoft gif animator	Graphics;RasterGraphics	wikidata
+microsoft office	Office	wikidata
+microsoft office mobile apps	Office	wikidata
+microsoft office picture manager	Graphics;RasterGraphics	wikidata
+microsoft office xp	Office	wikidata
+microsoft onedrive	Network;FileTransfer	hand
+microsoft onenote	Office	hand
+microsoft outlook	Office;Email	hand
+microsoft photo editor	Graphics;RasterGraphics	wikidata
+microsoft photos	Graphics;Viewer;Photography	hand
+microsoft powerpoint	Office;Presentation	wikidata,hand
+microsoft powertoys	Utility;Settings	hand
+microsoft project	Office;ProjectManagement	hand
+microsoft publisher	Office;Publishing	hand
+microsoft security essentials	System	wikidata
+microsoft start	Network;Feed	wikidata
+microsoft teams	Network;VideoConference;InstantMessaging	hand
+microsoft visio	Office;FlowChart	hand
+microsoft visual studio	Development;IDE	hand
+microsoft visual studio express	Development;IDE	wikidata
+microsoft visual studio team suite	Development;IDE	wikidata
+microsoft word	Office;WordProcessor	wikidata,hand
+microsoft works	Office	wikidata
+microsoft xna game studio	Development;IDE	wikidata
+midori	Network;WebBrowser	wikidata
+might & magic heroes vi	Game	wikidata
+minecraft	Game	wikidata,hand
+minecraft dungeons ii	Game	wikidata
+minecraft launcher	Game	hand
+mingw	Development	hand
+mingw w64	Development	hand
+minitool partition wizard	System	hand
+mintty	System;TerminalEmulator	wikidata,hand
+mirc	Network;IRCClient	wikidata,hand
+mirrors of albion	Game	wikidata
+mixxx	AudioVideo;Audio	hand
+mkvtoolnix	AudioVideo;Video	hand
+mkvtoolnix gui	AudioVideo;Video	hand
+mobaxterm	Network;RemoteAccess;TerminalEmulator	hand
+modan s book of myths the nameless knight	Game	wikidata
+modplug player	AudioVideo;Player	wikidata
+moneymanager ex	Education;Finance;Office	flathub,wikidata
+mongodb compass	Development;Database	hand
+monkey wave	Game	wikidata
+monster lab simulator	Game	wikidata
+moon secure av	System	wikidata
+movavi video editor	AudioVideo;Video;AudioVideoEditing	wikidata
+movie magic screenwriter	Office;WordProcessor	wikidata
+movie outline	Office;WordProcessor	wikidata
+mozilla firefox	Network;WebBrowser	flathub,wikidata,hand
+mozilla thunderbird	Network;Email	flathub,wikidata,hand
+mp3tag	AudioVideo;Audio	hand
+mpc be	AudioVideo;Video;Player	hand
+mpc hc	AudioVideo;Video;Player	hand
+mplayer	AudioVideo;Player	wikidata
+mpv	AudioVideo;Video;Player	hand
+ms dos editor	Utility;TextEditor	wikidata
+msi afterburner	System;Monitor	hand
+msi center	Settings;HardwareSettings	hand
+mspaint	Graphics;RasterGraphics	hand
+msys2	Development;System	hand
+mullvad browser	Network;WebBrowser	wikidata
+multi edit	Utility;TextEditor	wikidata
+muse dash	Game	wikidata
+musescore	AudioVideo;Audio;Music	hand
+musicbee	AudioVideo;Audio;Player	hand
+musicbrainz picard	AudioVideo;Audio	hand
+musicmatch jukebox	AudioVideo;Player	wikidata
+myspace im	Network;InstantMessaging	wikidata
+mysql workbench	Development;Database	hand
+n track studio	AudioVideo;Audio;AudioVideoEditing	wikidata
+naev	Game;AdventureGame;ActionGame;RolePlaying	flathub,wikidata
+nanazip	Utility;Archiving;Compression	hand
+nano antivirus	System	wikidata
+natron	Graphics;2DGraphics;RasterGraphics	flathub,wikidata
+ned et les maki	Game	wikidata
+nekomew s nightmares	Game	wikidata
+neochat	Network	flathub,wikidata
+neovim	Utility;TextEditor	hand
+nero vision	AudioVideo;Video;AudioVideoEditing	wikidata
+nestopia	Game;Emulator	flathub,wikidata
+netbeans	Development;IDE	hand
+netscape communicator	Network;WebBrowser	wikidata
+netscape navigator	Network;WebBrowser	wikidata
+netscope viewer	Graphics;Viewer	wikidata
+netsurf	Network;WebBrowser	wikidata
+neverness to everness	Game	wikidata
+nextcloud	Utility	flathub,wikidata
+nextcloud desktop client	Utility	flathub,wikidata
+nicotine+	Network;FileTransfer;InstantMessaging;Chat;P2P	flathub,wikidata
+nightmare tv	AudioVideo;Player	wikidata
+nmap	Network;Monitor	hand
+no gba	System;Emulator	wikidata
+no skin	Game	wikidata
+node.js	Development	hand
+nodejs	Development	hand
+nomacs	Graphics;Viewer	wikidata,hand
+nordvpn	Network	hand
+norton	System;Security	hand
+norton antivirus	System	wikidata
+norton commander	System;FileManager	wikidata
+notepad	Utility;TextEditor	wikidata,hand
+notepad++	Utility;TextEditor	hand
+notepad3	Utility;TextEditor	hand
+notion	Office	hand
+nox player	System;Emulator	hand
+nvidia app	Settings;HardwareSettings	hand
+nvidia control panel	Settings;HardwareSettings	hand
+nvidia geforce experience	Settings;HardwareSettings	hand
+nylas n1	Network;Email	wikidata
+obs studio	AudioVideo;Video;Recorder	hand
+obsidian	Office	flathub,wikidata,hand
+ocenaudio	AudioVideo;Audio;AudioVideoEditing	hand
+octave	Science;Math;NumericalAnalysis	hand
+odin valhalla rising	Game	wikidata
+okular	Graphics;Office;Viewer	flathub,wikidata
+ollydbg	Development;Debugger	hand
+onedrive	Network;FileTransfer	hand
+onenote	Office	hand
+onionshare	Network;FileTransfer	flathub,wikidata
+onlyoffice	Office	hand
+onlyoffice desktop editors	Office	hand
+open shell	Settings;DesktopSettings	hand
+openboard	Education	flathub,wikidata
+opencpn	Graphics;Geography	flathub,wikidata
+openjdk	Development	hand
+openmsx	Game;Emulator	flathub,wikidata
+openoffice	Office	hand
+openoffice calc	Office;Spreadsheet	wikidata
+openrgb	Utility	flathub,wikidata
+openscad	Graphics;3DGraphics	hand
+openshot video editor	AudioVideo;Video;AudioVideoEditing	hand
+openvpn	Network	hand
+openvpn gui	Network	hand
+opera	Network;WebBrowser	wikidata,hand
+opera gx	Network;WebBrowser	hand
+opera neon	Network;WebBrowser	wikidata
+oracle java	Development	hand
+oracle vm virtualbox	System;Emulator	hand
+orcaslicer	Graphics;3DGraphics	hand
+order of magic	Game	wikidata
+osu	Game	flathub,wikidata
+outlook	Office;Email	hand
+outlook express	Network;Email	wikidata
+outwit hub	Network;FileTransfer	wikidata
+overwolf	Game	hand
+owlie boo	Game	wikidata
+oya browser	Network;WebBrowser	wikidata
+paint 3d	Graphics;RasterGraphics	wikidata
+paint.net	Graphics;RasterGraphics	hand
+paintshop pro	Graphics;RasterGraphics	wikidata
+paintshop pro x6 ultimate	Graphics;RasterGraphics	wikidata
+pale moon	Network;WebBrowser	wikidata
+panda cloud antivirus	System	wikidata
+pandora first contact	Game	wikidata
+paragnosia museum	Game	wikidata
+parcel frenzy get to work	Game	wikidata
+parsec	Network;RemoteAccess	hand
+partition wizard	System	hand
+pcsx2	System;Emulator	hand
+pdf arranger	Office	flathub,wikidata
+pdf xchange editor	Office;Viewer	hand
+pdf24	Office;Viewer	hand
+peazip	Utility;Archiving;Compression	hand
+pencil2d	Graphics;2DGraphics;VectorGraphics;RasterGraphics	flathub,wikidata
+pgadmin	Development;Database	hand
+phoenix code	Utility;TextEditor	wikidata
+phoenix object basic	Development;IDE	wikidata
+photo ninja	Graphics;RasterGraphics	wikidata
+photorec	System	hand
+photoshop	Graphics;RasterGraphics	hand
+php development tools	Development;IDE	wikidata
+php expert editor	Development;IDE	wikidata
+phpstorm	Development;IDE	flathub,wikidata,hand
+picasa	Graphics;Viewer	wikidata
+pidgin	Network;InstantMessaging;Chat	hand
+pinchcliffe grand prix	Game	wikidata
+pinnacle studio ultimate	AudioVideo;Video;AudioVideoEditing	wikidata
+pixel wheels	Game;ArcadeGame	flathub,wikidata
+pixieditor	Graphics;2DGraphics;RasterGraphics;VectorGraphics	flathub,wikidata
+pizza man simulator	Game	wikidata
+pkzip	Utility;Archiving	wikidata
+pkzip for windows	Utility;Archiving	wikidata
+pl sql developer	Development;IDE	wikidata
+playnite	Game;LauncherStore	hand
+plex	AudioVideo;Player	flathub,wikidata,hand
+plex media server	AudioVideo;Player	hand
+pocket paint	Graphics;RasterGraphics	wikidata
+poedit	Development;Translation	flathub,wikidata
+police chief simulator	Game	wikidata
+polymc	Game;PackageManager	flathub,wikidata
+popcorn time	Network;FileTransfer;P2P	wikidata
+postman	Development;WebDevelopment	hand
+potion dealer	Game	wikidata
+potplayer	AudioVideo;Video;Player	hand
+powerflasher fdt	Development;IDE	wikidata
+poweriso	Utility;DiscBurning;AudioVideo	flathub,wikidata
+powerpoint	Office;Presentation	hand
+powershell	System;TerminalEmulator	hand
+powertoys	Utility;Settings	hand
+ppsspp	Game;Emulator	flathub,wikidata
+praat	Education;Science;Audio;AudioVideo	flathub,wikidata
+presonus studio one	AudioVideo;Audio;AudioVideoEditing	wikidata
+prime95	System;Monitor	hand
+prism launcher	Game	hand
+pro tools	AudioVideo;Audio;AudioVideoEditing	wikidata
+proactive password auditor	Utility	wikidata
+process explorer	System;Monitor	hand
+process hacker	System;Monitor	hand
+process monitor	System	hand
+procmon	System	hand
+programmer s file editor	Utility;TextEditor	wikidata
+project64	System;Emulator	wikidata,hand
+proton mail	Network;Email	wikidata
+proton pass	Utility;Security	flathub,wikidata
+protonvpn	Network	hand
+prusaslicer	Graphics;3DGraphics	hand
+pspad	Utility;TextEditor	wikidata,hand
+puffin browser	Network;WebBrowser	wikidata
+punishing gray raven	Game	wikidata
+putty	Network;RemoteAccess;TerminalEmulator	hand
+pycharm	Development;IDE	flathub,wikidata,hand
+pycharm oss	Development;IDE	flathub,wikidata
+python	Development	hand
+q dir	System;FileManager	hand
+qbittorrent	Network;FileTransfer;P2P	flathub,wikidata,hand
+qelectrotech	Graphics;Engineering	flathub,wikidata
+qemu	System;Emulator	wikidata,hand
+qgis	Education;Science;Geography	flathub,wikidata,hand
+qmmp	AudioVideo;Audio	flathub,wikidata
+qq browser	Network;WebBrowser	wikidata
+qq music	AudioVideo	flathub,wikidata
+qt creator	Development;IDE	flathub,wikidata,hand
+quarantine zombies	Game	wikidata
+quickc for windows	Development;IDE	wikidata
+quiet internet pager	Network;IRCClient	wikidata
+quod libet	AudioVideo;Audio;Player	flathub,wikidata
+qutebrowser	Network;WebBrowser	wikidata
+r for windows	Education;Science;Math	hand
+r7 office	Office	wikidata
+radmin	Network;RemoteAccess	wikidata
+rainmeter	Settings;DesktopSettings	hand
+ranger s path national park simulator	Game	wikidata
+rawtherapee	Graphics;Photography	hand
+razer cortex	Game	hand
+razer synapse	Settings;HardwareSettings	hand
+rdiff backup	System	wikidata
+realplayer	AudioVideo;Player	wikidata
+realtek audio console	Settings;HardwareSettings	hand
+realvnc viewer	Network;RemoteAccess	hand
+reaper	AudioVideo;Audio;AudioVideoEditing	hand
+rebel transmute	Game	wikidata
+recuva	System	hand
+red eclipse	Game;ActionGame	flathub,wikidata
+registry editor	System;Settings	hand
+remote desktop connection	Network;RemoteAccess	hand
+resonance solstice	Game	wikidata
+reticulum meshchat	Network;InstantMessaging	wikidata
+retro arcade shop simulator	Game	wikidata
+retroarch	System;Emulator	hand
+return of the obra dinn	Game	wikidata
+revo uninstaller	System	hand
+ri li	Game;ArcadeGame;Simulation	flathub,wikidata
+rigs of rods	Game	wikidata
+rise online world	Game	wikidata
+rkill	System;Security	hand
+rnote	Graphics;Education;Office;VectorGraphics	flathub,wikidata
+roblox	Game	wikidata
+robo 3t	Development;Database	hand
+rockstar games launcher	Game;LauncherStore	hand
+rogue kingdoms	Game	wikidata
+rollercoaster tycoon classic	Game	wikidata
+rollercoaster tycoon world	Game	wikidata
+rpcs3	System;Emulator	hand
+rstudio	Development;IDE;Science;Math	hand
+rt liberation	Utility;TextEditor	wikidata
+rubymine	Development;IDE	hand
+rufus	System	hand
+runelite	Game;RolePlaying	flathub,wikidata
+runescape	Game	flathub,wikidata
+ruqola	Network;InstantMessaging	flathub,wikidata
+rustdesk	Network;RemoteAccess	wikidata,hand
+rustup	Development	hand
+ryujinx	System;Emulator	wikidata,hand
+safari	Network;WebBrowser	wikidata
+safer mail	Network;Email	wikidata
+sakura editor	Utility;TextEditor	wikidata
+samsung browser	Network;WebBrowser	wikidata
+sanad al haramain browser	Network;WebBrowser	wikidata
+scan tailor	Graphics	flathub,wikidata
+scidavis	Science;DataVisualization;Math;Education	flathub,wikidata
+scilab	Science;Math;NumericalAnalysis	hand
+scite	Development;TextEditor	flathub,wikidata
+scribe mail	Network;Email	wikidata
+scribus	Graphics;Publishing	hand
+scrivener	Office;WordProcessor	wikidata
+se explorer	System;FileManager	wikidata
+seamonkey	Network;WebBrowser	wikidata
+seven kingdoms	Game	wikidata
+seven kingdoms ancient adversaries	Game;StrategyGame	flathub,wikidata
+shareaza	Network;FileTransfer;P2P	wikidata
+sharex	Graphics;Utility	hand
+sherlock holmes the devil s daughter	Game	wikidata
+shotcut	AudioVideo;Video;AudioVideoEditing	hand
+signal desktop	Network;InstantMessaging;Chat	flathub,wikidata,hand
+sim rpg maker	Game	wikidata
+simplenote	Utility	flathub,wikidata
+simplex chat	Network;InstantMessaging	wikidata
+simply fortran	Development;IDE	wikidata
+siril	Science;Astronomy;ImageProcessing	flathub,wikidata
+sketchup	Graphics;3DGraphics	wikidata,hand
+skype	Network;Telephony;VideoConference;InstantMessaging	hand
+skype for business	Network;InstantMessaging	wikidata
+slack	Network;InstantMessaging;Chat	hand
+slave maker	Game	wikidata
+slay the spire	Game	wikidata
+slendrina the cellar	Game	wikidata
+slowly fading into data	Game	wikidata
+smartgit	Development;RevisionControl	flathub,wikidata
+smath studio	Education;Science;Math	wikidata
+snes9x	Game;Emulator	flathub,wikidata
+snipping tool	Graphics;Utility	hand
+softmaker office	Office	wikidata
+softmaker presentations	Office;Presentation	wikidata
+soldat	Game	wikidata
+solidworks	Graphics;Engineering;3DGraphics	hand
+solvespace	Graphics;3DGraphics;Engineering	flathub,wikidata
+songbird	AudioVideo;Player	wikidata
+sonic pi	Education;Music	flathub,wikidata
+sony vegas movie studio	AudioVideo;Video;AudioVideoEditing	wikidata
+sophos	System;Security	hand
+soroush plus	Network;InstantMessaging	wikidata
+soul land new world	Game	wikidata
+sourcetree	Development;RevisionControl	hand
+spacesniffer	System;Utility;Monitor	hand
+speccy	System;Monitor	hand
+speed dreams	Game	wikidata
+splitter critters	Game	wikidata
+sports card shop simulator	Game	wikidata
+spotify	AudioVideo;Audio;Player	hand
+spss	Education;Science;Math	wikidata
+spybot	System;Security	hand
+spyder	Development;IDE;Science	hand
+spyware terminator	System	wikidata
+sql server management studio	Development;Database	hand
+ssms	Development;Database	hand
+star trek starfleet academy	Game	wikidata
+stardew valley	Game	wikidata
+startallback	Settings;DesktopSettings	hand
+stata	Education;Science;Math	wikidata
+stdu explorer	System;FileManager	wikidata
+steam	Game;LauncherStore	hand
+steel assault	Game	wikidata
+steelseries gg	Settings;HardwareSettings	hand
+stella sora	Game	wikidata
+stellarium	Education;Science;Astronomy	hand
+sticky notes	Utility	hand
+streamlabs desktop	AudioVideo;Video;Recorder	hand
+stremio	Utility;AudioVideo;Video;Player	flathub,wikidata
+strike ball deluxe	Game	wikidata
+stumble guys	Game	wikidata
+stunt rally	Game;SportsGame	flathub,wikidata
+stylus studio	Development;IDE	wikidata
+sublime merge	Development;RevisionControl	flathub,wikidata
+sublime text	Utility;TextEditor	flathub,wikidata,hand
+subsurface	Education;Sports	flathub,wikidata
+sulphur nimbus hel s elixir	Game	wikidata
+sumatra pdf	Office;Viewer	hand
+sumatrapdf	Office;Viewer	hand
+supercar collection simulator	Game	wikidata
+survive in beijing	Game	wikidata
+sview	AudioVideo;Player	flathub,wikidata
+swi prolog	Utility;TextEditor	wikidata
+sylpheed	Network;Email	wikidata
+symantec cafe	Development;IDE	wikidata
+synfig	Graphics;2DGraphics;VectorGraphics	flathub,wikidata
+synfig studio	Graphics;2DGraphics;VectorGraphics	flathub,wikidata
+sysinternals	System	hand
+sysinternals suite	System	hand
+system informer	System;Monitor	hand
+tabbit browser	Network;WebBrowser	wikidata
+table battle simulator	Game	wikidata
+tactac prologue	Game	wikidata
+tailscale	Network	hand
+taimanin squad	Game	wikidata
+tao exdos	System;Emulator	wikidata
+task manager	System;Monitor	wikidata,hand
+tauon	AudioVideo;Audio;Player;Music	flathub,wikidata
+tcpview	System;Monitor	hand
+team developer	Development;IDE	wikidata
+teamspeak	Network;Chat	flathub,wikidata
+teamviewer	Network;RemoteAccess	hand
+teenage mutant ninja turtles splintered fate	Game	wikidata
+teeworlds	Game;ArcadeGame	flathub,wikidata
+telegram	Network;InstantMessaging;Chat	hand
+telegram desktop	Network;InstantMessaging;Chat	hand
+teleport pro	Network;FileTransfer	wikidata
+temurin	Development	hand
+terraria	Game	wikidata
+testdisk	System	hand
+texmacs	Science;Education	flathub,wikidata
+texmaker	Office;Publishing	flathub,wikidata
+texstudio	Office;Publishing	flathub,wikidata
+text & fly	Game	wikidata
+the artful escape	Game	wikidata
+the aurora chronicles	Game	wikidata
+the bat	Network;Email	wikidata
+the battle for wesnoth	Game;StrategyGame	flathub,wikidata
+the brewline	Game	wikidata
+the elder scrolls legends	Game	wikidata
+the eyes of ara	Game	wikidata
+the franz kafka videogame	Game	wikidata
+the freak circus	Game	wikidata
+the hessling editor	Utility;TextEditor	wikidata
+the insidious big brother database	Utility;TextEditor	wikidata
+the legend of california	Game	wikidata
+the mystery at greveholm	Game	wikidata
+the mystery at greveholm the journey to planutus	Game	wikidata
+the mystery at greveholm the old legend	Game	wikidata
+the secret chronicles of dr. m	Game	wikidata
+the semware editor	Utility;TextEditor	wikidata
+the seven deadly sins origin	Game	wikidata
+the tribez	Game	wikidata
+the white hell	Game	wikidata
+thinkfree office	Office	wikidata
+thonny	Development;IDE	hand
+thousand tunes player	AudioVideo;Player	wikidata
+thunderbird	Network;Email	hand
+thunderbyte antivirus	System	wikidata
+tidal	AudioVideo;Audio;Player	hand
+tierras del sur	Game	wikidata
+tightvnc	Network;RemoteAccess	hand
+tixati	Network;FileTransfer;P2P	wikidata
+tn3270 plus	System;TerminalEmulator	wikidata
+todoist	Office;ProjectManagement	hand
+tokodon	Network	flathub,wikidata
+tor browser	Network;WebBrowser	flathub,wikidata,hand
+torch browser	Network;WebBrowser	wikidata
+tortoisegit	Development;RevisionControl	hand
+tortoisesvn	Development;RevisionControl	hand
+total commander	System;FileManager	wikidata,hand
+total security	System	wikidata
+totally reliable delivery service	Game	wikidata
+touhou mystia s izakaya	Game	wikidata
+tower of fantasy	Game	wikidata
+trae	Development;IDE	wikidata
+translucenttb	Settings;DesktopSettings	hand
+transmission	Network;FileTransfer;P2P	flathub,wikidata,hand
+treesize	System;Utility;Monitor	hand
+trello	Office;ProjectManagement	hand
+trend micro internet security	System	wikidata
+tribler	Network;P2P	flathub,wikidata
+trigger rally	Game;SportsGame	flathub,wikidata
+trillian	Network;InstantMessaging	wikidata
+turbo c#	Development;IDE	wikidata
+turbo c++	Development;IDE	wikidata
+turbo c++ for windows	Development;IDE	wikidata
+turbo pascal	Development;IDE	wikidata
+turbo pascal for windows	Development;IDE	wikidata
+tux racer	Game	wikidata
+tux typing	Education	flathub,wikidata
+tuxguitar	AudioVideo;Audio	flathub,wikidata
+tuxtyping	Education	flathub,wikidata
+tv browser	AudioVideo;TV	flathub,wikidata
+twitch dates pokemon	Game	wikidata
+typora	Office;WordProcessor	flathub,wikidata,hand
+ubisoft connect	Game;LauncherStore	hand
+ulead dvd moviefactory	AudioVideo;Video;AudioVideoEditing	wikidata
+ultimaker cura	Graphics;3DGraphics	hand
+ultraedit	Utility;TextEditor	wikidata,hand
+ultrastar deluxe	Game	wikidata
+ultrastar worldparty	Game	wikidata
+ultravnc	Network;RemoteAccess	wikidata,hand
+uma musume pretty derby	Game	wikidata
+ungoogled chromium	Network;WebBrowser	wikidata
+unity hub	Development	hand
+universe sandbox	Game	wikidata
+unknown horizons	Game	wikidata
+unreal engine	Development;IDE	hand
+unvanquished	Game;ActionGame;StrategyGame;Shooter	flathub,wikidata
+upscayl	Graphics;ImageProcessing;RasterGraphics	flathub,wikidata
+ur browser	Network;WebBrowser	wikidata
+utorrent	Network;FileTransfer;P2P	hand
+vba32 antivirus	System	wikidata
+veeam agent	System;Utility	hand
+veeam backup & replication	System	wikidata
+vegas pro	AudioVideo;Video;AudioVideoEditing	wikidata
+veloren	Game	flathub,wikidata
+ventoy	System	hand
+veracrypt	Utility;Security	hand
+viber	Network;InstantMessaging	flathub,wikidata
+video factory	AudioVideo;Video;AudioVideoEditing	wikidata
+videostudio pro x5	AudioVideo;Video;AudioVideoEditing	wikidata
+videostudio pro x9	AudioVideo;Video;AudioVideoEditing	wikidata
+videowave se	AudioVideo;Video;AudioVideoEditing	wikidata
+vim	Utility;TextEditor	flathub,wikidata,hand
+vintergatan rädda jorden	Game	wikidata
+virtualbox	System;Emulator	hand
+visual c++	Development;IDE	wikidata
+visual foxpro	Development;IDE	wikidata
+visual interdev	Development;IDE	wikidata
+visual irc	Network;IRCClient	wikidata
+visual j++	Development;IDE	wikidata
+visual studio	Development;IDE	wikidata,hand
+visual studio code	Development;IDE;TextEditor	hand
+visual studio installer	Development	hand
+vivaldi	Network;WebBrowser	hand
+vlc	AudioVideo;Player	hand
+vlc media player	AudioVideo;Player	hand
+vmware player	System;Emulator	hand
+vmware workstation	System;Emulator	hand
+vmware workstation player	System;Emulator	hand
+vmware workstation pro	System;Emulator	hand
+voidtools everything	Utility;FileManager	hand
+vortex downloader	Network;FileTransfer	wikidata
+vs code	Development;IDE;TextEditor	hand
+vscodium	Development;IDE;TextEditor	hand
+vsdc free video editor	AudioVideo;Video;AudioVideoEditing	wikidata
+vuescan	Graphics;Scanning	flathub,wikidata
+w3c amaya	Network;WebBrowser	wikidata
+wallpaper engine	Settings;DesktopSettings	hand
+wampserver	Development;WebDevelopment	hand
+warsow	Game;ActionGame	flathub,wikidata
+warzone	Game;StrategyGame	flathub,wikidata
+waterfox	Network;WebBrowser	flathub,wikidata,hand
+webstorm	Development;IDE	flathub,wikidata,hand
+wechat	Network;InstantMessaging	flathub,wikidata
+weechat	Network;IRCClient	wikidata
+wget	Network;FileTransfer	wikidata
+whatsapp	Network;InstantMessaging;Chat	hand
+white day a labyrinth named school	Game	wikidata
+wickr me	Network;InstantMessaging	wikidata
+wild west general store simulator	Game	wikidata
+win vi	Utility;TextEditor	wikidata
+winace	Utility;Archiving	wikidata
+winamp	AudioVideo;Audio;Player	hand
+windbg	Development;Debugger	hand
+windhawk	Settings;DesktopSettings	hand
+windirstat	System;Utility;Monitor	hand
+windows backup	System	wikidata
+windows calculator	Utility;Calculator	hand
+windows defender	System;Security	hand
+windows dvd maker	AudioVideo;Video;AudioVideoEditing	wikidata
+windows internet explorer	Network;WebBrowser	wikidata
+windows live mail	Network;Email	wikidata
+windows live messenger	Network;InstantMessaging	wikidata
+windows live movie maker	AudioVideo;Video;AudioVideoEditing	wikidata
+windows media encoder	AudioVideo;Video;AudioVideoEditing	wikidata
+windows movie maker	AudioVideo;Video;AudioVideoEditing	wikidata
+windows photo gallery	Graphics;Viewer	wikidata
+windows photo viewer	Graphics;Viewer	wikidata
+windows powershell	System;TerminalEmulator	hand
+windows sandbox	System	hand
+windows security	System;Security	hand
+windows settings	Settings	hand
+windows terminal	System;TerminalEmulator	wikidata,hand
+wings 3d	Graphics;3DGraphics	flathub,wikidata
+wink video retouching tool	AudioVideo;Video;AudioVideoEditing	wikidata
+winmerge	Development;Utility	hand
+winrar	Utility;Archiving;Compression	hand
+winscp	Network;FileTransfer	hand
+winzip	Utility;Archiving;Compression	hand
+wireframesketcher	Graphics;VectorGraphics;2DGraphics	flathub,wikidata
+wireguard	Network	hand
+wireshark	Network;Monitor	flathub,wikidata,hand
+wise ftp	Network;FileTransfer	wikidata
+wiztree	System;Utility;Monitor	hand
+wobbly bobbly	Game	wikidata
+wolfram mathematica	Science;Math	hand
+word mobile	Office;WordProcessor	wikidata
+wordperfect	Office;WordProcessor	hand
+wordperfect office	Office	wikidata
+wordperfect office x5	Office	wikidata
+wordstar	Office;WordProcessor	wikidata
+world of goo	Game	wikidata
+wps office	Office	flathub,wikidata,hand
+wps spreadsheet	Office;Spreadsheet	wikidata
+wps writer	Office;WordProcessor	wikidata
+wsl	System	hand
+wxdev c++	Development;IDE	wikidata
+wxmaxima	Education;Science;Math	wikidata,hand
+x plane	Game	wikidata
+x32dbg	Development;Debugger	hand
+x64dbg	Development;Debugger	hand
+xampp	Development;WebDevelopment	hand
+xaos	Education;Science;Math	flathub,wikidata
+xara photo & graphic designer	Graphics;RasterGraphics	wikidata
+xbox app	Game;LauncherStore	hand
+xd love. dance. music	Game	wikidata
+xiphos	Education	flathub,wikidata
+xmind	Office;FlowChart	hand
+xml notepad	Utility;TextEditor	wikidata
+xnview	Graphics;Viewer	hand
+xnviewmp	Graphics;Viewer	hand
+xournal++	Office	flathub,wikidata
+xyplorer	System;FileManager	wikidata,hand
+yahoo messenger	Network;InstantMessaging	wikidata
+yandex browser	Network;WebBrowser	wikidata
+youtube dl	Network;FileTransfer	wikidata
+youtube dlc	Network;FileTransfer	wikidata
+yuzu	System;Emulator	wikidata,hand
+zac browser	Network;WebBrowser	wikidata
+zed	Utility;TextEditor	wikidata
+zend studio	Development;IDE	wikidata
+zenmap	Network;Monitor	hand
+zeta flyff	Game	wikidata
+zim	Utility;TextEditor	flathub,wikidata
+zim desktop wiki	Utility;TextEditor	flathub,wikidata
+zip	Utility;Archiving;Compression	hand
+zoc terminal	System;TerminalEmulator	wikidata
+zonealarm	System	wikidata
+zoner studio	Graphics;Viewer	wikidata
+zoom	Network;VideoConference	hand
+zoom workplace	Network;VideoConference	hand
+zotero	Office;Education	hand
+zune software	AudioVideo;Player	wikidata

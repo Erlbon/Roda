@@ -1,0 +1,8 @@
+{
+  "id": "chatgpt",
+  "name": "ChatGPT",
+  "kind": "ai",
+  "windows": { "programs": [ "ChatGPT.exe" ], "appIds": [ "OpenAI.ChatGPT-Desktop_2p2nqsd0c76g0" ], "sites": [ "chatgpt.com" ] },
+  "takes": "picture",
+  "state": { "report": "none" }
+}

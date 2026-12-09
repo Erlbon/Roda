@@ -1,0 +1,50 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+
+  <PropertyGroup>
+	<TargetFramework>net10.0-windows</TargetFramework> <!-- RodaPE change (2 Dec 2026, card 406): net471 target dropped -->
+    <Platforms>x64;AnyCPU</Platforms>
+    <UseWPF>True</UseWPF>
+    <UseWindowsForms>True</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="Resources\InvertShader\shader_invert.ps" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ManagedShell" Version="0.0.374" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="6.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="6.0.1" />
+    <!-- Roda change (6 Dec 2026, .NET 10): the System.Text.Json 8.0.5 package is gone; .NET 10 has its own, newer copy
+         in the box (NU1510) -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Roda.Interop\Roda.Interop.csproj" />
+    <!-- Roda addition (6 Dec 2026, 1903A): the clock's pure logic, used by the settings and every bar project -->
+    <ProjectReference Include="..\Roda.Clock\Roda.Clock.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\dialogIconRoda.png" />
+    <Resource Include="Resources\dialogIconError.png" />
+    <Resource Include="Resources\dialogIconInformation.png" />
+    <Resource Include="Resources\dialogIconWarning.png" />
+    <Resource Include="Resources\dialogIconLogOff.png" />
+    <Resource Include="Resources\dialogIconRestart.png" />
+    <Resource Include="Resources\dialogIconShutDown.png" />
+    <Resource Include="Resources\InvertShader\shader_invert.ps" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Roda addition (7 Dec 2026): translations looked up by their English text, and the Norwegian table's missing
+         keys; read by DisplayString.Translate -->
+    <EmbeddedResource Include="Localization\texts.json" LogicalName="Roda.Common.Localization.texts.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Roda addition (7 Dec 2026): LanguageTests reads the translation tables -->
+    <InternalsVisibleTo Include="Roda.Settings.Tests" />
+  </ItemGroup>
+
+</Project>

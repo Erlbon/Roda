@@ -1,0 +1,226 @@
+;--------------------------------
+; Roda.nsi - the Roda installer (Roda addition, 2 Dec 2026, cards 490 and 500; replaces Cairo's CairoShell*.nsi)
+;
+; Compile Roda_x64.nsi (it sets the defines below). By default the files come from the x64 publish profile's folder;
+; another folder can be given: makensis /DSRCDIR=C:\path\to\publish Roda_x64.nsi
+;
+; Per user, no administrator rights: Roda goes to %LOCALAPPDATA%\Programs\Roda and only the current user's settings
+; are written (HKCU). That also means the installer can start Roda again after an update as you, not as an
+; administrator (an elevated installer cannot hand a program back to you when Explorer is not running).
+;
+; Updating (question 453A): run a newer installer. If Roda is running, it is closed (after a question; at once with
+; /S), the files are replaced, and Roda is started again.
+
+!ifndef ARCNAME | SRCDIR_DEFAULT
+!error "Compile Roda_x64.nsi instead"
+!endif
+!ifndef SRCDIR
+!define SRCDIR "${SRCDIR_DEFAULT}"
+!endif
+
+!getdllversion "${SRCDIR}\Roda.exe" RODA_V_
+!define RODA_VERSION "${RODA_V_1}.${RODA_V_2}.${RODA_V_3}"
+
+Name "Roda"
+Unicode True
+OutFile "RodaSetup_${ARCNAME}.exe"
+InstallDir "$LOCALAPPDATA\Programs\Roda"
+InstallDirRegKey HKCU "Software\Roda" "Install_Dir"
+RequestExecutionLevel user
+
+!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Roda"
+!define WINLOGON "Software\Microsoft\Windows NT\CurrentVersion\Winlogon"
+!define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
+
+!define MUI_ABORTWARNING
+!define MUI_ICON "..\src\Roda\Application.ico"
+!define MUI_UNICON "..\src\Roda\Application.ico"
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_TEXT "Start Roda now"
+!define MUI_FINISHPAGE_RUN_FUNCTION StartRoda
+!include "MUI2.nsh"
+!include "LogicLib.nsh"
+
+Var WasRunning
+
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_LICENSE "License.txt"
+!insertmacro MUI_PAGE_COMPONENTS
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+
+!insertmacro MUI_LANGUAGE "English"
+
+;--------------------------------
+; Install
+
+Section "Roda (required)" secRoda
+  SectionIn RO
+  SetOutPath "$INSTDIR"
+
+  Call CloseRodaIfRunning
+
+  ; 1866A-1868A (6 Dec 2026): the parts were CairoDesktop.*.dll and the default theme Themes\Cairo.xaml before the
+  ; rename; an install over an older Roda removes them, so the theme list does not offer "Cairo" again.
+  DetailPrint "Removing the old CairoDesktop.*.dll files and Themes\Cairo.xaml"
+  Delete "$INSTDIR\CairoDesktop.*.dll"
+  Delete "$INSTDIR\CairoDesktop.*.pdb"
+  Delete "$INSTDIR\Themes\Cairo.xaml"
+  ; 1873C 1883B (6 Dec 2026): Cairo's five old themes are gone and Ianitor / Ianitor Light are now Dark / Light
+  DetailPrint "Removing the old theme files (Fade, Flat, Flat Accent, White, MiniMeow, Ianitor, Ianitor Light)"
+  Delete "$INSTDIR\Themes\Fade.xaml"
+  Delete "$INSTDIR\Themes\Flat.xaml"
+  Delete "$INSTDIR\Themes\Flat Accent.xaml"
+  Delete "$INSTDIR\Themes\White.xaml"
+  Delete "$INSTDIR\Themes\MiniMeow.xaml"
+  Delete "$INSTDIR\Themes\Ianitor.xaml"
+  Delete "$INSTDIR\Themes\Ianitor Light.xaml"
+
+  DetailPrint "Installing Roda"
+  ; 1999A (7 Dec 2026): the publish folder holds Roda's five wheel pictures, compressed (art\Make-Wallpapers.py), with
+  ; their list; they go to $INSTDIR\Wallpapers. Windows' wallpaper is not touched here: Roda asks first (2000A).
+  DetailPrint "Roda's wallpapers (dark, bright, dawn, night, black; about 4.4 MB) go to $INSTDIR\Wallpapers"
+  File /r "${SRCDIR}\*.*"
+
+  CreateDirectory "$SMPROGRAMS\Roda"
+  CreateShortcut "$SMPROGRAMS\Roda\Roda.lnk" "$INSTDIR\Roda.exe"
+  CreateShortcut "$SMPROGRAMS\Roda\Make Roda my shell.lnk" "$INSTDIR\Roda.exe" "/makeshell=true"
+  CreateShortcut "$SMPROGRAMS\Roda\Go back to Explorer.lnk" "$INSTDIR\Roda.exe" "/explorershell=true"
+  CreateShortcut "$SMPROGRAMS\Roda\Uninstall Roda.lnk" "$INSTDIR\Uninstall Roda.exe"
+
+  WriteRegStr HKCU "Software\Roda" "Install_Dir" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "Roda"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" '"$INSTDIR\Roda.exe"'
+  ; The version shown in Windows' list of installed apps, read from Roda.exe when the installer is compiled
+  ; (was the placeholder "BUILD_VERSION", 7 Dec 2026)
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${RODA_VERSION}"
+  WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "Roda"
+  WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall Roda.exe"'
+  WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
+  WriteUninstaller "$INSTDIR\Uninstall Roda.exe"
+SectionEnd
+
+Section /o "Start Roda when I sign in (beside Explorer)" secStartup
+  WriteRegStr HKCU "${RUNKEY}" "Roda" "$INSTDIR\Roda.exe"
+SectionEnd
+
+Section /o "Make Roda my logon shell (in place of Explorer)" secShell
+  ; the same as the Start-menu item and Roda's settings: only the current user's Shell value
+  WriteRegStr HKCU "${WINLOGON}" "Shell" "$INSTDIR\Roda.exe"
+  DeleteRegValue HKCU "${RUNKEY}" "Roda"
+  DeleteRegValue HKCU "${RUNKEY}" "CairoShell"
+SectionEnd
+
+!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
+  !insertmacro MUI_DESCRIPTION_TEXT ${secRoda} "Roda's files, the Start-menu folder (with Make Roda my shell and Go back to Explorer) and the uninstaller."
+  !insertmacro MUI_DESCRIPTION_TEXT ${secStartup} "Starts Roda as an ordinary program when you sign in; Explorer stays your shell."
+  !insertmacro MUI_DESCRIPTION_TEXT ${secShell} "From your next sign-in Roda is your shell. Hold Shift while signing in to get Explorer instead; Start menu > Roda > Go back to Explorer undoes it."
+!insertmacro MUI_FUNCTION_DESCRIPTION_END
+
+Function .onInstSuccess
+  ; an update of a running Roda: start it again (in silent mode too)
+  ${If} $WasRunning == "1"
+    Call StartRoda
+  ${EndIf}
+FunctionEnd
+
+Function StartRoda
+  ; the installer runs as you (no administrator rights), so Roda starts as you as well
+  Exec '"$INSTDIR\Roda.exe"'
+FunctionEnd
+
+Function CloseRodaIfRunning
+  StrCpy $WasRunning "0"
+  System::Call 'kernel32::OpenMutex(i 0x100000, i 0, t "Roda")p.R1'
+  IntPtrCmp $R1 0 done
+    System::Call 'kernel32::CloseHandle(p $R1)'
+    StrCpy $WasRunning "1"
+    MessageBox MB_OKCANCEL|MB_ICONQUESTION "Roda is running. It will be closed for the update and started again afterwards. While it is closed, the taskbar and desktop disappear for a few seconds." /SD IDOK IDOK close
+    Quit
+  close:
+    DetailPrint "Closing Roda"
+    ; every Roda.exe at once: the shell and its watchdog (card 482). The watchdog waits 5 s before restarting a
+    ; vanished Roda, so it is gone before it could start the old copy again.
+    nsExec::Exec 'taskkill.exe /F /IM Roda.exe'
+    Pop $0
+    Sleep 1500
+  done:
+FunctionEnd
+
+;--------------------------------
+; Uninstall
+
+Section "Uninstall"
+  System::Call 'kernel32::OpenMutex(i 0x100000, i 0, t "Roda")p.R1'
+  IntPtrCmp $R1 0 notRunning
+    System::Call 'kernel32::CloseHandle(p $R1)'
+    MessageBox MB_OKCANCEL|MB_ICONQUESTION "Roda is running and will be closed now." /SD IDOK IDOK closeIt
+    Quit
+  closeIt:
+    nsExec::Exec 'taskkill.exe /F /IM Roda.exe'
+    Pop $0
+    Sleep 1500
+  notRunning:
+
+  ; Explorer becomes the shell again, but only if the user's Shell value points at Roda
+  ReadRegStr $0 HKCU "${WINLOGON}" "Shell"
+  ${If} $0 != ""
+    Push $0
+    Push "Roda.exe"
+    Call un.StrContains
+    Pop $1
+    ${If} $1 == "1"
+      DeleteRegValue HKCU "${WINLOGON}" "Shell"
+    ${EndIf}
+  ${EndIf}
+
+  ; 2025D (6 Dec 2026): W11PPI's info panel comes back. The per-user file that asked it to step aside goes; if Roda
+  ; switched its task off for the whole PC (2025A), Roda.exe switches it on again, with administrator rights (Windows asks)
+  Delete "$LOCALAPPDATA\Roda\info-stamp.json"
+  ; (NSIS has no $COMMONAPPDATA; the old line never found the file. Fixed 7 Dec 2026)
+  ReadEnvStr $2 "PROGRAMDATA"
+  IfFileExists "$2\Roda\w11ppi-panel-off.txt" 0 panelDone
+    ExecShellWait "runas" "$INSTDIR\Roda.exe" "/w11ppi-panel on"
+  panelDone:
+
+  DeleteRegValue HKCU "${RUNKEY}" "Roda"
+  DeleteRegKey HKCU "${UNINSTKEY}"
+  DeleteRegKey HKCU "Software\Roda"
+  RMDir /r "$SMPROGRAMS\Roda"
+  ; the install folder is Roda's own (it cannot be chosen), so removing all of it is safe
+  RMDir /r "$INSTDIR"
+SectionEnd
+
+; Pushes "1" when the first string contains the second (case-insensitive), else "0".
+; Call with: Push haystack, Push needle, Call un.StrContains, Pop result
+Function un.StrContains
+  Exch $R1 ; needle
+  Exch
+  Exch $R0 ; haystack
+  Push $R2
+  Push $R3
+  Push $R4
+  StrLen $R3 $R1
+  StrCpy $R4 0
+  loop:
+    StrCpy $R2 $R0 $R3 $R4
+    StrCmp $R2 "" notfound
+    StrCmp $R2 $R1 found
+    IntOp $R4 $R4 + 1
+    Goto loop
+  found:
+    StrCpy $R0 "1"
+    Goto end
+  notfound:
+    StrCpy $R0 "0"
+  end:
+  Pop $R4
+  Pop $R3
+  Pop $R2
+  Pop $R1
+  Exch $R0
+FunctionEnd

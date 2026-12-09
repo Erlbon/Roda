@@ -1,0 +1,76 @@
+<!-- Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
+     The camera item in the menu bar (920A): the same three grabs as the Print Screen keys, plus the folder the last
+     grab was saved in. Built on the pattern of Clock.xaml. -->
+<UserControl x:Class="Roda.MenuBarExtensions.ScreenGrabMenu"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Menu Style="{StaticResource RodaMenuBarMainContainerStyle}">
+        <MenuItem x:Name="CameraMenuItem"
+                  ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}"
+                  SubmenuOpened="CameraMenuItem_SubmenuOpened"
+                  ToolTip="Screen grab"
+                  ToolTipService.Placement="Bottom">
+            <MenuItem.Header>
+                <!-- a camera: body with the viewfinder bump, and the lens -->
+                <Path Data="M1.5,5 H5 L6.5,3 H11.5 L13,5 H16.5 V14 H1.5 Z M9,6.6 A2.9,2.9 0 1 0 9,12.4 A2.9,2.9 0 1 0 9,6.6 Z"
+                      Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+                      StrokeThickness="1.3" Width="18" Height="16" Stretch="None" SnapsToDevicePixels="True"
+                      VerticalAlignment="Center" />
+            </MenuItem.Header>
+            <MenuItem Header="Crop an area"
+                      InputGestureText="Print Screen"
+                      Click="Crop_Click"
+                      Style="{StaticResource {x:Type MenuItem}}" />
+            <MenuItem Header="Window in front"
+                      InputGestureText="Alt+Print Screen"
+                      Click="Window_Click"
+                      Style="{StaticResource {x:Type MenuItem}}" />
+            <MenuItem Header="Whole screen"
+                      InputGestureText="Ctrl+Print Screen"
+                      Click="Screen_Click"
+                      Style="{StaticResource {x:Type MenuItem}}" />
+            <!-- Roda addition (7 Dec 2026, 2217A): every screen in one picture -->
+            <MenuItem Header="All screens"
+                      InputGestureText="Ctrl+Shift+Print Screen"
+                      Click="AllScreens_Click"
+                      Style="{StaticResource {x:Type MenuItem}}" />
+            <!-- Roda addition (9 Dec 2026): the text extractor. Crop an area; Windows reads its text and Roda copies it.
+                 Hidden where Windows has no text reader (RodaPE). -->
+            <Separator x:Name="CopyTextSeparator" />
+            <MenuItem x:Name="CopyTextItem"
+                      Header="Copy text from an area"
+                      InputGestureText="Win+Shift+T"
+                      ToolTip="Crop an area; Windows reads the text in it and Roda copies the text to the clipboard."
+                      Click="CopyText_Click"
+                      Style="{StaticResource {x:Type MenuItem}}" />
+            <!-- "Read as": the readers installed in Windows, the chosen one ticked; filled when the menu opens -->
+            <MenuItem x:Name="ReadAsItem"
+                      Header="Read as"
+                      ToolTip="The language Windows reads the text in. More languages: Windows Settings, Time &amp; language, Language &amp; region, the language's options, Optical character recognition."
+                      Style="{StaticResource {x:Type MenuItem}}" />
+            <!-- Roda addition (7 Dec 2026, 1979A, 2135A): the same three grabs, sent to the AI window used last (Shift
+                 held: pick the window). Hidden where Send to AI is not part of the build (RodaPE). -->
+            <Separator x:Name="SendToAiSeparator" />
+            <MenuItem x:Name="SendToAiItem"
+                      Header="Send to AI"
+                      ToolTip="Sends the picture to the AI window you used last. Hold Shift to pick the window."
+                      Style="{StaticResource {x:Type MenuItem}}">
+                <MenuItem Header="Crop an area"
+                          InputGestureText="Shift+Print Screen"
+                          Click="SendCrop_Click"
+                          Style="{StaticResource {x:Type MenuItem}}" />
+                <MenuItem Header="Window in front"
+                          Click="SendWindow_Click"
+                          Style="{StaticResource {x:Type MenuItem}}" />
+                <MenuItem Header="Whole screen"
+                          Click="SendScreen_Click"
+                          Style="{StaticResource {x:Type MenuItem}}" />
+            </MenuItem>
+            <Separator />
+            <MenuItem x:Name="OpenFolderItem"
+                      Header="Open the folder of the last grab"
+                      Click="OpenFolder_Click"
+                      Style="{StaticResource {x:Type MenuItem}}" />
+        </MenuItem>
+    </Menu>
+</UserControl>

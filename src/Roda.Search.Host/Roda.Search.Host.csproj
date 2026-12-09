@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- RodaSearchHost.exe (822A): the desktop build's elevated helper. Started at logon by the Task Scheduler task
+       "Roda search" (HighestAvailable), reads the internal drives' file tables, follows their change journals and
+       answers Roda over a pipe only the logged-on user can open. No window. Desktop build only; RodaPE runs the engine
+       inside the search window. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU</Platforms>
+    <AssemblyName>RodaSearchHost</AssemblyName>
+    <RootNamespace>Roda.Search.Host</RootNamespace>
+    <!-- Roda change (6 Dec 2026, .NET 10): self-contained like Roda.exe, so its runtimeconfig.json names the runtime
+         beside it (includedFrameworks) and no installed .NET is asked for. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Roda.Search\Roda.Search.csproj" />
+  </ItemGroup>
+
+</Project>
