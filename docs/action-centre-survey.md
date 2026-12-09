@@ -1,6 +1,6 @@
 # Action centre: what other open-source shells do (input, not a menu)
 
-Compiled 5 Dec 2026 from the shell survey notes in C:\Temp\Claude\roda-survey (notes/linux-shells.md, notes/windhawk-seelen.md, notes/openshell-ep-ttb.md, notes/windows-others.md). Nothing here is a decision. "Idea only" means we reimplement; GPL/LGPL code is never copied into Roda (Apache-2.0).
+Compiled 5 Dec 2026 from the shell survey notes in roda-survey (notes/linux-shells.md, notes/windhawk-seelen.md, notes/openshell-ep-ttb.md, notes/windows-others.md). Nothing here is a decision. "Idea only" means we reimplement; GPL/LGPL code is never copied into Roda (Apache-2.0).
 
 Roda today: the menu-bar Action Center item only opens Windows' own Action Center (`ActionCenter.xaml.cs`, `ImmersiveShellHelper.ShowActionCenter`). RodaPE hides it (no Windows Action Center in WinPE). There is no notification code of Roda's own.
 

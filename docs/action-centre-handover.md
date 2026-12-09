@@ -4,6 +4,8 @@ For whoever continues the build, on another machine or in a fresh session. Read 
 `docs/action-centre-design.md` (Erlend's decisions in his own words, cards 1760-1780), `docs/ROADMAP.md` section 3f
 (build status line) and `docs/action-centre-survey.md` (ideas from other shells; GPL/AGPL/LGPL code is never copied,
 ideas only; dunst is BSD-3 and may be ported with a notice).
+Pages and notes named by a folder alone (for example "page roda-desktops") are local scratch folders, kept outside the
+repo, which is public.
 
 Branch `claude/action-centre-ab5678`, three commits on top of `e855909`:
 
@@ -126,7 +128,7 @@ where the icons show (menu bar, app bar, Alt+Tab, the desktop switcher); and dra
 is built. Erlend flagged (not ruled out; "the logic is sound") that some stars carry religious or political meaning,
 for example two crossed squares; the page should show this beside the mockups so he can weigh it.
 
-Answers of 6 Dec 2026 on the virtual-desktop icons (page C:\Temp\Claude\roda-desktops; real-size drawings in its
+Answers of 6 Dec 2026 on the virtual-desktop icons (page roda-desktops; real-size drawings in its
 index.html and numbers.html):
 - 1822C the current desktop's icon filled, the others as outlines.
 - 1823B past 6, the polygon with its number inside (stars, dots and plain polygons cannot be told apart at 16 px from
@@ -140,7 +142,7 @@ index.html and numbers.html):
 - 1825A built with the virtual-desktop work (494), which the Machines menu (1782B) brings forward; Windows' desktop
   interface changes between builds, so test it on the VM's build first.
 
-Answers of 6 Dec 2026 on programs per desktop and names (page C:\Temp\Claude\roda-desktop-apps), with Erlend's words:
+Answers of 6 Dec 2026 on programs per desktop and names (page roda-desktop-apps), with Erlend's words:
 - Erlend's intention, above all the cards: "Roda needs to be able to rename all desktops on its own, so we can
   categorize them as we want to. Even if the remote machine or vm desktop has an internal name, we want a Roda name as
   well." So every desktop, a machine's desktop included, has a name you set in Roda, and every machine has a Roda name
@@ -158,7 +160,7 @@ Answers of 6 Dec 2026 on programs per desktop and names (page C:\Temp\Claude\rod
   above: it can be renamed in Roda like any desktop, and once renamed it keeps that name instead of following the
   machine's.
 
-Answers of 6 Dec 2026 on wallpaper and signing in (page C:\Temp\Claude\roda-wallpaper-logon), with Erlend's notes in
+Answers of 6 Dec 2026 on wallpaper and signing in (page roda-wallpaper-logon), with Erlend's notes in
 his words. Found in the code first: beside Explorer, Roda draws no wallpaper (Explorer does); as the shell, Roda draws
 one picture over the rectangle around all screens (Cairo's TODO "multiple monitor backgrounds"), reads only the one
 Windows `Wallpaper` value, and offers no solid colour; desktop icons sit on the main screen only; Windows' virtual
@@ -170,7 +172,7 @@ lock screen and Ctrl+Alt+Del are Windows' own (Winlogon, LogonUI); Roda starts a
 - 1852A a desktop may have its own wallpaper with 1851's choices; none = the main wallpaper; beside Explorer Windows'
   limit applies (one picture per desktop). Erlend: "I think we should offer colour tinting and desktop stamping with
   information, like the w11ppi tool does (which I want to integrate in Roda, probably together with LHW)." (w11ppi is
-  `D:\Dev\w11ppi`: its wallpaper rotator and the info panel on the wallpaper. Note: w11ppi is GPL-3.0; Erlend is its
+  the W11PPI repo: its wallpaper rotator and the info panel on the wallpaper. Note: w11ppi is GPL-3.0; Erlend is its
   only author, so only he can put its code into Roda under Apache 2.0, and only parts that are his own. "LHW" not yet
   confirmed; probably LibreHardwareMonitor, the hardware-sensor library named above for CPU temperature.)
 - 1853A a slideshow from a folder (interval, order or shuffle, a different picture per screen); beside Explorer handed
@@ -198,10 +200,10 @@ lock screen and Ctrl+Alt+Del are Windows' own (Winlogon, LogonUI); Roda starts a
 - 1863B a short first VM round on the logon basics: switch on, sign in, Shift, the watchdog and the ways back; start-up
   programs, Store apps' tasks and Active Setup; wallpaper on each screen; whether virtual desktops exist; whether
   Windows Settings' Personalisation and Lock screen pages work; sign out, restart, shut down. Then the long list.
-- 1865A (page C:\Temp\Claude\roda-3k) the roadmap gets section 3k (1850-1864) exactly as shown on the page; the Later
+- 1865A (page roda-3k) the roadmap gets section 3k (1850-1864) exactly as shown on the page; the Later
   line "492 wallpaper and icons across screens" goes, and a Later line for the wallpaper tint and information stamp
   (1852) comes in.
-- Rename Cairo Desktop to Roda (6 Dec 2026; B = everything people see and the code; page C:\Temp\Claude\roda-rename,
+- Rename Cairo Desktop to Roda (6 Dec 2026; B = everything people see and the code; page roda-rename,
   answered one by one in chat): 1866A the source folder is `src`, with `src\Roda.sln` and `src\Roda\Roda.csproj`.
   1867A the nine CairoDesktop.* projects are Roda.AppGrabber, Roda.Application, Roda.Common, Roda.DynamicDesktop,
   Roda.Infrastructure, Roda.Interop, Roda.MenuBar, Roda.MenuBarExtensions, Roda.Taskbar; the main namespace is `Roda`.
@@ -221,7 +223,7 @@ title-bar pin floated over the open panel (pins now hide under windows with the 
 the panel and toasts). Added on Erlend's word: "Roda.exe /quit" (QuitSignal.cs), because killing Roda left Explorer's
 taskbars on auto-hide (restored by hand to his saved "always show").
 
-Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-devtools):
+Answers of 6 Dec 2026 (page roda-devtools):
 - 1803A the menu bar becomes 29 px tall (was Cairo's 23), icons and text centred; menus and the tray adjusted.
 - 1804A a control channel: a named pipe only this Windows user in this session can open; one command, one answer
   (status, quit, restart, windows, panel open/close/pin/unpin, alert, picture, log, setting get/set); the same commands
@@ -239,7 +241,7 @@ Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-devtools):
   minimise button. Now a window that claims buttons but places none sensibly gets no pin either. Character Map
   (a classic window) keeps its pin. The "small screen" is 2560x1440 at 125%; tools not DPI-aware see it as 2048 wide.
 
-Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-1809), with Erlend's notes in his words:
+Answers of 6 Dec 2026 (page roda-1809), with Erlend's notes in his words:
 - 1809C sign in as another user: "Run as another user..." for programs now (right-click in the app bar and the
   launcher; Windows asks for the password, Roda never sees it), and a VM signed in as the other user through the
   machines menu (1782B). Erlend: "Remember that other windows versions allow several people logged into one instance."
@@ -264,17 +266,17 @@ Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-1809), with Erlend's notes in hi
   connections by name too.
 - 1814A the roadmap gets section 3i (1794-1808) exactly as shown on the page, and 1621B's note now points to the app
   bar. Roadmap rows for 1809-1813 still need their wording approved on a later page.
-- 1815A (page C:\Temp\Claude\roda-1815) the roadmap gets section 3j (1809-1813) exactly as shown on the page, and a
+- 1815A (page roda-1815) the roadmap gets section 3j (1809-1813) exactly as shown on the page, and a
   Later line for VNC (1811B).
 
-Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-appbar), the app bar's open points; all six as recommended:
+Answers of 6 Dec 2026 (page roda-appbar), the app bar's open points; all six as recommended:
 - 1816A a program with several windows: one line per program, its windows' titles as small lines under it.
 - 1817A a click on a running program brings its last-used window forward; Shift+click or a middle click starts a
   new copy. 1818A every screen's app bar lists all open programs. 1819A 260 px wide.
 - 1820A pin by right-click or by dropping a program or shortcut on the app bar; order by right-click Move up/down.
 - 1821A an "App bar" tick on Roda Settings' Taskbar page, on by default.
 
-Answers of 6 Dec 2026 on themes (page C:\Temp\Claude\roda-themes, themes thread), with Erlend's notes in his words.
+Answers of 6 Dec 2026 on themes (page roda-themes, themes thread), with Erlend's notes in his words.
 Scope of the thread, his "B": fix what is broken, then follow Windows' light/dark (1652A) and a see-through look.
 - 1873C the five old Cairo themes (Fade, Flat, Flat Accent, White, MiniMeow) are deleted. Erlend: "We want to add a
   glass and a metal theme in addition to light and dark. Those will not be Ianitor Light and Dark, but belong to Roda,
@@ -303,7 +305,7 @@ Scope of the thread, his "B": fix what is broken, then follow Windows' light/dar
 - 1886C Metal is a pair: Metal Light (brushed aluminium) and Metal Dark (graphite), as drawn on the page.
 - 1887C a light/dark switch in Roda (a button in the action centre's strip and a line in Roda Settings, flipping
   Windows mode and App mode together), plus a "Windows colours..." link to Settings, Personalisation, Colours.
-- Build choices (page C:\Temp\Claude\roda-themes-build), all five as recommended:
+- Build choices (page roda-themes-build), all five as recommended:
 - 1888A the menu bar's left-most button in Roda's shape: Roda's wheel (1870B mark) in the highlight colour and "Roda".
 - 1889A the PE's name comes from the setting MenuBrandText (empty = Roda's button); a bridge in the PE build only:
   while that setting is missing and the saved theme is "Ianitor" or "Ianitor Light", the PE shows the doorway and
@@ -315,12 +317,12 @@ Scope of the thread, his "B": fix what is broken, then follow Windows' light/dar
 - Settled by rule, not asked: until Ianitor pins a RodaPE built after this change, Dark is saved as "Default" and
   Light as "Ianitor Light"; Glass, Metal Light and Metal Dark are saved as they are; see-through steps are Off, Light,
   Medium, Strong.
-- Slices 4-6 (page C:\Temp\Claude\roda-themes-build-3), all three as recommended: 1893A the roadmap gets section 3o,
+- Slices 4-6 (page roda-themes-build-3), all three as recommended: 1893A the roadmap gets section 3o,
   the 1652A note and the two Later lines exactly as shown; 1894A the message to Ianitor (MenuBrandText, the theme
   names, PE Dark saved as "Ianitor", Metal Light is light) goes now, as shown; 1895B the live test of follow-Windows,
   the switch and the blur runs on erbo2 now, with Windows put back to the mode it had.
 
-Answers of 6 Dec 2026 (page C:\Temp\Claude\roda-menubar), the menu bar's new choices; all seven as recommended.
+Answers of 6 Dec 2026 (page roda-menubar), the menu bar's new choices; all seven as recommended.
 Colours, blur and shadow belong to the themes thread and were not asked. The left side is the Roda menu, Programs, About
 and Stacks; the right side is everything else.
 - 1900B one "Menu bar items" list on the Menu Bar page, in the bar's order: a tick for each right-side item (tray, camera,
@@ -342,7 +344,7 @@ and Stacks; the right side is everything else.
   search box, action centre, later Machines and the desktop list), each with a key you set or Off; a key already held
   by Windows or another program is shown as taken.
 
-Answers of 6 Dec 2026 on the clock (page C:\Temp\Claude\roda-menubar\clock.html), with Erlend's notes in his words. They
+Answers of 6 Dec 2026 on the clock (page roda-menubar\clock.html), with Erlend's notes in his words. They
 add to 1903A. Erlend also said: "You never asked me for MY ideas, just went off on your own. I would like to see if any
 other open source projects for clocks exist - I can imaging offering a count-down, a count-up, and there are several
 other time standards out there besides the 24/12 clock." So the clock build waits for a survey of open-source clocks
@@ -362,7 +364,7 @@ and his own ideas (next page from 1915).
   good idea".
 - 1914A an action-centre alert when Windows' last time sync failed or the clock is more than a minute off; "Set the
   time now" in the clock's menu (administrator rights asked by Windows).
-- Erlend's own picks (6 Dec, in chat, after the survey C:\Temp\Claude\roda-menubar\clock-survey.md): "count-down,
+- Erlend's own picks (6 Dec, in chat, after the survey roda-menubar\clock-survey.md): "count-down,
   count-up, Swatch beats and a binary clock, hexadecimal and french decimal time", and "Can we add a gregorian calendar
   conversion?" Decided: all of these are built. Count-down to and count-up from named moments or dates; Swatch Internet
   Time (.beats), a binary clock, hexadecimal time and French decimal time as clock faces; a calendar converter between
@@ -370,7 +372,7 @@ and his own ideas (next page from 1915).
   Korean lunisolar, Thai Buddhist), both ways. Still open, for the next page (from 1915): where each shows (bar, hover
   card, clock's menu) and how the converter looks.
 
-Answers of 6 Dec 2026 on clock faces, counts and the converter (page C:\Temp\Claude\roda-menubar\clock2.html); all nine
+Answers of 6 Dec 2026 on clock faces, counts and the converter (page roda-menubar\clock2.html); all nine
 as recommended. Erlend's ideas first, in his words: faces show "either instead of the clock or in a box beneath the
 clock. toggle switch. For calendar conversion, we need to show both at the same time"; counts are set "from the clocks
 menu. both is also good" (Settings too); "We need to build a really smart search bar that accepts system requests"; the
@@ -403,7 +405,7 @@ the clock; the converter is its own window.
   teaches it the clock's requests only: "timer 25", "stopwatch", "until 24.12", "since 1.1.2026", "25.10.1917 os".
 
 Answers of 7 Dec 2026 on the action centre's timers, stopwatch and alarms (stopwatch thread, branch
-claude/stopwatch-4bed05, page C:\Temp\Claude\roda-stopwatch). Ruled first, in the main thread, on a screenshot of the
+claude/stopwatch-4bed05, page roda-stopwatch). Ruled first, in the main thread, on a screenshot of the
 6 Dec block ("It looks like a settings page"): "A plus B". A: the block is folded away behind one clock icon in the
 panel's second strip; while something runs, a live card above the alerts (time, Pause, Stop) until it ends or is
 stopped; nothing when nothing runs; a pinned panel keeps the cards in view. B: the open block redone to look good,
@@ -443,7 +445,7 @@ PanelWindow.Timers.cs rewritten; alerts carry "Again" / "Snooze 10 min" (ActionC
 filled or hollow (Clock.xaml.cs). The tick runs only while the panel shows. Not tried live yet.
 
 Answers of 8 Dec 2026 on tidying the clock's menu (start-time thread, branch claude/clock-menu-decisions; page
-C:\Temp\Claude\roda-clock-menu). Erlend found the menu "pretty messy" on the real PC. Not built yet: build on a new
+roda-clock-menu). Erlend found the menu "pretty messy" on the real PC. Not built yet: build on a new
 branch from main, and show him a mockup of the box (2425B) before building it.
 - 2420B only the faces that are on (on the bar) keep their line in the menu; the rest sit behind one "More faces" line
   with today's submenus. On the rejected A (every face with its own switch in one submenu): "A is insane. All of that
@@ -573,7 +575,7 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
   - Tried live through the control pipe (settings set one by one, pictures of the panel at 18:24): Dress, Dress 24,
     Commander black, Commander 24 green, Commander cream, Plain 24; all drew as the mockup, hands right for 18:24.
     Not seen yet by Erlend. The block's buttons can be pressed without the pointer through
-    C:\Temp\Claude\roda-status-clock\uia-click.ps1 (UI Automation; AutomationId BlockClockButton, BlockMonthButton,
+    roda-status-clock\uia-click.ps1 (UI Automation; AutomationId BlockClockButton, BlockMonthButton,
     BlockTasksButton).
   - After PR 54, same day (Erlend, live): "we need a separate side panel menu": the status panel's lines (Big clock,
     Face, 24-hour dial, Dial, Tasks file) left the Menu Bar page's Clock group and have their own Settings page
@@ -604,7 +606,7 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     the sunburst's rays; nothing is white (steel stops at 0.86, gold at 0.93). Numerals (Bahnschrift, as shapes),
     marks, the star, the date window and the hands (steel swords with a glowing middle, two-faceted gold, each
     with a blurred shadow) are shapes on top. The Dress is no longer the cream dial with wedges.
-    Faces are drawn to PNG without Roda by C:\Temp\Claude\roda-face-render (dotnet run -c Release -- out), so a try
+    Faces are drawn to PNG without Roda by roda-face-render (dotnet run -c Release -- out), so a try
     costs no restart of his desktop. Shown to Erlend as pictures; not yet seen live.
   - 9 Dec 20:13 to 20:29: seen live ("These are gorgeous"). Every face now has dials, all treated alike (Erlend:
     "why is the Dress watch treated differently than the commander", "should not both have a secondary popup menu"):
@@ -630,7 +632,7 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     the minute hand, the barrel once in eight hours; all set at every frame with the hands. Dials: Steel (steel
     bridges, brass wheels) and Gold (gilt bridges, steel wheels): StatusClock.SkeletonDials, setting
     StatusPanelSkeletonDial; in the face menu and Settings like the others; the 24-hour tick gives 24, 6, 12, 18 and
-    dots at the odd hours. Pictures: C:\Temp\Claude\roda-skeleton-render (dotnet run -c Release -- out). Shown to
+    dots at the odd hours. Pictures: roda-skeleton-render (dotnet run -c Release -- out). Shown to
     Erlend as pictures at 21:06; NOT seen live: the motion, and what turning six pictures at every frame costs the
     processor, need a running Roda (ask him first).
   - 9 Dec 21:11 to 21:22, what the faces cost (2560B: bring it down before merging). Measured in a test window of
@@ -645,7 +647,7 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     "Plain has dark and follow the theme, but no light?", "follow the theme is not important here"). PlainDials is
     Light, Dark; a saved "Theme" reads as Light. This replaces 2557A for the Plain face.
 
-Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
+Answers of 7 Dec 2026 on what the menu bar is for (page roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
 About menu into both builds); 1930A, 1980C and 2012 assume Places, so it comes back on the desktop build (not built yet).
 - 1924A the bar's job: go somewhere, and see the state of things. Left: places to go (Roda menu, Programs, Places,
@@ -669,7 +671,7 @@ About menu into both builds); 1930A, 1980C and 2012 assume Places, so it comes b
   clock, the in-use sign and the action-centre button never go; the left side and stacks keep their room first.
 - 1929 Keep as is: no weather. Erlend: "I hate weather plugins. look out the window."
 
-Answers of 7 Dec 2026 on the Settings menu (page C:\Temp\Claude\roda-topbar\settings.html). Erlend asked why none of
+Answers of 7 Dec 2026 on the Settings menu (page roda-topbar\settings.html). Erlend asked why none of
 1924-1929 added Settings, then: "I want a full-fledged settings, and we are going to build a Windows Settings hierarchy
 with links." Links are Windows' ms-settings: addresses (Microsoft's list: learn.microsoft.com, "Launch the Windows
 Settings app").
@@ -694,12 +696,12 @@ Settings app").
 - 2050 Keep as is: desktop build only; RodaPE unchanged.
 - 2051A Windows' own category icons (Segoe Fluent Icons) at the top level, in the theme's highlight colour; pages
   below are words only.
-- Roadmap text (page C:\Temp\Claude\roda-topbar\roadmap.html), all four A: 2052A two sections, 2053A section 3t (what
+- Roadmap text (page roda-topbar\roadmap.html), all four A: 2052A two sections, 2053A section 3t (what
   the menu bar is for, with the Places fix), 2054A section 3u (the Settings menu), 2055A pointers added to card 935's
   note and to 893 in section 4. 3t also follows Erlend's ruling in the AI-states thread: no feature-desktop or
   AI-session icons on the menu bar; a secondary bar under it on feature desktops' screens only (2142A, 2143).
 
-Answers of 6 Dec 2026 on the Machines menu and feature desktops (VM-support thread; page C:\Temp\Claude\roda-machines).
+Answers of 6 Dec 2026 on the Machines menu and feature desktops (VM-support thread; page roda-machines).
 Erlend opened the thread with "new thread Roda VM support" and picked A, "build the first Machines menu", adding: "but I
 want to do some roadmapping. Also - I want to explore the idea of feature desktops, of running real or virtual desktops
 with only a certain type of app on them in fullscreen, like it becomes a part of the desktop. This would work for a
@@ -738,7 +740,7 @@ manual "force software rendering" setting, but does not notice remote sessions c
   then media; 4. virtual desktops (494) and feature desktops on them.
 - Then Erlend asked for a survey: which VM engines exist, how well Roda can drive each, open or closed, several images;
   and which remote desktop managers are open source and could give Roda code. Survey and cards 1943-1951 on
-  C:\Temp\Claude\roda-engines (the survey is on that page). Survey findings: Hyper-V, Windows Sandbox and VMware
+  roda-engines (the survey is on that page). Survey findings: Hyper-V, Windows Sandbox and VMware
   Workstation closed; WSL (MIT since May 2025), VirtualBox (GPL-3; Extension Pack closed, personal/school use only),
   QEMU (GPL-2), Multipass (GPL-3) open; free ESXi (8.0 U3e, April 2025) has write interfaces off; every open-source
   remote desktop manager (mRemoteNG, 1Remote, Remmina, RustDesk) is GPL/AGPL (ideas only); code can come from FreeRDP,
@@ -774,37 +776,37 @@ manual "force software rendering" setting, but does not notice remote sessions c
   compare against a Hyper-V VM and his work PC with repeated drops); later probably a FreeRDP client of Roda's own.
 - 1951B folders of his own ("Work", "Home lab") for remote computers and VMs alike, each a submenu, made and filled by
   right-click.
-- 1952A (6 Dec 2026, page C:\Temp\Claude\roda-machines-roadmap): the roadmap text for 1930-1951 went into
+- 1952A (6 Dec 2026, page roda-machines-roadmap): the roadmap text for 1930-1951 went into
   docs/ROADMAP.md exactly as shown: section 3l between 3k and 3m; 3h cards 1791 and 1792 now "straight after the
   first Machines menu (1944D)" and "after VirtualBox (1944D)"; in section 4 the 494 line ends "Feature desktops on
   virtual desktops come with it (1942A).", the VNC line names MarcusW.VncClient (MIT) and RemoteViewing (BSD), and two
   new lines: QEMU (1945A) and machines on other computers (1946A). Not committed yet.
-- FreeRDP probe step 1 done 6 Dec 22:15: FreeRDP 3.34.1 built in D:\Dev\freerdp-probe\install\bin (wfreerdp, which
+- FreeRDP probe step 1 done 6 Dec 22:15: FreeRDP 3.34.1 built in a local freerdp-probe folder (wfreerdp, which
   FreeRDP now calls deprecated, and sdl-freerdp); one local patch to its SDL3 client; the PC blue-screened (0xEF, also
   on 5 Dec) during an all-core build, so builds run on 3 cores. Details in the plan file. Next: the targets (step 2).
 - FreeRDP probe done 6 Dec (stopped by Erlend after step 3, "stop here, put the choices on the page"). Target:
-  homeserver3 (192.168.1.99) from erbo2. Results: C:\Temp\Claude\roda-freerdp-probe\results.md. Windows' part all
+  homeserver3 (192.168.1.99) from erbo2. Results: roda-freerdp-probe\results.md. Windows' part all
   fine. Both FreeRDP clients connect, sign in, picture, keys, clipboard, sound ("seems to work"); faults, all in the
   client windows: full screen behind Windows' taskbar, black frames on resize and screen moves (Media Foundation,
   "experimental", is a suspect), poor own screens, a false "identification has changed" alarm on a first connection.
   wfreerdp felt better than the SDL client ("the latter seemed better than the middle one"). Drops made on erbo2
   itself do not count (every client ends the session at once); the reconnect black screen is still untested.
-- Answers of 6 Dec 2026 after the probe (page C:\Temp\Claude\roda-freerdp-next), all as recommended:
+- Answers of 6 Dec 2026 after the probe (page roda-freerdp-next), all as recommended:
   2106 Keep as is: Windows' part in the first remote desktop window; Roda's own FreeRDP client a later step (1950A).
   2107A: that client is Roda's own window on FreeRDP's connection core: Roda draws, keeps the last picture while a new
   one is built, its own full screen over the taskbar, its own sign-in and certificate screens; no FreeRDP client ships.
   2108B: the build without Media Foundation is tried when Roda's FreeRDP client is built, with the drop test.
   2109A: the drop test then by pulling erbo2's network cable about 30 seconds per client.
-  2110A: D:\Dev\freerdp-probe (4.6 GB), the .pem in AppData\Roaming\freerdp and the probe folder stay until the FreeRDP
+  2110A: the local freerdp-probe build (4.6 GB), the .pem in AppData\Roaming\freerdp and the probe folder stay until the FreeRDP
   step starts.
   2111A: check both faults (SDL 3.4.22 build guard; the first-connection alarm) against FreeRDP's source and open issues
   and write the reports in a file; Erlend posts them himself if he wants. Done 6 Dec:
-  C:\Temp\Claude\roda-freerdp-probe\freerdp-reports.md. The SDL guard is fixed on FreeRDP master (afaa5ee40d, 2 Dec);
+  roda-freerdp-probe\freerdp-reports.md. The SDL guard is fixed on FreeRDP master (afaa5ee40d, 2 Dec);
   the certificate log messages are swapped in tls.c, still on master; posted at Erlend's request on 6 Dec as
   https://github.com/FreeRDP/FreeRDP/issues/14509 (the dialogs are right, see FreeRDP #11943).
   Not in docs/ROADMAP.md (2106 keeps the plan as it stands).
 
-Answers of 6 Dec 2026 on containers and the Linux desktop in WSL (VM-support thread; page C:\Temp\Claude\roda-containers):
+Answers of 6 Dec 2026 on containers and the Linux desktop in WSL (VM-support thread; page roda-containers):
 - Facts found: this PC has Docker Desktop 4.97 (its `docker-desktop` WSL distribution stopped), no Podman or Rancher
   Desktop, and WSL 3.0.5 with Windows' own container tool `C:\Program Files\WSL\wslc.exe` (WSL containers, public
   preview June 2026). Docker Desktop since 4.46 updates its components silently by default. Libraries: Docker.DotNet
@@ -842,14 +844,14 @@ Answers of 6 Dec 2026 on containers and the Linux desktop in WSL (VM-support thr
 - 2103C (shown as 2003C) a compose project together (front end large, a tile per back-end container, stopped ones with Start), and any
   of its containers on its own too.
 - 2104B (shown as 2004B) the helper offers Xfce (default), KDE Plasma or MATE; GNOME maybe later.
-- 2105A (page C:\Temp\Claude\roda-containers-roadmap): the roadmap text went into docs/ROADMAP.md exactly as shown:
+- 2105A (page roda-containers-roadmap): the roadmap text went into docs/ROADMAP.md exactly as shown:
   section 3r after 3q; containers before VirtualBox in 3h card 1791 and in 3l's opening line and 1944D row; section
   4's Linux desktop line now covers Linux virtual machines only. Not committed yet.
 - Numbers: the page first showed 2000-2004, which the wallpaper and first-run threads had already used (2000-2014),
   and the info-stamp page uses 2015-2025. Renumbered on 6 Dec: 2000-2004 of this page are 2100-2104.
 
 Answers of 7 Dec 2026 on the first Machines menu (machines-menu thread, branch claude/machines-menu-20ee48):
-- Answers of 7 Dec 2026 on the first Machines menu's open points (page C:\Temp\Claude\roda-machines-build), all as
+- Answers of 7 Dec 2026 on the first Machines menu's open points (page roda-machines-build), all as
   recommended: 2112A his own folders at the top of the menu, above the sections. 2113A a coloured dot on every machine
   (green running, amber on its way, blue saved, grey off), a word only for starting, stopping, saving, saved, paused.
   2114A Roda keeps a small .rdp file per remote computer in its own folder (address, user name, no password) and opens
@@ -871,7 +873,7 @@ Answers of 7 Dec 2026 on the first Machines menu (machines-menu thread, branch c
   feature desktops are coming fast".
 
 Answers of 6 Dec 2026 on feature desktops (feature desktops thread local_4901ca22; page
-C:\Temp\Claude\roda-feature-desktops; code check and open-source survey in the shared session notes,
+roda-feature-desktops; code check and open-source survey in the shared session notes,
 feature-desktops-survey.md). Erlend's own ideas first, in his words: "I want one desktop that is dedicated to a certain
 function or task, that no other windows can be placed on top of. For the media desktop, we want music, video, youtube,
 stream sites, spotify etc. Consumption of media. We could also set up a hardware feature page with values from the
@@ -913,7 +915,7 @@ sorted for a feature desktop like this" (card 1973).
   Roda's own per panel model; turing-smart-screen-python is GPL-3, ideas only) are a Later line on the roadmap.
   Erlend: "i have never used the serial panels. late, late roadmap" - so the serial panels go at the very end of
   section 4 (Later), behind everything else there.
-- 1974A the roadmap text for 1960-1973 (page C:\Temp\Claude\roda-feature-desktops-roadmap) went into docs/ROADMAP.md
+- 1974A the roadmap text for 1960-1973 (page roda-feature-desktops-roadmap) went into docs/ROADMAP.md
   exactly as shown: section 3m after 3k (3l, the Machines menu, 1952, goes between them when it lands), a sound-device
   line in section 4 after the VNC line, and the serial USB panels as the last line of section 4.
 - New idea after 1974A (6 Dec), Erlend: "Claude or other AI is also a definite feature desktop". So an AI kind joins
@@ -924,7 +926,7 @@ sorted for a feature desktop like this" (card 1973).
   template that can also work with other clients". Rules kept on the page: any AI client, through a client profile;
   Roda never holds an AI account, password or API key and sends nothing to any AI by itself (it puts things into the
   AI's window, you press send); nothing invisible (what Roda writes is shown first); developer tools (1804A) and
-  Roda.Mcp (1805A) unchanged. Answers of 6 Dec (page C:\Temp\Claude\roda-ai-desktop), all as recommended:
+  Roda.Mcp (1805A) unchanged. Answers of 6 Dec (page roda-ai-desktop), all as recommended:
 - 1975B the AI kind's ready-made list holds any AI: Claude first (the Claude app, claude.ai as a site app, Claude Code
   in a terminal), ChatGPT, Copilot, Gemini (apps or site apps), LM Studio, Ollama's app, terminals running an AI tool.
 - 1976D on the AI screen, a grid (equal tiles) or one large session with the others in a strip (click one to swap),
@@ -962,7 +964,7 @@ sorted for a feature desktop like this" (card 1973).
 - Then Erlend: "I think the mockup for the feature desktop might defined how the template for the other feature
   desktops might look. I think it will work well with the media desktop, for instance", and "note that a small,
   important bit of the feature desktop, is to consolidate resources, so ideally, the feature desktop is cheaper to run,
-  resource-wise than all the similar programs together." Answers of 6 Dec (page C:\Temp\Claude\roda-desktop-template),
+  resource-wise than all the similar programs together." Answers of 6 Dec (page roda-desktop-template),
   all as recommended:
 - 1987A every kind gets the AI desktop's three layouts (one in front, grid, one large with a strip) and the same layout
   button on its menu bar; defaults: one in front for a machine and a web page, one large with a strip for media and
@@ -982,7 +984,7 @@ sorted for a feature desktop like this" (card 1973).
   through Windows' media controls); one sensor helper for the hardware page and the action centre; the desktop's
   memory and processor use, its programs added up, shown on hover over its mark. The ready-made lists do not prefer
   lighter apps over desktop apps (1991C not chosen).
-- Roadmap wording for 1975-1991 (page C:\Temp\Claude\roda-feature-desktops-roadmap-2; feature desktops thread, second
+- Roadmap wording for 1975-1991 (page roda-feature-desktops-roadmap-2; feature desktops thread, second
   thread after the rollover). Answers of 6 Dec 2026, all as recommended, put into docs/ROADMAP.md exactly as shown:
 - 1992A a new section 3n after 3m, "Decided Yes: the AI desktop and one template for every kind (cards 1975-1991)",
   with the rules of the AI desktop and the order of 1984B up front. 1939C's change (the one in front is one of three
@@ -997,7 +999,7 @@ sorted for a feature desktop like this" (card 1973).
 
 
 Answers of 7 Dec 2026 on the media desktop (media desktop thread, branch claude/media-desktop-22c3b6; page
-C:\Temp\Claude\roda-media-desktop). Never ask these again:
+roda-media-desktop). Never ask these again:
 - 2150B the ready-made Media list is a fixed list of names, the same on every PC; ones not installed are greyed, with
   no button to get them. Erlend: "there is almost nothing installed on this laptop, so it will only be a first draft.
   You can do A to get inspiration, but we are going to end up with B."
@@ -1024,19 +1026,19 @@ C:\Temp\Claude\roda-media-desktop). Never ask these again:
   claude/ai-states-1108e5), and media and AI are built "a little bit in paralell, to see if the implementations
   differ, and then do a best-of-breed comparison later": each keeps its own feature-desktop base (screen, secondary bar,
   layout button). Reusing thread A's client-profile format is still fine.
-- Erlend approved the drawing of the media desktop's bar (C:\Temp\Claude\roda-media-desktop\second-bar.html) on 7 Dec:
+- Erlend approved the drawing of the media desktop's bar (roda-media-desktop\second-bar.html) on 7 Dec:
   "Looks right, build it like the drawing".
 - 2157A nothing is started when Roda starts; the media screen shows its wallpaper and one line. Erlend: "we have to
   make a new feature wallpaper for this."
 
 Answers of 7 Dec 2026 on apps and modules for feature desktops (media desktop thread; page
-C:\Temp\Claude\roda-media-desktop\apps.html). Erlend's question: "Do we want web-only apps, do we want stuff that can
+roda-media-desktop\apps.html). Erlend's question: "Do we want web-only apps, do we want stuff that can
 be embedded, or can we write them ourselves? Should the feature desktops be modular, so users can install them one by
 one? and documented by a standard, if other people want to build one?" Never ask these again:
 - 2158C other people's apps first (desktop programs and site apps); Roda's own code only where nothing good exists or
   where it clearly saves resources: the Hardware and Web page kinds' own pages as decided, and a player of Roda's own
   for local music and video later. Erlend: "We can use the Pluteus player for a test case here. It is pretty good."
-  (Pluteus: his own server, C:\Dev\pluteus, MIT, with a web player for music, audiobooks and video.)
+  (Pluteus: his own server, MIT, with a web player for music, audiobooks and video.)
 - 2159A keep as is: Roda places and guards the programs' own windows; it never adopts another program's window into a
   frame of its own.
 - 2160C data modules now, code later: Roda's own kinds stay built in, each switched on or off in Settings; a kind made
@@ -1045,7 +1047,7 @@ one? and documented by a standard, if other people want to build one?" Never ask
   plug-in loader, BSD-3, 910).
 - 2161B the written standard covers the profile format and a kind file (name, icon, default layout, list of profiles,
   which of Roda's states it shows), with a version number in every file. Public wording only with his yes.
-- Roadmap wording for 2150-2162 (C:\Temp\Claude\roda-media-desktop\roadmap-draft.md) approved 7 Dec ("yes, put it in
+- Roadmap wording for 2150-2162 (roda-media-desktop\roadmap-draft.md) approved 7 Dec ("yes, put it in
   as written"): a status line and twelve rows in section 3m. 2154A is left out until its Now Playing point is settled.
 - 2154, 7 Dec in chat: first A ("I think now playing is fine"), then at once changed by Erlend: "I do not want 'now
   playing' on the screens where the content is not shown." So Now Playing (1927A) shows only on the screen where the
@@ -1059,7 +1061,7 @@ one? and documented by a standard, if other people want to build one?" Never ask
   will do and asks first. No catalogue yet.
 
 Answers of 7 Dec 2026 on virtual desktops (virtual-desktops thread, branch claude/virtual-desktops-adb49c; page
-C:\Temp\Claude\roda-virtual-desktops), all nine as recommended. Erlend's request: "missing virtual desktop function".
+roda-virtual-desktops), all nine as recommended. Erlend's request: "missing virtual desktop function".
 Found first: Roda had no virtual-desktop code; the app bar and RodaBar skipped cloaked windows, so they showed only the
 current desktop's windows by accident. Never ask these again:
 - 2195A the first build is the base: Roda follows Windows' desktops (current, list, names), the icon and name on the
@@ -1141,7 +1143,7 @@ least if we have a number of desktops to chose from". This changes 494 and 2195A
   "all desktops" lists with marks, the desktop list, close desktop. Switching and the keys were not tried live.
 
 Answers of 7 Dec 2026 on the screen grabber's clipboard and keys (screen-capture thread, branch
-claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). Erlend's request: "missing screen capture to
+claude/screen-capture-681bd7; page roda-screen-capture). Erlend's request: "missing screen capture to
 clipboard". Found first: Roda's grabber (3d) copies, but on Windows 11's default "Use the Print screen key to open screen
 capture", RegisterHotKey for Print Screen succeeds and the key never arrives (the Snipping Tool opens); Alt and
 Ctrl+Print Screen do arrive; Win+Shift+S cannot be registered; a low-level keyboard hook that swallows the key keeps
@@ -1163,13 +1165,13 @@ provisioned for new accounts needs administrator rights and was left.
   `MovedToCopyOnly`, `CornerFor`, `FitInside` (+ tests), setting `ScreenGrabCopyOnlyMoved`,
   `HotKey.HoldWithoutRegistering` (so the keys still show in "What is where"). RodaPE registers the keys as before.
   Tried live 7 Dec on erbo2 beside Explorer (Snipping Tool uninstalled): the stored "save and copy" became copy only
-  at start; Ctrl+Print Screen copied the screen and showed the corner picture (C:\Temp\Claude\roda-screen-capture\
+  at start; Ctrl+Print Screen copied the screen and showed the corner picture (roda-screen-capture\
   live-corner.png); Print Screen and Win+Shift+S each opened the crop picker in front (Erlend cropped with it), Esc
   closed it, Start did not open; Ctrl+Shift+Print Screen copied all screens. Not tried: Alt+Print Screen with the
   watcher, "Save..." in the corner picture, RodaPE, Roda as the shell.
 
 Answers of 7 Dec 2026 on the games desktop (gaming thread, branch claude/gaming-desktop-2c15f6; page
-C:\Temp\Claude\roda-gaming). Erlend's request: "feature screen gaming (read steam)". A sixth kind, "games". Roda never
+roda-gaming). Erlend's request: "feature screen gaming (read steam)". A sixth kind, "games". Roda never
 signs in to Steam, holds no Steam password or key and uses no Steam web service: it reads Steam's files on the PC and
 starts games through steam:// links. Never ask these again:
 - 2235C installed games now; games owned but not installed a Later line (their names are in Steam's binary
@@ -1200,7 +1202,7 @@ non-Steam games, cached pictures, sort, download percent; 13 tests with a made-u
 `Games/GameLibraryWindow.cs` (the library, kept just above the desktop in the z-order), `FeatureDesktopHost.Games.cs`
 (reading Steam every 3 s while a games desktop exists, steam:// links, MoveGame, the one-time alert, the bars stepping
 aside), `ScreenRoles.BarsAside` (the menu bar hides itself; its place stays reserved). Tried live 7 Dec on the LEN
-T34w-20: the library shows as on the page (C:\Temp\Claude\roda-gaming\live\games-library.png). Not tried: starting a
+T34w-20: the library shows as on the page (roda-gaming\live\games-library.png). Not tried: starting a
 game, the bars stepping aside, the bar's running time and percent, Steam's windows, the alert (Erlend: at home).
 Merged with main 7 Dec (Norwegian, Machines, media slice 3, screen capture): Games is in `AllKinds`/`IsBuilt`, so the
 Settings page and the desktop's right-click offer it; a games screen gets its library, not the feature wallpaper; the
@@ -1219,11 +1221,11 @@ purpose (Erlend, 7 Dec), so it has its own base.
 - `WindowRule` + the guard in `FeatureDesktopHost` (WinEvent hooks: show, move-size start/end, foreground): a stranger
   opening on the feature screen goes to the screen last worked on, one dragged there goes back (1963B); a program on
   the list opens on the feature screen (2151A).
-- `FeatureBar`: the secondary bar drawn as in C:\Temp\Claude\roda-media-desktop\second-bar.html (an app bar under the
+- `FeatureBar`: the secondary bar drawn as in roda-media-desktop\second-bar.html (an app bar under the
   menu bar; "Media ▾" menu, running programs including minimised ones, layout buttons, the hide tick).
 - `ScreenRoles` (in Roda.ActionCentre): tells the edge strips which screens are feature screens (no strip there, 1964B)
   and adds "Make this screen a feature desktop" to the menu bar's right-click menu (1960C).
-- `KindPrograms`: the draft Media list (C:\Temp\Claude\roda-media-desktop\media-list-draft.md), in code until thread
+- `KindPrograms`: the draft Media list (roda-media-desktop\media-list-draft.md), in code until thread
   A's client profiles (Roda.Ai, kind "media", MediaClients\ folder) are merged.
 - `OnePlayer`: the rule for 2155A, and which player a program is (the media controls name a desktop player by its
   file name, a Store player by its app id).
@@ -1257,7 +1259,7 @@ Second slice (7 Dec 2026, same branch, tried live the same day; see below the li
   menus still go to the main screen's bar (the first window).
 
 Second slice tried live on 7 Dec (10:40-10:45, LEN T34w-20 as the media desktop, menu bar on all screens on). Test
-players: a small silent WinForms player (C:\Temp\Claude\roda-media-desktop\test-player) built as mpv.exe and copied as
+players: a small silent WinForms player (roda-media-desktop\test-player) built as mpv.exe and copied as
 vlc.exe, so Roda takes them for players on the Media list. Seen: the short menu bar (Roda; tray and clock); the players
 moved there without title bar or edges; the bar showed "▶ Test player - Silence mpv", then vlc's title; starting vlc
 paused mpv while a Chrome video on the main screen kept playing; mpv (large) at normal priority, vlc (strip) at idle.
@@ -1274,12 +1276,12 @@ the strip, so the one sounding was the one on efficiency mode. Erlend's answer, 
 started takes the large place (in Front it is raised to the front), and the paused one goes to the strip. Built
 (`PlayerToLarge` in `FeatureDesktopHost.Media.cs`; no focus taken, a minimised player stays minimised). Tried live at 11:13:
 vlc started, took the large place at normal priority, mpv was paused and went to the strip at idle (live-2163A.png). Pictures: live-media-screen.png, live-short-bar-left.png,
-live-short-bar-right.png in C:\Temp\Claude\roda-media-desktop.
+live-short-bar-right.png in roda-media-desktop.
 
 Tried live on 7 Dec on Erlend's laptop (second screen LEN T34w-20 as the media desktop): the bar shows; no app-bar or
 action-centre strip there; AIMP on the bar, a click restores it into the large place; a window opened on the screen was
 moved to the main screen; Erlend dragged Notepad there himself and it "popped right back". Pictures in
-C:\Temp\Claude\roda-media-desktop (test-bar-left.png, test-bar-right.png, test-media-screen.png). Settings put back
+roda-media-desktop (test-bar-left.png, test-bar-right.png, test-media-screen.png). Settings put back
 afterwards (Developer tools off, no feature desktop).
 
 Not built yet: memory and CPU on hover; site apps (need the window's app id and the profiles); the Settings page with the drawing of the screens
@@ -1289,7 +1291,7 @@ right-click or the Settings page, neither built yet. Windows already on the scre
 
 ### Third slice (7 Dec 2026, branch claude/media-desktop-slice3-e504f5)
 
-Decision page C:\Temp\Claude\roda-media-slice3\index.html; Erlend's answers, 7 Dec: 2165A 2166A 2167B 2168A 2169A
+Decision page roda-media-slice3\index.html; Erlend's answers, 7 Dec: 2165A 2166A 2167B 2168A 2169A
 2190B 2191A 2192A 2193A 2194B (all as recommended).
 - 2165A, 2166A: a "Feature desktops" tab in Roda Settings after Desktop (`FeatureDesktopsPage` in Roda.FeatureDesktops,
   added in code by `SettingsFeatureDesktopsPanel.cs`, not in RodaPE): the screens drawn to scale as they stand, click
@@ -1313,14 +1315,14 @@ Decision page C:\Temp\Claude\roda-media-slice3\index.html; Erlend's answers, 7 D
   Windows' wallpaper is not touched.
 - Tried live 7 Dec 12:47-12:52 (LEN T34w-20 as the media desktop, theme Metal Light, beside Explorer): the wallpaper
   window lies under the two bars over the whole work area; drawn into a picture with PrintWindow, since Erlend's
-  Gemini window was already maximised there when Roda started and is not moved (C:\Temp\Claude\roda-media-slice3\
+  Gemini window was already maximised there when Roda started and is not moved (roda-media-slice3\
   live-wallpaper-window2.png): light field, amber ▶, "Media", and Spotify, AIMP, Windows Media Player Legacy and IPTV
   Expert. Three faults found and fixed in the test: the wallpaper was sized before the bars docked (now the work area
   is read each time it is placed); under Metal Light the bar colour is a gradient, so the field fell back to dark navy
   under dark text (now the field takes the gradient's colours and the text follows the field); IPTV Expert had no
   icon (its app id is "expert", from its manifest, not "App"). Spotify's Store icon draws as a plain white disc.
   The short menu bar came a moment after the full one at start (seen in the first picture, right in the second).
-- Tried live 7 Dec 12:54-12:59 (same setup; pictures 1-4 in C:\Temp\Claude\roda-media-slice3): the Settings tab draws
+- Tried live 7 Dec 12:54-12:59 (same setup; pictures 1-4 in roda-media-slice3): the Settings tab draws
   both screens, screen 2 "Media · One large with a strip", screen 1 "Main screen" with its tick greyed "(not the main
   screen)"; the Media list "(20 programs, 4 installed)". One fault fixed: the intro line was wider than the settings
   window (which sizes to its content) and ran off its edge; it and the footer now wrap at the drawing's width. The
@@ -1332,7 +1334,7 @@ Decision page C:\Temp\Claude\roda-media-slice3\index.html; Erlend's answers, 7 D
 
 ## The Web page kind of feature desktops (1966D; branch claude/feature-web-page-1be034, 7 Dec 2026)
 
-Decision page C:\Temp\Claude\roda-web-page\index.html; Erlend's answers, 7 Dec: 2275B 2276A 2277B 2278A 2279A 2280B
+Decision page roda-web-page\index.html; Erlend's answers, 7 Dec: 2275B 2276A 2277B 2278A 2279A 2280B
 2281A 2282B 2283B 2284A 2285B (all as recommended).
 - 2275B: a list of pages, each in its own Roda window; they show on the feature bar like programs and the three
   layouts arrange them.
@@ -1380,12 +1382,12 @@ Defaults chosen without asking (confirm with Erlend): the pages open when Roda s
 Tried live 7 Dec 13:44-13:57 (LEN T34w-20 as a Web page desktop, layout Grid; pages House on a local test server,
 Down at an address that refuses, Weather = yr.no ticked "My browser", Chrome being the default). The PC was locked the
 whole time, so the screen pictures are black and Roda's WPF windows drew black with PrintWindow; the state was read
-with UI Automation and window positions instead (scripts in C:\Temp\Claude\roda-web-page\live). Seen: House and Down
+with UI Automation and window positions instead (scripts in roda-web-page\live). Seen: House and Down
 in Roda's windows and Chrome's Yr app window claimed and laid out as the grid's three tiles, also when Roda starts;
 the bar with ←, ⟳ and House, Down, Weather; Down showing "Down cannot be reached ... Trying again every 30 seconds"
 with Try now; Try now and "Weather" on the bar work through UI Automation; with House's server stopped, House showed
 the quiet page, retried every 30 s, and came back by itself at the first retry after the server started. Picture of
-House drawn: C:\Temp\Claude\roda-web-page\live\grid-1.png. Two faults found and fixed in the test:
+House drawn: roda-web-page\live\grid-1.png. Two faults found and fixed in the test:
 - The engine reports a refused connection as status Unknown with no HTTP code (found with a trace), which was taken
   for "the site answered with its own error page": no quiet page after a retry and no more retries. Now Unknown with
   no answer counts as unreachable ("no answer").
@@ -1396,13 +1398,13 @@ Chromium refuses port 9 outright, so Down never heals; that is the test address,
 Tried again unlocked, 7 Dec 14:03-14:20. Three more faults found and fixed:
 - Roda's page windows lay under the feature wallpaper (the wallpaper keeps itself just above the desktop, and Roda's
   own windows were below it). FeatureWallpaper has a KeepUnder hook now: on a Web page desktop it sits under the
-  lowest of the open pages. Picture: C:\Temp\Claude\roda-web-page\live\live-grid.png.
+  lowest of the open pages. Picture: roda-web-page\live\live-grid.png.
 - The page box from the bar's menu opened on the main screen; it now opens on the desktop's own screen (moved there
   once drawn). From Settings it stays over Settings.
 - The page box's Reload list stood centred under the fields; it lines up on the left now.
 Seen working: a link to another site opened in Chrome and the page stayed; a link asking for a new window opened a
 Chrome tab; a download went to the browser and landed in Downloads; "Ask for the camera" showed the strip
-"127.0.0.1 wants to use your camera. Allow / Block" (C:\Temp\Claude\roda-web-page\live\camera-strip.png), and Block
+"127.0.0.1 wants to use your camera. Allow / Block" (roda-web-page\live\camera-strip.png), and Block
 gave the page NotAllowedError; a same-site link stayed in the page and ← on the bar went back; the bar's menu (Add a page..., Change House...,
 Remove House, Layout, Hide Roda's bars here, Feature desktops in Settings..., Stop using this screen); Add a page made a
 fourth tile and a bar button and was saved; Remove took it away again; the Settings section shows the pages table with
@@ -1438,7 +1440,7 @@ lines, the hover box has one line per fact, the ask strip has one sentence per k
 - First live look, 7 Dec 2026 (64-bit, beside Explorer, Erlend's yes): "Machines" sits after Programs (About is
   hidden without about-menu.txt); the menu shows Virtual machines with "Your account may not use Hyper-V", "Allow my
   account to use Hyper-V...", Hyper-V Manager; WSL with Ubuntu (grey dot) and "Show hidden ones (1)"; "Add a remote
-  computer...". Pictures in C:\Temp\Claude\roda-machines-build. Added for it: "/ctl machines open|close|state" (the
+  computer...". Pictures in roda-machines-build. Added for it: "/ctl machines open|close|state" (the
   bar takes no focus, so a click tool cannot reach it while another window is in front). Note: the RodaPE build
   writes to the same bin folder as x64; build x64 again before starting a test Roda. "Machines" and its lines are
   English only, like the action centre's texts (the other menus come from the language tables).
@@ -1474,7 +1476,7 @@ Built (1977A, 1985C, 1988A), nothing the user sees yet except the alert:
   AI session icons and no feature-desktop icons or marks on the menu bar of any screen; this changes where 1977A,
   1989A, 1965A and 1941B's marks show: on a secondary bar instead. Card 2131 (place on the top bar) withdrawn; the
   secondary bar's cards are 2142-2143.
-- Answers of 7 Dec 2026 (page C:\Temp\Claude\roda-ai-states), with Erlend's notes in his words:
+- Answers of 7 Dec 2026 (page roda-ai-states), with Erlend's notes in his words:
   2130B with A: the client's own icon with a coloured state dot. "as for the other feature desktops, I would rather
   not crowd the top bar, make a second bar underneath. Also we need one drop-down menu per feature desktop. Having the
   sessions name is recipe for disaster. Sessions are autonamed and closed within 400k context." So sessions are not
@@ -1526,7 +1528,7 @@ Roda yet:
 - Live test, 7 Dec 2026 (x64, Erlend's go): the AI page, the Connect window, the camera menu and its submenu, the Shift
   list (with a test session from the real `--ai-state` command: "Claude Code: Claude (roda)" first, "matches the
   window you grabbed") and the Keys row (Shift+Print Screen registered, not taken) all drew as meant; pictures in
-  C:\Temp\Claude\roda-ai-states\live. Connect, Connect again (nothing written) and Disconnect on a copy of his
+  roda-ai-states\live. Connect, Connect again (nothing written) and Disconnect on a copy of his
   ~/.claude/settings.json gave the file back byte for byte, and `.before-roda` equalled the original. His real
   ~/.codex/config.toml already has another program's notify line: the page shows it in red and Connect refuses. Roda
   found the Claude app as an AI window. Not tried: a real send (it would paste into his open chat), Shift+Print Screen
@@ -1542,7 +1544,7 @@ Roda yet:
 - Not built: "Send to AI" in the app bar's right-click menu (its lines are programs and windows, not files) and
   dropping on the AI screen or its mark (neither exists yet). Shift+Print Screen always goes to the window used last
   (Shift is part of the key); the list comes from Shift at a menu click.
-- Cards 2130-2143 (page C:\Temp\Claude\roda-ai-states): icon look and place, done icons, many sessions, the alert,
+- Cards 2130-2143 (page roda-ai-states): icon look and place, done icons, many sessions, the alert,
   the crop-and-send key, the pictures folder, pasting, the empty case, the settings page, the write-up. The menu-bar
   icons, Connect/Disconnect and "Send to AI" wait for them.
 
@@ -1551,7 +1553,7 @@ Roda yet:
 Erlend, 7 Dec: "A, build the AI desktop now" (before the Machines menu; replaces the order in 1984B), built as its own
 feature-desktop base apart from the media thread's (claude/media-desktop-22c3b6, src/Roda.FeatureDesktops), so the two
 can be compared ("best-of-breed comparison later"). Only Roda.Ai is shared.
-- Answers of 7 Dec 2026 (page C:\Temp\Claude\roda-ai-desktop-2), all as recommended: 2144A a screen becomes the AI
+- Answers of 7 Dec 2026 (page roda-ai-desktop-2), all as recommended: 2144A a screen becomes the AI
   screen by right-clicking its menu bar or desktop, "Make this screen a feature desktop" > AI, and "Stop using this
   screen for AI" there afterwards; the Feature desktops settings page (1960C) comes after the comparison, built once
   for all kinds. 2145A the AI desktop's own drop-down menu "AI" at the secondary bar's left end: the sessions with
@@ -1610,7 +1612,7 @@ Windows PowerShell\" stays on the AI screen" with the administrator reason. Foun
 back on top with HWND_TOP does nothing while Roda is not the program in use (Windows answers yes and changes nothing);
 "always on top" and straight back does work (Native.RaiseFromBehind), and then, with the console in use, it stayed in
 front, and within a second of switching to another screen's window Gemini was above it again, the focus unmoved.
-Pictures E-grid-filled.png and F-console-behind.png in C:\Temp\Claude\roda-ai-desktop-2\live2. Settings put back
+Pictures E-grid-filled.png and F-console-behind.png in roda-ai-desktop-2\live2. Settings put back
 byte for byte; the test profile deleted; Roda quit. Roda.Search.Tests' HostAnswersOnThePipeAndStops failed in these
 runs because a RodaSearchHost not started by this thread (since 11:32) held the search pipe; nothing here touches it
 (it passed again once that host had gone).
@@ -1625,14 +1627,14 @@ Built and tested (22 AiDesktop tests). Seen live the same day (B, Erlend's go, t
 `wt -w new` windows): each got a 71 px cut (the tab row and the band above it), the grid and the large place showed
 the terminals from their first line with no tab row or buttons, the strip's pictures left the tab row out, and Stop
 gave each window its whole shape back (no region left). Pictures G-grid-no-tabrow.png, H-strip-no-tabrow.png and
-I-after-stop.png in C:\Temp\Claude\roda-ai-desktop-2\live2. Seen in passing, not changed: the 6 px gaps between
+I-after-stop.png in roda-ai-desktop-2\live2. Seen in passing, not changed: the 6 px gaps between
 places show whatever lies behind (here the administrator console); Erlend, 7 Dec: "the gap is not important right
 now". Settings put back byte for byte; profile deleted; Roda quit.
 
 Not tried in any of the live tests: the menu bar's and desktop's right-click lines (only through the control command),
 a click on a strip picture by hand, unplugging the screen, efficiency mode's effect (Roda listed the processes behind
 as in it), the Stop hook with a real Claude Code session that was then answered by hand. Pictures of the first test:
-C:\Temp\Claude\roda-ai-desktop-2\live; of the later ones: C:\Temp\Claude\roda-ai-desktop-2\live2. In every test
+roda-ai-desktop-2\live; of the later ones: roda-ai-desktop-2\live2. In every test
 Developer tools were ticked only for the test and settings.json was put back byte for byte (SHA-256 checked). The
 Roda from the silly-ptolemy-63412f worktree was quit with /quit for the first test (Erlend's yes) and not started again.
 
@@ -1697,8 +1699,8 @@ set against the media thread's base (its own FeatureDesktopSet, Layouts, WindowR
 ### One base for every feature desktop (7 Dec 2026; cards 2295-2302)
 
 The AI desktop compared with the media desktop part by part (Erlend: "compare it with the media desktop", and
-"remember that there are other feature desktops too"): C:\Temp\Claude\roda-compare-ai-media\comparison.md, page
-C:\Temp\Claude\roda-compare-ai-media\index.html. Erlend's answers, 7 Dec, all as recommended, one changed later the
+"remember that there are other feature desktops too"): roda-compare-ai-media\comparison.md, page
+roda-compare-ai-media\index.html. Erlend's answers, 7 Dec, all as recommended, one changed later the
 same day. Never ask these again:
 - 2295A the media desktop's code (`Roda.FeatureDesktops`) is the shared base; AI becomes one kind in it, the AI
   desktop's better parts move into the base for every kind, and `Roda.AiDesktop` goes.
@@ -1826,64 +1828,64 @@ unpinned; a title-bar pin under the bar hides while it is open. Not tried live: 
 dropping a file to pin, "Run as another user...".
 
 Numbers: 1800-1815 went past the 1780-1799 reservation below; check the Ianitor handover for a clash. 1816-1821 are
-the app-bar session's page (C:\Temp\Claude\roda-appbar, branch claude/app-bar-8e1505). 1822-1827 are the
-virtual-desktop icon page (C:\Temp\Claude\roda-desktops). 1828-1835 skipped (Ianitor used 1835A). 1836-1843 the
-RodaPE-in-a-VM page (C:\Temp\Claude\rodape-vm-drive). 1844-1849 programs per desktop and names
-(C:\Temp\Claude\roda-desktop-apps). 1850-1864 wallpaper and signing in (C:\Temp\Claude\roda-wallpaper-logon); 1865 their roadmap
-wording (C:\Temp\Claude\roda-3k). 1866-1872 the rename (C:\Temp\Claude\roda-rename). Ranges agreed between threads on 6 Dec: 1873-1899 Roda themes
-(1873-1895 used, C:\Temp\Claude\roda-themes, roda-themes-build and roda-themes-build-3; next free in it 1896),
-1900-1929 menu bar options (1900-1906 used, C:\Temp\Claude\roda-menubar; 1907-1914 the clock ideas, clock.html, and
-1915-1923 clock faces, counts and converter, clock2.html, same folder, all answered; next free in it 1924), 1930-1959 Roda VM support (1930-1942 used, C:\Temp\Claude\roda-machines; 1943-1951 engines and remote desktop,
-C:\Temp\Claude\roda-engines; 1952A the roadmap text for 1930-1951, C:\Temp\Claude\roda-machines-roadmap, in docs/ROADMAP.md; next free
-in it 1953), 1960-1979 Roda feature desktops (thread local_4901ca22, started 6 Dec; 1960-1973 used and answered, C:\Temp\Claude\roda-feature-desktops; 1974 their roadmap text,
-C:\Temp\Claude\roda-feature-desktops-roadmap; next free in it 1975), and 1980-1999 also to the feature desktops thread
-(claimed 6 Dec; 1975-1985 the AI desktop page, C:\Temp\Claude\roda-ai-desktop, answered; 1986A in chat; 1987-1991 one template for
-every feature desktop, C:\Temp\Claude\roda-desktop-template, answered; 1992-1994 the roadmap text for 1975-1991,
-C:\Temp\Claude\roda-feature-desktops-roadmap-2, answered; next free 1995). The menu bar range is full: 1924-1929 the
-top-bar survey page (C:\Temp\Claude\roda-topbar, answered 7 Dec). 2040-2059 the Settings menu (2040-2055 used and answered, 2052-2055 the roadmap text; next free 2056; claimed 7 Dec by the
-top-bar thread; page C:\Temp\Claude\roda-topbar\settings.html).
-Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpapers (C:\Temp\Claude\roda-wallpaper),
-2003-2014 the first run (roadmap section 3q), 2015-2025 the info stamp (C:\Temp\Claude\roda-info-stamp).
+the app-bar session's page (roda-appbar, branch claude/app-bar-8e1505). 1822-1827 are the
+virtual-desktop icon page (roda-desktops). 1828-1835 skipped (Ianitor used 1835A). 1836-1843 the
+RodaPE-in-a-VM page (rodape-vm-drive). 1844-1849 programs per desktop and names
+(roda-desktop-apps). 1850-1864 wallpaper and signing in (roda-wallpaper-logon); 1865 their roadmap
+wording (roda-3k). 1866-1872 the rename (roda-rename). Ranges agreed between threads on 6 Dec: 1873-1899 Roda themes
+(1873-1895 used, roda-themes, roda-themes-build and roda-themes-build-3; next free in it 1896),
+1900-1929 menu bar options (1900-1906 used, roda-menubar; 1907-1914 the clock ideas, clock.html, and
+1915-1923 clock faces, counts and converter, clock2.html, same folder, all answered; next free in it 1924), 1930-1959 Roda VM support (1930-1942 used, roda-machines; 1943-1951 engines and remote desktop,
+roda-engines; 1952A the roadmap text for 1930-1951, roda-machines-roadmap, in docs/ROADMAP.md; next free
+in it 1953), 1960-1979 Roda feature desktops (thread local_4901ca22, started 6 Dec; 1960-1973 used and answered, roda-feature-desktops; 1974 their roadmap text,
+roda-feature-desktops-roadmap; next free in it 1975), and 1980-1999 also to the feature desktops thread
+(claimed 6 Dec; 1975-1985 the AI desktop page, roda-ai-desktop, answered; 1986A in chat; 1987-1991 one template for
+every feature desktop, roda-desktop-template, answered; 1992-1994 the roadmap text for 1975-1991,
+roda-feature-desktops-roadmap-2, answered; next free 1995). The menu bar range is full: 1924-1929 the
+top-bar survey page (roda-topbar, answered 7 Dec). 2040-2059 the Settings menu (2040-2055 used and answered, 2052-2055 the roadmap text; next free 2056; claimed 7 Dec by the
+top-bar thread; page roda-topbar\settings.html).
+Used by other threads without a claim here (found 6 Dec): 1995-2002 wheel wallpapers (roda-wallpaper),
+2003-2014 the first run (roadmap section 3q), 2015-2025 the info stamp (roda-info-stamp).
 2100-2129 Roda VM support (claimed 6 Dec, when 1930-1959 filled up; its first claim of 2000-2019 clashed and is
 withdrawn): 1953-1959 and 2100-2104 containers, front and back ends, the Linux desktop in WSL
-(C:\Temp\Claude\roda-containers); 2105A their roadmap text, C:\Temp\Claude\roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (C:\Temp\Claude\roda-freerdp-next, answered); 2112-2118 the first Machines menu's
-open points (C:\Temp\Claude\roda-machines-build, machines-menu thread, 7 Dec); 2119-2120 the short bar on feature desktops and
+(roda-containers); 2105A their roadmap text, roda-containers-roadmap, in docs/ROADMAP.md; 2106-2111 after the FreeRDP probe (roda-freerdp-next, answered); 2112-2118 the first Machines menu's
+open points (roda-machines-build, machines-menu thread, 7 Dec); 2119-2120 the short bar on feature desktops and
 where Machines shows (asked in chat, 7 Dec); 2121A databases in the Machines menu (asked in chat, 7 Dec); next free 2122. 2170-2179 the light Roda mark and the exe's icon
-(claimed 7 Dec by the dark-title-bar thread; C:\Temp\Claude\roda-theme-titlebars; answered 7 Dec: 2170B a white
+(claimed 7 Dec by the dark-title-bar thread; roda-theme-titlebars; answered 7 Dec: 2170B a white
 square with a grey edge and a deeper amber wheel, ApplicationLight.ico, shown on Roda's windows under a light theme;
-2171 Keep as is, Roda.exe keeps the dark mark). 2150-2169 the media feature desktop build (claimed 7 Dec 2026, branch claude/media-desktop-22c3b6; page C:\Temp\Claude\roda-media-desktop; 2130-2149 are thread A's, on its own branch; 2163-2164 answered 7 Dec; 2165-2169 the third slice's page, C:\Temp\Claude\roda-media-slice3, answered 7 Dec). 2170-2189 the action centre's stopwatch, timers and alarms (claimed
-7 Dec by the stopwatch thread, branch claude/stopwatch-4bed05; page C:\Temp\Claude\roda-stopwatch; answered 7 Dec,
+2171 Keep as is, Roda.exe keeps the dark mark). 2150-2169 the media feature desktop build (claimed 7 Dec 2026, branch claude/media-desktop-22c3b6; page roda-media-desktop; 2130-2149 are thread A's, on its own branch; 2163-2164 answered 7 Dec; 2165-2169 the third slice's page, roda-media-slice3, answered 7 Dec). 2170-2189 the action centre's stopwatch, timers and alarms (claimed
+7 Dec by the stopwatch thread, branch claude/stopwatch-4bed05; page roda-stopwatch; answered 7 Dec,
 2170A-2184A). The two claims were made the same day on separate branches, so 2170 and 2171 are used twice: say
 "light mark 2170B" or "stopwatch 2170A" where it matters. No number was changed, since he has answered both. Next
 free 2190. 2190-2194 the media desktop's third slice (claimed as 2190-2199 on 7 Dec, branch
 claude/media-desktop-slice3-e504f5; only 2190-2194 used, answered 7 Dec on the same page; 2195-2199 left to virtual
 desktops). Claimed in other worktrees on 7 Dec (seen there, not yet here): 2195-2214 virtual desktops. 2215-2234 the screen grabber's clipboard and keys (claimed 7 Dec 2026 by the
-screen-capture thread, branch claude/screen-capture-681bd7; page C:\Temp\Claude\roda-screen-capture). 2235-2254 the
+screen-capture thread, branch claude/screen-capture-681bd7; page roda-screen-capture). 2235-2254 the
 gaming feature desktop (claimed 7 Dec on its branch, claude/gaming-desktop-2c15f6). 2255-2274 the Norwegian
 translation (claimed 7 Dec 2026 by the language thread, branch claude/language-6b3150; page
-C:\Temp\Claude\roda-language\index.html; 2255-2269 used and answered). 2275-2294 the Web page kind of feature desktops
-(claimed 7 Dec 2026, branch claude/feature-web-page-1be034; page C:\Temp\Claude\roda-web-page; 2275-2285 used and
+roda-language\index.html; 2255-2269 used and answered). 2275-2294 the Web page kind of feature desktops
+(claimed 7 Dec 2026, branch claude/feature-web-page-1be034; page roda-web-page; 2275-2285 used and
 answered). 2130-2149 the AI states and "Send to AI" build (claimed 7 Dec 2026, branch claude/ai-states-1108e5; page
-C:\Temp\Claude\roda-ai-states; 2144-2149 the AI desktop). 2295-2314 the comparison of the AI desktop with the media
-desktop (claimed 7 Dec 2026, page C:\Temp\Claude\roda-compare-ai-media; 2295-2302 used and answered). 2315-2324 the update buttons; 2325-2339 the info stamp's second page; 2340-2359
+roda-ai-states; 2144-2149 the AI desktop). 2295-2314 the comparison of the AI desktop with the media
+desktop (claimed 7 Dec 2026, page roda-compare-ai-media; 2295-2302 used and answered). 2315-2324 the update buttons; 2325-2339 the info stamp's second page; 2340-2359
 per-screen desktops (branch claude/per-screen-desktops-2ab96a). 2360-2369 the menu bar's pop-ups, toasts and roadmap
-lines (claimed 7 Dec 2026, branch claude/menubar-look-fixes-c1fa9f; page C:\Temp\Claude\roda-menubar-look; 2360-2363 used and answered 7 Dec: 2360A 2361A 2362A 2363A, see ROADMAP
+lines (claimed 7 Dec 2026, branch claude/menubar-look-fixes-c1fa9f; page roda-menubar-look; 2360-2363 used and answered 7 Dec: 2360A 2361A 2362A 2363A, see ROADMAP
 3v). 2370-2389 the Programs menu's first open and its program classes, freedesktop's categories (claimed 8 Dec 2026, branch
-claude/programs-categories-main; page C:\Temp\Claude\roda-programs-decisions; 2370-2382 used and answered 8 Dec, see
+claude/programs-categories-main; page roda-programs-decisions; 2370-2382 used and answered 8 Dec, see
 docs/programs-categories-handover.md). 2390-2399
 Ianitor on PowerShell 7, step 3 (claimed 8 Dec 2026 by the pwsh 7 stick thread; page
-C:\Temp\Claude\ianitor-pwsh7-stick; in Ianitor main through Erlbon/Ianitor pull request 5). They were first claimed as
+ianitor-pwsh7-stick; in Ianitor main through Erlbon/Ianitor pull request 5). They were first claimed as
 2315-2324 on 7 Dec, but that claim was never committed and clashed with the update buttons, so they were renumbered
 on 8 Dec: 2390-2393 used and answered (2390B 2391A 2392A 2393A; first asked as 2315-2318). 2400-2409 the names of
-the first Spokes, Roda's engines (claimed 8 Dec 2026 by the SoMe/Steam thread; page C:\Temp\Claude\roda-spoke-names;
+the first Spokes, Roda's engines (claimed 8 Dec 2026 by the SoMe/Steam thread; page roda-spoke-names;
 see ROADMAP section 5; 2400-2404 used and answered 8 Dec: 2400A 2401A 2402B 2403B 2404A, so Spoke-Garrio,
 Spoke-Fruor, Spoke-Otium, Spoke-Negotium, Spoke-Struo). 2410-2419 Ianitor on PowerShell 7, step 4: 7 as the default shell (claimed 8 Dec 2026 by
-the pwsh 7 default thread; page C:\Temp\Claude\ianitor-pwsh7-default). 2420-2429 the clock's menu (claimed 8 Dec 2026 by the start-time
-thread; page C:\Temp\Claude\roda-clock-menu; 2420-2426 used and answered 8 Dec: 2420B 2421B 2422A 2423A 2424 2425B
+the pwsh 7 default thread; page ianitor-pwsh7-default). 2420-2429 the clock's menu (claimed 8 Dec 2026 by the start-time
+thread; page roda-clock-menu; 2420-2426 used and answered 8 Dec: 2420B 2421B 2422A 2423A 2424 2425B
 2426B). 2430-2479 the Ianitor code review of main
 66ecbd3..e0bcd12 (9 Dec 2026, 50 cards; all answered 9 Dec: Yes to all except Later for 2458, 2463, 2476 and 2478; fixes
-in Erlbon/Ianitor pull request 11; record C:\Temp\Claude\ianitor-dev\records\ianitor-code-review-2026-12-09, answers in
-answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x). 2530-2545 the naming review (9 Dec 2026, roadmap section 6; first claimed as 2510-2525, renumbered by adding 20 because of the clash with Vigil; all answered 9 Dec; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d). 2546-2559 the status panel's clock, calendar and task list (9 Dec 2026, the build thread for roadmap 3y's task list row and the 8 Dec big-clock idea; 2546-2552 answered 9 Dec: A, A, C, B, A, A, B). 2553A the top rows, in chat; 2554-2557 clock faces, answered 9 Dec: A, A, C, A. Next free 2558 in it. 2560-2579 remote desktop, client and server: the roadmap's gaps (claimed 9 Dec 2026, branch claude/remote-desktop-gaps-72fcde; page C:\Temp\Claude\roda-remote-desktop; 2560-2578 answered 9 Dec, all as recommended: 2560A-2574A, 2575D, 2576A, 2577B, 2578A, see ROADMAP 3aa; 2579A VNC, in chat the same day). 2580-2589 remote desktop standards, the VNC and other standards discussion in chat (claimed 9 Dec 2026, branch claude/remote-standards-spice; 2580B SPICE answered 9 Dec, see ROADMAP 3aa; 2581A QEMU issue 1426 and 2582B WHPX testing, in chat 9 Dec after the QEMU research, branch claude/qemu-windows-2581, see ROADMAP section 4; next free in it 2583). Next free 2590 for other threads.
+in Erlbon/Ianitor pull request 11; record ianitor-dev\records\ianitor-code-review-2026-12-09, answers in
+answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x). 2530-2545 the naming review (9 Dec 2026, roadmap section 6; first claimed as 2510-2525, renumbered by adding 20 because of the clash with Vigil; all answered 9 Dec; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d). 2546-2559 the status panel's clock, calendar and task list (9 Dec 2026, the build thread for roadmap 3y's task list row and the 8 Dec big-clock idea; 2546-2552 answered 9 Dec: A, A, C, B, A, A, B). 2553A the top rows, in chat; 2554-2557 clock faces, answered 9 Dec: A, A, C, A. Next free 2558 in it. 2560-2579 remote desktop, client and server: the roadmap's gaps (claimed 9 Dec 2026, branch claude/remote-desktop-gaps-72fcde; page roda-remote-desktop; 2560-2578 answered 9 Dec, all as recommended: 2560A-2574A, 2575D, 2576A, 2577B, 2578A, see ROADMAP 3aa; 2579A VNC, in chat the same day). 2580-2589 remote desktop standards, the VNC and other standards discussion in chat (claimed 9 Dec 2026, branch claude/remote-standards-spice; 2580B SPICE answered 9 Dec, see ROADMAP 3aa; 2581A QEMU issue 1426 and 2582B WHPX testing, in chat 9 Dec after the QEMU research, branch claude/qemu-windows-2581, see ROADMAP section 4; next free in it 2583). Next free 2590 for other threads.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
@@ -1898,7 +1900,7 @@ menu and group headers, tooltips, window titles) in the chosen language when it 
 them while it is loaded. Bound texts are left alone. `AutoTranslate.Keep="True"` on a panel leaves everything in it as
 it is. `TextsFile.Translate` tries the whole text, then without outer spaces, then texts with {0} places ("3 min ago"
 finds "{0} min ago"), then line by line. texts.json "nb_NO" has 1,400 texts; "_keep" 500 that are not prose.
-Answered 7 Dec 2026 (page C:\Temp\Claude\roda-language\index.html): 2255A a new install starts in English
+Answered 7 Dec 2026 (page roda-language\index.html): 2255A a new install starts in English
 (`Settings.DefaultLanguage`), other languages only when picked; 2256A with his word: feature desktop = temaskjerm (en
 temaskjerm, temaskjermen, temaskjermer; Erlend: "feature in english is not just function, but also theme - that is the
 meaning we will translate other languages to", so every language translates it as a theme screen; the English stays "feature desktop": "I like feature desktop"; each one is a "-skjerm" too: AI-skjermen,

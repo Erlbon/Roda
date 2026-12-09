@@ -1,6 +1,6 @@
 # Programs menu: slow first open, and automatic categories (research, 7 Dec 2026)
 
-Session: roda-programs-categories (worktree programs-categories-a23e4d, now on branch claude/programs-categories-main from origin/main 9fd11c4). No code changed. Re-checked against main: AppGrabber, ProgramsMenu, ProgramsMenuFillService are unchanged; FileSearchBox only gained machine rows. The findings below hold for main. Scratch files: C:\Temp\Claude\roda-programs.
+Session: roda-programs-categories (worktree programs-categories-a23e4d, now on branch claude/programs-categories-main from origin/main 9fd11c4). No code changed. Re-checked against main: AppGrabber, ProgramsMenu, ProgramsMenuFillService are unchanged; FileSearchBox only gained machine rows. The findings below hold for main. Scratch files: roda-programs.
 
 ## 1. Why the first open is slow (installed 0.4.610 on erbo2)
 
@@ -38,4 +38,4 @@ erbo2 has 144 Start Menu shortcuts (about 100 real programs once help, uninstall
 
 Rough cover on erbo2 if combined (folder rules + choco tags + a bigger built-in table): about 80 of the ~100 real programs, all offline. Store categories and winget would add only a few more here, and both need the network.
 
-Raw outputs: C:\Temp\Claude\roda-programs\match.txt (shortcut, choco package and tags, uninstall entry), folders.py output above.
+Raw outputs: roda-programs\match.txt (shortcut, choco package and tags, uninstall entry), folders.py output above.
