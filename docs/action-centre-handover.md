@@ -510,8 +510,18 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
   - The search box: "task order printer ink fri" gives "Add the task: order printer ink (due Fri 11 Dec)"; Enter adds
     it and opens the status panel on the list. Not asked: when a program matches the same words ("task manager",
     "task scheduler") the task row is not chosen at once, so Enter still means the search; Down reaches the row.
-  - Not tried live yet (the keyboard in the no-activate panel above all; the timers' "Other..." and alarm boxes
-    still only call Focus() and are not changed). Left for later slices: Dress and Commander, the 24-hour dial, 2553A.
+  - Tried live 9 Dec (the `roda` MCP tools did not connect, so Roda was built and started by hand and driven through
+    its control pipe). Seen working: the list, its order and labels; typing in the "Add a task" line (the keys reach it
+    in the no-activate panel), Enter adds and keeps the line ready, Esc gives the keyboard back to the window it came
+    from; a click on a task's text edits it in place; the ring ticks (and writes done:DATE); the file is followed
+    within a second; scrolling with nine tasks; the due line in the month view; the day's alert ("Tasks: 1 due
+    today, 1 late"); "task ..." in the search box adds a task. Found and fixed: the scrollbar sat over the due labels
+    (the rows now keep 14 px clear while it shows). Added at Erlend's request: a done task shows "done Tue 8 Dec"
+    (ClockTasks.DoneLabel). Seen, not fixed: the first ring click after another program has been in front is slow
+    (noticeable delay; other clicks in the panel are only a little slower; the task code is the same path as Add and
+    Edit, so it is probably the no-activate window's first click). Not tried: the "Tasks file" line in Settings,
+    Norwegian, the timers' "Other..." and alarm boxes (they still only call Focus(); not changed). Left for later
+    slices: Dress and Commander, the 24-hour dial, 2553A.
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
