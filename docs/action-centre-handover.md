@@ -473,6 +473,13 @@ row and the 8 Dec big-clock idea; decision page with mockups). Not built yet.
 - 2555A a 24-hour dial has 24 at the top (midnight up), as on Vostok's 24-hour watches.
 - 2556C a "Dial" line shown when the face is Commander: black (start value), green, blue or cream.
 - 2557A Dress and Commander keep their own colours in every theme; Plain follows the theme.
+- Built 9 Dec, slice 1 (2546A, 2547A, 2548C): the drawings moved to src/Roda.ActionCentre/ClockVisuals.cs (public;
+  ClockMonthView has an inPanel look, PlainFace is the big face) and are shared by the clock's menu and the panel.
+  The block is ClockBlock in PanelWindow.xaml, built in PanelWindow.Clock.cs; its words and hand angles are
+  Roda.Clock.StatusClock (tests: StatusClockTests). Settings: StatusPanelBigClock, StatusPanelBlockView; Settings,
+  Clock has the "Status panel / Big clock" line. A click on a day names its holiday and .ics events under the month.
+  Not tried live yet. Left for later slices: the tasks (third state), Dress and Commander, the 24-hour dial, 2553A.
+  Known: the block's date words (weekday, month) are English in every language, as in the box beneath the clock.
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's

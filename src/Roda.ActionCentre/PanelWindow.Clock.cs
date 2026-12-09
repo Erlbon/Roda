@@ -1,0 +1,184 @@
+using Roda.Clock;
+using System;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Threading;
+
+namespace Roda.ActionCentre
+{
+    // Roda addition (9 Dec 2026, 2546A, 2547A, 2548C): the block with the big clock or the month view, always shown
+    // under the top rows and above the alerts. The date and the week stay in its top line; the two signs in its corner
+    // flip it and the last state is remembered (IActionCentreOptions.StatusBlockView). The big clock's look (round
+    // face and digits, round face only, digits only) is a choice in Settings, Clock. The face is "Plain"; the other
+    // faces and the task list (the block's third state, 2549B) come in later slices. The words and the hands' angles
+    // are Roda.Clock.StatusClock's, which has tests. The tick runs only while the panel shows.
+    public partial class PanelWindow
+    {
+        private StatusBlockView _blockView;
+        private BigClockLook _bigLook;
+        private ClockMonthView _blockMonth;
+        private Func<DateTime, IReadOnlyList<string>> _blockEvents = day => new string[0];
+        private FrameworkElement _bigClock;
+        private PlainFace _bigFace;
+        private Run _bigDigits, _bigSeconds;
+        private TextBlock _bigDate, _bigYear, _bigUtc;
+        private DateTime _blockShownDay, _bigShownSecond;
+        private readonly DispatcherTimer _blockTick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+
+        private void BuildClockBlock()
+        {
+            _blockView = StatusClock.ParseView(_options.StatusBlockView);
+            _blockMonth = new ClockMonthView(day => _blockEvents(day), () => _options.WorkingWeek, inPanel: true);
+            BlockBody.Children.Add(_blockMonth);
+            _blockTick.Tick += (s, e) => UpdateClockBlock(DateTime.Now);
+            ShowBlockView();
+        }
+
+        private void BlockClock_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Clock);
+
+        private void BlockMonth_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Month);
+
+        /// <summary>The corner signs, or the control channel: flips the block and remembers it.</summary>
+        internal void SetBlockView(StatusBlockView view)
+        {
+            if (_blockView == view) return;
+            _blockView = view;
+            _options.StatusBlockView = view.ToString();
+            ShowBlockView();
+        }
+
+        private void ShowBlockView()
+        {
+            BlockClockButton.Tag = _blockView == StatusBlockView.Clock ? "sel" : null;
+            BlockMonthButton.Tag = _blockView == StatusBlockView.Month ? "sel" : null;
+            _blockMonth.Visibility = _blockView == StatusBlockView.Month ? Visibility.Visible : Visibility.Collapsed;
+            if (_blockView == StatusBlockView.Clock) BuildBigClock(force: false);
+            if (_bigClock != null) _bigClock.Visibility = _blockView == StatusBlockView.Clock ? Visibility.Visible : Visibility.Collapsed;
+            _bigShownSecond = DateTime.MinValue;
+            UpdateClockBlock(DateTime.Now);
+        }
+
+        /// <summary>The panel opened or closed: the month view is read again (today, the .ics files, the free days) and
+        /// the tick runs only while the panel shows.</summary>
+        private void ClockBlockShownChanged()
+        {
+            if (IsShown)
+            {
+                _blockEvents = _options.CalendarEvents() ?? (day => new string[0]);
+                _blockMonth.Show(DateTime.Today);
+                _blockShownDay = DateTime.MinValue;
+                _bigShownSecond = DateTime.MinValue;
+                UpdateClockBlock(DateTime.Now);
+                _blockTick.Start();
+            }
+            else
+            {
+                _blockTick.Stop();
+            }
+        }
+
+        private void UpdateClockBlock(DateTime now)
+        {
+            if (now.Date != _blockShownDay)
+            {
+                bool newDay = _blockShownDay != DateTime.MinValue;
+                _blockShownDay = now.Date;
+                BlockDate.Text = StatusClock.HeadDate(now);
+                BlockWeek.Text = StatusClock.HeadWeek(now);
+                if (newDay)
+                {
+                    // midnight passed while the panel was open (pinned)
+                    _blockEvents = _options.CalendarEvents() ?? (day => new string[0]);
+                    _blockMonth.Show(now);
+                }
+            }
+            if (_blockView != StatusBlockView.Clock) return;
+
+            BuildBigClock(force: false);   // the look may have been changed in Settings
+            var second = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second);
+            if (second == _bigShownSecond) return;
+            _bigShownSecond = second;
+            _bigFace?.Update(now);
+            if (_bigDigits != null)
+            {
+                _bigDigits.Text = StatusClock.Digits(now);
+                _bigSeconds.Text = StatusClock.Seconds(now);
+                _bigDate.Text = StatusClock.DateLine(now, weekday: _bigLook == BigClockLook.DigitsOnly);
+                _bigYear.Text = _bigLook == BigClockLook.DigitsOnly ? StatusClock.YearLine(now) + "  ·  " + StatusClock.UtcLine(now) : StatusClock.YearLine(now);
+                if (_bigUtc != null) _bigUtc.Text = StatusClock.UtcLine(now);
+            }
+        }
+
+        /// <summary>Builds the big clock for the look set in Settings (2548C); again only when the look changed.</summary>
+        private void BuildBigClock(bool force)
+        {
+            BigClockLook look = StatusClock.ParseLook(_options.BigClockLook);
+            if (_bigClock != null && look == _bigLook && !force) return;
+            _bigLook = look;
+            if (_bigClock != null) BlockBody.Children.Remove(_bigClock);
+            _bigFace = null;
+            _bigDigits = _bigSeconds = null;
+            _bigDate = _bigYear = _bigUtc = null;
+            _bigShownSecond = DateTime.MinValue;
+
+            switch (look)
+            {
+                case BigClockLook.FaceOnly:
+                    _bigFace = new PlainFace(190) { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                    _bigClock = _bigFace;
+                    break;
+                case BigClockLook.DigitsOnly:
+                {
+                    var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                    column.Children.Add(DigitsRow(64, 24, HorizontalAlignment.Center));
+                    column.Children.Add(_bigDate = BigLine(13, false, new Thickness(0, 12, 0, 0), TextAlignment.Center));
+                    column.Children.Add(_bigYear = BigLine(11, true, new Thickness(0, 2, 0, 0), TextAlignment.Center));
+                    _bigClock = column;
+                    break;
+                }
+                default:
+                {
+                    var row = new DockPanel { VerticalAlignment = VerticalAlignment.Center, LastChildFill = true };
+                    _bigFace = new PlainFace(150) { Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+                    DockPanel.SetDock(_bigFace, Dock.Left);
+                    row.Children.Add(_bigFace);
+                    var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                    column.Children.Add(DigitsRow(44, 18, HorizontalAlignment.Left));
+                    column.Children.Add(_bigDate = BigLine(13, false, new Thickness(0, 8, 0, 0), TextAlignment.Left));
+                    column.Children.Add(_bigYear = BigLine(11, true, new Thickness(0, 1, 0, 0), TextAlignment.Left));
+                    column.Children.Add(_bigUtc = BigLine(11, true, new Thickness(0, 1, 0, 0), TextAlignment.Left));
+                    row.Children.Add(column);
+                    _bigClock = row;
+                    break;
+                }
+            }
+            BlockBody.Children.Add(_bigClock);
+        }
+
+        /// <summary>The big digits with the small, muted seconds after them, on one baseline.</summary>
+        private FrameworkElement DigitsRow(double size, double secondsSize, HorizontalAlignment align)
+        {
+            // two runs of one line of text share its baseline, so the seconds stand on the digits' line
+            var row = new TextBlock { HorizontalAlignment = align };
+            _bigDigits = new Run { FontSize = size, FontWeight = FontWeights.Light };
+            _bigSeconds = new Run { FontSize = secondsSize };
+            _bigSeconds.SetResourceReference(TextElement.ForegroundProperty, "RodaBarMuted");
+            row.Inlines.Add(_bigDigits);
+            row.Inlines.Add(new Run(" ") { FontSize = secondsSize });
+            row.Inlines.Add(_bigSeconds);
+            return row;
+        }
+
+        private static TextBlock BigLine(double size, bool muted, Thickness margin, TextAlignment align)
+        {
+            var t = new TextBlock { FontSize = size, Margin = margin, TextAlignment = align, TextTrimming = TextTrimming.CharacterEllipsis };
+            if (muted) t.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+            return t;
+        }
+
+        /// <summary>Developer tools: what the block shows now.</summary>
+        internal string BlockViewName => _blockView.ToString();
+    }
+}

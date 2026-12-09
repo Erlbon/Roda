@@ -8,11 +8,13 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
-namespace Roda.MenuBarExtensions
+namespace Roda.ActionCentre
 {
     // Roda addition (6 Dec 2026, 1907C, 1917A): the drawn faces. No colours of their own: every stroke and fill follows
     // the inherited text colour (the menu bar's or the menu's), which the theme sets.
-    internal static class ClockInk
+    // Roda change (9 Dec 2026, 2546A): moved here from Roda.MenuBarExtensions, so the clock's menu and the status
+    // panel's block share the same drawings (Roda.MenuBarExtensions references this project, not the other way).
+    public static class ClockInk
     {
         /// <summary>Binds a shape's stroke and fill to the text colour it inherits.</summary>
         public static T Ink<T>(this T shape, bool stroke = true, bool fill = false) where T : Shape
@@ -25,7 +27,7 @@ namespace Roda.MenuBarExtensions
     }
 
     /// <summary>A small round face with hour, minute and (when large enough) second hands.</summary>
-    internal sealed class RoundFace : Canvas
+    public sealed class RoundFace : Canvas
     {
         private readonly Line _hour, _minute, _second;
         private readonly double _size;
@@ -84,9 +86,68 @@ namespace Roda.MenuBarExtensions
         }
     }
 
+    /// <summary>The status panel's big round face, "Plain" (2548C, 9 Dec 2026): a rim, twelve marks (the four main
+    /// ones longer and stronger), hour and minute hands with a short tail, and a second hand and hub in the theme's
+    /// highlight. It follows the theme (2557A): the ink is the inherited text colour, the lesser marks RodaBarMuted,
+    /// the second hand RodaBarAmber. Drawn on a 140 grid, as the mockup's, and scaled to the size asked for.</summary>
+    public sealed class PlainFace : Canvas
+    {
+        private const double Box = 140, Mid = 70;
+        private readonly RotateTransform _hour = new RotateTransform(0, Mid, Mid), _minute = new RotateTransform(0, Mid, Mid), _second = new RotateTransform(0, Mid, Mid);
+
+        public PlainFace(double size)
+        {
+            Width = Height = Box;
+            LayoutTransform = new ScaleTransform(size / Box, size / Box);
+            SnapsToDevicePixels = false;
+
+            var rim = new Ellipse { Width = 132, Height = 132, StrokeThickness = 1.5 }.Ink();
+            SetLeft(rim, 4);
+            SetTop(rim, 4);
+            Children.Add(rim);
+            for (int i = 0; i < 12; i++)
+            {
+                bool main = i % 3 == 0;
+                double a = i * Math.PI / 6, r1 = 62, r2 = main ? 52 : 56;
+                var mark = new Line
+                {
+                    X1 = Mid + r1 * Math.Sin(a), Y1 = Mid - r1 * Math.Cos(a),
+                    X2 = Mid + r2 * Math.Sin(a), Y2 = Mid - r2 * Math.Cos(a), StrokeThickness = main ? 2 : 1.2
+                };
+                if (main) mark.Ink();
+                else mark.SetResourceReference(Shape.StrokeProperty, "RodaBarMuted");
+                Children.Add(mark);
+            }
+            Children.Add(Hand(34, 6, 3.5, _hour).Ink());
+            Children.Add(Hand(52, 8, 2.2, _minute).Ink());
+            Line second = Hand(56, 14, 1.2, _second);
+            second.SetResourceReference(Shape.StrokeProperty, "RodaBarAmber");
+            Children.Add(second);
+            var hub = new Ellipse { Width = 6, Height = 6 };
+            hub.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
+            SetLeft(hub, Mid - 3);
+            SetTop(hub, Mid - 3);
+            Children.Add(hub);
+        }
+
+        private static Line Hand(double length, double tail, double thickness, RotateTransform turn) => new Line
+        {
+            X1 = Mid, Y1 = Mid + tail, X2 = Mid, Y2 = Mid - length, StrokeThickness = thickness,
+            StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, RenderTransform = turn
+        };
+
+        public void Update(DateTime t)
+        {
+            var (hour, minute, second) = StatusClock.HandAngles(t);
+            _hour.Angle = hour;
+            _minute.Angle = minute;
+            _second.Angle = second;
+        }
+    }
+
     /// <summary>The binary clock (1917A): one column per digit of hh mm [ss], four dots each (8-4-2-1, top to bottom);
     /// a dot that is off is faint.</summary>
-    internal sealed class BinaryFace : Canvas
+    public sealed class BinaryFace : Canvas
     {
         private readonly List<Ellipse> _dots = new List<Ellipse>();
         private readonly bool _seconds;
@@ -126,38 +187,65 @@ namespace Roda.MenuBarExtensions
     }
 
     /// <summary>Roda's month view (1909B): week numbers, Norway's public holidays (bold), days of the .ics files (a dot,
-    /// named on hover), arrows and Today. Shown at the top of the clock's menu.</summary>
-    internal sealed class ClockMonthView : StackPanel
+    /// named on hover), arrows and Today. Shown at the top of the clock's menu, and (9 Dec 2026, 2546A, 2547A) in the
+    /// status panel's block: there it fills the block's width, today is a filled square in the theme's highlight, and
+    /// a click on a day names what is on it in a line under the month.</summary>
+    public sealed class ClockMonthView : StackPanel
     {
         private readonly Func<DateTime, IReadOnlyList<string>> _eventsOn;
         private readonly Func<WorkingWeek> _week;
+        private readonly bool _inPanel;
         private readonly TextBlock _title = new TextBlock { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MinWidth = 130 };
         private readonly Grid _days = new Grid { Margin = new Thickness(0, 4, 0, 0) };
+        private readonly TextBlock _dayLine;
         private DateTime _month;
 
         private static readonly string[] DayHeads = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" };
 
-        public ClockMonthView(Func<DateTime, IReadOnlyList<string>> eventsOn, Func<WorkingWeek> week)
+        /// <param name="inPanel">The status panel's look (see the class); false is the clock's menu, as before.</param>
+        public ClockMonthView(Func<DateTime, IReadOnlyList<string>> eventsOn, Func<WorkingWeek> week, bool inPanel = false)
         {
             _eventsOn = eventsOn;
             _week = week;
-            Margin = new Thickness(8, 6, 8, 6);
+            _inPanel = inPanel;
+            Margin = inPanel ? new Thickness(0) : new Thickness(8, 6, 8, 6);
             var head = new DockPanel { LastChildFill = true };
             var prev = Link("‹", () => Show(_month.AddMonths(-1)), "The month before");
             var next = Link("›", () => Show(_month.AddMonths(1)), "The month after");
             var today = Link("Today", () => Show(DateTime.Today), "Back to this month");
+            if (inPanel) today.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
             DockPanel.SetDock(prev, Dock.Left);
             DockPanel.SetDock(today, Dock.Right);
-            DockPanel.SetDock(next, Dock.Right);
+            DockPanel.SetDock(next, inPanel ? Dock.Left : Dock.Right);
             head.Children.Add(prev);
-            head.Children.Add(today);
-            head.Children.Add(next);
-            head.Children.Add(_title);
+            if (inPanel)
+            {
+                // the mockup's order: ‹ December 2026 ›, then Today at the far right
+                _title.HorizontalAlignment = HorizontalAlignment.Left;
+                DockPanel.SetDock(_title, Dock.Left);
+                head.LastChildFill = false;
+                head.Children.Add(_title);
+                head.Children.Add(next);
+                head.Children.Add(today);
+            }
+            else
+            {
+                head.Children.Add(today);
+                head.Children.Add(next);
+                head.Children.Add(_title);
+            }
             Children.Add(head);
 
-            for (int c = 0; c < 8; c++) _days.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(c == 0 ? 30 : 28) });
-            for (int r = 0; r < 7; r++) _days.RowDefinitions.Add(new RowDefinition { Height = new GridLength(r == 0 ? 18 : 22) });
+            for (int c = 0; c < 8; c++)
+                _days.ColumnDefinitions.Add(new ColumnDefinition { Width = inPanel ? (c == 0 ? new GridLength(34) : new GridLength(1, GridUnitType.Star)) : new GridLength(c == 0 ? 30 : 28) });
+            for (int r = 0; r < 7; r++) _days.RowDefinitions.Add(new RowDefinition { Height = new GridLength(r == 0 ? 18 : (inPanel ? 24 : 22)) });
             Children.Add(_days);
+            if (inPanel)
+            {
+                _dayLine = new TextBlock { FontSize = 12, Margin = new Thickness(0, 4, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+                _dayLine.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+                Children.Add(_dayLine);
+            }
             Show(DateTime.Today);
         }
 
@@ -175,6 +263,7 @@ namespace Roda.MenuBarExtensions
             _month = new DateTime(anyDayOfMonth.Year, anyDayOfMonth.Month, 1);
             _title.Text = ClockCalendars.GregorianMonth(_month.Month) + " " + _month.Year;
             _days.Children.Clear();
+            if (_dayLine != null) _dayLine.Text = "";
 
             Add(new TextBlock { Text = "Wk", Opacity = 0.55, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center }, 0, 0);
             for (int i = 0; i < 7; i++)
@@ -208,8 +297,17 @@ namespace Roda.MenuBarExtensions
             };
             if (d.Month != _month.Month) cell.Opacity = 0.35;
             else if (holiday == null && week != null && week.FreeDays.Contains(d.DayOfWeek)) number.Opacity = 0.75;   // a holiday stays full and bold
+            if (d == today && _inPanel)
+            {
+                // the status panel: a filled square in the highlight, the number in the panel's back colour
+                var square = new Rectangle { RadiusX = 6, RadiusY = 6, Width = 24, Height = 22 };
+                square.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
+                cell.Children.Add(square);
+                number.FontWeight = FontWeights.SemiBold;
+                number.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarBack");
+            }
             cell.Children.Add(number);
-            if (d == today)
+            if (d == today && !_inPanel)
                 cell.Children.Add(new Rectangle { RadiusX = 3, RadiusY = 3, StrokeThickness = 1, Margin = new Thickness(1) }.Ink());
             if (events.Count > 0)
                 cell.Children.Add(new Ellipse { Width = 3, Height = 3, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 1) }.Ink(stroke: false, fill: true));
@@ -219,6 +317,15 @@ namespace Roda.MenuBarExtensions
             tip.AddRange(events);
             cell.ToolTip = string.Join("\n", tip);
             cell.Background = System.Windows.Media.Brushes.Transparent;   // hit-testable for the tooltip
+            if (_dayLine != null)
+            {
+                cell.Cursor = System.Windows.Input.Cursors.Hand;
+                cell.MouseLeftButtonUp += (s, e) =>
+                {
+                    _dayLine.Text = StatusClock.DayLine(d, holiday, events) ?? d.ToString("ddd d MMM", System.Globalization.CultureInfo.InvariantCulture);
+                    e.Handled = true;
+                };
+            }
             return cell;
         }
 

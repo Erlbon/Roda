@@ -256,6 +256,23 @@ namespace Roda.Common
             set => Set(ref _eggTimes, value ?? new string[0]);
         }
 
+        // The status panel's big clock (2548C, 9 Dec 2026): "FaceAndDigits" (start), "FaceOnly" or "DigitsOnly"
+        // (Roda.Clock.BigClockLook).
+        private string _statusPanelBigClock = "FaceAndDigits";
+        public string StatusPanelBigClock
+        {
+            get => _statusPanelBigClock;
+            set => Set(ref _statusPanelBigClock, value ?? "FaceAndDigits");
+        }
+
+        // What the status panel's block was left on (2547A): "Month" or "Clock" (Roda.Clock.StatusBlockView).
+        private string _statusPanelBlockView = "Month";
+        public string StatusPanelBlockView
+        {
+            get => _statusPanelBlockView;
+            set => Set(ref _statusPanelBlockView, value ?? "Month");
+        }
+
         // The pin of the box beneath the clock (1916A).
         private bool _clockBoxPinned = false;
         public bool ClockBoxPinned

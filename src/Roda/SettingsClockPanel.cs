@@ -51,6 +51,7 @@ namespace Roda
             }
 
             buildClockFaces();
+            buildBigClock();       // 2548C (9 Dec 2026)
             buildClockCounts();
             buildWorldClocks();
             buildWorkingDay();
@@ -106,6 +107,30 @@ namespace Roda
                 }
                 pnlClock.Children.Add(line);
             }
+        }
+
+        #endregion
+
+        #region The status panel's big clock (2548C)
+
+        private static readonly string[] BigClockNames = { "Round face and digits", "Round face only", "Digits only" };
+
+        /// <summary>One line: what the big clock in the status panel's block shows (9 Dec 2026). The order is
+        /// Roda.Clock.BigClockLook's.</summary>
+        private void buildBigClock()
+        {
+            ClockSubHeader("Status panel", "(the block with the big clock and the month view)");
+            var line = new StackPanel { Orientation = Orientation.Horizontal };
+            line.Children.Add(RowLabel("Big clock", 200));
+            var box = new ComboBox { Width = 190, IsEditable = false };
+            foreach (string name in BigClockNames) box.Items.Add(name);
+            box.SelectedIndex = (int)StatusClock.ParseLook(_settings.StatusPanelBigClock);
+            box.SelectionChanged += (s, e) =>
+            {
+                if (box.SelectedIndex >= 0) _settings.StatusPanelBigClock = ((BigClockLook)box.SelectedIndex).ToString();
+            };
+            line.Children.Add(box);
+            pnlClock.Children.Add(line);
         }
 
         #endregion
