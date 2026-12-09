@@ -607,9 +607,9 @@ Apache code can be used with its notice; GPL code only as ideas, unless Spoke-Eg
 | A secrets server | OpenBao (the open fork of HashiCorp Vault) | MPL-2.0 | Not used: made for servers, far more than one PC needs |
 | Grants, approvals and their rules | No library fits a desktop shell | - | Ours: the grant model, the ask-once and Windows Hello rules, the hash-chained log, the page in the action centre |
 
-## 3aa. Decided Yes: remote desktop, out of this PC and into it (9 Dec 2026, cards 2560-2578)
+## 3aa. Decided Yes: remote desktop, out of this PC and into it (9 Dec 2026, cards 2560-2579)
 
-A review of remote desktop both ways against 3j, 3l and what is built (Erlend, 9 Dec 2026: "Roda - remote desktop client/server - open a thread and look at the roadmap and gaps"). All nineteen answers were the recommendation. Decision page: `C:\Temp\Claude\roda-remote-desktop\index.html`. Most rows belong to Roda's own remote desktop window (step 2 of 1942A); where a row says so, it also reaches Remote Desktop Connection in step 1 through Roda's .rdp file (2114A). Licences checked on GitHub on 9 Dec 2026.
+A review of remote desktop both ways against 3j, 3l and what is built (Erlend, 9 Dec 2026: "Roda - remote desktop client/server - open a thread and look at the roadmap and gaps"). All nineteen answers on the page were the recommendation; 2579A (VNC) was decided in chat afterwards. Decision page: `C:\Temp\Claude\roda-remote-desktop\index.html`. Most rows belong to Roda's own remote desktop window (step 2 of 1942A); where a row says so, it also reaches Remote Desktop Connection in step 1 through Roda's .rdp file (2114A). Licences checked on GitHub on 9 Dec 2026.
 
 Out of this PC:
 
@@ -628,6 +628,7 @@ Out of this PC:
 | 2570A | "Look on this network" in the "Add a remote computer" window lists the names computers announce on the local network (mDNS, NetBIOS), only when it is clicked. No port scan | small | Zeroconf (MIT, C#) or net-mdns (MIT, C#) |
 | 2571A | "Save as .rdp file..." on a computer's right-click menu, never with a password; an .rdp file dropped on the Machines menu or opened in the Add window becomes a computer. Windows' own program keeps opening .rdp files from Explorer | small | - |
 | 2572A | "Open its files" on an SSH computer opens the file program chosen for it (WinSCP, FileZilla or another already on the PC), as databases do (2121A). Roda installs none | small | - |
+| 2579A | VNC (Erlend, 9 Dec 2026: "We also need a discussion about VNC and other standards. When to add", answered in chat). Now: VNC computers in Roda's list of remote computers, a third kind beside Remote Desktop and SSH, each opening in the VNC viewer chosen for it that is already on the PC, as databases do (2121A); Roda installs none. Later, with QEMU and Proxmox (1945A, 1946A), whose consoles need it: Roda's own VNC session, a second kind of session in Quadrum's program (2560A) | small, then medium | MarcusW.VncClient (MIT, C#) for Roda's own session |
 
 Into this PC:
 
@@ -653,7 +654,7 @@ Into this PC:
 - 494 virtual desktops, with an icon for each desktop: the current one in the menu bar, and each program's desktop beside it in the app bar. 1 a circle, 2 a line, 3 to 12 the shape with that many corners, each with its number inside; 20 px; the current desktop filled, the others outlined (1822C-1827A). Windows' own taskbar never shows which desktop you are on. Brought forward by the Machines menu (1782B), which puts each machine on its own desktop. Feature desktops on virtual desktops come with it (1942A).
 - With 494: different programs on different desktops, and Roda's own names. The app bar shows the pins kept on every desktop at the top, then the pins of the current desktop, and lists only the programs open on this desktop, with "Show all desktops" at the bottom; pins are per desktop, the same on every screen (1844B-1846A). Every desktop can be named in Roda, so desktops can be sorted as you like; the name is Windows' own desktop name, so Task view shows it too. Virtual machines and remote computers get a Roda name besides their own, which stays untouched and shows on hover. The menu bar shows the current desktop's name beside its icon, with the full name on hover. A machine's desktop starts with the machine's name and closes with it; once renamed in Roda, it keeps the new name (1847C-1849A).
 - Windows' accent colour as Roda's highlight colour (1882B).
-- VNC connections in the Machines menu (1811B): needs a VNC library under the MIT or BSD licence, or our own code. Libraries that allow it: MarcusW.VncClient (community fork, MIT) and RemoteViewing (BSD). RemoteViewing is archived on GitHub, last change August 2023 (checked 9 Dec 2026).
+- VNC connections in the Machines menu (1811B), Roda's own VNC session with QEMU and Proxmox (2579A; until then VNC computers open in a viewer already on the PC, section 3aa): needs a VNC library under the MIT or BSD licence, or our own code. Libraries that allow it: MarcusW.VncClient (community fork, MIT) and RemoteViewing (BSD). RemoteViewing is archived on GitHub, last change August 2023 (checked 9 Dec 2026).
 - QEMU in the Machines menu (1945A): it runs the .qcow2 images Ianitor supports. Roda never installs it.
 - Virtual machines on other computers in the Machines menu, with start, stop and state: Proxmox and another PC's Hyper-V first (1946A).
 - A sound device for each feature desktop, so a media desktop can play through the TV's speakers (1971B). Until then, Windows' own setting for each program in the Volume mixer.
