@@ -1,6 +1,8 @@
-import collections
+import collections, os, sys, tempfile
+# targets.tsv from targets.ps1: the first argument, or roda-programs in the temp folder.
+TARGETS = sys.argv[1] if len(sys.argv) > 1 else os.path.join(tempfile.gettempdir(), "roda-programs", "targets.tsv")
 c = collections.defaultdict(list)
-for l in open(r"C:\Temp\Claude\roda-programs\targets.tsv", encoding="utf-8-sig"):
+for l in open(TARGETS, encoding="utf-8-sig"):
     p = l.rstrip("\n").split("\t")
     if len(p) < 3:
         continue

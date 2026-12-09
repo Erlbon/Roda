@@ -1,4 +1,7 @@
-import os, re, glob, xml.etree.ElementTree as ET, winreg
+import os, re, sys, glob, tempfile, xml.etree.ElementTree as ET, winreg
+
+# targets.tsv from targets.ps1: the first argument, or roda-programs in the temp folder.
+TARGETS = sys.argv[1] if len(sys.argv) > 1 else os.path.join(tempfile.gettempdir(), "roda-programs", "targets.tsv")
 
 # 1. choco: package -> (tags, install locations, files)
 choco = {}
@@ -52,7 +55,7 @@ def under(t, loc):
     return len(loc) > 3 and (t == loc or t.startswith(loc + "\\"))
 
 rows = []
-for line in open(r"C:\Temp\Claude\roda-programs\targets.tsv", encoding="utf-8-sig"):
+for line in open(TARGETS, encoding="utf-8-sig"):
     parts = line.rstrip("\n").split("\t")
     if len(parts) < 3: continue
     name, target, lnk = parts
