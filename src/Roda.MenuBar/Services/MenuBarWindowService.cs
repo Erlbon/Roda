@@ -93,9 +93,12 @@ namespace Roda.MenuBar.Services
 
         protected override void OpenWindow(AppBarScreen screen)
         {
+            Roda.Common.Logging.StartupMarks.Mark("before menu bar");   // Roda addition (8 Dec 2026): fine start-up laps
             MenuBar newMenuBar = new MenuBar(_rodaApplication, _appBarEventService, _shellManager, _windowManager, _host, _appGrabber, _updateService, _settingsUiService, _commandService, _settings, screen, _settings.MenuBarEdge, _settings.EnableMenuBarAutoHide ? AppBarMode.AutoHide : AppBarMode.Normal);
+            Roda.Common.Logging.StartupMarks.Mark("menu bar made");
             Windows.Add(newMenuBar);
             newMenuBar.Show();
+            Roda.Common.Logging.StartupMarks.Mark("menu bar shown");
 
             // 2164A: on a feature screen the feature bar must sit under the menu bar, so it docks again after this one
             if (Roda.ActionCentre.ScreenRoles.IsFeature(screen.DeviceName) && Roda.ActionCentre.ScreenRoles.RedockFeatureBars != null)

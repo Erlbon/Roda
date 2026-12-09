@@ -86,14 +86,18 @@ namespace Roda.MenuBarExtensions
             // button finds it.
             _rodaApplication.Dispatch(() =>
             {
+                Roda.Common.Logging.StartupMarks.Mark("queued before action centre");   // Roda addition (8 Dec 2026): fine laps
                 _settings.PropertyChanged += ActionCentreSettingChanged;
                 ApplyActionCentreSetting();
+                Roda.Common.Logging.StartupMarks.Mark("action centre");
                 // Roda change (6 Dec 2026, 1798A, 1821A): the app bar at the left edge, following the "App bar" tick
                 _settings.PropertyChanged += AppBarSettingChanged;
                 ApplyAppBarSetting();
+                Roda.Common.Logging.StartupMarks.Mark("app bar");
                 // Roda addition (7 Dec 2026, 1937C, 1960C, 1964B): feature desktops. Started after the strips, then
                 // the strips are told which screens are feature screens (none there) and rebuilt.
                 StartFeatureDesktops();
+                Roda.Common.Logging.StartupMarks.Mark("feature desktops");
             });
 #endif
 
@@ -279,7 +283,15 @@ namespace Roda.MenuBarExtensions
                 {
                     if (_featureNotes.Remove(key, out System.Guid id)) Roda.ActionCentre.ActionCentreHost.Instance?.Center.Dismiss(id);
                 };
-                Roda.ActionCentre.ScreenRoles.RaiseChanged();
+                // Roda change (8 Dec 2026, start time): the strips and bars were made before this, as if no screen were a
+                // feature desktop. Only when one is are they told (and made again); otherwise nothing has changed, and
+                // making every action-centre and app-bar strip again cost about 3 s of the UI thread at each start.
+                bool anyFeatureScreen = ManagedShell.AppBar.AppBarScreen.FromAllScreens()
+                    .Any(s => Roda.ActionCentre.ScreenRoles.IsFeature(s.DeviceName));
+                if (anyFeatureScreen)
+                    Roda.ActionCentre.ScreenRoles.RaiseChanged();
+                else
+                    ManagedShell.Common.Logging.ShellLogger.Info("Feature desktops: no screen is a feature desktop; the edge strips stay as they are");
             }
             catch (System.Exception ex)
             {
