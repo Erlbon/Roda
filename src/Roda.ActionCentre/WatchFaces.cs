@@ -26,6 +26,9 @@ namespace Roda.ActionCentre
         private readonly bool _h24;
         private readonly RotateTransform _hour = new RotateTransform(0, Mid, Mid), _minute = new RotateTransform(0, Mid, Mid), _second = new RotateTransform(0, Mid, Mid);
         private TextBlock _date;
+        private Canvas _into;   // where the drawing helpers put things: the dial's layer while it is built, else this canvas
+
+        private Canvas Target => _into ?? this;
 
         public WatchFace(double size, WatchKind kind, bool h24, string dial)
         {
@@ -75,14 +78,14 @@ namespace Roda.ActionCentre
             var e = new Ellipse { Width = 2 * r, Height = 2 * r, Fill = fill, Stroke = stroke, StrokeThickness = thickness };
             SetLeft(e, cx - r);
             SetTop(e, cy - r);
-            Children.Add(e);
+            Target.Children.Add(e);
         }
 
         private void Tick(double r1, double r2, double deg, Brush brush, double thickness)
         {
             var (x1, y1) = P(r1, deg);
             var (x2, y2) = P(r2, deg);
-            Children.Add(new Line { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Stroke = brush, StrokeThickness = thickness });
+            Target.Children.Add(new Line { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Stroke = brush, StrokeThickness = thickness });
         }
 
         private TextBlock Text(double r, double deg, string text, double size, Brush brush, string font, FontWeight weight)
@@ -97,13 +100,13 @@ namespace Roda.ActionCentre
             grid.Children.Add(t);
             SetLeft(grid, x - 20);
             SetTop(grid, y - 20);
-            Children.Add(grid);
+            Target.Children.Add(grid);
             return t;
         }
 
         private void Kite(double len, double w, double tail, Brush fill, RotateTransform turn)
         {
-            Children.Add(new Polygon
+            Target.Children.Add(new Polygon
             {
                 Points = new PointCollection { new Point(Mid, Mid - len), new Point(Mid + w, Mid), new Point(Mid, Mid + tail), new Point(Mid - w, Mid) },
                 Fill = fill, RenderTransform = turn
@@ -112,7 +115,7 @@ namespace Roda.ActionCentre
 
         private void Hand(double len, double tail, double thickness, Brush brush, RotateTransform turn)
         {
-            Children.Add(new Line
+            Target.Children.Add(new Line
             {
                 X1 = Mid, Y1 = Mid + tail, X2 = Mid, Y2 = Mid - len, Stroke = brush, StrokeThickness = thickness, RenderTransform = turn
             });
@@ -132,7 +135,7 @@ namespace Roda.ActionCentre
                 if (numeral) Text(47, i * 30, LabelAt(i), 15, mark, "Georgia", FontWeights.Normal);
                 else
                 {
-                    Children.Add(new Polygon
+                    Target.Children.Add(new Polygon
                     {
                         Points = new PointCollection { new Point(67, 13), new Point(73, 13), new Point(70, 33) },
                         Fill = mark, RenderTransform = new RotateTransform(i * 30, Mid, Mid)
@@ -156,16 +159,41 @@ namespace Roda.ActionCentre
             bool light = dialRgb == 0xEEE5D0;
             Brush num = Rgb(light ? 0x1E2226 : 0xEDE6CC), lume = Rgb(light ? 0x5E7A3C : 0xCFE3B4);
             Brush red = Rgb(0xD2362F), silver = Rgb(0xC9CED6);
-            // the ring: a steel tone leaning to the dial's colour, with a bright outer edge and a thin silver line against
-            // the dial (Erlend, 9 Dec 2026: the blue and green just needed something little extra, "the edge feels off")
-            Disc(Mid, Mid, 65.5, null, Rgb(Blend(0x474D57, dialRgb, dialRgb == 0x14181C ? 0 : 0.35)), 7);
-            Disc(Mid, Mid, 68.8, null, new SolidColorBrush(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF)), 0.8);   // he likes this one
-            Disc(Mid, Mid, 61.6, null, new SolidColorBrush(Color.FromArgb(0x55, 0, 0, 0)), 1.6);   // a soft groove, not a hard line
-            for (int i = 0; i < 12; i++)
+            // The bezel after Erlend's photo of the real watch (9 Dec 2026, "this is the true bevel"): a wide polished
+            // steel ring, light at the top left and dark at the bottom right, a red dot at the top and the minute
+            // scale 10 to 50 (40 and 50 in red, 30 at the bottom), upright. A bright thin line sits on its outer edge.
+            var steel = new LinearGradientBrush { StartPoint = new Point(0.1, 0.05), EndPoint = new Point(0.9, 0.95) };
+            steel.GradientStops.Add(new GradientStop(Color.FromRgb(0xDDE1E6 >> 16, (0xDDE1E6 >> 8) & 0xFF, 0xDDE1E6 & 0xFF), 0));
+            steel.GradientStops.Add(new GradientStop(Color.FromRgb(0x98, 0xA0, 0xAA), 0.3));
+            steel.GradientStops.Add(new GradientStop(Color.FromRgb(0xD2, 0xD7, 0xDD), 0.5));
+            steel.GradientStops.Add(new GradientStop(Color.FromRgb(0x7C, 0x83, 0x8D), 0.75));
+            steel.GradientStops.Add(new GradientStop(Color.FromRgb(0xC3, 0xC8, 0xD0), 1));
+            steel.Freeze();
+            Disc(Mid, Mid, 62.5, null, steel, 13);
+            Disc(Mid, Mid, 69.4, null, new SolidColorBrush(Color.FromArgb(0x70, 0x30, 0x36, 0x40)), 0.7);   // a shadow edge, for light panels
+            Disc(Mid, Mid, 68.9, null, new SolidColorBrush(Color.FromArgb(0x70, 0xFF, 0xFF, 0xFF)), 0.8);   // he likes this line
+            Disc(Mid, Mid, 56.3, null, new SolidColorBrush(Color.FromArgb(0x70, 0, 0, 0)), 1.2);   // the bezel's inner edge, a soft shadow
+            var (rx, ry) = P(62.5, 0);
+            Disc(rx, ry, 2.6, red, new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)), 0.5);
+            string[] minutes = { "10", "20", "30", "40", "50" };
+            for (int k = 0; k < 5; k++)
             {
-                var (x, y) = P(65.5, i * 30);
-                Disc(x, y, i == 0 ? 1.9 : 1.2, i == 0 ? red : silver);
+                if (k == 2)
+                {
+                    // the 30 stands on a small dark plate, as on the watch
+                    var (px, py) = P(62.5, 180);
+                    var plate = new Rectangle { Width = 12, Height = 7.6, RadiusX = 1.6, RadiusY = 1.6, Fill = Rgb(0x23272C) };
+                    SetLeft(plate, px - 6);
+                    SetTop(plate, py - 3.8);
+                    Target.Children.Add(plate);
+                }
+                Brush ink = k >= 3 ? Rgb(0xC62828) : Rgb(k == 2 ? 0xEEF0F2 : 0x23272C);
+                Text(62.5, 60 * (k + 1), minutes[k], 6.4, ink, "Segoe UI", FontWeights.Bold);
             }
+            // the dial and everything on it sit in a layer drawn a little smaller, inside the wider bezel
+            var layer = new Canvas { Width = Box, Height = Box, RenderTransform = new ScaleTransform(0.915, 0.915, Mid, Mid) };
+            Target.Children.Add(layer);
+            _into = layer;
             // a soft glow from the middle, so a coloured dial is not a flat disc (black stays black)
             Brush face = Rgb(dialRgb);
             if (dialRgb != 0x14181C)
@@ -188,7 +216,7 @@ namespace Roda.ActionCentre
                     var window = new Rectangle { Width = 14, Height = 11, RadiusX = 1.5, RadiusY = 1.5, Fill = Rgb(0xF2F2F2) };
                     SetLeft(window, wx - 7);
                     SetTop(window, wy - 5.5);
-                    Children.Add(window);
+                    Target.Children.Add(window);
                     _date = Text(43, 90, DateTime.Today.Day.ToString(), 9.5, Rgb(0x14181C), "Segoe UI", FontWeights.Bold);
                 }
                 else Text(44, i * 30, LabelAt(i), 10.5, num, "Segoe UI", FontWeights.Bold);
@@ -200,7 +228,8 @@ namespace Roda.ActionCentre
                 double r = k % 2 == 1 ? 2.4 : 6, a = k * 36 * Math.PI / 180;
                 star.Add(new Point(Mid + r * Math.Sin(a), 50 - r * Math.Cos(a)));
             }
-            Children.Add(new Polygon { Points = star, Fill = red });
+            Target.Children.Add(new Polygon { Points = star, Fill = red });
+            _into = null;
             Baton(33, 5.4, num, lume, _hour);
             Baton(52, 4.2, num, lume, _minute);
             Hand(54, 14, 1, red, _second);
@@ -218,7 +247,7 @@ namespace Roda.ActionCentre
             SetTop(inner, Mid - len + 3);
             g.Children.Add(outer);
             g.Children.Add(inner);
-            Children.Add(g);
+            Target.Children.Add(g);
         }
 
         public void Update(DateTime t)

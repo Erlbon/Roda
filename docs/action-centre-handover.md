@@ -559,7 +559,10 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     leans to the dial's colour, the blue and green dials have a soft glow from the middle, a thin bright line sits
     outside the ring (he likes it) and a soft dark groove inside it (the first try, a thin hard silver line, was "very
     rough"); the faces are drawn at 94 per cent inside their frame; Dress got two thin lines on its case.
-    Open: "clicking on the clock face would be a better place to configure it" (Erlend); "this one looks a bit
+    Then Erlend sent his photo of the real watch ("this is the true bevel"): the Commander's ring is now a wide
+    polished steel bezel (a light-to-dark gradient, a red dot at the top, the minute scale 10 to 50 upright with 40
+    and 50 in red and the 30 on a dark plate), the dial sits inside it at 91.5 per cent; no text or logo from the
+    photo. Not yet seen by him. Open: "clicking on the clock face would be a better place to configure it" (Erlend); "this one looks a bit
     strange" about Dress with the 24-hour dial (not said what; the wedges are sparse between four numerals).
 
 Answers of 7 Dec 2026 on what the menu bar is for (page C:\Temp\Claude\roda-topbar; survey of other systems' top bars in
