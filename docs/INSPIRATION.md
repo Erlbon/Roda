@@ -114,7 +114,42 @@ Filed under Spoke-Quadrum (he wrote "Quadro"). Licences checked on GitHub 9 Dec 
   was last week), and transactions over many files. Use: a local "workspace" where imported
   CSVs and query results are kept as versioned tables, not loose files. It also links to the
   local versioning need below (versions of data, not just of files).
+  Erlend, 9 Dec 2026: "Ducklake looks like a shoo-in, unless there are reasons not to."
+  No reason not to; five things to design for:
+  1. Only DuckDB reads it. Databricks and Snowflake will not open a DuckLake, so sharing
+     goes out as Parquet or CSV (both read everywhere).
+  2. Time travel keeps old files. The folder grows until old snapshots are expired, and many
+     small writes make many small files that need merging. The client needs a cleanup
+     setting (keep N days) from the start.
+  3. A DuckDB-file catalog takes one writer at a time. Fine for one person; a shared
+     workspace would need a PostgreSQL catalog.
+  4. Work data on the laptop. Copies of insurance data kept locally may break the
+     employer's rules. Keeping results in the workspace must be a choice per connection,
+     and the folder should be encrypted.
+  5. The repo has no releases; it ships as a DuckDB extension downloaded on INSTALL. Roda
+     should pin the DuckDB version and ship the extension itself, so it works offline.
 - Microsoft.Data.SqlClient (https://github.com/dotnet/SqlClient, MIT): SQL Server.
+
+### Drivers for the databases Erlend works with
+
+Erlend, 9 Dec 2026: "I work with databricks, snowflake, MSSQL, IBM Netezza, Oracle - but
+anything can happen." So: these five first, and a way in for anything else. Checked on GitHub
+9 Dec 2026.
+
+- MSSQL: Microsoft.Data.SqlClient (MIT, C#), above.
+- Snowflake: Snowflake Connector for .NET (https://github.com/snowflakedb/snowflake-connector-net),
+  Apache-2.0, C#, active.
+- Databricks: Apache Arrow ADBC (https://github.com/apache/arrow-adbc), Apache-2.0, has a C#
+  Databricks driver (csharp/src/Drivers/Databricks), active. ADBC moves results as Arrow
+  columns, which suits big result sets and DuckDB.
+- Oracle: Oracle's managed .NET driver (Oracle.ManagedDataAccess.Core on NuGet). Free to ship,
+  but under Oracle's own licence, not an open-source one; read its terms before bundling.
+- IBM Netezza: no open .NET driver found. IBM ships an ODBC driver (closed). IBM's own open
+  drivers are nzgo (https://github.com/IBM/nzgo, MIT, Go) and nzpy
+  (https://github.com/IBM/nzpy, Apache-2.0, Python): readable code for the wire protocol, if
+  we ever write our own.
+- Anything else: ODBC through System.Data.Odbc (part of .NET, MIT) reaches every database
+  that has an ODBC driver, and ADBC covers more over time (BigQuery and Flight SQL already).
 - CsvHelper (https://github.com/JoshClose/CsvHelper) and Dapper
   (https://github.com/DapperLib/Dapper): GitHub cannot read their licences; read the
   LICENSE files before use.
