@@ -86,6 +86,19 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
   Android, on Android 15 with Google Play, runs on Windows 11 26H2.
 - WSABuilds (https://github.com/MustardChef/WSABuilds): community builds of the original WSA
   with Google apps and root; its README reports crashes on newer Windows 11 builds.
+- Waydroid (https://github.com/waydroid/waydroid; write-up
+  https://www.opensourceprojects.dev/post/waydroid): confirmed by Erlend 9 Dec 2026 as the
+  Android project he meant ("It seems it is linux. Let us see what we can reuse").
+  GPL-3.0, Python, about 12.7k stars, release 1.6.3 on 28 May 2026 (checked on GitHub).
+  Runs a full Android 13 (LineageOS-based) in a Linux container, not a VM; apps can open as
+  separate windows on the Linux desktop ("multi-window" mode). Linux only: its docs list no
+  Windows or WSL route; for a VM they name QEMU with virtio-gpu 3D or GPU passthrough.
+  What we can reuse: the code is GPL-3.0, so ideas only inside Roda, or Waydroid runs
+  untouched as an outside engine inside a Linux machine of Spoke-Quadrum (WSL 2 or a VM),
+  with its app windows shown on the Windows desktop the way WSLg shows Linux windows. The
+  Android images are mostly Apache-2.0 (from AOSP) with some GPL-2.0 parts. Not checked yet:
+  whether WSL 2's kernel can carry what Waydroid needs (Android's binder), which decides WSL
+  against a VM. Its docs also name a paid licence as an option.
 - Fits: Spoke-Quadrum (machines: VMs, containers, WSL). Each would be an outside engine,
   started and shown through Roda, never built in.
 
@@ -274,6 +287,87 @@ Erlend: "something I want to approach - to use an old android phone as an infosc
   screen for the "info room".
 - Not yet read: setup and guide docs (keep-awake, charging, mounting an always-on phone).
 - Fits: the shell itself, with data from Vigil (PC health) and Fruor (media).
+
+## Containers: Kiri, a Docker Desktop replacement (added 9 Dec 2026)
+
+Erlend: "Add Kiri - rust docker desktop replacement".
+
+- Link: https://github.com/libracoder/kiri (write-up: https://www.opensourceprojects.dev/post/kiri)
+- Licence: Apache-2.0 (checked on GitHub 9 Dec 2026). Its Linux guest kernel is GPL-2.0, and
+  the Kiri name and logo are not covered.
+- Size: about 17k stars, about 540 commits; release 0.3.2 on 7 Dec 2026; active.
+- What: a container runtime in Rust that speaks the Docker Engine API, so the docker command,
+  Compose and buildx work unchanged. Has its own window for containers, images, volumes and
+  networks.
+- How: on Windows it needs WSL 2; on macOS one small Linux VM with a Rust agent as PID 1; on
+  Linux straight on the host. No dockerd, containerd or runc.
+- Beyond Docker Desktop: Linux machines, local HTTPS names (name.kiri.local), sleeps when
+  idle, imports from Docker Desktop and OrbStack, public share links, single-node Kubernetes
+  (k3s), USB passthrough (beta). Free for work use, where Docker Desktop is paid for larger
+  companies. Its own speed numbers (container start in milliseconds, far ahead of Docker
+  Desktop) are the project's and not checked.
+- Fits: Spoke-Quadrum (machines: containers). Rust, so it runs as an engine of its own and
+  Roda talks to it over the Docker API; Roda stays C#. Its window is the yardstick for
+  Quadrum's container dashboard.
+
+## Identity: Leapp, for Spoke-Ego (added 9 Dec 2026)
+
+Erlend: "This one seems to be made for the new Spoke-Ego" (ROADMAP.md section 3z).
+
+- Link: https://github.com/Noovolari/leapp (write-up: https://www.opensourceprojects.dev/post/leapp)
+- Licence: MPL-2.0 (checked on GitHub 9 Dec 2026). MPL is copyleft per file: its own files
+  stay MPL and open, the rest of a program can have any licence. Fine for Spoke-Ego, which
+  has a licence of its own.
+- Size: about 1.8k stars, about 3,700 commits; last push Nov 2026, but the last release is
+  0.26.1 from June 2024, so it is slow now.
+- Stack: Electron and TypeScript; also a CLI, browser extensions and plugins.
+- What: makes, stores and rotates short-lived cloud credentials for many accounts at once.
+  Secrets kept encrypted in the system's own vault (the repo has a DPAPI part for Windows).
+  AWS first: AWS single sign-on sessions set up by themselves, several AWS consoles open
+  side by side, straight into EC2 machines. Azure appears in its tags.
+- What Spoke-Ego takes from it: short-lived tokens handed out while the long-lived secret
+  stays in the store; rotation without the user noticing; sessions pulled in from a
+  company's single sign-on; a CLI so scripts ask the store instead of keeping keys.
+
+## Code room: PI-Desktop (added 9 Dec 2026)
+
+Erlend: "This seems to be something like we are doing with Rooms-Code" (the Code room,
+ROADMAP.md 2530A; Spoke-Struo).
+
+- Link: https://github.com/vastsa/PI-Desktop (write-up: https://www.opensourceprojects.dev/post/pi-desktop)
+- Licence: LGPL-3.0 (checked on GitHub 9 Dec 2026), so ideas only for Roda; could run as
+  an outside program.
+- Size: about 8.5k stars, about 7,400 commits; 0.25.0-beta.3 on 9 Dec 2026; very active.
+- Stack: Electron, a Rust core, TypeScript and React; the agent engine is the "pi" coding
+  agent.
+- What: a local-first desktop for AI coding agents. Projects hold sessions; sessions are
+  kept, pinned, archived, branched and searched. Subagents and an orchestrator run worker
+  sessions side by side. Modes: Agent, Plan, Goal (a locked goal with acceptance criteria).
+  Allow / Ask / Deny for every tool request. Any model: OpenAI, Anthropic, Ollama, LM Studio,
+  local ones, switched per session. Imports sessions from Claude Code, Codex, OpenCode. A
+  web view on the local network lets a phone carry on a session (off by default). Keys in
+  the system keychain, no telemetry, no account.
+- Ideas for the Code room: Project, then Session, then Agent as the layout; Goal mode;
+  Allow / Ask / Deny tying in with Spoke-Ego's approvals; importing sessions from other
+  tools; the phone view (compare PhoneBox).
+
+## Screenshot compression: Caesium (added 9 Dec 2026)
+
+Erlend: "This seems especially well for the compression of screenshots" (Spoke-Percipio).
+
+- Links: https://github.com/Lymphatus/caesium-image-compressor (the app; write-up
+  https://www.opensourceprojects.dev/post/caesium-image-compressor) and
+  https://github.com/Lymphatus/libcaesium (its engine).
+- Licences (checked on GitHub 9 Dec 2026): the app is GPL-3.0 (C++ and Qt), ideas only.
+  The engine, libcaesium, is Apache-2.0, written in Rust with a C interface, so Roda can call
+  it from C# and ship it with its notice.
+- Size: the app about 6.5k stars, last release 2.8.5 in May 2025; libcaesium last push
+  Sept 2026.
+- What: shrinks JPG, PNG, WebP and TIFF files while keeping them looking the same; can also
+  scale them down. Lossless or lossy, quality chosen by the user.
+- Use in Percipio: compress each screenshot as it is saved (PNG made smaller without loss,
+  or WebP for sharing), a size setting per save folder, and a "make smaller" action on any
+  picture in the file manager.
 
 ## Local versioning system (need, added 9 Dec 2026)
 
