@@ -141,7 +141,9 @@ namespace Roda.ActionCentre
                 default:
                 {
                     var row = new DockPanel { VerticalAlignment = VerticalAlignment.Center, LastChildFill = true };
-                    _bigFace = new PlainFace(150) { Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+                    // 180 px (was the mockup's 150): it fills the block's height, which the month view sets (Erlend, 9 Dec
+                    // 2026: "Lots of space around the clock")
+                    _bigFace = new PlainFace(180) { Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
                     DockPanel.SetDock(_bigFace, Dock.Left);
                     row.Children.Add(_bigFace);
                     var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
