@@ -281,7 +281,11 @@
             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="12,20,12,6">
                 <!-- 7 Dec 2026: the pin first, at the left end (Erlend: "It is awkwardly placed now") -->
                 <Button x:Name="PinButton" Style="{StaticResource StripButton}" Click="Pin_Click" ToolTip="Keep the panel open">
-                    <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}"/>
+                    <!-- 9 Dec 2026: tilted 45 degrees, point down to the left, like a pushpin stuck in a board (Erlend:
+                         "so that it looks like an actual pushpin that is being used") -->
+                    <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}" RenderTransformOrigin="0.5,0.5">
+                        <Path.RenderTransform><RotateTransform Angle="45"/></Path.RenderTransform>
+                    </Path>
                 </Button>
                 <StackPanel x:Name="ObjectStrip" Orientation="Horizontal"/>
             </StackPanel>
