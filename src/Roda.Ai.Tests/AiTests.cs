@@ -156,7 +156,7 @@ namespace Roda.Ai.Tests
         [Fact]
         public void DashReadsTheHookFromStandardInput()
         {
-            string hook = "{\"session_id\":\"abc-123\",\"cwd\":\"C:\\\\Dev\\\\Roda\",\"hook_event_name\":\"Stop\"}";
+            string hook = "{\"session_id\":\"abc-123\",\"cwd\":\"C:\\\\Code\\\\Roda\",\"hook_event_name\":\"Stop\"}";
             var m = AiStateMessage.FromArgs(new[] { "-", "done", "client=claude-code" }, () => hook);
             Assert.Equal("abc-123", m.Session);
             Assert.Equal(@"C:\Code\Roda", m.Cwd);
