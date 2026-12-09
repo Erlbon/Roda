@@ -68,6 +68,37 @@ namespace Roda.MenuBarExtensions
             _grabber?.Grab(kind, fromMenu, p => { p.PickWindow = pick; send(p); });
         }
 
+        // Roda addition (9 Dec 2026): the text extractor. A grab whose text Windows reads (GrabText) and copies to the
+        // clipboard as plain text; the picture itself is neither copied nor saved. Camera menu and Win+Shift+T.
+        internal static bool CanReadText => GrabText.Available;
+
+        internal static void GrabAndReadText(GrabKind kind, bool fromMenu)
+        {
+            if (!GrabText.Available)
+            {
+                ScreenGrabber.ShowNote("Windows has no text reader here");
+                return;
+            }
+            _grabber?.Grab(kind, fromMenu, ReadAndCopy);
+        }
+
+        private static async void ReadAndCopy(GrabbedPicture p)
+        {
+            try
+            {
+                string text;
+                using (p.Image) text = await GrabText.Read(p.Image);
+                if (!string.IsNullOrWhiteSpace(text))
+                    System.Windows.Forms.Clipboard.SetDataObject(text, true, 10, 100);
+                ScreenGrabber.ShowNote(GrabLogic.TextNote(text), p.Mouse);
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"Screen grabber: reading text failed: {ex.GetType().Name}: {ex.Message}");
+                ScreenGrabber.ShowNote("Could not read the text", p.Mouse);
+            }
+        }
+
         internal static string LastFolder => _settings?.ScreenGrabLastFolder ?? "";
 
         private static GrabOptions ReadOptions() => new GrabOptions
@@ -138,6 +169,16 @@ namespace Roda.MenuBarExtensions
         private static void RegisterKeys()
         {
             UnregisterKeys();
+            // Text extractor (9 Dec 2026): Win+Shift+T, the key PowerToys Text Extractor uses. Not Print Screen, so it is
+            // registered in both builds, before the key watcher below; where Windows has no reader (PE) it is left out.
+            if (GrabText.Available)
+            {
+                var read = new HotKey(Key.T, HotKeyModifier.Win | HotKeyModifier.Shift | HotKeyModifier.NoRepeat,
+                                      _ => GrabAndReadText(GrabKind.Crop, fromMenu: false),
+                                      register: false, description: "Crop an area and copy its text");
+                if (read.Register()) _keys.Add(read);
+                else ShellLogger.Warning("Screen grabber: Win+Shift+T is taken by another program (PowerToys Text Extractor?); use Copy text in the camera menu");
+            }
 #if !RODAPE
             // 2135A: Shift+Print Screen crops and sends to AI; its tick is in the Keys list (1906A). Registered first, since
             // the key watcher below returns early; the watcher leaves Shift+Print Screen alone (GrabLogic.KeyToGrab).

@@ -24,7 +24,13 @@ namespace Roda.MenuBarExtensions
             var send = ScreenGrabService.CanSendToAi ? Visibility.Visible : Visibility.Collapsed;
             SendToAiItem.Visibility = send;
             SendToAiSeparator.Visibility = send;
+            var text = ScreenGrabService.CanReadText ? Visibility.Visible : Visibility.Collapsed;
+            CopyTextItem.Visibility = text;
+            CopyTextSeparator.Visibility = text;
         }
+
+        // Text extractor (9 Dec 2026)
+        private void CopyText_Click(object sender, RoutedEventArgs e) => ScreenGrabService.GrabAndReadText(GrabKind.Crop, fromMenu: true);
 
         // 1979A: Send to AI (Shift held at the click: the list of AI windows; SendToAi.cs reads the key itself)
         private void SendCrop_Click(object sender, RoutedEventArgs e) => ScreenGrabService.GrabAndSend(GrabKind.Crop, fromMenu: true);
