@@ -516,6 +516,7 @@ Both Roda and Ianitor were weak on spyware (Erlend, 9 Dec 2026: "common weakness
 | 2513A | Vigil is built on the laptop; wiring it into Ianitor (build, menu entry, VM round) is done on erbo2 afterwards |
 | 2514A | The Startup doctor's scanning is ported from PowerShell to C# in steps after the first build; the PowerShell doctor stays until Vigil does all it did. Its reversible "Turn off" (quarantine) stays in Ianitor's PowerShell |
 | 2515A | The name stays: Spoke-Vigil, `vigil.exe`. A web search on 9 Dec 2026 found no active trademark for the bare word (the USPTO record for VIGIL, serial 76177547, is abandoned); similar names exist (Timesys Vigiles, VIGILON) and a self-hosted SIEM tool is called "Vigil". Not checked outside the US |
+| Built 9 Dec 2026 | Live-only checks 2504A (virus protection state) and 2505A (programs with internet connections) are in Spoke-Vigil (PR 2, private repo). Vigil gives the programs and their signature state; the country of each address is not found (no address-to-country list). Still to build: Roda's own watcher and Check this PC (2503C), the Startup doctor port (2514A), the ClamAV runner (2507A), low storage space and overheating (no cards yet) |
 
 ## 3y. Decided Yes: Tailscale in the network item; provider sign-in, calendars and tasks (9 Dec 2026, no cards yet)
 
