@@ -157,27 +157,8 @@ namespace Roda.Machines.Tests
             Assert.Equal(@"C:\w\winedroid.exe", WineDroidFinder.ForShortcut(@"C:\w\winedroid.exe", p => false));
         }
 
-        [Fact]
-        public void TheDownloadIsCheckedAgainstSha256Sums()
-        {
-            string sums = "aaaa  other.zip\nABCDEF  winedroid-0.1.0-win64.zip\r\n0123 *star.zip\n";
-            Assert.True(QemuRelease.SumMatches(sums, "winedroid-0.1.0-win64.zip", "abcdef"));
-            Assert.False(QemuRelease.SumMatches(sums, "winedroid-0.1.0-win64.zip", "abcdee"));
-            Assert.True(QemuRelease.SumMatches(sums, "star.zip", "0123"));
-            Assert.False(QemuRelease.SumMatches(sums, "missing.zip", "aaaa"));
-            Assert.False(QemuRelease.SumMatches(null, "a", "b"));
-        }
-
-        [Fact]
-        public void TheSumsFileIsFoundInTheRelease()
-        {
-            var json = System.Text.Json.Nodes.JsonNode.Parse("{\"tag_name\":\"v0.1.0\",\"assets\":[" +
-                "{\"name\":\"winedroid-0.1.0-win64.zip\",\"browser_download_url\":\"https://x/z\",\"size\":5}," +
-                "{\"name\":\"SHA256SUMS\",\"browser_download_url\":\"https://x/s\",\"size\":1}]}");
-            QemuReleaseInfo r = QemuRelease.FromReleaseJson(json);
-            Assert.Equal("winedroid-0.1.0-win64.zip", r.AssetName);
-            Assert.Equal("https://x/s", r.SumsUrl);
-        }
+        // TheDownloadIsCheckedAgainstSha256Sums and TheSumsFileIsFoundInTheRelease moved with QemuRelease (10 Dec 2026,
+        // Spoke Manager): WineDroid is fetched by the shared release code, tested in Roda.Settings.Tests/SpokeManagerTests.cs.
 
         [Fact]
         public void RodasFoldersAreAtTheRoot()

@@ -217,7 +217,7 @@ namespace Roda.MenuBar
     }
 
     /// <summary>QEMU settings (2630A): which QEMU Roda uses and what it can do; another QEMU on the PC can be picked,
-    /// and Roda's own can be fetched from a release of Erlbon/qemu, only on a yes after the size is shown.</summary>
+    /// and Roda's own is fetched from a release of Erlbon/qemu through the Spokes page (2671A).</summary>
     internal sealed class QemuSettingsWindow : Window
     {
         private static QemuSettingsWindow _open;
@@ -253,6 +253,10 @@ namespace Roda.MenuBar
             _get.Click += (s, e) => GetRodasQemu();
             _pick.Click += (s, e) => Pick();
             _reset.Click += (s, e) => { MachinesMenu.Service.Store.Update(d => d.QemuPath = null); Fill(); };
+            // 2671A: Roda's QEMU added, updated or removed on the Spokes page shows here at once
+            Action<string> changed = id => { if (id == "qemu") Dispatcher.BeginInvoke(new Action(Fill)); };
+            Roda.MenuBar.Spokes.SpokeManager.Instance.Changed += changed;
+            Closed += (s, e) => Roda.MenuBar.Spokes.SpokeManager.Instance.Changed -= changed;
             Fill();
         }
 
@@ -300,37 +304,14 @@ namespace Roda.MenuBar
             Fill();
         }
 
-        // 2630A: shows the size, and downloads only on a yes
-        private async void GetRodasQemu()
+        // 2671A (10 Dec 2026): Roda's QEMU is a part. "Get Roda's QEMU..." opens Settings' Spokes page at QEMU, where Add
+        // shows the size and downloads only on a yes (2630A); one download path, still into C:\Roda\QEMU (2642B).
+        // This window reads what is there again when it comes back to the front.
+        private void GetRodasQemu()
         {
-            _get.IsEnabled = false;
-            Status(L("Looking up the latest release of Roda's QEMU..."));
-            try
-            {
-                var release = await QemuRelease.LatestAsync();
-                if (release == null)
-                {
-                    Status(L("Roda's QEMU is not published yet. Pick a QEMU on this PC meanwhile."));
-                    return;
-                }
-                string size = release.Size > 0 ? L("{0} MB", Math.Round(release.Size / 1048576.0)) : L("unknown size");
-                bool yes = MessageBox.Show(this, L("Download Roda's QEMU {0} ({1}) from github.com/{2} into {3}?", release.Tag, size, QemuRelease.Repository, RodaDrive.Qemu),
-                    Title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
-                if (!yes) { Status(null); return; }
-                var progress = new Progress<double>(p => Status(L("Downloading: {0} %", Math.Round(p * 100))));
-                string exe = await QemuRelease.DownloadAsync(release, progress);
-                MachinesMenu.Service.Store.Update(d => d.QemuPath = null);
-                Status(L("Roda's QEMU is in {0}.", Path.GetDirectoryName(exe)));
-                Fill();
-            }
-            catch (Exception ex)
-            {
-                Status(L("Roda's QEMU could not be fetched: {0}", ex.Message));
-            }
-            finally
-            {
-                _get.IsEnabled = true;
-            }
+            if (Roda.MenuBar.Spokes.SpokeManager.ShowPage == null) { Status(L("Roda's Spokes page could not be opened.")); return; }
+            Status(null);
+            Roda.MenuBar.Spokes.SpokeManager.ShowPage("qemu");
         }
 
         private void Status(string text)

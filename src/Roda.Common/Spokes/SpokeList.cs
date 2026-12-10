@@ -1,0 +1,265 @@
+// Roda addition (10 Dec 2026, Spoke Manager first slice: 2620C 2621A 2623B 2626A 2629A 2630A 2670A 2671A 2672C).
+// Licensed under the Apache License 2.0, like the rest of this tree. The rules behind the Spokes page, kept free of
+// windows and the network so they can be tested.
+//
+// A part is anything the manager can add (2620C): a Spoke, one of Roda's own optional pieces (the wallpapers), or an
+// outside program we build (Roda's QEMU). The list of parts is spokes.json (2623B): a copy is built into Roda, and the
+// copy put up with the latest Roda release is used once a check has read it, so a new Spoke needs only a new list.
+//
+// spokes.json, format 1:
+//   { "format": 1,
+//     "parts": [
+//       { "id": "wallpapers",              short, lower case, unique; the key in the record of installed parts
+//         "name": "Roda's wallpapers",     shown on the page
+//         "about": "...",                  what it does, one line
+//         "kind": "builtin" | "roda" | "program" | "spoke",
+//                                          builtin: carried inside Roda, updated with Roda (2670A);
+//                                          roda: a file on Roda's own release (the wallpapers, 2672C);
+//                                          program / spoke: a file on the part's own repository's release
+//         "repository": "Erlbon/Roda",     whose releases hold it (2623B)
+//         "asset": "Roda-wallpapers*.zip", the release file to fetch; "*" for any run of characters
+//         "folder": "roda:Wallpapers",     where it goes (see PartPlaces): roda:<name> next to Roda.exe, drive:<name>
+//                                          in C:\Roda (QEMU, 2642B), programs:Spoke-<name> in %LOCALAPPDATA%\Programs
+//         "check": "wallpapers.json",      a file that is there when the part is (and that the package must hold)
+//         "data": "data:Spoke-Vigil",      optional: its settings and data, taken only with the tick (2630A)
+//         "licence": "...", "neededBy": "...", optional, for the row's short page (2621A)
+//         "minRoda": "0.4.770", "maxRoda": "0.9.0" }   optional: which Roda versions it fits (2623B)
+//     ] }
+//
+// A part's own release may carry part.json (2626A): { "channels": [1], "minRoda": "0.4.770" }: the channel versions
+// it speaks, and the oldest Roda it works with. Without part.json a release fits every Roda the list allows.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Roda.Common.Updates;
+
+namespace Roda.Common.Spokes
+{
+    public enum PartKind { BuiltIn, Roda, Program, Spoke }
+
+    /// <summary>One line of spokes.json.</summary>
+    public sealed class PartEntry
+    {
+        public string Id { get; init; }
+        public string Name { get; init; }
+        public string About { get; init; }
+        public PartKind Kind { get; init; }
+        public string Repository { get; init; }
+        public string Asset { get; init; }
+        public string Folder { get; init; }
+        public string Check { get; init; }
+        public string Data { get; init; }
+        public string Licence { get; init; }
+        public string NeededBy { get; init; }
+        public Version MinRoda { get; init; }
+        public Version MaxRoda { get; init; }
+
+        /// <summary>True when the manager fetches it (not built in).</summary>
+        public bool IsSeparate => Kind != PartKind.BuiltIn;
+    }
+
+    /// <summary>The folders a part's "folder" and "data" may name, one root per kind of place.</summary>
+    public sealed class PartPlaces
+    {
+        /// <summary>The folder Roda.exe runs from: roda:&lt;name&gt; (the wallpapers).</summary>
+        public string RodaFolder { get; init; }
+        /// <summary>C:\Roda: drive:&lt;name&gt; (QEMU, 2642B).</summary>
+        public string DriveRoot { get; init; }
+        /// <summary>%LOCALAPPDATA%\Programs: programs:Spoke-&lt;name&gt; (2625B).</summary>
+        public string ProgramsFolder { get; init; }
+        /// <summary>%LOCALAPPDATA%: data:Spoke-&lt;name&gt;, a Spoke's settings and data (2630A).</summary>
+        public string DataRoot { get; init; }
+    }
+
+    public static class SpokeList
+    {
+        /// <summary>The newest spokes.json format this Roda reads; a list in a newer format is not used.</summary>
+        public const int Format = 1;
+
+        /// <summary>The channel version this Roda speaks with separate Spokes (2626A).</summary>
+        public const int ChannelVersion = 1;
+
+        /// <summary>The list file's name, inside Roda and on every Roda release (2623B).</summary>
+        public const string FileName = "spokes.json";
+
+        /// <summary>A part release's own file saying which channels and Rodas it fits (2626A).</summary>
+        public const string PartFileName = "part.json";
+
+        /// <summary>The list built into this Roda (the embedded spokes.json); never null.</summary>
+        public static IReadOnlyList<PartEntry> BuiltInList()
+        {
+            try
+            {
+                using var stream = typeof(SpokeList).Assembly.GetManifestResourceStream("Roda.Common.Spokes.spokes.json");
+                if (stream == null) return Array.Empty<PartEntry>();
+                using var reader = new StreamReader(stream);
+                return Parse(reader.ReadToEnd()) ?? (IReadOnlyList<PartEntry>)Array.Empty<PartEntry>();
+            }
+            catch (IOException)
+            {
+                return Array.Empty<PartEntry>();
+            }
+        }
+
+        private static readonly Regex IdRx = new Regex("^[a-z0-9][a-z0-9-]{0,39}$", RegexOptions.CultureInvariant);
+        private static readonly Regex FolderNameRx = new Regex(@"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$", RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Reads spokes.json. Null when it cannot be read or is in a newer format than this Roda knows. A line that
+        /// breaks a rule (no id, an id twice, a folder outside the places, no repository for a separate part) is left
+        /// out; the rest are kept.
+        /// </summary>
+        public static IReadOnlyList<PartEntry> Parse(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                var root = doc.RootElement;
+                if (root.ValueKind != JsonValueKind.Object) return null;
+                if (!root.TryGetProperty("format", out var f) || !f.TryGetInt32(out int format) || format < 1 || format > Format) return null;
+                if (!root.TryGetProperty("parts", out var parts) || parts.ValueKind != JsonValueKind.Array) return null;
+                var list = new List<PartEntry>();
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var p in parts.EnumerateArray())
+                {
+                    var e = ReadEntry(p);
+                    if (e != null && seen.Add(e.Id)) list.Add(e);
+                }
+                return list;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+
+        private static PartEntry ReadEntry(JsonElement p)
+        {
+            if (p.ValueKind != JsonValueKind.Object) return null;
+            string id = Str(p, "id");
+            string name = Str(p, "name");
+            if (id == null || !IdRx.IsMatch(id) || string.IsNullOrWhiteSpace(name)) return null;
+            PartKind kind;
+            switch (Str(p, "kind"))
+            {
+                case "builtin": kind = PartKind.BuiltIn; break;
+                case "roda": kind = PartKind.Roda; break;
+                case "program": kind = PartKind.Program; break;
+                case "spoke": kind = PartKind.Spoke; break;
+                default: return null;
+            }
+            string repository = Str(p, "repository");
+            if (repository != null && !ReleaseRules.IsRepository(repository)) return null;
+            var e = new PartEntry
+            {
+                Id = id,
+                Name = name.Trim(),
+                About = Str(p, "about"),
+                Kind = kind,
+                Repository = repository,
+                Asset = Str(p, "asset"),
+                Folder = Str(p, "folder"),
+                Check = Str(p, "check"),
+                Data = Str(p, "data"),
+                Licence = Str(p, "licence"),
+                NeededBy = Str(p, "neededBy"),
+                MinRoda = UpdateRules.ParseVersion(Str(p, "minRoda")),
+                MaxRoda = UpdateRules.ParseVersion(Str(p, "maxRoda")),
+            };
+            if (!e.IsSeparate) return e;
+            // a part the manager fetches must say from where, what and to where, all within the rules
+            if (e.Repository == null || string.IsNullOrWhiteSpace(e.Asset) || !e.Asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return null;
+            if (!FolderTokenOk(e.Folder, data: false)) return null;
+            if (e.Data != null && !FolderTokenOk(e.Data, data: true)) return null;
+            if (string.IsNullOrWhiteSpace(e.Check) || e.Check != Path.GetFileName(e.Check)) return null;
+            return e;
+        }
+
+        /// <summary>
+        /// True for a folder a part may use: roda:&lt;name&gt;, drive:&lt;name&gt; or programs:Spoke-&lt;name&gt; (one folder
+        /// name, never a path); for its settings and data only data:Spoke-&lt;name&gt;, so a tick can never reach Roda's own
+        /// settings.
+        /// </summary>
+        public static bool FolderTokenOk(string token, bool data)
+        {
+            if (string.IsNullOrEmpty(token)) return false;
+            int colon = token.IndexOf(':');
+            if (colon <= 0) return false;
+            string place = token.Substring(0, colon);
+            string name = token.Substring(colon + 1);
+            if (!FolderNameRx.IsMatch(name) || name.Contains("..") || name.EndsWith(".") || name.EndsWith(" ")) return false;
+            bool spokeName = name.StartsWith("Spoke-", StringComparison.Ordinal) && name.Length > "Spoke-".Length;
+            if (data) return place == "data" && spokeName;
+            switch (place)
+            {
+                case "roda": return true;
+                case "drive": return true;
+                case "programs": return spokeName;
+                default: return false;
+            }
+        }
+
+        /// <summary>The full path for a folder token; null when the token breaks the rules or its root is unknown.</summary>
+        public static string ResolveFolder(string token, PartPlaces places, bool data = false)
+        {
+            if (places == null || !FolderTokenOk(token, data)) return null;
+            int colon = token.IndexOf(':');
+            string place = token.Substring(0, colon);
+            string name = token.Substring(colon + 1);
+            string root = place switch
+            {
+                "roda" => places.RodaFolder,
+                "drive" => places.DriveRoot,
+                "programs" => places.ProgramsFolder,
+                "data" => places.DataRoot,
+                _ => null,
+            };
+            return string.IsNullOrEmpty(root) ? null : Path.Combine(root, name);
+        }
+
+        /// <summary>2623B: true when the list says the part fits this Roda (no limits: every Roda).</summary>
+        public static bool FitsRoda(PartEntry e, Version roda)
+        {
+            if (e == null) return false;
+            if (roda == null) return e.MinRoda == null && e.MaxRoda == null;
+            if (e.MinRoda != null && roda.CompareTo(e.MinRoda) < 0) return false;
+            if (e.MaxRoda != null && roda.CompareTo(e.MaxRoda) > 0) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// 2626A: reads a part release's part.json. Returns whether it fits this Roda, and whether a newer Roda would
+        /// fit it (false for a release that speaks only channels this Roda has outgrown). A missing or unreadable
+        /// part.json fits.
+        /// </summary>
+        public static (bool fits, bool newerRodaFits) FitsRelease(string partJson, Version roda, int channel = ChannelVersion)
+        {
+            if (string.IsNullOrWhiteSpace(partJson)) return (true, false);
+            try
+            {
+                using var doc = JsonDocument.Parse(partJson);
+                var r = doc.RootElement;
+                if (r.ValueKind != JsonValueKind.Object) return (true, false);
+                var min = UpdateRules.ParseVersion(Str(r, "minRoda"));
+                if (min != null && (roda == null || roda.CompareTo(min) < 0)) return (false, true);
+                if (r.TryGetProperty("channels", out var ch) && ch.ValueKind == JsonValueKind.Array)
+                {
+                    var channels = ch.EnumerateArray().Where(c => c.TryGetInt32(out _)).Select(c => c.GetInt32()).ToList();
+                    if (channels.Count > 0 && !channels.Contains(channel)) return (false, channels.Max() > channel);
+                }
+                return (true, false);
+            }
+            catch (JsonException)
+            {
+                return (true, false);
+            }
+        }
+
+        internal static string Str(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(v.GetString()) ? v.GetString() : null;
+    }
+}

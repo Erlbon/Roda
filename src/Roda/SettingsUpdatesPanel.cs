@@ -1,4 +1,5 @@
 using ManagedShell.Common.Helpers;
+using ManagedShell.Common.Logging;
 using Roda.Common;
 using Roda.Common.Localization;
 using Roda.Common.Updates;
@@ -27,6 +28,7 @@ namespace Roda
         private TextBlock _txtUpdateNewest, _txtUpdateStatus, _txtUpdateLooked;
         private Button _btnCheck, _btnUpdate;
         private CancellationTokenSource _updateCancel;
+        private StackPanel _pnlPartUpdates;                // the parts' share of the answer (2624A, SettingsSpokesPanel.cs)
 #endif
 
         private void loadUpdates()
@@ -51,7 +53,7 @@ namespace Roda
             pnlUpdates.Children.Add(_txtUpdateNewest);
 
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 4, 5, 2) };
-            _btnCheck = new Button { Content = "Check for updates", Padding = new Thickness(10, 2, 10, 2), ToolTip = "Asks GitHub which Roda is the newest. Roda never looks by itself." };
+            _btnCheck = new Button { Content = "Check for updates", Padding = new Thickness(10, 2, 10, 2), ToolTip = "Asks GitHub for the newest Roda and every part. Roda never looks by itself." };
             _btnCheck.Click += async (s, e) => await checkForUpdates();
             row.Children.Add(_btnCheck);
 
@@ -78,7 +80,12 @@ namespace Roda
                 _txtUpdateStatus.Text = DisplayString.Translate("This Roda was unzipped, not installed with the setup, so it cannot update itself: fetch the new zip from the release page.");
             pnlUpdates.Children.Add(_txtUpdateStatus);
 
+            // Spoke Manager (10 Dec 2026, 2624A): the same check covers every part; their answer shows here
+            _pnlPartUpdates = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(5, 0, 5, 8), Visibility = Visibility.Collapsed };
+            pnlUpdates.Children.Add(_pnlPartUpdates);
+
             showUpdateState();
+            showPartUpdates();
 #endif
         }
 
@@ -111,13 +118,26 @@ namespace Roda
             _txtUpdateNewest.Visibility = Visibility.Visible;
         }
 
+        // 2624A: one check for Roda and every part (the Spokes page's button runs this same check)
         private async System.Threading.Tasks.Task checkForUpdates()
         {
             _btnCheck.IsEnabled = false;
+            if (_btnSpokesCheck != null) _btnSpokesCheck.IsEnabled = false;
             _txtUpdateStatus.Text = DisplayString.Translate("Asking GitHub...");
+            if (_txtSpokesStatus != null) _txtSpokesStatus.Text = DisplayString.Translate("Asking GitHub...");
             var (release, error) = await RodaUpdater.CheckAsync();
+            try
+            {
+                await Roda.MenuBar.Spokes.SpokeManager.Instance.CheckAsync(release?.Release);
+            }
+            catch (Exception e)
+            {
+                ShellLogger.Warning($"Updates: the parts could not be looked up: {e.Message}");
+            }
+            if (_txtSpokesStatus != null) _txtSpokesStatus.Text = "";
             _lastLooked = DateTime.Now;
             _btnCheck.IsEnabled = true;
+            if (_btnSpokesCheck != null) _btnSpokesCheck.IsEnabled = true;
             if (release == null)
             {
                 _found = null;
@@ -131,6 +151,8 @@ namespace Roda
                 _txtUpdateStatus.Text = RodaUpdater.InstalledWithSetup ? "" : DisplayString.Translate("This Roda was unzipped, not installed with the setup, so it cannot update itself: fetch the new zip from the release page.");
             }
             showUpdateState();
+            showPartUpdates();
+            showSpokes();
         }
 
         private async System.Threading.Tasks.Task updateNow()

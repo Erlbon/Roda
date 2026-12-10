@@ -80,6 +80,7 @@ namespace Roda
             Step("statuspanel",loadStatusPanelTab);   // Roda addition (9 Dec 2026): SettingsStatusPanelTab.cs
             Step("ai", loadAiPage);             // Roda addition (7 Dec 2026, 2140A): SettingsAiPanel.cs
             Step("updates", loadUpdates);        // Roda addition (7 Dec 2026, 2315C-2320A): SettingsUpdatesPanel.cs
+            Step("spokes", loadSpokes);          // Roda addition (10 Dec 2026, 2621A): SettingsSpokesPanel.cs, before Updates
             Step("hot keys", loadHotKeys);
             Step("logging levels", loadLoggingLevels);
             Step("notification area", loadNotificationSettings);

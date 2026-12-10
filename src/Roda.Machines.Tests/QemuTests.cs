@@ -311,17 +311,8 @@ namespace Roda.Machines.Tests
             Assert.Equal("WHPX: Unexpected VP exit code 5", Qemu.LastLogError(log));
         }
 
-        [Fact]
-        public void ReleasePackageIsTheWindowsZip()
-        {
-            var json = JsonNode.Parse("{\"tag_name\":\"roda-11.2.0-1\",\"assets\":[{\"name\":\"source.tar.xz\",\"size\":1,\"browser_download_url\":\"u1\"},{\"name\":\"qemu-roda-win64.zip\",\"size\":123456,\"browser_download_url\":\"u2\"}]}");
-            var r = QemuRelease.FromReleaseJson(json);
-            Assert.Equal("roda-11.2.0-1", r.Tag);
-            Assert.Equal("qemu-roda-win64.zip", r.AssetName);
-            Assert.Equal("u2", r.DownloadUrl);
-            Assert.Equal(123456, r.Size);
-            Assert.Null(QemuRelease.FromReleaseJson(JsonNode.Parse("{\"assets\":[]}")));
-        }
+        // ReleasePackageIsTheWindowsZip moved with QemuRelease (10 Dec 2026, Spoke Manager): Roda's QEMU is a part now,
+        // fetched by the shared release code; Roda.Settings.Tests/SpokeManagerTests.cs tests its asset pattern.
     }
 
     public class QemuSnapshotTests
