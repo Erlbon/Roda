@@ -99,8 +99,71 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
   Android images are mostly Apache-2.0 (from AOSP) with some GPL-2.0 parts. Not checked yet:
   whether WSL 2's kernel can carry what Waydroid needs (Android's binder), which decides WSL
   against a VM. Its docs also name a paid licence as an option.
+- WineDroid (https://github.com/sohzm/winedroid; added 10 Dec 2026, Erlend: "can we utilize
+  something like this?" for Android apps, since the status panel and the program panel are
+  "android-adjacent in functionality"). GPL-3.0-only (its LICENSE file says "version 3
+  only"; GitHub shows NOASSERTION), Rust, about 545 stars, last push 10 Dec 2026, not
+  archived (checked on GitHub 10 Dec 2026).
+  Runs Android APK files directly without booting Android: it runs the apps' DEX code
+  itself, imitates Android's framework, and draws with Skia (a JIT on desktop builds). No VM
+  and no Android image, so it is far lighter than Waydroid or WSA. Builds for macOS and
+  Linux, plus a WebAssembly build that runs in a browser; no Windows build is documented.
+  Its README calls it very early, with limited app support, and outside contributions are
+  paused during a refactor.
+  Browser demo tried 10 Dec 2026, 09:57 to 09:59 (https://winedroid.soham.sh/demo/, in the
+  app's browser pane): five demo apps, plus a button to load your own APK; the page also
+  loads icons for Flappy Bird and Dr. Driving but shows no buttons for them.
+  - Calculator (OpenCalc): works, 7 x 8 gave 56, but taps given quickly were lost.
+  - Files (Little File Explorer): works; a made-up Android storage with the usual
+    folders, opens a folder (empty); a dark bar is drawn under the path.
+  - Meditation Timer: list, detail page and the running timer all work; text on the detail
+    page is cut off at the right edge.
+  - Weather: opens but shows "null" everywhere. The browser build has no network: its console
+    says "host HTTP transport unavailable: Function not implemented". Currency was not tried
+    for the same reason.
+  - The first tap on a fresh screen was often lost.
+  So simple offline apps work in the browser build today; anything that needs the network
+  does not.
+  What we can reuse: GPL, so ideas only inside Roda; as an outside engine of Spoke-Quadrum
+  it would need a Windows port, or its WebAssembly build run in Roda's shared web engine
+  (which needs no port, and could show an Android app inside a panel as a first test).
+  Watch it; nothing to build yet. For borrowing Android's own panel design, see the next
+  section.
 - Fits: Spoke-Quadrum (machines: VMs, containers, WSL). Each would be an outside engine,
   started and shown through Roda, never built in.
+
+## Android's own panels, taken from its code: AOSP (added 10 Dec 2026)
+
+Erlend, 10 Dec 2026: the status panel and the program panel are "android-adjacent in
+functionality"; "also add the idea about using android gui ideas directly from the code".
+
+The idea: take the GUI ideas straight from Android's source instead of copying them from
+screenshots. The Android Open Source Project (https://source.android.com) is Apache-2.0
+for most of its code, so under the borrowing rule its code can be ported with its notice.
+Licence headers are to be checked file by file when porting; some parts of AOSP carry
+other licences.
+
+- Where in AOSP:
+  - SystemUI (`frameworks/base/packages/SystemUI`): the quick-settings tiles (a grid of
+    toggles the user can reorder, add and remove), the notification shade (notifications
+    grouped by app, swiped away, expanded in place), heads-up notifications, the brightness
+    slider, media controls in the shade, the volume dialog and the power menu.
+  - Launcher3 (`packages/apps/Launcher3`): the app drawer (all apps A to Z with a search at
+    the top), folders, the favourites row and widgets.
+- What it maps to in Roda:
+  - status panel: quick-settings tiles, the notification shade, media controls, brightness
+    and volume;
+  - program panel: the app drawer, its search, folders, the favourites row.
+- How: Android's code is Java and Kotlin, drawn with Android's own views or Jetpack
+  Compose, so nothing runs as it is. Porting means reading its data model and behaviour
+  (how tiles are listed, ordered, saved and edited; how notifications are grouped and
+  ranked) and writing it again in C# and WPF, with the AOSP notice in Roda's notices.
+  The look is ideas; the rules and the model are what is worth porting.
+- Not looked at yet: which classes hold the tile model and the notification grouping, and
+  the exact licence header on each.
+- Fits: the status panel and the program panel, in Roda itself (Apache-2.0, so no engine
+  needed). WineDroid (previous section) is the other half: Android apps themselves, which
+  stays an outside engine.
 
 ## CSV and SQL client (need, added 9 Dec 2026)
 

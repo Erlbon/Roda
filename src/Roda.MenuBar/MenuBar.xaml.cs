@@ -101,6 +101,8 @@ namespace Roda.MenuBar
 
         private void setupChildren()
         {
+            // 2590A (10 Dec 2026): the left items are flat at rest, a box only under the pointer and while open
+            foreach (MenuItem left in new[] { RodaMenu, ProgramsMenu, PlacesMenu, AboutMenu }) Roda.Common.FlatMenuButton.Apply(left);
             stacksContainer.MenuBar = this;
             programsMenuControl.MenuBar = this;
             programsMenuControl.Prepare();   // Roda (8 Dec 2026, 2370C): built at start, hidden, so the first open is instant
@@ -113,6 +115,7 @@ namespace Roda.MenuBar
             setupMachinesMenu();
             setupSettingsMenu();
             setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A)
+            setupFrontProgramMenu();   // Roda addition (10 Dec 2026, 1925A): last on the left side
         }
 
 #if !RODAPE
@@ -130,6 +133,7 @@ namespace Roda.MenuBar
             if (_settingsMenu == null)
             {
                 _settingsMenu = new SettingsMenu(_settings);
+                Roda.Common.FlatMenuButton.Apply(_settingsMenu.Root);   // 2590A
                 if (AboutMenu.Parent is Menu left)
                 {
                     int after = _machinesMenu != null && left.Items.Contains(_machinesMenu.Root)
@@ -179,6 +183,7 @@ namespace Roda.MenuBar
             if (_machinesMenu == null)
             {
                 _machinesMenu = new MachinesMenu();
+                Roda.Common.FlatMenuButton.Apply(_machinesMenu.Root);   // 2590A
                 _ = MachinesMenu.Service;   // starts the reading now, so 1936B alerts come even before the menu opens
                 if (Screen.Primary)
                 {
@@ -730,6 +735,7 @@ namespace Roda.MenuBar
                 }
             }
             closeDesktopMenu();   // Roda addition (7 Dec 2026, 2195A): the desktop item and its keys
+            closeFrontProgramMenu();   // 1925A
 #endif
         }
 
@@ -871,6 +877,9 @@ namespace Roda.MenuBar
                     case nameof(_settings.EnableMoveWindowDesktopHotKeys):
                     case nameof(_settings.MoveWindowDesktopHotKeyModifiers):
                         setupDesktopMenu();
+                        break;
+                    case nameof(_settings.EnableFrontProgramMenu):    // Roda addition (10 Dec 2026, 1925A)
+                        setupFrontProgramMenu();
                         break;
                 }
             }

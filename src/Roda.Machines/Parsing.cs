@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Roda.Machines
@@ -179,6 +180,75 @@ namespace Roda.Machines
             lines.Insert(0, "full address:s:" + address);
             if (!string.IsNullOrWhiteSpace(user)) lines.Insert(1, "username:s:" + user);
             return string.Join("\r\n", lines) + "\r\n";
+        }
+
+        private static readonly string[] ReservedFileNames =
+        {
+            "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+        };
+
+        /// <summary>The file name of Roda's own .rdp file for a computer (10 Dec 2026): its name in Roda's list, else
+        /// its address. Remote Desktop Connection shows the file's name in its title and on the taskbar, so a file named
+        /// after the id showed as "ba042b8ada114...". Characters a file name cannot hold become "_".</summary>
+        public static string RdpFileName(RemoteComputer pc)
+        {
+            string name = !string.IsNullOrWhiteSpace(pc?.Name) ? pc.Name : pc?.Address ?? "";
+            var invalid = System.IO.Path.GetInvalidFileNameChars();
+            var sb = new StringBuilder(name.Length);
+            foreach (char c in name.Trim()) sb.Append(Array.IndexOf(invalid, c) >= 0 ? '_' : c);
+            string safe = sb.ToString();
+            if (safe.Length > 80) safe = safe.Substring(0, 80);
+            safe = safe.TrimEnd('.', ' ');
+            if (safe.Trim('_').Length == 0) safe = MachinesText.L("Remote computer");
+            if (ReservedFileNames.Contains(safe, StringComparer.OrdinalIgnoreCase)) safe += "_";
+            return safe + ".rdp";
+        }
+
+        /// <summary>True when a Remote Desktop Connection command line is connected to this computer: it opened one of
+        /// Roda's own .rdp files for it (anything under <paramref name="rdpFolder"/> named by its id, the old
+        /// "&lt;id&gt;.rdp" included), the .rdp file it came from, or "/v:" with its address.</summary>
+        public static bool RdpCommandLineMatches(string commandLine, RemoteComputer pc, string rdpFolder)
+        {
+            if (string.IsNullOrEmpty(commandLine) || pc == null) return false;
+            if (!string.IsNullOrEmpty(rdpFolder) && !string.IsNullOrEmpty(pc.Id))
+            {
+                string own = System.IO.Path.Combine(rdpFolder, pc.Id);
+                int at = commandLine.IndexOf(own, StringComparison.OrdinalIgnoreCase);
+                if (at >= 0)
+                {
+                    int after = at + own.Length;
+                    // "<id>\name.rdp" or "<id>.rdp", not another id that starts with this one
+                    if (after < commandLine.Length && (commandLine[after] == '\\' || commandLine[after] == '/' || commandLine[after] == '.')) return true;
+                }
+            }
+            if (!string.IsNullOrWhiteSpace(pc.RdpFile) && commandLine.IndexOf(pc.RdpFile, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (!string.IsNullOrWhiteSpace(pc.Address))
+            {
+                var v = new Regex(@"(^|\s)/v:""?" + Regex.Escape(pc.Address.Trim()) + @"""?(\s|$)", RegexOptions.IgnoreCase);
+                if (v.IsMatch(commandLine)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>True when an ssh command line connects to this computer: its arguments are the ones Roda gives
+        /// ssh for it (<see cref="SshTarget"/>), spaces and case ignored.</summary>
+        public static bool SshCommandLineMatches(string commandLine, RemoteComputer pc)
+        {
+            if (string.IsNullOrWhiteSpace(commandLine) || pc == null) return false;
+            string rest = commandLine.TrimStart();
+            if (rest.StartsWith("\""))
+            {
+                int end = rest.IndexOf('"', 1);
+                rest = end < 0 ? "" : rest.Substring(end + 1);
+            }
+            else
+            {
+                int space = rest.IndexOfAny(new[] { ' ', '\t' });
+                rest = space < 0 ? "" : rest.Substring(space);
+            }
+            static string Squash(string s) => Regex.Replace(s ?? "", @"\s+", " ").Trim();
+            return string.Equals(Squash(rest), Squash(SshTarget(pc)), StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>The "user@host -p port" or alias that Windows' ssh is given.</summary>

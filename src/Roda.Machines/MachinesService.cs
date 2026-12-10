@@ -94,6 +94,7 @@ namespace Roda.Machines
                     snap.Sandbox = old.Sandbox;
                 }
                 snap.Remote = Store.RemoteMachines();
+                try { Remote.MarkOpenConnections(snap.Remote); } catch { }
                 Store.Apply(snap.All);
                 ApplyPending(snap);
 
@@ -162,7 +163,9 @@ namespace Roda.Machines
                         Sandbox.Connect(id);
                         break;
                     default:
-                        Remote.Connect(m.Remote);
+                        // a Remote Desktop window that is open already comes to the front: a second mstsc to the
+                        // same computer would take over the session and close the first window
+                        if (!Remote.ShowConnection(m)) Remote.Connect(m.Remote);
                         break;
                 }
             }
