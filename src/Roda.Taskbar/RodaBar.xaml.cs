@@ -320,6 +320,10 @@ namespace Roda.Taskbar
                     if (string.IsNullOrEmpty(title) && mw != null) title = mw.Title ?? "";
                     entry.Title = title;
 
+                    // 2592A: the program's own name, only while the line shows it (asked until it is found; cached)
+                    if (entry.ProgramTextMode == 3 && string.IsNullOrEmpty(entry.ProgramName))
+                        entry.ProgramName = ProgramNames.Resolve(entry.Handle, entry.ExePath);
+
                     if (entry.Icon == null && mw?.Icon != null)
                     {
                         entry.Icon = mw.Icon; // ManagedShell's icon costs nothing here: always taken when it comes
@@ -421,13 +425,19 @@ namespace Roda.Taskbar
         }
 
         #region Roda switches (3 Dec 2026, 841A and 842B)
-        /// <summary>Settings.RodaBarProgramText, kept to 0-2 (1, the file name, when there are no Settings).</summary>
+        /// <summary>Settings.RodaBarProgramText, kept to 0-3 (1, the file name, when there are no Settings). 3, the
+        /// program's own name (2592A, 10 Dec 2026), is not in RodaPE: there the file name is the useful fact.</summary>
         private int ProgramTextMode
         {
             get
             {
                 int mode = _settings?.RodaBarProgramText ?? 1;
-                return mode < 0 || mode > 2 ? 1 : mode;
+#if RODAPE
+                int top = 2;
+#else
+                int top = 3;
+#endif
+                return mode < 0 || mode > top ? 1 : mode;
             }
         }
 
