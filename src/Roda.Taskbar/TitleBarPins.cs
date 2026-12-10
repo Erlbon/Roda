@@ -191,13 +191,16 @@ namespace Roda.Taskbar
     /// <summary>One pin: a small no-activate window that sits on its target's title bar.</summary>
     internal sealed class TitleBarPin : Window
     {
-        // a push pin: the head (closed, so it can be filled), the bar across its top, the needle
-        private static readonly Geometry Head = Geometry.Parse("M6,1.5 h4 v5 L12.5,9.5 h-9 L6,6.5 z");
-        private static readonly Geometry BarAndNeedle = Geometry.Parse("M4.5,1.5 h7 M8,9.5 v5");
+        // 10 Dec 2026: the pushpin stuck in the cork, tipped toward the viewer: head, waist, collar, each a closed part so
+        // the pin can be filled. The same drawing as IconPin in RodaBar.xaml (16 grid) and EdgePanelStyles.xaml (24 grid),
+        // approved as PIN-CANDIDATE-9AD8C562; keep the three copies alike.
+        private static readonly Geometry PinShape = Geometry.Parse("F1 M6.64,1.61 L5.87,2.97 L5.83,4.68 L6.48,6.5 L7.77,8.23 L9.5,9.52 L11.32,10.17 L13.03,10.13 L14.39,9.36 L15.16,7.99 L15.2,6.29 L14.55,4.47 L13.26,2.74 L11.53,1.45 L9.71,0.8 L8.01,0.84 L6.64,1.61 Z M14.39,9.36 L13.03,10.13 L11.32,10.17 L9.5,9.52 L7.77,8.23 L6.48,6.5 L5.83,4.68 L5.87,2.97 L6.64,1.61 L5.32,2.92 L4.56,4.29 L4.52,5.99 L5.16,7.82 L6.46,9.54 L8.18,10.84 L10.01,11.48 L11.71,11.44 L13.08,10.68 L14.39,9.36 Z M8.25,10.86 L8.18,10.84 L6.46,9.54 L5.16,7.82 L5.14,7.75 L4.36,8.54 L4.03,9.77 L4.81,11.19 L6.23,11.97 L7.46,11.64 L8.25,10.86 Z M8.78,11.05 L8.25,10.86 L7.46,11.64 L6.23,11.97 L4.81,11.19 L4.03,9.77 L4.36,8.54 L5.14,7.75 L4.95,7.22 L4.21,6.96 L2.71,6.99 L1.51,7.67 L0.83,8.87 L0.8,10.37 L1.37,11.97 L2.51,13.49 L4.03,14.63 L5.63,15.2 L7.13,15.17 L8.33,14.49 L9.01,13.29 L9.04,11.79 L8.78,11.05 Z");
+        // 10 Dec 2026: the pin while its window is not kept on top: out of the cork (IconPinOff in RodaBar.xaml)
+        private static readonly Geometry PinShapeOff = Geometry.Parse("F1 M7.91,1.49 L7.27,2.65 L7.23,4.1 L7.78,5.65 L8.88,7.12 L10.35,8.22 L11.9,8.77 L13.35,8.73 L14.51,8.09 L15.17,6.92 L15.2,5.47 L14.65,3.92 L13.55,2.45 L12.08,1.35 L10.53,0.8 L9.08,0.83 L7.91,1.49 Z M14.51,8.09 L13.35,8.73 L11.9,8.77 L10.35,8.22 L8.88,7.12 L7.78,5.65 L7.23,4.1 L7.27,2.65 L7.91,1.49 L6.79,2.61 L6.15,3.77 L6.11,5.22 L6.66,6.77 L7.76,8.24 L9.23,9.34 L10.78,9.89 L12.23,9.85 L13.39,9.21 L14.51,8.09 Z M9.28,9.36 L9.23,9.34 L7.76,8.24 L6.66,6.77 L6.64,6.72 L5.97,7.39 L5.7,8.43 L6.36,9.64 L7.57,10.3 L8.61,10.03 L9.28,9.36 Z M9.74,9.52 L9.28,9.36 L8.61,10.03 L7.57,10.3 L6.36,9.64 L5.7,8.43 L5.97,7.39 L6.64,6.72 L6.48,6.26 L5.85,6.04 L4.58,6.07 L3.55,6.64 L2.98,7.67 L2.95,8.95 L3.43,10.31 L4.4,11.6 L5.69,12.57 L7.05,13.05 L8.33,13.02 L9.36,12.45 L9.93,11.42 L9.96,10.15 L9.74,9.52 Z M4.2,11.34 L0.8,15.09 L0.81,15.19 L0.91,15.2 L4.66,11.8 L4.4,11.6 L4.2,11.34 Z");
 
         private readonly IntPtr _target;
         private readonly Border _box;
-        private readonly Path _head, _rest;
+        private readonly Path _pin;
         private IntPtr _hwnd;
         private bool _shown;
         private bool? _lastOnTop;
@@ -218,11 +221,10 @@ namespace Roda.Taskbar
             Height = 20;
             Cursor = Cursors.Hand;
 
-            _head = new Path { Data = Head, StrokeThickness = 1.3, StrokeLineJoin = PenLineJoin.Round };
-            _rest = new Path { Data = BarAndNeedle, StrokeThickness = 1.3, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+            // a thinner line than before (1.1, was 1.3): the pushpin's three parts sit close together
+            _pin = new Path { Data = PinShape, StrokeThickness = 1.1, StrokeLineJoin = PenLineJoin.Round };
             var glyph = new Grid { Width = 16, Height = 16 };
-            glyph.Children.Add(_head);
-            glyph.Children.Add(_rest);
+            glyph.Children.Add(_pin);
             _box = new Border
             {
                 CornerRadius = new CornerRadius(4),
@@ -270,9 +272,10 @@ namespace Roda.Taskbar
             if (!force && _lastOnTop == onTop) return;
             _lastOnTop = onTop;
             string ink = onTop ? "RodaBarAmber" : "RodaBarMuted";
-            _head.SetResourceReference(Shape.StrokeProperty, ink);
-            _rest.SetResourceReference(Shape.StrokeProperty, ink);
-            if (onTop) _head.SetResourceReference(Shape.FillProperty, "RodaBarAmber"); else _head.Fill = Brushes.Transparent;
+            // kept on top: filled amber, its part lines in the box's own colour so they stay visible (as the status panel)
+            _pin.Data = onTop ? PinShape : PinShapeOff;
+            _pin.SetResourceReference(Shape.StrokeProperty, onTop ? "RodaBarRise" : ink);
+            if (onTop) _pin.SetResourceReference(Shape.FillProperty, "RodaBarAmber"); else _pin.Fill = Brushes.Transparent;
             _box.SetResourceReference(Border.BorderBrushProperty, IsMouseOver ? "RodaBarAmber" : (onTop ? "RodaBarAmber" : "RodaBarLine"));
             ToolTip = onTop
                 ? "Kept on top of other windows. Click to let it go behind them again."
