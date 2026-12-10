@@ -702,6 +702,7 @@ The first slice (10 Dec 2026, cards 2670-2672; decision page `roda-spoke-manager
 | Card | What | Size | Note |
 |---|---|---|---|
 | 2670A | Spokes that Roda carries inside itself (Spoke-Capio, 3ae; Spoke-Vigil, 2508A and 2510B) stay built in. The Spokes page lists them as "Built into Roda", updated with Roda itself, with no Add or Remove. 2622A holds for separate Spokes. Erlend: "Both are system essentials. Capio is what we use to get the rest, right?" | - | - |
+| - | Asked in chat after 2670A (10 Dec 2026): our own parts keep coming from their GitHub releases through the Spoke Manager (2623B); Spoke-Capio gets other people's programs from Pinget, winget and Chocolatey. Not through Capio and winget (2623C), which would make every release wait for Microsoft's review. Erlend: "Keep as is" | - | - |
 | 2671A | QEMU is a part on the Spokes page. "Get Roda's QEMU..." stays in the Machines menu and QEMU settings and opens the Spokes page at QEMU, as "Get it..." does (2628A). One download path; QEMU stays in C:\Roda\QEMU (2642B), and its updates come with the one "Check for updates" | small | - |
 | 2672C | The slice moves two real parts: Roda's wallpapers leave the setup and become a part on Roda's own release (the first run's wallpaper question, 2000A, then offers "Get Roda's wallpapers" first; an existing install keeps the ones it has), and QEMU, once Erlbon/qemu has a release | medium | - |
 
