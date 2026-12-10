@@ -1,0 +1,175 @@
+// Roda addition (10 Dec 2026, Spoke-Capio slice 5). Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Capio.Engine.Managers;
+using Capio.Engine.Operations;
+using Capio.Engine.Packages;
+using Roda.AppGrabber;
+using Roda.Programs;
+using Xunit;
+
+namespace Roda.Programs.Tests
+{
+    public class ProgramsTests
+    {
+        private static PackageUpdate Update(string id, string name, string from, string to, MatchConfidence match = MatchConfidence.Confirmed) =>
+            new PackageUpdate
+            {
+                Installed = new InstalledPackage
+                {
+                    Key = new PackageKey("pinget", "winget", id),
+                    Name = name,
+                    InstalledVersion = from,
+                    LocalId = "ARP\\Machine\\X64\\" + id,
+                    Match = match,
+                },
+                AvailableVersion = to,
+            };
+
+        [Fact]
+        public void NoUpdatesMeansNoAlert()
+        {
+            Assert.Null(UpdatesAlert.Text(Array.Empty<PackageUpdate>()));
+            Assert.Null(UpdatesAlert.Text(null));
+        }
+
+        [Fact]
+        public void AlertNamesOneProgram()
+        {
+            var text = UpdatesAlert.Text(new[] { Update("Mozilla.Firefox", "Firefox", "1", "2") }).Value;
+            Assert.Equal("1 program has an update", text.Title);
+            Assert.Equal("Firefox.", text.Message);
+        }
+
+        [Fact]
+        public void AlertListsThreeAndCountsTheRest()
+        {
+            var updates = new[]
+            {
+                Update("A", "Alpha", "1", "2"), Update("B", "Beta", "1", "2"), Update("C", "Gamma", "1", "2"),
+                Update("D", "Delta", "1", "2"), Update("E", "Epsilon", "1", "2"),
+            };
+            var text = UpdatesAlert.Text(updates).Value;
+            Assert.Equal("5 programs have updates", text.Title);
+            Assert.Equal("Alpha, Beta, Gamma and 2 more.", text.Message);
+
+            var three = UpdatesAlert.Text(updates.Take(3).ToList()).Value;
+            Assert.Equal("Alpha, Beta and Gamma.", three.Message);
+        }
+
+        [Fact]
+        public void AlertWarnsAboutNameOnlyMatches()
+        {
+            var text = UpdatesAlert.Text(new[]
+            {
+                Update("A", "Alpha", "1", "2"),
+                Update("B", "Beta", "1", "2", MatchConfidence.NameOnly),
+            }).Value;
+            Assert.Equal("Alpha and Beta. 1 of them is linked by its name only: check it before updating.", text.Message);
+        }
+
+        [Fact]
+        public void SignatureChangesOnlyWithPackagesOrVersions()
+        {
+            var a = new[] { Update("A", "Alpha", "1", "2"), Update("B", "Beta", "1", "3") };
+            var sameOtherOrder = new[] { Update("B", "Beta", "1", "3"), Update("A", "Alpha", "1.5", "2") };
+            var newVersion = new[] { Update("A", "Alpha", "1", "2"), Update("B", "Beta", "1", "4") };
+            Assert.Equal(UpdatesAlert.Signature(a), UpdatesAlert.Signature(sameOtherOrder));
+            Assert.NotEqual(UpdatesAlert.Signature(a), UpdatesAlert.Signature(newVersion));
+            Assert.Equal("", UpdatesAlert.Signature(null));
+        }
+
+        [Fact]
+        public void TranslationIsUsedAndABrokenOneFallsBack()
+        {
+            var before = ProgramsText.Translate;
+            try
+            {
+                ProgramsText.Translate = s => s == "{0} programs have updates" ? "{0} programmer har oppdateringer" : s;
+                Assert.Equal("2 programmer har oppdateringer", UpdatesAlert.Text(new[] { Update("A", "A", "1", "2"), Update("B", "B", "1", "2") }).Value.Title);
+                ProgramsText.Translate = s => s == "{0} programs have updates" ? "{1} feil" : s;
+                Assert.Equal("2 programs have updates", ProgramsText.F("{0} programs have updates", 2));
+                ProgramsText.Translate = s => throw new InvalidOperationException();
+                Assert.Equal("Close", ProgramsText.L("Close"));
+            }
+            finally
+            {
+                ProgramsText.Translate = before;
+            }
+        }
+
+        [Fact]
+        public void RecommendedListIsWellFormed()
+        {
+            IReadOnlyList<ProgramEntry> list = RecommendedList.Read();
+            Assert.True(list.Count >= 20);
+            foreach (ProgramEntry e in list)
+            {
+                Assert.True(e.Id != null || e.Choco != null, "line " + e.Line + " has no package");
+                Assert.False(string.IsNullOrWhiteSpace(e.Name), "line " + e.Line + " has no name");
+                Assert.NotNull(FreedesktopCategories.ColumnOf(e.Categories.FirstOrDefault()));
+            }
+            Assert.Equal(list.Count, list.Select(e => (e.Id ?? "choco:" + e.Choco).ToLowerInvariant()).Distinct().Count());
+            Assert.Equal(list.Count(e => e.Choco != null), list.Where(e => e.Choco != null).Select(e => e.Choco.ToLowerInvariant()).Distinct().Count());
+        }
+
+        [Fact]
+        public void RecommendedListGroupsInTheMenusOrder()
+        {
+            IReadOnlyList<RecommendedGroup> groups = RecommendedList.Group(RecommendedList.Read());
+            List<string> columns = FreedesktopCategories.Columns().Select(c => c.Code).ToList();
+            List<int> order = groups.Select(g => columns.FindIndex(c => c.Equals(g.Column, StringComparison.OrdinalIgnoreCase))).ToList();
+            Assert.DoesNotContain(-1, order);
+            Assert.Equal(order.OrderBy(i => i), order);
+            Assert.Contains(groups, g => g.Column == "Network" && g.Entries.Any(e => e.Choco == "filezilla" && e.Id == null));
+        }
+
+        [Fact]
+        public void UnknownCategoryGoesUnderOther()
+        {
+            var groups = RecommendedList.Group(new[] { new ProgramEntry { Id = "X.Y", Name = "X", Categories = new[] { "NoSuchThing" } } });
+            Assert.Single(groups);
+            Assert.Equal("", groups[0].Column);
+            Assert.Equal("Other", groups[0].Heading);
+        }
+
+        [Fact]
+        public void InstalledAsFindsWingetChocolateyAndClaimedPrograms()
+        {
+            var firefox = new ProgramEntry { Id = "Mozilla.Firefox", Choco = "firefox", Name = "Firefox" };
+            var git = new ProgramEntry { Id = "Git.Git", Choco = "git", Name = "Git" };
+            var vlc = new ProgramEntry { Id = "VideoLAN.VLC", Choco = "vlc", Name = "VLC" };
+            var zilla = new ProgramEntry { Choco = "filezilla", Name = "FileZilla" };
+            var gimp = new ProgramEntry { Id = "GIMP.GIMP.3", Choco = "gimp", Name = "GIMP" };
+
+            InstalledPackage Pkg(string manager, string source, string id, string version) => new InstalledPackage
+            {
+                Key = new PackageKey(manager, source, id), Name = id, InstalledVersion = version, LocalId = id,
+            };
+            var installed = new ScanResult<InstalledPackage>(
+                new[] { Pkg("pinget", "winget", "Mozilla.Firefox", "146.0"), Pkg("chocolatey", "chocolatey", "git", "2.52.0"), Pkg("chocolatey", "chocolatey", "filezilla", "3.69") },
+                Array.Empty<string>())
+            {
+                Hidden = new[] { new HiddenProgram(new PackageKey("pinget", "winget", "VideoLAN.VLC"), "ARP\\Machine\\X64\\VLC", new PackageKey("chocolatey", "chocolatey", "vlc")) },
+            };
+
+            Assert.Equal("146.0", RecommendedList.InstalledAs(firefox, installed));
+            Assert.Equal("2.52.0", RecommendedList.InstalledAs(git, installed));
+            Assert.Equal("3.69", RecommendedList.InstalledAs(zilla, installed));
+            Assert.Equal("chocolatey/vlc", RecommendedList.InstalledAs(vlc, installed));
+            Assert.Null(RecommendedList.InstalledAs(gimp, installed));
+        }
+
+        [Fact]
+        public void HelperCommandLineIsQuotedAndCarriesAgreement()
+        {
+            Assert.Equal("install \"chocolatey\" \"filezilla\" \"C:\\T\\r 1.json\" --accept-agreements",
+                ProgramsService.HelperArguments(OperationKind.Install, "chocolatey", "filezilla", "C:\\T\\r 1.json", accept: true));
+            Assert.Equal("update \"chocolatey\" \"git\" \"r.json\"",
+                ProgramsService.HelperArguments(OperationKind.Update, "chocolatey", "git", "r.json", accept: false));
+            Assert.Equal("uninstall \"chocolatey\" \"badid\" \"r.json\"",
+                ProgramsService.HelperArguments(OperationKind.Uninstall, "chocolatey", "bad\"id", "r.json", accept: false));
+        }
+    }
+}

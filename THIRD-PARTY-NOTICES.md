@@ -63,3 +63,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
+
+## Spoke-Capio (Apache 2.0) and the libraries it brings
+
+Source: https://github.com/Erlbon/Spoke-Capio, in `Spokes/Spoke-Capio` (a git submodule). Used by `src/Roda.Programs`
+and `RodaPrograms.exe` (10 Dec 2026). Spoke-Capio adapts code from UniGetUI (MIT) and ships Devolutions.Pinget.Core
+and Devolutions.Psign.Core (both MIT), which land beside Roda.exe. Their notices are in
+`Spokes/Spoke-Capio/THIRD-PARTY-NOTICES.md`.
