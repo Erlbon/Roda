@@ -74,19 +74,25 @@ namespace Roda.Clock.Tests
         }
 
         [Fact]
-        public void Folded_line_is_the_taskbars_time_and_date_in_windows_own_short_forms()
+        public void Folded_line_starts_with_date_year_and_time_and_no_weekday()
         {
-            // the patterns set by hand, as Windows' region settings would: the tests do not lean on ICU's data
-            var norwegian = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
-            norwegian.DateTimeFormat.ShortTimePattern = "HH:mm";
-            norwegian.DateTimeFormat.ShortDatePattern = "dd.MM.yyyy";
-            norwegian.DateTimeFormat.DateSeparator = ".";
-            Assert.Equal("14:07   09.12.2026", StatusClock.TaskbarLine(Mockup, norwegian));
+            var en = System.Globalization.CultureInfo.InvariantCulture;
+            // Erlend, 10 Dec 2026: "Do not need the weekdays as default"
+            Assert.Equal("d MMM yyyy HH:mm", StatusClock.FoldedDefault);
+            Assert.Equal("9 Dec 2026 14:07", StatusClock.FoldedLine(Mockup, "", en));
+            Assert.Equal("9 Dec 2026 14:07", StatusClock.FoldedLine(Mockup, null, en));
+            Assert.False(ClockFormatOptions.TryParse(StatusClock.FoldedDefault).Weekday);
+        }
 
-            var american = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
-            american.DateTimeFormat.ShortTimePattern = "h:mm tt";
-            american.DateTimeFormat.ShortDatePattern = "M/d/yyyy";
-            Assert.Equal("2:07 PM   12/9/2026", StatusClock.TaskbarLine(Mockup, american));
+        [Fact]
+        public void Folded_line_follows_the_same_ticks_as_the_menu_bar_clock()
+        {
+            var en = System.Globalization.CultureInfo.InvariantCulture;
+            string ticked = new ClockFormatOptions { Weekday = true, Seconds = true, WeekNumber = true }.Compose();
+            Assert.Equal("w50 Wed 14:07:32", StatusClock.FoldedLine(Mockup, ticked, en));
+            Assert.True(StatusClock.FoldedHasWeek(ticked));      // the week beside the line steps aside
+            Assert.False(StatusClock.FoldedHasWeek(""));          // the start value has none: the week stays beside it
+            Assert.False(StatusClock.FoldedHasWeek("'Week' HH:mm"));   // quoted text is not the week
         }
 
         [Fact]

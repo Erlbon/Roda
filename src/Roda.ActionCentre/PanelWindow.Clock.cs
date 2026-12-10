@@ -136,15 +136,19 @@ namespace Roda.ActionCentre
             }
             if (_blockFolded)
             {
-                // one line: the taskbar's time and date, written again when the minute turns
-                string line = StatusClock.TaskbarLine(now);
+                // one line: the time in the format set with the clock's ticks (Settings, Status panel), written again
+                // when it reads differently; the week beside it only when the format has none of its own
+                string format = _options.StatusBlockFoldedFormat;
+                string line = StatusClock.FoldedLine(now, format);
                 if (line != _foldedShownMinute)
                 {
                     _foldedShownMinute = line;
                     BlockDate.Text = line;
+                    BlockWeek.Visibility = StatusClock.FoldedHasWeek(format) ? Visibility.Collapsed : Visibility.Visible;
                 }
                 return;
             }
+            BlockWeek.Visibility = Visibility.Visible;
             if (_blockView != StatusBlockView.Clock) return;
 
             BuildBigClock(force: false);   // the look may have been changed in Settings

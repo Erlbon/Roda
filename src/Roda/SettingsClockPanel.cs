@@ -24,22 +24,7 @@ namespace Roda
             pnlClock.Children.Clear();
             ClockFormatOptions parsed = ClockFormatOptions.TryParse(_settings.TimeFormat);
             ClockFormatOptions o = parsed ?? new ClockFormatOptions();
-
-            var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 0, 5, 0) };
-            CheckBox Tick(string text, bool on, System.Action<bool> set)
-            {
-                var t = new CheckBox { Content = new Label { Content = text }, IsChecked = on, Margin = new Thickness(0, 1, 12, 1) };
-                t.Click += (s, e) => { set(t.IsChecked == true); _settings.TimeFormat = o.Compose(); buildClockGroup(); };
-                row.Children.Add(t);
-                return t;
-            }
-            Tick("24 hours", o.Hours24, v => o.Hours24 = v);
-            Tick("Seconds", o.Seconds, v => o.Seconds = v);
-            Tick("Weekday", o.Weekday, v => o.Weekday = v);
-            Tick("Date", o.Date, v => { o.Date = v; if (!v) o.Year = false; });
-            Tick("Year", o.Year, v => { o.Year = v; if (v) o.Date = true; });   // the year belongs to the date (7 Dec 2026)
-            Tick("Week number", o.WeekNumber, v => o.WeekNumber = v);
-            pnlClock.Children.Add(row);
+            pnlClock.Children.Add(FormatTicks(o, () => { _settings.TimeFormat = o.Compose(); buildClockGroup(); }));
 
             if (parsed == null)
             {
@@ -59,6 +44,48 @@ namespace Roda
             buildClockChecks();
             buildTimerPresets();   // 2182B (7 Dec 2026)
             buildEggTimes();       // the egg timer (7 Dec 2026)
+        }
+
+        /// <summary>The clock's format ticks (1903A), one row; <paramref name="changed"/> saves o.Compose() and draws
+        /// the row again (Date and Year tick each other). The menu bar clock and the folded status block (10 Dec 2026)
+        /// both use it.</summary>
+        private static WrapPanel FormatTicks(ClockFormatOptions o, System.Action changed, Thickness? margin = null)
+        {
+            var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = margin ?? new Thickness(5, 0, 5, 0) };
+            void Tick(string text, bool on, System.Action<bool> set)
+            {
+                var t = new CheckBox { Content = new Label { Content = text }, IsChecked = on, Margin = new Thickness(0, 1, 12, 1) };
+                t.Click += (s, e) => { set(t.IsChecked == true); changed(); };
+                row.Children.Add(t);
+            }
+            Tick("24 hours", o.Hours24, v => o.Hours24 = v);
+            Tick("Seconds", o.Seconds, v => o.Seconds = v);
+            Tick("Weekday", o.Weekday, v => o.Weekday = v);
+            Tick("Date", o.Date, v => { o.Date = v; if (!v) o.Year = false; });
+            Tick("Year", o.Year, v => { o.Year = v; if (v) o.Date = true; });   // the year belongs to the date (7 Dec 2026)
+            Tick("Week number", o.WeekNumber, v => o.WeekNumber = v);
+            return row;
+        }
+
+        /// <summary>The folded block's line (10 Dec 2026): the same ticks as the menu bar clock, a value of its own,
+        /// starting with the date, the year and the time and no weekday (StatusClock.FoldedDefault).</summary>
+        private void buildFoldedFormat()
+        {
+            var label = RowLabel("Folded to one line", 200);
+            label.VerticalAlignment = VerticalAlignment.Top;
+            label.Margin = new Thickness(label.Margin.Left, 4, label.Margin.Right, label.Margin.Bottom);
+            var line = new DockPanel { Margin = new Thickness(0, 3, 0, 0) };
+            DockPanel.SetDock(label, Dock.Left);
+            line.Children.Add(label);
+            void Fill()
+            {
+                while (line.Children.Count > 1) line.Children.RemoveAt(1);
+                string format = string.IsNullOrWhiteSpace(_settings.StatusPanelFoldedFormat) ? StatusClock.FoldedDefault : _settings.StatusPanelFoldedFormat;
+                ClockFormatOptions o = ClockFormatOptions.TryParse(format) ?? ClockFormatOptions.TryParse(StatusClock.FoldedDefault);
+                line.Children.Add(FormatTicks(o, () => { _settings.StatusPanelFoldedFormat = o.Compose(); Fill(); }, new Thickness(0)));
+            }
+            Fill();
+            pnlStatus.Children.Add(line);
         }
 
         private TextBlock ClockSubHeader(string text, string note = null)
@@ -186,6 +213,7 @@ namespace Roda
             dial24.Checked += (s, e) => _settings.StatusPanelDial24 = true;
             dial24.Unchecked += (s, e) => _settings.StatusPanelDial24 = false;
             pnlStatus.Children.Add(dial24);
+            buildFoldedFormat();   // 10 Dec 2026
             buildTasksFile();
         }
 
