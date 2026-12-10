@@ -1,0 +1,3 @@
+[submodule "Spokes/Spoke-Capio"]
+	path = Spokes/Spoke-Capio
+	url = https://github.com/Erlbon/Spoke-Capio.git

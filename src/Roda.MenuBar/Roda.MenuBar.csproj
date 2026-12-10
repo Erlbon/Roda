@@ -20,4 +20,9 @@
 		<ProjectReference Include="..\Roda.VirtualDesktops\Roda.VirtualDesktops.csproj" />
 	</ItemGroup>
 
+	<!-- Roda addition (10 Dec 2026, Spoke-Capio slice 5): "Add recommended programs" in the Programs menu (desktop build) -->
+	<ItemGroup Condition="'$(RodaPE)'!='true'">
+		<ProjectReference Include="..\Roda.Programs\Roda.Programs.csproj" />
+	</ItemGroup>
+
 </Project>

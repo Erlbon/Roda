@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Roda addition (10 Dec 2026, slice 5 of Spoke-Capio): programs through Spoke-Capio (Spokes/Spoke-Capio, Apache
+       2.0, a git submodule). Checks for program updates at start and every 6 hours and offers them in the action centre
+       ("5 programs have updates", nothing installs by itself); the Program updates window (update, hold, confirm a
+       name-only match); "Add recommended programs" from the Programs menu (a pick list, nothing ticked). Chocolatey's
+       packages need administrator rights: they go through RodaPrograms.exe (Roda.Programs.Elevated) with a UAC prompt.
+       Desktop build only. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Platforms>x64;AnyCPU</Platforms>
+    <UseWPF>True</UseWPF>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Spokes\Spoke-Capio\src\Capio.Engine\Capio.Engine.csproj" />
+    <!-- category names for the recommended list's headings (FreedesktopCategories), AutoTranslate -->
+    <ProjectReference Include="..\Roda.AppGrabber\Roda.AppGrabber.csproj" />
+    <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="recommended-programs.tsv" LogicalName="Roda.Programs.recommended-programs.tsv" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Roda.Programs.Tests" />
+  </ItemGroup>
+
+</Project>
