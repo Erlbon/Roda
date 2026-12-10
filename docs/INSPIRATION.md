@@ -110,6 +110,20 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
   Linux, plus a WebAssembly build that runs in a browser; no Windows build is documented.
   Its README calls it very early, with limited app support, and outside contributions are
   paused during a refactor.
+  Browser demo tried 10 Dec 2026, 09:57 to 09:59 (https://winedroid.soham.sh/demo/, in the
+  app's browser pane): five demo apps, plus a button to load your own APK; the page also
+  loads icons for Flappy Bird and Dr. Driving but shows no buttons for them.
+  - Calculator (OpenCalc): works, 7 x 8 gave 56, but taps given quickly were lost.
+  - Files (Little File Explorer): works; a made-up Android storage with the usual
+    folders, opens a folder (empty); a dark bar is drawn under the path.
+  - Meditation Timer: list, detail page and the running timer all work; text on the detail
+    page is cut off at the right edge.
+  - Weather: opens but shows "null" everywhere. The browser build has no network: its console
+    says "host HTTP transport unavailable: Function not implemented". Currency was not tried
+    for the same reason.
+  - The first tap on a fresh screen was often lost.
+  So simple offline apps work in the browser build today; anything that needs the network
+  does not.
   What we can reuse: GPL, so ideas only inside Roda; as an outside engine of Spoke-Quadrum
   it would need a Windows port, or its WebAssembly build run in Roda's shared web engine
   (which needs no port, and could show an Android app inside a panel as a first test).
