@@ -695,7 +695,16 @@ Erlend, 10 Dec 2026: "We need a Spoke Manager - for managing and downloading ext
 
 Every Spoke repository needs GitHub releases with a SHA256SUMS file for the manager to use it (2623B). Spoke-Capio has none yet, and Spoke-Vigil is private until its first real release (2511A).
 
-Decided the same day in another thread (section 4, QEMU machines): Roda offers "Get Roda's QEMU" the first time a QEMU machine is made and keeps it in C:\Roda\QEMU (2630A, 2642B there). That QEMU build is a part of the kind 2620C names. How the two meet (whether "Get Roda's QEMU" goes through the Spoke Manager, and where outside programs we build are kept) is to settle when the manager is built.
+Decided the same day in another thread (section 4, QEMU machines): Roda offers "Get Roda's QEMU" the first time a QEMU machine is made and keeps it in C:\Roda\QEMU (2630A, 2642B there). That QEMU build is a part of the kind 2620C names. How the two meet (whether "Get Roda's QEMU" goes through the Spoke Manager, and where outside programs we build are kept) is to settle when the manager is built. Settled by 2671A below.
+
+The first slice (10 Dec 2026, cards 2670-2672; decision page `roda-spoke-manager-slice1`, outside the repo; all answers were the recommendation). The slice holds the Spokes page and its Roda menu item (2621A), `spokes.json` (2623B), Add, Update and Remove (2630A), versions that fit (2626A) and the one "Check for updates" (2624A). One shared piece of code fetches and checks a release for Roda's own update, "Get Roda's QEMU" and the manager. Later slices: "Get it..." on every greyed item (2628A), Spokes installed on their own (2625B), the signature check (2627A).
+
+| Card | What | Size | Note |
+|---|---|---|---|
+| 2670A | Spokes that Roda carries inside itself (Spoke-Capio, 3ae; Spoke-Vigil, 2508A and 2510B) stay built in. The Spokes page lists them as "Built into Roda", updated with Roda itself, with no Add or Remove. 2622A holds for separate Spokes. Erlend: "Both are system essentials. Capio is what we use to get the rest, right?" | - | - |
+| - | Asked in chat after 2670A (10 Dec 2026): our own parts keep coming from their GitHub releases through the Spoke Manager (2623B); Spoke-Capio gets other people's programs from Pinget, winget and Chocolatey. Not through Capio and winget (2623C), which would make every release wait for Microsoft's review. Erlend: "Keep as is" | - | - |
+| 2671A | QEMU is a part on the Spokes page. "Get Roda's QEMU..." stays in the Machines menu and QEMU settings and opens the Spokes page at QEMU, as "Get it..." does (2628A). One download path; QEMU stays in C:\Roda\QEMU (2642B), and its updates come with the one "Check for updates" | small | - |
+| 2672C | The slice moves two real parts: Roda's wallpapers leave the setup and become a part on Roda's own release (the first run's wallpaper question, 2000A, then offers "Get Roda's wallpapers" first; an existing install keeps the ones it has), and QEMU, once Erlbon/qemu has a release | medium | - |
 
 ## 3ad. Decided Yes: the left bar as a room manager, Android apps its first room (10 Dec 2026, cards 2650-2669)
 
