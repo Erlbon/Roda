@@ -1,0 +1,677 @@
+// Roda addition (10 Dec 2026, 2610A-2621A). Licensed under the Apache License 2.0, like the rest of this tree.
+// QEMU machines: reading them from their folders, starting, shutting down, turning off, saving to saved.state and
+// bringing it back, snapshots, and making a machine. QEMU (GPL-2.0) stays a program of its own: Roda starts it and
+// talks to it through QMP over the machine's qmp.sock, and runs qemu-img for disks; no QEMU code is in Roda.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading;
+
+namespace Roda.Machines
+{
+    /// <summary>What "New machine" asks for a QEMU machine (2614C, 2617A-2620A).</summary>
+    public sealed class QemuNewMachine
+    {
+        public string Name { get; set; }
+
+        /// <summary>An .iso to start from (with a new empty disk), an existing disk (an overlay is made, 2618C), or
+        /// null for an empty machine.</summary>
+        public string File { get; set; }
+
+        public bool Modern { get; set; } = true;
+        public string Guest { get; set; } = "linux";
+        public int MemoryGb { get; set; } = 4;
+        public int Processors { get; set; } = 2;
+        public int NewDiskGb { get; set; } = 64;
+        public bool Network { get; set; } = true;
+    }
+
+    public static class Qemu
+    {
+        public const string IdPrefix = "qemu:";
+
+        // ---- reading ----
+
+        /// <summary>The folders with a machine.json: each folder in C:\Roda\Machines, then the added ones.</summary>
+        public static List<(string folder, bool added)> Folders(IEnumerable<string> added)
+        {
+            var list = new List<(string, bool)>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                if (Directory.Exists(RodaDrive.Machines))
+                {
+                    foreach (var d in Directory.GetDirectories(RodaDrive.Machines).OrderBy(d => d, StringComparer.CurrentCultureIgnoreCase))
+                    {
+                        if (File.Exists(Path.Combine(d, QemuMachineConfig.FileName)) && seen.Add(Path.GetFullPath(d))) list.Add((d, false));
+                    }
+                }
+            }
+            catch
+            {
+                // another account's folder we may not read, or no C:\Roda yet
+            }
+            foreach (var d in added ?? Enumerable.Empty<string>())
+            {
+                try
+                {
+                    if (File.Exists(Path.Combine(d, QemuMachineConfig.FileName)) && seen.Add(Path.GetFullPath(d))) list.Add((d, true));
+                }
+                catch
+                {
+                }
+            }
+            return list;
+        }
+
+        /// <summary>Reads every QEMU machine and its state. <paramref name="withSnapshots"/>: also the snapshot lists
+        /// of machines that are off (one qemu-img run each; done when the menu opens).</summary>
+        public static List<Machine> ReadMachines(IEnumerable<string> addedFolders, QemuInstall install, bool withSnapshots, ISet<string> busy = null)
+        {
+            var list = new List<Machine>();
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (folder, added) in Folders(addedFolders))
+            {
+                QemuMachineConfig c;
+                try { c = QemuMachineConfig.Load(folder); } catch { c = null; }
+                if (c == null) continue;
+                string id = IdPrefix + c.Id;
+                if (!ids.Add(id)) { id += ":" + Path.GetFileName(folder); ids.Add(id); }   // a copied folder keeps its twin's id
+                var m = new Machine
+                {
+                    Id = id,
+                    Kind = MachineKind.Qemu,
+                    InternalName = c.Name,
+                    Engine = "QEMU",
+                    QemuFolder = folder,
+                    Qemu = c,
+                    AddedFolder = added,
+                };
+                // a machine Roda is busy with (saving, a snapshot) is not asked: Roda holds its QMP socket, and its
+                // state comes from the action (MachinesService's pending states)
+                if (busy != null && busy.Contains(id)) m.State = MachineState.Unknown;
+                else try { ReadState(m, install, withSnapshots); } catch { m.State = MachineState.Unknown; }
+                list.Add(m);
+            }
+            return list;
+        }
+
+        /// <summary>Running or paused when QEMU answers on qmp.sock; Starting when its process runs but does not
+        /// answer yet; Saved when saved.state is there; else Off.</summary>
+        public static void ReadState(Machine m, QemuInstall install, bool withSnapshots)
+        {
+            string folder = m.QemuFolder;
+            int pid = QemuProcess.ReadPid(Path.Combine(folder, QemuMachineConfig.PidName));
+            bool alive = QemuProcess.IsRunning(pid);
+            m.ProcessId = alive ? pid : 0;
+            m.SpicePort = 0;
+            m.SaveBlocked = null;
+            if (alive)
+            {
+                m.SpicePort = ReadRunInfo(folder)?.SpicePort ?? 0;
+                try
+                {
+                    using var qmp = QmpClient.Connect(Path.Combine(folder, QemuMachineConfig.QmpName), TimeSpan.FromSeconds(2));
+                    m.State = QmpStates.FromStatus((string)qmp.Execute("query-status")?["status"]);
+                    if (m.State == MachineState.Unknown) m.State = MachineState.Running;
+                    if (m.State == MachineState.Running || m.State == MachineState.Paused)
+                    {
+                        // QEMU says itself whether it can save this machine now (2610A: grey out what it cannot do)
+                        var reasons = qmp.Execute("query-migrate")?["blocked-reasons"] as JsonArray;
+                        if (reasons != null && reasons.Count > 0) m.SaveBlocked = string.Join(" ", reasons.Select(r => (string)r));
+                        var (disk, others) = QemuSnapshots.ImagesFromQueryBlock(qmp.Execute("query-block"));
+                        m.Snapshots = QemuSnapshots.FromImages(disk, others, m.Qemu.SnapshotNames);
+                    }
+                }
+                catch
+                {
+                    // starting (no socket yet), or busy with another client: QEMU takes one at a time
+                    m.State = MachineState.Starting;
+                }
+                return;
+            }
+            CleanUsedState(folder);
+            m.State = File.Exists(Path.Combine(folder, QemuMachineConfig.SavedStateName)) && !File.Exists(Path.Combine(folder, UsedMarkName))
+                ? MachineState.Saved : MachineState.Off;
+            if (withSnapshots && install?.Img != null) m.Snapshots = ReadSnapshotsOffline(install, m);
+        }
+
+        private static List<QemuSnapshot> ReadSnapshotsOffline(QemuInstall install, Machine m)
+        {
+            string disk = m.Qemu.DiskPath(m.QemuFolder);
+            if (!File.Exists(disk) || QemuCommandLine.DiskFormat(disk) != "qcow2") return new List<QemuSnapshot>();
+            string json = RunImg(install, m.QemuFolder, out _, "info", "-U", "--output=json", disk);
+            if (json == null) return null;
+            var others = new List<JsonNode>();
+            string vars = Path.Combine(m.QemuFolder, QemuMachineConfig.UefiVarsName);
+            if (File.Exists(vars))
+            {
+                string varsJson = RunImg(install, m.QemuFolder, out _, "info", "-U", "--output=json", vars);
+                try { if (varsJson != null) others.Add(JsonNode.Parse(varsJson)); } catch { }
+            }
+            try { return QemuSnapshots.FromImages(JsonNode.Parse(json), others, m.Qemu.SnapshotNames); }
+            catch { return null; }
+        }
+
+        // ---- running.json: what Roda chose at the start (the SPICE port) ----
+
+        public sealed class RunInfo
+        {
+            public int ProcessId { get; set; }
+            public int SpicePort { get; set; }
+            public DateTime Started { get; set; }
+        }
+
+        private static RunInfo ReadRunInfo(string folder)
+        {
+            try
+            {
+                string f = Path.Combine(folder, QemuMachineConfig.RunName);
+                return File.Exists(f) ? JsonSerializer.Deserialize<RunInfo>(File.ReadAllText(f)) : null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        // ---- starting ----
+
+        /// <summary>Starts the machine; restores saved.state when it is there (2615A). Returns null when it runs, or
+        /// what went wrong. A failed restore keeps saved.state and says so (<paramref name="restoreFailed"/>).</summary>
+        public static string Start(Machine m, QemuInstall install, out bool restoreFailed)
+        {
+            restoreFailed = false;
+            if (install == null) return MachinesText.L("There is no QEMU on this PC.");
+            string folder = m.QemuFolder;
+            if (QemuProcess.IsRunning(QemuProcess.ReadPid(Path.Combine(folder, QemuMachineConfig.PidName)))) return null;
+
+            CleanUsedState(folder);
+            if (File.Exists(Path.Combine(folder, UsedMarkName))) return MachinesText.L("The used saved state could not be deleted; see the machine's folder.");
+            bool restore = File.Exists(Path.Combine(folder, QemuMachineConfig.SavedStateName));
+            var config = QemuMachineConfig.Load(folder) ?? m.Qemu;
+            if (restore)
+            {
+                // the hardware it was saved with, even if Settings changed since
+                string saved = Path.Combine(folder, QemuMachineConfig.SavedConfigName);
+                if (File.Exists(saved)) config = QemuMachineConfig.FromJson(File.ReadAllText(saved)) ?? config;
+            }
+            bool whpx = install.HasWhpx && Whpx.IsAvailable();
+            string viewer = QemuFinder.FindSpiceViewer(install);
+            var options = new QemuRunOptions
+            {
+                Whpx = whpx,
+                UefiCode = install.UefiCode,
+                Display = install.HasGtk ? "gtk" : install.HasSdl ? "sdl" : "none",
+                SpicePort = viewer != null ? FreePort() : 0,
+                Restore = restore,
+            };
+            if (config.IsModern)
+            {
+                string vars = EnsureUefiVars(install, folder);
+                if (vars != null) return vars;
+            }
+            List<string> args;
+            try { args = QemuCommandLine.Build(config, folder, options); }
+            catch (InvalidOperationException ex) { return ex.Message; }
+
+            string log = Path.Combine(folder, QemuMachineConfig.LogName);
+            TrimLog(log);
+            File.AppendAllText(log, $"{Environment.NewLine}---- {DateTime.Now:yyyy-MM-dd HH:mm:ss} Roda starts {(restore ? "(restoring saved.state) " : "")}{(whpx ? "" : "(no Windows Hypervisor Platform: QEMU's own emulator) ")}----{Environment.NewLine}" +
+                QemuCommandLine.Join(install.Exe, args) + Environment.NewLine);
+            TryDelete(Path.Combine(folder, QemuMachineConfig.PidName));
+            int pid = QemuProcess.StartDetached(install.Exe, args, folder, log);
+            File.WriteAllText(Path.Combine(folder, QemuMachineConfig.RunName), JsonSerializer.Serialize(new RunInfo { ProcessId = pid, SpicePort = options.SpicePort, Started = DateTime.Now }));
+
+            // wait for QMP: a start that fails at once (a wrong option, a locked disk) ends within a second or two
+            var until = DateTime.Now + TimeSpan.FromSeconds(restore ? 120 : 30);
+            string qmpFile = Path.Combine(folder, QemuMachineConfig.QmpName);
+            while (DateTime.Now < until)
+            {
+                if (!QemuProcess.IsRunning(pid, null))
+                {
+                    restoreFailed = restore;
+                    return LastLogError(log) ?? MachinesText.L("QEMU ended at once; see qemu.log in the machine's folder.");
+                }
+                try
+                {
+                    using var qmp = QmpClient.Connect(qmpFile, TimeSpan.FromSeconds(2));
+                    if (!restore) return null;
+                    string status = (string)qmp.Execute("query-status")?["status"];
+                    if (status == "inmigrate") { Thread.Sleep(300); continue; }
+                    if (status == "paused" || status == "postmigrate" || status == "prelaunch") qmp.Execute("cont");
+                    // restored: the state is used once (2615A)
+                    ForgetSavedState(folder);
+                    return null;
+                }
+                catch (QmpException ex)
+                {
+                    restoreFailed = restore;
+                    return ex.Message;
+                }
+                catch
+                {
+                    Thread.Sleep(300);
+                }
+            }
+            return restore ? MachinesText.L("The saved machine did not come back within 2 minutes.") : null;
+        }
+
+        public const string UsedMarkName = "saved.state.used";
+
+        /// <summary>A saved state that came back is deleted. QEMU may still hold the file open for a moment, so this
+        /// tries for a while, and if the file stays, leaves saved.state.used beside it: a used state must never be
+        /// loaded a second time (the disk has moved on since).</summary>
+        private static void ForgetSavedState(string folder)
+        {
+            string state = Path.Combine(folder, QemuMachineConfig.SavedStateName);
+            for (int i = 0; i < 20 && File.Exists(state); i++)
+            {
+                TryDelete(state);
+                if (File.Exists(state)) Thread.Sleep(500);
+            }
+            if (File.Exists(state)) { try { File.WriteAllText(Path.Combine(folder, UsedMarkName), DateTime.Now.ToString("s")); } catch { } }
+            TryDelete(Path.Combine(folder, QemuMachineConfig.SavedConfigName));
+        }
+
+        /// <summary>When QEMU is not running: a saved.state marked as used is deleted now. True when it was.</summary>
+        public static bool CleanUsedState(string folder)
+        {
+            string mark = Path.Combine(folder, UsedMarkName);
+            if (!File.Exists(mark)) return false;
+            TryDelete(Path.Combine(folder, QemuMachineConfig.SavedStateName));
+            TryDelete(Path.Combine(folder, QemuMachineConfig.SavedConfigName));
+            if (!File.Exists(Path.Combine(folder, QemuMachineConfig.SavedStateName))) TryDelete(mark);
+            return true;
+        }
+
+        /// <summary>The UEFI settings store (uefi-vars.qcow2), made when missing. Null when it is there.</summary>
+        public static string EnsureUefiVars(QemuInstall install, string folder)
+        {
+            string vars = Path.Combine(folder, QemuMachineConfig.UefiVarsName);
+            if (File.Exists(vars)) return null;
+            if (install.UefiCode == null) return MachinesText.L("This QEMU has no UEFI firmware (edk2-x86_64-code.fd), which a modern machine needs.");
+            if (install.Img == null) return MachinesText.L("qemu-img is not beside QEMU.");
+            long size = QemuCommandLine.UefiVarsSize(new FileInfo(install.UefiCode).Length);
+            // an empty store: the firmware writes a fresh one on its first start
+            return RunImg(install, folder, out string error, "create", "-q", "-f", "qcow2", vars, size.ToString()) == null ? error : null;
+        }
+
+        private static int FreePort()
+        {
+            var l = new TcpListener(IPAddress.Loopback, 0);
+            l.Start();
+            int port = ((IPEndPoint)l.LocalEndpoint).Port;
+            l.Stop();
+            return port;
+        }
+
+        // ---- stopping and saving ----
+
+        /// <summary>Asks the guest to shut down (the power button). Null when asked.</summary>
+        public static string ShutDown(Machine m) => Qmp(m, q => q.Execute("system_powerdown"));
+
+        /// <summary>Pulls the plug: QEMU ends at once.</summary>
+        public static string TurnOff(Machine m)
+        {
+            string failed = Qmp(m, q => q.Execute("quit"));
+            // no answer on QMP: end the process itself, only when that process id is still a QEMU (an old qemu.pid may
+            // name a process that is now something else; other QEMUs on the PC are never touched)
+            if (failed != null && QemuProcess.IsRunning(m.ProcessId))
+            {
+                try { using var p = Process.GetProcessById(m.ProcessId); p.Kill(); return null; } catch { }
+            }
+            return failed;
+        }
+
+        /// <summary>2615A: writes the running state to saved.state and ends QEMU. Null when saved.</summary>
+        public static string Save(Machine m, TimeSpan limit)
+        {
+            string folder = m.QemuFolder;
+            string part = Path.Combine(folder, QemuMachineConfig.SavedStateName + ".part");
+            string savedConfig = Path.Combine(folder, QemuMachineConfig.SavedConfigName);
+            int pid = QemuProcess.ReadPid(Path.Combine(folder, QemuMachineConfig.PidName));
+            QmpClient qmp = null;
+            string before = null;
+            try
+            {
+                qmp = QmpClient.Connect(Path.Combine(folder, QemuMachineConfig.QmpName), TimeSpan.FromSeconds(5));
+                // with no dirty-page tracking under WHPX the copy never ends unless the pause may be long (9 Dec 2026)
+                qmp.Execute("migrate-set-parameters", new JsonObject { ["downtime-limit"] = 60000 });
+                File.Copy(Path.Combine(folder, QemuMachineConfig.FileName), savedConfig, true);
+                TryDelete(part);
+                before = (string)qmp.Execute("query-status")?["status"];
+                qmp.Execute("stop");
+                qmp.Execute("migrate", new JsonObject { ["uri"] = "file:" + QemuMachineConfig.SavedStateName + ".part" });
+                var until = DateTime.Now + limit;
+                string status = null, error = null;
+                while (DateTime.Now < until)
+                {
+                    var info = qmp.Execute("query-migrate");
+                    status = (string)info?["status"];
+                    if (status == "completed" || status == "failed" || status == "cancelled") { error = (string)info?["error-desc"]; break; }
+                    Thread.Sleep(250);
+                }
+                if (status != "completed")
+                {
+                    if (status != "failed" && status != "cancelled") { try { qmp.Execute("migrate_cancel"); } catch { } }
+                    if (before == "running") { try { qmp.Execute("cont"); } catch { } }
+                    TryDelete(part);
+                    TryDelete(savedConfig);
+                    return error ?? MachinesText.L("Saving did not finish in time; the machine runs on.");
+                }
+                qmp.Execute("quit");
+            }
+            catch (QmpException ex)
+            {
+                // refused after the pause: the machine runs on as it was
+                if (before == "running") { try { qmp?.Execute("cont"); } catch { } }
+                TryDelete(part);
+                TryDelete(savedConfig);
+                return ex.Message;
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+            finally
+            {
+                qmp?.Dispose();
+            }
+            // QEMU closes the file as it ends; then the state becomes saved.state
+            WaitForExit(pid, TimeSpan.FromSeconds(30));
+            try
+            {
+                File.Move(part, Path.Combine(folder, QemuMachineConfig.SavedStateName), true);
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+            return null;
+        }
+
+        /// <summary>"Start fresh": the saved state is thrown away (the menu asks first, 2615A).</summary>
+        public static void DiscardSavedState(Machine m)
+        {
+            TryDelete(Path.Combine(m.QemuFolder, QemuMachineConfig.SavedStateName));
+            TryDelete(Path.Combine(m.QemuFolder, QemuMachineConfig.SavedConfigName));
+            if (!File.Exists(Path.Combine(m.QemuFolder, QemuMachineConfig.SavedStateName))) TryDelete(Path.Combine(m.QemuFolder, UsedMarkName));
+        }
+
+        private static void WaitForExit(int pid, TimeSpan limit)
+        {
+            if (pid <= 0) return;
+            try
+            {
+                using var p = Process.GetProcessById(pid);
+                p.WaitForExit((int)limit.TotalMilliseconds);
+            }
+            catch
+            {
+            }
+        }
+
+        // ---- snapshots (2616A) ----
+
+        /// <summary>Takes a snapshot named <paramref name="name"/>: with the running state when the machine runs, of
+        /// the disk alone when it is off. Null when taken.</summary>
+        public static string TakeSnapshot(Machine m, QemuInstall install, string name)
+        {
+            if (m.State == MachineState.Saved) return MachinesText.L("Start the machine first: it is saved, and a snapshot now would not hold the saved state.");
+            var c = QemuMachineConfig.Load(m.QemuFolder) ?? m.Qemu;
+            string tag = QemuSnapshots.NewTag(DateTime.Now, (m.Snapshots ?? new List<QemuSnapshot>()).Select(s => s.Tag));
+            string failed = Running(m)
+                ? Qmp(m, q => Hmp(q, "savevm " + tag, TimeSpan.FromMinutes(10)))
+                : SnapshotOffline(m, install, "-c", tag);
+            if (failed != null) return failed;
+            if (!string.IsNullOrWhiteSpace(name)) c.SnapshotNames[tag] = name.Trim();
+            c.Save(m.QemuFolder);
+            return null;
+        }
+
+        /// <summary>Goes back to a snapshot (the menu asks first). Null when done.</summary>
+        public static string GoBack(Machine m, QemuInstall install, QemuSnapshot s)
+        {
+            if (m.State == MachineState.Saved) return MachinesText.L("Start the machine first, or throw its saved state away with Start fresh.");
+            if (Running(m))
+            {
+                if (!s.HasRunningState) return MachinesText.L("This snapshot was taken while the machine was off. Shut the machine down, then go back to it.");
+                return Qmp(m, q => Hmp(q, "loadvm " + s.Tag, TimeSpan.FromMinutes(10)));
+            }
+            return SnapshotOffline(m, install, "-a", s.Tag);
+        }
+
+        public static string DeleteSnapshot(Machine m, QemuInstall install, QemuSnapshot s)
+        {
+            string failed = Running(m)
+                ? Qmp(m, q => Hmp(q, "delvm " + s.Tag, TimeSpan.FromMinutes(5)))
+                : SnapshotOffline(m, install, "-d", s.Tag);
+            if (failed != null) return failed;
+            var c = QemuMachineConfig.Load(m.QemuFolder) ?? m.Qemu;
+            c.SnapshotNames.Remove(s.Tag);
+            c.Save(m.QemuFolder);
+            return null;
+        }
+
+        public static void RenameSnapshot(Machine m, QemuSnapshot s, string name)
+        {
+            var c = QemuMachineConfig.Load(m.QemuFolder) ?? m.Qemu;
+            if (string.IsNullOrWhiteSpace(name)) c.SnapshotNames.Remove(s.Tag);
+            else c.SnapshotNames[s.Tag] = name.Trim();
+            c.Save(m.QemuFolder);
+        }
+
+        // a machine that is off: qemu-img on the disk, and on the UEFI settings store too, as savevm does for a running
+        // one, so going back also brings back the firmware's settings of that moment. A snapshot the store does not
+        // have (one from before it existed) is no failure there.
+        private static string SnapshotOffline(Machine m, QemuInstall install, string op, string tag)
+        {
+            string failed = Img(m, install, "snapshot", op, tag, m.Qemu.DiskPath(m.QemuFolder));
+            if (failed != null) return failed;
+            string vars = Path.Combine(m.QemuFolder, QemuMachineConfig.UefiVarsName);
+            if (File.Exists(vars))
+            {
+                string varsFailed = Img(m, install, "snapshot", op, tag, vars);
+                if (varsFailed != null && op == "-c") return varsFailed;
+            }
+            return null;
+        }
+
+        private static bool Running(Machine m) => m.State == MachineState.Running || m.State == MachineState.Paused;
+
+        private static void Hmp(QmpClient q, string command, TimeSpan timeout)
+        {
+            string failure = QemuSnapshots.HmpFailure(q.Hmp(command, timeout));
+            if (failure != null) throw new QmpException("HmpFailure", failure);
+        }
+
+        // ---- making a machine ----
+
+        /// <summary>Makes the machine's folder in C:\Roda\Machines with its disk and machine.json. Returns the
+        /// folder; throws with QEMU's own message.</summary>
+        public static string Create(QemuNewMachine r, QemuInstall install)
+        {
+            if (install?.Img == null) throw new InvalidOperationException(MachinesText.L("qemu-img is not beside QEMU."));
+            if (r.Modern && install.UefiCode == null) throw new InvalidOperationException(MachinesText.L("This QEMU has no UEFI firmware (edk2-x86_64-code.fd), which a modern machine needs."));
+            string parent = RodaDrive.EnsureMachines();
+            string folder = RodaDrive.MakeMachineFolder(parent, FolderName(r.Name, parent));
+            try
+            {
+                var c = new QemuMachineConfig
+                {
+                    Name = r.Name,
+                    Firmware = r.Modern ? "modern" : "older",
+                    Guest = r.Guest ?? "linux",
+                    MemoryMb = r.MemoryGb * 1024,
+                    Processors = r.Processors,
+                    Network = r.Network ? "user" : "none",
+                };
+                string disk = Path.Combine(folder, QemuMachineConfig.DiskName);
+                string error;
+                if (string.IsNullOrEmpty(r.File) || NewMachine.IsIso(r.File))
+                {
+                    c.Cd = r.File;
+                    if (RunImg(install, folder, out error, "create", "-q", "-f", "qcow2", disk, r.NewDiskGb + "G") == null) throw new InvalidOperationException(error);
+                }
+                else
+                {
+                    // 2618C: the original stays where it is and is only read; changes go to a thin overlay here
+                    string original = Path.GetFullPath(r.File);
+                    if (RunImg(install, folder, out error, "create", "-q", "-f", "qcow2", "-b", original, "-F", QemuCommandLine.DiskFormat(original), disk) == null)
+                    {
+                        throw new InvalidOperationException(error);
+                    }
+                    c.BaseDisk = original;
+                }
+                if (c.IsModern)
+                {
+                    string vars = EnsureUefiVars(install, folder);
+                    if (vars != null) throw new InvalidOperationException(vars);
+                }
+                c.Save(folder);
+                return folder;
+            }
+            catch
+            {
+                try { Directory.Delete(folder, true); } catch { }
+                throw;
+            }
+        }
+
+        /// <summary>A folder name from the machine's name: characters Windows does not allow become "-", and a
+        /// taken name gets " (2)".</summary>
+        public static string FolderName(string name, string parent)
+        {
+            var bad = Path.GetInvalidFileNameChars();
+            string stem = new string((name ?? "").Trim().Select(ch => bad.Contains(ch) ? '-' : ch).ToArray()).Trim(' ', '.');
+            if (stem.Length == 0) stem = "Machine";
+            if (stem.Length > 60) stem = stem.Substring(0, 60).Trim();
+            string candidate = stem;
+            for (int i = 2; parent != null && Directory.Exists(Path.Combine(parent, candidate)); i++) candidate = $"{stem} ({i})";
+            return candidate;
+        }
+
+        /// <summary>2618C "Make it whole": copies what the overlay reads from the original disk into it, so the
+        /// machine no longer needs the original. Only when off, and only with no snapshots (their unchanged parts would
+        /// still point at the original).</summary>
+        public static string MakeWhole(Machine m, QemuInstall install)
+        {
+            if (m.State != MachineState.Off) return MachinesText.L("Shut the machine down first.");
+            if (m.Snapshots != null && m.Snapshots.Count > 0) return MachinesText.L("Delete the snapshots first: they would still need the original disk.");
+            string failed = Img(m, install, "rebase", "-b", "", m.Qemu.DiskPath(m.QemuFolder));
+            if (failed != null) return failed;
+            var c = QemuMachineConfig.Load(m.QemuFolder) ?? m.Qemu;
+            c.BaseDisk = null;
+            c.Save(m.QemuFolder);
+            return null;
+        }
+
+        // ---- helpers ----
+
+        private static string Qmp(Machine m, Action<QmpClient> act)
+        {
+            try
+            {
+                using var q = QmpClient.Connect(Path.Combine(m.QemuFolder, QemuMachineConfig.QmpName), TimeSpan.FromSeconds(5));
+                act(q);
+                return null;
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+        }
+
+        private static string Img(Machine m, QemuInstall install, params string[] args)
+        {
+            if (install?.Img == null) return MachinesText.L("qemu-img is not beside QEMU.");
+            return RunImg(install, m.QemuFolder, out string error, args) == null ? error : null;
+        }
+
+        /// <summary>Runs qemu-img; returns what it printed, or null with its error.</summary>
+        public static string RunImg(QemuInstall install, string folder, out string error, params string[] args)
+        {
+            error = null;
+            try
+            {
+                var psi = new ProcessStartInfo(install.Img)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    StandardOutputEncoding = Encoding.UTF8,
+                    StandardErrorEncoding = Encoding.UTF8,
+                    WorkingDirectory = folder,
+                };
+                psi.Environment["PATH"] = install.Folder + ";" + Environment.GetEnvironmentVariable("PATH");
+                foreach (var a in args) psi.ArgumentList.Add(a);
+                using var p = Process.Start(psi);
+                var err = p.StandardError.ReadToEndAsync();
+                string output = p.StandardOutput.ReadToEnd();
+                if (!p.WaitForExit(30 * 60 * 1000)) { try { p.Kill(); } catch { } error = MachinesText.L("qemu-img did not finish."); return null; }
+                if (p.ExitCode != 0)
+                {
+                    error = "qemu-img: " + (err.Result.Trim().Length > 0 ? err.Result.Trim() : "exit " + p.ExitCode);
+                    return null;
+                }
+                return output;
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                return null;
+            }
+        }
+
+        /// <summary>The last line of qemu.log that reads as QEMU's own error ("qemu-system-x86_64.exe: ...").</summary>
+        public static string LastLogError(string log)
+        {
+            try
+            {
+                string text;
+                using (var fs = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var r = new StreamReader(fs)) text = r.ReadToEnd();
+                int start = text.LastIndexOf("---- ", StringComparison.Ordinal);
+                if (start >= 0) text = text.Substring(start);
+                var lines = text.Split('\n').Select(l => l.Trim()).Skip(2).ToList();   // past the header and the command line
+                // QEMU's own last word ("...qemu-system-x86_64.exe: failed to ...") before any other error line
+                string line = lines.LastOrDefault(l => l.Contains("qemu-system", StringComparison.OrdinalIgnoreCase) && l.Contains(".exe: ", StringComparison.OrdinalIgnoreCase)
+                        && !l.Contains(".exe: warning:", StringComparison.OrdinalIgnoreCase))
+                    ?? lines.LastOrDefault(l => l.Contains("rror"));
+                if (line == null) return null;
+                int colon = line.IndexOf(".exe: ", StringComparison.OrdinalIgnoreCase);
+                return colon >= 0 ? line.Substring(colon + 6) : line;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static void TrimLog(string log)
+        {
+            try
+            {
+                var info = new FileInfo(log);
+                if (info.Exists && info.Length > 1024 * 1024) File.Move(log, log + ".old", true);
+            }
+            catch
+            {
+            }
+        }
+
+        private static void TryDelete(string file)
+        {
+            try { if (File.Exists(file)) File.Delete(file); } catch { }
+        }
+    }
+}

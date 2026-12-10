@@ -188,9 +188,51 @@ namespace Roda
         protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
         {
             base.OnSessionEnding(e);
+#if !RODAPE
+            SaveQemuMachinesBeforeSessionEnds();
+#endif
 
             GracefullyExit();
         }
+
+#if !RODAPE
+        // Roda addition (10 Dec 2026, 2621A): before a sign-out or shutdown, each running QEMU machine is saved to its
+        // saved.state, as Save does (2615A), so nothing in it is lost. This runs while Windows asks the programs whether
+        // the session may end (WM_QUERYENDSESSION), before any program is ended, so the QEMUs are still there. Windows
+        // shows the reason on its "these apps are preventing sign-out" screen, and the sign-out can still be forced.
+        private void SaveQemuMachinesBeforeSessionEnds()
+        {
+            var service = Roda.Machines.MachinesHost.Service;
+            if (service == null) return;
+            IntPtr hwnd = IntPtr.Zero;
+            bool blocked = false;
+            try
+            {
+                var window = System.Linq.Enumerable.FirstOrDefault(System.Linq.Enumerable.OfType<Window>(Windows), w => new WindowInteropHelper(w).Handle != IntPtr.Zero);
+                if (window != null) hwnd = new WindowInteropHelper(window).Handle;
+                if (hwnd != IntPtr.Zero) blocked = ShutdownBlockReasonCreate(hwnd, Roda.Machines.MachinesText.L("Saving virtual machines before Windows signs out..."));
+                var (saved, notSaved) = service.SaveRunningQemuMachines(TimeSpan.FromMinutes(5));
+                if (saved > 0 || notSaved.Count > 0)
+                {
+                    _logger.LogInformation("Session ending: saved {Saved} QEMU machine(s); not saved: {NotSaved}", saved, string.Join(", ", notSaved));
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Session ending: could not save the QEMU machines: {Message}", ex.Message);
+            }
+            finally
+            {
+                if (blocked) ShutdownBlockReasonDestroy(hwnd);
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern bool ShutdownBlockReasonCreate(IntPtr hWnd, string reason);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool ShutdownBlockReasonDestroy(IntPtr hWnd);
+#endif
 
         protected override void OnExit(ExitEventArgs e)
         {

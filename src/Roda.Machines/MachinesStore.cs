@@ -23,6 +23,13 @@ namespace Roda.Machines
         public Dictionary<string, string> RodaNames { get; set; } = new Dictionary<string, string>();
 
         public bool ShowHidden { get; set; }
+
+        /// <summary>QEMU machine folders added from elsewhere (2611A "Add a machine folder..."); those in
+        /// C:\Roda\Machines are found by themselves.</summary>
+        public List<string> QemuFolders { get; set; } = new List<string>();
+
+        /// <summary>A QEMU on the PC picked in Settings (2610A), or null for Roda's own in C:\Roda\QEMU.</summary>
+        public string QemuPath { get; set; }
     }
 
     public sealed class MachinesStore
@@ -54,6 +61,7 @@ namespace Roda.Machines
                         data.Folders ??= new List<string>();
                         data.FolderOf ??= new Dictionary<string, string>();
                         data.RodaNames ??= new Dictionary<string, string>();
+                        data.QemuFolders ??= new List<string>();
                         return data;
                     }
                 }
