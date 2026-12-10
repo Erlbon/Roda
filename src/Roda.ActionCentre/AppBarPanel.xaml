@@ -52,14 +52,68 @@
                     <!-- 10 Dec 2026: the pushpin stuck in the cork, as in the status panel (IconPin) -->
                     <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}"/>
                 </Button>
-                <TextBlock Text="Programs" Foreground="{DynamicResource RodaBarMuted}" FontSize="12" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                <!-- 2662A (10 Dec 2026): a tab per room, Android-style (the name, a line under the one shown); with
+                     only Programs there is no tab row, just the title -->
+                <StackPanel x:Name="Tabs" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <TextBlock x:Name="RoomTitle" Text="Programs" Foreground="{DynamicResource RodaBarMuted}" FontSize="12" VerticalAlignment="Center" Margin="4,0,0,0"/>
             </DockPanel>
 
-            <Border Grid.Row="1" Margin="12,0,12,8" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
+            <Border x:Name="ProgramsView" Grid.Row="1" Margin="12,0,12,8" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-6,0,-6,0">
                     <StackPanel x:Name="Lines" Margin="0,6,0,0"/>
                 </ScrollViewer>
             </Border>
+
+            <!-- The Android room (2662A, ROADMAP 3ad): Android's app drawer. A search bar, the apps as icons with the
+                 name beneath, A to Z; "Add APK..." at the foot (2652B). The App info page (2668A) takes the grid's place. -->
+            <Grid x:Name="AndroidView" Grid.Row="1" Margin="12,0,12,8" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border x:Name="SearchPill" Grid.Row="0" Height="34" CornerRadius="17" Margin="0,4,0,10"
+                        Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1">
+                    <Grid Margin="12,0,12,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <!-- the magnifier: a ring and its handle -->
+                        <Canvas Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <Ellipse Width="10" Height="10" StrokeThickness="1.6" Stroke="{DynamicResource RodaBarMuted}"/>
+                            <Line X1="8.6" Y1="8.6" X2="13" Y2="13" StrokeThickness="1.8" Stroke="{DynamicResource RodaBarMuted}" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Canvas>
+                        <TextBlock x:Name="SearchHint" Grid.Column="1" Text="Search apps" FontSize="13" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource RodaBarMuted}" IsHitTestVisible="False"/>
+                        <TextBox x:Name="SearchBox" Grid.Column="1" FontSize="13" VerticalAlignment="Center" Background="Transparent"
+                                 BorderThickness="0" Foreground="{DynamicResource RodaBarText}" CaretBrush="{DynamicResource RodaBarText}"/>
+                    </Grid>
+                </Border>
+
+                <TextBlock x:Name="AndroidProblem" Grid.Row="1" TextWrapping="Wrap" FontSize="12" Margin="2,0,2,8"
+                           Foreground="{DynamicResource RodaBarMuted}" Visibility="Collapsed"/>
+
+                <ScrollViewer x:Name="DrawerScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel>
+                        <!-- four columns in the 260 DIP panel, as Android's drawer on a phone -->
+                        <UniformGrid x:Name="Drawer" Columns="4" VerticalAlignment="Top"/>
+                        <TextBlock x:Name="DrawerEmpty" TextWrapping="Wrap" FontSize="13" Margin="2,8,2,0"
+                                   Foreground="{DynamicResource RodaBarMuted}" Visibility="Collapsed"/>
+                    </StackPanel>
+                </ScrollViewer>
+                <ScrollViewer x:Name="InfoScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed" Margin="-6,0,-6,0">
+                    <StackPanel x:Name="InfoPage"/>
+                </ScrollViewer>
+
+                <Border Grid.Row="3" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0" Margin="0,6,0,0">
+                    <Button x:Name="AddApkButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Margin="-6,6,-6,0" Click="AddApk_Click">
+                        <TextBlock FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Add APK..."/>
+                    </Button>
+                </Border>
+            </Grid>
 
             <!-- 1845B (7 Dec 2026): "Show all desktops" at the bottom, while Windows has more than one desktop -->
             <Border Grid.Row="2" Margin="12,0,12,10" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0"

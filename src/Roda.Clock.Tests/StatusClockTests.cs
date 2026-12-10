@@ -40,7 +40,8 @@ namespace Roda.Clock.Tests
         {
             Assert.Equal(BigClockFace.Plain, StatusClock.ParseFace(null));
             Assert.Equal(BigClockFace.Plain, StatusClock.ParseFace("Sundial"));
-            Assert.Equal(BigClockFace.Dress, StatusClock.ParseFace("dress"));
+            Assert.Equal(BigClockFace.Classic, StatusClock.ParseFace("Classic"));
+            Assert.Equal(BigClockFace.Classic, StatusClock.ParseFace("dress"));   // saved before 10 Dec 2026
             Assert.Equal(BigClockFace.Commander, StatusClock.ParseFace("Commander"));
             Assert.Equal(2, (int)BigClockFace.Commander);   // Settings saves the list's index
         }
@@ -71,6 +72,19 @@ namespace Roda.Clock.Tests
             Assert.Equal(StatusBlockView.Month, StatusClock.ParseView("9"));
             Assert.Equal(StatusBlockView.Clock, StatusClock.ParseView(StatusBlockView.Clock.ToString()));
             Assert.Equal(StatusBlockView.Month, StatusClock.ParseView(StatusBlockView.Month.ToString()));
+        }
+
+        [Fact]
+        public void Folded_line_is_the_menu_bar_clocks_own_text()
+        {
+            // Erlend, 10 Dec 2026: "You are clearly not using the same settings as the clock": the same format, the
+            // same words, as the bar's Clock.FaceText (IsoWeek.Format with TimeFormat)
+            var nb = new System.Globalization.CultureInfo("nb-NO");
+            Assert.Equal(IsoWeek.Format(Mockup, "ddd HH:mm", nb), StatusClock.FoldedLine(Mockup, "ddd HH:mm", nb));
+            var en = System.Globalization.CultureInfo.InvariantCulture;
+            Assert.Equal("Wed 14:07", StatusClock.FoldedLine(Mockup, "ddd HH:mm", en));
+            Assert.Equal("w50 Wed 9 Dec 14:07:32", StatusClock.FoldedLine(Mockup, "'w'W ddd d MMM HH:mm:ss", en));   // the clock's ticks
+            Assert.Equal("14:07", StatusClock.FoldedLine(Mockup, "", en));   // no format at all: the time
         }
 
         [Fact]

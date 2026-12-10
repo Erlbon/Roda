@@ -83,7 +83,7 @@ namespace Roda.Clock.Tests
             Assert.Equal(new[] { "Light", "Dark" }, StatusClock.PlainDials);
             Assert.Equal("Light", StatusClock.ParseOf(StatusClock.PlainDials, "Theme"));
             Assert.Equal("Dark", StatusClock.ParseOf(StatusClock.PlainDials, "dark"));
-            Assert.Same(StatusClock.DressDials, StatusClock.DialsOf(BigClockFace.Dress));
+            Assert.Same(StatusClock.ClassicDials, StatusClock.DialsOf(BigClockFace.Classic));
             Assert.Same(StatusClock.CommanderDials, StatusClock.DialsOf(BigClockFace.Commander));
         }
 

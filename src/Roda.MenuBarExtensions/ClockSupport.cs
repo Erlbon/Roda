@@ -1,4 +1,4 @@
-using Roda.Clock;
+﻿using Roda.Clock;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -12,79 +12,10 @@ namespace Roda.MenuBarExtensions
     // files (1909B) and the copy formats (1912A).
     internal static class ClockSupport
     {
-        #region Signed in (1908A)
+        // 10 Dec 2026: signed in and "ago" are Roda.Clock.ClockCard's now (the status panel's hover card uses them too)
+        public static DateTime SignedIn => ClockCard.SignedIn;
 
-        private const int WTSSessionInfo = 24;
-        private static readonly IntPtr WtsCurrentServer = IntPtr.Zero;
-        private const int WtsCurrentSession = -1;
-
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        private struct WTSINFOW
-        {
-            public int State;
-            public int SessionId;
-            public int IncomingBytes, OutgoingBytes, IncomingFrames, OutgoingFrames, IncomingCompressedBytes, OutgoingCompressedBytes;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string WinStationName;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 17)] public string Domain;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 21)] public string UserName;
-            public long ConnectTime, DisconnectTime, LastInputTime, LogonTime, CurrentTime;
-        }
-
-        [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern bool WTSQuerySessionInformationW(IntPtr server, int sessionId, int infoClass, out IntPtr buffer, out int bytes);
-
-        [DllImport("wtsapi32.dll")]
-        private static extern void WTSFreeMemory(IntPtr memory);
-
-        private static DateTime? _signedIn;
-
-        /// <summary>When this Windows session signed in (local time); Roda's own start when Windows does not say.</summary>
-        public static DateTime SignedIn
-        {
-            get
-            {
-                if (_signedIn is DateTime known) return known;
-                DateTime? found = null;
-                try
-                {
-                    if (WTSQuerySessionInformationW(WtsCurrentServer, WtsCurrentSession, WTSSessionInfo, out IntPtr buffer, out int bytes) && buffer != IntPtr.Zero)
-                    {
-                        try
-                        {
-                            if (bytes >= Marshal.SizeOf<WTSINFOW>())
-                            {
-                                var info = Marshal.PtrToStructure<WTSINFOW>(buffer);
-                                if (info.LogonTime > 0) found = DateTime.FromFileTimeUtc(info.LogonTime).ToLocalTime();
-                            }
-                        }
-                        finally
-                        {
-                            WTSFreeMemory(buffer);
-                        }
-                    }
-                }
-                catch (Exception)
-                {
-                    // no terminal services (RodaPE): fall back below
-                }
-                if (found == null)
-                {
-                    try { found = System.Diagnostics.Process.GetCurrentProcess().StartTime; }
-                    catch (Exception) { found = DateTime.Now; }
-                }
-                _signedIn = found;
-                return found.Value;
-            }
-        }
-
-        public static string Ago(TimeSpan t)
-        {
-            if (t.TotalDays >= 1) return $"{(int)t.TotalDays} d {t.Hours} h ago";
-            if (t.TotalHours >= 1) return $"{(int)t.TotalHours} h {t.Minutes} min ago";
-            return $"{Math.Max(0, t.Minutes)} min ago";
-        }
-
-        #endregion
+        public static string Ago(TimeSpan t) => ClockCard.Ago(t);
 
         #region .ics files (1909B)
 
@@ -122,21 +53,7 @@ namespace Roda.MenuBarExtensions
 
         #endregion
 
-        #region Copy formats (1912A)
-
-        /// <summary>The four ways to copy the date and time, (label, text); the first is the middle click's.</summary>
-        public static IReadOnlyList<(string Label, string Text)> CopyFormats(DateTime now)
-        {
-            var offset = new DateTimeOffset(now);
-            return new List<(string, string)>
-            {
-                ("Local", now.ToString("d", CultureInfo.CurrentCulture) + " " + now.ToString("T", CultureInfo.CurrentCulture)),
-                ("ISO 8601", offset.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture)),
-                ("Long date", now.ToString("D", CultureInfo.CurrentCulture)),
-                ("Unix time", offset.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)),
-            };
-        }
-
-        #endregion
+        // 10 Dec 2026: the copy formats are Roda.Clock.ClockCard's now (the status panel's clock block uses them too)
+        public static IReadOnlyList<(string Label, string Text)> CopyFormats(DateTime now) => ClockCard.CopyFormats(now);
     }
 }

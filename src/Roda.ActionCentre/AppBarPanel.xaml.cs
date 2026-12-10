@@ -69,6 +69,7 @@ namespace Roda.ActionCentre
                 e.Handled = true;
             };
             UpdatePinLook();
+            SetupRooms();   // 2662A: the tab row and the Android room
         }
 
         // ---- Sliding (as the action centre, from the left) ----
@@ -84,6 +85,7 @@ namespace Roda.ActionCentre
             _sliding = true;
             Native.PlaceTopmost(_hwnd, EdgeGeometry.SlideX(PanelSide.Left, _target, 0), _target.Top, _target.Width, _target.Height);
             _slideTimer.Start();
+            OnOpenedRooms();
         }
 
         /// <summary>Slides in at the left edge of the primary screen's work area (no reserved strip: the preview rig).</summary>
@@ -218,6 +220,7 @@ namespace Roda.ActionCentre
                                                Background = (Brush)TryFindResource("RodaBarRise"), BorderBrush = (Brush)TryFindResource("RodaBarLine"), BorderThickness = new Thickness(1) });
             }
             else grid.Children.Add(icon);
+            if (line.IsPinned && line.Pinned.IsAndroid) grid.Children.Add(AndroidMark(new Thickness(0, 0, 8, 0)));   // 2650A
 
             var name = new TextBlock { Text = line.Name, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
@@ -367,7 +370,11 @@ namespace Roda.ActionCentre
             // A menu of a window that never takes focus only closes on an outside click if the window has the focus.
             Native.TakeFocus(_hwnd);
             _openMenu = menu;
-            menu.Closed += (s, e) => { if (_openMenu == menu) _openMenu = null; };
+            menu.Closed += (s, e) =>
+            {
+                if (_openMenu == menu) _openMenu = null;
+                RebuildDrawer();   // a change that came while the menu was open
+            };
             menu.IsOpen = true;
         }
 
@@ -377,6 +384,8 @@ namespace Roda.ActionCentre
         {
             if (!(e.Data.GetData(DataFormats.FileDrop) is string[] files) || files.Length == 0) return;
             e.Handled = true;
+            files = TakeApks(files);   // 2652B: APKs are added to the Android room, the rest pinned
+            if (files.Length == 0) return;
             try { _programs.PinFiles(files); }
             catch (Exception ex) { Debug.WriteLine("App bar: pinning dropped files: " + ex.Message); }
         }

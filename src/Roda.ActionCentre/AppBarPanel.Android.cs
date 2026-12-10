@@ -1,0 +1,414 @@
+// Roda addition (10 Dec 2026, 2662A-2668A, ROADMAP 3ad). Licensed under the Apache License 2.0.
+// The program panel's rooms: a tab row (Programs, Android) and the Android room, drawn as Android's own app drawer
+// (a search bar, icons with the name in small text beneath, A to Z) with Android's App info page. The work is done by
+// AndroidRooms.Current; this file only draws and passes clicks on.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+
+namespace Roda.ActionCentre
+{
+    public partial class AppBarPanel
+    {
+        private string _room = PanelRooms.Programs;
+        private IAndroidRoom _android;
+        private bool _drawerDirty = true;
+        private AndroidTile _infoFor;   // the App info page is shown for this app; null = the grid
+
+        /// <summary>The room shown now (for the control channel).</summary>
+        public string Room => _room;
+
+        private void SetupRooms()
+        {
+            AndroidRooms.CurrentChanged += (s, e) => Dispatcher.BeginInvoke(new Action(AttachAndroid));
+            AttachAndroid();
+            SearchBox.TextChanged += (s, e) =>
+            {
+                SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+                _drawerDirty = true;
+                RebuildDrawer();
+            };
+            // the panel never takes focus by itself; a click in the search bar takes it, so the keys reach the box
+            SearchPill.PreviewMouseLeftButtonDown += (s, e) =>
+            {
+                Native.TakeFocus(_hwnd);
+                SearchBox.Focus();
+                Keyboard.Focus(SearchBox);
+            };
+            SearchBox.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape) { SearchBox.Text = ""; e.Handled = true; }
+                else if (e.Key == Key.Enter)
+                {
+                    AndroidTile first = AndroidDrawer.Filter(_android?.Apps, SearchBox.Text).FirstOrDefault();
+                    if (first != null) OpenApp(first);
+                    e.Handled = true;
+                }
+            };
+        }
+
+        private void AttachAndroid()
+        {
+            if (_android != null) _android.Changed -= OnAndroidChanged;
+            _android = AndroidRooms.Current;
+            if (_android != null) _android.Changed += OnAndroidChanged;
+            BuildTabs();
+            ShowRoom(PanelRooms.Pick(_options.Room, _android != null), remember: false);
+        }
+
+        private void OnAndroidChanged(object sender, EventArgs e) =>
+            Dispatcher.BeginInvoke(new Action(() => { _drawerDirty = true; RebuildDrawer(); }), DispatcherPriority.Background);
+
+        // ---- Tabs (2662A) ----
+
+        private void BuildTabs()
+        {
+            Tabs.Children.Clear();
+            IReadOnlyList<string> tabs = PanelRooms.Tabs(_android != null);
+            Tabs.Visibility = tabs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            RoomTitle.Visibility = tabs.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+            foreach (string room in tabs)
+            {
+                var text = new TextBlock { Text = room, FontSize = 13, Margin = new Thickness(0, 0, 0, 4) };
+                var line = new Rectangle { Height = 2, RadiusX = 1, RadiusY = 1, HorizontalAlignment = HorizontalAlignment.Stretch };
+                var stack = new StackPanel();
+                stack.Children.Add(text);
+                stack.Children.Add(line);
+                var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Tag = room, Padding = new Thickness(6, 4, 6, 0), Margin = new Thickness(0, 0, 6, 0) };
+                b.Click += (s, e) => ShowRoom(room, remember: true);
+                Tabs.Children.Add(b);
+            }
+            MarkTabs();
+        }
+
+        private void MarkTabs()
+        {
+            foreach (Button b in Tabs.Children.OfType<Button>())
+            {
+                bool on = (string)b.Tag == _room;
+                var stack = (StackPanel)b.Content;
+                ((TextBlock)stack.Children[0]).SetResourceReference(TextBlock.ForegroundProperty, on ? "RodaBarText" : "RodaBarMuted");
+                ((TextBlock)stack.Children[0]).FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
+                var line = (Rectangle)stack.Children[1];
+                if (on) line.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
+                else line.Fill = Brushes.Transparent;
+            }
+        }
+
+        /// <summary>Shows a room (a tab click, or the control channel). Unknown rooms show Programs.</summary>
+        public void ShowRoom(string room, bool remember = true)
+        {
+            room = PanelRooms.Pick(room, _android != null);
+            _room = room;
+            if (remember) _options.Room = room;
+            bool android = room == PanelRooms.Android;
+            ProgramsView.Visibility = android ? Visibility.Collapsed : Visibility.Visible;
+            AndroidView.Visibility = android ? Visibility.Visible : Visibility.Collapsed;
+            UpdateDesktopsRow();
+            MarkTabs();
+            if (android)
+            {
+                _drawerDirty = true;
+                RebuildDrawer();
+                if (IsShown) _android?.Refresh();
+            }
+        }
+
+        /// <summary>The panel slid in: the Android room reads its apps again.</summary>
+        private void OnOpenedRooms()
+        {
+            if (_room == PanelRooms.Android) _android?.Refresh();
+        }
+
+        // ---- The drawer ----
+
+        /// <summary>The number of app tiles now shown (for the control channel's state).</summary>
+        public int TileCount => Drawer.Children.Count;
+
+        private void RebuildDrawer()
+        {
+            if (_room != PanelRooms.Android || !_drawerDirty || MenuOpen) return;
+            _drawerDirty = false;
+
+            string problem = _android?.Problem;
+            AndroidProblem.Text = problem ?? "";
+            AndroidProblem.Visibility = string.IsNullOrEmpty(problem) ? Visibility.Collapsed : Visibility.Visible;
+
+            if (_infoFor != null)
+            {
+                AndroidTile now = _android?.Apps.FirstOrDefault(a => a.Package == _infoFor.Package);
+                if (now == null) CloseInfo();
+                else { _infoFor = now; BuildInfo(now); return; }
+            }
+
+            Drawer.Children.Clear();
+            List<AndroidTile> apps = AndroidDrawer.Filter(_android?.Apps, SearchBox.Text);
+            foreach (AndroidTile app in apps) Drawer.Children.Add(MakeTile(app));
+            DrawerEmpty.Text = (_android?.Apps.Count ?? 0) == 0
+                ? "No Android apps yet. Add an APK, or drop one here."
+                : "No app matches the search.";
+            DrawerEmpty.Visibility = apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>The app's icon, or a coloured circle with its first letter (as Android draws a missing icon).</summary>
+        private FrameworkElement IconFor(AndroidTile app, double size)
+        {
+            if (app.Icon is ImageSource source)
+            {
+                var img = new Image { Width = size, Height = size, Source = source };
+                RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+                return img;
+            }
+            var circle = new Grid { Width = size, Height = size };
+            var e = new Ellipse();
+            e.SetResourceReference(Shape.FillProperty, "RodaBarRise");
+            e.SetResourceReference(Shape.StrokeProperty, "RodaBarLine");
+            circle.Children.Add(e);
+            var letter = new TextBlock { Text = AndroidDrawer.Letter(app), FontSize = size * 0.42, FontWeight = FontWeights.SemiBold,
+                                         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            letter.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            circle.Children.Add(letter);
+            return circle;
+        }
+
+        private Button MakeTile(AndroidTile app)
+        {
+            var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            var iconBox = new Grid { Width = AndroidDrawer.IconDip, Height = AndroidDrawer.IconDip, HorizontalAlignment = HorizontalAlignment.Center };
+            iconBox.Children.Add(IconFor(app, AndroidDrawer.IconDip));
+            if (app.IsRunning)
+            {
+                // running: a small amber dot under the icon's corner, as the program lines' running mark
+                var dot = new Ellipse { Width = 8, Height = 8, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom };
+                dot.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
+                iconBox.Children.Add(dot);
+            }
+            stack.Children.Add(iconBox);
+            var name = new TextBlock
+            {
+                Text = app.Name, FontSize = 11, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxWidth = AndroidDrawer.CellDip - 4, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
+            };
+            name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            stack.Children.Add(name);
+
+            var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Tag = app, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
+                                 HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name + (app.IsRunning ? " (running)" : "") };
+            b.Click += (s, e) => OpenApp(app);
+            b.MouseRightButtonUp += (s, e) => { e.Handled = true; ShowMenu(b, TileMenu(app)); };
+            return b;
+        }
+
+        private void OpenApp(AndroidTile app)
+        {
+            try { _android?.Open(app); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Android room: open " + app.Package + ": " + ex.Message); }
+        }
+
+        // As Android's long-press menu: App info first, then the rest.
+        private List<object> TileMenu(AndroidTile app)
+        {
+            var items = new List<object>
+            {
+                Item(app.IsRunning ? "Bring forward" : "Open", true, () => OpenApp(app)),
+                Item("App info", true, () => ShowInfo(app)),
+                new Separator(),
+                Item("Pin to the program panel", true, () => _android.Pin(app)),
+            };
+            if (_android.CanSetSize) items.Add(SizeMenu(app));
+            items.Add(Item("Open its files", true, () => _android.OpenFiles(app)));
+            if (app.IsRunning) items.Add(Item("Stop", true, () => _android.Stop(app)));
+            items.Add(new Separator());
+            items.Add(Item("Remove...", true, () => _android.Remove(app)));
+            return items;
+        }
+
+        private MenuItem SizeMenu(AndroidTile app)
+        {
+            var menu = new MenuItem { Header = "Window size" };
+            foreach (AndroidTileSize size in new[] { AndroidTileSize.Phone, AndroidTileSize.LargePhone, AndroidTileSize.Tablet })
+            {
+                MenuItem mi = Item(AndroidDrawer.SizeName(size), true, () => _android.SetSize(app, size));
+                mi.IsCheckable = false;
+                mi.IsChecked = app.Size == size;
+                menu.Items.Add(mi);
+            }
+            return menu;
+        }
+
+        private void AddApk_Click(object sender, RoutedEventArgs e)
+        {
+            try { _android?.AddApk(); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Android room: add APK: " + ex.Message); }
+        }
+
+        // ---- App info (2668A), as Android's: icon and name, Open / Remove / Stop, then storage, size and files ----
+
+        private void ShowInfo(AndroidTile app)
+        {
+            _infoFor = app;
+            if (_room != PanelRooms.Android) ShowRoom(PanelRooms.Android);
+            DrawerScroll.Visibility = Visibility.Collapsed;
+            SearchPill.Visibility = Visibility.Collapsed;
+            InfoScroll.Visibility = Visibility.Visible;
+            BuildInfo(app);
+        }
+
+        private void CloseInfo()
+        {
+            _infoFor = null;
+            InfoScroll.Visibility = Visibility.Collapsed;
+            DrawerScroll.Visibility = Visibility.Visible;
+            SearchPill.Visibility = Visibility.Visible;
+            _drawerDirty = true;
+            RebuildDrawer();
+        }
+
+        private TextBlock Muted(string text, double size = 12) =>
+            Styled(new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap }, "RodaBarMuted");
+
+        private TextBlock Plain(string text, double size = 13) =>
+            Styled(new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap }, "RodaBarText");
+
+        private static TextBlock Styled(TextBlock t, string key)
+        {
+            t.SetResourceReference(TextBlock.ForegroundProperty, key);
+            return t;
+        }
+
+        private Button InfoLine(string text, string detail, bool enabled, Action action)
+        {
+            var stack = new StackPanel();
+            stack.Children.Add(Plain(text, 13));
+            if (!string.IsNullOrEmpty(detail)) stack.Children.Add(Muted(detail, 11.5));
+            var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 1), IsEnabled = enabled };
+            if (!enabled) b.Opacity = 0.45;
+            b.Click += (s, e) =>
+            {
+                try { action(); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Android room: " + text + ": " + ex.Message); }
+            };
+            return b;
+        }
+
+        /// <summary>A line that only tells (a size), not a button.</summary>
+        private FrameworkElement InfoFact(string text, string value)
+        {
+            var stack = new StackPanel { Margin = new Thickness(9, 6, 9, 6) };
+            stack.Children.Add(Plain(text, 13));
+            stack.Children.Add(Muted(value, 11.5));
+            return stack;
+        }
+
+        private Button RoundAction(string text, bool enabled, Action action)
+        {
+            var b = InfoLine(text, null, enabled, action);
+            b.HorizontalContentAlignment = HorizontalAlignment.Center;
+            b.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
+            b.Margin = new Thickness(2, 0, 2, 0);
+            return b;
+        }
+
+        private Border Heading(string text)
+        {
+            var t = Styled(new TextBlock { Text = text, FontSize = 11.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 12, 8, 4) }, "RodaBarAmber");
+            return new Border { Child = t };
+        }
+
+        private void BuildInfo(AndroidTile app)
+        {
+            InfoPage.Children.Clear();
+            var back = InfoLine("‹  All apps", null, true, CloseInfo);
+            InfoPage.Children.Add(back);
+
+            var head = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 10) };
+            FrameworkElement icon = IconFor(app, 64);
+            icon.HorizontalAlignment = HorizontalAlignment.Center;
+            head.Children.Add(icon);
+            var name = Plain(app.Name, 16);
+            name.FontWeight = FontWeights.SemiBold;
+            name.TextAlignment = TextAlignment.Center;
+            name.Margin = new Thickness(0, 8, 0, 0);
+            head.Children.Add(name);
+            if (!string.IsNullOrEmpty(app.Version)) { var v = Muted($"Version {app.Version}"); v.TextAlignment = TextAlignment.Center; head.Children.Add(v); }
+            var pkg = Muted(app.Package, 11); pkg.TextAlignment = TextAlignment.Center;
+            head.Children.Add(pkg);
+            InfoPage.Children.Add(head);
+
+            // Android's three buttons under the name
+            var actions = new UniformGrid3();
+            actions.Add(RoundAction("Open", true, () => OpenApp(app)));   // brings a running app forward
+            actions.Add(RoundAction("Remove", true, () => _android.Remove(app)));
+            actions.Add(RoundAction("Stop", app.IsRunning, () => _android.Stop(app)));
+            InfoPage.Children.Add(actions.Grid);
+
+            InfoPage.Children.Add(Heading("Storage and cache"));
+            InfoPage.Children.Add(InfoFact("App", AndroidDrawer.Bytes(app.AppSize)));
+            InfoPage.Children.Add(InfoFact("Data", AndroidDrawer.Bytes(app.DataSize)));
+            InfoPage.Children.Add(InfoLine("Clear cache", _android.CanClearCache ? null : "Needs a newer WineDroid", _android.CanClearCache, () => _android.ClearCache(app)));
+            InfoPage.Children.Add(InfoLine("Clear data", _android.CanClearData ? "Asks first" : "Needs a newer WineDroid", _android.CanClearData, () => _android.ClearData(app)));
+
+            InfoPage.Children.Add(Heading("Window size"));
+            foreach (AndroidTileSize size in new[] { AndroidTileSize.Phone, AndroidTileSize.LargePhone, AndroidTileSize.Tablet })
+            {
+                string mark = app.Size == size ? "●  " : "○  ";
+                string detail = !_android.CanSetSize ? "Needs a newer WineDroid" : app.Size == size ? "Used at the next start" : null;
+                InfoPage.Children.Add(InfoLine(mark + AndroidDrawer.SizeName(size), detail, _android.CanSetSize, () => _android.SetSize(app, size)));
+            }
+
+            InfoPage.Children.Add(Heading("More"));
+            InfoPage.Children.Add(InfoLine("Open its files", "The app's folder in Explorer", true, () => _android.OpenFiles(app)));
+            InfoPage.Children.Add(InfoLine("Pin to the program panel", null, true, () => _android.Pin(app)));
+        }
+
+        /// <summary>Three equal buttons in a row.</summary>
+        private sealed class UniformGrid3
+        {
+            public Grid Grid { get; } = new Grid { Margin = new Thickness(4, 0, 4, 4) };
+            private int _n;
+
+            public UniformGrid3()
+            {
+                for (int i = 0; i < 3; i++) Grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            }
+
+            public void Add(UIElement e)
+            {
+                Grid.SetColumn(e, _n++);
+                Grid.Children.Add(e);
+            }
+        }
+
+        /// <summary>Android's own green, for the small mark on an Android app's icon among the programs (2650A).</summary>
+        public static readonly SolidColorBrush AndroidGreen = Freeze(new SolidColorBrush(Color.FromRgb(0x3D, 0xDC, 0x84)));
+
+        private static SolidColorBrush Freeze(SolidColorBrush b) { b.Freeze(); return b; }
+
+        /// <summary>The green mark at an icon's lower-right corner (2650A).</summary>
+        private static Ellipse AndroidMark(Thickness margin) => new Ellipse
+        {
+            Width = 8, Height = 8, Fill = AndroidGreen, Stroke = Brushes.White, StrokeThickness = 1,
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = margin,
+            ToolTip = "Android app",
+        };
+
+        // ---- Dropped APKs go to the Android room (2652B) ----
+
+        /// <summary>Hands dropped APKs to the Android room; returns the files left (to pin).</summary>
+        private string[] TakeApks(string[] files)
+        {
+            if (_android == null) return files;
+            List<string> apks = AndroidDrawer.Apks(files);
+            if (apks.Count == 0) return files;
+            ShowRoom(PanelRooms.Android);
+            _android.AddFiles(apks);
+            return files.Except(apks).ToArray();
+        }
+    }
+}
