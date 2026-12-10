@@ -56,16 +56,58 @@ namespace Roda.ActionCentre
 
             // The movable objects (1761): those placed in the panel; a dragged object may be dropped here (1765).
             BarObjectUi.AcceptDrops(this, BarPlace.Panel);
+            // 2553A (10 Dec 2026): the three buttons move the same two ways as the icons (right-click, drag). They are
+            // made once, so they get their ways to move once; RebuildStrip only puts them in or takes them out.
+            ActionCentreHost host = ActionCentreHost.Instance;
+            foreach (BarObject o in Placements.All.Where(Placements.IsPanelButton))
+            {
+                Button button = PanelButton(o);
+                if (button != null) BarObjectUi.AttachMoving(button, o, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place));
+            }
             RebuildStrip();
-            ActionCentreHost.Instance.PlacementsChanged += (s, e) => RebuildStrip();
+            host.PlacementsChanged += (s, e) => RebuildStrip();
         }
 
+        /// <summary>The gap around each item of the top group, so its two lines do not touch (2553A).</summary>
+        private static readonly Thickness SlotMargin = new Thickness(2);
+
+        /// <summary>The panel's own button for one of the three (2553A). Null for light/dark in RodaPE, which has no light/dark mode.</summary>
+        private Button PanelButton(BarObject o)
+        {
+            switch (o)
+            {
+#if RODAPE
+                case BarObject.LightDark: return null;
+#else
+                case BarObject.LightDark: return LightDarkButton;
+#endif
+                case BarObject.Timers: return TimersButton;
+                case BarObject.Dnd: return DndButton;
+                default: return null;
+            }
+        }
+
+        /// <summary>
+        /// Puts the top group together (2553A): the pin first, then every object placed in the panel, in
+        /// <see cref="Placements.All"/>'s order. The WrapPanel takes it to a second line when it is full.
+        /// </summary>
         private void RebuildStrip()
         {
             ActionCentreHost host = ActionCentreHost.Instance;
-            ObjectStrip.Children.Clear();
+            TopGroup.Children.Clear();
+            PinButton.Margin = SlotMargin;
+            TopGroup.Children.Add(PinButton);   // the pin stays in the panel and does not move
             foreach (BarObject o in host.Placements.In(BarPlace.Panel))
             {
+                if (Placements.IsPanelButton(o))
+                {
+                    Button button = PanelButton(o);
+                    if (button == null) continue;
+                    button.Margin = SlotMargin;
+                    TopGroup.Children.Add(button);
+                    continue;
+                }
+
                 UIElement live = null;
                 try { live = host.CreateObject(o); }
                 catch (Exception ex) { Debug.WriteLine("Action centre: could not make the " + o + " item: " + ex.Message); }
@@ -76,13 +118,13 @@ namespace Roda.ActionCentre
                 if (!(live is FrameworkElement content)) continue;
                 var slot = new Border
                 {
-                    MinWidth = 44, Height = 40, Margin = new Thickness(2, 0, 2, 0),
+                    MinWidth = 44, Height = 40, Margin = SlotMargin,
                     Background = Brushes.Transparent,
                     Child = content
                 };
                 BarObject captured = o;
                 BarObjectUi.AttachMoving(slot, captured, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place));
-                ObjectStrip.Children.Add(slot);
+                TopGroup.Children.Add(slot);
             }
         }
 
@@ -169,7 +211,7 @@ namespace Roda.ActionCentre
                 var items = _center.Active.Select(a => AlertItem.FromActive(a, now)).ToList();
                 AlertList.ItemsSource = items;
                 int held = _center.HeldCount;
-                ListTitle.Text = items.Count == 0 ? "Alerts" : "Alerts (" + items.Count + ")";
+                ListTitle.Text = items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})";
                 ClearButton.Content = _center.Visible.Count > 0 ? "Dismiss all" : null;
                 EmptyText.Text = "No alerts.";
                 EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -177,12 +219,9 @@ namespace Roda.ActionCentre
             }
 
             DndState s = _center.Dnd;
-            if (s.Fullscreen) DndStatus.Text = "On automatically: a fullscreen app is running";
-            else if (s.ScreenSharing) DndStatus.Text = "On automatically: screen sharing";
-            else if (s.Manual) DndStatus.Text = _center.HeldCount > 0 ? _center.HeldCount + " held back; urgent alerts still show" : "Urgent alerts still show";
-            else DndStatus.Text = "Off";
+            DndStatus.Text = BarButtonItem.DndStatusText(_center);   // shared with the menu bar's button (2553A)
             // 7 Dec 2026: the small button (was a card with a switch): amber while on, by hand or automatically
-            bool dndOn = s.Manual || s.Fullscreen || s.ScreenSharing;
+            bool dndOn = BarButtonItem.DndOn(s);
             Brush amber = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
             DndIcon.Stroke = dndOn ? amber : (Brush)TryFindResource("RodaBarText");
             SetSelected(DndButton, s.Manual);
@@ -241,9 +280,8 @@ namespace Roda.ActionCentre
 
         private void Dnd_Click(object sender, RoutedEventArgs e)
         {
-            bool on = !_center.Dnd.Manual;   // 7 Dec 2026: a button now, so each click switches it
-            _options.DoNotDisturb = on;
-            _center.SetManualDnd(on);
+            // 7 Dec 2026: a button now, so each click switches it. 2553A: the same way as the menu bar's button
+            ActionCentreHost.Instance?.SetDoNotDisturb(!_center.Dnd.Manual);
             Refresh();
         }
 

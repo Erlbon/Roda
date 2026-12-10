@@ -39,6 +39,11 @@ namespace Roda.Common.Localization
             if (_installed) return;
             _installed = true;
             EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnLoaded), true);
+            // 10 Dec 2026 (W1): WPF raises Loaded only on elements that have a Loaded handler of their own (or lie on the
+            // way to one), so a plain TextBlock never got here and "Settings", "Show desktop" and "Window list" stayed
+            // English. SizeChanged is raised for every element once it has been laid out (and again when its text changes
+            // its size), also when the handler is a class handler, so this is the trigger that always comes.
+            EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(OnSized), true);
             EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.UnloadedEvent, new RoutedEventHandler(OnUnloaded), true);
             EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.ToolTipOpeningEvent, new ToolTipEventHandler(OnToolTipOpening), true);
         }
@@ -62,6 +67,20 @@ namespace Roda.Common.Localization
                 if (!Active || GetKeep(fe)) return;
                 TranslateNow(fe);
                 Watch(fe, true);
+            }
+            catch (Exception ex)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Debug($"Translations: {fe.GetType().Name}: {ex.Message}");
+            }
+        }
+
+        private static void OnSized(object sender, RoutedEventArgs e)
+        {
+            if (sender is not FrameworkElement fe || !ReferenceEquals(e.OriginalSource, fe)) return;
+            try
+            {
+                if (!Active || GetKeep(fe)) return;
+                TranslateNow(fe);
             }
             catch (Exception ex)
             {
@@ -103,6 +122,9 @@ namespace Roda.Common.Localization
                     break;
             }
             TranslateToolTip(fe);
+            // 10 Dec 2026 (W2): the names a screen reader speaks are Roda's words too
+            TranslateProperty(fe, System.Windows.Automation.AutomationProperties.NameProperty);
+            TranslateProperty(fe, System.Windows.Automation.AutomationProperties.HelpTextProperty);
         }
 
         private static void TranslateTextBlock(TextBlock tb)

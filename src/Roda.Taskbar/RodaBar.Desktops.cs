@@ -63,7 +63,7 @@ namespace Roda.Taskbar
             Brush fore = (TryFindResource("RodaBarText") as Brush) ?? Brushes.White;
             Brush back = (TryFindResource("RodaBarRise") as Brush) ?? Brushes.Black;
             FrameworkElement icon = DesktopIcon.Make(number, filled: false, fore, back, 16);
-            icon.ToolTip = "On " + name;
+            icon.ToolTip = $"On {name}";
             entry.DesktopMark = icon;
         }
     }
