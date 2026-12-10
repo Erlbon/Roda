@@ -76,7 +76,7 @@ namespace Roda.MenuBar
                 for (int n = 1; n <= 9; n++)
                 {
                     int number = n;
-                    HotKey k = Register(_settings.GoToDesktopHotKeyModifiers, Key.D0 + n, () => service.SwitchTo(number), "Go to desktop " + n);
+                    HotKey k = Register(_settings.GoToDesktopHotKeyModifiers, Key.D0 + n, () => service.SwitchTo(number), $"Go to desktop {n}");
                     goTaken |= k != null && !k.IsRegistered;
                 }
             }

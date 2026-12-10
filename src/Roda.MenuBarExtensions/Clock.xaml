@@ -60,7 +60,7 @@
                 </Grid>
             </MenuItem.Header>
             <!-- Roda's own month view (1909B); Clock.Menu.cs puts the menu's other entries between it and the last one -->
-            <MenuItem x:Name="monthItem" StaysOpenOnClick="True">
+            <MenuItem x:Name="monthItem" StaysOpenOnClick="True" AutomationProperties.Name="Month view">
                 <MenuItem.Template>
                     <ControlTemplate TargetType="{x:Type MenuItem}">
                         <ContentPresenter x:Name="HeaderHost"

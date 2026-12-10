@@ -147,7 +147,7 @@ namespace Roda.ActionCentre
             DndState s = center.Dnd;
             if (s.Fullscreen) return "On automatically: a fullscreen app is running";
             if (s.ScreenSharing) return "On automatically: screen sharing";
-            if (s.Manual) return center.HeldCount > 0 ? center.HeldCount + " held back; urgent alerts still show" : "Urgent alerts still show";
+            if (s.Manual) return center.HeldCount > 0 ? $"{center.HeldCount} held back; urgent alerts still show" : "Urgent alerts still show";
             return "Off";
         }
     }

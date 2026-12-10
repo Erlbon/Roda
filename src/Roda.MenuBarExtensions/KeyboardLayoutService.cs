@@ -434,7 +434,7 @@ namespace Roda.MenuBarExtensions
             }
 
             result.Ok = true;
-            result.Message = "Keyboard now: " + layout.Name + ".";
+            result.Message = $"Keyboard now: {layout.Name}.";
             return result;
         }
 
