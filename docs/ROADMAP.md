@@ -669,6 +669,8 @@ Erlend, 10 Dec 2026: "Make the desktop button the centrepiece of the top line ..
 
 The window bar's Switch, Window list and Show desktop go into the foot, Show desktop in the bottom-right corner (2613A, 2614B). 2616A was decided in chat, from a mockup on the same page.
 
+Possible later change (Erlend, 10 Dec 2026: "Note that you might need a later change - Have the option to show the icon names in the top bar"): a setting that shows the names beside the icon buttons on the menu bar. Not decided; ask when 2616A is built or used.
+
 ## 4. Later (ask again when this list is planned)
 
 - Code review and move to .NET 10 for Roda's older parts (Erlend, 9 Dec 2026, with 2509A): review the older code, and bring every part still on an older .NET (for example the .NET 6 helpers found in the Ianitor PE round of 4 Dec: RodaFind, RodaSearchHost) up to .NET 10. Today all 35 projects in the repository's `src` target net10.0-windows, so first check which parts are meant.
