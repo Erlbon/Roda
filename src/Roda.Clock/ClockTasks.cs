@@ -160,10 +160,25 @@ namespace Roda.Clock
             return true;
         }
 
-        public bool Remove(ClockTask task)
+        public bool Remove(ClockTask task) => Take(task) >= 0;
+
+        /// <summary>Takes a task out of the file and gives the line it stood on, so Undo can put it back there (10 Dec
+        /// 2026); -1 when it is not there.</summary>
+        public int Take(ClockTask task)
         {
             task = Find(task);
-            return task != null && _lines.Remove(task);
+            if (task == null) return -1;
+            int line = _lines.IndexOf(task);
+            _lines.RemoveAt(line);
+            return line;
+        }
+
+        /// <summary>Undo: a task taken out goes back on its line, written as it was. A line past the end (the file got
+        /// shorter meanwhile) is the end.</summary>
+        public void Restore(ClockTask task, int line)
+        {
+            if (task == null || _lines.Contains(task)) return;
+            _lines.Insert(Math.Max(0, Math.Min(line, _lines.Count)), task);
         }
 
         /// <summary>The task itself, or (after the file was read again) the first one that reads the same.</summary>

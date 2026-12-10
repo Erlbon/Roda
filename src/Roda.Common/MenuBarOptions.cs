@@ -34,7 +34,13 @@ namespace Roda.Common
             // the status panel's button is the last item. A saved order keeps its own place for it.
             // 2553A (10 Dec 2026): the panel's three buttons start just left of the panel's own button, where they came
             // from; dragging along the bar moves them like any item (1901C).
+            // 2630C (10 Dec 2026): the desktop build has no clock on the menu bar; it lives in the status panel's
+            // block. A saved order's "Clock" is dropped like any unknown id. RodaPE has no status panel, so it keeps it.
+#if RODAPE
             Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, LightDark, Timers, Dnd, ActionCentre
+#else
+            Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Search, LightDark, Timers, Dnd, ActionCentre
+#endif
         };
 
         public static List<string> Parse(string saved)
