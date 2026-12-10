@@ -247,6 +247,16 @@ namespace Roda.Machines
                     string status = (string)qmp.Execute("query-status")?["status"];
                     if (status == "inmigrate") { Thread.Sleep(300); continue; }
                     if (status == "paused" || status == "postmigrate" || status == "prelaunch") qmp.Execute("cont");
+                    // WHPX can refuse a restored processor a moment after it runs again ("Unexpected VP exit code 5",
+                    // about 1 start in 10 with 2 processors, 9 and 10 Dec 2026): the machine is watched for a few
+                    // seconds before the saved state is let go, so a failed restore keeps it to try again (2635A)
+                    string stopped = WatchRunning(qmp, pid, TimeSpan.FromSeconds(6));
+                    if (stopped != null)
+                    {
+                        restoreFailed = true;
+                        EndAfterFailedRestore(qmp, pid);
+                        return LastLogError(log) ?? stopped;
+                    }
                     // restored: the state is used once (2635A)
                     ForgetSavedState(folder);
                     return null;
@@ -254,6 +264,7 @@ namespace Roda.Machines
                 catch (QmpException ex)
                 {
                     restoreFailed = restore;
+                    if (restore) EndAfterFailedRestore(null, pid);
                     return ex.Message;
                 }
                 catch
@@ -261,7 +272,38 @@ namespace Roda.Machines
                     Thread.Sleep(300);
                 }
             }
-            return restore ? MachinesText.L("The saved machine did not come back within 2 minutes.") : null;
+            if (!restore) return null;
+            restoreFailed = true;
+            EndAfterFailedRestore(null, pid);
+            return MachinesText.L("The saved machine did not come back within 2 minutes.");
+        }
+
+        /// <summary>After cont: null when the machine stays running for the whole time, else why it did not.</summary>
+        private static string WatchRunning(QmpClient qmp, int pid, TimeSpan time)
+        {
+            var until = DateTime.Now + time;
+            while (DateTime.Now < until)
+            {
+                Thread.Sleep(500);
+                if (!QemuProcess.IsRunning(pid, null)) return MachinesText.L("QEMU ended right after the machine came back.");
+                string status;
+                try { status = (string)qmp.Execute("query-status")?["status"]; }
+                catch (QmpException) { continue; }
+                catch { return MachinesText.L("QEMU ended right after the machine came back."); }
+                if (status != "running") return MachinesText.L("The machine stopped right after it came back ({0}).", status);
+            }
+            return null;
+        }
+
+        /// <summary>A restore that failed: QEMU is ended (it holds the saved state open), and the state is kept.</summary>
+        private static void EndAfterFailedRestore(QmpClient qmp, int pid)
+        {
+            try { qmp?.Execute("quit"); } catch { }
+            WaitForExit(pid, TimeSpan.FromSeconds(10));
+            if (QemuProcess.IsRunning(pid))
+            {
+                try { using var p = Process.GetProcessById(pid); p.Kill(); } catch { }
+            }
         }
 
         public const string UsedMarkName = "saved.state.used";
@@ -646,7 +688,9 @@ namespace Roda.Machines
                 // QEMU's own last word ("...qemu-system-x86_64.exe: failed to ...") before any other error line
                 string line = lines.LastOrDefault(l => l.Contains("qemu-system", StringComparison.OrdinalIgnoreCase) && l.Contains(".exe: ", StringComparison.OrdinalIgnoreCase)
                         && !l.Contains(".exe: warning:", StringComparison.OrdinalIgnoreCase))
+                    ?? lines.LastOrDefault(l => l.StartsWith("qemu: ", StringComparison.OrdinalIgnoreCase))
                     ?? lines.LastOrDefault(l => l.Contains("rror"));
+                if (line != null && line.StartsWith("qemu: ", StringComparison.OrdinalIgnoreCase)) return line.Substring(6);
                 if (line == null) return null;
                 int colon = line.IndexOf(".exe: ", StringComparison.OrdinalIgnoreCase);
                 return colon >= 0 ? line.Substring(colon + 6) : line;
