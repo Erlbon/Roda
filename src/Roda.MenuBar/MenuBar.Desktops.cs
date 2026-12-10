@@ -30,12 +30,7 @@ namespace Roda.MenuBar
             {
                 _desktopMenu = new DesktopMenu();
                 Roda.Common.FlatMenuButton.Apply(_desktopMenu.Root);   // 2590A
-                if (AboutMenu.Parent is Menu left)
-                {
-                    int after = new UIElement[] { _settingsMenu?.Root, _machinesMenu?.Root, AboutMenu }
-                        .Where(e => e != null && left.Items.Contains(e)).Select(e => left.Items.IndexOf(e)).DefaultIfEmpty(left.Items.Count - 1).Max();
-                    left.Items.Insert(after + 1, _desktopMenu.Root);
-                }
+                _centreMenu.Items.Add(_desktopMenu.Root);   // 2610C: in the middle of the bar, not on the left side
                 if (Screen.Primary)
                 {
                     var menu = _desktopMenu;

@@ -1,0 +1,176 @@
+// Roda addition (10 Dec 2026, card 2616A). Licensed under the Apache License 2.0, like the rest of this tree. The
+// menu bar's left side as icon buttons: about 30 DIP, in a thin box, the name in the tooltip. Desktop build only.
+#if !RODAPE
+using System;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using ManagedShell.ShellFolders;
+using Roda.Common;
+
+namespace Roda.MenuBar
+{
+    internal static class BarIcons
+    {
+        /// <summary>The bar is 29 DIP high; a button is 25 with 2 above and below.</summary>
+        public const double ButtonHeight = 25;
+
+        private static readonly Thickness ButtonMargin = new Thickness(BarLayout.IconButtonGap / 2, 2, BarLayout.IconButtonGap / 2, 2);
+
+        /// <summary>Turns a left-side word menu into an icon button: its drawn icon alone (the icon the theme may have
+        /// hidden shows now), the name as tooltip and screen-reader name. The menu opens as before.</summary>
+        public static void MakeIconButton(MenuItem item, string name)
+        {
+            if (item == null) return;
+            Path icon = FirstPath(item.Header);
+            if (icon == null) return;
+            if (icon.Parent is Panel parent) parent.Children.Remove(icon);
+            icon.ClearValue(UIElement.VisibilityProperty);
+            icon.Margin = new Thickness(0);
+            icon.LayoutTransform = new ScaleTransform(1.4, 1.4);
+            icon.HorizontalAlignment = HorizontalAlignment.Center;
+            icon.VerticalAlignment = VerticalAlignment.Center;
+            item.Header = icon;
+            StyleButton(item, name);
+        }
+
+        /// <summary>The Roda menu's button: the wheel in the highlight colour.</summary>
+        public static void MakeWheelButton(MenuItem item, string name)
+        {
+            if (item == null) return;
+            var canvas = new Canvas { Width = 100, Height = 100 };
+            var rim = new Ellipse { Width = 69, Height = 69, StrokeThickness = 9 };
+            rim.SetResourceReference(Shape.StrokeProperty, "RodaAccent");
+            Canvas.SetLeft(rim, 15.5); Canvas.SetTop(rim, 15.5);
+            var spokes = new Path
+            {
+                Data = Geometry.Parse("M50,43 L50,22 M50,57 L50,78 M43,50 L22,50 M57,50 L78,50"),
+                StrokeThickness = 5,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                RenderTransform = new RotateTransform(45, 50, 50),
+            };
+            spokes.SetResourceReference(Shape.StrokeProperty, "RodaAccent");
+            var hub = new Ellipse { Width = 14, Height = 14 };
+            hub.SetResourceReference(Shape.FillProperty, "RodaAccent");
+            Canvas.SetLeft(hub, 43); Canvas.SetTop(hub, 43);
+            canvas.Children.Add(rim); canvas.Children.Add(spokes); canvas.Children.Add(hub);
+            item.Header = new Viewbox { Width = 21, Height = 21, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = canvas };
+            StyleButton(item, name);
+        }
+
+        /// <summary>A folder (or drive) on the bar: a folder outline with a mark inside, by 2616A: a page for Documents, an
+        /// arrow for Downloads, the first letter for a folder of the user's own.</summary>
+        public static void MakeFolderButton(MenuItem item, ShellFolder folder, bool drive)
+        {
+            if (item == null || folder == null) return;
+            string name = folder.DisplayName ?? "";
+            item.HeaderTemplate = null;
+            item.Header = drive ? DriveIcon() : FolderIcon(BarLayout.MarkFor(folder.Path, name, DocumentsPath, DownloadsPath));
+            StyleButton(item, name);
+        }
+
+        public static void StyleButton(MenuItem item, string name)
+        {
+            item.ToolTip = name;
+            AutomationProperties.SetName(item, name);
+            item.Width = BarLayout.IconButtonWidth;
+            item.Height = ButtonHeight;
+            item.Padding = new Thickness(0);
+            item.Margin = ButtonMargin;
+            item.HorizontalContentAlignment = HorizontalAlignment.Center;
+            item.VerticalContentAlignment = VerticalAlignment.Center;
+            FlatMenuButton.Box(item);
+        }
+
+        private static Path FirstPath(object header)
+        {
+            if (header is Path p) return p;
+            if (header is Panel panel)
+                foreach (UIElement child in panel.Children)
+                    if (child is Path found) return found;
+            return null;
+        }
+
+        private static void BindStroke(Shape shape)
+        {
+            shape.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground")
+            {
+                RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(MenuItem), 1),
+            });
+        }
+
+        private const string FolderOutline = "M1.5,3.5 h4.5 l1.5,1.5 h7 v8.5 h-13 z";
+
+        private static UIElement FolderIcon(FolderMark mark)
+        {
+            var grid = new Grid { Width = 23, Height = 21, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var outline = new Path { Data = Geometry.Parse(FolderOutline), StrokeThickness = 1.2, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true, LayoutTransform = new ScaleTransform(1.4, 1.4) };
+            BindStroke(outline);
+            grid.Children.Add(outline);
+            switch (mark.Kind)
+            {
+                case FolderMarkKind.Page:
+                    grid.Children.Add(MarkPath("M5.7,6.6 h3.2 l1.6,1.6 v3.9 h-4.8 z", 1.0));
+                    break;
+                case FolderMarkKind.Arrow:
+                    grid.Children.Add(MarkPath("M8,6.7 v4.9 M6,9.9 l2,2 l2,-2", 1.2));
+                    break;
+                default:
+                    var letter = new TextBlock
+                    {
+                        Text = mark.Letter,
+                        FontSize = 11,
+                        FontWeight = FontWeights.Bold,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Margin = new Thickness(0, 3, 0, 0),
+                    };
+                    letter.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding("Foreground")
+                    {
+                        RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(MenuItem), 1),
+                    });
+                    grid.Children.Add(letter);
+                    break;
+            }
+            return grid;
+        }
+
+        private static Path MarkPath(string data, double thickness)
+        {
+            var p = new Path { Data = Geometry.Parse(data), StrokeThickness = thickness, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true, LayoutTransform = new ScaleTransform(1.4, 1.4), StrokeLineJoin = PenLineJoin.Round };
+            BindStroke(p);
+            return p;
+        }
+
+        private static UIElement DriveIcon()
+        {
+            Path p = MarkPath("M2,10 h12 v3.5 h-12 z M2,10 l1.8,-5.5 h8.4 l1.8,5.5 M11.5,11.7 h.01", 1.2);
+            p.HorizontalAlignment = HorizontalAlignment.Center;
+            p.VerticalAlignment = VerticalAlignment.Center;
+            return p;
+        }
+
+        // ---- this user's Documents and Downloads, to tell which folder gets the page and the arrow ----
+
+        public static string DocumentsPath { get; } = SafeKnown(() => Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+
+        public static string DownloadsPath { get; } = SafeKnown(() =>
+        {
+            Guid id = new Guid("374DE290-123F-4565-9164-39C4925E467B");
+            return SHGetKnownFolderPath(ref id, 0, IntPtr.Zero, out string path) == 0 ? path : "";
+        });
+
+        private static string SafeKnown(Func<string> read)
+        {
+            try { return read() ?? ""; } catch { return ""; }
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern int SHGetKnownFolderPath(ref Guid rfid, uint dwFlags, IntPtr hToken, [MarshalAs(UnmanagedType.LPWStr)] out string ppszPath);
+    }
+}
+#endif
