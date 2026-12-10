@@ -1485,6 +1485,10 @@
   "{0} was saved": "{0}이(가) 저장되었습니다"
  },
  "nb_NO": {
+  "Clock settings...": "Klokkeinnstillinger...",
+  "Windows' date and time...": "Windows' dato og klokkeslett...",
+  "The clock is set": "Klokken er stilt",
+  "Copied {0}": "Kopiert {0}",
   "Updates": "Oppdateringer",
   "installed with the setup": "installert med installasjonsprogrammet",
   "unzipped into {0}": "pakket ut i {0}",

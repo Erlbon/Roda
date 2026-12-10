@@ -41,6 +41,31 @@ namespace Roda.ActionCentre
         /// <summary>The menu bar clock's format (Settings' TimeFormat), which the folded block shows too.</summary>
         string ClockTimeFormat => "HH:mm";
 
+        // ---- the menu bar clock retired into the block (10 Dec 2026, 2630C-2641A) ----
+
+        /// <summary>The small faces' places (Roda.Clock.ClockFaceModes as saved): the face "on the bar" shows in the
+        /// folded line (2633A); the other calendar, when not off, is a line in the hover card (2636A).</summary>
+        string ClockFaces => "";
+
+        /// <summary>The other calendar's id (1918C), as Roda.Clock.ClockCalendars.</summary>
+        string ClockOtherCalendar => "";
+
+        /// <summary>The world clocks (1910B), "name|zone" lines: the hover card's table (2635A).</summary>
+        string[] WorldClocks => new string[0];
+
+        /// <summary>The working-day line (1913A, 2638A) under the block's top line, its hours ("08:00-16:00").</summary>
+        bool ShowWorkingDayLine => false;
+
+        string WorkingHours => "";
+
+        /// <summary>The block's menu (2631A): "Convert dates...", "Clock settings..." (Settings, Status panel) and
+        /// "Windows' date and time..." (timedate.cpl).</summary>
+        void OpenConverter() { }
+
+        void OpenClockSettings() { }
+
+        void OpenDateTimeSettings() { }
+
         /// <summary>The big clock's look (2548C), as Roda.Clock.BigClockLook; set in Settings, Clock.</summary>
         string BigClockLook => "";
 

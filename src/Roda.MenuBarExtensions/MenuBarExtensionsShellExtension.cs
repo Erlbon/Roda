@@ -136,7 +136,7 @@ namespace Roda.MenuBarExtensions
             bool running = Roda.ActionCentre.ActionCentreHost.Instance != null;
             if (_settings.EnableMenuExtraActionCenter && !running)
             {
-                var host = Roda.ActionCentre.ActionCentreHost.Start(new ActionCentreSettingsAdapter(_settings), id => _commandService.InvokeCommand(id), BarObjects.CreateControl, _shellManager);
+                var host = Roda.ActionCentre.ActionCentreHost.Start(new ActionCentreSettingsAdapter(_settings, _commandService),id => _commandService.InvokeCommand(id), BarObjects.CreateControl, _shellManager);
                 var apps = _shellManager.FullScreenHelper.FullScreenApps;
                 // with each full-screen window's place, so the panel stays shut only on that screen (6 Dec 2026)
                 System.Collections.Generic.List<System.Drawing.Rectangle> Windows() =>
