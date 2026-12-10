@@ -3,7 +3,11 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Outline icons on a 24 grid, drawn for Roda in the Tabler outline style (stroke only, round caps). -->
-    <Geometry x:Key="IconPin">M9 4v6l-2 4h10l-2-4V4 M12 14v7 M8 4h8</Geometry>
+    <!-- 10 Dec 2026: the pin is a pushpin stuck in the cork, tipped toward the viewer: the round head nearest, at the
+         upper right, then the waist, then the collar at the lower left where the needle goes in (Erlend's reference
+         picture, top row, sixth, mirrored and flipped; approved as PIN-CANDIDATE-9AD8C562: "those are what I
+         wanted"). Built as a 3D shape with hidden lines removed; the same drawing on a 16 grid is in RodaBar.xaml. -->
+    <Geometry x:Key="IconPin">F1 M9.96,2.41 L8.81,4.46 L8.75,7.02 L9.72,9.75 L11.66,12.34 L14.25,14.28 L16.98,15.25 L19.54,15.19 L21.59,14.04 L22.74,11.98 L22.8,9.43 L21.83,6.7 L19.89,4.11 L17.3,2.17 L14.57,1.2 L12.02,1.26 L9.96,2.41 Z M21.59,14.04 L19.54,15.19 L16.98,15.25 L14.25,14.28 L11.66,12.34 L9.72,9.75 L8.75,7.02 L8.81,4.46 L9.96,2.41 L7.98,4.38 L6.84,6.44 L6.78,8.99 L7.74,11.73 L9.69,14.31 L12.27,16.26 L15.01,17.22 L17.56,17.16 L19.62,16.02 L21.59,14.04 Z M12.37,16.29 L12.27,16.26 L9.69,14.31 L7.74,11.73 L7.71,11.63 L6.54,12.81 L6.05,14.66 L7.22,16.78 L9.34,17.95 L11.19,17.46 L12.37,16.29 Z M13.17,16.57 L12.37,16.29 L11.19,17.46 L9.34,17.95 L7.22,16.78 L6.05,14.66 L6.54,12.81 L7.71,11.63 L7.43,10.83 L6.32,10.44 L4.07,10.49 L2.26,11.5 L1.25,13.31 L1.2,15.56 L2.05,17.96 L3.76,20.24 L6.04,21.95 L8.44,22.8 L10.69,22.75 L12.5,21.74 L13.51,19.93 L13.56,17.68 L13.17,16.57 Z</Geometry>
 
     <Style x:Key="StripButton" TargetType="Button">
         <Setter Property="Width" Value="44"/>

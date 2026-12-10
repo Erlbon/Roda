@@ -49,10 +49,8 @@
             <!-- The strip at the top, as in the action centre: the title and the pin. -->
             <DockPanel Grid.Row="0" Margin="12,12,10,6">
                 <Button x:Name="PinButton" DockPanel.Dock="Right" Style="{StaticResource StripButton}" Click="Pin_Click" ToolTip="Keep the app bar open">
-                    <!-- 9 Dec 2026: tilted 45 degrees like the status panel's pin (a pushpin stuck in a board) -->
-                    <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}" RenderTransformOrigin="0.5,0.5">
-                        <Path.RenderTransform><RotateTransform Angle="45"/></Path.RenderTransform>
-                    </Path>
+                    <!-- 10 Dec 2026: the pushpin stuck in the cork, as in the status panel (IconPin) -->
+                    <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}"/>
                 </Button>
                 <TextBlock Text="Programs" Foreground="{DynamicResource RodaBarMuted}" FontSize="12" VerticalAlignment="Center" Margin="4,0,0,0"/>
             </DockPanel>
