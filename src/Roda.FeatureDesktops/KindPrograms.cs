@@ -1,7 +1,7 @@
 // Roda addition (new file, 7 Dec 2026, 2150B). Licensed under the Apache License 2.0.
 // The ready-made Media list until the client profiles (1985C/1988A, thread A's Roda.Ai.ClientProfile, files in
 // MediaClients\) are merged into this branch: then each entry becomes a profile file of kind "media" and this list
-// goes. First draft of the fixed list: C:\Temp\Claude\roda-media-desktop\media-list-draft.md (Erlend: "it will only be
+// goes. First draft of the fixed list: media-list-draft.md, outside the repo (Erlend: "it will only be
 // a first draft"). Site apps (1962A) need the window's app id and come with the profiles.
 
 using System;
