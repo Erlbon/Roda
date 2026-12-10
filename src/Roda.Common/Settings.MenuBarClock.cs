@@ -274,7 +274,7 @@ namespace Roda.Common
             set => Set(ref _statusPanelBigClock, value ?? "FaceAndDigits");
         }
 
-        // The big clock's face (9 Dec 2026, 2554A-2557A): "Plain" (start), "Dress" or "Commander"; the 24-hour dial tick
+        // The big clock's face (9 Dec 2026, 2554A-2557A): "Plain" (start), "Classic" (saved as "Dress" before 10 Dec 2026), "Commander" or "Skeleton"; the 24-hour dial tick
         // (every face); the Commander's dial: "Black" (start), "Green", "Blue" or "Cream".
         private string _statusPanelFace = "Plain";
         public string StatusPanelFace
@@ -297,7 +297,8 @@ namespace Roda.Common
             set => Set(ref _statusPanelCommanderDial, value ?? "Black");
         }
 
-        // The Dress face's dial, "Silver" (start) or "Dark", and the Plain face's, "Light" (start) or "Dark"
+        // The Classic face's dial, "Silver" (start) or "Dark", and the Plain face's, "Light" (start) or "Dark". The saved
+        // name keeps "Dress", the face's name until 10 Dec 2026, so a dial chosen before stays chosen.
         // (9 Dec 2026).
         private string _statusPanelDressDial = "Silver";
         public string StatusPanelDressDial

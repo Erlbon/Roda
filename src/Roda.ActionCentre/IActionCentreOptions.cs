@@ -37,7 +37,7 @@ namespace Roda.ActionCentre
         /// <summary>The big clock's look (2548C), as Roda.Clock.BigClockLook; set in Settings, Clock.</summary>
         string BigClockLook => "";
 
-        /// <summary>The big clock's face (2554A-2557A): "Plain", "Dress" or "Commander".</summary>
+        /// <summary>The big clock's face (2554A-2557A): "Plain", "Classic", "Commander" or "Skeleton".</summary>
         string ClockFace { get => ""; set { } }
 
         /// <summary>The 24-hour dial tick: every face, 24 at the top.</summary>
@@ -46,8 +46,8 @@ namespace Roda.ActionCentre
         /// <summary>The Commander's dial colour (2556C): "Black", "Green", "Blue" or "Cream".</summary>
         string CommanderDial { get => ""; set { } }
 
-        /// <summary>The Dress face's dial ("Silver", "Dark") and the Plain face's ("Light", "Dark").</summary>
-        string DressDial { get => ""; set { } }
+        /// <summary>The Classic face's dial ("Silver", "Dark") and the Plain face's ("Light", "Dark").</summary>
+        string ClassicDial { get => ""; set { } }
 
         string PlainDial { get => ""; set { } }
 

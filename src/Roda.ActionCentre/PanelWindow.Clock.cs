@@ -128,16 +128,16 @@ namespace Roda.ActionCentre
             BigClockFace face = StatusClock.ParseFace(_options.ClockFace);
             bool dial24 = _options.ClockDial24;
             string dial = StatusClock.ParseDial(_options.CommanderDial);
-            bool dressDark = StatusClock.ParseOf(StatusClock.DressDials, _options.DressDial) == "Dark";
+            bool classicDark = StatusClock.ParseOf(StatusClock.ClassicDials, _options.ClassicDial) == "Dark";
             bool plainDark = StatusClock.ParseOf(StatusClock.PlainDials, _options.PlainDial) == "Dark";
             string skeleton = StatusClock.ParseOf(StatusClock.SkeletonDials, _options.SkeletonDial);
-            string key = look + "|" + face + "|" + dial24 + "|" + dial + "|" + dressDark + "|" + plainDark + "|" + skeleton;
+            string key = look + "|" + face + "|" + dial24 + "|" + dial + "|" + classicDark + "|" + plainDark + "|" + skeleton;
             if (_bigClock != null && key == _bigKey && !force) return;
             _bigKey = key;
             _bigLook = look;
             FrameworkElement MakeFace(double size) => face switch
             {
-                BigClockFace.Dress => new WatchFace(size, dressDark ? WatchKind.DressDark : WatchKind.Dress, dial24, dial),
+                BigClockFace.Classic => new WatchFace(size, classicDark ? WatchKind.ClassicDark : WatchKind.Classic, dial24, dial),
                 BigClockFace.Commander => new WatchFace(size, WatchKind.Commander, dial24, dial),
                 BigClockFace.Skeleton => new WatchFace(size, WatchKind.Skeleton, dial24, skeleton),
                 _ => new PlainFace(size, dial24, plainDark)
@@ -232,7 +232,7 @@ namespace Roda.ActionCentre
             }
 
             menu.Items.Add(Face(BigClockFace.Plain, StatusClock.PlainDials, StatusClock.ParseOf(StatusClock.PlainDials, _options.PlainDial), v => _options.PlainDial = v));
-            menu.Items.Add(Face(BigClockFace.Dress, StatusClock.DressDials, StatusClock.ParseOf(StatusClock.DressDials, _options.DressDial), v => _options.DressDial = v));
+            menu.Items.Add(Face(BigClockFace.Classic, StatusClock.ClassicDials, StatusClock.ParseOf(StatusClock.ClassicDials, _options.ClassicDial), v => _options.ClassicDial = v));
             menu.Items.Add(Face(BigClockFace.Commander, StatusClock.CommanderDials, StatusClock.ParseDial(_options.CommanderDial), v => _options.CommanderDial = v));
             menu.Items.Add(Face(BigClockFace.Skeleton, StatusClock.SkeletonDials, StatusClock.ParseOf(StatusClock.SkeletonDials, _options.SkeletonDial), v => _options.SkeletonDial = v));
             menu.Items.Add(new Separator());
