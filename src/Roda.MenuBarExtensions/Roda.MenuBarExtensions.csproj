@@ -7,6 +7,13 @@
     <UseWindowsForms>True</UseWindowsForms>
   </PropertyGroup>
 
+  <!-- Roda change (10 Dec 2026, 2630C): the menu bar clock is RodaPE's only (no status panel there); the desktop
+       build's clock is the status panel's block. The count window, the date converter and ClockSupport stay in both. -->
+  <ItemGroup Condition="'$(RodaPE)'!='true'">
+    <Compile Remove="Clock.xaml.cs;Clock.Box.cs;Clock.Menu.cs;ClockMenuBarExtension.cs" />
+    <Page Remove="Clock.xaml" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Roda.Application\Roda.Application.csproj" />
     <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
