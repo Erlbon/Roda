@@ -220,7 +220,8 @@ namespace Roda.Taskbar
 
             _head = new Path { Data = Head, StrokeThickness = 1.3, StrokeLineJoin = PenLineJoin.Round };
             _rest = new Path { Data = BarAndNeedle, StrokeThickness = 1.3, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
-            var glyph = new Grid { Width = 16, Height = 16 };
+            // 10 Dec 2026: tilted 45 degrees like the status panel's pin, a pushpin stuck in a board (Erlend: "Yes, tilt it too")
+            var glyph = new Grid { Width = 16, Height = 16, RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = new RotateTransform(45) };
             glyph.Children.Add(_head);
             glyph.Children.Add(_rest);
             _box = new Border
