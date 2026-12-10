@@ -530,6 +530,12 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
 - 2555A a 24-hour dial has 24 at the top (midnight up), as on Vostok's 24-hour watches.
 - 2556C a "Dial" line shown when the face is Commander: black (start value), green, blue or cream.
 - 2557A Dress and Commander keep their own colours in every theme; Plain follows the theme.
+- Renamed 10 Dec 2026 (Erlend, in chat): Dress is now Classic. "The Word 'Dress' IS Norwegian. It should be 'suit'.
+  For this watch, let's just call it 'Classic'. I don't see the point in translating the clock names from English. It
+  is their style." So the faces' names (Plain, Classic, Commander, Skeleton) are in texts.json's "_keep" table and
+  are shown in English in every language; the dials' colours are still translated. A saved "Dress" reads as Classic
+  (StatusClock.ParseFace); the dial's saved setting keeps its name, StatusPanelDressDial. The Norwegian "Kjole" came
+  from a Claude thread's commit bca7b502 (9 Dec 2026), not from Erlend.
 - Built 9 Dec, slice 1 (2546A, 2547A, 2548C): the drawings moved to src/Roda.ActionCentre/ClockVisuals.cs (public;
   ClockMonthView has an inPanel look, PlainFace is the big face) and are shared by the clock's menu and the panel.
   The block is ClockBlock in PanelWindow.xaml, built in PanelWindow.Clock.cs; its words and hand angles are
