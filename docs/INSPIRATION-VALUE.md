@@ -15,7 +15,7 @@ How to read it:
   (GPL, LGPL, AGPL, MPL: its own process, ROADMAP.md section 5), *ideas only*, or *own
   licence* (neither open nor GPL; read the terms).
 - Facts (licence, language, stars, last push) were checked on GitHub on 9 Dec 2026 with the
-  GitHub API. What was not found is written "not found".
+  GitHub API (row 58 on 10 Dec 2026; row 59 is AOSP, which is not on GitHub). What was not found is written "not found".
 
 ## Do these first
 
@@ -98,6 +98,8 @@ Sorted by value, then by the lowest effort.
 | 55 | Uncorked (grubwire/Uncorked) | not found: GitHub answers 404 for the repo | low | - | not found | - |
 | 56 | Soft Serve (MIT, Go, 7.3k stars) | A small command-line git server | low: archived on GitHub since the INSPIRATION entry (checked 9 Dec 2026) | - | engine | Struo |
 | 57 | AmviBackUp, FileHistoryClone | Versioned copies as plain files | low: not looked at; FileHistoryClone's licence not found | - | not found | versions engine |
+| 58 | WineDroid (GPL-3.0-only, Rust, 545 stars, pushed 10 Dec 2026; added 10 Dec) | Android APKs run without booting Android; no VM, no image | low for now: very early, no Windows build; its WebAssembly build could run in the shared web engine | large | engine only | Quadrum |
+| 59 | AOSP SystemUI and Launcher3 (Apache-2.0 for most files, Java and Kotlin; added 10 Dec) | Android's quick-settings tiles, notification shade and app drawer, taken from the code | medium: both panels are "android-adjacent" (Erlend); licence headers not checked file by file | large | port code (model and rules; the look as ideas) | the status panel, the program panel |
 
 Corrections to `INSPIRATION.md` found on the way (not changed there yet):
 - Duplicati: its LICENSE file says MIT (GitHub shows "NOASSERTION"), so its C# code can be
@@ -135,7 +137,7 @@ planned. The gaps below are beyond those four.
 | G14 | Code room sessions kept, searched and archived; a Goal mode with acceptance criteria; sessions imported from Claude Code | PI-Desktop (idea) | Struo, Code room (3n's AI room as it becomes Code) | large |
 | G15 | Events out of Roda: webhooks and MQTT, so a phone, Home Assistant or a script can react to an alert or a waiting AI session | PhoneBox | the developer channel (2539A), read-only first | medium |
 | G16 | A local git server | Gitea | Struo | medium (as an engine) |
-| G17 | macOS and Android apps as windows on the Windows desktop | WSM, Waydroid, WSABuilds | Quadrum, as outside engines | large |
+| G17 | macOS and Android apps as windows on the Windows desktop | WSM, Waydroid, WSABuilds, WineDroid | Quadrum, as outside engines | large |
 | G18 | Single-node Kubernetes and public share links for a container | Kiri | Quadrum, containers (3r says compose and images are not in its step) | large |
 | G19 | One game library over all stores | Playnite | Otium, Games room (named in 2530A, no plan) | large |
 | G20 | A model manager for local AI models (list, pull, remove) | Ollama | Struo, AI room | small |
