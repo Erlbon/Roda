@@ -70,6 +70,18 @@ namespace Roda.ActionCentre
         /// <summary>Moves an object between the bars (1765). Saves the place; both bars rebuild from the saved text.</summary>
         public void MoveObject(BarObject o, BarPlace place)
         {
+#if !RODAPE
+            // 2615A (10 Dec 2026): the menu bar's head is 380 DIP and never grows; a move to the bar that does not fit is
+            // refused and the item stays where it is
+            if (place == BarPlace.MenuBar && Placements.Get(o) != BarPlace.MenuBar && Roda.Common.StatusColumn.HeadUsedWidth != null
+                && !Roda.Common.StatusColumn.HeadHasRoom(Roda.Common.StatusColumn.HeadUsedWidth()))
+            {
+                // after the drag or the menu that asked has finished
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                    Roda.Common.RodaMessage.Show(Roda.Common.StatusColumn.NoRoomMessage, "Menu bar", System.Windows.MessageBoxButton.OK, Roda.Common.RodaMessageImage.Information)));
+                return;
+            }
+#endif
             if (!Placements.Move(o, place)) return;
             _options.Placements = Placements.ToString();   // the settings change makes the menu bar rebuild
             PlacementsChanged?.Invoke(this, EventArgs.Empty);

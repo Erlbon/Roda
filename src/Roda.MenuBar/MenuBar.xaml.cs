@@ -783,6 +783,7 @@ namespace Roda.MenuBar
             }
             closeDesktopMenu();   // Roda addition (7 Dec 2026, 2195A): the desktop item and its keys
             closeFrontProgramMenu();   // 1925A
+            closeCentre();   // 2613A
 #endif
         }
 

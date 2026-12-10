@@ -350,7 +350,11 @@
             TextElement.Foreground="{DynamicResource RodaBarText}" TextElement.FontFamily="Calibri, Segoe UI, Tahoma" TextElement.FontSize="13.5">
         <DockPanel x:Name="barRoot" LastChildFill="True" Margin="4,0">
             <!-- RodaPE change (1 Dec 2026, 170A): the left "(N)" count button is gone; the count sits in "Window list (N)". -->
-            <!-- Right: Show desktop, then Window list (Window list sits nearer the entries). -->
+            <!-- Right: Show desktop, then Window list (Window list sits nearer the entries). Roda addition (10 Dec 2026,
+                 2613A, 2614B): these three are the foot of the status panel's column. Desktop build: 150 DIP with the panel
+                 closed (icons), 380 open or pinned (with their words), Show desktop in the corner; RodaPE: as before. -->
+            <Border x:Name="foot" DockPanel.Dock="Right" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0">
+            <DockPanel LastChildFill="False">
             <ToggleButton x:Name="btnDesktop" DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}"
                           Click="ShowDesktop_Click" ToolTip="Minimise every window; click again to bring them back.">
                 <StackPanel Orientation="Horizontal">
@@ -375,6 +379,8 @@
                     <TextBlock x:Name="nameSwitch" Text="Switch" Margin="6,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </ToggleButton>
+            </DockPanel>
+            </Border>
 
             <!-- Roda change (3 Dec 2026, 854A): the "On top" button is gone. Keep on top is now a pin on the window's own
                  title bar (TitleBarPins.cs); the entry's right-click menu still has it. -->
