@@ -1,0 +1,107 @@
+# The program panel's rooms and the Android room: handover
+
+Decided 10 Dec 2026, cards 2650-2669 (ROADMAP section 3ad). First slice built the same day on branch
+`claude/program-panel-android-apps-deaf0f`.
+
+## What is built
+
+- **Rooms (2662A, 2663A).** The program panel (left bar) has a tab row, Programs and Android, when Roda has
+  registered an Android room (`AndroidRooms.Current`, desktop build only). The panel remembers the last tab
+  (`Settings.AppBarRoom`). With only Programs there is no tab row. "Show all desktops" belongs to the Programs room.
+- **The Android room** copies Android's own app drawer (Erlend: "copy the menu system from Android"):
+  - a "Search apps" bar; a click in it takes the keyboard, Enter opens the first match, and Esc clears it;
+  - a grid of four columns, with the icon and the name in small text beneath, A to Z;
+  - a running app has an amber dot;
+  - an app with no icon yet shows a circle with its first letter;
+  - "Add APK..." at the foot.
+- **The tile menu (Android's long press):**
+  - Open (brings a running app forward), App info;
+  - Pin to the program panel, Window size, Open its files, Stop;
+  - Remove...
+- **App info (2668A)**, as Android's:
+  - the icon, name, version and package;
+  - Open / Remove / Stop;
+  - storage (the app's size and its data's size, Clear cache, Clear data);
+  - the window size (Phone, Large phone, Tablet; 2661B);
+  - Open its files, and Pin.
+- **The engine (2656A):** `Roda.Machines/WineDroid.cs`.
+  - Roda only starts winedroid.exe and reads what it prints.
+  - Every call sets `WINEDROID_PREFIX=C:\Roda\Android` (2654B). C:\Roda\Android is made private to the account (like
+    a machine's folder) at the first add.
+  - What the exe can do is read from `version --json`. An older WineDroid, which has no such command, still installs,
+    lists (as text), launches and uninstalls; Roda greys out the rest ("Needs a newer WineDroid").
+- **Finding WineDroid (2657A):**
+  - the exe picked with "Use one I have..." (`Settings.WineDroidPath`), then `C:\Roda\WineDroid\winedroid.exe`, then
+    PATH;
+  - "Get Roda's WineDroid..." looks up the latest release of Erlbon/winedroid, shows the size, and downloads only on
+    a yes. It refuses a release without SHA256SUMS, or a package whose hash does not match;
+  - no release exists yet, so it says so;
+  - no setup window (2666A): the first "Add APK..." or start offers this window.
+- **Start menu shortcuts (2651A):**
+  - one per app in the user's own Start menu, folder "Android apps", with the app's icon;
+  - the Windows app ID is `Roda.Android.<package>` (2658A);
+  - arguments: `--prefix "C:\Roda\Android" launch <package>`;
+  - the shortcut runs `winedroidw.exe` when it sits beside winedroid.exe;
+  - Roda repairs a missing shortcut when it lists the apps.
+- **The green mark (2650A):** a small Android-green dot on the icon's corner. It shows on an Android app in the
+  Programs menu and on a pinned one in the program panel. An app counts as Android when it is a shortcut in a Start
+  menu folder called "Android apps".
+- **Adding (2652B):**
+  - "Add APK...", or dropping APKs on the panel; other dropped files are pinned as before;
+  - Roda is the program for .apk files for the account (HKCU, Roda.ApkFile). Only an installed Roda.exe registers
+    itself, not a build in a work folder;
+  - a double-click runs `Roda.exe /add-apk <file>`, which hands the file to the running Roda (`ApkSignal`);
+  - Roda then asks "Add OpenCalc 3.2.0 to Roda?".
+- **Refusals from another signer (2667A):** WineDroid refuses the update, and Roda shows its message with the reason.
+- **Removing (2660B):**
+  - asks with the tick "Also remove its settings and data", unticked;
+  - with a WineDroid that cannot keep data yet, the tick is set and greyed, and the dialog says so;
+  - the shortcut and any pin go.
+- **"Android storage" in Places (2655A):** shown once an app has been added. It opens `C:\Roda\Android\storage`.
+
+## Not built yet (waiting on WineDroid, see the contract below)
+
+- **Docking (2664C, 2665A):** a running app docked in the panel, which widens to 440 DIP, with "Open in its own
+  window" remembered per app. Needs WineDroid's borderless docked window (item 8).
+- **"Get apps" (2669A):** the F-Droid store view. Needs WineDroid's F-Droid installer (2653C, item 9). Its updates join
+  "Check for updates" (2624A).
+- **Roda's WineDroid release (2657A):** needs the first release of Erlbon/winedroid with SHA256SUMS.
+
+## What Roda asks of WineDroid (Erlbon/winedroid)
+
+0. A global `--prefix <path>`. It goes before the command and wins over WINEDROID_PREFIX, because a shortcut cannot
+   set a variable.
+1. `list --json`:
+   `[{"package","label","version_name","version_code","launch_activity","source_size","data_size"}]`, with `label`
+   as text.
+2. `inspect --json <apk>`: the same fields, plus `signer_sha256`.
+3. `icon <package> <out.png> --size 192`: the launcher icon as PNG, with adaptive icons drawn.
+4. `uninstall --keep-data <package>`.
+5. `launch --size phone|large|tablet <package>`.
+6. Window title = the app's label; window icon = the app's icon; AppUserModelID `Roda.Android.<package>`.
+7. Refuse an update from another signer, with a message naming the signature.
+8. Later: a docked, borderless window at the place and size Roda gives, movable while it runs.
+9. Later: `fdroid search|info|get` with JSON answers and progress lines.
+10. `version --json`: `{"version","features":[...]}`. The words are prefix, list-json, inspect-json, icon, keep-data,
+    size, app-identity, signer-check, clear-data, clear-cache, docked and fdroid.
+11. `clear-data <package>` and `clear-cache <package>`.
+12. `winedroidw.exe`: the same CLI built as a windowless program, for shortcuts.
+
+## Tests
+
+All of them run without a window.
+
+- `Roda.Machines.Tests/AndroidTests.cs`:
+  - WineDroid's answers, both JSON and text;
+  - the command lines and quoting;
+  - finding the exe, the shortcut names and paths;
+  - the PNG-in-ICO file, SHA256SUMS, and the `/add-apk` command line;
+  - one real shortcut written to and removed from a temp folder.
+- `Roda.ActionCentre.Tests/AndroidRoomTests.cs`: the tabs, the remembered room, the drawer's order, search and
+  columns, letters and sizes.
+- `Roda.AppGrabber.Tests/AndroidMarkTests.cs`: the green mark's rule.
+
+## Open points (not decided; ask when they come up)
+
+- C:\Roda\Android is private to the account that first adds an app. A second account on the same PC cannot use it,
+  and Roda says so. 2654B does not say how several accounts share it.

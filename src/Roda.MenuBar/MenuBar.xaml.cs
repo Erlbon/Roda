@@ -65,6 +65,11 @@ namespace Roda.MenuBar
             Roda.ActionCentre.BarObjectUi.AcceptDrops(this, Roda.ActionCentre.BarPlace.MenuBar);
 #endif
             SetupMenuBarItemsUi(); // Roda addition (6 Dec 2026, 1900B, 1901C): right-click menu, drag along the bar
+#if !RODAPE
+            // Roda addition (10 Dec 2026, ROADMAP 3ad): the program panel's Android room, once per Roda
+            try { AndroidRoomService.Start(settings, appGrabber); }
+            catch (Exception ex) { ShellLogger.Warning($"MenuBar: the Android room did not start: {ex.Message}"); }
+#endif
 
             // RodaPE change (1 Dec 2026): log when the bar hides or shows, to tell a hidden bar (full-screen detection)
             // from a hung one (the keyboard list "brought the whole bar down" in the PE, with the process still alive).
@@ -523,10 +528,16 @@ namespace Roda.MenuBar
         {
             if (isPlacesFoldersInitialized)
             {
+#if !RODAPE
+                UpdateAndroidPlace();
+#endif
                 return;
             }
 
             PlacesMenu.Items.Clear();
+#if !RODAPE
+            _androidPlace = null;
+#endif
 
             var placesMenuItems = new string[]
             {
@@ -575,6 +586,9 @@ namespace Roda.MenuBar
                 };
                 menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(!_settings.FoldersOpenDesktopOverlay || openInWindowItems.Contains(path) ? "OpenLocationInWindow" : "OpenLocation", ("Path", path));
                 PlacesMenu.Items.Add(menuItem);
+#if !RODAPE
+                if (path == placesMenuItems[8]) _androidPlaceAfter = menuItem;   // 2655A: Android storage goes after Program Files
+#endif
             }
 
             if (_rodaApplication.Places.Count > 0)
@@ -589,7 +603,34 @@ namespace Roda.MenuBar
             }
 
             isPlacesFoldersInitialized = true;
+#if !RODAPE
+            UpdateAndroidPlace();
+#endif
         }
+
+#if !RODAPE
+        // Roda addition (10 Dec 2026, 2655A): "Android storage" in Places, once an Android app has been added: the
+        // Android room's shared storage (C:\Roda\Android\storage), opened in Explorer.
+        private MenuItem _androidPlace;
+        private MenuItem _androidPlaceAfter;
+
+        private void UpdateAndroidPlace()
+        {
+            string storage = AndroidRoomService.StorageFolder;
+            bool show = AndroidRoomService.Instance?.HasApps == true && System.IO.Directory.Exists(storage);
+            if (!show)
+            {
+                if (_androidPlace != null) PlacesMenu.Items.Remove(_androidPlace);
+                _androidPlace = null;
+                return;
+            }
+            if (_androidPlace != null) return;
+            _androidPlace = new MenuItem { Header = Roda.Machines.MachinesText.L("Android storage") };
+            _androidPlace.Click += (s, e) => _commandService.InvokeCommand("OpenLocationInWindow", ("Path", storage));
+            int at = _androidPlaceAfter != null ? PlacesMenu.Items.IndexOf(_androidPlaceAfter) + 1 : PlacesMenu.Items.Count;
+            PlacesMenu.Items.Insert(Math.Max(0, at), _androidPlace);
+        }
+#endif
 
         private void setupShadow()
         {
