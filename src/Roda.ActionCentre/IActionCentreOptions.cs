@@ -34,12 +34,9 @@ namespace Roda.ActionCentre
         /// Roda.Clock.StatusBlockView; saved whenever the corner signs flip it.</summary>
         string StatusBlockView { get => ""; set { } }
 
-        /// <summary>The block folded to one line, like a taskbar's clock (10 Dec 2026); saved whenever its fold sign
-        /// flips it.</summary>
+        /// <summary>The block folded to one line, the time and date as the taskbar shows them (10 Dec 2026); saved
+        /// whenever its fold sign flips it.</summary>
         bool StatusBlockFolded { get => false; set { } }
-
-        /// <summary>The folded line's format, set with the menu bar clock's ticks; empty = StatusClock.FoldedDefault.</summary>
-        string StatusBlockFoldedFormat => "";
 
         /// <summary>The big clock's look (2548C), as Roda.Clock.BigClockLook; set in Settings, Clock.</summary>
         string BigClockLook => "";
