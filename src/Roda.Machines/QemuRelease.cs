@@ -19,6 +19,9 @@ namespace Roda.Machines
         public string AssetName { get; set; }
         public string DownloadUrl { get; set; }
         public long Size { get; set; }
+
+        /// <summary>The release's SHA256SUMS file, when it has one (10 Dec 2026, 2657A).</summary>
+        public string SumsUrl { get; set; }
     }
 
     public static class QemuRelease
@@ -40,6 +43,7 @@ namespace Roda.Machines
                 AssetName = (string)pick["name"],
                 DownloadUrl = (string)pick["browser_download_url"],
                 Size = pick["size"]?.GetValue<long>() ?? 0,
+                SumsUrl = (string)assets.FirstOrDefault(a => ((string)a?["name"] ?? "").StartsWith("SHA256SUMS", StringComparison.OrdinalIgnoreCase))?["browser_download_url"],
             };
         }
 
@@ -52,10 +56,13 @@ namespace Roda.Machines
 
         /// <summary>The latest release's package; null when none is published yet. Throws when GitHub cannot be
         /// reached.</summary>
-        public static async Task<QemuReleaseInfo> LatestAsync(CancellationToken cancel = default)
+        public static Task<QemuReleaseInfo> LatestAsync(CancellationToken cancel = default) => LatestAsync(Repository, cancel);
+
+        /// <summary>The same for another of our repositories (Erlbon/winedroid, 2657A).</summary>
+        public static async Task<QemuReleaseInfo> LatestAsync(string repository, CancellationToken cancel = default)
         {
             using var http = Client();
-            using var response = await http.GetAsync($"https://api.github.com/repos/{Repository}/releases/latest", cancel);
+            using var response = await http.GetAsync($"https://api.github.com/repos/{repository}/releases/latest", cancel);
             if (response.StatusCode == HttpStatusCode.NotFound) return null;
             response.EnsureSuccessStatusCode();
             return FromReleaseJson(JsonNode.Parse(await response.Content.ReadAsStringAsync(cancel)));
@@ -63,9 +70,23 @@ namespace Roda.Machines
 
         /// <summary>Downloads and unpacks the package into C:\Roda\QEMU (replacing what is there). Returns the path of
         /// qemu-system-x86_64.exe.</summary>
-        public static async Task<string> DownloadAsync(QemuReleaseInfo release, IProgress<double> progress, CancellationToken cancel = default)
+        public static Task<string> DownloadAsync(QemuReleaseInfo release, IProgress<double> progress, CancellationToken cancel = default) =>
+            DownloadAsync(release, progress, RodaDrive.Qemu, QemuFinder.ExeName, requireSums: false, cancel);
+
+        /// <summary>Downloads and unpacks a package into one of Roda's program folders (replacing what is there).
+        /// requireSums: refuse a release without a SHA256SUMS file, and a package whose SHA-256 is not in it (2657A).
+        /// Returns the path of the exe.</summary>
+        public static async Task<string> DownloadAsync(QemuReleaseInfo release, IProgress<double> progress, string folder, string exeName,
+            bool requireSums, CancellationToken cancel = default)
         {
-            string target = RodaDrive.EnsureProgramFolder(RodaDrive.Qemu);
+            string sums = null;
+            if (requireSums)
+            {
+                if (string.IsNullOrEmpty(release.SumsUrl)) throw new InvalidOperationException(MachinesText.L("The release has no SHA256SUMS file."));
+                using var http = Client();
+                sums = await http.GetStringAsync(release.SumsUrl, cancel);
+            }
+            string target = RodaDrive.EnsureProgramFolder(folder);
             string zip = Path.Combine(target, release.AssetName + ".part");
             using (var http = Client())
             using (var response = await http.GetAsync(release.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancel))
@@ -84,14 +105,24 @@ namespace Roda.Machines
                     if (total > 0) progress?.Report((double)done / total);
                 }
             }
+            if (sums != null)
+            {
+                string actual;
+                using (var stream = File.OpenRead(zip)) actual = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
+                if (!SumMatches(sums, release.AssetName, actual))
+                {
+                    File.Delete(zip);
+                    throw new InvalidOperationException(MachinesText.L("{0} does not match the release's SHA256SUMS; nothing was put in place.", release.AssetName));
+                }
+            }
             string unpack = Path.Combine(target, "new");
             if (Directory.Exists(unpack)) Directory.Delete(unpack, true);
             ZipFile.ExtractToDirectory(zip, unpack);
             File.Delete(zip);
-            // the package may hold one top folder; its contents go straight into C:\Roda\QEMU
-            string root = Directory.GetFiles(unpack, QemuFinder.ExeName).Any() ? unpack
-                : Directory.GetDirectories(unpack).FirstOrDefault(d => File.Exists(Path.Combine(d, QemuFinder.ExeName)));
-            if (root == null) throw new InvalidOperationException(MachinesText.L("The package has no {0}.", QemuFinder.ExeName));
+            // the package may hold one top folder; its contents go straight into the target folder (C:\Roda\QEMU)
+            string root = Directory.GetFiles(unpack, exeName).Any() ? unpack
+                : Directory.GetDirectories(unpack).FirstOrDefault(d => File.Exists(Path.Combine(d, exeName)));
+            if (root == null) throw new InvalidOperationException(MachinesText.L("The package has no {0}.", exeName));
             foreach (var entry in Directory.GetFileSystemEntries(target))
             {
                 if (string.Equals(entry, unpack, StringComparison.OrdinalIgnoreCase)) continue;
@@ -103,7 +134,24 @@ namespace Roda.Machines
                 if (Directory.Exists(entry)) Directory.Move(entry, to); else File.Move(entry, to);
             }
             Directory.Delete(unpack, true);
-            return Path.Combine(target, QemuFinder.ExeName);
+            return Path.Combine(target, exeName);
+        }
+
+        /// <summary>True when a SHA256SUMS text ("&lt;hex&gt;  &lt;name&gt;" or "&lt;hex&gt; *&lt;name&gt;" per line) gives this
+        /// file this hash. Pure.</summary>
+        public static bool SumMatches(string sums, string fileName, string hexHash)
+        {
+            foreach (string raw in (sums ?? "").Split('\n'))
+            {
+                string line = raw.Trim();
+                int space = line.IndexOf(' ');
+                if (space <= 0) continue;
+                string hash = line.Substring(0, space);
+                string name = line.Substring(space).Trim().TrimStart('*');
+                if (string.Equals(name, fileName, StringComparison.Ordinal))
+                    return string.Equals(hash, hexHash, StringComparison.OrdinalIgnoreCase);
+            }
+            return false;
         }
     }
 }

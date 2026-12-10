@@ -34,6 +34,13 @@ namespace Roda.MenuBarExtensions
             get => _settings.AppBarAllDesktops;
             set => _settings.AppBarAllDesktops = value;
         }
+
+        // Roda addition (10 Dec 2026, 2662A)
+        public string Room
+        {
+            get => _settings.AppBarRoom;
+            set => _settings.AppBarRoom = value;
+        }
     }
 
     internal sealed class AppBarProgramsAdapter : IAppBarPrograms
@@ -72,6 +79,7 @@ namespace Roda.MenuBarExtensions
                     Target = a.IsStoreApp ? a.Target : FixTarget(a.Target),
                     Path = a.Path,
                     IsStoreApp = a.IsStoreApp,
+                    IsAndroid = a.IsAndroid,   // 2650A
                     Icon = a.Icon,   // loads in the background the first time; the app bar reads it again
                 }).ToList();
             }
