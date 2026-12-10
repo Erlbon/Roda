@@ -34,6 +34,11 @@ namespace Roda.MenuBarExtensions
                 case BarObject.Battery: return BatteryItem.HasBattery() ? new BatteryItem() : null;
                 // 7 Dec 2026: the keyboard layout item moves too; Erlend: "Keyboard doesn't need to be on the top bar"
                 case BarObject.Keyboard: return Settings.Instance.EnableMenuExtraKeyboardLayout ? new KeyboardLayoutMenu() : null;
+                // 2553A (10 Dec 2026): the status panel's three buttons, for the menu bar (the panel keeps its own buttons)
+                case BarObject.LightDark:
+                case BarObject.Timers:
+                case BarObject.Dnd:
+                    return new BarButtonItem(o);
                 default: return null;
             }
         }

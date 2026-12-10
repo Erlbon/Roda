@@ -26,9 +26,10 @@ namespace Roda.ActionCentre
         {
             DesktopsRow.Visibility = ManyDesktops ? Visibility.Visible : Visibility.Collapsed;
             AllDesktopsText.Text = _options.AllDesktops ? "Show this desktop only" : "Show all desktops";
+            string here = Desktops?.Current?.DisplayName ?? "this desktop";
             AllDesktopsButton.ToolTip = _options.AllDesktops
                 ? "Programs on every desktop are listed now"
-                : "Only the programs on " + (Desktops?.Current?.DisplayName ?? "this desktop") + " are listed now";
+                : $"Only the programs on {here} are listed now";
         }
 
         private void AllDesktops_Click(object sender, RoutedEventArgs e)
@@ -91,7 +92,7 @@ namespace Roda.ActionCentre
             var service = Desktops;
             if (service == null || service.Reach == DesktopReach.None || windows.Count == 0) return;
             bool manage = service.CanManage;
-            string why = manage ? null : "Not available on this Windows (build " + service.WindowsBuild + ") yet";
+            string why = manage ? null : $"Not available on this Windows (build {service.WindowsBuild}) yet";
             items.Add(new Separator());
 
             var move = new MenuItem { Header = "Move to desktop", IsEnabled = manage };
@@ -131,7 +132,7 @@ namespace Roda.ActionCentre
             {
                 IntPtr h = windows[0].Handle;
                 bool pinned = service.IsProgramOnEveryDesktop(h) == true;
-                var mi = Item("Show " + programName + " on every desktop", manage, () => service.SetProgramOnEveryDesktop(h, !pinned));
+                var mi = Item($"Show {programName} on every desktop", manage, () => service.SetProgramOnEveryDesktop(h, !pinned));
                 mi.IsChecked = pinned;
                 items.Add(mi);
             }

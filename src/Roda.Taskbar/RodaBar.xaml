@@ -109,7 +109,7 @@
              Corners (and the bar buttons' above): the theme's MenuHeaderButtonCornerRadius, so one value rounds the top
              bar and the taskbar alike (Ianitor 227A, 2 Dec 2026: 8 in the Ianitor theme). -->
         <DataTemplate x:Key="RodaBarEntryTemplate" DataType="{x:Type self:RodaBarEntry}">
-            <Border x:Name="box" Width="{Binding Width}" Height="36" Margin="2,0" CornerRadius="{DynamicResource MenuHeaderButtonCornerRadius}"
+            <self:AccessibleBorder x:Name="box" AutomationProperties.Name="{Binding DisplayTitle}" Width="{Binding Width}" Height="36" Margin="2,0" CornerRadius="{DynamicResource MenuHeaderButtonCornerRadius}"
                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                     Cursor="Hand" ToolTip="{Binding ToolTipText}" ToolTipService.Placement="Top"
                     MouseLeftButtonUp="Entry_MouseLeftButtonUp" MouseRightButtonUp="Entry_MouseRightButtonUp">
@@ -138,18 +138,15 @@
                         <!-- Roda addition (7 Dec 2026, 2199A): the desktop icon of a window on another desktop -->
                         <ContentControl Content="{Binding DesktopMark}" Focusable="False" IsHitTestVisible="False" Margin="3,0,0,0"
                                         VerticalAlignment="Center" />
-                        <!-- RodaPE addition (3 Dec 2026): the pin mark, shown while the window is kept on top.
-                             10 Dec 2026: tilted 45 degrees like the status panel's pin (Erlend: "Yes, tilt it too"). -->
+                        <!-- RodaPE addition (3 Dec 2026): the pin mark, shown while the window is kept on top. -->
                         <Path x:Name="pin" Data="{StaticResource IconPin}" Style="{StaticResource RodaBarGlyph}" Stroke="{DynamicResource RodaBarAmber}"
-                              Margin="3,0,0,0" Visibility="Collapsed" ToolTip="Kept on top of other windows" RenderTransformOrigin="0.5,0.5">
-                            <Path.RenderTransform><RotateTransform Angle="45"/></Path.RenderTransform>
-                        </Path>
-                        <Button x:Name="close" Style="{StaticResource RodaBarCloseButton}" Margin="4,0,0,0" VerticalAlignment="Center"
+                              Margin="3,0,0,0" Visibility="Collapsed" ToolTip="Kept on top of other windows" />
+                        <Button x:Name="close" AutomationProperties.Name="Close window" Style="{StaticResource RodaBarCloseButton}" Margin="4,0,0,0" VerticalAlignment="Center"
                                 Click="EntryClose_Click" />
                     </StackPanel>
                 </Grid>
                 </Grid>
-            </Border>
+            </self:AccessibleBorder>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasIcon}" Value="False">
                     <Setter TargetName="fallback" Property="Visibility" Value="Visible" />
@@ -223,7 +220,7 @@
 
         <!-- One row in the window list: icon, full title, file name and state, close X. -->
         <DataTemplate x:Key="RodaBarListRowTemplate" DataType="{x:Type self:RodaBarEntry}">
-            <Border x:Name="row" Background="Transparent" BorderThickness="3,0,0,0" BorderBrush="Transparent" CornerRadius="3"
+            <self:AccessibleBorder x:Name="row" AutomationProperties.Name="{Binding DisplayTitle}" Background="Transparent" BorderThickness="3,0,0,0" BorderBrush="Transparent" CornerRadius="3"
                     Padding="8,5,4,5" Cursor="Hand" MouseLeftButtonUp="ListRow_MouseLeftButtonUp"
                     MouseRightButtonUp="Entry_MouseRightButtonUp">
                 <Grid>
@@ -242,10 +239,10 @@
                             <Run Text="{Binding ListProgramText, Mode=OneWay}" /><Run Text="  -  " /><Run Text="{Binding StateText, Mode=OneWay}" />
                         </TextBlock>
                     </StackPanel>
-                    <Button Grid.Column="2" Style="{StaticResource RodaBarCloseButton}" Margin="6,0,0,0" VerticalAlignment="Center"
+                    <Button Grid.Column="2" AutomationProperties.Name="Close window" Style="{StaticResource RodaBarCloseButton}" Margin="6,0,0,0" VerticalAlignment="Center"
                             Click="EntryClose_Click" />
                 </Grid>
-            </Border>
+            </self:AccessibleBorder>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasIcon}" Value="False">
                     <Setter TargetName="fallback" Property="Visibility" Value="Visible" />
@@ -274,12 +271,12 @@
 
         <!-- One tile in the Switch overlay (question 118, Erlend 1 Dec: "a"): big icon, title, file name, state, X. -->
         <DataTemplate x:Key="RodaBarTileTemplate" DataType="{x:Type self:RodaBarEntry}">
-            <Border x:Name="tile" Width="150" Height="130" Margin="6" CornerRadius="6" Cursor="Hand"
+            <self:AccessibleBorder x:Name="tile" AutomationProperties.Name="{Binding DisplayTitle}" Width="150" Height="130" Margin="6" CornerRadius="6" Cursor="Hand"
                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                     ToolTip="{Binding ToolTipText}" MouseLeftButtonUp="Tile_MouseLeftButtonUp"
                     MouseRightButtonUp="Entry_MouseRightButtonUp">
                 <Grid>
-                    <Button Style="{StaticResource RodaBarCloseButton}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                    <Button AutomationProperties.Name="Close window" Style="{StaticResource RodaBarCloseButton}" HorizontalAlignment="Right" VerticalAlignment="Top"
                             Margin="0,4,4,0" Click="EntryClose_Click" />
                     <StackPanel Margin="10,12,10,8" VerticalAlignment="Top">
                         <Grid Width="32" Height="32" HorizontalAlignment="Center">
@@ -297,7 +294,7 @@
                                    Foreground="{DynamicResource RodaBarMuted}" FontStyle="Italic" />
                     </StackPanel>
                 </Grid>
-            </Border>
+            </self:AccessibleBorder>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasIcon}" Value="False">
                     <Setter TargetName="fallback" Property="Visibility" Value="Visible" />

@@ -139,7 +139,9 @@ namespace Roda.MenuBarExtensions
             {
                 wiredIcon.Visibility = Visibility.Visible;
                 wifiIcon.Visibility = Visibility.Collapsed;
-                NetworkMenuItem.ToolTip = w.Label + ": " + w.Address + (_wifi.Connected ? "\nWi-Fi: " + _wifi.Ssid : "") + "\nClick for networks.";
+                string wiredTip = $"{w.Label}: {w.Address}";
+                if (_wifi.Connected) wiredTip += $"\nWi-Fi: {_wifi.Ssid}";
+                NetworkMenuItem.ToolTip = wiredTip + "\nClick for networks.";
                 return;
             }
 
@@ -152,8 +154,9 @@ namespace Roda.MenuBarExtensions
                 arc2.Opacity = bars >= 2 ? 1 : Unlit;
                 arc3.Opacity = bars >= 3 ? 1 : Unlit;
                 crossLine.Visibility = Visibility.Collapsed;
-                NetworkMenuItem.ToolTip = "Wi-Fi: " + _wifi.Ssid + " (" + _wifi.Signal + "%)" +
-                                          (_wifi.Link?.Address != null ? "\n" + _wifi.Link.Address : "") + "\nClick for networks.";
+                string wifiTip = $"Wi-Fi: {_wifi.Ssid} ({_wifi.Signal}%)";
+                if (_wifi.Link?.Address != null) wifiTip += "\n" + _wifi.Link.Address;
+                NetworkMenuItem.ToolTip = wifiTip + "\nClick for networks.";
             }
             else
             {
@@ -188,20 +191,20 @@ namespace Roda.MenuBarExtensions
             WiredLink ww = WorkingWired;
             if (ww != null)
             {
-                titleText.Text = ww.Label + ": connected";
-                detailText.Text = Join(ww.Address, "gateway " + ww.Gateway, InternetText());
+                titleText.Text = $"{ww.Label}: connected";
+                detailText.Text = Join(ww.Address, $"gateway {ww.Gateway}", InternetText());
             }
             else if (_wifi.Connected)
             {
                 LinkInfo l = _wifi.Link;
-                titleText.Text = "Wi-Fi: " + _wifi.Ssid;
+                titleText.Text = $"Wi-Fi: {_wifi.Ssid}";
                 detailText.Text = Join(l?.Address ?? "no address yet", l?.SelfAssigned == true ? "the router did not answer" : null,
-                                       l?.Gateway != null ? "gateway " + l.Gateway : null, "signal " + _wifi.Signal + "%", InternetText());
+                                       l?.Gateway != null ? $"gateway {l.Gateway}" : null, $"signal {_wifi.Signal}%", InternetText());
             }
             else if (_wired.Count > 0)
             {
                 WiredLink f = _wired[0];
-                titleText.Text = f.Label + ": no address";
+                titleText.Text = $"{f.Label}: no address";
                 detailText.Text = Join(f.Address ?? "none", "the router did not answer", InternetText());
             }
             else
@@ -238,7 +241,7 @@ namespace Roda.MenuBarExtensions
                     Content = "Renew address",
                     Tag = w,
                     Margin = new Thickness(6, 0, 0, 0),
-                    ToolTip = "ipconfig /release and /renew for " + w.ConnectionName,
+                    ToolTip = $"ipconfig /release and /renew for {w.ConnectionName}",
                     Style = (Style)FindResource(w.NoAddress ? "NetButtonHot" : "NetButton")
                 };
                 renew.Click += RenewWired_Click;
@@ -426,7 +429,7 @@ namespace Roda.MenuBarExtensions
             namePanel.Visibility = hidden ? Visibility.Visible : Visibility.Collapsed;
             if (hidden && net != null) nameBox.Text = net.Ssid;
             else if (hidden) nameBox.Text = "";
-            keyLabel.Text = message ?? (hidden ? "A network that does not broadcast its name:" : "Key for " + net.Ssid + ":");
+            keyLabel.Text = message ?? (hidden ? "A network that does not broadcast its name:" : $"Key for {net.Ssid}:");
             keyBox.Password = "";
             keyPlain.Text = "";
             chkRemember.IsChecked = false; // 1196A: off by default
