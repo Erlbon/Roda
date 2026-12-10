@@ -29,9 +29,33 @@ namespace Roda.Common
             item.SubmenuClosed += (s, e) => Update(item);
         }
 
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MenuItem, object> _boxed = new();
+
+        /// <summary>2616A (10 Dec 2026): an icon button on the menu bar's left side. Its box is the flat items' own (2590A):
+        /// nothing round it at rest, a little rounded frame under the pointer and while its menu is open. (Erlend, 10 Dec
+        /// 2026, after seeing the first build with a thin box at rest: "the top icons needs more space. And they should be
+        /// flat.")</summary>
+        public static void Box(MenuItem item)
+        {
+            if (item == null) return;
+            if (!_boxed.TryGetValue(item, out _)) _boxed.Add(item, null);
+            Apply(item);
+            if (item.IsLoaded) Update(item);
+        }
+
         private static void Update(MenuItem item)
         {
             if (!(item.Template?.FindName("Border", item) is Border b)) return;
+            if (_boxed.TryGetValue(item, out _))
+            {
+                // the Roda menu's template pads its outer border 13 DIP on the left (a word's button); an icon button has none
+                if (item.Template.FindName("ContainerBorder", item) is Border outer) outer.Padding = new Thickness(0);
+                b.Padding = new Thickness(0);
+                b.Margin = new Thickness(0);
+                b.BorderThickness = new Thickness(1);
+                b.CornerRadius = new CornerRadius(4);
+                b.SnapsToDevicePixels = true;
+            }
             if (item.IsSubmenuOpen)
             {
                 b.SetResourceReference(Border.BackgroundProperty, "MenuHeaderPressedGradient");

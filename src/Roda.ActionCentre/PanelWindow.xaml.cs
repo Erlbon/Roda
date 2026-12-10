@@ -145,6 +145,7 @@ namespace Roda.ActionCentre
 
             Refresh();
             IsShown = true;
+            Roda.Common.StatusColumn.Set(true, _options.Pinned);   // 2614B: the window bar's foot widens to the panel's width
             TimersShownChanged();   // the live cards tick only while the panel shows
             ClockBlockShownChanged();   // so does the big clock; the month view is read again
             if (!IsVisible) Show();
@@ -170,6 +171,7 @@ namespace Roda.ActionCentre
         {
             if (!IsShown) return;
             IsShown = false;
+            Roda.Common.StatusColumn.Set(false, _options.Pinned);   // 2614B: the foot narrows again (pinned, it stays wide)
             TimersShownChanged();   // stops the tick and folds the timers block (2172A)
             ClockBlockShownChanged();
             _slideOpening = false;
@@ -272,6 +274,7 @@ namespace Roda.ActionCentre
             if (_options.Pinned == pinned) return;
             _options.Pinned = pinned;
             UpdatePinLook();
+            Roda.Common.StatusColumn.Set(IsShown, pinned);   // 2614B
             PinChanged?.Invoke();
         }
 

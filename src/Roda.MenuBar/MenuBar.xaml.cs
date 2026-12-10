@@ -108,6 +108,9 @@ namespace Roda.MenuBar
         {
             // 2590A (10 Dec 2026): the left items are flat at rest, a box only under the pointer and while open
             foreach (MenuItem left in new[] { RodaMenu, ProgramsMenu, PlacesMenu, AboutMenu }) Roda.Common.FlatMenuButton.Apply(left);
+#if !RODAPE
+            setupCentre();   // Roda addition (10 Dec 2026, 2612B): left, middle (the desktop button) and right
+#endif
             stacksContainer.MenuBar = this;
             programsMenuControl.MenuBar = this;
             programsMenuControl.Prepare();   // Roda (8 Dec 2026, 2370C): built at start, hidden, so the first open is instant
@@ -119,8 +122,11 @@ namespace Roda.MenuBar
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
             setupMachinesMenu();
             setupSettingsMenu();
-            setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A)
-            setupFrontProgramMenu();   // Roda addition (10 Dec 2026, 1925A): last on the left side
+            setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A): in the middle since 10 Dec (2610C)
+            setupFrontProgramMenu();   // Roda addition (10 Dec 2026, 1925A): right of the middle since 10 Dec (2612B)
+#if !RODAPE
+            iconifyLeftSide();   // Roda addition (10 Dec 2026, 2616A)
+#endif
         }
 
 #if !RODAPE
@@ -777,6 +783,7 @@ namespace Roda.MenuBar
             }
             closeDesktopMenu();   // Roda addition (7 Dec 2026, 2195A): the desktop item and its keys
             closeFrontProgramMenu();   // 1925A
+            closeCentre();   // 2613A
 #endif
         }
 
