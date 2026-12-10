@@ -1485,6 +1485,7 @@
   "{0} was saved": "{0}이(가) 저장되었습니다"
  },
  "nb_NO": {
+  "No room on the menu bar. Move something to the panel first.": "Det er ikke plass på menylinjen. Flytt noe til panelet først.",
   "Previous desktop": "Forrige skrivebord",
   "Next desktop": "Neste skrivebord",
   "More folders": "Flere mapper",
