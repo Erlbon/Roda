@@ -6,8 +6,9 @@ namespace Roda.Machines
     /// <summary>What runs a line in the Machines menu.</summary>
     public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh }
 
-    /// <summary>A machine's state as the menu shows it. Remote computers are always <see cref="Unknown"/>: Roda does
-    /// not probe them.</summary>
+    /// <summary>A machine's state as the menu shows it. Remote computers are <see cref="Unknown"/>, or
+    /// <see cref="Running"/> while a Remote Desktop or SSH window to them is open on this PC (10 Dec 2026): Roda reads
+    /// only its own PC's programs and never probes the remote computer.</summary>
     public enum MachineState { Unknown, Off, Starting, Running, Stopping, Saving, Saved, Paused }
 
     /// <summary>One line of the menu: a virtual machine, a WSL distribution, Windows Sandbox or a remote computer.</summary>
@@ -41,6 +42,13 @@ namespace Roda.Machines
 
         /// <summary>For remote computers: the saved entry.</summary>
         public RemoteComputer Remote { get; set; }
+
+        /// <summary>For remote computers: the Remote Desktop Connection (mstsc) or ssh process that is connected to
+        /// it now, or 0.</summary>
+        public int ConnectionProcessId { get; set; }
+
+        /// <summary>A remote computer with an open Remote Desktop or SSH window on this PC.</summary>
+        public bool IsConnected => IsRemote && ConnectionProcessId != 0;
 
         public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox;
         public bool IsRemote => Kind == MachineKind.Rdp || Kind == MachineKind.Ssh;

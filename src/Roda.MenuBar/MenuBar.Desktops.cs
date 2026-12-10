@@ -29,6 +29,7 @@ namespace Roda.MenuBar
             if (_desktopMenu == null)
             {
                 _desktopMenu = new DesktopMenu();
+                Roda.Common.FlatMenuButton.Apply(_desktopMenu.Root);   // 2590A
                 if (AboutMenu.Parent is Menu left)
                 {
                     int after = new UIElement[] { _settingsMenu?.Root, _machinesMenu?.Root, AboutMenu }
