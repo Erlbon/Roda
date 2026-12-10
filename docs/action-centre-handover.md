@@ -699,6 +699,40 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     "Plain has dark and follow the theme, but no light?", "follow the theme is not important here"). PlainDials is
     Light, Dark; a saved "Theme" reads as Light. This replaces 2557A for the Plain face.
 
+Answers of 10 Dec 2026 on retiring the menu bar clock into the status panel's clock block (page roda-clock-retire;
+branch claude/clock-retire-226cf1, on top of pull request 85's fold). Erlend: the folded block "can replace the clock.
+The only thing we are missing then, is a link back to time/date settings", and "there is a lot of particularities we
+added, like how to copy time etc." Every feature of the old clock got a card. Answers, with his notes in his words:
+- 2630C nothing on the menu bar where the clock was: the Clock item, its tick in the menu bar items list and its place
+  in the saved order go. "The bar will disappear in another PR. There is no bar in the future. only the right panel."
+- 2631A the clock's menu lines live in a menu on the block, as worded a right-click on the top line; his note: "click
+  on the digital time to get the options." So a click on the digital time (the big digits, and the folded line) opens
+  the menu too. Its lines: the copy lines (2632A), "Convert dates...", "Clock settings...", "Windows' date and
+  time..." (timedate.cpl, the link he asked for) and "Set the time now" (the order of 2422A, 2423A).
+- 2632A the four copy lines (local, ISO 8601, long date, Unix time; 1912A) at the top of that menu; a middle click on
+  the top line copies the first, with the short "Copied ..." note.
+- 2633A the six small faces (round, words, .beats, binary, hexadecimal, French decimal): the face chosen in Settings
+  shows in the folded line instead of the time text; with Text, the format ticks' text as now.
+- 2634A a hover card on the block's top line, folded or open, when the pointer rests on it: full date, week and day of
+  the year, UTC, signed in, the working day's words. No pin of its own; the box pin and its Settings tick go.
+- 2635A world clocks in the hover card only, as the box's table; the "On the bar" tick goes.
+- 2636A today's date in the other calendar (1918C) as a line in the hover card.
+- 2637B count-downs and count-ups get a fourth tab, "Counts", in the action centre's timer block (Timer, Stopwatch,
+  Alarms, Counts), where they can be added and edited; Settings keeps its list too.
+- 2638A the working-day line (1913A, off by default) moves under the block's top line, folded or open.
+- 2639A the stopwatch mark beside the clock goes; the Timers button (2553A) shows a running timer.
+- 2640A the calendar key opens the status panel with the block on the month view (unfolding it); a second press closes
+  the panel.
+- 2641A the Clock group moves from the Menu Bar page to the Status panel tab, under a "Clock" heading, without what is
+  dropped above; "Clock settings..." opens it there.
+Built 10 Dec 2026, all twelve, on branch claude/clock-retire-226cf1: slice 1 (2631A-2638A: the block's menu, hover
+card, working-day line, folded face; PanelWindow.ClockMenu.cs, Roda.Clock/ClockCard.cs), slice 2 (2630C, 2635A,
+2639A-2641A: no bar clock on the desktop build, the calendar key to the month view, Settings' Clock group on the
+Status panel page) and slice 3 (2637B: the timer block's Counts tab, PanelWindow.Counts.cs; the counts are edited in
+ClockCountDialog through IActionCentreOptions.AskCount, and the tab follows Settings' list). Tried live: slice 1
+14:02-14:06, slice 2 14:32-14:36, slice 3 14:49-14:52. RodaPE keeps its menu bar clock (it has no status panel): Erlend, 10 Dec 2026 15:36, "A": keep RodaPE's bar clock
+until the bar itself goes.
+
 Answers of 7 Dec 2026 on what the menu bar is for (page roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
 About menu into both builds); 1930A, 1980C and 2012 assume Places, so it comes back on the desktop build (not built yet).
@@ -1947,7 +1981,11 @@ answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x)
 status panel (claimed 10 Dec 2026, branch claude/desktop-centre-decisions; page roda-desktop-centre; 2610-2615 answered
 10 Dec, all as recommended: 2610C 2611A 2612B 2613A 2614B 2615A, see ROADMAP 3ab; 2616A every item on the menu bar's
 left side as an icon button (Roda, Programs, Places, Machines, Settings, the folders), decided in chat 10 Dec and
-corrected the same day: the first record wrongly kept the menus' names; next free in it 2617). 2630-2649 QEMU machines in Roda, the Machines menu's QEMU kind and its interface (claimed 10 Dec 2026, branch claude/machines-qemu-7a4c42; first claimed as 2610-2629, renumbered by adding 20 because of the clash with the desktop button and status panel; page roda-qemu-machines; answered 10 Dec 2026: 2630A 2631A 2632A 2633A 2634C 2635A 2636A 2637A 2638C 2639A 2640A 2641A, and 2642B C:\Roda in chat, see ROADMAP section 4; next free in it 2643). 2620-2630 the Spoke Manager, which adds, updates and removes Spokes and other extra parts (claimed 10 Dec 2026 as 2620-2639, branch claude/spoke-manager-decisions, but not pushed until after the QEMU machines claim reached main, so 2631-2639 are given up and 2630 is used twice: say which; page roda-spoke-manager, outside the repo; answered 10 Dec 2026: 2620C 2621A 2622A 2623B 2624A 2625B 2626A 2627A 2628A 2629A 2630A, see ROADMAP 3ac). Next free 2650 for other threads.
+corrected the same day: the first record wrongly kept the menus' names; next free in it 2617). 2630-2649 QEMU machines in Roda, the Machines menu's QEMU kind and its interface (claimed 10 Dec 2026, branch claude/machines-qemu-7a4c42; first claimed as 2610-2629, renumbered by adding 20 because of the clash with the desktop button and status panel; page roda-qemu-machines; answered 10 Dec 2026: 2630A 2631A 2632A 2633A 2634C 2635A 2636A 2637A 2638C 2639A 2640A 2641A, and 2642B C:\Roda in chat, see ROADMAP section 4; next free in it 2643). 2620-2630 the Spoke Manager, which adds, updates and removes Spokes and other extra parts (claimed 10 Dec 2026 as 2620-2639, branch claude/spoke-manager-decisions, but not pushed until after the QEMU machines claim reached main, so 2631-2639 are given up and 2630 is used twice: say which; page roda-spoke-manager, outside the repo; answered 10 Dec 2026: 2620C 2621A 2622A 2623B 2624A 2625B 2626A 2627A 2628A 2629A 2630A, see ROADMAP 3ac). 2630-2641 were used a third time, for retiring the menu bar clock into the status
+panel's clock block (claimed 10 Dec 2026 as 2630-2649 on branch claude/clock-retire-226cf1, which reached main later
+through pull request 89; page roda-clock-retire; answered 10 Dec: 2630C 2631A 2632A 2633A 2634A 2635A 2636A 2637B
+2638A 2639A 2640A 2641A, with notes on 2630 and 2631; RodaPE's bar clock stays, answered "A" in chat; 2642-2649 given
+up): say which thread when quoting 2630-2641. Next free 2650 for other threads.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
@@ -2053,7 +2091,7 @@ The control channel needs "Developer tools" ticked (Roda Settings, Advanced) and
 & "<path>\Roda.exe" /ctl appbar open             # the app bar: open | close | pin | unpin | state
 & "<path>\Roda.exe" /ctl machines open           # the Machines menu: open | close | state (lines, machines, menuWindow
                                                  # for "picture window:<menuWindow>"); opening starts nothing
-& "<path>\Roda.exe" /ctl timers open tab=timer egg=true   # the timers block: open [tab=timer|stopwatch|alarms]
+& "<path>\Roda.exe" /ctl timers open tab=timer egg=true   # the timers block: open [tab=timer|stopwatch|alarms|counts]
                                                  # [egg=true] | close | start length=8 name=... | stopwatch | lap | state.
                                                  # Running timers are saved (ClockTimerState): stop test ones before /quit
 & "<path>\Roda.exe" /ctl picture panel           # panel | appbar | screen | screen:N | window:<hwnd> | rect:x,y,w,h

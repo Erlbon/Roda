@@ -60,6 +60,19 @@ namespace Roda.Clock.Tests
             var c = ClockCount.Parse("Year end|2026-12-31|0|Working");
             Assert.Equal("Year end: 7 working days", c.Describe(new DateTime(2026, 12, 21)));
         }
+
+        // 2637B (10 Dec 2026): the Counts tab shows the name beside the words, so Value is Describe without the name
+        [Fact]
+        public void ValueIsTheWordsWithoutTheName()
+        {
+            var now = new DateTime(2026, 12, 6, 12, 20, 0);
+            Assert.Equal("18 days", ClockCount.Parse("Christmas|2026-12-24|0").Value(now));
+            Assert.Equal("5 days since", ClockCount.Parse("Moved|2026-12-01|0").Value(now));
+            Assert.Equal("today", ClockCount.Parse("Today|2026-12-06|0").Value(now));
+            Assert.Equal("2 d 4 h 10 min", ClockCount.Parse("Deadline|2026-12-08T16:30|0|Near").Value(now));
+            Assert.Equal("1 day", ClockCount.Parse("|2026-12-07|0").Value(now));
+            Assert.Equal("1 day", ClockCount.Parse("|2026-12-07|0").Describe(now));   // no name: no ": " in front
+        }
     }
 
     public class IcsReaderTests
