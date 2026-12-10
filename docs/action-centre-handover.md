@@ -730,7 +730,8 @@ card, working-day line, folded face; PanelWindow.ClockMenu.cs, Roda.Clock/ClockC
 2639A-2641A: no bar clock on the desktop build, the calendar key to the month view, Settings' Clock group on the
 Status panel page) and slice 3 (2637B: the timer block's Counts tab, PanelWindow.Counts.cs; the counts are edited in
 ClockCountDialog through IActionCentreOptions.AskCount, and the tab follows Settings' list). Tried live: slice 1
-14:02-14:06, slice 2 14:32-14:36, slice 3 14:49-14:52. RodaPE keeps its menu bar clock (it has no status panel).
+14:02-14:06, slice 2 14:32-14:36, slice 3 14:49-14:52. RodaPE keeps its menu bar clock (it has no status panel): Erlend, 10 Dec 2026 15:36, "A": keep RodaPE's bar clock
+until the bar itself goes.
 
 Answers of 7 Dec 2026 on what the menu bar is for (page roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
