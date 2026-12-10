@@ -64,6 +64,88 @@ namespace Roda.Machines.Tests
             Assert.Equal("host", RemoteParse.SshTarget(new RemoteComputer { Protocol = "ssh", Address = "host", Port = 22 }));
         }
 
+        // 10 Dec 2026: Remote Desktop Connection showed "ba042b8ada114..." on the taskbar: the .rdp file was named by id
+        [Fact]
+        public void RdpFileIsNamedAfterTheComputer()
+        {
+            Assert.Equal("Homeserver3 (Tailscale).rdp", RemoteParse.RdpFileName(new RemoteComputer { Name = "Homeserver3 (Tailscale)", Address = "100.64.0.1" }));
+            Assert.Equal("100.64.0.1_3390.rdp", RemoteParse.RdpFileName(new RemoteComputer { Address = "100.64.0.1:3390" }));
+            Assert.Equal("Work_Lab_ PC.rdp", RemoteParse.RdpFileName(new RemoteComputer { Name = "Work/Lab: PC", Address = "x" }));
+            Assert.Equal("CON_.rdp", RemoteParse.RdpFileName(new RemoteComputer { Name = "CON", Address = "x" }));
+            Assert.Equal("Remote computer.rdp", RemoteParse.RdpFileName(new RemoteComputer { Name = "???", Address = "" }));
+            Assert.Equal("Server.rdp", RemoteParse.RdpFileName(new RemoteComputer { Name = "Server. ", Address = "x" }));
+        }
+
+        [Fact]
+        public void RdpCommandLineMatchesOwnFileFileItCameFromAndAddress()
+        {
+            string folder = @"C:\Code\Roda\remote";
+            var pc = new RemoteComputer { Id = "ba042b8ada11", Name = "Home", Address = "100.64.0.1" };
+            Assert.True(RemoteParse.RdpCommandLineMatches(@"""C:\Windows\system32\mstsc.exe"" ""C:\Code\Roda\remote\ba042b8ada11\Home.rdp""", pc, folder));
+            Assert.True(RemoteParse.RdpCommandLineMatches(@"""C:\Windows\system32\mstsc.exe"" ""C:\Code\Roda\remote\ba042b8ada11.rdp""", pc, folder));   // the old name
+            Assert.False(RemoteParse.RdpCommandLineMatches(@"""C:\Windows\system32\mstsc.exe"" ""C:\Code\Roda\remote\ba042b8ada119\Other.rdp""", pc, folder));
+            Assert.True(RemoteParse.RdpCommandLineMatches(@"mstsc.exe /v:100.64.0.1", pc, folder));
+            Assert.True(RemoteParse.RdpCommandLineMatches(@"mstsc.exe /v:100.64.0.1 /f", pc, folder));
+            Assert.False(RemoteParse.RdpCommandLineMatches(@"mstsc.exe /v:100.64.0.10", pc, folder));
+            Assert.False(RemoteParse.RdpCommandLineMatches(@"""C:\Windows\system32\mstsc.exe""", pc, folder));
+
+            var fromFile = new RemoteComputer { Id = "1", Address = "work", RdpFile = @"C:\Code\Docs\Work.rdp" };
+            Assert.True(RemoteParse.RdpCommandLineMatches(@"mstsc.exe ""C:\Code\Docs\Work.rdp""", fromFile, folder));
+        }
+
+        [Fact]
+        public void SshCommandLineMatchesTheTargetRodaGives()
+        {
+            var pc = new RemoteComputer { Protocol = "ssh", Address = "host", User = "me", Port = 2200 };
+            Assert.True(RemoteParse.SshCommandLineMatches("ssh.exe me@host -p 2200", pc));
+            Assert.True(RemoteParse.SshCommandLineMatches(@"""C:\Windows\System32\OpenSSH\ssh.exe""  ME@host  -p 2200", pc));
+            Assert.False(RemoteParse.SshCommandLineMatches("ssh.exe me@host", pc));
+            Assert.False(RemoteParse.SshCommandLineMatches("ssh.exe git@github.com git-upload-pack 'x'", pc));
+            Assert.True(RemoteParse.SshCommandLineMatches("ssh.exe work", new RemoteComputer { Protocol = "ssh", Address = "w", SshAlias = "work" }));
+        }
+
+        [Fact]
+        public void ReadsAProcessCommandLine()
+        {
+            string own = Remote.CommandLineOf(Environment.ProcessId);
+            Assert.False(string.IsNullOrEmpty(own));
+            Assert.Contains(System.Diagnostics.Process.GetCurrentProcess().ProcessName, own, StringComparison.OrdinalIgnoreCase);
+            Assert.Null(Remote.CommandLineOf(-1));
+        }
+
+        [Fact]
+        public void OwnRdpFileMovesToTheComputersName()
+        {
+            string temp = Path.Combine(Path.GetTempPath(), "roda-rdp-test-" + Guid.NewGuid().ToString("N"));
+            string before = Remote.RdpFolder;
+            try
+            {
+                Remote.RdpFolder = temp;
+                Directory.CreateDirectory(temp);
+                var pc = new RemoteComputer { Id = "abc", Name = "Old name", Address = "host1" };
+                File.WriteAllText(Path.Combine(temp, "abc.rdp"), "full address:s:host1\r\nscreen mode id:i:2\r\n", System.Text.Encoding.Unicode);
+
+                string first = Remote.WriteOwnRdpFile(pc);
+                Assert.Equal(Path.Combine(temp, "abc", "Old name.rdp"), first);
+                Assert.False(File.Exists(Path.Combine(temp, "abc.rdp")));   // the old id-named file is gone
+                Assert.Contains("screen mode id:i:2", File.ReadAllText(first));   // its settings kept
+
+                pc.Name = "New name";
+                string second = Remote.WriteOwnRdpFile(pc);
+                Assert.Equal(Path.Combine(temp, "abc", "New name.rdp"), second);
+                Assert.False(File.Exists(first));
+                Assert.Contains("screen mode id:i:2", File.ReadAllText(second));
+
+                Remote.ForgetRdpFile(pc);
+                Assert.False(Directory.Exists(Path.Combine(temp, "abc")));
+            }
+            finally
+            {
+                Remote.RdpFolder = before;
+                try { Directory.Delete(temp, true); } catch { }
+            }
+        }
+
         [Fact]
         public void RdpFileAddressAndUserButNoPassword()
         {
