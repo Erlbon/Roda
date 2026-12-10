@@ -115,6 +115,7 @@ namespace Roda.MenuBar
             setupMachinesMenu();
             setupSettingsMenu();
             setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A)
+            setupFrontProgramMenu();   // Roda addition (10 Dec 2026, 1925A): last on the left side
         }
 
 #if !RODAPE
@@ -734,6 +735,7 @@ namespace Roda.MenuBar
                 }
             }
             closeDesktopMenu();   // Roda addition (7 Dec 2026, 2195A): the desktop item and its keys
+            closeFrontProgramMenu();   // 1925A
 #endif
         }
 
@@ -875,6 +877,9 @@ namespace Roda.MenuBar
                     case nameof(_settings.EnableMoveWindowDesktopHotKeys):
                     case nameof(_settings.MoveWindowDesktopHotKeyModifiers):
                         setupDesktopMenu();
+                        break;
+                    case nameof(_settings.EnableFrontProgramMenu):    // Roda addition (10 Dec 2026, 1925A)
+                        setupFrontProgramMenu();
                         break;
                 }
             }
