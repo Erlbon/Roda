@@ -262,6 +262,13 @@ namespace Roda.ActionCentre
 
         internal FrameworkElement BlockHeadElement => BlockHead;
 
+        /// <summary>Developer tools: closes the clock's menu and the hover card.</summary>
+        internal void CloseClockPopups()
+        {
+            if (_clockMenu != null) _clockMenu.IsOpen = false;
+            _clockCard.IsOpen = false;
+        }
+
         /// <summary>Developer tools: opens the hover card as if the pointer rested on the top line.</summary>
         internal void OpenClockCard()
         {

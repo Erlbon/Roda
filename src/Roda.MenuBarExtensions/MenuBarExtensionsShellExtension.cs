@@ -74,7 +74,8 @@ namespace Roda.MenuBarExtensions
                                 new NetworkMenuBarExtension(_settings),
                                 // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
                                 new KeyboardLayoutMenuBarExtension(),
-                                new ClockMenuBarExtension(_commandService, _settings, FullscreenWindows),
+                                // Roda change (10 Dec 2026, 2630C): no clock on the desktop build's menu bar; the status
+                                // panel's clock block took its place (Roda.ActionCentre, PanelWindow.ClockMenu.cs)
                                 // Roda change (3 Dec 2026, 825B): Roda's file search box (NTFS file table, via
                                 // RodaSearchHost) instead of the Windows Search box (SearchMenuBarExtension).
                                 new FileSearchMenuBarExtension(_appGrabber, _settings));

@@ -8,7 +8,8 @@ using System.Windows.Controls;
 
 namespace Roda
 {
-    // Roda addition (6 Dec 2026, 1903A): the Clock group on the Menu Bar page. The ticks compose TimeFormat
+    // Roda addition (6 Dec 2026, 1903A): the Clock group, on the Status panel page since 10 Dec 2026 (2641A; it was on
+    // the Menu Bar page). The ticks compose TimeFormat
     // (ClockFormatOptions); a format they cannot express stays as it is and shows as "Custom" (Advanced page).
     // Then the faces' switches (1915B) and the other calendar (1918C), counts (1919B), world clocks (1910B), the
     // working-day line (1913A), .ics files (1909B), the box pin (1916A) and the time-sync check (1914A).
@@ -72,41 +73,54 @@ namespace Roda
 
         #region Faces and the other calendar (1915B, 1918C)
 
+        /// <summary>10 Dec 2026 (2633A, 2636A): one face for the block's folded line (saved as the face "on the bar", which
+        /// RodaPE's menu bar clock shows), and the other calendar as a line in the hover card on or off ("in the box").
+        /// The old per-face Off / On the bar / In the box lists went with the menu bar clock.</summary>
         private void buildClockFaces()
         {
-            ClockSubHeader("Faces", "(one face on the bar, instead of the time; any number in the box beneath the clock)");
+            ClockSubHeader("Faces", "(the folded block shows the face instead of the time)");
             ClockFaceModes modes = ClockFaceModes.Parse(_settings.ClockFaces);
-            foreach (ClockFace face in ClockFaceModes.Faces.Concat(new[] { ClockFace.Calendar }))
+
+            var line = new StackPanel { Orientation = Orientation.Horizontal };
+            line.Children.Add(RowLabel("Folded line", 200));
+            var box = new ComboBox { Width = 190, IsEditable = false };
+            foreach (ClockFace f in ClockFaceModes.Faces) box.Items.Add(ClockFaceModes.NameOf(f));
+            box.SelectedIndex = Array.IndexOf(ClockFaceModes.Faces, modes.BarFace);
+            box.SelectionChanged += (s, e) =>
             {
-                var line = new StackPanel { Orientation = Orientation.Horizontal };
-                line.Children.Add(RowLabel(ClockFaceModes.NameOf(face), 200));
-                var box = new ComboBox { Width = 110, IsEditable = false };
-                foreach (string p in PlaceNames) box.Items.Add(p);
-                box.SelectedIndex = (int)modes[face];
-                ClockFace captured = face;
-                box.SelectionChanged += (s, e) =>
-                {
-                    ClockFaceModes m = ClockFaceModes.Parse(_settings.ClockFaces);
-                    m.Set(captured, (ClockPlace)box.SelectedIndex);
-                    _settings.ClockFaces = m.ToString();
-                    Dispatcher.BeginInvoke(new Action(buildClockGroup));
-                };
-                line.Children.Add(box);
-                if (face == ClockFace.Calendar)
-                {
-                    var cal = new ComboBox { Width = 190, IsEditable = false, Margin = new Thickness(8, 0, 0, 0), ToolTip = "The calendar shown beside today's date" };
-                    foreach (ClockCalendar c in ClockCalendars.All.Where(c => c.Id != "Gregorian"))
-                        cal.Items.Add(new ComboBoxItem { Content = c.Name, Tag = c.Id });
-                    cal.SelectedItem = cal.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == _settings.ClockOtherCalendar)
-                                       ?? cal.Items[0];
-                    cal.SelectionChanged += (s, e) =>
-                    {
-                        if (cal.SelectedItem is ComboBoxItem item) _settings.ClockOtherCalendar = (string)item.Tag;
-                    };
-                    line.Children.Add(cal);
-                }
-                pnlClock.Children.Add(line);
-            }
+                if (box.SelectedIndex < 0) return;
+                ClockFaceModes m = ClockFaceModes.Parse(_settings.ClockFaces);
+                ClockFace pick = ClockFaceModes.Faces[box.SelectedIndex];
+                foreach (ClockFace f in ClockFaceModes.Faces) m.Set(f, f == pick ? ClockPlace.Bar : ClockPlace.Off);
+                _settings.ClockFaces = m.ToString();
+            };
+            line.Children.Add(box);
+            pnlClock.Children.Add(line);
+
+            var calLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
+            var show = new CheckBox
+            {
+                Content = new Label { Content = "Other calendar in the hover card" }, Width = 200, VerticalAlignment = VerticalAlignment.Center,
+                IsChecked = modes[ClockFace.Calendar] != ClockPlace.Off
+            };
+            show.Click += (s, e) =>
+            {
+                ClockFaceModes m = ClockFaceModes.Parse(_settings.ClockFaces);
+                m.Set(ClockFace.Calendar, show.IsChecked == true ? ClockPlace.Box : ClockPlace.Off);
+                _settings.ClockFaces = m.ToString();
+            };
+            calLine.Children.Add(show);
+            var cal = new ComboBox { Width = 190, IsEditable = false, ToolTip = "The calendar shown beside today's date" };
+            foreach (ClockCalendar c in ClockCalendars.All.Where(c => c.Id != "Gregorian"))
+                cal.Items.Add(new ComboBoxItem { Content = c.Name, Tag = c.Id });
+            cal.SelectedItem = cal.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == _settings.ClockOtherCalendar)
+                               ?? cal.Items[0];
+            cal.SelectionChanged += (s, e) =>
+            {
+                if (cal.SelectedItem is ComboBoxItem item) _settings.ClockOtherCalendar = (string)item.Tag;
+            };
+            calLine.Children.Add(cal);
+            pnlClock.Children.Add(calLine);
         }
 
         #endregion
@@ -244,7 +258,7 @@ namespace Roda
 
         private void buildClockCounts()
         {
-            ClockSubHeader("Counts", "(count-downs to and count-ups from named dates; also from the clock's menu)");
+            ClockSubHeader("Counts", "(count-downs to and count-ups from named dates; also on the action centre's Counts tab)");
             var line = new StackPanel { Orientation = Orientation.Horizontal };
             _countList = new ListBox { Width = 340, Height = 90, Margin = new Thickness(5, 0, 5, 0) };
             fillCounts(-1);
@@ -308,7 +322,7 @@ namespace Roda
 
         private void buildWorldClocks()
         {
-            ClockSubHeader("World clocks", "(in the clock's menu and the box; ticked ones also on the bar, dimmer)");
+            ClockSubHeader("World clocks", "(in the hover card on the status panel's clock)");
             var list = new ListBox { Width = 340, Height = 80, Margin = new Thickness(5, 0, 5, 0), HorizontalAlignment = HorizontalAlignment.Left };
             void Fill(int select)
             {
@@ -319,7 +333,7 @@ namespace Roda
                     if (w == null) { list.Items.Add(l); continue; }
                     string zone = w.ZoneId;
                     try { zone = TimeZoneInfo.FindSystemTimeZoneById(w.ZoneId).DisplayName; } catch (Exception) { zone += " (unknown to Windows)"; }
-                    list.Items.Add(w.Name + "   " + zone + (w.OnBar ? "   (on the bar)" : ""));
+                    list.Items.Add(w.Name + "   " + zone);
                 }
                 list.SelectedIndex = select;
             }
@@ -331,7 +345,6 @@ namespace Roda
             foreach (TimeZoneInfo z in TimeZoneInfo.GetSystemTimeZones())
                 zones.Items.Add(new ComboBoxItem { Content = z.DisplayName, Tag = z.Id });
             var name = new TextBox { Width = 110, VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "The name shown, as Tokyo" };
-            var onBar = new CheckBox { Content = new Label { Content = "On the bar" }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 4, 0) };
             zones.SelectionChanged += (s, e) =>
             {
                 // a new pick fills the name from the zone's cities when the name box is empty
@@ -345,15 +358,14 @@ namespace Roda
             };
             edit.Children.Add(zones);
             edit.Children.Add(RowLabel("Name", 30));
-            edit.Children.Add(name);
-            edit.Children.Add(onBar);
+            edit.Children.Add(name);   // 2635A (10 Dec 2026): no "On the bar" tick; the menu bar clock is retired
             pnlClock.Children.Add(edit);
 
             WorldClock FromRow()
             {
                 if (zones.SelectedItem is not ComboBoxItem z) return null;
                 string n = string.IsNullOrWhiteSpace(name.Text) ? (string)z.Tag : name.Text.Trim();
-                return new WorldClock { Name = n, ZoneId = (string)z.Tag, OnBar = onBar.IsChecked == true };
+                return new WorldClock { Name = n, ZoneId = (string)z.Tag };
             }
             void Change(Func<List<string>, int, int> change)
             {
@@ -383,7 +395,6 @@ namespace Roda
                 WorldClock w = i >= 0 && i < _settings.WorldClocks.Length ? WorldClock.Parse(_settings.WorldClocks[i]) : null;
                 if (w == null) return;
                 name.Text = w.Name;
-                onBar.IsChecked = w.OnBar;
                 zones.SelectedItem = zones.Items.Cast<ComboBoxItem>().FirstOrDefault(z => (string)z.Tag == w.ZoneId);
             };
         }
@@ -396,7 +407,7 @@ namespace Roda
         {
             ClockSubHeader("Working day");
             var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 0, 5, 0) };
-            var show = new CheckBox { Content = new Label { Content = "A line under the clock for how far the working day has come" }, IsChecked = _settings.ShowWorkingDayLine, VerticalAlignment = VerticalAlignment.Center };
+            var show = new CheckBox { Content = new Label { Content = "A line under the status panel's clock for how far the working day has come" }, IsChecked = _settings.ShowWorkingDayLine, VerticalAlignment = VerticalAlignment.Center };
             show.Click += (s, e) => _settings.ShowWorkingDayLine = show.IsChecked == true;
             line.Children.Add(show);
             pnlClock.Children.Add(line);
@@ -444,7 +455,7 @@ namespace Roda
 
         private void buildIcsFiles()
         {
-            ClockSubHeader("Calendar files", "(.ics, read only; their days are marked and named in the clock's month view)");
+            ClockSubHeader("Calendar files", "(.ics, read only; their days are marked and named in the status panel's month view)");
             var line = new StackPanel { Orientation = Orientation.Horizontal };
             var list = new ListBox { Width = 340, Height = 60, Margin = new Thickness(5, 0, 5, 0) };
             foreach (string f in _settings.ClockIcsFiles) list.Items.Add(f);
@@ -477,10 +488,8 @@ namespace Roda
 
         private void buildClockChecks()
         {
-            ClockSubHeader("Box and checks");
-            var pin = new CheckBox { Content = new Label { Content = "Keep the box beneath the clock open (pinned)" }, IsChecked = _settings.ClockBoxPinned, Margin = new Thickness(5, 1, 5, 1) };
-            pin.Click += (s, e) => _settings.ClockBoxPinned = pin.IsChecked == true;
-            pnlClock.Children.Add(pin);
+            // 2634A (10 Dec 2026): the box pin went with the menu bar clock; the hover card has no pin
+            ClockSubHeader("Checks");
 
             string syncText = "Warn in the action centre when the clock may be wrong (asks Windows' time service every 6 hours)";
 #if RODAPE

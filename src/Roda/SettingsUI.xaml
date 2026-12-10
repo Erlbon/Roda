@@ -599,9 +599,8 @@
                                Name="txtScreensHeader"
                                Style="{StaticResource SettingGroupHeader}" />
                     <StackPanel Orientation="Vertical" Name="pnlScreens" />
-                    <TextBlock Text="Clock"
-                               Style="{StaticResource SettingGroupHeader}" />
-                    <StackPanel Orientation="Vertical" Name="pnlClock" />
+                    <!-- Roda change (10 Dec 2026, 2641A): the Clock group moved to the Status panel page
+                         (SettingsStatusPanelTab.cs) -->
                     <!-- Roda addition (4 Dec 2026, cards 919A-925B): the screen grabber, both builds -->
                     <StackPanel Orientation="Vertical" Name="pnlScreenGrabber">
                         <TextBlock Text="Screenshots"
