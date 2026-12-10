@@ -13,10 +13,15 @@ namespace Roda.ActionCentre
     // flip it and the last state is remembered (IActionCentreOptions.StatusBlockView). The big clock's look (round
     // face and digits, round face only, digits only) is a choice in Settings, Clock. The face is "Plain"; the other
     // faces come in a later slice. The task list is the block's third state (2549B, PanelWindow.Tasks.cs). The words and the hands' angles
-    // are Roda.Clock.StatusClock's, which has tests. The tick runs only while the panel shows.
+    // are Roda.Clock.StatusClock's, which has tests. The tick runs only while the panel shows. 10 Dec 2026: the fold
+    // sign after the corner signs folds the block to its top line, which then shows the menu bar clock's own text
+    // (StatusClock.FoldedLine with Settings' TimeFormat) and nothing beside it; a corner sign or the fold sign opens it
+    // again. Remembered.
     public partial class PanelWindow
     {
         private StatusBlockView _blockView;
+        private bool _blockFolded;         // 10 Dec 2026: one line, the menu bar clock's text
+        private string _foldedShownMinute = "";
         private BigClockLook _bigLook;
         private ClockMonthView _blockMonth;
         private Func<DateTime, IReadOnlyList<string>> _blockEvents = day => new string[0];
@@ -31,10 +36,12 @@ namespace Roda.ActionCentre
         private void BuildClockBlock()
         {
             _blockView = StatusClock.ParseView(_options.StatusBlockView);
+            _blockFolded = _options.StatusBlockFolded;
             _blockMonth = new ClockMonthView(day => _blockEvents(day), () => _options.WorkingWeek, inPanel: true,
                 tasksOn: day => ClockTasks.DueOn(ClockHub.Tasks.List.Tasks, day));   // 2552B: a due day is marked
             BlockBody.Children.Add(_blockMonth);
             BuildTasksView();   // 2549B, PanelWindow.Tasks.cs
+            BuildClockMenu();   // 10 Dec 2026, 2631A-2638A: the retired menu bar clock's menu, card and lines (PanelWindow.ClockMenu.cs)
             _blockTick.Tick += (s, e) => UpdateClockBlock(DateTime.Now);
             ShowBlockView();
         }
@@ -45,25 +52,56 @@ namespace Roda.ActionCentre
 
         private void BlockTasks_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Tasks);
 
-        /// <summary>The corner signs, or the control channel: flips the block and remembers it.</summary>
+        private void BlockFold_Click(object sender, RoutedEventArgs e) => SetBlockFolded(!_blockFolded);
+
+        /// <summary>The corner signs, or the control channel: flips the block and remembers it. A folded block opens
+        /// in the state chosen.</summary>
         internal void SetBlockView(StatusBlockView view)
         {
-            if (_blockView == view) return;
+            if (_blockView == view && !_blockFolded) return;
             _blockView = view;
             _options.StatusBlockView = view.ToString();
+            if (_blockFolded)
+            {
+                _blockFolded = false;
+                _options.StatusBlockFolded = false;
+            }
+            ShowBlockView();
+        }
+
+        /// <summary>The fold sign (10 Dec 2026): the block becomes one line, the time and date as the taskbar shows
+        /// them, and opens again in the state it had. Remembered.</summary>
+        internal void SetBlockFolded(bool folded)
+        {
+            if (_blockFolded == folded) return;
+            _blockFolded = folded;
+            _options.StatusBlockFolded = folded;
             ShowBlockView();
         }
 
         private void ShowBlockView()
         {
-            BlockClockButton.Tag = _blockView == StatusBlockView.Clock ? "sel" : null;
-            BlockMonthButton.Tag = _blockView == StatusBlockView.Month ? "sel" : null;
-            BlockTasksButton.Tag = _blockView == StatusBlockView.Tasks ? "sel" : null;
-            ShowTasksView(_blockView == StatusBlockView.Tasks);
+            BlockClockButton.Tag = !_blockFolded && _blockView == StatusBlockView.Clock ? "sel" : null;
+            BlockMonthButton.Tag = !_blockFolded && _blockView == StatusBlockView.Month ? "sel" : null;
+            BlockTasksButton.Tag = !_blockFolded && _blockView == StatusBlockView.Tasks ? "sel" : null;
+            BlockFoldIcon.Data = (System.Windows.Media.Geometry)FindResource(_blockFolded ? "IconFoldDown" : "IconFoldUp");
+            BlockFoldButton.ToolTip = _blockFolded ? "Open the block" : "Fold to one line";
+            BlockBody.Visibility = _blockFolded ? Visibility.Collapsed : Visibility.Visible;
+            BlockHead.Margin = new Thickness(0, 0, 0, _blockFolded ? 0 : 8);
+            BlockDate.Cursor = _blockFolded ? System.Windows.Input.Cursors.Hand : null;   // the folded line opens the clock's menu
+            if (!_blockFolded)
+            {
+                BlockFace.Visibility = Visibility.Collapsed;   // 2633A: the small face is the folded line's only
+                BlockDate.Visibility = Visibility.Visible;
+            }
+            UpdateWorkLine(DateTime.Now, force: true);
+            ShowTasksView(!_blockFolded && _blockView == StatusBlockView.Tasks);
             _blockMonth.Visibility = _blockView == StatusBlockView.Month ? Visibility.Visible : Visibility.Collapsed;
             if (_blockView == StatusBlockView.Clock) BuildBigClock(force: false);
             if (_bigClock != null) _bigClock.Visibility = _blockView == StatusBlockView.Clock ? Visibility.Visible : Visibility.Collapsed;
             _bigShownSecond = DateTime.MinValue;
+            _blockShownDay = DateTime.MinValue;   // the top line is written again: date, or taskbar time and date
+            _foldedShownMinute = "";
             UpdateClockBlock(DateTime.Now);
         }
 
@@ -84,6 +122,7 @@ namespace Roda.ActionCentre
             else
             {
                 _blockTick.Stop();
+                ClockHub.Tasks.ForgetUndo();   // 10 Dec 2026: Undo is offered only while the panel stays open
                 EndTyping(giveBack: true);   // the panel is going: the keyboard goes back to the program that had it
             }
         }
@@ -94,7 +133,7 @@ namespace Roda.ActionCentre
             {
                 bool newDay = _blockShownDay != DateTime.MinValue;
                 _blockShownDay = now.Date;
-                BlockDate.Text = StatusClock.HeadDate(now);
+                if (!_blockFolded) BlockDate.Text = StatusClock.HeadDate(now);
                 BlockWeek.Text = StatusClock.HeadWeek(now);
                 if (newDay)
                 {
@@ -103,6 +142,16 @@ namespace Roda.ActionCentre
                     _blockMonth.Show(now);
                     RefreshTasks();   // what was due tomorrow is due today
                 }
+            }
+            BlockWeek.Visibility = _blockFolded ? Visibility.Collapsed : Visibility.Visible;
+            UpdateWorkLine(now);    // 2638A
+            UpdateClockCard(now);   // 2634A: an open hover card follows the clock
+            if (_blockFolded)
+            {
+                // one line: the menu bar clock's own text and nothing beside it (Erlend, 10 Dec 2026), written again
+                // when it reads differently; or the small face chosen in Settings (2633A)
+                UpdateFoldedLine(now);
+                return;
             }
             if (_blockView != StatusBlockView.Clock) return;
 
@@ -128,16 +177,16 @@ namespace Roda.ActionCentre
             BigClockFace face = StatusClock.ParseFace(_options.ClockFace);
             bool dial24 = _options.ClockDial24;
             string dial = StatusClock.ParseDial(_options.CommanderDial);
-            bool dressDark = StatusClock.ParseOf(StatusClock.DressDials, _options.DressDial) == "Dark";
+            bool classicDark = StatusClock.ParseOf(StatusClock.ClassicDials, _options.ClassicDial) == "Dark";
             bool plainDark = StatusClock.ParseOf(StatusClock.PlainDials, _options.PlainDial) == "Dark";
             string skeleton = StatusClock.ParseOf(StatusClock.SkeletonDials, _options.SkeletonDial);
-            string key = look + "|" + face + "|" + dial24 + "|" + dial + "|" + dressDark + "|" + plainDark + "|" + skeleton;
+            string key = look + "|" + face + "|" + dial24 + "|" + dial + "|" + classicDark + "|" + plainDark + "|" + skeleton;
             if (_bigClock != null && key == _bigKey && !force) return;
             _bigKey = key;
             _bigLook = look;
             FrameworkElement MakeFace(double size) => face switch
             {
-                BigClockFace.Dress => new WatchFace(size, dressDark ? WatchKind.DressDark : WatchKind.Dress, dial24, dial),
+                BigClockFace.Classic => new WatchFace(size, classicDark ? WatchKind.ClassicDark : WatchKind.Classic, dial24, dial),
                 BigClockFace.Commander => new WatchFace(size, WatchKind.Commander, dial24, dial),
                 BigClockFace.Skeleton => new WatchFace(size, WatchKind.Skeleton, dial24, skeleton),
                 _ => new PlainFace(size, dial24, plainDark)
@@ -232,7 +281,7 @@ namespace Roda.ActionCentre
             }
 
             menu.Items.Add(Face(BigClockFace.Plain, StatusClock.PlainDials, StatusClock.ParseOf(StatusClock.PlainDials, _options.PlainDial), v => _options.PlainDial = v));
-            menu.Items.Add(Face(BigClockFace.Dress, StatusClock.DressDials, StatusClock.ParseOf(StatusClock.DressDials, _options.DressDial), v => _options.DressDial = v));
+            menu.Items.Add(Face(BigClockFace.Classic, StatusClock.ClassicDials, StatusClock.ParseOf(StatusClock.ClassicDials, _options.ClassicDial), v => _options.ClassicDial = v));
             menu.Items.Add(Face(BigClockFace.Commander, StatusClock.CommanderDials, StatusClock.ParseDial(_options.CommanderDial), v => _options.CommanderDial = v));
             menu.Items.Add(Face(BigClockFace.Skeleton, StatusClock.SkeletonDials, StatusClock.ParseOf(StatusClock.SkeletonDials, _options.SkeletonDial), v => _options.SkeletonDial = v));
             menu.Items.Add(new Separator());
@@ -246,7 +295,13 @@ namespace Roda.ActionCentre
         private FrameworkElement DigitsRow(double size, double secondsSize, HorizontalAlignment align)
         {
             // two runs of one line of text share its baseline, so the seconds stand on the digits' line
-            var row = new TextBlock { HorizontalAlignment = align };
+            var row = new TextBlock { HorizontalAlignment = align, Background = System.Windows.Media.Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand };
+            // 10 Dec 2026 (2631A, Erlend: "click on the digital time to get the options"): the clock's menu
+            row.MouseLeftButtonUp += (s, e) =>
+            {
+                e.Handled = true;
+                ShowClockMenu(row);
+            };
             _bigDigits = new Run { FontSize = size, FontWeight = FontWeights.Light };
             _bigSeconds = new Run { FontSize = secondsSize };
             _bigSeconds.SetResourceReference(TextElement.ForegroundProperty, "RodaBarMuted");

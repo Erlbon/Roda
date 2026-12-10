@@ -112,9 +112,25 @@
                         </MultiBinding>
                     </MenuItem.Opacity>
                     <MenuItem.Icon>
-                        <Image Source="{Binding Path=Icon, Mode=OneWay, FallbackValue={StaticResource NullIcon}, TargetNullValue={StaticResource NullIcon}}"
-                            Height="16"
-                            Width="16" />
+                        <Grid Width="16" Height="16">
+                            <Image Source="{Binding Path=Icon, Mode=OneWay, FallbackValue={StaticResource NullIcon}, TargetNullValue={StaticResource NullIcon}}"
+                                Height="16"
+                                Width="16" />
+                            <!-- Roda addition (10 Dec 2026, 2650A): an Android app gets a small green mark on its icon's corner -->
+                            <Ellipse Width="7" Height="7" Fill="#3DDC84" Stroke="White" StrokeThickness="1" Margin="0,0,-2,-2"
+                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" ToolTip="Android app">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Path=IsAndroid, Mode=OneWay, FallbackValue=False}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                        </Grid>
                     </MenuItem.Icon>
                     <MenuItem.ContextMenu>
                         <ContextMenu Name="ctxProgramsItem" Opened="ctxProgramsItem_Opened">

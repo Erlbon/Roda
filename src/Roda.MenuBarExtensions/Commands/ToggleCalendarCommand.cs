@@ -29,14 +29,24 @@ namespace Roda.MenuBarExtensions.Commands
             SetAvailable();
         }
 
+        // Roda change (10 Dec 2026, 2640A): in the desktop build the calendar key opens the status panel with its block
+        // on the month view (unfolded); a second press closes the panel. RodaPE keeps the menu bar clock's month view.
+#if RODAPE
+        private const string ClockSetting = nameof(Settings.EnableMenuExtraClock);
+        private bool ClockOn => _settings.EnableMenuExtraClock;
+#else
+        private const string ClockSetting = nameof(Settings.EnableMenuExtraActionCenter);
+        private bool ClockOn => _settings.EnableMenuExtraActionCenter;
+#endif
+
         private void SetAvailable()
         {
-            _info.IsAvailable = _settings.EnableMenuExtraClock;
+            _info.IsAvailable = ClockOn;
         }
 
         private void Settings_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            if (e?.PropertyName == nameof(_settings.EnableMenuExtraClock))
+            if (e?.PropertyName == ClockSetting)
             {
                 SetAvailable();
             }
@@ -44,6 +54,9 @@ namespace Roda.MenuBarExtensions.Commands
 
         public bool Execute(params (string name, object value)[] parameters)
         {
+#if !RODAPE
+            return Roda.ActionCentre.ActionCentreHost.Instance?.ToggleMonth() ?? false;
+#else
             if (_menuExtrasExtension == null || !_settings.EnableMenuExtraClock)
             {
                 return false;
@@ -59,6 +72,7 @@ namespace Roda.MenuBarExtensions.Commands
             }
 
             return false;
+#endif
         }
 
         public void Dispose()

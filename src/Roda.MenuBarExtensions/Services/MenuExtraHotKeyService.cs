@@ -50,6 +50,7 @@ namespace Roda.MenuBarExtensions.Services
                 case nameof(_settings.EnableActionCentreHotKey):
                 case nameof(_settings.ActionCentreHotKey):
                     RegisterActionCentreHotKey();
+                    RegisterCalendarHotKey();   // 2640A: the calendar key follows the status panel
                     break;
             }
         }
@@ -67,7 +68,14 @@ namespace Roda.MenuBarExtensions.Services
             {
                 HotKeyManager.UnregisterHotKey(_calendarHotKey);
                 _calendarHotKey = null;
-                if (_settings.EnableMenuExtraClock && _settings.EnableCalendarHotKey)
+                // 2640A (10 Dec 2026): the desktop build's calendar key opens the status panel's month view, so it
+                // follows the status panel, not the (gone) menu bar clock
+#if RODAPE
+                bool clock = _settings.EnableMenuExtraClock;
+#else
+                bool clock = _settings.EnableMenuExtraActionCenter;
+#endif
+                if (clock && _settings.EnableCalendarHotKey)
                 {
                     _calendarHotKey = HotKeyManager.RegisterHotKey(_settings.CalendarHotKey, OnToggleCalendar, Roda.Common.Localization.DisplayString.sKeys_Calendar);
                 }

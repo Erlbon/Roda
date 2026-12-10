@@ -4,7 +4,7 @@ using System;
 namespace Roda.Machines
 {
     /// <summary>What runs a line in the Machines menu.</summary>
-    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh }
+    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu }
 
     /// <summary>A machine's state as the menu shows it. Remote computers are <see cref="Unknown"/>, or
     /// <see cref="Running"/> while a Remote Desktop or SSH window to them is open on this PC (10 Dec 2026): Roda reads
@@ -50,7 +50,28 @@ namespace Roda.Machines
         /// <summary>A remote computer with an open Remote Desktop or SSH window on this PC.</summary>
         public bool IsConnected => IsRemote && ConnectionProcessId != 0;
 
-        public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox;
+        /// <summary>For QEMU machines (10 Dec 2026): the machine's folder (2631A).</summary>
+        public string QemuFolder { get; set; }
+
+        /// <summary>For QEMU machines: its machine.json.</summary>
+        public QemuMachineConfig Qemu { get; set; }
+
+        /// <summary>For QEMU machines: its snapshots, newest first (2636A); null when not read.</summary>
+        public System.Collections.Generic.List<QemuSnapshot> Snapshots { get; set; }
+
+        /// <summary>For a running QEMU machine: why QEMU will not save it now (QMP's blocked-reasons), or null.</summary>
+        public string SaveBlocked { get; set; }
+
+        /// <summary>For a running QEMU machine: its SPICE port on 127.0.0.1, or 0.</summary>
+        public int SpicePort { get; set; }
+
+        /// <summary>For a running QEMU machine: QEMU's process id, or 0.</summary>
+        public int ProcessId { get; set; }
+
+        /// <summary>A machine folder added from elsewhere ("Add a machine folder...", 2631A), not in C:\Roda\Machines.</summary>
+        public bool AddedFolder { get; set; }
+
+        public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox || Kind == MachineKind.Qemu;
         public bool IsRemote => Kind == MachineKind.Rdp || Kind == MachineKind.Ssh;
 
         public override string ToString() => $"{Id} {DisplayName} {State}";

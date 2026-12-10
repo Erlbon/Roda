@@ -74,7 +74,8 @@ namespace Roda.MenuBarExtensions
                                 new NetworkMenuBarExtension(_settings),
                                 // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
                                 new KeyboardLayoutMenuBarExtension(),
-                                new ClockMenuBarExtension(_commandService, _settings, FullscreenWindows),
+                                // Roda change (10 Dec 2026, 2630C): no clock on the desktop build's menu bar; the status
+                                // panel's clock block took its place (Roda.ActionCentre, PanelWindow.ClockMenu.cs)
                                 // Roda change (3 Dec 2026, 825B): Roda's file search box (NTFS file table, via
                                 // RodaSearchHost) instead of the Windows Search box (SearchMenuBarExtension).
                                 new FileSearchMenuBarExtension(_appGrabber, _settings));
@@ -136,7 +137,7 @@ namespace Roda.MenuBarExtensions
             bool running = Roda.ActionCentre.ActionCentreHost.Instance != null;
             if (_settings.EnableMenuExtraActionCenter && !running)
             {
-                var host = Roda.ActionCentre.ActionCentreHost.Start(new ActionCentreSettingsAdapter(_settings), id => _commandService.InvokeCommand(id), BarObjects.CreateControl, _shellManager);
+                var host = Roda.ActionCentre.ActionCentreHost.Start(new ActionCentreSettingsAdapter(_settings, _commandService),id => _commandService.InvokeCommand(id), BarObjects.CreateControl, _shellManager);
                 var apps = _shellManager.FullScreenHelper.FullScreenApps;
                 // with each full-screen window's place, so the panel stays shut only on that screen (6 Dec 2026)
                 System.Collections.Generic.List<System.Drawing.Rectangle> Windows() =>

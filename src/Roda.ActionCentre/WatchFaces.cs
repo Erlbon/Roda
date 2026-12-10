@@ -17,7 +17,8 @@ namespace Roda.ActionCentre
         void Update(DateTime t);
     }
 
-    // Roda addition (9 Dec 2026, 2554A-2557A): the Dress and Commander faces of the status panel's big clock. They keep
+    // Roda addition (9 Dec 2026, 2554A-2557A): the Classic and Commander faces of the status panel's big clock (Classic was
+    // "Dress" until 10 Dec 2026). They keep
     // their own colours in every theme (2557A): a real watch lying on the panel. Our own drawings: no name, logo or
     // text on the dial. The 24-hour dial (2554A, 2555A) has 24 at the top (midnight up).
     //
@@ -28,7 +29,7 @@ namespace Roda.ActionCentre
     // in it is white. The parts that carry meaning or move (numerals, marks, hands, the date) are shapes on top.
     // Models: Erlend's two pictures of 9 Dec 2026, a brushed-steel commander's watch with a minute bezel and a gold
     // dress watch with a silver sunburst dial.
-    public enum WatchKind { Dress, Commander, DressDark, Skeleton }
+    public enum WatchKind { Classic, Commander, ClassicDark, Skeleton }
 
     public sealed partial class WatchFace : Canvas, IBigFace
     {
@@ -56,11 +57,11 @@ namespace Roda.ActionCentre
             var still = new Image
             {
                 Width = Box, Height = Box, Stretch = Stretch.Fill,
-                Source = kind == WatchKind.Commander ? WatchPaint.Commander(dialRgb) : WatchPaint.Dress(kind == WatchKind.DressDark)
+                Source = kind == WatchKind.Commander ? WatchPaint.Commander(dialRgb) : WatchPaint.Classic(kind == WatchKind.ClassicDark)
             };
             RenderOptions.SetBitmapScalingMode(still, BitmapScalingMode.HighQuality);
             Children.Add(still);
-            if (kind != WatchKind.Commander) DrawDress(kind == WatchKind.DressDark);
+            if (kind != WatchKind.Commander) DrawClassic(kind == WatchKind.ClassicDark);
             else DrawCommander(dialRgb);
             HookGlide();
         }
@@ -268,7 +269,7 @@ namespace Roda.ActionCentre
             });
         }
 
-        private void DrawDress(bool dark)
+        private void DrawClassic(bool dark)
         {
             const string Din = "Bahnschrift";
             Brush goldLine = Rgb(0x6E5420), goldFace = Across(0xE2BE68, 0xA37C2C);
@@ -338,7 +339,7 @@ namespace Roda.ActionCentre
 
         public static BitmapSource Commander(int dialRgb) => Get(dialRgb, (x, y) => CommanderAt(x, y, dialRgb));
 
-        public static BitmapSource Dress(bool dark) => Get(dark ? -2 : -1, (x, y) => DressAt(x, y, dark));
+        public static BitmapSource Classic(bool dark) => Get(dark ? -2 : -1, (x, y) => ClassicAt(x, y, dark));
 
         private struct Dab
         {
@@ -476,7 +477,7 @@ namespace Roda.ActionCentre
             return new Dab(dr * dim + sheen, dg * dim + sheen, db * dim + sheen);
         }
 
-        private static Dab DressAt(double x, double y, bool dark)
+        private static Dab ClassicAt(double x, double y, bool dark)
         {
             double r = Math.Sqrt(x * x + y * y);
             if (r > Case) return ShadowUnder(x, y);
@@ -505,7 +506,7 @@ namespace Roda.ActionCentre
             sun = Math.Min(0.91, sun);
             if (dark)
             {
-                // "Dress, dark" (Erlend, 9 Dec 2026): the same sunburst on an anthracite dial
+                // "Dress, dark", now Classic, dark (Erlend, 9 Dec 2026): the same sunburst on an anthracite dial
                 double coal = 0.045 + (sun - 0.60) * 0.42;
                 return new Dab(coal, coal * 1.02, coal * 1.08);
             }
