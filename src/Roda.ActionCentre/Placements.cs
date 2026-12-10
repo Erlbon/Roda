@@ -4,18 +4,29 @@ using System.Linq;
 
 namespace Roda.ActionCentre
 {
-    /// <summary>The five objects that can sit in the menu bar or in the action centre (1761).</summary>
-    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard }   // Keyboard: 7 Dec 2026
+    /// <summary>The objects that can sit in the menu bar or in the status panel (1761). Keyboard: 7 Dec 2026.
+    /// LightDark, Timers and Dnd (do not disturb): 10 Dec 2026, 2553A, the panel's buttons move like its icons.
+    /// New names go at the end; the saved text uses the names, so an old file reads the same.</summary>
+    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd }
 
     public enum BarPlace { Panel, MenuBar }
 
     /// <summary>
-    /// Where each of the five objects sits. An object is in the panel OR the menu bar, never both (no double icons),
-    /// and on a fresh install all five are in the panel (1775). Saved as one text: "WiFi=MenuBar;Volume=Panel".
+    /// Where each object sits. An object is in the panel OR the menu bar, never both (no double icons), and on a fresh
+    /// install all are in the panel (1775). Saved as one text: "WiFi=MenuBar;Volume=Panel". An object missing from the
+    /// text is in the panel, so a file saved before 2553A keeps the three buttons in the panel.
     /// </summary>
     public sealed class Placements
     {
-        public static readonly BarObject[] All = { BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard };
+        /// <summary>Every object, in the order the panel's top group shows them: the icons, then the buttons (2553A).</summary>
+        public static readonly BarObject[] All =
+        {
+            BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard,
+            BarObject.LightDark, BarObject.Timers, BarObject.Dnd
+        };
+
+        /// <summary>The panel's own buttons (2553A): the panel keeps its button for them; the menu bar gets a button of its own.</summary>
+        public static bool IsPanelButton(BarObject o) => o == BarObject.LightDark || o == BarObject.Timers || o == BarObject.Dnd;
 
         private readonly Dictionary<BarObject, BarPlace> _places = new Dictionary<BarObject, BarPlace>();
 
@@ -48,8 +59,10 @@ namespace Roda.ActionCentre
             {
                 string[] kv = part.Split('=');
                 if (kv.Length != 2) continue;
-                if (Enum.TryParse(kv[0].Trim(), out BarObject o) && Array.IndexOf(All, o) >= 0 &&
-                    Enum.TryParse(kv[1].Trim(), out BarPlace place) && Enum.IsDefined(typeof(BarPlace), place))
+                // only the names themselves: Enum.TryParse also takes numbers ("7" would be Timers since 2553A)
+                string name = kv[0].Trim(), where = kv[1].Trim();
+                if (Enum.TryParse(name, out BarObject o) && Array.IndexOf(All, o) >= 0 && o.ToString() == name &&
+                    Enum.TryParse(where, out BarPlace place) && Enum.IsDefined(typeof(BarPlace), place) && place.ToString() == where)
                     p._places[o] = place;
             }
             return p;

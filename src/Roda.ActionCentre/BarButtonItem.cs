@@ -1,0 +1,154 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using Roda.Clock;
+
+namespace Roda.ActionCentre
+{
+    /// <summary>
+    /// Roda addition (10 Dec 2026, 2553A): one of the status panel's three buttons (light/dark, timers, do not disturb)
+    /// after it was moved to the menu bar. It looks like the menu bar's other buttons (the status panel's own button)
+    /// and does what the panel's button does:
+    /// light/dark runs Roda's SwitchLightDark command; timers opens the status panel the way the clock's menu does
+    /// (ClockHub.ShowTimers: the live cards, or the block when nothing is going), and is amber with a dot while one is
+    /// going; do not disturb switches it by hand and is amber while it is on, by hand or automatically.
+    /// The host is looked up when it is needed, since the menu bar can be built before the status panel starts.
+    /// </summary>
+    public sealed class BarButtonItem : UserControl
+    {
+        private readonly BarObject _object;
+        private readonly Path _icon;
+        private readonly Ellipse _dot;
+        private readonly MenuItem _item;
+        private AlertCenter _center;
+
+        public BarButtonItem(BarObject o)
+        {
+            if (!Placements.IsPanelButton(o)) throw new ArgumentException("Not one of the status panel's buttons: " + o, nameof(o));
+            _object = o;
+
+            _icon = BarObjectUi.CreateIcon(o, 18, "MenuItemForeground");
+            _dot = new Ellipse
+            {
+                Width = 5, Height = 5,
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, -1, -3, 0),
+                Visibility = Visibility.Collapsed
+            };
+            _dot.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
+            var header = new Grid { Margin = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+            header.Children.Add(_icon);
+            header.Children.Add(_dot);
+
+            _item = new MenuItem { Header = header };
+            _item.SetResourceReference(StyleProperty, "RodaMenuItemButtonMenuStyle");
+            _item.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "RodaMenuItemContainerStyle");
+            ToolTipService.SetPlacement(_item, System.Windows.Controls.Primitives.PlacementMode.Bottom);
+            _item.Click += (s, e) => Press();
+
+            var menu = new Menu();
+            menu.SetResourceReference(StyleProperty, "RodaMenuBarMainContainerStyle");
+            menu.Items.Add(_item);
+            Content = menu;
+            VerticalContentAlignment = VerticalAlignment.Center;
+
+            Loaded += (s, e) => Follow(true);
+            Unloaded += (s, e) => Follow(false);
+            Refresh();
+        }
+
+        public BarObject Object => _object;
+
+        /// <summary>What a click does: the same as the panel's button.</summary>
+        internal void Press()
+        {
+            ActionCentreHost host = ActionCentreHost.Instance;
+            switch (_object)
+            {
+                case BarObject.LightDark:
+                    host?.RunCommand("SwitchLightDark");
+                    break;
+                case BarObject.Timers:
+                    ClockHub.ShowTimers?.Invoke();
+                    break;
+                case BarObject.Dnd:
+                    if (host != null) host.SetDoNotDisturb(!host.Center.Dnd.Manual);
+                    break;
+            }
+        }
+
+        private void Follow(bool on)
+        {
+            ActionCentreHost.Started -= OnHostStarted;
+            if (_object == BarObject.Timers) ActionCentreHost.Timers.Changed -= OnTimersChanged;
+            Watch(null);
+            if (!on) return;
+
+            ActionCentreHost.Started += OnHostStarted;
+            if (_object == BarObject.Timers) ActionCentreHost.Timers.Changed += OnTimersChanged;
+            if (_object == BarObject.Dnd) Watch(ActionCentreHost.Instance?.Center);
+            Refresh();
+        }
+
+        private void OnHostStarted(object sender, EventArgs e)
+        {
+            if (_object == BarObject.Dnd) Watch(ActionCentreHost.Instance?.Center);
+            Refresh();
+        }
+
+        private void Watch(AlertCenter center)
+        {
+            if (_center != null) _center.Changed -= OnCenterChanged;
+            _center = center;
+            if (_center != null) _center.Changed += OnCenterChanged;
+        }
+
+        private void OnCenterChanged(object sender, EventArgs e) => Refresh();
+
+        // the timers can change off the UI thread (their clock); the panel waits for its dispatcher the same way
+        private void OnTimersChanged(object sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(Refresh));
+
+        private void Refresh()
+        {
+            bool amber = false;
+            switch (_object)
+            {
+                case BarObject.LightDark:
+                    _item.ToolTip = "Switch Windows and Roda between light and dark";
+                    break;
+                case BarObject.Timers:
+                    amber = ActionCentreHost.Timers.AnyActive;
+                    _item.ToolTip = "Timers, stopwatch and alarms";
+                    break;
+                case BarObject.Dnd:
+                    AlertCenter c = ActionCentreHost.Instance?.Center;
+                    amber = c != null && DndOn(c.Dnd);
+                    var tip = new StackPanel();
+                    tip.Children.Add(new TextBlock { Text = "Do not disturb", FontWeight = FontWeights.SemiBold });
+                    tip.Children.Add(new TextBlock { Text = c == null ? "Off" : DndStatusText(c) });
+                    _item.ToolTip = tip;
+                    break;
+            }
+
+            if (amber) _icon.SetResourceReference(Shape.StrokeProperty, "RodaBarAmber");
+            else _icon.SetBinding(Shape.StrokeProperty, new Binding(nameof(Foreground)) { Source = _item });
+            _dot.Visibility = amber && _object == BarObject.Timers ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>Do not disturb is on, by hand or automatically (the button is amber then).</summary>
+        public static bool DndOn(DndState s) => s.Any;
+
+        /// <summary>The line under "Do not disturb" in both buttons' tooltips: why it is on and what is held back.</summary>
+        public static string DndStatusText(AlertCenter center)
+        {
+            DndState s = center.Dnd;
+            if (s.Fullscreen) return "On automatically: a fullscreen app is running";
+            if (s.ScreenSharing) return "On automatically: screen sharing";
+            if (s.Manual) return center.HeldCount > 0 ? center.HeldCount + " held back; urgent alerts still show" : "Urgent alerts still show";
+            return "Off";
+        }
+    }
+}
