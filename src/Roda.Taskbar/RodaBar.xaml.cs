@@ -157,8 +157,24 @@ namespace Roda.Taskbar
         protected override void OnSourceInitialized(object sender, EventArgs e)
         {
             base.OnSourceInitialized(sender, e);
-            SetFullWidth();
+            if (FollowScreenScale()) UpdatePosition();
+            else SetFullWidth();
             SetBlur(SurfaceBlur);
+        }
+
+        // Roda change (10 Dec 2026): ManagedShell starts every bar at the main screen's scaling and counts on
+        // WM_DPICHANGED to correct it, which on Windows 11 does not reach these bars. So a bar on a screen with other
+        // scaling kept the main screen's: on a 125% screen beside a 175% one, RodaBar was 3,440 of the screen's 4,816 px
+        // wide, started 110 px in from the left edge and reserved 77 px instead of 55. The bar reads its own screen's
+        // scaling instead, before every placing. True when it changed.
+        private bool FollowScreenScale()
+        {
+            if (Screen == null) return false;
+            double scale = RodaBarNative.ScreenScale(Screen.HMonitor, DpiScale);
+            if (Math.Abs(scale - DpiScale) < 0.001) return false;
+            ShellLogger.Info($"RodaBar: screen {Screen.DeviceName} scaling {DpiScale:0.##} -> {scale:0.##}");
+            DpiScale = scale;
+            return true;
         }
 
         // Roda addition (6 Dec 2026, 1878B 1880A): blur behind the bar while the theme is see-through and "Blur behind"
@@ -180,6 +196,7 @@ namespace Roda.Taskbar
 
         public override bool UpdatePosition()
         {
+            FollowScreenScale();
             SetFullWidth();
             bool changed = base.UpdatePosition();
             UpdateEntryWidths();

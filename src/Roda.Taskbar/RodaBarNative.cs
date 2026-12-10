@@ -20,7 +20,25 @@ namespace Roda.Taskbar
     {
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
+        /// <summary>Roda addition (10 Dec 2026): one screen's own scaling (1.0 = 96 dpi, 1.25 = 120 dpi), or
+        /// <paramref name="fallback"/> when Windows cannot say.</summary>
+        internal static double ScreenScale(IntPtr monitor, double fallback)
+        {
+            if (monitor == IntPtr.Zero) return fallback;
+            try
+            {
+                return GetDpiForMonitor(monitor, 0 /* MDT_EFFECTIVE_DPI */, out uint dpiX, out _) == 0 && dpiX > 0
+                    ? dpiX / 96d
+                    : fallback;
+            }
+            catch (Exception ex) when (ex is DllNotFoundException || ex is EntryPointNotFoundException)
+            {
+                return fallback;
+            }
+        }
+
         [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+        [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
         [DllImport("user32.dll")] internal static extern bool IsWindow(IntPtr hWnd);
         [DllImport("user32.dll")] internal static extern bool IsWindowVisible(IntPtr hWnd);
         [DllImport("user32.dll")] internal static extern bool IsIconic(IntPtr hWnd);
