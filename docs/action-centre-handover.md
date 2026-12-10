@@ -1947,7 +1947,7 @@ answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x)
 status panel (claimed 10 Dec 2026, branch claude/desktop-centre-decisions; page roda-desktop-centre; 2610-2615 answered
 10 Dec, all as recommended: 2610C 2611A 2612B 2613A 2614B 2615A, see ROADMAP 3ab; 2616A every item on the menu bar's
 left side as an icon button (Roda, Programs, Places, Machines, Settings, the folders), decided in chat 10 Dec and
-corrected the same day: the first record wrongly kept the menus' names; next free in it 2617). Next free 2620 for other threads.
+corrected the same day: the first record wrongly kept the menus' names; next free in it 2617). 2630-2649 QEMU machines in Roda, the Machines menu's QEMU kind and its interface (claimed 10 Dec 2026, branch claude/machines-qemu-7a4c42; first claimed as 2610-2629, renumbered by adding 20 because of the clash with the desktop button and status panel; page roda-qemu-machines; answered 10 Dec 2026: 2630A 2631A 2632A 2633A 2634C 2635A 2636A 2637A 2638C 2639A 2640A 2641A, and 2642B C:\Roda in chat, see ROADMAP section 4; next free in it 2643). Next free 2650 for other threads.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
