@@ -127,8 +127,26 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
   What we can reuse: GPL, so ideas only inside Roda; as an outside engine of Spoke-Quadrum
   it would need a Windows port, or its WebAssembly build run in Roda's shared web engine
   (which needs no port, and could show an Android app inside a panel as a first test).
-  Watch it; nothing to build yet. For borrowing Android's own panel design, see the next
-  section.
+  For borrowing Android's own panel design, see the next section.
+  Decided 10 Dec 2026, card 2598B: WineDroid is to be **ported to native Windows x64** in a
+  fork of our own, as a component: GPL-3.0-only, its own repo and process, an outside engine
+  under Spoke-Quadrum, never a DLL inside Roda (Erlend: "If we want to use it as component,
+  it needs to be B"; A, its Linux build in WSL 2, was not chosen: "To test? We already did
+  that"). The work found in its source on 10 Dec 2026 (about 340,000 lines of Rust):
+  - the JIT's memory calls (`jit.rs`, Unix `mmap`): small, or the JIT off at first;
+  - the apps' sandboxed file system on Unix file calls (`capability_fs.rs`, through
+    `rustix`): the biggest part; `cap-std` does the same on Windows (licence to be checked);
+  - SQLite's file locks (`capability_sqlite.rs`, Unix `fcntl`): medium;
+  - FFmpeg: optional, left out at first;
+  - test setups that make Unix links: skipped on Windows.
+  Skia, wgpu, winit, cpal, softbuffer and Cranelift already support Windows; the network
+  code uses Rust's standard sockets. Bug fixes are offered back upstream, as for every
+  borrowed project. Card 2599B (10 Dec 2026): the fork starts as a **private repo of our
+  own** (a copy with WineDroid's history, not a GitHub fork, which would have to be public),
+  "to start with, to test the idea"; it may go public later. Fixes go upstream as patches;
+  GitHub Actions are switched off while it is private. Card 2600A (10 Dec 2026): the repo is
+  **Erlbon/winedroid**, keeping the upstream name while it is a private test (a GitHub repo
+  can be renamed later, and the old address forwards).
 - Fits: Spoke-Quadrum (machines: VMs, containers, WSL). Each would be an outside engine,
   started and shown through Roda, never built in.
 

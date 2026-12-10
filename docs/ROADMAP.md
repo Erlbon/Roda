@@ -789,3 +789,4 @@ Older sections keep the old words as they were decided; the new names below appl
 | 2543A | Vigil keeps its name | - | - |
 | 2544A | Fingo keeps its name | - | - |
 | 2545 | The edge strips are now **borderlines**: the 10 px lines kept free at a screen's edge, from which the status panel and the program panel open (Erlend, 9 Dec 2026: "I said borderlines") | small | - |
+| 2596A | The program panel becomes a **launcher only**, like Android's app drawer: pinned favourites at the top, all programs A to Z with a search box, and folders. Open programs leave it; they are shown by the window bar only (Erlend, 10 Dec 2026: "I am thinking the left program bar will be an app bar instead, since the bottom bar does the same work"; B, a launcher with a short strip of open programs, was not chosen). Its model and rules may be ported from AOSP's Launcher3 (INSPIRATION.md, "Android's own panels") | large | Changes 2535A. Its name is 2597, still open |
