@@ -489,6 +489,38 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
   why should we treat them differently?") the panel's two top rows become one group with no dividing line, and all
   eight items (Wi-Fi, volume, battery, Bluetooth, brightness, light/dark, timers, do not disturb) can move between the
   menu bar and the panel. The pin stays in the panel. The group wraps to two lines.
+  - Built 10 Dec 2026 (branch claude/top-group-2553a-4ecff3). The three buttons are BarObject.LightDark, Timers and
+    Dnd, added to Placements (Placements.IsPanelButton names them). The saved text is unchanged in form, and a name
+    missing from it means "in the panel", so a settings file from before 2553A keeps the three buttons in the panel.
+    Parse now takes only the names themselves, not numbers ("7" would have been Timers).
+    The panel: one WrapPanel, TopGroup in PanelWindow.xaml (the dividing line and the second row are gone). RebuildStrip
+    puts the pin first, then whatever is placed in the panel in Placements.All's order: the icons, then light/dark,
+    timers, do not disturb. With the pin and all six icons (Keyboard counts as an icon) that fills a line, and the
+    three buttons go on the second. The panel keeps its own three buttons and moves them in or out. They move the same
+    two ways as the icons (right-click, drag; BarObjectUi.AttachMoving).
+    The menu bar: BarButtonItem (Roda.ActionCentre), made through BarObjects.CreateControl and PlacedMenuBarExtension,
+    styled like the status panel's own menu bar button. Light/dark runs SwitchLightDark (ActionCentreHost.RunCommand).
+    Timers does what the clock menu's timers already did (ClockHub.ShowTimers): it opens the panel and shows the live
+    cards, or the block when nothing is going. While a timer runs it is amber with a dot. Do not disturb switches it
+    by hand (ActionCentreHost.SetDoNotDisturb, also used by the panel's button). It is amber while do not disturb is
+    on, by hand or automatically, and its tooltip has the same status line as the panel's.
+    Order on the bar: new ids LightDark, Timers and Dnd in MenuBarItemOrder. By default they sit just left of the
+    status panel's own button, and they can be dragged along the bar like any item (1901C). A saved order from before
+    2553A gets them after the search box. The "Menu bar items" list in Settings shows them as Place switches; with the
+    status panel off they are greyed ("needs the action centre"), and in RodaPE "not in RodaPE".
+    Texts: "Timers" (Nedtellinger) and "Light/dark" (Lys/mørk) are new in texts.json. Tests: PlacementsTests (6 new)
+    and MenuBarOptionsTests (the default order, plus an order saved before 2553A).
+    Seen in a preview program on 10 Dec (Roda's dark theme, drawn off screen, no Roda started): the group on two
+    lines; moving icons out shortens it; the three buttons moved out leave the pin alone; moved back they return to
+    their places, and the saved text is empty again. The menu bar's three buttons: timers amber with its dot while a
+    timer runs, do not disturb amber while on.
+    Tried live 10 Dec, 08:58 to 09:01 (this branch's build as Erlend's desktop, driven through the control channel).
+    Seen: the panel's group on two lines (pin, Wi-Fi, volume, battery, keyboard and light/dark; then timers and do not
+    disturb). With the three moved to the menu bar (the setting), they stood just left of the status panel's button,
+    in the bar's own light colour, and the panel's group was one line. A one-minute test timer made the bar's timers
+    button amber with its dot, and it went back to light when the timer ended. Moved back, the panel was as before.
+    Not tried by the thread (the control channel cannot click or drag): clicking do not disturb or light/dark on the
+    bar, and the right-click and drag moves.
 - Clock faces (9 Dec): a face after an old Vostok dress watch (his photo: cream dial, wedge markers, numerals at 12
   and 6, tapering hands) and one after the Komandirskie, each also with a 24-hour dial ("Some vostoks also has a 24h
   dial. I want that as an option"). Our own drawings; the Vostok name, logo and text lines are left off (Erlend:
