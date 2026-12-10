@@ -61,6 +61,13 @@ namespace Roda.Settings.Tests
             Assert.Equal("i går", nb("yesterday"));
             Assert.Equal("Skrivebord 2 (skrivebord 2 av 3). Bruk musehjulet her for å bytte skrivebord.",
                 nb("Skrivebord 2 (desktop 2 of 3). Turn the mouse wheel here to change desktop."));
+            // 10 Dec 2026: the clock alert, one sentence per unit and one line per part
+            Assert.Equal("Klokken går 1 t 2 min feil mot tidsserveren time.windows.com.\nWindows' siste tidssynkronisering mislyktes:\n"
+                         + "Maskinen synkroniserte ikke fordi ingen tidsdata var tilgjengelige.",
+                nb("The clock is 1 h 2 min off from the time server time.windows.com.\nWindows' last time sync failed:\n"
+                   + "The computer did not resync because no time data was available."));
+            Assert.Equal("Klokken går 4 min 5 s feil mot tidsserveren pool.ntp.org.", nb("The clock is 4 min 5 s off from the time server pool.ntp.org."));
+            Assert.Equal("Tjenesten er ikke startet. (w32tm /resync, kode 0x80070426)", nb("Tjenesten er ikke startet. (w32tm /resync, code 0x80070426)"));
         }
 
         private static readonly HashSet<string> Clickable = new() { "Button", "ToggleButton", "RepeatButton", "CheckBox", "RadioButton", "MenuItem" };

@@ -182,7 +182,12 @@ namespace Roda.ActionCentre
             string text = await Task.Run(ReadTimeStatus);
             TimeSyncStatus status = TimeSyncStatus.Parse(text);
             if (status == null || _instance != this) return;   // the time service did not answer: leave things as they are
-            string message = status.AlertMessage();
+            // 10 Dec 2026: "not synced" or "sync failed" is only a reason to measure; no answer from the server, no alert
+            TimeSpan? measured = null;
+            string server = null;
+            if (status.Suspect) (measured, server) = await Task.Run(TimeCheck.Measure);
+            if (_instance != this) return;
+            string message = status.AlertMessage(measured, server);
             if (message == null)
             {
                 Center.DismissKey("clock-timesync");   // 8 Dec 2026: the clock is right again, so its alert goes
@@ -192,9 +197,34 @@ namespace Roda.ActionCentre
             {
                 Key = "clock-timesync",
                 Source = "Clock",
-                Title = "The clock may be wrong",
+                Title = "The clock is wrong",
                 Message = message,
-                Colour = AlertColour.Yellow
+                Colour = AlertColour.Yellow,
+                ActionText = "Set the time now",   // 10 Dec 2026: set it from the alert, not only from the clock's menu
+                Act = SetTimeFromAlert
+            });
+        }
+
+        /// <summary>The alert's "Set the time now" button (the alert is gone by now). Done: the check runs again. Failed:
+        /// an alert says why, with the button again.</summary>
+        private async void SetTimeFromAlert()
+        {
+            var result = await TimeCheck.SetTimeNowAsync();
+            if (result == null || _instance != this) return;   // the administrator question was answered No
+            if (result.Value.Ok)
+            {
+                RecheckTimeSyncSoon();
+                return;
+            }
+            Center.Post(new Alert
+            {
+                Key = "clock-timesync",
+                Source = "Clock",
+                Title = "Could not set the clock",
+                Message = result.Value.Message,
+                Colour = AlertColour.Yellow,
+                ActionText = "Set the time now",
+                Act = SetTimeFromAlert
             });
         }
 
