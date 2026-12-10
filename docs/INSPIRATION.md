@@ -141,7 +141,10 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
   - test setups that make Unix links: skipped on Windows.
   Skia, wgpu, winit, cpal, softbuffer and Cranelift already support Windows; the network
   code uses Rust's standard sockets. Bug fixes are offered back upstream, as for every
-  borrowed project. Where the fork lives is card 2599, still open.
+  borrowed project. Card 2599B (10 Dec 2026): the fork starts as a **private repo of our
+  own** (a copy with WineDroid's history, not a GitHub fork, which would have to be public),
+  "to start with, to test the idea"; it may go public later. Fixes go upstream as patches;
+  GitHub Actions are switched off while it is private. Its name is not decided yet.
 - Fits: Spoke-Quadrum (machines: VMs, containers, WSL). Each would be an outside engine,
   started and shown through Roda, never built in.
 
