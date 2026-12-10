@@ -513,8 +513,14 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
     Seen in a preview program on 10 Dec (Roda's dark theme, drawn off screen, no Roda started): the group on two
     lines; moving icons out shortens it; the three buttons moved out leave the pin alone; moved back they return to
     their places, and the saved text is empty again. The menu bar's three buttons: timers amber with its dot while a
-    timer runs, do not disturb amber while on. Not seen yet: the buttons on the real menu bar (their colour comes from
-    the bar), and dragging and right-clicking them live.
+    timer runs, do not disturb amber while on.
+    Tried live 10 Dec, 08:58 to 09:01 (this branch's build as Erlend's desktop, driven through the control channel).
+    Seen: the panel's group on two lines (pin, Wi-Fi, volume, battery, keyboard and light/dark; then timers and do not
+    disturb). With the three moved to the menu bar (the setting), they stood just left of the status panel's button,
+    in the bar's own light colour, and the panel's group was one line. A one-minute test timer made the bar's timers
+    button amber with its dot, and it went back to light when the timer ended. Moved back, the panel was as before.
+    Not tried by the thread (the control channel cannot click or drag): clicking do not disturb or light/dark on the
+    bar, and the right-click and drag moves.
 - Clock faces (9 Dec): a face after an old Vostok dress watch (his photo: cream dial, wedge markers, numerals at 12
   and 6, tapering hands) and one after the Komandirskie, each also with a 24-hour dial ("Some vostoks also has a 24h
   dial. I want that as an option"). Our own drawings; the Vostok name, logo and text lines are left off (Erlend:
