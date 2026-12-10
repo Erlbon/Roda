@@ -24,11 +24,11 @@ namespace Roda.Machines
 
         public bool ShowHidden { get; set; }
 
-        /// <summary>QEMU machine folders added from elsewhere (2611A "Add a machine folder..."); those in
+        /// <summary>QEMU machine folders added from elsewhere (2631A "Add a machine folder..."); those in
         /// C:\Roda\Machines are found by themselves.</summary>
         public List<string> QemuFolders { get; set; } = new List<string>();
 
-        /// <summary>A QEMU on the PC picked in Settings (2610A), or null for Roda's own in C:\Roda\QEMU.</summary>
+        /// <summary>A QEMU on the PC picked in Settings (2630A), or null for Roda's own in C:\Roda\QEMU.</summary>
         public string QemuPath { get; set; }
     }
 

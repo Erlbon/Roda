@@ -144,16 +144,16 @@ namespace Roda.MenuBar
                 }
                 if (snap.HyperV == HyperVAvailability.Ready || qemuCan)
                 {
-                    var make = new MenuItem { Header = L("New machine from a disk or disc...") };   // 1948B, 2116A, 2617A
+                    var make = new MenuItem { Header = L("New machine from a disk or disc...") };   // 1948B, 2116A, 2637A
                     make.Click += (s, e) => NewMachineWindow.ShowFor();
                     _root.Items.Add(make);
                 }
                 if (qemuCan)
                 {
-                    var addFolder = new MenuItem { Header = L("Add a machine folder...") };   // 2611A
+                    var addFolder = new MenuItem { Header = L("Add a machine folder...") };   // 2631A
                     addFolder.Click += (s, e) => AddQemuFolder();
                     _root.Items.Add(addFolder);
-                    var qemuSettings = new MenuItem { Header = L("QEMU settings...") };   // 2610A
+                    var qemuSettings = new MenuItem { Header = L("QEMU settings...") };   // 2630A
                     qemuSettings.Click += (s, e) => QemuSettingsWindow.ShowFor();
                     _root.Items.Add(qemuSettings);
                 }
@@ -291,7 +291,7 @@ namespace Roda.MenuBar
             });
         }
 
-        // 2611A: a machine folder from elsewhere (another drive, a copy from another PC)
+        // 2631A: a machine folder from elsewhere (another drive, a copy from another PC)
         private static void AddQemuFolder()
         {
             var dlg = new Microsoft.Win32.OpenFolderDialog { Title = L("A machine folder (with machine.json in it)") };
@@ -607,8 +607,8 @@ namespace Roda.MenuBar
             }
         }
 
-        // A QEMU machine (10 Dec 2026): QEMU's own window (2613A), Shut down, Save, Turn off (1933A, 2615A), its
-        // snapshots (2616A), Settings, and its folder (2611A).
+        // A QEMU machine (10 Dec 2026): QEMU's own window (2633A), Shut down, Save, Turn off (1933A, 2635A), its
+        // snapshots (2636A), Settings, and its folder (2631A).
         private void BuildQemuSubmenu(Machine m, Action<string, Action, bool> add)
         {
             var svc = MachinesMenu.Service;
@@ -637,7 +637,7 @@ namespace Roda.MenuBar
             add("Open its folder", () => MachinesMenu.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(m.QemuFolder) { UseShellExecute = true })?.Dispose(), L("The folder of {0}", m.DisplayName)), true);
         }
 
-        // 2616A: "Take a snapshot..." at the top, then the snapshots newest first, each with "Go back to this one..."
+        // 2636A: "Take a snapshot..." at the top, then the snapshots newest first, each with "Go back to this one..."
         // (asks first), Rename and "Delete...".
         private MenuItem SnapshotsMenu(Machine m)
         {
@@ -692,7 +692,7 @@ namespace Roda.MenuBar
                 L("Snapshots"), RodaMessageImage.Warning, L("Delete"), null,
                 result => { if (result == true) MachinesMenu.Service.QemuAction(m, m.State, "Could not delete a snapshot of {0}", install => Qemu.DeleteSnapshot(m, install, s)); });
 
-        // 2615A: a saved state that does not come back is kept until he says to start without it
+        // 2635A: a saved state that does not come back is kept until he says to start without it
         private static void ConfirmStartFresh(Machine m) =>
             RodaMessage.ShowOkCancel(L("Start {0} fresh? Its saved state is thrown away: it starts as after a power cut, and anything not saved inside it is lost.", m.DisplayName),
                 L("Start fresh"), RodaMessageImage.Warning, L("Start fresh"), null, result => { if (result == true) MachinesMenu.Service.StartFresh(m); });

@@ -1,4 +1,4 @@
-// Roda addition (10 Dec 2026, 2612A-2620A). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition (10 Dec 2026, 2632A-2640A). Licensed under the Apache License 2.0, like the rest of this tree.
 // The QEMU command line for a machine, built from its machine.json alone, so the same machine always gets the same
 // hardware (a saved state only loads into the hardware it was saved from). QEMU runs with the machine's folder as its
 // working folder, so the files it makes (qmp.sock, qemu.pid, saved.state) are named without a path.
@@ -18,13 +18,13 @@ namespace Roda.Machines
         /// <summary>The UEFI firmware (edk2-x86_64-code.fd) for a modern machine; null when there is none.</summary>
         public string UefiCode { get; set; }
 
-        /// <summary>"gtk" (QEMU's own window, 2613A), "sdl", or "none".</summary>
+        /// <summary>"gtk" (QEMU's own window, 2633A), "sdl", or "none".</summary>
         public string Display { get; set; } = "gtk";
 
         /// <summary>A SPICE port on 127.0.0.1 for "Open in SPICE viewer", or 0 for none.</summary>
         public int SpicePort { get; set; }
 
-        /// <summary>2615A: start from saved.state in the folder.</summary>
+        /// <summary>2635A: start from saved.state in the folder.</summary>
         public bool Restore { get; set; }
     }
 
@@ -59,11 +59,11 @@ namespace Roda.Machines
             Add("-smp", c.Processors.ToString());
             if (c.IsWindows) Add("-rtc", "base=localtime");
 
-            // Roda's own channel (2612A): a socket file in the folder, never a port, never a named pipe
+            // Roda's own channel (2632A): a socket file in the folder, never a port, never a named pipe
             Add("-qmp", "unix:" + QemuMachineConfig.QmpName + ",server=on,wait=off");
             Add("-pidfile", QemuMachineConfig.PidName);
 
-            // the screen (2613A): QEMU's own window; closing it does not pull the plug (Turn off asks first, 1933A)
+            // the screen (2633A): QEMU's own window; closing it does not pull the plug (Turn off asks first, 1933A)
             switch ((o.Display ?? "gtk").ToLowerInvariant())
             {
                 case "none": Add("-display", "none"); break;
@@ -82,7 +82,7 @@ namespace Roda.Machines
                 Add("-drive", "if=pflash,format=qcow2,file=" + QemuMachineConfig.UefiVarsName);
             }
 
-            // disk and discs: Windows on devices it knows (AHCI, 2619A), others on virtio; CDs always on AHCI (Q4).
+            // disk and discs: Windows on devices it knows (AHCI, 2639A), others on virtio; CDs always on AHCI (Q4).
             // q35 has AHCI built in (ide.0 to ide.5); the older pc gets an AHCI controller of its own.
             string Port(int n) => c.IsModern ? $"ide.{n}" : $"ahci.{n}";
             if (!c.IsModern) Add("-device", "ich9-ahci,id=ahci");
@@ -101,7 +101,7 @@ namespace Roda.Machines
                 Add("-device", $"ide-cd,drive=cd1,bus={Port(2)}");
             }
 
-            // 2620A: QEMU's built-in network, ports passed through on this PC only (127.0.0.1)
+            // 2640A: QEMU's built-in network, ports passed through on this PC only (127.0.0.1)
             if (c.HasNetwork)
             {
                 string netdev = "user,id=net0";
@@ -136,10 +136,10 @@ namespace Roda.Machines
             _ => "raw",
         };
 
-        /// <summary>Extensions QEMU runs (2617A: these go to QEMU in the New machine window).</summary>
+        /// <summary>Extensions QEMU runs (2637A: these go to QEMU in the New machine window).</summary>
         public static readonly string[] QemuDiskExtensions = { ".qcow2", ".img", ".vmdk", ".vdi", ".raw" };
 
-        /// <summary>2617A: which engine a picked file goes to first. Returns "qemu" or "hyperv".</summary>
+        /// <summary>2637A: which engine a picked file goes to first. Returns "qemu" or "hyperv".</summary>
         public static string EngineFor(string file, bool hyperVOn, bool qemuThere)
         {
             string ext = Path.GetExtension(file ?? "").ToLowerInvariant();

@@ -1,4 +1,4 @@
-// Roda addition (10 Dec 2026, 2612A). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition (10 Dec 2026, 2632A). Licensed under the Apache License 2.0, like the rest of this tree.
 // QEMU's machine protocol (QMP: one JSON object per line) over the machine's socket file qmp.sock. Tested with our
 // QEMU build on Windows on 10 Dec 2026. QEMU takes one QMP client at a time on a socket, so Roda connects, asks and
 // lets go; it never stays connected.

@@ -1,4 +1,4 @@
-// Roda addition (10 Dec 2026, 2610A). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition (10 Dec 2026, 2630A). Licensed under the Apache License 2.0, like the rest of this tree.
 // "Get Roda's QEMU": our QEMU build is published as a release of github.com/Erlbon/qemu (GPL-2.0, its source beside
 // it). Roda looks up the latest release, shows its size, and downloads it into C:\Roda\QEMU only on a yes.
 using System;

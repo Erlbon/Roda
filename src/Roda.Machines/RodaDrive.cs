@@ -1,4 +1,4 @@
-// Roda addition (10 Dec 2026, 2622B). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition (10 Dec 2026, 2642B). Licensed under the Apache License 2.0, like the rest of this tree.
 // Roda's large files live in a folder at the root of the system drive (Erlend: "the point is that it should be in the
 // root"): C:\Roda\Machines, C:\Roda\QEMU, C:\Roda\Drivers. Settings and logs stay in %LOCALAPPDATA%\Roda.
 // A folder made on C:\ inherits C:\'s own permissions, which on a usual Windows let every signed-in account read,

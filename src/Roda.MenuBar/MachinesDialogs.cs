@@ -47,7 +47,7 @@ namespace Roda.MenuBar
     }
 
     /// <summary>1948B, 2116A "New machine from a disk or disc...": one small window with sensible values to change;
-    /// "Make and start" makes the machine, starts it and opens its screen. 2617A (10 Dec 2026): a "Run with" row picks
+    /// "Make and start" makes the machine, starts it and opens its screen. 2637A (10 Dec 2026): a "Run with" row picks
     /// Hyper-V or QEMU, shown only when both engines are there; the file picks first (.qcow2, .img, .vmdk, .vdi to
     /// QEMU; .vhdx, .vhd to Hyper-V; an .iso to Hyper-V where it is on, else QEMU).</summary>
     internal sealed class NewMachineWindow : Window
@@ -102,7 +102,7 @@ namespace Roda.MenuBar
 
             var snap = MachinesMenu.Service.Current;
             _hyperV = snap.HyperV == HyperVAvailability.Ready;
-            // QEMU counts as there when it is on the PC, or when it can be fetched (2610A: offered at the first make)
+            // QEMU counts as there when it is on the PC, or when it can be fetched (2630A: offered at the first make)
             _qemu = snap.Qemu != null || !_hyperV;
 
             // the lists show translated words; the values are taken by position (MemoryGb, DiskGb, SecureBootValues)
@@ -124,11 +124,11 @@ namespace Roda.MenuBar
             _generation.Items.Add(L("Generation 1 (BIOS; old disks and systems)"));
             _generation.SelectedIndex = 0;
             _generation.SelectionChanged += (s, e) => ShowRows();
-            _firmware.Items.Add(L("Modern (UEFI)"));                       // 2614C
+            _firmware.Items.Add(L("Modern (UEFI)"));                       // 2634C
             _firmware.Items.Add(L("Older systems (BIOS)"));
             _firmware.SelectedIndex = 0;
             _guest.Items.Add(L("Linux or another system with virtio drivers"));
-            _guest.Items.Add(L("Windows 10 or Server (devices Windows knows)"));   // 2619A: no TPM, so not Windows 11
+            _guest.Items.Add(L("Windows 10 or Server (devices Windows knows)"));   // 2639A: no TPM, so not Windows 11
             _guest.Items.Add(L("Other"));
             _guest.SelectedIndex = 0;
             foreach (var gb in DiskGb) _disk.Items.Add(L("{0} GB, grows as it fills", gb));
@@ -213,7 +213,7 @@ namespace Roda.MenuBar
             if (dlg.ShowDialog(this) != true) return;
             string file = dlg.FileName;
             Problem(null);
-            // 2617A: the file picks the engine first
+            // 2637A: the file picks the engine first
             _runWith.SelectedIndex = _hyperV && _qemu ? (QemuCommandLine.EngineFor(file, true, true) == "qemu" ? 1 : 0) : _hyperV ? 0 : 1;
             bool converted = false;
             if (!Qemu() && NewMachine.ConvertibleExtensions.Contains(System.IO.Path.GetExtension(file).ToLowerInvariant()))
@@ -320,7 +320,7 @@ namespace Roda.MenuBar
             var install = MachinesMenu.Service.Current.Qemu ?? QemuFinder.Find(MachinesMenu.Service.Store.Data.QemuPath);
             if (install == null)
             {
-                // 2610A: the first QEMU machine offers Roda's QEMU (fetched only on a yes, after the size is shown)
+                // 2630A: the first QEMU machine offers Roda's QEMU (fetched only on a yes, after the size is shown)
                 Problem(L("There is no QEMU on this PC yet. Get Roda's QEMU, or pick one on this PC, in QEMU settings; then make the machine."));
                 QemuSettingsWindow.ShowFor();
                 return;

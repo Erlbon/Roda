@@ -1,4 +1,4 @@
-// Roda addition (10 Dec 2026, 2610A-2621A). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition (10 Dec 2026, 2630A-2641A). Licensed under the Apache License 2.0, like the rest of this tree.
 // QEMU machines: reading them from their folders, starting, shutting down, turning off, saving to saved.state and
 // bringing it back, snapshots, and making a machine. QEMU (GPL-2.0) stays a program of its own: Roda starts it and
 // talks to it through QMP over the machine's qmp.sock, and runs qemu-img for disks; no QEMU code is in Roda.
@@ -16,12 +16,12 @@ using System.Threading;
 
 namespace Roda.Machines
 {
-    /// <summary>What "New machine" asks for a QEMU machine (2614C, 2617A-2620A).</summary>
+    /// <summary>What "New machine" asks for a QEMU machine (2634C, 2637A-2640A).</summary>
     public sealed class QemuNewMachine
     {
         public string Name { get; set; }
 
-        /// <summary>An .iso to start from (with a new empty disk), an existing disk (an overlay is made, 2618C), or
+        /// <summary>An .iso to start from (with a new empty disk), an existing disk (an overlay is made, 2638C), or
         /// null for an empty machine.</summary>
         public string File { get; set; }
 
@@ -123,7 +123,7 @@ namespace Roda.Machines
                     if (m.State == MachineState.Unknown) m.State = MachineState.Running;
                     if (m.State == MachineState.Running || m.State == MachineState.Paused)
                     {
-                        // QEMU says itself whether it can save this machine now (2610A: grey out what it cannot do)
+                        // QEMU says itself whether it can save this machine now (2630A: grey out what it cannot do)
                         var reasons = qmp.Execute("query-migrate")?["blocked-reasons"] as JsonArray;
                         if (reasons != null && reasons.Count > 0) m.SaveBlocked = string.Join(" ", reasons.Select(r => (string)r));
                         var (disk, others) = QemuSnapshots.ImagesFromQueryBlock(qmp.Execute("query-block"));
@@ -184,7 +184,7 @@ namespace Roda.Machines
 
         // ---- starting ----
 
-        /// <summary>Starts the machine; restores saved.state when it is there (2615A). Returns null when it runs, or
+        /// <summary>Starts the machine; restores saved.state when it is there (2635A). Returns null when it runs, or
         /// what went wrong. A failed restore keeps saved.state and says so (<paramref name="restoreFailed"/>).</summary>
         public static string Start(Machine m, QemuInstall install, out bool restoreFailed)
         {
@@ -247,7 +247,7 @@ namespace Roda.Machines
                     string status = (string)qmp.Execute("query-status")?["status"];
                     if (status == "inmigrate") { Thread.Sleep(300); continue; }
                     if (status == "paused" || status == "postmigrate" || status == "prelaunch") qmp.Execute("cont");
-                    // restored: the state is used once (2615A)
+                    // restored: the state is used once (2635A)
                     ForgetSavedState(folder);
                     return null;
                 }
@@ -331,7 +331,7 @@ namespace Roda.Machines
             return failed;
         }
 
-        /// <summary>2615A: writes the running state to saved.state and ends QEMU. Null when saved.</summary>
+        /// <summary>2635A: writes the running state to saved.state and ends QEMU. Null when saved.</summary>
         public static string Save(Machine m, TimeSpan limit)
         {
             string folder = m.QemuFolder;
@@ -398,7 +398,7 @@ namespace Roda.Machines
             return null;
         }
 
-        /// <summary>"Start fresh": the saved state is thrown away (the menu asks first, 2615A).</summary>
+        /// <summary>"Start fresh": the saved state is thrown away (the menu asks first, 2635A).</summary>
         public static void DiscardSavedState(Machine m)
         {
             TryDelete(Path.Combine(m.QemuFolder, QemuMachineConfig.SavedStateName));
@@ -419,7 +419,7 @@ namespace Roda.Machines
             }
         }
 
-        // ---- snapshots (2616A) ----
+        // ---- snapshots (2636A) ----
 
         /// <summary>Takes a snapshot named <paramref name="name"/>: with the running state when the machine runs, of
         /// the disk alone when it is off. Null when taken.</summary>
@@ -523,7 +523,7 @@ namespace Roda.Machines
                 }
                 else
                 {
-                    // 2618C: the original stays where it is and is only read; changes go to a thin overlay here
+                    // 2638C: the original stays where it is and is only read; changes go to a thin overlay here
                     string original = Path.GetFullPath(r.File);
                     if (RunImg(install, folder, out error, "create", "-q", "-f", "qcow2", "-b", original, "-F", QemuCommandLine.DiskFormat(original), disk) == null)
                     {
@@ -559,7 +559,7 @@ namespace Roda.Machines
             return candidate;
         }
 
-        /// <summary>2618C "Make it whole": copies what the overlay reads from the original disk into it, so the
+        /// <summary>2638C "Make it whole": copies what the overlay reads from the original disk into it, so the
         /// machine no longer needs the original. Only when off, and only with no snapshots (their unchanged parts would
         /// still point at the original).</summary>
         public static string MakeWhole(Machine m, QemuInstall install)

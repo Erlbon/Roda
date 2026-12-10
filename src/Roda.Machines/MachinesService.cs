@@ -20,10 +20,10 @@ namespace Roda.Machines
         public Machine Sandbox { get; set; }
         public List<Machine> Remote { get; set; } = new List<Machine>();
 
-        /// <summary>QEMU machines (10 Dec 2026): one folder each in C:\Roda\Machines or added (2611A).</summary>
+        /// <summary>QEMU machines (10 Dec 2026): one folder each in C:\Roda\Machines or added (2631A).</summary>
         public List<Machine> QemuMachines { get; set; } = new List<Machine>();
 
-        /// <summary>The QEMU Roda uses, or null when there is none (2610A).</summary>
+        /// <summary>The QEMU Roda uses, or null when there is none (2630A).</summary>
         public QemuInstall Qemu { get; set; }
 
         /// <summary>Windows Hypervisor Platform is on (QEMU runs fast); read on full readings.</summary>
@@ -213,7 +213,7 @@ namespace Roda.Machines
                         Sandbox.Connect(id);
                         break;
                     case MachineKind.Qemu:
-                        // QEMU's own window (2613A): a running machine's comes to the front; else it starts with one
+                        // QEMU's own window (2633A): a running machine's comes to the front; else it starts with one
                         if (m.ProcessId > 0 && m.State != MachineState.Off && m.State != MachineState.Saved)
                         {
                             if (!QemuProcess.ShowWindowOf(m.ProcessId)) Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} has no window", m.DisplayName), Message = MachinesText.L("This QEMU shows no window of its own; use Open in SPICE viewer.") });
@@ -335,7 +335,7 @@ namespace Roda.Machines
             Refresh();
         });
 
-        // ---- QEMU (10 Dec 2026, 2610A-2621A) ----
+        // ---- QEMU (10 Dec 2026, 2630A-2641A) ----
 
         private Machine Reread(Machine m)
         {
@@ -363,7 +363,7 @@ namespace Roda.Machines
                 if (failed == null) return;
                 if (restoreFailed)
                 {
-                    // 2615A: the saved state is kept; "Start fresh" in the machine's menu starts without it (asks first)
+                    // 2635A: the saved state is kept; "Start fresh" in the machine's menu starts without it (asks first)
                     Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} did not come back from its saved state", m.DisplayName), Message = failed + " " + MachinesText.L("The saved state is kept. Start fresh, in the machine's menu, starts it without it."), IsFailure = true });
                 }
                 else
@@ -397,7 +397,7 @@ namespace Roda.Machines
             }
         }
 
-        /// <summary>2615A "Start fresh": throws the saved state away (the menu asks first) and starts.</summary>
+        /// <summary>2635A "Start fresh": throws the saved state away (the menu asks first) and starts.</summary>
         public void StartFresh(Machine m) => Task.Run(() =>
         {
             Qemu.DiscardSavedState(m);
@@ -429,7 +429,7 @@ namespace Roda.Machines
             Refresh();
         });
 
-        /// <summary>"Open in SPICE viewer" (2613A, 2580B).</summary>
+        /// <summary>"Open in SPICE viewer" (2633A, 2580B).</summary>
         public void OpenSpiceViewer(Machine m) => Task.Run(() =>
         {
             string viewer = QemuFinder.FindSpiceViewer(Current.Qemu);
@@ -447,7 +447,7 @@ namespace Roda.Machines
             }
         });
 
-        /// <summary>2621A: before a sign-out or shutdown, saves every running QEMU machine (in parallel), within
+        /// <summary>2641A: before a sign-out or shutdown, saves every running QEMU machine (in parallel), within
         /// <paramref name="limit"/>. Blocks; returns how many were saved and the names of those that were not.</summary>
         public (int saved, List<string> notSaved) SaveRunningQemuMachines(TimeSpan limit)
         {

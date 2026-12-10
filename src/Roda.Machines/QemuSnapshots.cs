@@ -1,4 +1,4 @@
-// Roda addition (10 Dec 2026, 2616A). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition (10 Dec 2026, 2636A). Licensed under the Apache License 2.0, like the rest of this tree.
 // Snapshots live inside the machine's qcow2 disk. Their list comes as JSON from qemu-img info (machine off) or from
 // QMP query-block (machine running); both give the same "snapshots" array. Roda names a snapshot with a plain tag
 // (roda-20261210-140512) and keeps the name typed for it in machine.json, so any name can be typed and Rename works

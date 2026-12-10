@@ -1,4 +1,4 @@
-// Roda addition (10 Dec 2026, 2610A, 2618C-2620A). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition (10 Dec 2026, 2630A, 2638C-2640A). Licensed under the Apache License 2.0, like the rest of this tree.
 // The QEMU machine's Settings window, and QEMU settings (which QEMU Roda uses, "Get Roda's QEMU").
 #if !RODAPE
 using System;
@@ -54,8 +54,8 @@ namespace Roda.MenuBar
             new TextBlock { Text = text, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
     }
 
-    /// <summary>A QEMU machine's Settings (10 Dec 2026): memory, processors, the kind of system inside (2619A), the
-    /// network and its ports (2620A), the CD and the driver CD (2619A), and "Make it whole" (2618C). Changes apply at
+    /// <summary>A QEMU machine's Settings (10 Dec 2026): memory, processors, the kind of system inside (2639A), the
+    /// network and its ports (2640A), the CD and the driver CD (2639A), and "Make it whole" (2638C). Changes apply at
     /// the next start; a saved machine comes back with the hardware it was saved with.</summary>
     internal sealed class QemuMachineSettingsWindow : Window
     {
@@ -129,7 +129,7 @@ namespace Roda.MenuBar
             var panel = new StackPanel { Margin = new Thickness(14) };
             panel.Children.Add(rows.Grid);
 
-            // 2618C: an existing disk stays where it is, under a thin overlay; "Make it whole" copies it in
+            // 2638C: an existing disk stays where it is, under a thin overlay; "Make it whole" copies it in
             if (!string.IsNullOrEmpty(c.BaseDisk))
             {
                 panel.Children.Add(new TextBlock { Text = L("The disk reads from {0}, which is left as it is; changes are kept in this machine's folder.", c.BaseDisk), TextWrapping = TextWrapping.Wrap, MaxWidth = 440, Margin = new Thickness(0, 10, 0, 4) });
@@ -216,7 +216,7 @@ namespace Roda.MenuBar
         }
     }
 
-    /// <summary>QEMU settings (2610A): which QEMU Roda uses and what it can do; another QEMU on the PC can be picked,
+    /// <summary>QEMU settings (2630A): which QEMU Roda uses and what it can do; another QEMU on the PC can be picked,
     /// and Roda's own can be fetched from a release of Erlbon/qemu, only on a yes after the size is shown.</summary>
     internal sealed class QemuSettingsWindow : Window
     {
@@ -300,7 +300,7 @@ namespace Roda.MenuBar
             Fill();
         }
 
-        // 2610A: shows the size, and downloads only on a yes
+        // 2630A: shows the size, and downloads only on a yes
         private async void GetRodasQemu()
         {
             _get.IsEnabled = false;

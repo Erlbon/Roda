@@ -50,13 +50,13 @@ namespace Roda.Machines
         /// <summary>A remote computer with an open Remote Desktop or SSH window on this PC.</summary>
         public bool IsConnected => IsRemote && ConnectionProcessId != 0;
 
-        /// <summary>For QEMU machines (10 Dec 2026): the machine's folder (2611A).</summary>
+        /// <summary>For QEMU machines (10 Dec 2026): the machine's folder (2631A).</summary>
         public string QemuFolder { get; set; }
 
         /// <summary>For QEMU machines: its machine.json.</summary>
         public QemuMachineConfig Qemu { get; set; }
 
-        /// <summary>For QEMU machines: its snapshots, newest first (2616A); null when not read.</summary>
+        /// <summary>For QEMU machines: its snapshots, newest first (2636A); null when not read.</summary>
         public System.Collections.Generic.List<QemuSnapshot> Snapshots { get; set; }
 
         /// <summary>For a running QEMU machine: why QEMU will not save it now (QMP's blocked-reasons), or null.</summary>
@@ -68,7 +68,7 @@ namespace Roda.Machines
         /// <summary>For a running QEMU machine: QEMU's process id, or 0.</summary>
         public int ProcessId { get; set; }
 
-        /// <summary>A machine folder added from elsewhere ("Add a machine folder...", 2611A), not in C:\Roda\Machines.</summary>
+        /// <summary>A machine folder added from elsewhere ("Add a machine folder...", 2631A), not in C:\Roda\Machines.</summary>
         public bool AddedFolder { get; set; }
 
         public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox || Kind == MachineKind.Qemu;
