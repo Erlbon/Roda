@@ -73,6 +73,8 @@ namespace Roda.MenuBarExtensions
             set => _settings.StatusPanelBlockFolded = value;
         }
 
+        public string StatusBlockFoldedFormat => _settings.StatusPanelFoldedFormat;
+
         public string BigClockLook => _settings.StatusPanelBigClock;
 
         public string ClockFace

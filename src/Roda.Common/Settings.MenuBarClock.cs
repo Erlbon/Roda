@@ -330,12 +330,22 @@ namespace Roda.Common
             set => Set(ref _statusPanelBlockView, value ?? "Month");
         }
 
-        // The block folded to one line, the taskbar's time and date (Erlend, 10 Dec 2026); its fold sign flips it.
+        // The block folded to one line, like a taskbar's clock (Erlend, 10 Dec 2026); its fold sign flips it.
         private bool _statusPanelBlockFolded;
         public bool StatusPanelBlockFolded
         {
             get => _statusPanelBlockFolded;
             set => Set(ref _statusPanelBlockFolded, value);
+        }
+
+        // The folded line's format, set with the menu bar clock's ticks (ClockFormatOptions) in Settings, Status panel
+        // (Erlend, 10 Dec 2026: "the same settings for display time", "Do not need the weekdays as default"). Empty
+        // (the start value) = Roda.Clock.StatusClock.FoldedDefault: date, year and 24-hour time.
+        private string _statusPanelFoldedFormat = "";
+        public string StatusPanelFoldedFormat
+        {
+            get => _statusPanelFoldedFormat;
+            set => Set(ref _statusPanelFoldedFormat, value ?? "");
         }
 
         // The status panel's task list (2550A, 9 Dec 2026): the Markdown file the tasks are kept in. Empty (the start

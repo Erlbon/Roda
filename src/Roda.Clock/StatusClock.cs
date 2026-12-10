@@ -119,14 +119,21 @@ namespace Roda.Clock
             return (hour, minutes % 60.0 * 6.0, sweep ? now.TimeOfDay.TotalSeconds % 60.0 * 6.0 : now.Second * 6.0);
         }
 
-        /// <summary>The block folded to one line (Erlend, 10 Dec 2026: "the output I would normally get in a taskbar"):
-        /// the time and the date in Windows' own short forms, as the taskbar's clock shows them ("12:33  10.12.2026" in
-        /// Norwegian, "12:33 PM  12/10/2026" in US English). The culture is Windows' own unless one is given (the tests).</summary>
-        public static string TaskbarLine(DateTime now, CultureInfo culture = null)
+        /// <summary>The folded block's format to start with (Erlend, 10 Dec 2026: "the output I would normally get in a
+        /// taskbar", "Do not need the weekdays as default"): the date with its year and the 24-hour time, no weekday.</summary>
+        public static readonly string FoldedDefault = new ClockFormatOptions { Weekday = false, Date = true, Year = true }.Compose();
+
+        /// <summary>The block folded to one line: the time in a format set with the same ticks as the menu bar clock's
+        /// (Erlend, 10 Dec 2026: "take the same settings for display time"), its own value; empty is
+        /// <see cref="FoldedDefault"/>. The culture is Windows' own unless one is given (the tests).</summary>
+        public static string FoldedLine(DateTime now, string format, CultureInfo culture = null)
+            => IsoWeek.Format(now, string.IsNullOrWhiteSpace(format) ? FoldedDefault : format, culture);
+
+        /// <summary>True when the folded format has the week number in it, so the week beside it would say it twice.</summary>
+        public static bool FoldedHasWeek(string format)
         {
-            culture ??= CultureInfo.CurrentCulture;
-            DateTimeFormatInfo f = culture.DateTimeFormat;
-            return now.ToString(f.ShortTimePattern, culture) + "   " + now.ToString(f.ShortDatePattern, culture);
+            string f = string.IsNullOrWhiteSpace(format) ? FoldedDefault : format;
+            return IsoWeek.ApplyToFormat(f, DateTime.Today) != f;   // an unquoted W became the week
         }
 
         /// <summary>The line under the month view for a day that was clicked: "Fri 11 Dec: Dentist; 18:00 Choir".
