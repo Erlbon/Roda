@@ -24,6 +24,9 @@ namespace Roda.ActionCentre
                 case BarObject.Battery: return "Battery";
                 case BarObject.Bluetooth: return "Bluetooth";
                 case BarObject.Keyboard: return "Keyboard layout";
+                case BarObject.LightDark: return "Light/dark";
+                case BarObject.Timers: return "Timers";
+                case BarObject.Dnd: return "Do not disturb";
                 default: return "Brightness";
             }
         }
@@ -38,6 +41,11 @@ namespace Roda.ActionCentre
                 case BarObject.Battery: return "M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M22 11v2 M6 10v4 M9 10v4";
                 case BarObject.Bluetooth: return "M7 8l10 8-5 4V4l5 4-10 8";
                 case BarObject.Keyboard: return "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 10h.01 M10 10h.01 M14 10h.01 M18 10h.01 M8 14h8";
+                // 2553A (10 Dec 2026): the panel's three buttons, the same drawings as IconLightDark, IconStopwatch and
+                // IconBellOff in PanelWindow.xaml
+                case BarObject.LightDark: return "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 3v18 M12 7.5l4.5-3 M12 12l7.5-5 M12 16.5l8.5-5.7 M12 20.5l6-4";
+                case BarObject.Timers: return "M12 6a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M12 10v3.5l2.5 1.8 M10 2.5h4 M12 2.5V6 M18.5 6.5l1.3-1.3";
+                case BarObject.Dnd: return "M8.5 5.2a6 6 0 0 1 9.5 4.8v6 M6 11v6l-1.5 1.5h13 M10 21h4 M3 3l18 18";
                 default: return "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4";
             }
         }
