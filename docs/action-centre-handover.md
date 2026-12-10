@@ -1947,7 +1947,11 @@ answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x)
 status panel (claimed 10 Dec 2026, branch claude/desktop-centre-decisions; page roda-desktop-centre; 2610-2615 answered
 10 Dec, all as recommended: 2610C 2611A 2612B 2613A 2614B 2615A, see ROADMAP 3ab; 2616A every item on the menu bar's
 left side as an icon button (Roda, Programs, Places, Machines, Settings, the folders), decided in chat 10 Dec and
-corrected the same day: the first record wrongly kept the menus' names; next free in it 2617). Next free 2620 for other threads.
+corrected the same day: the first record wrongly kept the menus' names; next free in it 2617). 2620-2639 the Spoke
+Manager, which adds, updates and removes Spokes and other extra parts (claimed 10 Dec 2026, branch
+claude/spoke-manager-decisions; page roda-spoke-manager, outside the repo; 2620-2630 answered 10 Dec 2026: 2620C
+2621A 2622A 2623B 2624A 2625B 2626A 2627A 2628A 2629A 2630A, see ROADMAP 3ac; next free in it 2631). Next free 2640
+for other threads.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
