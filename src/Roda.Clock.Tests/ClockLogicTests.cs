@@ -486,7 +486,8 @@ namespace Roda.Clock.Tests
             Assert.Equal(2, s.LastSyncError);
             Assert.Null(s.AlertMessage());   // failed once, good sync 38 min ago
 
-            Assert.Contains("90 seconds off", TimeSyncStatus.Parse("Source: x\nPhase Offset: -90.5s\n").AlertMessage());
+            Assert.Equal("The clock is 1 min 30 s off from the time server pool.ntp.org.",
+                         TimeSyncStatus.Parse("Source: pool.ntp.org,0x9\nPhase Offset: -90.5s\n").AlertMessage());
             Assert.Null(TimeSyncStatus.Parse("Kilde: lokal\n"));
 
             // 10 Dec 2026: "not synced" or a day of failed syncs only makes it measure; an alert needs a measured offset
@@ -494,12 +495,14 @@ namespace Roda.Clock.Tests
             Assert.True(cmos.Suspect);
             Assert.Null(cmos.AlertMessage());                                        // the server did not answer
             Assert.Null(cmos.AlertMessage(TimeSpan.FromSeconds(2.08), "time.windows.com"));   // the 10 Dec case
-            Assert.Equal("The clock is 75 seconds off from the time server time.windows.com.",
+            Assert.Equal("The clock is 1 min 15 s off from the time server time.windows.com.\nWindows' time service has not synced since it last started.",
                          cmos.AlertMessage(TimeSpan.FromSeconds(-75.4), "time.windows.com"));
-            var failed = TimeSyncStatus.Parse("Source: x\nLast Sync Error: 1 (no data)\nTime since Last Good Sync Time: 200000s\n");
+            var failed = TimeSyncStatus.Parse("Source: x\nLast Sync Error: 1 (The computer did not resync because no time data was available.)\nTime since Last Good Sync Time: 200000s\n");
             Assert.True(failed.Suspect);
             Assert.Null(failed.AlertMessage());
-            Assert.Contains("300 seconds off", failed.AlertMessage(TimeSpan.FromMinutes(5), "pool.ntp.org"));
+            Assert.Equal("The clock is 1 h 2 min off from the time server pool.ntp.org.\nWindows' last time sync failed:\nThe computer did not resync because no time data was available.",
+                         failed.AlertMessage(TimeSpan.FromMinutes(62), "pool.ntp.org"));
+            Assert.Equal("The clock is 3 d 4 h off from the time server x.", TimeSyncStatus.OffsetSentence(new TimeSpan(-3, -4, -5, 0), "x"));
             Assert.False(s.Suspect);
             Assert.Null(s.AlertMessage(TimeSpan.FromMinutes(5), "x"));                // not suspect: no measuring asked
         }
@@ -517,6 +520,13 @@ namespace Roda.Clock.Tests
             Assert.Equal("ntp.uio.no", TimeCheck.FirstServer(" ntp.uio.no,0x8 pool.ntp.org,0x9"));
             Assert.Equal("time.windows.com", TimeCheck.FirstServer(null));
             Assert.Equal("time.windows.com", TimeCheck.FirstServer("  "));
+
+            // 0x80070426 is Win32 error 1062, "the service has not been started" (worded in the Windows language)
+            Assert.False(string.IsNullOrWhiteSpace(TimeCheck.ErrorText(unchecked((int)0x80070426))));
+            Assert.StartsWith(new System.ComponentModel.Win32Exception(1062).Message.Trim().TrimEnd('.'), TimeCheck.ErrorText(unchecked((int)0x80070426)));
+            Assert.EndsWith(".", TimeCheck.ErrorText(unchecked((int)0x80070426)));
+            Assert.Equal("Reason. (w32tm /resync, code 0x80070426)", TimeCheck.FailureText(unchecked((int)0x80070426), "Reason."));
+            Assert.Contains("ended with code 0x00000005", TimeCheck.FailureText(5, null));
         }
     }
 }

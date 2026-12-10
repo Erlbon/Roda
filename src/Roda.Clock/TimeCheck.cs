@@ -86,6 +86,26 @@ namespace Roda.Clock
             }
         }
 
+        /// <summary>10 Dec 2026 (A): Windows' own words for a w32tm exit code, in the Windows language
+        /// (0x80070426 → "The service has not been started."), or null when Windows has none.</summary>
+        public static string ErrorText(int code)
+        {
+            // an HRESULT from a Win32 error (0x8007xxxx) carries the Win32 code in its low word
+            int win32 = (code & 0xFFFF0000) == unchecked((int)0x80070000) ? code & 0xFFFF : code;
+            string text;
+            try { text = new System.ComponentModel.Win32Exception(win32).Message; }
+            catch { return null; }
+            if (string.IsNullOrWhiteSpace(text) || text.StartsWith("Unknown error", StringComparison.OrdinalIgnoreCase)) return null;
+            text = text.Trim();
+            return text.EndsWith(".") || text.EndsWith("!") ? text : text + ".";   // Norwegian Windows: "Tjenesten er ikke startet"
+        }
+
+        /// <summary>The failed set's message: Windows' reason and the code, or the old guess when there is no reason.</summary>
+        public static string FailureText(int code, string reason)
+            => reason != null
+                ? $"{reason} (w32tm /resync, code 0x{code:X8})"
+                : $"Windows could not set the clock (w32tm /resync ended with code 0x{code:X8}). The Windows Time service may be stopped or the time server out of reach.";
+
         /// <summary>1914A "Set the time now": starts the Windows Time service if it is stopped and runs "w32tm /resync",
         /// with administrator rights (Windows asks). The result as a sentence and whether it worked; null when the
         /// administrator question was answered No.</summary>
@@ -105,7 +125,7 @@ namespace Roda.Clock
                     return (false, "Windows' time service did not answer within a minute.");
                 if (p.ExitCode == 0)
                     return (true, "Windows set the clock from its time server.");
-                return (false, $"Windows could not set the clock (w32tm /resync ended with code 0x{p.ExitCode:X8}). The Windows Time service may be stopped or the time server out of reach.");
+                return (false, FailureText(p.ExitCode, ErrorText(p.ExitCode)));
             }
             catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {

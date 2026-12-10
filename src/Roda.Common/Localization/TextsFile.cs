@@ -51,8 +51,10 @@ namespace Roda.Common.Localization
                 return text.Substring(0, lead) + inner + text.Substring(lead + trimmed.Length);
             }
 
+            bool severalLines = text.IndexOf('\n') >= 0;
             foreach (Pattern p in patterns)
             {
+                if (severalLines && p.OneLine) continue;
                 System.Text.RegularExpressions.Match m = p.Regex.Match(text);
                 if (!m.Success) continue;
                 return Holes.Replace(p.Translation, h =>
@@ -84,6 +86,9 @@ namespace Roda.Common.Localization
         {
             public System.Text.RegularExpressions.Regex Regex;
             public string Translation;
+            /// <summary>10 Dec 2026: the key is one line, so it may not match a text of several lines (its last hole
+            /// swallowed the lines under it, which then stayed English); those go line by line.</summary>
+            public bool OneLine;
         }
 
         private static readonly System.Text.RegularExpressions.Regex Holes = new System.Text.RegularExpressions.Regex(@"\{(\d+)(?::[^{}]*)?\}");
@@ -128,6 +133,7 @@ namespace Roda.Common.Localization
                         {
                             Regex = new System.Text.RegularExpressions.Regex("^" + rx + "$", System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.CultureInvariant),
                             Translation = table[key],
+                            OneLine = key.IndexOf('\n') < 0,
                         });
                     }
                     catch (ArgumentException)
