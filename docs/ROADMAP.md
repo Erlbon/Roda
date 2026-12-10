@@ -653,7 +653,7 @@ Into this PC:
 | 2576A | Helping the person at another PC: "Help the signed-in user" in a remote computer's submenu, through Windows' own shadow mode (Remote Desktop Connection's `/shadow`) on a PC where you are an administrator. Watch, or take over, after the person there says yes | small | - |
 | 2577B | RodaPE connects out: Roda's own FreeRDP client goes into RodaPE once it is built (WinPE has no Remote Desktop Connection). A way into RodaPE is asked again after the 2575D probe | small | Tell Ianitor |
 
-## 3ab. Decided Yes: the desktop button in the middle, and the status panel down the whole right side (10 Dec 2026, cards 2610-2615)
+## 3ab. Decided Yes: the desktop button in the middle, and the status panel down the whole right side (10 Dec 2026, cards 2610-2616)
 
 Erlend, 10 Dec 2026: "Make the desktop button the centrepiece of the top line ... We are going to use the screen changes actively in Roda, so this needs to be vital", and the status panel to use "the entire height of the screen", with the menu bar's right side and the window bar's Window list and Show desktop moving into it. All six answers were the recommendation. Decision page: `roda-desktop-centre` (outside the repo). Measured on his laptop (1646 DIP wide at 175%): the left side of the menu bar ends at about 821 DIP, the screen's middle is 823, today's right side is about 326 DIP, and the window bar has about 1530 DIP for window buttons. Desktop build only; RodaPE keeps its bars.
 
@@ -665,8 +665,9 @@ Erlend, 10 Dec 2026: "Make the desktop button the centrepiece of the top line ..
 | 2613A | The status panel runs the full height of the screen. The menu bar's right side becomes the panel's head (in the menu bar's line), the window bar's right end its foot (in the window bar's line); the menu bar and the window bar end where the column begins. Pinned, the window bar loses about 264 DIP | medium | - |
 | 2614B | With the panel closed, the head stays at 380 DIP and keeps the tray button, the status icons, the clock, search and the panel button; the foot is only as wide as its three buttons (about 150 DIP). Open or pinned, the foot widens to 380 and the column is whole | medium | - |
 | 2615A | The head stays 380 DIP. When it is full, moving another item to the menu bar (drag or right-click) is refused with "No room on the menu bar. Move something to the panel first." | small | - |
+| 2616A | The folders on the menu bar (stacks) become icon buttons: a folder in a bordered box, about 30 DIP, with a mark inside it (a page for Documents, an arrow for Downloads, the first letter for a folder of the user's own). A click opens the folder's list as now, the tooltip gives the name, and a file dropped on the button goes into the folder. Settings becomes a gear button too (Erlend, 10 Dec 2026: "That is the one single button everyone would instantly know"). The menus (Roda, Programs, Places, Machines) keep their names. On his laptop the left side then ends at about 497 DIP instead of 912 | small | - |
 
-The window bar's Switch, Window list and Show desktop go into the foot, Show desktop in the bottom-right corner (2613A, 2614B). Still open: the folders on the menu bar as icon buttons (mockup on the same page, being talked through in chat, 10 Dec).
+The window bar's Switch, Window list and Show desktop go into the foot, Show desktop in the bottom-right corner (2613A, 2614B). 2616A was decided in chat, from a mockup on the same page.
 
 ## 4. Later (ask again when this list is planned)
 
