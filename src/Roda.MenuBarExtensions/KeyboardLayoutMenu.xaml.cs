@@ -73,15 +73,16 @@ namespace Roda.MenuBarExtensions
             if (_current != null)
             {
                 layoutText.Text = _current.ShortLabel;
-                KeyboardMenu.ToolTip = "Keyboard: " + _current.Name + ". Click to change.";
-                currentText.Text = "Now: " + _current.Name + "  (" + _current.WpeutilCode + "). Click a layout to switch.";
+                KeyboardMenu.ToolTip = $"Keyboard: {_current.Name}. Click to change.";
+                currentText.Text = $"Now: {_current.Name}  ({_current.WpeutilCode}). Click a layout to switch.";
             }
             else
             {
                 string lang = ((ushort)(hkl.ToInt64() & 0xFFFF)).ToString("X4");
                 layoutText.Text = lang;
-                KeyboardMenu.ToolTip = "Keyboard: layout " + hkl.ToInt64().ToString("X8") + ". Click to change.";
-                currentText.Text = "Now: layout " + hkl.ToInt64().ToString("X8") + " (not in the list). Click a layout to switch.";
+                string layoutCode = hkl.ToInt64().ToString("X8");
+                KeyboardMenu.ToolTip = $"Keyboard: layout {layoutCode}. Click to change.";
+                currentText.Text = $"Now: layout {layoutCode} (not in the list). Click a layout to switch.";
             }
         }
 
@@ -123,7 +124,7 @@ namespace Roda.MenuBarExtensions
             List<KeyboardLayoutInfo> shown = Layouts.Where(l => KeyboardLayoutService.Matches(l, q)).ToList();
             lstLayouts.ItemsSource = shown;
             searchHint.Visibility = string.IsNullOrEmpty(q) ? Visibility.Visible : Visibility.Collapsed;
-            searchHint.Text = "Search " + Layouts.Count + " layouts: name, language or code";
+            searchHint.Text = $"Search {Layouts.Count} layouts: name, language or code";
             if (shown.Count > 0) lstLayouts.SelectedIndex = 0;
             if (Layouts.Count == 0) ShowStatus("No keyboard layouts found (registry key or DLLs missing).");
             else if (shown.Count == 0) ShowStatus("No layout matches \"" + q + "\".");

@@ -529,7 +529,7 @@ namespace Roda.MenuBarExtensions
                 try
                 {
                     uint err = WlanNative.WlanEnumInterfaces(_handle, IntPtr.Zero, out list);
-                    if (err != 0) { s.Availability = WifiAvailability.Error; s.Message = "Could not list Wi-Fi adapters (error " + err + ")."; return s; }
+                    if (err != 0) { s.Availability = WifiAvailability.Error; s.Message = $"Could not list Wi-Fi adapters (error {err})."; return s; }
                     int count = Marshal.ReadInt32(list, 0);
                     if (count == 0) { s.Availability = WifiAvailability.NoAdapter; s.Message = NoAdapterText; return s; }
 
@@ -546,7 +546,7 @@ namespace Roda.MenuBarExtensions
                 catch (Exception ex)
                 {
                     s.Availability = WifiAvailability.Error;
-                    s.Message = "Could not read the Wi-Fi state: " + ex.Message;
+                    s.Message = $"Could not read the Wi-Fi state: {ex.Message}";
                 }
                 finally
                 {
@@ -796,7 +796,7 @@ namespace Roda.MenuBarExtensions
             if (!net.CanJoin) return new Result { Ok = false, Message = NetworkLogic.CannotJoinReason(net.Kind) };
             bool needsKey = NetworkLogic.NeedsKey(net.Kind);
             if (needsKey && key == null && !net.HasProfile)
-                return new Result { Ok = false, AskKey = true, Message = "Type the key for " + net.Ssid + "." };
+                return new Result { Ok = false, AskKey = true, Message = $"Type the key for {net.Ssid}." };
             if (needsKey && key != null && !NetworkLogic.IsValidPersonalKey(key))
                 return new Result { Ok = false, AskKey = true, Message = "A Wi-Fi key is 8 to 63 characters long." };
             if (!EnsureOpen()) return new Result { Ok = false, Message = _openMessage };
@@ -834,7 +834,7 @@ namespace Roda.MenuBarExtensions
                         dwFlags = 0
                     };
                     uint cerr = WlanNative.WlanConnect(_handle, ref iface, ref p, IntPtr.Zero);
-                    if (cerr != 0) return new Result { Ok = false, Message = "The connect request failed (error " + cerr + ")." };
+                    if (cerr != 0) return new Result { Ok = false, Message = $"The connect request failed (error {cerr})." };
                 }
                 ShellLogger.Info("Network: connecting to a Wi-Fi network");
                 return WaitForJoin(net.Ssid, needsKey);
@@ -848,19 +848,21 @@ namespace Roda.MenuBarExtensions
             {
                 Thread.Sleep(500);
                 WifiState s = GetWifiState();
-                if (s.Connected && s.Ssid == ssid) return new Result { Ok = true, Message = "Connected to " + ssid + "." };
+                if (s.Connected && s.Ssid == ssid) return new Result { Ok = true, Message = $"Connected to {ssid}." };
                 if (_failSeen) break;
                 if (!s.Busy && !s.Connected && DateTime.UtcNow > start.AddSeconds(5)) break; // gave up early
             }
             uint reason = _lastFailReason;
             string why = ReasonText(reason);
             bool keyProblem = needsKey && NetworkLogic.IsKeyProblem(reason);
-            string line = "Could not connect to " + ssid + "." + (keyProblem ? " Is the key right? Type it again." : "");
+            string line = $"Could not connect to {ssid}.";
+            if (keyProblem) line += "\nIs the key right? Type it again.";
+            if (why != null) line += $"\nWindows says: {why}";
             return new Result
             {
                 Ok = false,
                 AskKey = keyProblem,
-                Message = line + (why != null ? "\nWindows says: " + why : "")
+                Message = line
             };
         }
 
@@ -887,10 +889,10 @@ namespace Roda.MenuBarExtensions
                     dot11BssType = 1
                 };
                 uint cerr = WlanNative.WlanConnect(_handle, ref iface, ref p, IntPtr.Zero);
-                if (cerr != 0) return new Result { Ok = false, Message = "Could not rejoin (error " + cerr + ")." };
+                if (cerr != 0) return new Result { Ok = false, Message = $"Could not rejoin (error {cerr})." };
             }
             Result r = WaitForJoin(ssid, false);
-            if (r.Ok) r.Message = "Rejoined " + ssid + ".";
+            if (r.Ok) r.Message = $"Rejoined {ssid}.";
             return r;
         }
 

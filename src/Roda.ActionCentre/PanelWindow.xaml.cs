@@ -169,7 +169,7 @@ namespace Roda.ActionCentre
                 var items = _center.Active.Select(a => AlertItem.FromActive(a, now)).ToList();
                 AlertList.ItemsSource = items;
                 int held = _center.HeldCount;
-                ListTitle.Text = items.Count == 0 ? "Alerts" : "Alerts (" + items.Count + ")";
+                ListTitle.Text = items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})";
                 ClearButton.Content = _center.Visible.Count > 0 ? "Dismiss all" : null;
                 EmptyText.Text = "No alerts.";
                 EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -179,7 +179,7 @@ namespace Roda.ActionCentre
             DndState s = _center.Dnd;
             if (s.Fullscreen) DndStatus.Text = "On automatically: a fullscreen app is running";
             else if (s.ScreenSharing) DndStatus.Text = "On automatically: screen sharing";
-            else if (s.Manual) DndStatus.Text = _center.HeldCount > 0 ? _center.HeldCount + " held back; urgent alerts still show" : "Urgent alerts still show";
+            else if (s.Manual) DndStatus.Text = _center.HeldCount > 0 ? $"{_center.HeldCount} held back; urgent alerts still show" : "Urgent alerts still show";
             else DndStatus.Text = "Off";
             // 7 Dec 2026: the small button (was a card with a switch): amber while on, by hand or automatically
             bool dndOn = s.Manual || s.Fullscreen || s.ScreenSharing;
