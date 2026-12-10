@@ -300,6 +300,10 @@ namespace Roda.Taskbar
         // Where the buttons were, measured from the window's top-right corner, for the window size they were measured at.
         // While the window only moves (dragged), the pin follows from these without asking the program again.
         private int _cachedW = -1, _cachedH = -1, _fromRight, _fromTop, _buttonsHeight, _barLeftFromLeft;
+        // The last measurement was a guess (the program did not answer): measured again after RetryMs, not kept for the size.
+        private bool _provisional;
+        private long _measuredAt;
+        private const int RetryMs = 400;
 
         private bool TryPlace(out int x, out int y, out int size)
         {
@@ -307,7 +311,7 @@ namespace Roda.Taskbar
             if (!RodaBarNative.IsWindow(_target) || !RodaBarNative.IsWindowVisible(_target) || RodaBarNative.IsIconic(_target)) return false;
             if (!GetWindowRect(_target, out RECT wr)) return false;
             int w = wr.Right - wr.Left, h = wr.Bottom - wr.Top;
-            if (w != _cachedW || h != _cachedH)
+            if (w != _cachedW || h != _cachedH || (_provisional && Environment.TickCount64 - _measuredAt >= RetryMs))
             {
                 if (!Measure(wr)) { _cachedW = -1; return false; }
                 _cachedW = w; _cachedH = h;
@@ -334,6 +338,7 @@ namespace Roda.Taskbar
 
             var ex = new TITLEBARINFOEX { cbSize = Marshal.SizeOf<TITLEBARINFOEX>(), rgstate = new int[6], rgrect = new RECT[6] };
             int left = int.MaxValue, top = 0, bottom = 0;
+            _provisional = false;
             if (SendMessageTimeout(_target, WM_GETTITLEBARINFOEX, IntPtr.Zero, ref ex, SMTO_ABORTIFHUNG, 200, out _) != IntPtr.Zero)
             {
                 bool claimsButtons = false;
@@ -358,14 +363,34 @@ namespace Roda.Taskbar
                 // 1808A (6 Dec 2026): a window that reports no buttons at all draws its own (Claude, Chrome, VS Code,
                 // Teams); Roda cannot know where, and the far right is its close button. No pin there.
                 if (buttons == 0) return false;
-                left =tbi.rcTitleBar.Right - buttons * GetSystemMetrics(SM_CXSIZE);
+                left = tbi.rcTitleBar.Right - buttons * GuessButtonWidth();
                 top = tbi.rcTitleBar.Top;
                 bottom = tbi.rcTitleBar.Bottom;
+                // 10 Dec 2026: a guess, not a measurement: asked again soon (TryPlace), not kept for this window size.
+                // A program that is still starting does not answer the title bar's report for a moment; its guess,
+                // kept for the size, left the pin on Notepad4's minimise button until the window was resized.
+                _provisional = true;
+                _measuredAt = Environment.TickCount64;
             }
             _fromRight = wr.Right - left;
             _fromTop = top - wr.Top;
             _buttonsHeight = Math.Max(12, bottom - top);
             return true;
+        }
+
+        /// <summary>One button's width when the program gave none. The system's width (SM_CXSIZE, 36 at 100 %) is too
+        /// narrow for the buttons Windows 10 and 11 draw (46 at 100 %: Notepad4 at 175 % has 82 px buttons against 64),
+        /// and too narrow a guess puts the pin over the minimise button; a little too wide only leaves a gap.</summary>
+        private int GuessButtonWidth()
+        {
+            int system = GetSystemMetrics(SM_CXSIZE);
+            try
+            {
+                uint dpi = GetDpiForWindow(_target);
+                if (dpi >= 96) return Math.Max(system, (int)Math.Round(46 * dpi / 96.0));
+            }
+            catch (EntryPointNotFoundException) { }   // before Windows 10 1607
+            return system;
         }
 
         /// <summary>A rectangle that can be a title-bar button of this window: some width and height, inside the
@@ -398,6 +423,7 @@ namespace Roda.Taskbar
         private const uint WM_GETTITLEBARINFOEX = 0x033F, SMTO_ABORTIFHUNG = 0x2;
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+        [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr hwnd);
         // 32-bit user32.dll has no GetWindowLongPtrW/SetWindowLongPtrW (they are macros for the plain
         // functions there), so the x86 build must call GetWindowLongW/SetWindowLongW instead.
         [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
