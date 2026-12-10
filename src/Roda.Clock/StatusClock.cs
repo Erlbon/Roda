@@ -119,6 +119,13 @@ namespace Roda.Clock
             return (hour, minutes % 60.0 * 6.0, sweep ? now.TimeOfDay.TotalSeconds % 60.0 * 6.0 : now.Second * 6.0);
         }
 
+        /// <summary>The block folded to one line (Erlend, 10 Dec 2026: "the output I would normally get in a taskbar",
+        /// "You are clearly not using the same settings as the clock"): the menu bar clock's own text, from its own
+        /// format (Settings' TimeFormat, W for the week included), so it reads as the clock on the bar does. Nothing is
+        /// added beside it. The culture is Windows' own unless one is given (the tests).</summary>
+        public static string FoldedLine(DateTime now, string clockFormat, CultureInfo culture = null)
+            => IsoWeek.Format(now, string.IsNullOrWhiteSpace(clockFormat) ? "HH:mm" : clockFormat, culture);
+
         /// <summary>The line under the month view for a day that was clicked: "Fri 11 Dec: Dentist; 18:00 Choir".
         /// Null when the day has nothing on it.</summary>
         public static string DayLine(DateTime day, string holiday, System.Collections.Generic.IReadOnlyList<string> events)

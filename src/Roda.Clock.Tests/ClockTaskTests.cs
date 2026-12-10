@@ -473,6 +473,84 @@ namespace Roda.Clock.Tests
             Assert.False(store.IsOpen);
             Assert.Null(store.Add("One", null));
             Assert.False(store.Refresh());
+            Assert.Equal(0, store.RemoveDone());
+            Assert.False(store.Undo());
+        }
+
+        // ---- removing and Undo (10 Dec 2026: "an option to remove tasks") ----
+
+        [Fact]
+        public void Undo_puts_a_removed_task_back_on_its_own_line_as_it_was_written()
+        {
+            using var folder = new TempFolder();
+            string file = folder.File("tasks.md");
+            const string text = "# Home\n- [ ] One\n* [X]   Two, the way I typed it   done:2026-12-01\n\nnote\n- [ ] Three  due:2026-12-11\n";
+            File.WriteAllText(file, text);
+            using var store = new TaskStore { QuietMs = 60000 };
+            store.Open(file);
+            Assert.Null(store.UndoText);
+
+            Assert.True(store.Remove(store.List.Tasks[1]));
+            Assert.Equal("# Home\n- [ ] One\n\nnote\n- [ ] Three  due:2026-12-11\n", File.ReadAllText(file));
+            Assert.Equal("Two, the way I typed it", store.UndoText);
+
+            Assert.True(store.Undo());
+            Assert.Equal(text, File.ReadAllText(file));   // back on line 3, its own spelling kept
+            Assert.Null(store.UndoText);
+            Assert.False(store.Undo());                   // once only
+        }
+
+        [Fact]
+        public void Remove_done_takes_every_done_task_and_undo_brings_them_all_back()
+        {
+            using var folder = new TempFolder();
+            string file = folder.File("tasks.md");
+            const string text = "- [x] A  done:2026-12-01\n- [ ] B\n- [x] C  done:2026-12-02\n# Later\n- [x] D\n- [ ] E\n";
+            File.WriteAllText(file, text);
+            using var store = new TaskStore { QuietMs = 60000 };
+            store.Open(file);
+
+            Assert.Equal(3, store.RemoveDone());
+            Assert.Equal("- [ ] B\n# Later\n- [ ] E\n", File.ReadAllText(file));
+            Assert.Equal("3 done tasks", store.UndoText);
+            Assert.Equal(0, store.RemoveDone());          // none left: nothing changes, Undo still offered
+            Assert.Equal("3 done tasks", store.UndoText);
+
+            Assert.True(store.Undo());
+            Assert.Equal(text, File.ReadAllText(file));
+        }
+
+        [Fact]
+        public void Any_other_change_ends_the_chance_to_undo()
+        {
+            using var folder = new TempFolder();
+            using var store = new TaskStore { QuietMs = 60000 };
+            store.Open(folder.File("tasks.md"));
+            ClockTask one = store.Add("One", null);
+            store.Add("Two", null);
+            Assert.True(store.Remove(one));
+            Assert.NotNull(store.UndoText);
+            store.Add("Three", null);
+            Assert.Null(store.UndoText);
+            Assert.False(store.Undo());
+
+            Assert.True(store.Remove(store.List.Tasks[0]));
+            store.ForgetUndo();   // the panel closed
+            Assert.Null(store.UndoText);
+        }
+
+        [Fact]
+        public void Undo_after_the_file_was_changed_elsewhere_puts_the_task_back_no_further_than_the_end()
+        {
+            using var folder = new TempFolder();
+            string file = folder.File("tasks.md");
+            File.WriteAllText(file, "- [ ] One\n- [ ] Two\n- [ ] Three\n");
+            using var store = new TaskStore { QuietMs = 60000 };
+            store.Open(file);
+            Assert.True(store.Remove(store.List.Tasks[2]));
+            File.WriteAllText(file, "- [ ] Typed in an editor\n");   // shorter now
+            Assert.True(store.Undo());
+            Assert.Equal("- [ ] Typed in an editor\n- [ ] Three\n", File.ReadAllText(file));
         }
     }
 }
