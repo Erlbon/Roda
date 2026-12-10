@@ -294,7 +294,7 @@ namespace Roda
             return new { panelShown = h.PanelShown, pinned = h.Pinned, note = action == "open" || action == "close" ? "the panel slides for about 0.2 seconds" : null };
         }
 
-        // The action centre's timers (7 Dec 2026, 2170A-2184A): open [tab=timer|stopwatch|alarms] [egg=true], close,
+        // The action centre's timers (7 Dec 2026, 2170A-2184A): open [tab=timer|stopwatch|alarms|counts] [egg=true], close,
         // start length=8 [name=Soft egg], stopwatch (starts or pauses it), lap, or state.
         private static object TimersCmd(IDictionary<string, string> args)
         {

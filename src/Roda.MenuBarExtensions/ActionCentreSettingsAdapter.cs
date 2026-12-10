@@ -20,6 +20,8 @@ namespace Roda.MenuBarExtensions
                     PlacementsChanged?.Invoke(this, EventArgs.Empty);
                 if (e.PropertyName == nameof(Settings.TasksFile))
                     TasksFileChanged?.Invoke(this, EventArgs.Empty);
+                if (e.PropertyName == nameof(Settings.ClockCounts))
+                    ClockCountsChanged?.Invoke(this, EventArgs.Empty);
             };
         }
 
@@ -89,6 +91,17 @@ namespace Roda.MenuBarExtensions
         public void OpenClockSettings() => _commandService?.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "statuspanel"));
 
         public void OpenDateTimeSettings() => _commandService?.InvokeCommand("OpenDateTimeControlPanel");
+
+        // 2637B (10 Dec 2026): the counts on the timer block's Counts tab, edited in the same window as Settings' list
+        public string[] ClockCounts
+        {
+            get => _settings.ClockCounts;
+            set => _settings.ClockCounts = value;
+        }
+
+        public event EventHandler ClockCountsChanged;
+
+        public Roda.Clock.ClockCount AskCount(Roda.Clock.ClockCount old, bool countUp) => ClockCountDialog.Ask(old, countUp);
 
         public string BigClockLook => _settings.StatusPanelBigClock;
 
