@@ -240,11 +240,39 @@ namespace Roda.Clock
         /// status was <see cref="Suspect"/>. "Not synced" alone gave an alert on a clock that was 2 seconds off.</summary>
         public string AlertMessage(TimeSpan? measured = null, string server = null)
         {
-            if (PhaseOffset is TimeSpan off && off.Duration() > Limit)
-                return $"The clock is {(int)off.Duration().TotalSeconds} seconds off.";
-            if (Suspect && measured is TimeSpan m && m.Duration() > Limit)
-                return $"The clock is {(int)m.Duration().TotalSeconds} seconds off from the time server {server ?? TimeCheck.DefaultServer}.";
-            return null;
+            TimeSpan off;
+            if (PhaseOffset is TimeSpan phase && phase.Duration() > Limit)
+            {
+                off = phase;
+                server = TimeCheck.FirstServer(Source);   // Windows' phase offset is against its own source
+            }
+            else if (Suspect && measured is TimeSpan m && m.Duration() > Limit)
+                off = m;
+            else
+                return null;
+
+            // 10 Dec 2026 (A): hours and minutes, not 3720 seconds; and why Windows did not keep it right, each on a
+            // line of its own (lines are translated one by one; a {0} hole is not, so each unit has its own sentence)
+            string message = OffsetSentence(off, server ?? TimeCheck.DefaultServer);
+            if (LastSyncError is int err && err != 0 && Suspect)
+            {
+                message += "\n" + "Windows' last time sync failed:";
+                if (!string.IsNullOrWhiteSpace(LastSyncErrorText)) message += "\n" + LastSyncErrorText;
+            }
+            else if (NeverSynced)
+                message += "\n" + "Windows' time service has not synced since it last started.";
+            return message;
+        }
+
+        /// <summary>"The clock is 1 h 2 min off from the time server x.": min and s under an hour, h and min under a
+        /// day, d and h from a day up.</summary>
+        public static string OffsetSentence(TimeSpan off, string server)
+        {
+            // whole sentences, so each is a text of its own in texts.json
+            TimeSpan d = off.Duration();
+            if (d < TimeSpan.FromHours(1)) return $"The clock is {(int)d.TotalMinutes} min {d.Seconds} s off from the time server {server}.";
+            if (d < TimeSpan.FromDays(1)) return $"The clock is {(int)d.TotalHours} h {d.Minutes} min off from the time server {server}.";
+            return $"The clock is {(int)d.TotalDays} d {d.Hours} h off from the time server {server}.";
         }
     }
 }
