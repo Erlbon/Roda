@@ -5,9 +5,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using ManagedShell.Common.Helpers;
 using Roda.VirtualDesktops;
 
@@ -63,29 +65,148 @@ namespace Roda.MenuBar
         private Brush Fore => (_root.TryFindResource("RodaBarText") as Brush) ?? _root.Foreground ?? Brushes.White;
         private Brush Back => (_root.TryFindResource("MenuBarBackground") as Brush) ?? (_root.TryFindResource("RodaSurfaceBack") as Brush) ?? Brushes.Black;
 
+        // 2610C: the button in the middle of the menu bar: an arrow at each end, a small dot for each other desktop on the
+        // side where it lies, the coin with the number and the name in a rounded pill. A dot or an arrow goes there
+        // (2611A); a click anywhere else opens the list.
+        private const double ButtonHeight = 25;
+
+        private Brush Accent => (_root.TryFindResource("RodaAccent") as Brush) ?? Fore;
+
         private void UpdateHeader()
         {
             DesktopInfo current = _service.Current;
             _root.Visibility = _wanted && _service.Reach != DesktopReach.None && current != null ? Visibility.Visible : Visibility.Collapsed;
-            if (current == null) return;
+            DesktopButtonModel model = DesktopButtonLogic.Build(_service.Desktops);
+            if (current == null || model == null) return;
             _header.Children.Clear();
-            var icon = DesktopIcon.Make(current.Number, filled: true, Fore, Back);
-            icon.Margin = new Thickness(0, 0, 6, 0);
-            icon.VerticalAlignment = VerticalAlignment.Center;
-            _header.Children.Add(icon);
-            _header.Children.Add(new TextBlock { Text = DesktopLogic.ShortName(current.DisplayName).Replace("_", "__"), VerticalAlignment = VerticalAlignment.Center });
+            _header.Height = ButtonHeight;
+            _header.Children.Add(Arrow(left: true, model.CanGoPrevious));
+            AddDots(model.Left, model.HiddenLeft);
+            _header.Children.Add(Coin(model.Number));
+            _name = new TextBlock
+            {
+                Text = model.ShortName.Replace("_", "__"),
+                FontSize = 14.5,
+                FontWeight = FontWeights.Bold,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            _header.Children.Add(new Border
+            {
+                Background = Tint(Fore, 0.16),
+                CornerRadius = new CornerRadius(ButtonHeight / 2),
+                Height = ButtonHeight,
+                Padding = new Thickness(11, 0, 11, 0),
+                Margin = new Thickness(5, 0, 3, 0),
+                Child = _name,
+            });
+            AddDots(model.Right, model.HiddenRight);
+            _header.Children.Add(Arrow(left: false, model.CanGoNext));
             _root.ToolTip = $"{current.DisplayName} (desktop {current.Number} of {_service.Desktops.Count}). Turn the mouse wheel here to change desktop.";
+            AutomationProperties.SetName(_root, $"{current.DisplayName} (desktop {current.Number} of {_service.Desktops.Count}). Turn the mouse wheel here to change desktop.");
         }
 
-        // 2197B: the wheel goes to the next (down) or previous (up) desktop, one step per notch, not faster than Windows'
-        // switch animation
+        private TextBlock _name;
+
+        private static Brush Tint(Brush source, double opacity)
+        {
+            Color c = source is SolidColorBrush s ? s.Color : Colors.White;
+            var b = new SolidColorBrush(Color.FromArgb((byte)Math.Round(255 * opacity), c.R, c.G, c.B));
+            b.Freeze();
+            return b;
+        }
+
+        // the 25 DIP coin: the desktop's number, 15 DIP bold, on the highlight colour (2610C)
+        private UIElement Coin(int number)
+        {
+            Brush accent = Accent;
+            Color ac = accent is SolidColorBrush sb ? sb.Color : Colors.Gold;
+            double luminance = (0.299 * ac.R + 0.587 * ac.G + 0.114 * ac.B) / 255;
+            var grid = new Grid { Width = ButtonHeight, Height = ButtonHeight, VerticalAlignment = VerticalAlignment.Center };
+            grid.Children.Add(new Ellipse { Fill = accent });
+            grid.Children.Add(new TextBlock
+            {
+                Text = number.ToString(),
+                FontSize = 15,
+                FontWeight = FontWeights.Bold,
+                Foreground = luminance > 0.55 ? Brushes.Black : Brushes.White,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            return grid;
+        }
+
+        private void AddDots(List<DesktopDot> dots, int hidden)
+        {
+            foreach (DesktopDot dot in dots)
+            {
+                var ball = new Ellipse { Width = 7, Height = 7, Fill = Tint(Fore, 0.6), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+                var hit = new Border { Width = 12, Height = ButtonHeight, Background = Brushes.Transparent, Cursor = Cursors.Hand, Child = ball };
+                string tip = DesktopButtonLogic.DotTip(dot);
+                hit.ToolTip = tip;
+                AutomationProperties.SetName(hit, tip);
+                hit.MouseEnter += (s, e) => { ball.Fill = Fore; ball.Width = ball.Height = 9; };
+                hit.MouseLeave += (s, e) => { ball.Fill = Tint(Fore, 0.6); ball.Width = ball.Height = 7; };
+                int number = dot.Number;
+                Clickable(hit, () => _service.SwitchTo(number));
+                _header.Children.Add(hit);
+            }
+        }
+
+        private UIElement Arrow(bool left, bool enabled)
+        {
+            var chevron = new Path
+            {
+                Data = Geometry.Parse(left ? "M6.5,2 L2,6.5 L6.5,11" : "M2,2 L6.5,6.5 L2,11"),
+                Stroke = Fore,
+                StrokeThickness = 1.8,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                StrokeLineJoin = PenLineJoin.Round,
+                Width = 9, Height = 13,
+                VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
+                Opacity = enabled ? 0.85 : 0.25,
+            };
+            var hit = new Border { Width = 15, Height = ButtonHeight, Background = Brushes.Transparent, Child = chevron };
+            string tip = left ? "Previous desktop" : "Next desktop";
+            hit.ToolTip = tip;
+            AutomationProperties.SetName(hit, tip);
+            if (enabled)
+            {
+                hit.Cursor = Cursors.Hand;
+                hit.MouseEnter += (s, e) => chevron.Opacity = 1;
+                hit.MouseLeave += (s, e) => chevron.Opacity = 0.85;
+                Clickable(hit, () => _service.SwitchBy(left ? -1 : +1));
+            }
+            else
+            {
+                // the end of the row: nothing to go to, and a click must not open the list either
+                hit.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
+                hit.PreviewMouseLeftButtonUp += (s, e) => e.Handled = true;
+            }
+            return hit;
+        }
+
+        /// <summary>A part of the button that acts on its own: the click does not open the list (2611A).</summary>
+        private static void Clickable(UIElement part, Action action)
+        {
+            part.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
+            part.PreviewMouseLeftButtonUp += (s, e) =>
+            {
+                e.Handled = true;
+                try { action(); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Desktops: " + ex.Message); }
+            };
+        }
+
+        // 2197B, 2611A: the wheel goes to the next (down) or previous (up) desktop, one step per notch, not faster than
+        // Windows' switch animation
         private void OnWheel(object sender, MouseWheelEventArgs e)
         {
             e.Handled = true;
             if (_root.IsSubmenuOpen) return;
             if (DateTime.UtcNow - _lastWheel < TimeSpan.FromMilliseconds(250)) return;
             _lastWheel = DateTime.UtcNow;
-            _service.SwitchBy(e.Delta < 0 ? +1 : -1);
+            _service.SwitchBy(DesktopButtonLogic.WheelStep(e.Delta));
         }
 
         // ---- the list ----
@@ -193,7 +314,7 @@ namespace Roda.MenuBar
                 open = _root.IsSubmenuOpen,
                 shown = _root.Visibility == Visibility.Visible,
                 menuWindow = hwnd,
-                header = string.Join(" ", _header.Children.OfType<TextBlock>().Select(t => t.Text)),
+                header = _name?.Text ?? "",
                 lines = _root.Items.OfType<MenuItem>().Select(Text).Where(t => t.Length > 0).ToArray(),
                 service = _service.State(),
             };
