@@ -82,7 +82,27 @@ namespace Roda.ActionCentre
         {
             base.OnSourceInitialized(sender, e);
             Native.AddNoActivate(Handle);
+            if (FollowScreenScale()) base.UpdatePosition();
             FitBand();
+        }
+
+        public override bool UpdatePosition()
+        {
+            FollowScreenScale();
+            return base.UpdatePosition();
+        }
+
+        // Roda change (10 Dec 2026): ManagedShell starts every bar at the main screen's scaling and counts on
+        // WM_DPICHANGED to correct it, which on Windows 11 does not reach these bars. So a strip on a 125% screen beside a
+        // 175% one kept 175% and reserved 17 px instead of 12. The strip reads its own screen's scaling instead, before
+        // every placing (RodaBar does the same). True when it changed.
+        private bool FollowScreenScale()
+        {
+            if (Screen == null) return false;
+            double scale = Native.ScreenScale(Screen.HMonitor, DpiScale);
+            if (Math.Abs(scale - DpiScale) < 0.001) return false;
+            DpiScale = scale;
+            return true;
         }
 
         protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
