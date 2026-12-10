@@ -66,6 +66,17 @@ namespace Roda.ActionCentre
 
         void OpenDateTimeSettings() { }
 
+        /// <summary>The count-downs and count-ups (1919B), "name|date|yearly|mode|place" lines as Roda.Clock.ClockCount:
+        /// the timer block's Counts tab (2637B). Setting it saves a new array.</summary>
+        string[] ClockCounts { get => new string[0]; set { } }
+
+        /// <summary>Raised when the counts changed from somewhere else (Settings' list).</summary>
+        event EventHandler ClockCountsChanged { add { } remove { } }
+
+        /// <summary>The window for one count (Roda's ClockCountDialog): <paramref name="old"/> is null for a new one;
+        /// <paramref name="countUp"/> picks the title and a new count's date. Null when cancelled.</summary>
+        Roda.Clock.ClockCount AskCount(Roda.Clock.ClockCount old, bool countUp) => null;
+
         /// <summary>The big clock's look (2548C), as Roda.Clock.BigClockLook; set in Settings, Clock.</summary>
         string BigClockLook => "";
 

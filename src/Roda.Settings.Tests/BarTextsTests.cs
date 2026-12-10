@@ -68,6 +68,24 @@ namespace Roda.Settings.Tests
                    + "The computer did not resync because no time data was available."));
             Assert.Equal("Klokken går 4 min 5 s feil mot tidsserveren pool.ntp.org.", nb("The clock is 4 min 5 s off from the time server pool.ntp.org."));
             Assert.Equal("Tjenesten er ikke startet. (w32tm /resync, kode 0x80070426)", nb("Tjenesten er ikke startet. (w32tm /resync, code 0x80070426)"));
+            // 10 Dec 2026 (2637B): the counts on the timer block's Counts tab (ClockCount.Value) and the line under each
+            Assert.Equal("18 dager", nb("18 days"));
+            Assert.Equal("1 dag", nb("1 day"));
+            Assert.Equal("5 dager siden", nb("5 days since"));
+            Assert.Equal("7 arbeidsdager", nb("7 working days"));
+            Assert.Equal("3 arbeidsdager siden", nb("3 working days since"));
+            Assert.Equal("2 d 4 t 10 min", nb("2 d 4 h 10 min"));
+            Assert.Equal("4 t 10 min siden", nb("4 h 10 min since"));
+            Assert.Equal("45 min siden", nb("45 min since"));
+            Assert.Equal("i dag", nb("today"));
+            Assert.Equal("2026-12-24 · hvert år · arbeidsdager", nb("2026-12-24 · every year · working days"));
+            Assert.Equal("2026-12-24 18:00 · hvert år", nb("2026-12-24 18:00 · every year"));
+            Assert.Equal("Jul: 18 dager", nb("Jul: 18 days"));       // Settings' list writes the name in front
+            Assert.Equal("Siste 7 dager", nb("Last 7 days"));         // a text of its own still wins over "{0} days"
+            // the count window's title and its time box's note were English (live try, 10 Dec 2026)
+            Assert.Equal("Nedtelling", nb("Count-down"));
+            Assert.Equal("Opptelling", nb("Count-up"));
+            Assert.Equal("(valgfritt)", nb("(optional)"));
         }
 
         private static readonly HashSet<string> Clickable = new() { "Button", "ToggleButton", "RepeatButton", "CheckBox", "RadioButton", "MenuItem" };

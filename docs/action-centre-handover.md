@@ -725,7 +725,12 @@ added, like how to copy time etc." Every feature of the old clock got a card. An
   the panel.
 - 2641A the Clock group moves from the Menu Bar page to the Status panel tab, under a "Clock" heading, without what is
   dropped above; "Clock settings..." opens it there.
-Not built yet (10 Dec 2026, 13:55): the plan and the old clock's inventory are in the build thread's handover.
+Built 10 Dec 2026, all twelve, on branch claude/clock-retire-226cf1: slice 1 (2631A-2638A: the block's menu, hover
+card, working-day line, folded face; PanelWindow.ClockMenu.cs, Roda.Clock/ClockCard.cs), slice 2 (2630C, 2635A,
+2639A-2641A: no bar clock on the desktop build, the calendar key to the month view, Settings' Clock group on the
+Status panel page) and slice 3 (2637B: the timer block's Counts tab, PanelWindow.Counts.cs; the counts are edited in
+ClockCountDialog through IActionCentreOptions.AskCount, and the tab follows Settings' list). Tried live: slice 1
+14:02-14:06, slice 2 14:32-14:36, slice 3 14:49-14:52. RodaPE keeps its menu bar clock (it has no status panel).
 
 Answers of 7 Dec 2026 on what the menu bar is for (page roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
@@ -2077,7 +2082,7 @@ The control channel needs "Developer tools" ticked (Roda Settings, Advanced) and
 & "<path>\Roda.exe" /ctl appbar open             # the app bar: open | close | pin | unpin | state
 & "<path>\Roda.exe" /ctl machines open           # the Machines menu: open | close | state (lines, machines, menuWindow
                                                  # for "picture window:<menuWindow>"); opening starts nothing
-& "<path>\Roda.exe" /ctl timers open tab=timer egg=true   # the timers block: open [tab=timer|stopwatch|alarms]
+& "<path>\Roda.exe" /ctl timers open tab=timer egg=true   # the timers block: open [tab=timer|stopwatch|alarms|counts]
                                                  # [egg=true] | close | start length=8 name=... | stopwatch | lap | state.
                                                  # Running timers are saved (ClockTimerState): stop test ones before /quit
 & "<path>\Roda.exe" /ctl picture panel           # panel | appbar | screen | screen:N | window:<hwnd> | rect:x,y,w,h

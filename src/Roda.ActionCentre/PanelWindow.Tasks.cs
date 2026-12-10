@@ -36,7 +36,7 @@ namespace Roda.ActionCentre
         private static TaskStore Store => ClockHub.Tasks;
 
         /// <summary>True while the task line (or a task's text) has the keyboard: the host keeps the panel open.</summary>
-        internal bool IsTyping => _typing;
+        internal bool IsTyping => _typing || _askingCount;   // 2637B: the count window keeps the panel open too
 
         private void BuildTasksView()
         {
