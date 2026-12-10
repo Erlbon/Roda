@@ -14,12 +14,13 @@ namespace Roda.ActionCentre
     // face and digits, round face only, digits only) is a choice in Settings, Clock. The face is "Plain"; the other
     // faces come in a later slice. The task list is the block's third state (2549B, PanelWindow.Tasks.cs). The words and the hands' angles
     // are Roda.Clock.StatusClock's, which has tests. The tick runs only while the panel shows. 10 Dec 2026: the fold
-    // sign after the corner signs folds the block to its top line, which then shows the time and date as the taskbar
-    // does (StatusClock.TaskbarLine) and the week; a corner sign or the fold sign opens it again. Remembered.
+    // sign after the corner signs folds the block to its top line, which then shows the menu bar clock's own text
+    // (StatusClock.FoldedLine with Settings' TimeFormat) and nothing beside it; a corner sign or the fold sign opens it
+    // again. Remembered.
     public partial class PanelWindow
     {
         private StatusBlockView _blockView;
-        private bool _blockFolded;         // 10 Dec 2026: one line, the taskbar's time and date
+        private bool _blockFolded;         // 10 Dec 2026: one line, the menu bar clock's text
         private string _foldedShownMinute = "";
         private BigClockLook _bigLook;
         private ClockMonthView _blockMonth;
@@ -134,10 +135,12 @@ namespace Roda.ActionCentre
                     RefreshTasks();   // what was due tomorrow is due today
                 }
             }
+            BlockWeek.Visibility = _blockFolded ? Visibility.Collapsed : Visibility.Visible;
             if (_blockFolded)
             {
-                // one line: the taskbar's time and date, written again when the minute turns
-                string line = StatusClock.TaskbarLine(now);
+                // one line: the menu bar clock's own text and nothing beside it (Erlend, 10 Dec 2026), written again
+                // when it reads differently
+                string line = StatusClock.FoldedLine(now, _options.ClockTimeFormat);
                 if (line != _foldedShownMinute)
                 {
                     _foldedShownMinute = line;

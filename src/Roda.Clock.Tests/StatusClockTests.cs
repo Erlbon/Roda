@@ -74,19 +74,16 @@ namespace Roda.Clock.Tests
         }
 
         [Fact]
-        public void Folded_line_is_the_taskbars_time_and_date_in_windows_own_short_forms()
+        public void Folded_line_is_the_menu_bar_clocks_own_text()
         {
-            // the patterns set by hand, as Windows' region settings would: the tests do not lean on ICU's data
-            var norwegian = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
-            norwegian.DateTimeFormat.ShortTimePattern = "HH:mm";
-            norwegian.DateTimeFormat.ShortDatePattern = "dd.MM.yyyy";
-            norwegian.DateTimeFormat.DateSeparator = ".";
-            Assert.Equal("14:07   09.12.2026", StatusClock.TaskbarLine(Mockup, norwegian));
-
-            var american = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
-            american.DateTimeFormat.ShortTimePattern = "h:mm tt";
-            american.DateTimeFormat.ShortDatePattern = "M/d/yyyy";
-            Assert.Equal("2:07 PM   12/9/2026", StatusClock.TaskbarLine(Mockup, american));
+            // Erlend, 10 Dec 2026: "You are clearly not using the same settings as the clock": the same format, the
+            // same words, as the bar's Clock.FaceText (IsoWeek.Format with TimeFormat)
+            var nb = new System.Globalization.CultureInfo("nb-NO");
+            Assert.Equal(IsoWeek.Format(Mockup, "ddd HH:mm", nb), StatusClock.FoldedLine(Mockup, "ddd HH:mm", nb));
+            var en = System.Globalization.CultureInfo.InvariantCulture;
+            Assert.Equal("Wed 14:07", StatusClock.FoldedLine(Mockup, "ddd HH:mm", en));
+            Assert.Equal("w50 Wed 9 Dec 14:07:32", StatusClock.FoldedLine(Mockup, "'w'W ddd d MMM HH:mm:ss", en));   // the clock's ticks
+            Assert.Equal("14:07", StatusClock.FoldedLine(Mockup, "", en));   // no format at all: the time
         }
 
         [Fact]

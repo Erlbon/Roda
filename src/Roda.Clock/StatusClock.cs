@@ -119,15 +119,12 @@ namespace Roda.Clock
             return (hour, minutes % 60.0 * 6.0, sweep ? now.TimeOfDay.TotalSeconds % 60.0 * 6.0 : now.Second * 6.0);
         }
 
-        /// <summary>The block folded to one line (Erlend, 10 Dec 2026: "the output I would normally get in a taskbar"):
-        /// the time and the date in Windows' own short forms, as the taskbar's clock shows them ("12:33  10.12.2026" in
-        /// Norwegian, "12:33 PM  12/10/2026" in US English). The culture is Windows' own unless one is given (the tests).</summary>
-        public static string TaskbarLine(DateTime now, CultureInfo culture = null)
-        {
-            culture ??= CultureInfo.CurrentCulture;
-            DateTimeFormatInfo f = culture.DateTimeFormat;
-            return now.ToString(f.ShortTimePattern, culture) + "   " + now.ToString(f.ShortDatePattern, culture);
-        }
+        /// <summary>The block folded to one line (Erlend, 10 Dec 2026: "the output I would normally get in a taskbar",
+        /// "You are clearly not using the same settings as the clock"): the menu bar clock's own text, from its own
+        /// format (Settings' TimeFormat, W for the week included), so it reads as the clock on the bar does. Nothing is
+        /// added beside it. The culture is Windows' own unless one is given (the tests).</summary>
+        public static string FoldedLine(DateTime now, string clockFormat, CultureInfo culture = null)
+            => IsoWeek.Format(now, string.IsNullOrWhiteSpace(clockFormat) ? "HH:mm" : clockFormat, culture);
 
         /// <summary>The line under the month view for a day that was clicked: "Fri 11 Dec: Dentist; 18:00 Choir".
         /// Null when the day has nothing on it.</summary>
