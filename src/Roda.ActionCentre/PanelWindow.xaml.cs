@@ -234,6 +234,8 @@ namespace Roda.ActionCentre
             SetSelected(PinButton, _options.Pinned);
             // 10 Dec 2026: pinned, the pushpin is filled amber and its part lines (head, waist, collar) are drawn in the
             // colour behind it, so they stay visible (approved with PIN-CANDIDATE-9AD8C562)
+            // pinned: the pin pushed in (IconPin); unpinned: the pin out of the cork (IconPinOff)
+            PinIcon.Data = (Geometry)TryFindResource(_options.Pinned ? "IconPin" : "IconPinOff");
             PinIcon.Stroke = _options.Pinned ? PinCutBrush(PinButton) : (Brush)TryFindResource("RodaBarText");
             PinIcon.Fill = _options.Pinned ? on : Brushes.Transparent;
         }

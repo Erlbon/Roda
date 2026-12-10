@@ -563,7 +563,7 @@ namespace Roda.Taskbar
             menu.Items.Add(MenuEntry("Maximise", "IconMaximize", !zoomed || iconic, () => RodaBarNative.Maximize(entry.Handle)));
             menu.Items.Add(MenuEntry("Restore", "IconRestore", iconic || zoomed, () => RodaBarNative.Restore(entry.Handle)));
             bool onTop = RodaBarNative.IsTopmost(entry.Handle);
-            menu.Items.Add(MenuEntry(onTop ? "Stop keeping on top" : "Keep on top", "IconPin", true, () => SetKeepOnTop(entry, !onTop)));
+            menu.Items.Add(MenuEntry(onTop ? "Stop keeping on top" : "Keep on top", onTop ? "IconPin" : "IconPinOff", true, () => SetKeepOnTop(entry, !onTop)));
             menu.Items.Add(new Separator());
             menu.Items.Add(MenuEntry("Close", "IconClose", true, () => RodaBarNative.Close(entry.Handle)));
             menu.Placement = PlacementMode.MousePoint;
@@ -603,7 +603,7 @@ namespace Roda.Taskbar
             ((System.Windows.Shapes.Path)item.Icon).SetBinding(Shape.StrokeProperty,
                 new System.Windows.Data.Binding("Foreground") { Source = item });
             // 10 Dec 2026: the pushpin (IconPin) has three parts close together; a thinner line keeps them apart
-            if (iconKey == "IconPin") ((System.Windows.Shapes.Path)item.Icon).StrokeThickness = 1.1;
+            if (iconKey == "IconPin" || iconKey == "IconPinOff") ((System.Windows.Shapes.Path)item.Icon).StrokeThickness = 1.1;
             item.Click += (s, e) => { action(); QueueRefresh(); };
             return item;
         }
