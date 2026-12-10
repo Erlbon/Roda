@@ -305,6 +305,10 @@ namespace Roda.Machines.Tests
             // a full path before the name, and a warning with "error" in it earlier (seen 10 Dec 2026)
             File.WriteAllText(log, "---- 2026-12-10 Roda starts ----\nC:\\Q\\qemu-system-x86_64.exe -name x\nrom: file kvmvapic.bin : error could not open\nC:\\Q\\qemu-system-x86_64.exe: failed to find romfile \"vgabios-stdvga.bin\"\n");
             Assert.Equal("failed to find romfile \"vgabios-stdvga.bin\"", Qemu.LastLogError(log));
+
+            // WHPX refusing a restored processor writes "qemu: ..." (seen 10 Dec 2026)
+            File.WriteAllText(log, "---- 2026-12-10 Roda starts (restoring saved.state) ----\nC:\\Q\\qemu-system-x86_64.exe -incoming file:saved.state\nqemu: WHPX: Unexpected VP exit code 5\n");
+            Assert.Equal("WHPX: Unexpected VP exit code 5", Qemu.LastLogError(log));
         }
 
         [Fact]

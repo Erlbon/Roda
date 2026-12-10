@@ -364,7 +364,7 @@ namespace Roda.Machines
                 if (restoreFailed)
                 {
                     // 2635A: the saved state is kept; "Start fresh" in the machine's menu starts without it (asks first)
-                    Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} did not come back from its saved state", m.DisplayName), Message = failed + " " + MachinesText.L("The saved state is kept. Start fresh, in the machine's menu, starts it without it."), IsFailure = true });
+                    Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} did not come back from its saved state", m.DisplayName), Message = failed + " " + MachinesText.L("The saved state is kept: Start tries it again, and Start fresh, in the machine's menu, starts without it."), IsFailure = true });
                 }
                 else
                 {
