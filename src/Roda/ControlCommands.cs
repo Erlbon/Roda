@@ -36,7 +36,7 @@ namespace Roda
                 // 10 Dec 2026 (2631A-2638A): the status panel's clock block, which the menu bar clock retired into:
                 // menu, card, copy, fold, unfold or state
                 case "clock": return Host.ClockBlockCommand(Arg(args, "action", "state").ToLowerInvariant())
-                                     ?? throw new ControlException("clock: menu, card, copy, fold, unfold or state (and the panel must be built).");
+                                     ?? throw new ControlException("clock: menu, card, copy, fold, unfold, month, close or state (and the panel must be built).");
                 case "alert": return AlertCmd(args);
                 case "picture": return Picture(Arg(args, "target", Arg(args, "action", "panel")));
                 case "log": return Log(int.TryParse(Arg(args, "lines", "40"), out int n) ? n : 40, Arg(args, "errors", "false") == "true");
@@ -578,7 +578,8 @@ namespace Roda
 
             string value = Arg(args, "value", null) ?? throw new ControlException("setting set needs value=...");
             object converted;
-            try { converted = TypeDescriptor.GetConverter(prop.PropertyType).ConvertFromInvariantString(value); }
+            // 10 Dec 2026: a list setting (world clocks, counts) takes its lines split by ";;" (a line may hold "|" and ";")
+            try { converted = prop.PropertyType == typeof(string[]) ? value.Split(";;", StringSplitOptions.RemoveEmptyEntries) : TypeDescriptor.GetConverter(prop.PropertyType).ConvertFromInvariantString(value); }
             catch (Exception ex) { throw new ControlException($"\"{value}\" is not a {prop.PropertyType.Name}: {ex.Message}"); }
             prop.SetValue(s, converted);
             return new { name = prop.Name, value = Show(prop.GetValue(s)) };

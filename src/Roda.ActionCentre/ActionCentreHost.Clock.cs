@@ -247,6 +247,21 @@ namespace Roda.ActionCentre
             });
         }
 
+        /// <summary>The calendar key (2640A, 10 Dec 2026): opens the panel with the block on the month view, unfolded;
+        /// when it already shows just that, a second press closes the panel. True when the panel exists.</summary>
+        public bool ToggleMonth()
+        {
+            if (_panel == null) return false;
+            if (PanelShown && _panel.BlockViewName == nameof(StatusBlockView.Month) && !_panel.FoldedState.IsFolded)
+            {
+                ClosePanel();
+                return true;
+            }
+            Open(manual: true);
+            _panel.SetBlockView(StatusBlockView.Month);
+            return true;
+        }
+
         // ---- the clock block's menu, card and folded line (10 Dec 2026, 2631A-2638A), for developer tools ----
 
         /// <summary>Developer tools ("/ctl clock"): menu (opens the clock's menu and lists it), card (opens the hover
@@ -270,6 +285,8 @@ namespace Roda.ActionCentre
                     card = _panel.ClockCardText();
                     break;
                 case "copy": copied = _panel.CopyFirstFormat(); break;
+                case "month": ToggleMonth(); break;   // the calendar key
+                case "close": _panel.CloseClockPopups(); break;   // the menu and the hover card a test opened
                 case "fold": _panel.SetBlockFolded(true); break;
                 case "unfold": _panel.SetBlockFolded(false); break;
                 case "state": break;
