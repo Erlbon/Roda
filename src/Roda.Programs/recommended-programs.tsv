@@ -1,0 +1,36 @@
+# Roda's recommended programs (slice 5 of Spoke-Capio, 10 Dec 2026). "Add recommended programs" in the Programs menu
+# shows them by category; nothing is ticked at first, and programs already installed are marked.
+#
+# Columns, TAB-separated (Spoke-Capio's program-list format, docs/DESIGN.md section 6 there):
+#   id          the winget package id (Pinget, then the system's winget); empty for a Chocolatey-only line
+#   source      winget unless given
+#   choco       the Chocolatey package id, the last route when no winget route can start the installer
+#   categories  freedesktop categories, main category first (as Roda's Programs menu sorts them)
+#   name        shown in the window
+#   note        one short line shown under the name
+#
+# id	source	choco	categories	name	note
+Mozilla.Firefox	winget	firefox	Network;WebBrowser	Firefox	Web browser from Mozilla
+Google.Chrome	winget	googlechrome	Network;WebBrowser	Google Chrome	Web browser from Google
+Mozilla.Thunderbird	winget	thunderbird	Network;Email	Thunderbird	Mail, calendar and news
+		filezilla	Network;FileTransfer	FileZilla	FTP and SFTP client
+qBittorrent.qBittorrent	winget	qbittorrent	Network;P2P	qBittorrent	BitTorrent client
+TheDocumentFoundation.LibreOffice	winget	libreoffice-fresh	Office	LibreOffice	Documents, spreadsheets and slides
+SumatraPDF.SumatraPDF	winget	sumatrapdf	Office;Viewer	SumatraPDF	Small reader for PDF and e-books
+VideoLAN.VLC	winget	vlc	AudioVideo;Player	VLC media player	Plays almost any video or sound file
+HandBrake.HandBrake	winget	handbrake	AudioVideo;Video	HandBrake	Video converter
+Audacity.Audacity	winget	audacity	AudioVideo;Audio	Audacity	Sound recorder and editor
+GIMP.GIMP.3	winget	gimp	Graphics;RasterGraphics	GIMP	Image editor
+dotPDN.PaintDotNet	winget	paint.net	Graphics;RasterGraphics	Paint.NET	Simple image editor
+Inkscape.Inkscape	winget	inkscape	Graphics;VectorGraphics	Inkscape	Vector drawing
+Greenshot.Greenshot	winget	greenshot	Graphics;Utility	Greenshot	Screenshots with notes
+7zip.7zip	winget	7zip	Utility;Archiving	7-Zip	Packs and unpacks archives
+Notepad++.Notepad++	winget	notepadplusplus	Utility;TextEditor	Notepad++	Text and code editor
+voidtools.Everything	winget	everything	Utility	Everything	Finds files by name at once
+KeePassXCTeam.KeePassXC	winget	keepassxc	Utility;Security	KeePassXC	Password manager
+Microsoft.PowerToys	winget	powertoys	Utility	PowerToys	Microsoft's extra tools for Windows
+AntibodySoftware.WizTree	winget	wiztree	System	WizTree	Shows what fills a disk
+CPUID.CPU-Z	winget	cpu-z	System	CPU-Z	Hardware details
+Git.Git	winget	git	Development	Git	Version control
+Microsoft.VisualStudioCode	winget	vscode	Development;IDE	Visual Studio Code	Code editor
+Python.Python.3.13	winget	python313	Development	Python 3.13	Programming language

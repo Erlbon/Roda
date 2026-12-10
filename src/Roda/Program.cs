@@ -259,6 +259,27 @@ namespace Roda
                 });
                 return true;
             };
+            // Spoke-Capio slice 5 (10 Dec 2026): program updates are offered in the action centre (checked 2 minutes
+            // after start, then every 6 hours; nothing is installed without a click)
+            Roda.Programs.ProgramsText.Translate = Roda.Common.Localization.AutoTranslate.Text;
+            Roda.Programs.ProgramsService.PostAlert = (key, title, message, actionText, act) =>
+            {
+                var host = Roda.ActionCentre.ActionCentreHost.Instance;
+                if (host == null) return false;
+                host.Center.Post(new Roda.ActionCentre.Alert
+                {
+                    Key = key,
+                    Source = "Programs",
+                    Title = title,
+                    Message = message,
+                    Colour = Roda.ActionCentre.AlertColour.Blue,
+                    ActionText = actionText,
+                    Act = act,
+                });
+                return true;
+            };
+            Roda.Programs.ProgramsService.DismissAlert = key => Roda.ActionCentre.ActionCentreHost.Instance?.Center.DismissKey(key);
+            Roda.Programs.ProgramsService.Instance.Start();
 #endif
 #if !RODAPE
             // 1804A, 1806B: the control channel, open while "Developer tools" is ticked

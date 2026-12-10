@@ -283,6 +283,25 @@
                 </ControlTemplate>
             </ToggleButton.Template>
         </ToggleButton>
+        <!-- Roda addition (10 Dec 2026, Spoke-Capio slice 5): "Add recommended programs", left of Edit (desktop build;
+             shown from code) -->
+        <Button x:Name="btnAddPrograms" DockPanel.Dock="Right" Margin="0,6,6,4" Padding="10,2" VerticalAlignment="Center"
+                PreviewMouseLeftButtonDown="btnAddPrograms_PreviewMouseLeftButtonDown" Focusable="False" Cursor="Hand"
+                Visibility="Collapsed" ToolTip="Add recommended programs" AutomationProperties.Name="Add recommended programs">
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="3" BorderThickness="1"
+                            BorderBrush="{DynamicResource RodaMuted}" Background="Transparent">
+                        <TextBlock x:Name="txt" Text="Add" FontWeight="SemiBold" Foreground="{DynamicResource RodaMuted}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource EditTickBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Button.Template>
+        </Button>
         <DockPanel x:Name="searchRow" Margin="8,6,8,4" Visibility="Collapsed">
             <Path DockPanel.Dock="Left" Data="M6.5,1.5 a5,5 0 1 1 -0.01,0 z M10.2,10.2 L14.5,14.5" Stroke="{DynamicResource RodaMuted}"
                   StrokeThickness="1.4" Width="16" Height="16" Stretch="None" VerticalAlignment="Center" Margin="0,0,6,0" />
