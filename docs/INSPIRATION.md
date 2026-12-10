@@ -144,7 +144,9 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
   borrowed project. Card 2599B (10 Dec 2026): the fork starts as a **private repo of our
   own** (a copy with WineDroid's history, not a GitHub fork, which would have to be public),
   "to start with, to test the idea"; it may go public later. Fixes go upstream as patches;
-  GitHub Actions are switched off while it is private. Its name is not decided yet.
+  GitHub Actions are switched off while it is private. Card 2600A (10 Dec 2026): the repo is
+  **Erlbon/winedroid**, keeping the upstream name while it is a private test (a GitHub repo
+  can be renamed later, and the old address forwards).
 - Fits: Spoke-Quadrum (machines: VMs, containers, WSL). Each would be an outside engine,
   started and shown through Roda, never built in.
 
