@@ -8,16 +8,20 @@ namespace Roda.MenuBarExtensions
     internal sealed class ActionCentreSettingsAdapter : IActionCentreOptions
     {
         private readonly Settings _settings;
+        private readonly Roda.Application.Interfaces.ICommandService _commandService;
 
-        public ActionCentreSettingsAdapter(Settings settings)
+        public ActionCentreSettingsAdapter(Settings settings, Roda.Application.Interfaces.ICommandService commandService = null)
         {
             _settings = settings;
+            _commandService = commandService;
             _settings.PropertyChanged += (s, e) =>
             {
                 if (e.PropertyName == nameof(Settings.ActionCentrePlacements))
                     PlacementsChanged?.Invoke(this, EventArgs.Empty);
                 if (e.PropertyName == nameof(Settings.TasksFile))
                     TasksFileChanged?.Invoke(this, EventArgs.Empty);
+                if (e.PropertyName == nameof(Settings.ClockCounts))
+                    ClockCountsChanged?.Invoke(this, EventArgs.Empty);
             };
         }
 
@@ -67,6 +71,38 @@ namespace Roda.MenuBarExtensions
             set => _settings.StatusPanelBlockView = value;
         }
 
+        public bool StatusBlockFolded
+        {
+            get => _settings.StatusPanelBlockFolded;
+            set => _settings.StatusPanelBlockFolded = value;
+        }
+
+        public string ClockTimeFormat => _settings.TimeFormat;
+
+        // 10 Dec 2026 (2631A-2638A): the menu bar clock's settings and menu lines, for the block that replaces it
+        public string ClockFaces => _settings.ClockFaces;
+        public string ClockOtherCalendar => _settings.ClockOtherCalendar;
+        public string[] WorldClocks => _settings.WorldClocks;
+        public bool ShowWorkingDayLine => _settings.ShowWorkingDayLine;
+        public string WorkingHours => _settings.WorkingHours;
+
+        public void OpenConverter() => ClockConverterWindow.Open(_settings.ClockOtherCalendar);
+
+        public void OpenClockSettings() => _commandService?.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "statuspanel"));
+
+        public void OpenDateTimeSettings() => _commandService?.InvokeCommand("OpenDateTimeControlPanel");
+
+        // 2637B (10 Dec 2026): the counts on the timer block's Counts tab, edited in the same window as Settings' list
+        public string[] ClockCounts
+        {
+            get => _settings.ClockCounts;
+            set => _settings.ClockCounts = value;
+        }
+
+        public event EventHandler ClockCountsChanged;
+
+        public Roda.Clock.ClockCount AskCount(Roda.Clock.ClockCount old, bool countUp) => ClockCountDialog.Ask(old, countUp);
+
         public string BigClockLook => _settings.StatusPanelBigClock;
 
         public string ClockFace
@@ -81,7 +117,7 @@ namespace Roda.MenuBarExtensions
             set => _settings.StatusPanelDial24 = value;
         }
 
-        public string DressDial
+        public string ClassicDial
         {
             get => _settings.StatusPanelDressDial;
             set => _settings.StatusPanelDressDial = value;

@@ -137,38 +137,14 @@ namespace Roda.MenuBarExtensions
             }
         }
 
-        /// <summary>1914A: "w32tm /resync", run with administrator rights (Windows asks). The answer is shown when it is done.</summary>
-        private void SetTimeNow()
+        /// <summary>1914A: "w32tm /resync", run with administrator rights (Windows asks; Roda.Clock.TimeCheck, shared with
+        /// the clock alert's button since 10 Dec 2026). The answer is shown when it is done.</summary>
+        private async void SetTimeNow()
         {
-            var info = new ProcessStartInfo("w32tm.exe", "/resync")
-            {
-                UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden
-            };
-            Task.Run(() =>
-            {
-                string message;
-                try
-                {
-                    using Process p = Process.Start(info);
-                    if (p == null) return;
-                    if (!p.WaitForExit(60000))
-                        message = "Windows' time service did not answer within a minute.";
-                    else if (p.ExitCode == 0)
-                        message = "Windows set the clock from its time server.";
-                    else
-                        message = $"Windows could not set the clock (w32tm /resync ended with code 0x{p.ExitCode:X8}). The Windows Time service may be stopped or the time server out of reach.";
-                }
-                catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-                {
-                    return;   // the administrator question was answered No
-                }
-                catch (Exception ex)
-                {
-                    message = "Could not run w32tm: " + ex.Message;
-                }
-                Roda.Clock.ClockHub.RecheckTimeSync?.Invoke();   // 8 Dec 2026: the clock alert clears itself when right
-                Dispatcher.BeginInvoke(new Action(() => Roda.Common.RodaMessage.Show(message, "Set the time now", Roda.Common.RodaMessageImage.Default)));
-            });
+            var result = await Roda.Clock.TimeCheck.SetTimeNowAsync();
+            if (result == null) return;   // the administrator question was answered No
+            Roda.Clock.ClockHub.RecheckTimeSync?.Invoke();   // 8 Dec 2026: the clock alert clears itself when right
+            Roda.Common.RodaMessage.Show(result.Value.Message, "Set the time now", Roda.Common.RodaMessageImage.Default);
         }
 
         #region Copy (1912A)

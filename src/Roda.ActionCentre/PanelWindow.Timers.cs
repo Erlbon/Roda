@@ -17,10 +17,11 @@ namespace Roda.ActionCentre
     // A clock icon in the second strip opens the block (folded away until used, 2171A in place above the alerts) with
     // three tabs (2170A): Timer (three presets from Settings, 2182B, and "Other...", 2180A), Stopwatch (laps, 2174A)
     // and Alarms (2181A). While something is going, a live card for it sits above the alerts (2173A). Endings are
-    // alerts (ActionCentreHost.Clock.cs). Colours are the theme's brushes only.
+    // alerts (ActionCentreHost.Clock.cs). Colours are the theme's brushes only. 10 Dec 2026 (2637B): a fourth tab,
+    // Counts, for the retired menu bar clock's count-downs and count-ups (PanelWindow.Counts.cs).
     public partial class PanelWindow
     {
-        private enum TimersTab { Timer, Stopwatch, Alarms }
+        private enum TimersTab { Timer, Stopwatch, Alarms, Counts }
 
         private StackPanel _block, _tabContent;
         private readonly Dictionary<TimersTab, Button> _tabButtons = new Dictionary<TimersTab, Button>();
@@ -51,7 +52,7 @@ namespace Roda.ActionCentre
             tabs.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
             tabs.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             var tabGrid = new UniformGrid { Rows = 1 };
-            foreach (TimersTab t in new[] { TimersTab.Timer, TimersTab.Stopwatch, TimersTab.Alarms })
+            foreach (TimersTab t in new[] { TimersTab.Timer, TimersTab.Stopwatch, TimersTab.Alarms, TimersTab.Counts })
             {
                 var b = new Button { Content = t.ToString() };
                 b.SetResourceReference(StyleProperty, "TabChip");
@@ -89,6 +90,10 @@ namespace Roda.ActionCentre
             }
 
             T.Changed += (s, e) => Dispatcher.BeginInvoke(new Action(RefreshTimers));
+            _options.ClockCountsChanged += (s, e) => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_blockOpen && _tab == TimersTab.Counts) RefreshTimers();
+            }));
             _timersTick.Tick += (s, e) => UpdateTimerTexts();
             RefreshTimers();
         }
@@ -169,6 +174,7 @@ namespace Roda.ActionCentre
                 {
                     case TimersTab.Timer: BuildTimerTab(); break;
                     case TimersTab.Stopwatch: BuildStopwatchTab(); break;
+                    case TimersTab.Counts: BuildCountsTab(); break;
                     default: BuildAlarmsTab(); break;
                 }
             }
@@ -380,7 +386,8 @@ namespace Roda.ActionCentre
                 text.Children.Add(Label(a.Once ? "once" : string.Join(", ", Week.Where(a.Days.Contains).Select(d => d.ToString().Substring(0, 3))), 11, "RodaBarMuted", new Thickness(0)));
                 grid.Children.Add(text);
                 var tick = new CheckBox { IsChecked = a.On, VerticalAlignment = VerticalAlignment.Center, Focusable = false };
-                System.Windows.Automation.AutomationProperties.SetName(tick, "Alarm " + (string.IsNullOrEmpty(a.Name) ? a.Time.ToString(@"hh\:mm", CultureInfo.InvariantCulture) : a.Name));
+                string alarmLabel = string.IsNullOrEmpty(a.Name) ? a.Time.ToString(@"hh\:mm", CultureInfo.InvariantCulture) : a.Name;
+                System.Windows.Automation.AutomationProperties.SetName(tick, $"Alarm {alarmLabel}");
                 tick.SetResourceReference(StyleProperty, "SlideSwitch");
                 tick.Click += (s, e) => { a.On = tick.IsChecked == true; SaveAlarmsChanged(); };
                 Grid.SetColumn(tick, 1);

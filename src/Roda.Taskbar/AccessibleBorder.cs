@@ -1,0 +1,54 @@
+// Roda addition (10 Dec 2026, worklist W2). Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace Roda.Taskbar
+{
+    /// <summary>The box of a window-bar entry, a list row or a tile. A plain Border is invisible to a screen reader, and
+    /// these boxes are the window bar: they act on a mouse click only. This one is a button to Narrator and other
+    /// readers: it has a name (AutomationProperties.Name, the window's title) and can be invoked, which does what a
+    /// left click does. A mouse still works the same way.</summary>
+    public class AccessibleBorder : Border
+    {
+        protected override AutomationPeer OnCreateAutomationPeer() => new AccessibleBorderPeer(this);
+
+        /// <summary>What a screen reader's "activate" does: the same as a click of the left button.</summary>
+        internal void Invoke()
+        {
+            var args = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            {
+                RoutedEvent = MouseLeftButtonUpEvent,
+                Source = this
+            };
+            RaiseEvent(args);
+        }
+
+        private sealed class AccessibleBorderPeer : FrameworkElementAutomationPeer, IInvokeProvider
+        {
+            private readonly AccessibleBorder _owner;
+
+            public AccessibleBorderPeer(AccessibleBorder owner) : base(owner) => _owner = owner;
+
+            protected override string GetClassNameCore() => "AccessibleBorder";
+
+            protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Button;
+
+            protected override bool IsControlElementCore() => true;
+
+            protected override bool IsContentElementCore() => true;
+
+            public override object GetPattern(PatternInterface patternInterface) =>
+                patternInterface == PatternInterface.Invoke ? this : base.GetPattern(patternInterface);
+
+            void IInvokeProvider.Invoke()
+            {
+                if (!IsEnabled()) throw new System.Windows.Automation.ElementNotEnabledException();
+                _owner.Dispatcher.BeginInvoke(new Action(_owner.Invoke));
+            }
+        }
+    }
+}

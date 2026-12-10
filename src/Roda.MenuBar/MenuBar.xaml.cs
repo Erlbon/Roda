@@ -65,6 +65,11 @@ namespace Roda.MenuBar
             Roda.ActionCentre.BarObjectUi.AcceptDrops(this, Roda.ActionCentre.BarPlace.MenuBar);
 #endif
             SetupMenuBarItemsUi(); // Roda addition (6 Dec 2026, 1900B, 1901C): right-click menu, drag along the bar
+#if !RODAPE
+            // Roda addition (10 Dec 2026, ROADMAP 3ad): the program panel's Android room, once per Roda
+            try { AndroidRoomService.Start(settings, appGrabber); }
+            catch (Exception ex) { ShellLogger.Warning($"MenuBar: the Android room did not start: {ex.Message}"); }
+#endif
 
             // RodaPE change (1 Dec 2026): log when the bar hides or shows, to tell a hidden bar (full-screen detection)
             // from a hung one (the keyboard list "brought the whole bar down" in the PE, with the process still alive).
@@ -101,6 +106,8 @@ namespace Roda.MenuBar
 
         private void setupChildren()
         {
+            // 2590A (10 Dec 2026): the left items are flat at rest, a box only under the pointer and while open
+            foreach (MenuItem left in new[] { RodaMenu, ProgramsMenu, PlacesMenu, AboutMenu }) Roda.Common.FlatMenuButton.Apply(left);
             stacksContainer.MenuBar = this;
             programsMenuControl.MenuBar = this;
             programsMenuControl.Prepare();   // Roda (8 Dec 2026, 2370C): built at start, hidden, so the first open is instant
@@ -113,6 +120,7 @@ namespace Roda.MenuBar
             setupMachinesMenu();
             setupSettingsMenu();
             setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A)
+            setupFrontProgramMenu();   // Roda addition (10 Dec 2026, 1925A): last on the left side
         }
 
 #if !RODAPE
@@ -130,6 +138,7 @@ namespace Roda.MenuBar
             if (_settingsMenu == null)
             {
                 _settingsMenu = new SettingsMenu(_settings);
+                Roda.Common.FlatMenuButton.Apply(_settingsMenu.Root);   // 2590A
                 if (AboutMenu.Parent is Menu left)
                 {
                     int after = _machinesMenu != null && left.Items.Contains(_machinesMenu.Root)
@@ -179,6 +188,7 @@ namespace Roda.MenuBar
             if (_machinesMenu == null)
             {
                 _machinesMenu = new MachinesMenu();
+                Roda.Common.FlatMenuButton.Apply(_machinesMenu.Root);   // 2590A
                 _ = MachinesMenu.Service;   // starts the reading now, so 1936B alerts come even before the menu opens
                 if (Screen.Primary)
                 {
@@ -518,10 +528,16 @@ namespace Roda.MenuBar
         {
             if (isPlacesFoldersInitialized)
             {
+#if !RODAPE
+                UpdateAndroidPlace();
+#endif
                 return;
             }
 
             PlacesMenu.Items.Clear();
+#if !RODAPE
+            _androidPlace = null;
+#endif
 
             var placesMenuItems = new string[]
             {
@@ -570,6 +586,9 @@ namespace Roda.MenuBar
                 };
                 menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(!_settings.FoldersOpenDesktopOverlay || openInWindowItems.Contains(path) ? "OpenLocationInWindow" : "OpenLocation", ("Path", path));
                 PlacesMenu.Items.Add(menuItem);
+#if !RODAPE
+                if (path == placesMenuItems[8]) _androidPlaceAfter = menuItem;   // 2655A: Android storage goes after Program Files
+#endif
             }
 
             if (_rodaApplication.Places.Count > 0)
@@ -584,7 +603,34 @@ namespace Roda.MenuBar
             }
 
             isPlacesFoldersInitialized = true;
+#if !RODAPE
+            UpdateAndroidPlace();
+#endif
         }
+
+#if !RODAPE
+        // Roda addition (10 Dec 2026, 2655A): "Android storage" in Places, once an Android app has been added: the
+        // Android room's shared storage (C:\Roda\Android\storage), opened in Explorer.
+        private MenuItem _androidPlace;
+        private MenuItem _androidPlaceAfter;
+
+        private void UpdateAndroidPlace()
+        {
+            string storage = AndroidRoomService.StorageFolder;
+            bool show = AndroidRoomService.Instance?.HasApps == true && System.IO.Directory.Exists(storage);
+            if (!show)
+            {
+                if (_androidPlace != null) PlacesMenu.Items.Remove(_androidPlace);
+                _androidPlace = null;
+                return;
+            }
+            if (_androidPlace != null) return;
+            _androidPlace = new MenuItem { Header = Roda.Machines.MachinesText.L("Android storage") };
+            _androidPlace.Click += (s, e) => _commandService.InvokeCommand("OpenLocationInWindow", ("Path", storage));
+            int at = _androidPlaceAfter != null ? PlacesMenu.Items.IndexOf(_androidPlaceAfter) + 1 : PlacesMenu.Items.Count;
+            PlacesMenu.Items.Insert(Math.Max(0, at), _androidPlace);
+        }
+#endif
 
         private void setupShadow()
         {
@@ -730,6 +776,7 @@ namespace Roda.MenuBar
                 }
             }
             closeDesktopMenu();   // Roda addition (7 Dec 2026, 2195A): the desktop item and its keys
+            closeFrontProgramMenu();   // 1925A
 #endif
         }
 
@@ -871,6 +918,9 @@ namespace Roda.MenuBar
                     case nameof(_settings.EnableMoveWindowDesktopHotKeys):
                     case nameof(_settings.MoveWindowDesktopHotKeyModifiers):
                         setupDesktopMenu();
+                        break;
+                    case nameof(_settings.EnableFrontProgramMenu):    // Roda addition (10 Dec 2026, 1925A)
+                        setupFrontProgramMenu();
                         break;
                 }
             }

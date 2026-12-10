@@ -65,6 +65,11 @@ namespace Roda
             {
                 return aiStateExit;
             }
+            // 2652B: "/add-apk <file>" (a double-click on an .apk) hands the file to the running Roda and starts nothing
+            if (ApkSignal.TryRunFromCommandLine(args, out int apkExit))
+            {
+                return apkExit;
+            }
             // 2025A: "/w11ppi-panel off|on" (run with administrator rights by the info stamp) switches W11PPI's panel task only
             if (W11ppiPanelSwitch.TryRunFromCommandLine(args, out int panelExit))
             {
@@ -216,6 +221,8 @@ namespace Roda
             StartupMarks.Mark("app object");
             QuitSignal.Listen(() => app.Dispatch(app.ExitRoda));   // "Roda.exe /quit" from a script or a terminal
 #if !RODAPE
+            // 2652B: an .apk double-clicked in Explorer goes to the Android room, which asks first
+            ApkSignal.Listen(apk => app.Dispatch(() => Roda.MenuBar.AndroidRoomService.Instance?.AddFromExplorer(apk)));
             // 2016B 2025D: the info stamp's alerts go to the action centre (looked up when one is posted)
             Roda.DynamicDesktop.InfoStamp.InfoStampService.PostAlert = (key, title, message, red, actionText, act) =>
             {

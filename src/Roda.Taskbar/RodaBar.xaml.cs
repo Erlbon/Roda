@@ -320,6 +320,10 @@ namespace Roda.Taskbar
                     if (string.IsNullOrEmpty(title) && mw != null) title = mw.Title ?? "";
                     entry.Title = title;
 
+                    // 2592A: the program's own name, only while the line shows it (asked until it is found; cached)
+                    if (entry.ProgramTextMode == 3 && string.IsNullOrEmpty(entry.ProgramName))
+                        entry.ProgramName = ProgramNames.Resolve(entry.Handle, entry.ExePath);
+
                     if (entry.Icon == null && mw?.Icon != null)
                     {
                         entry.Icon = mw.Icon; // ManagedShell's icon costs nothing here: always taken when it comes
@@ -421,13 +425,19 @@ namespace Roda.Taskbar
         }
 
         #region Roda switches (3 Dec 2026, 841A and 842B)
-        /// <summary>Settings.RodaBarProgramText, kept to 0-2 (1, the file name, when there are no Settings).</summary>
+        /// <summary>Settings.RodaBarProgramText, kept to 0-3 (1, the file name, when there are no Settings). 3, the
+        /// program's own name (2592A, 10 Dec 2026), is not in RodaPE: there the file name is the useful fact.</summary>
         private int ProgramTextMode
         {
             get
             {
                 int mode = _settings?.RodaBarProgramText ?? 1;
-                return mode < 0 || mode > 2 ? 1 : mode;
+#if RODAPE
+                int top = 2;
+#else
+                int top = 3;
+#endif
+                return mode < 0 || mode > top ? 1 : mode;
             }
         }
 
@@ -462,7 +472,7 @@ namespace Roda.Taskbar
         private void UpdateCount()
         {
             txtCount.Text = "(" + _entries.Count + ")";
-            txtListHead.Text = "Open windows: " + _entries.Count; // RodaPE change (2 Dec 2026, card 441): the ternary had two equal branches
+            txtListHead.Text = $"Open windows: {_entries.Count}"; // RodaPE change (2 Dec 2026, card 441): the ternary had two equal branches
             txtListEmpty.Visibility = _entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             txtSwitchEmpty.Visibility = txtListEmpty.Visibility;
         }
@@ -563,7 +573,7 @@ namespace Roda.Taskbar
             menu.Items.Add(MenuEntry("Maximise", "IconMaximize", !zoomed || iconic, () => RodaBarNative.Maximize(entry.Handle)));
             menu.Items.Add(MenuEntry("Restore", "IconRestore", iconic || zoomed, () => RodaBarNative.Restore(entry.Handle)));
             bool onTop = RodaBarNative.IsTopmost(entry.Handle);
-            menu.Items.Add(MenuEntry(onTop ? "Stop keeping on top" : "Keep on top", "IconPin", true, () => SetKeepOnTop(entry, !onTop)));
+            menu.Items.Add(MenuEntry(onTop ? "Stop keeping on top" : "Keep on top", onTop ? "IconPin" : "IconPinOff", true, () => SetKeepOnTop(entry, !onTop)));
             menu.Items.Add(new Separator());
             menu.Items.Add(MenuEntry("Close", "IconClose", true, () => RodaBarNative.Close(entry.Handle)));
             menu.Placement = PlacementMode.MousePoint;
@@ -602,6 +612,8 @@ namespace Roda.Taskbar
             // The icon follows the menu's own text colour, so it reads in a light or a dark menu theme.
             ((System.Windows.Shapes.Path)item.Icon).SetBinding(Shape.StrokeProperty,
                 new System.Windows.Data.Binding("Foreground") { Source = item });
+            // 10 Dec 2026: the pushpin (IconPin) has three parts close together; a thinner line keeps them apart
+            if (iconKey == "IconPin" || iconKey == "IconPinOff") ((System.Windows.Shapes.Path)item.Icon).StrokeThickness = 1.1;
             item.Click += (s, e) => { action(); QueueRefresh(); };
             return item;
         }

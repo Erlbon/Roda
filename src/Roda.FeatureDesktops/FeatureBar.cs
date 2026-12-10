@@ -5,7 +5,7 @@
 // the AI kind shows one icon per session and AI window instead (2149A). Right: one layout button showing the layout in
 // use, which opens the list of the three with their pictures (the AI desktop's 2148B, for every kind: 2299A; the
 // "Hide Roda's bars here" tick moved into the desktop's menu, and the bar is 22 px, as on card 2142). First drawn as in
-// C:\Temp\Claude\roda-media-desktop\second-bar.html, which Erlend approved on 7 Dec ("build it like the drawing").
+// second-bar.html (the roda-media-desktop scratch folder, outside the repo), which Erlend approved on 7 Dec ("build it like the drawing").
 
 using System;
 using System.Collections.Generic;

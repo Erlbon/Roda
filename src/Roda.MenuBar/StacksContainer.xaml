@@ -41,7 +41,7 @@
                                 <MenuItem Header="{Binding Path=(l10n:DisplayString.sStacks_OpenOnDesktop)}" Name="miOpenOnDesktop" Click="OpenDesktop_Click"  CommandParameter="{Binding Path=Path}" />
                             </ContextMenu>
                         </Menu.ContextMenu>
-                        <MenuItem Header="{Binding Path=DisplayName, Mode=OneTime}" HeaderTemplate="{StaticResource StackHeaderTemplate}" TextBlock.FontWeight="SemiBold" CommandParameter="{Binding}" Style="{StaticResource RodaStacksStyle}" ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}" Margin="0" PreviewMouseUp="NameLabel_PreviewMouseUp" PreviewMouseDown="NameLabel_PreviewMouseDown" SubmenuOpened="MenuItem_OnSubmenuOpened">
+                        <MenuItem Header="{Binding Path=DisplayName, Mode=OneTime}" HeaderTemplate="{StaticResource StackHeaderTemplate}" TextBlock.FontWeight="SemiBold" CommandParameter="{Binding}" Style="{StaticResource RodaStacksStyle}" ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}" Margin="0" PreviewMouseUp="NameLabel_PreviewMouseUp" PreviewMouseDown="NameLabel_PreviewMouseDown" SubmenuOpened="MenuItem_OnSubmenuOpened" Loaded="StackItem_Loaded">
                             <MenuItem></MenuItem>
                         </MenuItem>
                     </Menu>
@@ -65,7 +65,7 @@
                                 <MenuItem Header="{Binding Path=(l10n:DisplayString.sStacks_Remove)}" Click="Remove_Click" CommandParameter="{Binding}" />
                             </ContextMenu>
                         </Menu.ContextMenu>
-                        <MenuItem Header="{Binding Path=DisplayName, Mode=OneTime}" HeaderTemplate="{StaticResource StackHeaderTemplate}" TextBlock.FontWeight="SemiBold" CommandParameter="{Binding}" Style="{StaticResource RodaStacksStyle}" ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}" Margin="0" PreviewMouseUp="NameLabel_PreviewMouseUp" PreviewMouseDown="NameLabel_PreviewMouseDown" SubmenuOpened="MenuItem_OnSubmenuOpened">
+                        <MenuItem Header="{Binding Path=DisplayName, Mode=OneTime}" HeaderTemplate="{StaticResource StackHeaderTemplate}" TextBlock.FontWeight="SemiBold" CommandParameter="{Binding}" Style="{StaticResource RodaStacksStyle}" ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}" Margin="0" PreviewMouseUp="NameLabel_PreviewMouseUp" PreviewMouseDown="NameLabel_PreviewMouseDown" SubmenuOpened="MenuItem_OnSubmenuOpened" Loaded="StackItem_Loaded">
                             <MenuItem></MenuItem>
                         </MenuItem>
                     </Menu>

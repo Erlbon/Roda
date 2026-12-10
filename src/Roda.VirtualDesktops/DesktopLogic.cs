@@ -50,8 +50,12 @@ namespace Roda.VirtualDesktops
             return ids;
         }
 
+        /// <summary>10 Dec 2026 (W1): the name Windows gives a desktop that has none ("Desktop 2") is Roda's own word, so
+        /// it goes through the text tables. Roda sets this when it starts; tests and anything else keep the English.</summary>
+        public static Func<string, string> Translate { get; set; } = english => english;
+
         public static string DisplayName(string name, int number) =>
-            string.IsNullOrWhiteSpace(name) ? "Desktop " + number : name.Trim();
+            string.IsNullOrWhiteSpace(name) ? (Translate?.Invoke("Desktop " + number) ?? "Desktop " + number) : name.Trim();
 
         /// <summary>The name beside the icon on the menu bar, cut short when long (1848A+B); the full name is on hover.</summary>
         public static string ShortName(string name, int max = 18)

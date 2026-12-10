@@ -228,7 +228,7 @@ namespace Roda.MenuBarExtensions
                 {
                     _cFields.IsEnabled = false;
                     _cFields.Opacity = 0.45;
-                    _cNote.Text = "Outside this calendar's range here: " + ClockCalendars.RangeText(c) + " (Gregorian).";
+                    _cNote.Text = $"Outside this calendar's range here: {ClockCalendars.RangeText(c)} (Gregorian).";
                 }
                 else
                 {

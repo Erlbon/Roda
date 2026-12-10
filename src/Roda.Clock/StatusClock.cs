@@ -11,12 +11,14 @@ namespace Roda.Clock
         DigitsOnly
     }
 
-    /// <summary>The look of the big clock's round face (9 Dec 2026): Plain follows the theme; Dress and Commander keep
-    /// their own colours (2557A).</summary>
+    /// <summary>The look of the big clock's round face (9 Dec 2026): Plain follows the theme; Classic and Commander keep
+    /// their own colours (2557A). The names are shown as they are, in every language: they are the faces' styles
+    /// ("_keep" in texts.json). Classic was "Dress" until 10 Dec 2026 (Erlend: "dress" is a Norwegian word, for a
+    /// suit), and a saved "Dress" still reads as Classic.</summary>
     public enum BigClockFace
     {
         Plain,
-        Dress,
+        Classic,
         Commander,
         Skeleton   // the movement shows through a cut-out dial (9 Dec 2026; rates in Movement)
     }
@@ -42,7 +44,8 @@ namespace Roda.Clock
 
         /// <summary>The saved face (2554A-2557A): anything unknown is Plain.</summary>
         public static BigClockFace ParseFace(string saved)
-            => Enum.TryParse(saved, true, out BigClockFace face) && Enum.IsDefined(typeof(BigClockFace), face) ? face : BigClockFace.Plain;
+            => string.Equals(saved, "Dress", StringComparison.OrdinalIgnoreCase) ? BigClockFace.Classic   // saved before 10 Dec 2026
+             : Enum.TryParse(saved, true, out BigClockFace face) && Enum.IsDefined(typeof(BigClockFace), face) ? face : BigClockFace.Plain;
 
         /// <summary>The saved Commander dial (2556C): Black, Green, Blue or Cream; anything unknown is Black.</summary>
         public static string ParseDial(string saved)
@@ -62,10 +65,10 @@ namespace Roda.Clock
             return list[0];
         }
 
-        /// <summary>The Dress face's dials and the Plain face's (9 Dec 2026): the first is the start value. Plain was
+        /// <summary>The Classic face's dials and the Plain face's (9 Dec 2026): the first is the start value. Plain was
         /// "Theme" (it followed the theme, 2557A) or "Dark"; it is now Light or Dark in every theme (Erlend, 9 Dec
         /// 2026: "follow the theme is not important here"), and a saved "Theme" reads as Light.</summary>
-        public static readonly string[] DressDials = { "Silver", "Dark" };
+        public static readonly string[] ClassicDials = { "Silver", "Dark" };
         public static readonly string[] PlainDials = { "Light", "Dark" };
 
         /// <summary>The Skeleton face's dials: steel bridges over brass wheels, or gilt bridges over steel wheels.</summary>
@@ -74,7 +77,7 @@ namespace Roda.Clock
         /// <summary>A face's dials, the first being its start value.</summary>
         public static string[] DialsOf(BigClockFace face) => face switch
         {
-            BigClockFace.Dress => DressDials,
+            BigClockFace.Classic => ClassicDials,
             BigClockFace.Commander => CommanderDials,
             BigClockFace.Skeleton => SkeletonDials,
             _ => PlainDials
@@ -118,6 +121,13 @@ namespace Roda.Clock
             // sweep (Erlend, 9 Dec 2026: the watch faces are precision watches): the second hand glides, it does not step
             return (hour, minutes % 60.0 * 6.0, sweep ? now.TimeOfDay.TotalSeconds % 60.0 * 6.0 : now.Second * 6.0);
         }
+
+        /// <summary>The block folded to one line (Erlend, 10 Dec 2026: "the output I would normally get in a taskbar",
+        /// "You are clearly not using the same settings as the clock"): the menu bar clock's own text, from its own
+        /// format (Settings' TimeFormat, W for the week included), so it reads as the clock on the bar does. Nothing is
+        /// added beside it. The culture is Windows' own unless one is given (the tests).</summary>
+        public static string FoldedLine(DateTime now, string clockFormat, CultureInfo culture = null)
+            => IsoWeek.Format(now, string.IsNullOrWhiteSpace(clockFormat) ? "HH:mm" : clockFormat, culture);
 
         /// <summary>The line under the month view for a day that was clicked: "Fri 11 Dec: Dentist; 18:00 Choir".
         /// Null when the day has nothing on it.</summary>

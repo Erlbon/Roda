@@ -40,5 +40,8 @@ namespace Roda.ActionCentre
 
         /// <summary>"Show all desktops" at the bottom (1845B); off = only this desktop's programs.</summary>
         bool AllDesktops { get; set; }
+
+        /// <summary>The room shown last (2662A): "Programs" or "Android".</summary>
+        string Room { get; set; }
     }
 }

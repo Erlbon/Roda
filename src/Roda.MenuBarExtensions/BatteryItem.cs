@@ -60,7 +60,7 @@ namespace Roda.MenuBarExtensions
                 int pct = (int)Math.Round(ps.BatteryLifePercent * 100);
                 bool plugged = ps.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online;
                 _text.Text = pct + " %";
-                ToolTip = "Battery: " + pct + " %, " + (plugged ? "plugged in" : "on battery");
+                ToolTip = plugged ? $"Battery: {pct} %, plugged in" : $"Battery: {pct} %, on battery";
             }
             catch (Exception ex)
             {

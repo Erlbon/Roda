@@ -567,6 +567,11 @@
                                       Name="chkEnableDesktopMenu">
                                 <Label Content="Desktop" />
                             </CheckBox>
+                            <!-- Roda addition (10 Dec 2026, 1925A): the front program's name and its window menu; hidden in RodaPE -->
+                            <CheckBox IsChecked="{Binding Path=EnableFrontProgramMenu, UpdateSourceTrigger=PropertyChanged}"
+                                      Name="chkEnableFrontProgramMenu">
+                                <Label Content="Program in front" />
+                            </CheckBox>
                             <TextBlock Name="txtDesktopReach" TextWrapping="Wrap" MaxWidth="330" Margin="24,0,0,4" FontSize="11.5" Opacity="0.75" />
                         </StackPanel>
                         <StackPanel Orientation="Vertical" Margin="10,0,0,0">
@@ -594,9 +599,8 @@
                                Name="txtScreensHeader"
                                Style="{StaticResource SettingGroupHeader}" />
                     <StackPanel Orientation="Vertical" Name="pnlScreens" />
-                    <TextBlock Text="Clock"
-                               Style="{StaticResource SettingGroupHeader}" />
-                    <StackPanel Orientation="Vertical" Name="pnlClock" />
+                    <!-- Roda change (10 Dec 2026, 2641A): the Clock group moved to the Status panel page
+                         (SettingsStatusPanelTab.cs) -->
                     <!-- Roda addition (4 Dec 2026, cards 919A-925B): the screen grabber, both builds -->
                     <StackPanel Orientation="Vertical" Name="pnlScreenGrabber">
                         <TextBlock Text="Screenshots"
@@ -988,6 +992,7 @@
                             <ComboBoxItem Content="Nothing" />
                             <ComboBoxItem Content="The program's file name" />
                             <ComboBoxItem Content="The program's full path" />
+                            <ComboBoxItem Content="The program's own name" />
                         </ComboBox>
                     </StackPanel>
                     <CheckBox IsChecked="{Binding Path=EnableTaskbarThumbnails, UpdateSourceTrigger=PropertyChanged}"
