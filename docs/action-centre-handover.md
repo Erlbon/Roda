@@ -1170,7 +1170,7 @@ least if we have a number of desktops to chose from". This changes 494 and 2195A
 - RodaBar: `RodaBar.Desktops.cs` follows `VirtualDesktopTaskbarFilter`; marks and goes to other desktops' windows.
 - Feature desktops: `FeatureDesktopHost.EveryDesktop.cs` (2202A), given back on stop and exit.
 - Settings: the "Desktop" menu-bar tick with the reach line; three key rows. Control channel: `/ctl desktops ...`.
-- Everything is under `#if !RODAPE`. Not built: the window-menu half of 2200A (the 1925A window menu does not exist yet).
+- Everything is under `#if !RODAPE`. Not built: the window-menu half of 2200A. The 1925A window menu exists since 10 Dec 2026 (FrontProgramMenu: restore/maximise, minimise, move to screen, move to desktop, close); its two "on every desktop" lines (2200A) are not in it yet.
 - Tried live on build 26200 (reach Full): new desktop, rename, move a window to it, the app bar's "this desktop" and
   "all desktops" lists with marks, the desktop list, close desktop. Switching and the keys were not tried live.
 
