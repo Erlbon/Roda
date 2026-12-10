@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 
@@ -57,6 +59,7 @@ namespace Roda.Clock
             FilePath = null;
             _onDisk = null;
             Problem = null;
+            _undo = null;
             List = TaskList.Parse(null);
         }
 
@@ -91,17 +94,62 @@ namespace Roda.Clock
             return changed;
         }
 
+        /// <summary>Removes a task; <see cref="Undo"/> puts it back.</summary>
         public bool Remove(ClockTask task)
         {
             if (!IsOpen) return false;
             Read();
-            bool changed = List.Remove(task);
-            if (changed) Written();
-            return changed;
+            ClockTask found = List.Find(task);   // the file may have been read again: the task as it is now
+            int line = List.Take(found);
+            if (line < 0) return false;
+            _undo = new List<(ClockTask, int)> { (found, line) };
+            Written(keepUndo: true);
+            return true;
         }
 
-        private void Written()
+        /// <summary>Removes every done task at once (10 Dec 2026); <see cref="Undo"/> puts them all back. The count
+        /// removed.</summary>
+        public int RemoveDone()
         {
+            if (!IsOpen) return 0;
+            Read();
+            var taken = new List<(ClockTask, int)>();
+            foreach (ClockTask done in List.Tasks.Where(t => t.Done).ToList())
+            {
+                int line = List.Take(done);
+                if (line >= 0) taken.Add((done, line));
+            }
+            if (taken.Count == 0) return 0;
+            _undo = taken;
+            Written(keepUndo: true);
+            return taken.Count;
+        }
+
+        /// <summary>What the last removal took (10 Dec 2026): the task's words, or "3 done tasks"; null when there is
+        /// nothing to undo. Any other change ends the chance to undo.</summary>
+        public string UndoText => _undo == null ? null
+            : _undo.Count == 1 ? _undo[0].Task.Text
+            : $"{_undo.Count} done tasks";
+
+        /// <summary>Puts back what the last removal took, each on the line it stood on.</summary>
+        public bool Undo()
+        {
+            if (!IsOpen || _undo == null) return false;
+            Read();
+            // the last taken first: each line number was counted with the ones before it already gone
+            for (int i = _undo.Count - 1; i >= 0; i--) List.Restore(_undo[i].Task, _undo[i].Line);
+            Written();
+            return true;
+        }
+
+        /// <summary>The chance to undo ends (the panel closed).</summary>
+        public void ForgetUndo() => _undo = null;
+
+        private List<(ClockTask Task, int Line)> _undo;
+
+        private void Written(bool keepUndo = false)
+        {
+            if (!keepUndo) _undo = null;
             Save();
             Changed?.Invoke(this, EventArgs.Empty);
         }
