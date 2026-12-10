@@ -72,6 +72,15 @@ namespace Roda.Common
             set => Set(ref _enableSettingsMenu, value);
         }
 
+        // Roda addition (10 Dec 2026, 1925A): the front program's name in bold at the end of the menu bar's left side, on
+        // the screen where its window is, with the window menu; on by default; desktop build only.
+        private bool _enableFrontProgramMenu = true;
+        public bool EnableFrontProgramMenu
+        {
+            get => _enableFrontProgramMenu;
+            set => Set(ref _enableFrontProgramMenu, value);
+        }
+
         // 2047A: the pinned lines' ids in order (WindowsSettingsPages ids); a new install starts with Control Panel and
         // Windows Update.
         private string[] _settingsMenuPins = { "controlpanel", "windowsupdate" };
