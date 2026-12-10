@@ -156,10 +156,10 @@ namespace Roda.Ai.Tests
         [Fact]
         public void DashReadsTheHookFromStandardInput()
         {
-            string hook = "{\"session_id\":\"abc-123\",\"cwd\":\"C:\\\\Dev\\\\Roda\",\"hook_event_name\":\"Stop\"}";
+            string hook = "{\"session_id\":\"abc-123\",\"cwd\":\"C:\\\\Code\\\\Roda\",\"hook_event_name\":\"Stop\"}";
             var m = AiStateMessage.FromArgs(new[] { "-", "done", "client=claude-code" }, () => hook);
             Assert.Equal("abc-123", m.Session);
-            Assert.Equal(@"C:\Dev\Roda", m.Cwd);
+            Assert.Equal(@"C:\Code\Roda", m.Cwd);
             Assert.Equal(AiState.Done, m.State);
         }
 
@@ -237,7 +237,7 @@ namespace Roda.Ai.Tests
             var list = new AiSessions(id => id == "claude-code" ? "Claude Code" : null);
             list.Apply(M("abcdef123456", AiState.Working), T0);
             Assert.Equal("Claude Code abcdef12", list.All[0].Name);
-            list.Apply(M("abcdef123456", AiState.Done, @"C:\Dev\Roda\"), T0.AddSeconds(1));
+            list.Apply(M("abcdef123456", AiState.Done, @"C:\Code\Roda\"), T0.AddSeconds(1));
             Assert.Equal("Roda", list.All[0].Name);
             var named = M("abcdef123456", AiState.Working);
             named.Name = "Release notes";
@@ -290,7 +290,7 @@ namespace Roda.Ai.Tests
         }
 
         [Theory]
-        [InlineData(@"C:\Dev\Roda", "Roda")]
+        [InlineData(@"C:\Code\Roda", "Roda")]
         [InlineData("/home/me/proj/", "proj")]
         [InlineData(@"D:\", @"D:")]
         [InlineData("", null)]
