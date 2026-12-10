@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using Roda.Common;
@@ -203,6 +204,13 @@ namespace Roda.MenuBar {
             ShellFolder replacedDir = dropContainer.DataContext as ShellFolder;
 
             string[] fileNames = e.Data.GetData(DataFormats.FileDrop) as string[];
+#if !RODAPE
+            if (fileNames != null && DropIntoFolder(replacedDir, fileNames, e))   // 2616A
+            {
+                e.Handled = true;
+                return;
+            }
+#endif
             if (fileNames != null)
             {
                 foreach (string fileName in fileNames)
@@ -258,8 +266,123 @@ namespace Roda.MenuBar {
 
         #endregion
 
-        // 2590A (10 Dec 2026): the stacks are flat at rest like the other left items
-        private void StackItem_Loaded(object sender, RoutedEventArgs e) => Roda.Common.FlatMenuButton.Apply(sender as MenuItem);
+        // 2590A (10 Dec 2026): the stacks are flat at rest like the other left items; 2616A: in the desktop build each is
+        // an icon button with a mark inside its folder, and the ones that do not fit fold into the » menu (2612B)
+        private void StackItem_Loaded(object sender, RoutedEventArgs e)
+        {
+            var item = sender as MenuItem;
+#if !RODAPE
+            if (item != null && item.Header is string && item.DataContext is ShellFolder folder)
+                BarIcons.MakeFolderButton(item, folder, drive: (item.Parent as Menu)?.Name == "DrivesMenu");
+#endif
+            Roda.Common.FlatMenuButton.Apply(item);
+            ScheduleRefold();
+        }
+
+#if !RODAPE
+        /// <summary>Where the left half of the bar ends, for the fold: set by the bar (the half's width less the fixed
+        /// buttons). Without it nothing folds.</summary>
+        internal Func<double> AvailableWidth { get; set; }
+
+        private bool _refoldQueued;
+        private bool _wired;
+        private readonly System.Collections.Generic.List<ShellFolder> _folded = new System.Collections.Generic.List<ShellFolder>();
+
+        private void ScheduleRefold()
+        {
+            if (!_wired)
+            {
+                _wired = true;
+                BarIcons.StyleButton(MoreMenu, "More folders");
+                try { StacksManager.Instance.StackLocations.CollectionChanged += (s, a) => ScheduleRefold(); } catch { }
+            }
+            if (_refoldQueued) return;
+            _refoldQueued = true;
+            Dispatcher.BeginInvoke(new Action(() => { _refoldQueued = false; Refold(); }), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        /// <summary>2612B: shows as many folder buttons as the left half has room for; the rest fold into the » menu, the
+        /// last folders first.</summary>
+        internal void Refold()
+        {
+            double available = AvailableWidth?.Invoke() ?? 0;
+            if (available <= 0) return;
+            var buttons = new System.Collections.Generic.List<(FrameworkElement Host, ShellFolder Folder)>();
+            foreach (ItemsControl list in new[] { DrivesItems, FolderItems })
+            {
+                for (int i = 0; i < list.Items.Count; i++)
+                {
+                    var host = list.ItemContainerGenerator.ContainerFromIndex(i) as FrameworkElement;
+                    if (host == null) return;   // not made yet: its Loaded asks again
+                    buttons.Add((host, list.Items[i] as ShellFolder));
+                }
+            }
+            int shown = BarLayout.FoldedVisibleCount(buttons.Count, BarLayout.IconButtonStep, available, BarLayout.IconButtonStep);
+            _folded.Clear();
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                buttons[i].Host.Visibility = i < shown ? Visibility.Visible : Visibility.Collapsed;
+                if (i >= shown && buttons[i].Folder != null) _folded.Add(buttons[i].Folder);
+            }
+            MoreHost.Visibility = _folded.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void MoreMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            if (!ReferenceEquals(e.OriginalSource, MoreMenu)) return;
+            MoreMenu.Items.Clear();
+            foreach (ShellFolder folder in _folded)
+            {
+                ShellFolder target = folder;
+                var item = new MenuItem { Header = (target.DisplayName ?? "").Replace("_", "__"), ToolTip = target.Path };
+                item.Click += (s, a) => OpenDir(target.Path, true);
+                MoreMenu.Items.Add(item);
+            }
+        }
+
+        // 2616A: a file dropped on a folder button goes into the folder. Folders dropped on a button still join the bar
+        // there, as before.
+        private void StackMenu_DragOver(object sender, DragEventArgs e)
+        {
+            if (!(e.Data.GetData(DataFormats.FileDrop) is string[] names) || !names.Any(System.IO.File.Exists)) return;
+            if (!((sender as Menu)?.DataContext is ShellFolder folder)) return;
+            DropAction action = BarLayout.DropActionFor(names, folder.Path, ctrl: (e.KeyStates & DragDropKeyStates.ControlKey) != 0, shift: (e.KeyStates & DragDropKeyStates.ShiftKey) != 0);
+            e.Effects = action == DropAction.Copy ? DragDropEffects.Copy : action == DropAction.Move ? DragDropEffects.Move : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private bool DropIntoFolder(ShellFolder folder, string[] names, DragEventArgs e)
+        {
+            if (folder == null || !names.Any(System.IO.File.Exists)) return false;
+            DropAction action = BarLayout.DropActionFor(names, folder.Path, ctrl: (e.KeyStates & DragDropKeyStates.ControlKey) != 0, shift: (e.KeyStates & DragDropKeyStates.ShiftKey) != 0);
+            if (action == DropAction.None) return true;
+            string into = folder.Path;
+            // after the drop has finished, so the program the files came from is not held up by Windows' own copy dialog
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                foreach (string source in names)
+                {
+                    try
+                    {
+                        string target = System.IO.Path.Combine(into, System.IO.Path.GetFileName(source.TrimEnd('\\', '/')));
+                        bool isFile = System.IO.File.Exists(source);
+                        var ui = Microsoft.VisualBasic.FileIO.UIOption.AllDialogs;
+                        var cancel = Microsoft.VisualBasic.FileIO.UICancelOption.DoNothing;
+                        if (isFile && action == DropAction.Move) Microsoft.VisualBasic.FileIO.FileSystem.MoveFile(source, target, ui, cancel);
+                        else if (isFile) Microsoft.VisualBasic.FileIO.FileSystem.CopyFile(source, target, ui, cancel);
+                        else if (action == DropAction.Move) Microsoft.VisualBasic.FileIO.FileSystem.MoveDirectory(source, target, ui, cancel);
+                        else Microsoft.VisualBasic.FileIO.FileSystem.CopyDirectory(source, target, ui, cancel);
+                    }
+                    catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning($"Stacks: could not put {source} in {into}: {ex.Message}"); }
+                }
+            }));
+            return true;
+        }
+#else
+        private void ScheduleRefold() { }
+        private void StackMenu_DragOver(object sender, DragEventArgs e) { }
+        private void MoreMenu_Opened(object sender, RoutedEventArgs e) { }
+#endif
 
         private void MenuItem_OnSubmenuOpened(object sender, RoutedEventArgs e)
         {

@@ -1485,6 +1485,9 @@
   "{0} was saved": "{0}이(가) 저장되었습니다"
  },
  "nb_NO": {
+  "Previous desktop": "Forrige skrivebord",
+  "Next desktop": "Neste skrivebord",
+  "More folders": "Flere mapper",
   "1 of them is linked by its name only: check it before updating.": "1 av dem er koblet bare etter navnet: sjekk det før oppdatering.",
   "1 program has an update": "1 program har en oppdatering",
   "1 program has an update.": "1 program har en oppdatering.",
@@ -5584,6 +5587,21 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "M1.5,3.5 h4.5 l1.5,1.5 h7 v8.5 h-13 z": "keep (icon path data)",
+  "M2,10 h12 v3.5 h-12 z M2,10 l1.8,-5.5 h8.4 l1.8,5.5 M11.5,11.7 h.01": "keep (icon path data)",
+  "M2,2 L6.5,6.5 L2,11": "keep (icon path data)",
+  "M6.5,2 L2,6.5 L6.5,11": "keep (icon path data)",
+  "M5.7,6.6 h3.2 l1.6,1.6 v3.9 h-4.8 z": "keep (icon path data)",
+  "M50,43 L50,22 M50,57 L50,78 M43,50 L22,50 M57,50 L78,50": "keep (icon path data)",
+  "M8,6.7 v4.9 M6,9.9 l2,2 l2,-2": "keep (icon path data)",
+  "Descargas": "name (a folder's name in another language, BarLayout.cs)",
+  "Documenti": "name (a folder's name in another language, BarLayout.cs)",
+  "Documentos": "name (a folder's name in another language, BarLayout.cs)",
+  "Dokumente": "name (a folder's name in another language, BarLayout.cs)",
+  "Dokumenter": "name (a folder's name in another language, BarLayout.cs)",
+  "Downloads": "name (a folder's name in another language, BarLayout.cs)",
+  "Nedlasting": "name (a folder's name in another language, BarLayout.cs)",
+  "Nedlastinger": "name (a folder's name in another language, BarLayout.cs)",
   "Chocolatey: ": "name (a package manager, before a package id in a tooltip, RecommendedProgramsWindow.cs)",
   "Android": "name (the Android room's tab, AndroidRoom.cs)",
   "launch activity:": "parsing (WineDroid's text list, WineDroid.cs)",
