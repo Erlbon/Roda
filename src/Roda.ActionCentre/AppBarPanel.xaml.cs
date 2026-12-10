@@ -131,7 +131,9 @@ namespace Roda.ActionCentre
         private void UpdatePinLook()
         {
             Brush on = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
-            PinIcon.Stroke = _options.Pinned ? on : (Brush)TryFindResource("RodaBarText");
+            // 10 Dec 2026: pinned, the pushpin is filled amber with its part lines in the colour behind it (as the status panel)
+            PinIcon.Data = (Geometry)TryFindResource(_options.Pinned ? "IconPin" : "IconPinOff");
+            PinIcon.Stroke = _options.Pinned ? PanelWindow.PinCutBrush(PinButton) : (Brush)TryFindResource("RodaBarText");
             PinIcon.Fill = _options.Pinned ? on : Brushes.Transparent;
             PinButton.ToolTip = _options.Pinned ? "Unpin: close when the pointer leaves" : "Keep the app bar open";
         }
