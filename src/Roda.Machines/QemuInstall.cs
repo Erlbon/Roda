@@ -1,4 +1,4 @@
-// Roda addition (10 Dec 2026, 2610A). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition (10 Dec 2026, 2630A). Licensed under the Apache License 2.0, like the rest of this tree.
 // Which QEMU Roda uses, and what it can do. Roda's own QEMU lives in C:\Roda\QEMU (fetched from a release of
 // Erlbon/qemu, only on a yes); a QEMU already on the PC can be picked instead. Roda asks the QEMU itself what it has
 // (its accelerators, its screens, its firmware) and greys out the rest.
@@ -161,7 +161,7 @@ namespace Roda.Machines
         }
 
         /// <summary>The SPICE viewer (remote-viewer.exe) beside QEMU, on the PATH or from virt-viewer's installer;
-        /// null when there is none (2613A: "Open in SPICE viewer" only where one is on the PC).</summary>
+        /// null when there is none (2633A: "Open in SPICE viewer" only where one is on the PC).</summary>
         public static string FindSpiceViewer(QemuInstall install)
         {
             if (install != null)

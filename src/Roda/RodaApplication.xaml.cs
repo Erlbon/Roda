@@ -196,8 +196,8 @@ namespace Roda
         }
 
 #if !RODAPE
-        // Roda addition (10 Dec 2026, 2621A): before a sign-out or shutdown, each running QEMU machine is saved to its
-        // saved.state, as Save does (2615A), so nothing in it is lost. This runs while Windows asks the programs whether
+        // Roda addition (10 Dec 2026, 2641A): before a sign-out or shutdown, each running QEMU machine is saved to its
+        // saved.state, as Save does (2635A), so nothing in it is lost. This runs while Windows asks the programs whether
         // the session may end (WM_QUERYENDSESSION), before any program is ended, so the QEMUs are still there. Windows
         // shows the reason on its "these apps are preventing sign-out" screen, and the sign-out can still be forced.
         private void SaveQemuMachinesBeforeSessionEnds()

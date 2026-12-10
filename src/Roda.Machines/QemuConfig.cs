@@ -1,4 +1,4 @@
-// Roda addition (10 Dec 2026, 2611A, 2614C, 2618C, 2619A, 2620A). Licensed under the Apache License 2.0.
+// Roda addition (10 Dec 2026, 2631A, 2634C, 2638C, 2639A, 2640A). Licensed under the Apache License 2.0.
 // machine.json: Roda's description of a QEMU machine, in the machine's own folder beside its disk. A machine is the
 // folder: copy it to another PC and it runs there too.
 using System;
@@ -10,7 +10,7 @@ using System.Text.Json.Serialization;
 
 namespace Roda.Machines
 {
-    /// <summary>One port passed from this PC to the machine (2620A): host port to guest port.</summary>
+    /// <summary>One port passed from this PC to the machine (2640A): host port to guest port.</summary>
     public sealed class QemuPort
     {
         /// <summary>"tcp" or "udp".</summary>
@@ -38,10 +38,10 @@ namespace Roda.Machines
 
         public string Name { get; set; }
 
-        /// <summary>2614C: "modern" (q35, UEFI) or "older" (pc, BIOS).</summary>
+        /// <summary>2634C: "modern" (q35, UEFI) or "older" (pc, BIOS).</summary>
         public string Firmware { get; set; } = "modern";
 
-        /// <summary>2619A: "linux", "windows" or "other"; picks devices the guest knows (Windows: AHCI disk, Intel
+        /// <summary>2639A: "linux", "windows" or "other"; picks devices the guest knows (Windows: AHCI disk, Intel
         /// network card; others: virtio).</summary>
         public string Guest { get; set; } = "linux";
 
@@ -51,21 +51,21 @@ namespace Roda.Machines
         /// <summary>The disk, relative to the folder (disk.qcow2), or a full path.</summary>
         public string Disk { get; set; } = DiskName;
 
-        /// <summary>2618C: the original disk the overlay reads from, left as it is; null when the disk is whole.</summary>
+        /// <summary>2638C: the original disk the overlay reads from, left as it is; null when the disk is whole.</summary>
         public string BaseDisk { get; set; }
 
         /// <summary>A disc in the CD drive (.iso), or null.</summary>
         public string Cd { get; set; }
 
-        /// <summary>2619A: a driver disc in a second CD drive, or null.</summary>
+        /// <summary>2639A: a driver disc in a second CD drive, or null.</summary>
         public string DriverCd { get; set; }
 
-        /// <summary>2620A: "user" (QEMU's built-in network, no driver, no administrator rights) or "none".</summary>
+        /// <summary>2640A: "user" (QEMU's built-in network, no driver, no administrator rights) or "none".</summary>
         public string Network { get; set; } = "user";
 
         public List<QemuPort> Ports { get; set; } = new List<QemuPort>();
 
-        /// <summary>Snapshot tag to the name shown in Roda (2616A Rename: qcow2 snapshots cannot be renamed).</summary>
+        /// <summary>Snapshot tag to the name shown in Roda (2636A Rename: qcow2 snapshots cannot be renamed).</summary>
         public Dictionary<string, string> SnapshotNames { get; set; } = new Dictionary<string, string>();
 
         public DateTime Created { get; set; } = DateTime.Now;

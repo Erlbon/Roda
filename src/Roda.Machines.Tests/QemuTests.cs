@@ -35,7 +35,7 @@ namespace Roda.Machines.Tests
     public class QemuConfigTests
     {
         [Fact]
-        public void DefaultsFollow2614C()
+        public void DefaultsFollow2634C()
         {
             var c = new QemuMachineConfig { Name = "Test" };
             Assert.True(c.IsModern);
@@ -237,7 +237,7 @@ namespace Roda.Machines.Tests
         [InlineData("a.iso", false, true, "qemu")]
         [InlineData("a.vhdx", false, true, "qemu")]
         [InlineData("a.qcow2", true, false, "hyperv")]
-        public void RunWithPicksByFile_2617A(string file, bool hyperV, bool qemu, string engine) =>
+        public void RunWithPicksByFile_2637A(string file, bool hyperV, bool qemu, string engine) =>
             Assert.Equal(engine, QemuCommandLine.EngineFor(file, hyperV, qemu));
 
         [Theory]
