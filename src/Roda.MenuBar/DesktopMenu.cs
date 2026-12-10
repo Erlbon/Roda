@@ -74,7 +74,7 @@ namespace Roda.MenuBar
             icon.VerticalAlignment = VerticalAlignment.Center;
             _header.Children.Add(icon);
             _header.Children.Add(new TextBlock { Text = DesktopLogic.ShortName(current.DisplayName).Replace("_", "__"), VerticalAlignment = VerticalAlignment.Center });
-            _root.ToolTip = current.DisplayName + " (desktop " + current.Number + " of " + _service.Desktops.Count + "). Turn the mouse wheel here to change desktop.";
+            _root.ToolTip = $"{current.DisplayName} (desktop {current.Number} of {_service.Desktops.Count}). Turn the mouse wheel here to change desktop.";
         }
 
         // 2197B: the wheel goes to the next (down) or previous (up) desktop, one step per notch, not faster than Windows'
@@ -111,7 +111,7 @@ namespace Roda.MenuBar
                 DockPanel.SetDock(count, Dock.Right);
                 row.Children.Add(count);
                 row.Children.Add(new TextBlock { Text = d.DisplayName, VerticalAlignment = VerticalAlignment.Center, FontWeight = d.IsCurrent ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260 });
-                var item = new MenuItem { Header = row, Tag = d, ToolTip = d.IsCurrent ? "The desktop you are on" : "Go to " + d.DisplayName };
+                var item = new MenuItem { Header = row, Tag = d, ToolTip = d.IsCurrent ? "The desktop you are on" : $"Go to {d.DisplayName}" };
                 DesktopInfo target = d;
                 item.Click += (s, e) => _service.Switch(target);
                 _root.Items.Add(item);
@@ -119,7 +119,7 @@ namespace Roda.MenuBar
 
             _root.Items.Add(new Separator());
             bool manage = _service.CanManage;
-            string why = manage ? null : "Not available on this Windows (build " + _service.WindowsBuild + ") yet";
+            string why = manage ? null : $"Not available on this Windows (build {_service.WindowsBuild}) yet";
             DesktopInfo current = _service.Current;
             _root.Items.Add(Action("New desktop", "Win+Ctrl+D", manage, why, () => _service.Create(switchTo: true)));
             _root.Items.Add(Action("Rename this desktop...", null, manage && current != null, why, () => RenameCurrent()));

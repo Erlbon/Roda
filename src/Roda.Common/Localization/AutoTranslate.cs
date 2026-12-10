@@ -103,6 +103,9 @@ namespace Roda.Common.Localization
                     break;
             }
             TranslateToolTip(fe);
+            // 10 Dec 2026 (W2): the names a screen reader speaks are Roda's words too
+            TranslateProperty(fe, System.Windows.Automation.AutomationProperties.NameProperty);
+            TranslateProperty(fe, System.Windows.Automation.AutomationProperties.HelpTextProperty);
         }
 
         private static void TranslateTextBlock(TextBlock tb)

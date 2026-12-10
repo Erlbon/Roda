@@ -328,7 +328,7 @@ namespace Roda.ActionCentre
             {
                 items.Add(new Separator());
                 List<OpenWindow> windows = line.Windows.ToList();
-                items.Add(Item(windows.Count == 1 ? "Close window" : "Close all " + windows.Count + " windows", true,
+                items.Add(Item(windows.Count == 1 ? "Close window" : $"Close all {windows.Count} windows", true,
                     () => { foreach (OpenWindow w in windows) WindowWatcher.Close(w.Handle); }));
             }
             return items;
