@@ -887,7 +887,13 @@ Answers of 7 Dec 2026 on the first Machines menu (machines-menu thread, branch c
   recommended: 2112A his own folders at the top of the menu, above the sections. 2113A a coloured dot on every machine
   (green running, amber on its way, blue saved, grey off), a word only for starting, stopping, saving, saved, paused.
   2114A Roda keeps a small .rdp file per remote computer in its own folder (address, user name, no password) and opens
-  that; one added from an .rdp file in Documents keeps opening that file. 2115A drop alerts for remote sessions wait for
+  that; one added from an .rdp file in Documents keeps opening that file. (10 Dec 2026, Erlend's report: the file was
+  named by the computer's id, so Remote Desktop Connection's title and taskbar button showed "ba042b8ada114...". It
+  is now `<folder>\<id>\<name>.rdp`, named after the computer; a renamed computer's file and the old `<id>.rdp` move
+  over with their settings. The same report: the menu did not show an open connection. A remote computer now gets the
+  green dot and "connected" while an mstsc or ssh process on this PC is connected to it (read from their command lines;
+  the remote computer is never probed), and a click on a connected Remote Desktop line brings its window to the front
+  instead of opening a second mstsc, which would take over the session.) 2115A drop alerts for remote sessions wait for
   Roda's own remote desktop window (1942A step 2); in step 1 alerts cover virtual machines only. 2116A "New machine from
   a disk or disc..." is one small window with values to change (4 GB, 2 processors, Default Switch, generation 2 or 1
   for a .vhd, a new 128 GB growing disk for an .iso, Secure Boot Windows/Linux/Off), "Make and start" opens VMConnect.
