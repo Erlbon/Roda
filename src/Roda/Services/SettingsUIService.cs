@@ -27,6 +27,10 @@ namespace Roda.Services
             _themeService = themeService;
             _updateService = updateService;
             _settings = settings;
+
+            // Roda addition (10 Dec 2026, 2671A): "Get Roda's QEMU..." (and later "Get it...", 2628A) opens the Spokes page
+            Roda.MenuBar.Spokes.SpokeManager.ShowPage = id =>
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => Show("spokes:" + id)));
         }
         
         public void Show()
@@ -49,7 +53,14 @@ namespace Roda.Services
             // Eventually extensions should be able to add their own tab to the settings window. To show their tab, they pass their extension GUID here.
 
             Show();
-            
+
+            // Roda addition (10 Dec 2026, 2621A 2671A): "spokes" or "spokes:<part>", the Spokes page at that part
+            if (tabIdentifier != null && (tabIdentifier == "spokes" || tabIdentifier.StartsWith("spokes:")))
+            {
+                SettingsUi.ShowSpokes(tabIdentifier.Length > 7 ? tabIdentifier.Substring(7) : null);
+                return;
+            }
+
             switch (tabIdentifier)
             {
                 case "desktop":

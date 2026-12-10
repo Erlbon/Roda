@@ -1,0 +1,438 @@
+// Roda addition (10 Dec 2026, Spoke Manager first slice): the shared release rules (ReleaseRules), spokes.json and its
+// rules (SpokeList), the rows of the Spokes page (PartRules), the record of installed parts and the folder work.
+// Every file these tests write is in a folder of their own under the system's temp folder, deleted afterwards.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using Roda.Common.Spokes;
+using Roda.Common.Updates;
+using Xunit;
+
+namespace Roda.Settings.Tests
+{
+    public class ReleaseRulesTests
+    {
+        private const string Hash = "9814b0bddfee431d9d75f4c3f0c7caf00e49ea524e070c166a484a014f66fbff";
+
+        private static string Release(string tag, params string[] assets) => "{\"tag_name\":\"" + tag + "\",\"html_url\":\"https://github.com/Erlbon/qemu/releases/tag/" + tag +
+            "\",\"published_at\":\"2026-12-10T12:00:00Z\",\"assets\":[" +
+            string.Join(",", assets.Select(a => "{\"name\":\"" + a + "\",\"size\":123,\"digest\":\"sha256:" + Hash + "\",\"browser_download_url\":\"https://x/" + a + "\"}")) + "]}";
+
+        [Theory]
+        [InlineData("roda-0.4.770", "0.4.770")]
+        [InlineData("v9.2.0", "9.2.0")]
+        [InlineData("qemu-9.2.0-roda.1", "9.2.0")]
+        [InlineData("roda-11.2.0-1", "11.2.0")]
+        public void VersionFromAnyTag_reads_from_the_first_digit(string tag, string expected) =>
+            Assert.Equal(Version.Parse(expected), ReleaseRules.VersionFromAnyTag(tag));
+
+        [Theory]
+        [InlineData("latest")]
+        [InlineData("")]
+        [InlineData(null)]
+        public void VersionFromAnyTag_gives_null_without_digits(string tag) => Assert.Null(ReleaseRules.VersionFromAnyTag(tag));
+
+        [Theory]
+        [InlineData("qemu-roda-win64.zip", "*win64*.zip", true)]
+        [InlineData("QEMU-RODA-WIN64.ZIP", "*win64*.zip", true)]
+        [InlineData("source.tar.xz", "*win64*.zip", false)]
+        [InlineData("Roda-wallpapers.zip", "Roda-wallpapers*.zip", true)]
+        [InlineData("Roda-wallpapers-0.4.770.zip", "Roda-wallpapers*.zip", true)]
+        [InlineData("Roda-wallpapers.zip.sig", "Roda-wallpapers*.zip", false)]
+        [InlineData("a+b(c).zip", "a+b(c).zip", true)]
+        public void NameFits_uses_star_only(string name, string pattern, bool fits) => Assert.Equal(fits, ReleaseRules.NameFits(name, pattern));
+
+        [Theory]
+        [InlineData("Erlbon/qemu", true)]
+        [InlineData("Erlbon/Spoke-Capio", true)]
+        [InlineData("Erlbon/../x", false)]
+        [InlineData("https://evil/x", false)]
+        [InlineData("Erlbon", false)]
+        [InlineData("Erlbon/qemu/releases", false)]
+        [InlineData("", false)]
+        public void IsRepository_takes_only_owner_and_name(string text, bool ok) => Assert.Equal(ok, ReleaseRules.IsRepository(text));
+
+        [Fact]
+        public void Parse_reads_every_file_and_finds_the_sums()
+        {
+            var r = ReleaseRules.Parse(Release("roda-11.2.0-1", "source.tar.xz", "qemu-roda-win64.zip", "SHA256SUMS"), "Erlbon/qemu");
+            Assert.Equal("Erlbon/qemu", r.Repository);
+            Assert.Equal(new Version(11, 2, 0), r.Version);
+            Assert.Equal(3, r.Assets.Count);
+            Assert.Equal("qemu-roda-win64.zip", r.Find("*win64*.zip").Name);
+            Assert.Equal(123, r.Find("*win64*.zip").Size);
+            Assert.Equal(Hash, r.Find("*win64*.zip").Sha256);
+            Assert.Equal("SHA256SUMS", r.Sums.Name);
+            Assert.Null(r.Find("*.exe"));
+            Assert.False(r.Draft);
+        }
+
+        [Fact]
+        public void Parse_refuses_what_it_cannot_read()
+        {
+            Assert.Null(ReleaseRules.Parse("not json", "Erlbon/qemu"));
+            Assert.Null(ReleaseRules.Parse("{\"message\":\"Not Found\"}", "Erlbon/qemu"));
+            Assert.Empty(ReleaseRules.Parse("{\"tag_name\":\"v1\",\"assets\":[{\"size\":1}]}", "Erlbon/qemu").Assets);
+        }
+
+        [Fact]
+        public void Roda_update_reads_the_same_release()
+        {
+            string json = Release("roda-0.4.770", "RodaSetup-0.4.770-x64.exe", "SHA256SUMS.txt", "spokes.json", "Roda-wallpapers.zip");
+            var info = UpdateRules.ParseLatest(json);
+            Assert.Equal("RodaSetup-0.4.770-x64.exe", info.Setup.Name);
+            Assert.Equal("SHA256SUMS.txt", info.Sums.Name);
+            Assert.Equal("spokes.json", info.Release.Find(SpokeList.FileName).Name);
+            Assert.NotNull(info.Release.Find("Roda-wallpapers*.zip"));
+        }
+
+        [Fact]
+        public void WhyNotSafe_needs_the_sums_and_github_to_agree()
+        {
+            const string other = "ee87815224bc793529fa07bb0e1be31f12fd3301957bafb011bd39fcee3600d3";
+            Assert.Null(ReleaseRules.WhyNotSafe(Hash, Hash, Hash));
+            Assert.Null(ReleaseRules.WhyNotSafe(Hash, Hash.ToUpperInvariant(), null));
+            Assert.NotNull(ReleaseRules.WhyNotSafe(Hash, null, Hash));
+            Assert.NotNull(ReleaseRules.WhyNotSafe(Hash, other, Hash));
+            Assert.NotNull(ReleaseRules.WhyNotSafe(Hash, Hash, other));
+        }
+    }
+
+    public class SpokeListTests
+    {
+        private static string List(string parts) => "{\"format\":1,\"parts\":[" + parts + "]}";
+
+        private const string Wallpapers = "{\"id\":\"wallpapers\",\"name\":\"Roda's wallpapers\",\"kind\":\"roda\",\"repository\":\"Erlbon/Roda\",\"asset\":\"Roda-wallpapers*.zip\",\"folder\":\"roda:Wallpapers\",\"check\":\"wallpapers.json\"}";
+
+        [Fact]
+        public void The_list_built_into_Roda_holds_Capio_the_wallpapers_and_QEMU()
+        {
+            var list = SpokeList.BuiltInList();
+            Assert.Equal(new[] { "capio", "wallpapers", "qemu" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A
+            Assert.Equal(PartKind.Roda, list[1].Kind);                          // 2672C
+            Assert.Equal("Erlbon/Roda", list[1].Repository);
+            Assert.Equal("drive:QEMU", list[2].Folder);                         // 2671A, 2642B
+            Assert.Equal("qemu-system-x86_64.exe", list[2].Check);
+        }
+
+        [Fact]
+        public void A_newer_format_or_an_unreadable_list_is_not_used()
+        {
+            Assert.Null(SpokeList.Parse("{\"format\":2,\"parts\":[]}"));
+            Assert.Null(SpokeList.Parse("{\"parts\":[]}"));
+            Assert.Null(SpokeList.Parse("garbage"));
+            Assert.Null(SpokeList.Parse(""));
+        }
+
+        [Fact]
+        public void Lines_that_break_a_rule_are_left_out()
+        {
+            var list = SpokeList.Parse(List(string.Join(",",
+                Wallpapers,
+                Wallpapers,                                                                     // the same id twice
+                "{\"id\":\"Bad Id\",\"name\":\"x\",\"kind\":\"builtin\"}",
+                "{\"id\":\"nokind\",\"name\":\"x\"}",
+                "{\"id\":\"far\",\"name\":\"x\",\"kind\":\"spoke\",\"repository\":\"Erlbon/Spoke-Far\",\"asset\":\"*.zip\",\"folder\":\"roda:..\\\\..\\\\Windows\",\"check\":\"a.exe\"}",
+                "{\"id\":\"path\",\"name\":\"x\",\"kind\":\"spoke\",\"repository\":\"Erlbon/Spoke-P\",\"asset\":\"*.zip\",\"folder\":\"C:\\\\Windows\",\"check\":\"a.exe\"}",
+                "{\"id\":\"exe\",\"name\":\"x\",\"kind\":\"spoke\",\"repository\":\"Erlbon/Spoke-E\",\"asset\":\"*.exe\",\"folder\":\"programs:Spoke-E\",\"check\":\"a.exe\"}",
+                "{\"id\":\"norepo\",\"name\":\"x\",\"kind\":\"program\",\"asset\":\"*.zip\",\"folder\":\"drive:X\",\"check\":\"a.exe\"}",
+                "{\"id\":\"data\",\"name\":\"x\",\"kind\":\"spoke\",\"repository\":\"Erlbon/Spoke-D\",\"asset\":\"*.zip\",\"folder\":\"programs:Spoke-D\",\"check\":\"a.exe\",\"data\":\"data:Roda\"}",
+                "{\"id\":\"vigil\",\"name\":\"Spoke-Vigil\",\"kind\":\"spoke\",\"repository\":\"Erlbon/Spoke-Vigil\",\"asset\":\"*win64*.zip\",\"folder\":\"programs:Spoke-Vigil\",\"check\":\"vigil.exe\",\"data\":\"data:Spoke-Vigil\",\"minRoda\":\"0.4.770\"}")));
+            Assert.Equal(new[] { "wallpapers", "vigil" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new Version(0, 4, 770), list[1].MinRoda);
+        }
+
+        [Theory]
+        [InlineData("roda:Wallpapers", false, true)]
+        [InlineData("drive:QEMU", false, true)]
+        [InlineData("programs:Spoke-Vigil", false, true)]
+        [InlineData("programs:Roda", false, false)]          // only a Spoke's own folder in Programs
+        [InlineData("data:Spoke-Vigil", true, true)]
+        [InlineData("data:Roda", true, false)]               // the tick can never reach Roda's own settings
+        [InlineData("data:Spoke-", true, false)]
+        [InlineData("roda:Spoke-Vigil", true, false)]
+        [InlineData("roda:..", false, false)]
+        [InlineData("roda:a\\b", false, false)]
+        [InlineData("roda:", false, false)]
+        [InlineData("windows:System32", false, false)]
+        [InlineData("Wallpapers", false, false)]
+        public void Folder_tokens_name_one_folder_in_a_known_place(string token, bool data, bool ok) =>
+            Assert.Equal(ok, SpokeList.FolderTokenOk(token, data));
+
+        [Fact]
+        public void Folder_tokens_resolve_under_their_roots()
+        {
+            var places = new PartPlaces { RodaFolder = @"C:\P\Roda", DriveRoot = @"C:\Roda", ProgramsFolder = @"C:\L\Programs", DataRoot = @"C:\L" };
+            Assert.Equal(@"C:\P\Roda\Wallpapers", SpokeList.ResolveFolder("roda:Wallpapers", places));
+            Assert.Equal(@"C:\Roda\QEMU", SpokeList.ResolveFolder("drive:QEMU", places));
+            Assert.Equal(@"C:\L\Programs\Spoke-Vigil", SpokeList.ResolveFolder("programs:Spoke-Vigil", places));
+            Assert.Equal(@"C:\L\Spoke-Vigil", SpokeList.ResolveFolder("data:Spoke-Vigil", places, data: true));
+            Assert.Null(SpokeList.ResolveFolder("data:Spoke-Vigil", places));                 // data only where data is asked for
+            Assert.Null(SpokeList.ResolveFolder("roda:..", places));
+        }
+
+        [Fact]
+        public void FitsRoda_follows_the_list_2623B()
+        {
+            var e = new PartEntry { Id = "x", Name = "x", Kind = PartKind.Spoke, MinRoda = new Version(0, 4, 770), MaxRoda = new Version(0, 9, 0) };
+            Assert.False(SpokeList.FitsRoda(e, new Version(0, 4, 761)));
+            Assert.True(SpokeList.FitsRoda(e, new Version(0, 4, 770)));
+            Assert.False(SpokeList.FitsRoda(e, new Version(0, 9, 1)));
+            Assert.True(SpokeList.FitsRoda(new PartEntry { Id = "y", Name = "y" }, new Version(0, 1, 0)));
+        }
+
+        [Fact]
+        public void FitsRelease_reads_part_json_2626A()
+        {
+            var roda = new Version(0, 4, 770);
+            Assert.Equal((true, false), SpokeList.FitsRelease(null, roda));
+            Assert.Equal((true, false), SpokeList.FitsRelease("{\"channels\":[1,2]}", roda));
+            Assert.Equal((false, true), SpokeList.FitsRelease("{\"channels\":[2]}", roda));     // a newer Roda speaks 2
+            Assert.Equal((false, false), SpokeList.FitsRelease("{\"channels\":[0]}", roda));    // this Roda has outgrown it
+            Assert.Equal((false, true), SpokeList.FitsRelease("{\"minRoda\":\"0.4.800\"}", roda));
+            Assert.Equal((true, false), SpokeList.FitsRelease("{\"minRoda\":\"0.4.700\",\"channels\":[1]}", roda));
+            Assert.Equal((true, false), SpokeList.FitsRelease("not json", roda));
+        }
+    }
+
+    public class PartRulesTests
+    {
+        private static readonly Version Roda = new Version(0, 4, 770);
+        private static readonly PartEntry Qemu = SpokeList.BuiltInList().First(p => p.Id == "qemu");
+        private static readonly PartEntry Capio = SpokeList.BuiltInList().First(p => p.Id == "capio");
+
+        private static PartLookup Found(string tag, long size = 52428800, bool fits = true, bool newerFits = false)
+        {
+            var file = new ReleaseFile { Name = "qemu-roda-win64.zip", Size = size, Url = "https://x/q" };
+            var release = new GitHubRelease { Repository = "Erlbon/qemu", Tag = tag, Version = ReleaseRules.VersionFromAnyTag(tag), Assets = new[] { file } };
+            return new PartLookup { Release = release, File = file, Fits = fits, NewerRodaFits = newerFits };
+        }
+
+        private static PartState State(InstalledPart record, bool there, PartLookup lookup, bool readOnly = false) =>
+            PartRules.StateOf(Qemu, record, there, lookup, Roda, readOnly);
+
+        [Fact]
+        public void Built_in_parts_have_no_Add_or_Remove_2670A()
+        {
+            var s = PartRules.StateOf(Capio, null, false, null, Roda, false);
+            Assert.Equal(PartStatus.BuiltIn, s.Status);
+            Assert.False(s.CanAdd || s.CanUpdate || s.CanRemove);
+        }
+
+        [Fact]
+        public void Not_there_before_a_check_can_still_be_added()
+        {
+            var s = State(null, false, null);
+            Assert.Equal(PartStatus.NotInstalled, s.Status);
+            Assert.True(s.CanAdd);
+            Assert.Equal(0, s.Size);
+        }
+
+        [Fact]
+        public void Not_there_after_a_check_shows_the_size()
+        {
+            var s = State(null, false, Found("v9.2.0"));
+            Assert.Equal(PartStatus.NotInstalled, s.Status);
+            Assert.Equal(52428800, s.Size);
+            Assert.Equal(new Version(9, 2, 0), s.Available);
+            Assert.True(s.CanAdd);
+        }
+
+        [Fact]
+        public void No_release_is_not_released_yet_2623B()
+        {
+            Assert.Equal(PartStatus.NotReleased, State(null, false, new PartLookup { NoRelease = true }).Status);
+            var noFile = new PartLookup { Release = new GitHubRelease { Tag = "v1", Assets = Array.Empty<ReleaseFile>() } };
+            Assert.Equal(PartStatus.NotReleased, State(null, false, noFile).Status);
+            Assert.False(State(null, false, noFile).CanAdd);
+        }
+
+        [Fact]
+        public void A_failed_look_up_keeps_Add()
+        {
+            var s = State(null, false, new PartLookup { Error = "could not reach GitHub" });
+            Assert.Equal(PartStatus.NotInstalled, s.Status);
+            Assert.Equal("could not reach GitHub", s.LookupError);
+            Assert.True(s.CanAdd);
+        }
+
+        [Fact]
+        public void A_release_that_needs_a_newer_Roda_is_not_offered_2626A()
+        {
+            Assert.Equal(PartStatus.NeedsNewerRoda, State(null, false, Found("v9.2.0", fits: false, newerFits: true)).Status);
+            Assert.Equal(PartStatus.NotForThisRoda, State(null, false, Found("v9.2.0", fits: false, newerFits: false)).Status);
+            Assert.False(State(null, false, Found("v9.2.0", fits: false, newerFits: true)).CanAdd);
+        }
+
+        [Fact]
+        public void Installed_with_a_newer_release_is_an_update_2624A()
+        {
+            var record = new InstalledPart { Version = "9.1.0", Tag = "v9.1.0" };
+            var s = State(record, true, Found("v9.2.0"));
+            Assert.Equal(PartStatus.UpdateReady, s.Status);
+            Assert.Equal(new Version(9, 1, 0), s.Installed);
+            Assert.True(s.CanUpdate && s.CanRemove);
+            Assert.Equal(PartStatus.Installed, State(record, true, Found("v9.1.0")).Status);
+            Assert.Equal(PartStatus.Installed, State(record, true, null).Status);
+        }
+
+        [Fact]
+        public void An_update_that_needs_a_newer_Roda_is_held_back_2626A()
+        {
+            var s = State(new InstalledPart { Version = "9.1.0" }, true, Found("v9.2.0", fits: false, newerFits: true));
+            Assert.Equal(PartStatus.Installed, s.Status);
+            Assert.True(s.NewerNeedsRoda);
+            Assert.False(s.CanUpdate);
+        }
+
+        [Fact]
+        public void A_part_that_came_another_way_keeps_what_it_has_2672C()
+        {
+            // the setup's wallpapers, or a QEMU fetched before the manager: there, but no version on record
+            var s = State(null, true, Found("v9.2.0"));
+            Assert.Equal(PartStatus.Installed, s.Status);
+            Assert.Null(s.Installed);
+            Assert.False(s.CanUpdate);
+            Assert.True(s.CanRemove);
+        }
+
+        [Fact]
+        public void A_record_without_files_counts_as_not_there()
+        {
+            Assert.Equal(PartStatus.NotInstalled, State(new InstalledPart { Version = "9.1.0" }, false, null).Status);
+        }
+
+        [Fact]
+        public void RodaPE_only_shows_what_is_there_2629A()
+        {
+            var there = State(new InstalledPart { Version = "9.1.0" }, true, Found("v9.2.0"), readOnly: true);
+            Assert.Equal(PartStatus.Installed, there.Status);
+            Assert.False(there.CanUpdate || there.CanRemove);
+            Assert.False(State(null, false, null, readOnly: true).CanAdd);
+        }
+
+        [Fact]
+        public void The_list_limits_come_first()
+        {
+            var old = new PartEntry { Id = "v", Name = "v", Kind = PartKind.Spoke, Repository = "Erlbon/Spoke-V", Asset = "*.zip", Folder = "programs:Spoke-V", Check = "v.exe", MinRoda = new Version(0, 5, 0) };
+            Assert.Equal(PartStatus.NeedsNewerRoda, PartRules.StateOf(old, null, false, null, Roda, false).Status);
+            var gone = new PartEntry { Id = "g", Name = "g", Kind = PartKind.Spoke, Repository = "Erlbon/Spoke-G", Asset = "*.zip", Folder = "programs:Spoke-G", Check = "g.exe", MaxRoda = new Version(0, 4, 0) };
+            Assert.Equal(PartStatus.NotForThisRoda, PartRules.StateOf(gone, null, false, null, Roda, false).Status);
+        }
+
+        [Fact]
+        public void UpdatesReady_lists_only_ready_parts()
+        {
+            var rows = new List<(PartEntry, PartState)>
+            {
+                (Capio, PartRules.StateOf(Capio, null, false, null, Roda, false)),
+                (Qemu, State(new InstalledPart { Version = "9.1.0" }, true, Found("v9.2.0"))),
+            };
+            Assert.Equal(new[] { "qemu" }, PartRules.UpdatesReady(rows).ToArray());
+        }
+    }
+
+    public sealed class PartFilesTests : IDisposable
+    {
+        private readonly string _dir = Path.Combine(Path.GetTempPath(), "roda-spoke-tests-" + Guid.NewGuid().ToString("N"));
+
+        public PartFilesTests() => Directory.CreateDirectory(_dir);
+
+        public void Dispose()
+        {
+            try { Directory.Delete(_dir, true); } catch (IOException) { }
+        }
+
+        private string Zip(string name, params (string path, string text)[] entries)
+        {
+            string zip = Path.Combine(_dir, name);
+            using var archive = ZipFile.Open(zip, ZipArchiveMode.Create);
+            foreach (var (path, text) in entries)
+            {
+                using var w = new StreamWriter(archive.CreateEntry(path).Open());
+                w.Write(text);
+            }
+            return zip;
+        }
+
+        [Fact]
+        public void UnpackInto_replaces_the_folder_contents()
+        {
+            string target = Path.Combine(_dir, "Wallpapers");
+            Directory.CreateDirectory(target);
+            File.WriteAllText(Path.Combine(target, "old.jpg"), "old");
+            PartFiles.UnpackInto(Zip("w.zip", ("wallpapers.json", "{}"), ("Roda_desktop_dark.jpg", "jpg")), target, "wallpapers.json");
+            Assert.True(File.Exists(Path.Combine(target, "wallpapers.json")));
+            Assert.True(File.Exists(Path.Combine(target, "Roda_desktop_dark.jpg")));
+            Assert.False(File.Exists(Path.Combine(target, "old.jpg")));
+            Assert.Empty(Directory.GetDirectories(target));
+            Assert.True(PartFiles.IsThere(target, "wallpapers.json"));
+        }
+
+        [Fact]
+        public void UnpackInto_lifts_one_top_folder()
+        {
+            string target = Path.Combine(_dir, "QEMU");
+            PartFiles.UnpackInto(Zip("q.zip", ("qemu-roda/qemu-system-x86_64.exe", "exe"), ("qemu-roda/share/edk2.fd", "fd")), target, "qemu-system-x86_64.exe");
+            Assert.True(File.Exists(Path.Combine(target, "qemu-system-x86_64.exe")));
+            Assert.True(File.Exists(Path.Combine(target, "share", "edk2.fd")));
+        }
+
+        [Fact]
+        public void UnpackInto_leaves_the_folder_alone_when_the_package_lacks_the_check_file()
+        {
+            string target = Path.Combine(_dir, "QEMU");
+            Directory.CreateDirectory(target);
+            File.WriteAllText(Path.Combine(target, "qemu-system-x86_64.exe"), "the old one");
+            Assert.Throws<InvalidDataException>(() => PartFiles.UnpackInto(Zip("bad.zip", ("readme.txt", "x")), target, "qemu-system-x86_64.exe"));
+            Assert.Equal("the old one", File.ReadAllText(Path.Combine(target, "qemu-system-x86_64.exe")));
+            Assert.Single(Directory.GetFileSystemEntries(target));
+        }
+
+        [Fact]
+        public void UnpackInto_refuses_entries_outside_the_folder()
+        {
+            string target = Path.Combine(_dir, "Spoke-X");
+            Assert.ThrowsAny<IOException>(() => PartFiles.UnpackInto(Zip("evil.zip", ("../outside.txt", "x"), ("x.exe", "x")), target, "x.exe"));
+            Assert.False(File.Exists(Path.Combine(_dir, "outside.txt")));
+        }
+
+        [Fact]
+        public void Remove_keeps_settings_and_data_unless_ticked_2630A()
+        {
+            string folder = Path.Combine(_dir, "Spoke-V"), data = Path.Combine(_dir, "data", "Spoke-V");
+            Directory.CreateDirectory(folder);
+            Directory.CreateDirectory(data);
+            PartFiles.Remove(folder, data, alsoData: false);
+            Assert.False(Directory.Exists(folder));
+            Assert.True(Directory.Exists(data));
+            Directory.CreateDirectory(folder);
+            PartFiles.Remove(folder, data, alsoData: true);
+            Assert.False(Directory.Exists(data));
+        }
+
+        [Fact]
+        public void The_record_keeps_what_was_put_where()
+        {
+            string path = Path.Combine(_dir, "Roda", "parts-installed.json");
+            var records = new PartRecords(path);
+            Assert.Null(records.Get("qemu"));
+            records.Set("qemu", new InstalledPart { Version = "9.2.0", Tag = "v9.2.0", File = "qemu-roda-win64.zip", When = new DateTime(2026, 12, 10) });
+            var again = new PartRecords(path);
+            Assert.Equal("9.2.0", again.Get("qemu").Version);
+            again.Set("qemu", null);
+            Assert.Null(new PartRecords(path).Get("qemu"));
+        }
+
+        [Fact]
+        public void An_unreadable_record_counts_as_empty()
+        {
+            string path = Path.Combine(_dir, "parts-installed.json");
+            File.WriteAllText(path, "not json");
+            Assert.Null(new PartRecords(path).Get("qemu"));
+        }
+    }
+}
