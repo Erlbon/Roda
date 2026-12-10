@@ -275,6 +275,18 @@ namespace Roda.AppGrabber
         /// readme, a web link). Hidden from the Programs menu; the search still finds it. Not saved.</summary>
         public bool IsHelper { get; set; }
 
+        /// <summary>Roda addition (10 Dec 2026, 2650A): an Android app, made by the Android room as a shortcut in a
+        /// Start menu folder "Android apps" (2651A). Its icon gets a small green mark.</summary>
+        public bool IsAndroid => IsAndroidShortcut(path);
+
+        /// <summary>True for a shortcut in a Start menu folder named "Android apps".</summary>
+        public static bool IsAndroidShortcut(string lnkPath)
+        {
+            if (string.IsNullOrEmpty(lnkPath) || !lnkPath.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) return false;
+            string dir = System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(lnkPath) ?? "");
+            return string.Equals(dir, "Android apps", StringComparison.OrdinalIgnoreCase);
+        }
+
         private bool isHidden;
         /// <summary>Roda addition (8 Dec 2026, 2383A 2384B): hidden by the user in the menu's edit mode: gone from the
         /// category columns and from All programs, still found by the search. Saved in the Programs list.</summary>

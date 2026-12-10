@@ -19,7 +19,7 @@ namespace Roda
 {
     internal static class ControlCommands
     {
-        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "desktops", "timers", "alert", "picture", "log", "setting", "ai", "settings", "menu", "featuredesktops" };
+        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "desktops", "timers", "clock", "alert", "picture", "log", "setting", "ai", "settings", "menu", "featuredesktops" };
 
         internal static object Run(string cmd, IDictionary<string, string> args, ControlServer server)
         {
@@ -33,6 +33,10 @@ namespace Roda
                 case "settingsmenu": return SettingsMenuCmd(Arg(args, "action", "state"), Arg(args, "text", ""));   // 7 Dec 2026, 2040A
                 case "desktops": return DesktopsCmd(args);   // 7 Dec 2026, 2195A
                 case "timers": return TimersCmd(args);   // 7 Dec 2026, 2170A
+                // 10 Dec 2026 (2631A-2638A): the status panel's clock block, which the menu bar clock retired into:
+                // menu, card, copy, fold, unfold or state
+                case "clock": return Host.ClockBlockCommand(Arg(args, "action", "state").ToLowerInvariant())
+                                     ?? throw new ControlException("clock: menu, card, copy, fold, unfold, month, close or state (and the panel must be built).");
                 case "alert": return AlertCmd(args);
                 case "picture": return Picture(Arg(args, "target", Arg(args, "action", "panel")));
                 case "log": return Log(int.TryParse(Arg(args, "lines", "40"), out int n) ? n : 40, Arg(args, "errors", "false") == "true");
@@ -290,7 +294,7 @@ namespace Roda
             return new { panelShown = h.PanelShown, pinned = h.Pinned, note = action == "open" || action == "close" ? "the panel slides for about 0.2 seconds" : null };
         }
 
-        // The action centre's timers (7 Dec 2026, 2170A-2184A): open [tab=timer|stopwatch|alarms] [egg=true], close,
+        // The action centre's timers (7 Dec 2026, 2170A-2184A): open [tab=timer|stopwatch|alarms|counts] [egg=true], close,
         // start length=8 [name=Soft egg], stopwatch (starts or pauses it), lap, or state.
         private static object TimersCmd(IDictionary<string, string> args)
         {
@@ -574,7 +578,8 @@ namespace Roda
 
             string value = Arg(args, "value", null) ?? throw new ControlException("setting set needs value=...");
             object converted;
-            try { converted = TypeDescriptor.GetConverter(prop.PropertyType).ConvertFromInvariantString(value); }
+            // 10 Dec 2026: a list setting (world clocks, counts) takes its lines split by ";;" (a line may hold "|" and ";")
+            try { converted = prop.PropertyType == typeof(string[]) ? value.Split(";;", StringSplitOptions.RemoveEmptyEntries) : TypeDescriptor.GetConverter(prop.PropertyType).ConvertFromInvariantString(value); }
             catch (Exception ex) { throw new ControlException($"\"{value}\" is not a {prop.PropertyType.Name}: {ex.Message}"); }
             prop.SetValue(s, converted);
             return new { name = prop.Name, value = Show(prop.GetValue(s)) };

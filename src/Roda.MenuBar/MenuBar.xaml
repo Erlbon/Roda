@@ -29,6 +29,7 @@
             <Menu Style="{StaticResource RodaMenuBarMainContainerStyle}">
                 <MenuItem Style="{StaticResource RodaMenuItemRodaMenuStyle}"
                           Name="RodaMenu"
+                          AutomationProperties.Name="Roda menu"
 						  SubmenuOpened="RodaMenu_Opened">
                     <!-- RodaPE change (1 Dec 2026, 173B; Roda 6 Dec 2026, 1888A 1889A): a drawn mark and a word
                          (MenuBrandVisibility / MenuBrandText; the picture logo MenuIcon only where a theme sets

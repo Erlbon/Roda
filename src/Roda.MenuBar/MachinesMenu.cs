@@ -108,12 +108,21 @@ namespace Roda.MenuBar
 
             bool NotInFolder(Machine m) => string.IsNullOrEmpty(m.Folder);
 
-            // Virtual machines: Hyper-V and Windows Sandbox in one list (1947A)
-            var vms = snap.VirtualMachines.Concat(snap.Sandbox != null ? new[] { snap.Sandbox } : Array.Empty<Machine>()).ToList();
-            if (snap.HyperV != HyperVAvailability.NotInstalled || vms.Count > 0)
+            // Virtual machines: Hyper-V, QEMU and Windows Sandbox in one list (1947A)
+            var vms = snap.VirtualMachines.Concat(snap.QemuMachines).Concat(snap.Sandbox != null ? new[] { snap.Sandbox } : Array.Empty<Machine>()).ToList();
+            bool qemuCan = snap.Qemu != null || snap.WhpxOn || snap.QemuMachines.Count > 0;
+            if (snap.HyperV != HyperVAvailability.NotInstalled || vms.Count > 0 || qemuCan)
             {
                 Section(L("Virtual machines"));
                 foreach (var m in vms.Where(NotInFolder)) _root.Items.Add(Line(m, tags));
+                if (qemuCan && !snap.WhpxOn)
+                {
+                    // as 1935A: say so, and offer to switch it on (administrator rights once; then a restart)
+                    _root.Items.Add(Note(L("Windows Hypervisor Platform is off: QEMU machines run slowly")));
+                    var on = new MenuItem { Header = L("Switch on Windows Hypervisor Platform...") };
+                    on.Click += (s, e) => SwitchOnWhpx();
+                    _root.Items.Add(on);
+                }
                 if (snap.HyperV == HyperVAvailability.NoAccess)
                 {
                     // 1935A: say so, and offer to allow it (administrator rights once; then sign out and in)
@@ -133,11 +142,20 @@ namespace Roda.MenuBar
                 {
                     _root.Items.Add(Note(L("No Hyper-V machines yet")));
                 }
-                if (snap.HyperV == HyperVAvailability.Ready)
+                if (snap.HyperV == HyperVAvailability.Ready || qemuCan)
                 {
-                    var make = new MenuItem { Header = L("New machine from a disk or disc...") };   // 1948B, 2116A
+                    var make = new MenuItem { Header = L("New machine from a disk or disc...") };   // 1948B, 2116A, 2637A
                     make.Click += (s, e) => NewMachineWindow.ShowFor();
                     _root.Items.Add(make);
+                }
+                if (qemuCan)
+                {
+                    var addFolder = new MenuItem { Header = L("Add a machine folder...") };   // 2631A
+                    addFolder.Click += (s, e) => AddQemuFolder();
+                    _root.Items.Add(addFolder);
+                    var qemuSettings = new MenuItem { Header = L("QEMU settings...") };   // 2630A
+                    qemuSettings.Click += (s, e) => QemuSettingsWindow.ShowFor();
+                    _root.Items.Add(qemuSettings);
                 }
                 if (snap.HyperV != HyperVAvailability.NotInstalled && System.IO.File.Exists(HyperV.ManagerPath))
                 {
@@ -260,6 +278,38 @@ namespace Roda.MenuBar
             });
         }
 
+        private static void SwitchOnWhpx()
+        {
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                bool done = Whpx.SwitchOn();
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (done) RodaMessage.Show(L("Windows Hypervisor Platform is switched on. Restart the PC to use it; QEMU machines then run at full speed."), L("Machines"), RodaMessageImage.Default);
+                    Service.Refresh();
+                }));
+            });
+        }
+
+        // 2631A: a machine folder from elsewhere (another drive, a copy from another PC)
+        private static void AddQemuFolder()
+        {
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = L("A machine folder (with machine.json in it)") };
+            if (dlg.ShowDialog() != true) return;
+            string folder = dlg.FolderName;
+            if (!System.IO.File.Exists(System.IO.Path.Combine(folder, QemuMachineConfig.FileName)))
+            {
+                RodaMessage.Show(L("There is no machine.json in {0}: it is not a machine folder made by Roda.", folder), L("Machines"), RodaMessageImage.Warning);
+                return;
+            }
+            if (System.IO.Path.Combine(folder, QemuMachineConfig.QmpName).Length > 107)
+            {
+                RodaMessage.Show(L("The folder's path is too long for QEMU's control file (at most about 100 characters). Move the folder higher up, for example into {0}.", RodaDrive.Machines), L("Machines"), RodaMessageImage.Warning);
+                return;
+            }
+            Service.Store.Update(d => { if (!d.QemuFolders.Contains(folder, StringComparer.OrdinalIgnoreCase)) d.QemuFolders.Add(folder); });
+        }
+
         // ---- right-click: Rename..., Move to a folder, Remove (1951B, 1847C) ----
 
         internal ContextMenu LineContextMenu(Machine m)
@@ -306,6 +356,13 @@ namespace Roda.MenuBar
                     Remote.ForgetRdpFile(m.Remote);
                     Service.Store.Update(d => { d.Computers.RemoveAll(c => c.Id == m.Remote.Id); d.FolderOf.Remove(m.Id); });
                 };
+                menu.Items.Add(remove);
+            }
+            if (m.Kind == MachineKind.Qemu && m.AddedFolder)
+            {
+                // only Roda's list changes: the folder and its machine stay as they are
+                var remove = new MenuItem { Header = L("Remove from the list (the folder stays)") };
+                remove.Click += (s, e) => Service.Store.Update(d => { d.QemuFolders.RemoveAll(f => string.Equals(f, m.QemuFolder, StringComparison.OrdinalIgnoreCase)); d.FolderOf.Remove(m.Id); });
                 menu.Items.Add(remove);
             }
             return menu;
@@ -359,6 +416,7 @@ namespace Roda.MenuBar
             MachineKind.Wsl => "WSL",
             MachineKind.Sandbox => L("Windows Sandbox"),
             MachineKind.Ssh => "SSH",
+            MachineKind.Qemu => "QEMU",
             _ => L("Remote Desktop"),
         };
 
@@ -467,8 +525,9 @@ namespace Roda.MenuBar
             _name.Text = m.DisplayName;
             Item.ToolTip = Tip(m);
             _dot.Fill = DotBrush(m.State);
-            _dot.Visibility = m.IsRemote ? Visibility.Hidden : Visibility.Visible;
-            _state.Text = StateWord(m.State);
+            // a remote computer has a dot only while a Remote Desktop or SSH window to it is open (10 Dec 2026)
+            _dot.Visibility = m.IsRemote && !m.IsConnected ? Visibility.Hidden : Visibility.Visible;
+            _state.Text = m.IsConnected ? L("connected") : StateWord(m.State);
             _state.Visibility = string.IsNullOrEmpty(_state.Text) ? Visibility.Collapsed : Visibility.Visible;
             _stop.Visibility = m.State == MachineState.Starting && m.Kind != MachineKind.Wsl ? Visibility.Visible : Visibility.Collapsed;
             BuildSubmenu(m);
@@ -478,6 +537,8 @@ namespace Roda.MenuBar
         {
             string what = MachinesMenu.EngineWord(m);
             string tip = m.DisplayName != m.InternalName ? $"{m.InternalName} ({what})" : what;
+            if (m.IsConnected && m.Kind == MachineKind.Rdp) return tip + Environment.NewLine + L("Connected: click to show the window");
+            if (m.IsConnected) return tip + Environment.NewLine + L("Connected: click to open another SSH session");
             if (m.IsRemote) return tip;
             return tip + Environment.NewLine + (m.State == MachineState.Off || m.State == MachineState.Saved ? L("Click to connect (starts it first)") : L("Click to connect"));
         }
@@ -531,16 +592,110 @@ namespace Roda.MenuBar
                     if (m.State == MachineState.Off) Add("Start", () => svc.StartOnly(m));
                     else Add("Stop", () => ConfirmSandboxStop(m));
                     break;
+                case MachineKind.Qemu:
+                    BuildQemuSubmenu(m, Add);
+                    break;
                 case MachineKind.Wsl:
                     Add("Connect", () => svc.Connect(m));
                     Add("Stop", () => svc.ShutDown(m), m.State != MachineState.Off);
                     Add("Open its files", () => MachinesMenu.Run(() => Wsl.OpenFiles(m), L("The files of {0}", m.DisplayName)));
                     break;
                 default:
-                    Add(m.Kind == MachineKind.Ssh ? "Connect with SSH" : "Connect with Remote Desktop", () => svc.Connect(m));
+                    if (m.IsConnected && m.Kind == MachineKind.Rdp) Add("Show the open connection", () => svc.Connect(m));
+                    else Add(m.Kind == MachineKind.Ssh ? "Connect with SSH" : "Connect with Remote Desktop", () => svc.Connect(m));
                     break;
             }
         }
+
+        // A QEMU machine (10 Dec 2026): QEMU's own window (2633A), Shut down, Save, Turn off (1933A, 2635A), its
+        // snapshots (2636A), Settings, and its folder (2631A).
+        private void BuildQemuSubmenu(Machine m, Action<string, Action, bool> add)
+        {
+            var svc = MachinesMenu.Service;
+            bool up = m.State == MachineState.Running || m.State == MachineState.Paused;
+            bool off = m.State == MachineState.Off || m.State == MachineState.Saved;
+            add(up ? "Show its window" : "Connect", () => svc.Connect(m), true);
+            if (m.State == MachineState.Starting)
+            {
+                add("Stop", () => svc.StopStarting(m), true);
+                return;
+            }
+            bool spice = up && m.SpicePort > 0 && QemuFinder.FindSpiceViewer(svc.Current.Qemu) != null;
+            if (spice) add("Open in SPICE viewer", () => svc.OpenSpiceViewer(m), true);
+            Item.Items.Add(new Separator());
+            if (off) add("Start", () => svc.StartOnly(m), true);
+            if (m.State == MachineState.Saved) add("Start fresh...", () => ConfirmStartFresh(m), true);
+            add("Shut down", () => svc.ShutDown(m), m.State == MachineState.Running);
+            var save = new MenuItem { Header = L("Save"), IsEnabled = up && m.SaveBlocked == null };
+            if (m.SaveBlocked != null) { save.ToolTip = L("QEMU cannot save this machine: {0}", m.SaveBlocked); ToolTipService.SetShowOnDisabled(save, true); }
+            save.Click += (s, e) => { e.Handled = true; _menu.Close(); svc.Save(m); };
+            Item.Items.Add(save);
+            add("Turn off...", () => ConfirmTurnOff(m), up || m.State == MachineState.Stopping || m.State == MachineState.Saving);
+            Item.Items.Add(new Separator());
+            Item.Items.Add(SnapshotsMenu(m));
+            add("Settings...", () => QemuMachineSettingsWindow.ShowFor(m), true);
+            add("Open its folder", () => MachinesMenu.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(m.QemuFolder) { UseShellExecute = true })?.Dispose(), L("The folder of {0}", m.DisplayName)), true);
+        }
+
+        // 2636A: "Take a snapshot..." at the top, then the snapshots newest first, each with "Go back to this one..."
+        // (asks first), Rename and "Delete...".
+        private MenuItem SnapshotsMenu(Machine m)
+        {
+            var svc = MachinesMenu.Service;
+            var menu = new MenuItem { Header = L("Snapshots") };
+            bool up = m.State == MachineState.Running || m.State == MachineState.Paused;
+            void Add(MenuItem parent, string text, Action act, bool enabled = true, string tip = null)
+            {
+                var mi = new MenuItem { Header = text, IsEnabled = enabled };
+                if (tip != null) { mi.ToolTip = tip; ToolTipService.SetShowOnDisabled(mi, true); }
+                mi.Click += (s, e) => { e.Handled = true; _menu.Close(); act(); };
+                parent.Items.Add(mi);
+            }
+            string takeTip = m.State == MachineState.Saved ? L("Start the machine first: it is saved.")
+                : up && m.SaveBlocked != null ? L("QEMU cannot save this machine: {0}", m.SaveBlocked) : null;
+            Add(menu, L("Take a snapshot..."), () => TakeSnapshot(m), takeTip == null && (up || m.State == MachineState.Off), takeTip);
+            var list = m.Snapshots ?? new List<QemuSnapshot>();
+            if (list.Count > 0) menu.Items.Add(new Separator());
+            foreach (var snapshot in list)
+            {
+                var s = snapshot;
+                string when = s.Taken.ToString("d MMM HH:mm");
+                var item = new MenuItem { Header = L("{0}  ({1})", s.Name.Replace("_", "__"), when) };
+                if (!s.HasRunningState) item.ToolTip = L("Taken while the machine was off: going back to it needs the machine off.");
+                Add(item, L("Go back to this one..."), () => ConfirmGoBack(m, s), m.State != MachineState.Saved && (s.HasRunningState || m.State == MachineState.Off));
+                Add(item, L("Rename..."), () =>
+                {
+                    string name = TextPrompt.Ask(L("Rename snapshot"), L("Name of the snapshot:"), s.Name);
+                    if (name != null) { Qemu.RenameSnapshot(m, s, name); svc.Refresh(); }
+                });
+                Add(item, L("Delete..."), () => ConfirmDeleteSnapshot(m, s), m.State != MachineState.Saved);
+                menu.Items.Add(item);
+            }
+            if (m.Snapshots == null) menu.Items.Add(new MenuItem { Header = new TextBlock { Text = L("Reading the snapshots..."), FontStyle = FontStyles.Italic, Opacity = 0.75 }, IsEnabled = false });
+            return menu;
+        }
+
+        private static void TakeSnapshot(Machine m)
+        {
+            string name = TextPrompt.Ask(L("Take a snapshot"), L("Name of the snapshot of {0}:", m.DisplayName), L("Snapshot {0}", DateTime.Now.ToString("d MMM HH:mm")));
+            if (name == null) return;
+            MachinesMenu.Service.QemuAction(m, MachineState.Saving, "Could not take a snapshot of {0}", install => Qemu.TakeSnapshot(m, install, name));
+        }
+
+        private static void ConfirmGoBack(Machine m, QemuSnapshot s) =>
+            RodaMessage.ShowOkCancel(L("Go back to \"{0}\"? {1} becomes as it was then; anything done since is lost, unless you take a snapshot of it first.", s.Name, m.DisplayName),
+                L("Snapshots"), RodaMessageImage.Warning, L("Go back"), null,
+                result => { if (result == true) MachinesMenu.Service.QemuAction(m, MachineState.Starting, "Could not go back to a snapshot of {0}", install => Qemu.GoBack(m, install, s)); });
+
+        private static void ConfirmDeleteSnapshot(Machine m, QemuSnapshot s) =>
+            RodaMessage.ShowOkCancel(L("Delete the snapshot \"{0}\" of {1}? The machine as it is now is not changed.", s.Name, m.DisplayName),
+                L("Snapshots"), RodaMessageImage.Warning, L("Delete"), null,
+                result => { if (result == true) MachinesMenu.Service.QemuAction(m, m.State, "Could not delete a snapshot of {0}", install => Qemu.DeleteSnapshot(m, install, s)); });
+
+        // 2635A: a saved state that does not come back is kept until he says to start without it
+        private static void ConfirmStartFresh(Machine m) =>
+            RodaMessage.ShowOkCancel(L("Start {0} fresh? Its saved state is thrown away: it starts as after a power cut, and anything not saved inside it is lost.", m.DisplayName),
+                L("Start fresh"), RodaMessageImage.Warning, L("Start fresh"), null, result => { if (result == true) MachinesMenu.Service.StartFresh(m); });
 
         // 1933A: Turn off asks first (unsaved work inside is lost)
         private static void ConfirmTurnOff(Machine m) =>

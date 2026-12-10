@@ -489,6 +489,38 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
   why should we treat them differently?") the panel's two top rows become one group with no dividing line, and all
   eight items (Wi-Fi, volume, battery, Bluetooth, brightness, light/dark, timers, do not disturb) can move between the
   menu bar and the panel. The pin stays in the panel. The group wraps to two lines.
+  - Built 10 Dec 2026 (branch claude/top-group-2553a-4ecff3). The three buttons are BarObject.LightDark, Timers and
+    Dnd, added to Placements (Placements.IsPanelButton names them). The saved text is unchanged in form, and a name
+    missing from it means "in the panel", so a settings file from before 2553A keeps the three buttons in the panel.
+    Parse now takes only the names themselves, not numbers ("7" would have been Timers).
+    The panel: one WrapPanel, TopGroup in PanelWindow.xaml (the dividing line and the second row are gone). RebuildStrip
+    puts the pin first, then whatever is placed in the panel in Placements.All's order: the icons, then light/dark,
+    timers, do not disturb. With the pin and all six icons (Keyboard counts as an icon) that fills a line, and the
+    three buttons go on the second. The panel keeps its own three buttons and moves them in or out. They move the same
+    two ways as the icons (right-click, drag; BarObjectUi.AttachMoving).
+    The menu bar: BarButtonItem (Roda.ActionCentre), made through BarObjects.CreateControl and PlacedMenuBarExtension,
+    styled like the status panel's own menu bar button. Light/dark runs SwitchLightDark (ActionCentreHost.RunCommand).
+    Timers does what the clock menu's timers already did (ClockHub.ShowTimers): it opens the panel and shows the live
+    cards, or the block when nothing is going. While a timer runs it is amber with a dot. Do not disturb switches it
+    by hand (ActionCentreHost.SetDoNotDisturb, also used by the panel's button). It is amber while do not disturb is
+    on, by hand or automatically, and its tooltip has the same status line as the panel's.
+    Order on the bar: new ids LightDark, Timers and Dnd in MenuBarItemOrder. By default they sit just left of the
+    status panel's own button, and they can be dragged along the bar like any item (1901C). A saved order from before
+    2553A gets them after the search box. The "Menu bar items" list in Settings shows them as Place switches; with the
+    status panel off they are greyed ("needs the action centre"), and in RodaPE "not in RodaPE".
+    Texts: "Timers" (Nedtellinger) and "Light/dark" (Lys/mørk) are new in texts.json. Tests: PlacementsTests (6 new)
+    and MenuBarOptionsTests (the default order, plus an order saved before 2553A).
+    Seen in a preview program on 10 Dec (Roda's dark theme, drawn off screen, no Roda started): the group on two
+    lines; moving icons out shortens it; the three buttons moved out leave the pin alone; moved back they return to
+    their places, and the saved text is empty again. The menu bar's three buttons: timers amber with its dot while a
+    timer runs, do not disturb amber while on.
+    Tried live 10 Dec, 08:58 to 09:01 (this branch's build as Erlend's desktop, driven through the control channel).
+    Seen: the panel's group on two lines (pin, Wi-Fi, volume, battery, keyboard and light/dark; then timers and do not
+    disturb). With the three moved to the menu bar (the setting), they stood just left of the status panel's button,
+    in the bar's own light colour, and the panel's group was one line. A one-minute test timer made the bar's timers
+    button amber with its dot, and it went back to light when the timer ended. Moved back, the panel was as before.
+    Not tried by the thread (the control channel cannot click or drag): clicking do not disturb or light/dark on the
+    bar, and the right-click and drag moves.
 - Clock faces (9 Dec): a face after an old Vostok dress watch (his photo: cream dial, wedge markers, numerals at 12
   and 6, tapering hands) and one after the Komandirskie, each also with a 24-hour dial ("Some vostoks also has a 24h
   dial. I want that as an option"). Our own drawings; the Vostok name, logo and text lines are left off (Erlend:
@@ -498,6 +530,12 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
 - 2555A a 24-hour dial has 24 at the top (midnight up), as on Vostok's 24-hour watches.
 - 2556C a "Dial" line shown when the face is Commander: black (start value), green, blue or cream.
 - 2557A Dress and Commander keep their own colours in every theme; Plain follows the theme.
+- Renamed 10 Dec 2026 (Erlend, in chat): Dress is now Classic. "The Word 'Dress' IS Norwegian. It should be 'suit'.
+  For this watch, let's just call it 'Classic'. I don't see the point in translating the clock names from English. It
+  is their style." So the faces' names (Plain, Classic, Commander, Skeleton) are in texts.json's "_keep" table and
+  are shown in English in every language; the dials' colours are still translated. A saved "Dress" reads as Classic
+  (StatusClock.ParseFace); the dial's saved setting keeps its name, StatusPanelDressDial. The Norwegian "Kjole" came
+  from a Claude thread's commit bca7b502 (9 Dec 2026), not from Erlend.
 - Built 9 Dec, slice 1 (2546A, 2547A, 2548C): the drawings moved to src/Roda.ActionCentre/ClockVisuals.cs (public;
   ClockMonthView has an inPanel look, PlainFace is the big face) and are shared by the clock's menu and the panel.
   The block is ClockBlock in PanelWindow.xaml, built in PanelWindow.Clock.cs; its words and hand angles are
@@ -508,6 +546,26 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
 - Slice 1, changed the same day while Erlend looked at it live: the round face beside the digits is 180 px (the
   mockup had 150; "Lots of space around the clock"), and the pin is tilted 45 degrees in the status panel and the app
   bar. Erlend saw slice 1 live and flipped the block himself.
+- 10 Dec 2026: the 45-degree turn above was a misreading. Erlend's "angle this icon 45 degree towards us" means tipped
+  in depth, as a pushpin looks when it is pushed into a cork board ("Titled towards me, as a pushpin would look when it
+  is actually used, ie. pushed into the cork panel"). He gave a picture of pins in use and chose its top row, sixth,
+  mirrored and then flipped top to bottom: the round head nearest, at the upper right, the waist, and the collar at the
+  lower left where the needle goes in. Built as a 3D shape tipped 45 degrees with hidden lines removed; approved as
+  PIN-CANDIDATE-9AD8C562 ("those are what I wanted"). It replaces the pin in all six places: IconPin in
+  EdgePanelStyles.xaml (24 grid: the status panel and the program panel), IconPin in RodaBar.xaml (the same drawing on
+  the 16 grid: the window bar's button mark and its "Keep on top" menu line), PinShape in TitleBarPins.cs (16 grid:
+  the pin on each window's title bar) and the clock box's pin in Clock.Box.cs (16 grid fitted into 14 px). Keep the
+  four copies alike; the 16-grid string is in the "_keep" list of texts.json. Pinned (or kept on top), the pin is filled amber
+  and its part lines are drawn in the colour behind it (PanelWindow.PinCutBrush; RodaBarRise on the title bar). On the
+  16 grid the line is 1.1 (other glyphs 1.4) so the parts stay apart. The generator is outside the repo (a WPF script
+  in the scratch folder roda-pin-tilt-preview).
+- 10 Dec 2026, the same morning: seen live, the pin did not change between pinned and unpinned, only its colour (Erlend:
+  it "did not change state between pushed and unpushed"). Unpinned, it is now the same pin out of the cork, its needle
+  showing past the collar toward the lower left: IconPinOff (24 grid, EdgePanelStyles.xaml; the same 3D drawing with a
+  needle, fitted to the grid, so its head is a little smaller than the pinned one's) and IconPinOff on the 16 grid
+  (RodaBar.xaml, the "Keep on top" menu line), PinShapeOff (TitleBarPins.cs) and PinOut (Clock.Box.cs). The SHA-256 of
+  the 24-grid string begins 7CD28B0D. Pinned stays 9AD8C562. Erlend saw it beside the old flat pin, tilted (C), on the
+  title bar of a small window, and chose it ("A: needle showing").
 - Built 9 Dec, slice 2 (2549B, 2550A, 2551A, 2552B), the task list:
   - The store is src/Roda.Clock/ClockTasks.cs (TaskList: the lines of tasks.md, the order, add, tick, edit, remove;
     ClockTasks: the due labels, the day typed at the end, the day's alert) and TaskStore.cs (the file: written after
@@ -646,6 +704,40 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
   - 9 Dec 21:14 (2562A): the Plain face is Light or Dark in every theme and no longer follows the theme (Erlend:
     "Plain has dark and follow the theme, but no light?", "follow the theme is not important here"). PlainDials is
     Light, Dark; a saved "Theme" reads as Light. This replaces 2557A for the Plain face.
+
+Answers of 10 Dec 2026 on retiring the menu bar clock into the status panel's clock block (page roda-clock-retire;
+branch claude/clock-retire-226cf1, on top of pull request 85's fold). Erlend: the folded block "can replace the clock.
+The only thing we are missing then, is a link back to time/date settings", and "there is a lot of particularities we
+added, like how to copy time etc." Every feature of the old clock got a card. Answers, with his notes in his words:
+- 2630C nothing on the menu bar where the clock was: the Clock item, its tick in the menu bar items list and its place
+  in the saved order go. "The bar will disappear in another PR. There is no bar in the future. only the right panel."
+- 2631A the clock's menu lines live in a menu on the block, as worded a right-click on the top line; his note: "click
+  on the digital time to get the options." So a click on the digital time (the big digits, and the folded line) opens
+  the menu too. Its lines: the copy lines (2632A), "Convert dates...", "Clock settings...", "Windows' date and
+  time..." (timedate.cpl, the link he asked for) and "Set the time now" (the order of 2422A, 2423A).
+- 2632A the four copy lines (local, ISO 8601, long date, Unix time; 1912A) at the top of that menu; a middle click on
+  the top line copies the first, with the short "Copied ..." note.
+- 2633A the six small faces (round, words, .beats, binary, hexadecimal, French decimal): the face chosen in Settings
+  shows in the folded line instead of the time text; with Text, the format ticks' text as now.
+- 2634A a hover card on the block's top line, folded or open, when the pointer rests on it: full date, week and day of
+  the year, UTC, signed in, the working day's words. No pin of its own; the box pin and its Settings tick go.
+- 2635A world clocks in the hover card only, as the box's table; the "On the bar" tick goes.
+- 2636A today's date in the other calendar (1918C) as a line in the hover card.
+- 2637B count-downs and count-ups get a fourth tab, "Counts", in the action centre's timer block (Timer, Stopwatch,
+  Alarms, Counts), where they can be added and edited; Settings keeps its list too.
+- 2638A the working-day line (1913A, off by default) moves under the block's top line, folded or open.
+- 2639A the stopwatch mark beside the clock goes; the Timers button (2553A) shows a running timer.
+- 2640A the calendar key opens the status panel with the block on the month view (unfolding it); a second press closes
+  the panel.
+- 2641A the Clock group moves from the Menu Bar page to the Status panel tab, under a "Clock" heading, without what is
+  dropped above; "Clock settings..." opens it there.
+Built 10 Dec 2026, all twelve, on branch claude/clock-retire-226cf1: slice 1 (2631A-2638A: the block's menu, hover
+card, working-day line, folded face; PanelWindow.ClockMenu.cs, Roda.Clock/ClockCard.cs), slice 2 (2630C, 2635A,
+2639A-2641A: no bar clock on the desktop build, the calendar key to the month view, Settings' Clock group on the
+Status panel page) and slice 3 (2637B: the timer block's Counts tab, PanelWindow.Counts.cs; the counts are edited in
+ClockCountDialog through IActionCentreOptions.AskCount, and the tab follows Settings' list). Tried live: slice 1
+14:02-14:06, slice 2 14:32-14:36, slice 3 14:49-14:52. RodaPE keeps its menu bar clock (it has no status panel): Erlend, 10 Dec 2026 15:36, "A": keep RodaPE's bar clock
+until the bar itself goes.
 
 Answers of 7 Dec 2026 on what the menu bar is for (page roda-topbar; survey of other systems' top bars in
 survey.md and web-survey.md, same folder). Found first: the desktop build has no Places menu (the rename carried the PE's
@@ -855,7 +947,13 @@ Answers of 7 Dec 2026 on the first Machines menu (machines-menu thread, branch c
   recommended: 2112A his own folders at the top of the menu, above the sections. 2113A a coloured dot on every machine
   (green running, amber on its way, blue saved, grey off), a word only for starting, stopping, saving, saved, paused.
   2114A Roda keeps a small .rdp file per remote computer in its own folder (address, user name, no password) and opens
-  that; one added from an .rdp file in Documents keeps opening that file. 2115A drop alerts for remote sessions wait for
+  that; one added from an .rdp file in Documents keeps opening that file. (10 Dec 2026, Erlend's report: the file was
+  named by the computer's id, so Remote Desktop Connection's title and taskbar button showed "ba042b8ada114...". It
+  is now `<folder>\<id>\<name>.rdp`, named after the computer; a renamed computer's file and the old `<id>.rdp` move
+  over with their settings. The same report: the menu did not show an open connection. A remote computer now gets the
+  green dot and "connected" while an mstsc or ssh process on this PC is connected to it (read from their command lines;
+  the remote computer is never probed), and a click on a connected Remote Desktop line brings its window to the front
+  instead of opening a second mstsc, which would take over the session.) 2115A drop alerts for remote sessions wait for
   Roda's own remote desktop window (1942A step 2); in step 1 alerts cover virtual machines only. 2116A "New machine from
   a disk or disc..." is one small window with values to change (4 GB, 2 processors, Default Switch, generation 2 or 1
   for a .vhd, a new 128 GB growing disk for an .iso, Secure Boot Windows/Linux/Off), "Make and start" opens VMConnect.
@@ -1138,7 +1236,7 @@ least if we have a number of desktops to chose from". This changes 494 and 2195A
 - RodaBar: `RodaBar.Desktops.cs` follows `VirtualDesktopTaskbarFilter`; marks and goes to other desktops' windows.
 - Feature desktops: `FeatureDesktopHost.EveryDesktop.cs` (2202A), given back on stop and exit.
 - Settings: the "Desktop" menu-bar tick with the reach line; three key rows. Control channel: `/ctl desktops ...`.
-- Everything is under `#if !RODAPE`. Not built: the window-menu half of 2200A (the 1925A window menu does not exist yet).
+- Everything is under `#if !RODAPE`. Not built: the window-menu half of 2200A. The 1925A window menu exists since 10 Dec 2026 (FrontProgramMenu: restore/maximise, minimise, move to screen, move to desktop, close); its two "on every desktop" lines (2200A) are not in it yet.
 - Tried live on build 26200 (reach Full): new desktop, rename, move a window to it, the app bar's "this desktop" and
   "all desktops" lists with marks, the desktop list, close desktop. Switching and the keys were not tried live.
 
@@ -1885,7 +1983,15 @@ thread; page roda-clock-menu; 2420-2426 used and answered 8 Dec: 2420B 2421B 242
 2426B). 2430-2479 the Ianitor code review of main
 66ecbd3..e0bcd12 (9 Dec 2026, 50 cards; all answered 9 Dec: Yes to all except Later for 2458, 2463, 2476 and 2478; fixes
 in Erlbon/Ianitor pull request 11; record ianitor-dev\records\ianitor-code-review-2026-12-09, answers in
-answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x). 2530-2545 the naming review (9 Dec 2026, roadmap section 6; first claimed as 2510-2525, renumbered by adding 20 because of the clash with Vigil; all answered 9 Dec; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d). 2546-2559 the status panel's clock, calendar and task list (9 Dec 2026, the build thread for roadmap 3y's task list row and the 8 Dec big-clock idea; 2546-2552 answered 9 Dec: A, A, C, B, A, A, B). 2553A the top rows, in chat; 2554-2557 clock faces, answered 9 Dec: A, A, C, A. Next free 2558 in it. 2560-2579 remote desktop, client and server: the roadmap's gaps (claimed 9 Dec 2026, branch claude/remote-desktop-gaps-72fcde; page roda-remote-desktop; 2560-2578 answered 9 Dec, all as recommended: 2560A-2574A, 2575D, 2576A, 2577B, 2578A, see ROADMAP 3aa; 2579A VNC, in chat the same day). 2580-2589 remote desktop standards, the VNC and other standards discussion in chat (claimed 9 Dec 2026, branch claude/remote-standards-spice; 2580B SPICE answered 9 Dec, see ROADMAP 3aa; 2581A QEMU issue 1426 and 2582B WHPX testing, in chat 9 Dec after the QEMU research, branch claude/qemu-windows-2581, see ROADMAP section 4; next free in it 2583). Next free 2590 for other threads.
+answers-2026-12-09.md). 2480-2499 still free. 2506-2515 Spoke-Vigil (roadmap 3x). 2530-2545 the naming review (9 Dec 2026, roadmap section 6; first claimed as 2510-2525, renumbered by adding 20 because of the clash with Vigil; all answered 9 Dec; decision page https://claude.ai/artifact/TDwpNkV9g6rHvdWW2XwA6d). 2546-2559 the status panel's clock, calendar and task list (9 Dec 2026, the build thread for roadmap 3y's task list row and the 8 Dec big-clock idea; 2546-2552 answered 9 Dec: A, A, C, B, A, A, B). 2553A the top rows, in chat; 2554-2557 clock faces, answered 9 Dec: A, A, C, A. Next free 2558 in it. 2560-2579 remote desktop, client and server: the roadmap's gaps (claimed 9 Dec 2026, branch claude/remote-desktop-gaps-72fcde; page roda-remote-desktop; 2560-2578 answered 9 Dec, all as recommended: 2560A-2574A, 2575D, 2576A, 2577B, 2578A, see ROADMAP 3aa; 2579A VNC, in chat the same day). 2580-2589 remote desktop standards, the VNC and other standards discussion in chat (claimed 9 Dec 2026, branch claude/remote-standards-spice; 2580B SPICE answered 9 Dec, see ROADMAP 3aa; 2581A QEMU issue 1426 and 2582B WHPX testing, in chat 9 Dec after the QEMU research, branch claude/qemu-windows-2581, see ROADMAP section 4; next free in it 2583). 2590-2595 the bar changes of the 10 Dec 2026 UX review (worklist W4-W9: flat menu-bar items, close cross on hover, program name on window-bar buttons, one meaning for orange, status icons and tray toggle, dimmed minimised windows; page roda-ux-review; answered 10 Dec 2026: 2590A 2591A 2592A 2593B 2594A 2595A; 2592's note: "the line is for the program name; set the default to not show the exe", so A with the program name as the default; built in branch claude/ux-bars-b). 2596-2599 the program panel as a launcher (claimed 10 Dec 2026 by the WineDroid and Android panels thread, branch claude/program-panel-launcher; 2596A answered 10 Dec in chat, see ROADMAP section 6; 2597 its name, open; 2598B WineDroid ported to native Windows, answered 10 Dec in chat, see INSPIRATION.md; 2599B that fork starts as a private repo of our own, answered 10 Dec in chat). 2600-2609 the WineDroid Windows port (claimed 10 Dec 2026 by the same thread; 2600A the fork's repo is Erlbon/winedroid, answered 10 Dec in chat; next free in it 2601). 2610-2619 the desktop button in the middle and the full-height
+status panel (claimed 10 Dec 2026, branch claude/desktop-centre-decisions; page roda-desktop-centre; 2610-2615 answered
+10 Dec, all as recommended: 2610C 2611A 2612B 2613A 2614B 2615A, see ROADMAP 3ab; 2616A every item on the menu bar's
+left side as an icon button (Roda, Programs, Places, Machines, Settings, the folders), decided in chat 10 Dec and
+corrected the same day: the first record wrongly kept the menus' names; next free in it 2617). 2630-2649 QEMU machines in Roda, the Machines menu's QEMU kind and its interface (claimed 10 Dec 2026, branch claude/machines-qemu-7a4c42; first claimed as 2610-2629, renumbered by adding 20 because of the clash with the desktop button and status panel; page roda-qemu-machines; answered 10 Dec 2026: 2630A 2631A 2632A 2633A 2634C 2635A 2636A 2637A 2638C 2639A 2640A 2641A, and 2642B C:\Roda in chat, see ROADMAP section 4; next free in it 2643). 2620-2630 the Spoke Manager, which adds, updates and removes Spokes and other extra parts (claimed 10 Dec 2026 as 2620-2639, branch claude/spoke-manager-decisions, but not pushed until after the QEMU machines claim reached main, so 2631-2639 are given up and 2630 is used twice: say which; page roda-spoke-manager, outside the repo; answered 10 Dec 2026: 2620C 2621A 2622A 2623B 2624A 2625B 2626A 2627A 2628A 2629A 2630A, see ROADMAP 3ac). 2630-2641 were used a third time, for retiring the menu bar clock into the status
+panel's clock block (claimed 10 Dec 2026 as 2630-2649 on branch claude/clock-retire-226cf1, which reached main later
+through pull request 89; page roda-clock-retire; answered 10 Dec: 2630C 2631A 2632A 2633A 2634A 2635A 2636A 2637B
+2638A 2639A 2640A 2641A, with notes on 2630 and 2631; RodaPE's bar clock stays, answered "A" in chat; 2642-2649 given
+up): say which thread when quoting 2630-2641. 2650-2669 Android apps in the program panel, with WineDroid as an outside engine (claimed 10 Dec 2026, branch claude/program-panel-android-apps-deaf0f; page roda-android-apps, outside the repo; widened the same day to the left bar as a room manager, with Android apps as its first room; all answered 10 Dec 2026: 2650A 2651A 2652B 2653C 2654B 2655A 2656A 2657A 2658A 2659A 2660B 2661B 2662A 2663A 2664C 2665A 2666A 2667A 2668A 2669A, see ROADMAP 3ad; the range is full). Next free 2670 for other threads.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
@@ -1991,7 +2097,7 @@ The control channel needs "Developer tools" ticked (Roda Settings, Advanced) and
 & "<path>\Roda.exe" /ctl appbar open             # the app bar: open | close | pin | unpin | state
 & "<path>\Roda.exe" /ctl machines open           # the Machines menu: open | close | state (lines, machines, menuWindow
                                                  # for "picture window:<menuWindow>"); opening starts nothing
-& "<path>\Roda.exe" /ctl timers open tab=timer egg=true   # the timers block: open [tab=timer|stopwatch|alarms]
+& "<path>\Roda.exe" /ctl timers open tab=timer egg=true   # the timers block: open [tab=timer|stopwatch|alarms|counts]
                                                  # [egg=true] | close | start length=8 name=... | stopwatch | lap | state.
                                                  # Running timers are saved (ClockTimerState): stop test ones before /quit
 & "<path>\Roda.exe" /ctl picture panel           # panel | appbar | screen | screen:N | window:<hwnd> | rect:x,y,w,h

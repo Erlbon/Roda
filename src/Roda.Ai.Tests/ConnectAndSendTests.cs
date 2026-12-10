@@ -245,20 +245,20 @@ namespace Roda.Ai.Tests
         [Fact]
         public void TheBestGuessComesFirstAndIsMarked()
         {
-            var roda = new SendTarget { Hwnd = 1, Client = Code, Session = Session(@"C:\Dev\Roda"), LastUsed = new DateTime(2026, 12, 7, 9, 0, 0) };
-            var veritas = new SendTarget { Hwnd = 2, Client = Code, Session = Session(@"C:\Dev\Veritas"), LastUsed = new DateTime(2026, 12, 7, 11, 0, 0) };
+            var roda = new SendTarget { Hwnd = 1, Client = Code, Session = Session(@"C:\Code\Roda"), LastUsed = new DateTime(2026, 12, 7, 9, 0, 0) };
+            var notes = new SendTarget { Hwnd = 2, Client = Code, Session = Session(@"C:\Code\Notes"), LastUsed = new DateTime(2026, 12, 7, 11, 0, 0) };
             var gpt = new SendTarget { Hwnd = 3, Client = Gpt, LastUsed = new DateTime(2026, 12, 7, 10, 0, 0) };
-            var list = SendTargets.Order(new[] { roda, veritas, gpt }, "Roda Settings - Roda");
+            var list = SendTargets.Order(new[] { roda, notes, gpt }, "Roda Settings - Roda");
             Assert.Same(roda, list[0]);
             Assert.True(roda.BestGuess);
-            Assert.False(veritas.BestGuess);
-            Assert.Equal(new[] { veritas, gpt }, list.Skip(1).ToArray());
+            Assert.False(notes.BestGuess);
+            Assert.Equal(new[] { notes, gpt }, list.Skip(1).ToArray());
         }
 
         [Fact]
         public void NoGuessWithoutAWholeWordMatch()
         {
-            var roda = new SendTarget { Hwnd = 1, Client = Code, Session = Session(@"C:\Dev\Roda") };
+            var roda = new SendTarget { Hwnd = 1, Client = Code, Session = Session(@"C:\Code\Roda") };
             var list = SendTargets.Order(new[] { roda }, "Rodahouse - Notepad");
             Assert.False(list[0].BestGuess);
         }
@@ -267,15 +267,15 @@ namespace Roda.Ai.Tests
         public void TheFullPathBeatsTheFolderName()
         {
             var a = new SendTarget { Hwnd = 1, Client = Code, Session = Session(@"C:\Other\Roda") };
-            var b = new SendTarget { Hwnd = 2, Client = Code, Session = Session(@"C:\Dev\Roda") };
-            var list = SendTargets.Order(new[] { a, b }, @"C:\Dev\Roda - Visual Studio Code");
+            var b = new SendTarget { Hwnd = 2, Client = Code, Session = Session(@"C:\Code\Roda") };
+            var list = SendTargets.Order(new[] { a, b }, @"C:\Code\Roda - Visual Studio Code");
             Assert.Same(b, list[0]);
         }
 
         [Fact]
         public void LabelsNameTheClientAndTheWindow()
         {
-            var t = new SendTarget { Client = Code, Title = "Fix the build", Session = Session(@"C:\Dev\Roda") };
+            var t = new SendTarget { Client = Code, Title = "Fix the build", Session = Session(@"C:\Code\Roda") };
             Assert.Equal("Claude Code: Fix the build (Roda)", t.Label);
             Assert.Equal("ChatGPT", new SendTarget { Client = Gpt, Title = "ChatGPT" }.Label);
         }

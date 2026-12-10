@@ -99,7 +99,7 @@ namespace Roda.MenuBarExtensions
                 _percent.Text = (int)Math.Round(v * 100) + " %";
                 _mute.IsChecked = muted;
                 _updating = false;
-                ToolTip = muted ? "Volume: muted" : "Volume: " + (int)Math.Round(v * 100) + " %";
+                ToolTip = muted ? "Volume: muted" : $"Volume: {(int)Math.Round(v * 100)} %";
                 _hit.Opacity = 1;
                 UpdateIcon();
             });

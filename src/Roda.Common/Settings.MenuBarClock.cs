@@ -72,6 +72,15 @@ namespace Roda.Common
             set => Set(ref _enableSettingsMenu, value);
         }
 
+        // Roda addition (10 Dec 2026, 1925A): the front program's name in bold at the end of the menu bar's left side, on
+        // the screen where its window is, with the window menu; on by default; desktop build only.
+        private bool _enableFrontProgramMenu = true;
+        public bool EnableFrontProgramMenu
+        {
+            get => _enableFrontProgramMenu;
+            set => Set(ref _enableFrontProgramMenu, value);
+        }
+
         // 2047A: the pinned lines' ids in order (WindowsSettingsPages ids); a new install starts with Control Panel and
         // Windows Update.
         private string[] _settingsMenuPins = { "controlpanel", "windowsupdate" };
@@ -265,7 +274,7 @@ namespace Roda.Common
             set => Set(ref _statusPanelBigClock, value ?? "FaceAndDigits");
         }
 
-        // The big clock's face (9 Dec 2026, 2554A-2557A): "Plain" (start), "Dress" or "Commander"; the 24-hour dial tick
+        // The big clock's face (9 Dec 2026, 2554A-2557A): "Plain" (start), "Classic" (saved as "Dress" before 10 Dec 2026), "Commander" or "Skeleton"; the 24-hour dial tick
         // (every face); the Commander's dial: "Black" (start), "Green", "Blue" or "Cream".
         private string _statusPanelFace = "Plain";
         public string StatusPanelFace
@@ -288,7 +297,8 @@ namespace Roda.Common
             set => Set(ref _statusPanelCommanderDial, value ?? "Black");
         }
 
-        // The Dress face's dial, "Silver" (start) or "Dark", and the Plain face's, "Light" (start) or "Dark"
+        // The Classic face's dial, "Silver" (start) or "Dark", and the Plain face's, "Light" (start) or "Dark". The saved
+        // name keeps "Dress", the face's name until 10 Dec 2026, so a dial chosen before stays chosen.
         // (9 Dec 2026).
         private string _statusPanelDressDial = "Silver";
         public string StatusPanelDressDial
@@ -319,6 +329,14 @@ namespace Roda.Common
         {
             get => _statusPanelBlockView;
             set => Set(ref _statusPanelBlockView, value ?? "Month");
+        }
+
+        // The block folded to one line, the menu bar clock's text (Erlend, 10 Dec 2026); its fold sign flips it.
+        private bool _statusPanelBlockFolded;
+        public bool StatusPanelBlockFolded
+        {
+            get => _statusPanelBlockFolded;
+            set => Set(ref _statusPanelBlockFolded, value);
         }
 
         // The status panel's task list (2550A, 9 Dec 2026): the Markdown file the tasks are kept in. Empty (the start

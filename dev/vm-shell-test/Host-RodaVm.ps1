@@ -14,7 +14,7 @@
     -Action Explorer  Make Explorer the test user's shell again without reverting (Roda.exe /explorershell's change).
 
 .EXAMPLE
-    .\Host-RodaVm.ps1 -Action Prepare -VMName Win11-Roda -RodaFolder C:\Dev\Roda\publish\x64
+    .\Host-RodaVm.ps1 -Action Prepare -VMName Win11-Roda -RodaFolder C:\Code\Roda\publish\x64
 #>
 [CmdletBinding()]
 param(

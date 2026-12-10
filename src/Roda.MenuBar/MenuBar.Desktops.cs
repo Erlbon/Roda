@@ -29,6 +29,7 @@ namespace Roda.MenuBar
             if (_desktopMenu == null)
             {
                 _desktopMenu = new DesktopMenu();
+                Roda.Common.FlatMenuButton.Apply(_desktopMenu.Root);   // 2590A
                 if (AboutMenu.Parent is Menu left)
                 {
                     int after = new UIElement[] { _settingsMenu?.Root, _machinesMenu?.Root, AboutMenu }
@@ -76,7 +77,7 @@ namespace Roda.MenuBar
                 for (int n = 1; n <= 9; n++)
                 {
                     int number = n;
-                    HotKey k = Register(_settings.GoToDesktopHotKeyModifiers, Key.D0 + n, () => service.SwitchTo(number), "Go to desktop " + n);
+                    HotKey k = Register(_settings.GoToDesktopHotKeyModifiers, Key.D0 + n, () => service.SwitchTo(number), $"Go to desktop {n}");
                     goTaken |= k != null && !k.IsRegistered;
                 }
             }

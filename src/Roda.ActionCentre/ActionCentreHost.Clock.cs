@@ -182,7 +182,12 @@ namespace Roda.ActionCentre
             string text = await Task.Run(ReadTimeStatus);
             TimeSyncStatus status = TimeSyncStatus.Parse(text);
             if (status == null || _instance != this) return;   // the time service did not answer: leave things as they are
-            string message = status.AlertMessage();
+            // 10 Dec 2026: "not synced" or "sync failed" is only a reason to measure; no answer from the server, no alert
+            TimeSpan? measured = null;
+            string server = null;
+            if (status.Suspect) (measured, server) = await Task.Run(TimeCheck.Measure);
+            if (_instance != this) return;
+            string message = status.AlertMessage(measured, server);
             if (message == null)
             {
                 Center.DismissKey("clock-timesync");   // 8 Dec 2026: the clock is right again, so its alert goes
@@ -192,10 +197,103 @@ namespace Roda.ActionCentre
             {
                 Key = "clock-timesync",
                 Source = "Clock",
-                Title = "The clock may be wrong",
+                Title = "The clock is wrong",
                 Message = message,
-                Colour = AlertColour.Yellow
+                Colour = AlertColour.Yellow,
+                ActionText = "Set the time now",   // 10 Dec 2026: set it from the alert, not only from the clock's menu
+                Act = SetTimeFromAlert
             });
+        }
+
+        /// <summary>The alert's "Set the time now" button (the alert is gone by now). Done: the check runs again. Failed:
+        /// an alert says why, with the button again.</summary>
+        private async void SetTimeFromAlert()
+        {
+            var result = await TimeCheck.SetTimeNowAsync();
+            if (result == null || _instance != this) return;   // the administrator question was answered No
+            if (result.Value.Ok)
+            {
+                RecheckTimeSyncSoon();
+                return;
+            }
+            Center.Post(new Alert
+            {
+                Key = "clock-timesync",
+                Source = "Clock",
+                Title = "Could not set the clock",
+                Message = result.Value.Message,
+                Colour = AlertColour.Yellow,
+                ActionText = "Set the time now",
+                Act = SetTimeFromAlert
+            });
+        }
+
+        /// <summary>"Set the time now" in the clock block's menu (1914A, 2631A; was the menu bar clock's): "w32tm /resync"
+        /// with administrator rights (Windows asks). The answer is an alert; the time-sync check looks again.</summary>
+        internal async void SetTimeNowFromMenu()
+        {
+            var result = await TimeCheck.SetTimeNowAsync();
+            if (result == null || _instance != this) return;   // the administrator question was answered No
+            ClockHub.RecheckTimeSync?.Invoke();
+            Center.Post(new Alert
+            {
+                Key = "clock-timesync",
+                Source = "Clock",
+                Title = result.Value.Ok ? "The clock is set" : "Could not set the clock",
+                Message = result.Value.Message,
+                Colour = result.Value.Ok ? AlertColour.Blue : AlertColour.Yellow,
+                ActionText = result.Value.Ok ? null : "Set the time now",
+                Act = result.Value.Ok ? null : (Action)SetTimeFromAlert
+            });
+        }
+
+        /// <summary>The calendar key (2640A, 10 Dec 2026): opens the panel with the block on the month view, unfolded;
+        /// when it already shows just that, a second press closes the panel. True when the panel exists.</summary>
+        public bool ToggleMonth()
+        {
+            if (_panel == null) return false;
+            if (PanelShown && _panel.BlockViewName == nameof(StatusBlockView.Month) && !_panel.FoldedState.IsFolded)
+            {
+                ClosePanel();
+                return true;
+            }
+            Open(manual: true);
+            _panel.SetBlockView(StatusBlockView.Month);
+            return true;
+        }
+
+        // ---- the clock block's menu, card and folded line (10 Dec 2026, 2631A-2638A), for developer tools ----
+
+        /// <summary>Developer tools ("/ctl clock"): menu (opens the clock's menu and lists it), card (opens the hover
+        /// card and lists it), copy (the middle click), fold, unfold, month (the calendar key), or state.</summary>
+        public object ClockBlockCommand(string action)
+        {
+            if (_panel == null) return null;
+            string[] menu = null;
+            System.Collections.Generic.IReadOnlyList<string> card = null;
+            string copied = null;
+            switch (action)
+            {
+                case "menu":
+                    Open(manual: true);
+                    menu = _panel.ShowClockMenu(_panel.BlockHeadElement).Items.Cast<object>()
+                        .Select(i => i is System.Windows.Controls.MenuItem m ? m.Header?.ToString() : "-").ToArray();
+                    break;
+                case "card":
+                    Open(manual: true);
+                    _panel.OpenClockCard();
+                    card = _panel.ClockCardText();
+                    break;
+                case "copy": copied = _panel.CopyFirstFormat(); break;
+                case "month": ToggleMonth(); break;   // the calendar key
+                case "close": _panel.CloseClockPopups(); break;   // the menu and the hover card a test opened
+                case "fold": _panel.SetBlockFolded(true); break;
+                case "unfold": _panel.SetBlockFolded(false); break;
+                case "state": break;
+                default: return null;
+            }
+            var folded = _panel.FoldedState;
+            return new { panelShown = PanelShown, view = _panel.BlockViewName, folded = folded.IsFolded, line = folded.Line, drawnFace = folded.Drawn, workLine = folded.WorkLine, menu, card, copied };
         }
 
         private static string ReadTimeStatus()

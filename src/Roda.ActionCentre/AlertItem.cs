@@ -49,20 +49,26 @@ namespace Roda.ActionCentre
         public static string FormatTime(DateTime t, DateTime now)
         {
             if (t.Date == now.Date) return t.ToString("HH:mm");
-            if (t.Date == now.Date.AddDays(-1)) return "yesterday " + t.ToString("HH:mm");
+            if (t.Date == now.Date.AddDays(-1)) return T("yesterday") + " " + t.ToString("HH:mm");
             return t.ToString("d MMM HH:mm");
         }
+
+        /// <summary>10 Dec 2026 (W1): the list is bound, so the item puts its own words in the chosen language. Roda sets
+        /// this to its text tables when it starts; tests and anything else keep the English.</summary>
+        public static Func<string, string> Translate { get; set; } = english => english;
+
+        private static string T(string english) => string.IsNullOrEmpty(english) ? english : (Translate?.Invoke(english) ?? english);
 
         public static AlertItem FromActive(Alert a, DateTime now)
         {
             string badge = a.Held ? "Held (do not disturb)" : (a.Urgency == AlertUrgency.Urgent ? "Urgent" : null);
             string when = FormatTime(a.Created, now);
-            if (a.ExpiresAt.HasValue) when += "   expires " + FormatTime(a.ExpiresAt.Value, now);
+            if (a.ExpiresAt.HasValue) when += $"   {T("expires")} {FormatTime(a.ExpiresAt.Value, now)}";
             return new AlertItem
             {
-                Id = a.Id, Source = a.Source, Title = a.Title, Message = a.Message,
-                Stripe = ColourBrush(a.Colour), Badge = badge, When = when, Opacity = a.Held ? 0.55 : 1,
-                ActionText = a.Act != null ? a.ActionText : null
+                Id = a.Id, Source = T(a.Source), Title = T(a.Title), Message = T(a.Message),
+                Stripe = ColourBrush(a.Colour), Badge = T(badge), When = when, Opacity = a.Held ? 0.55 : 1,
+                ActionText = a.Act != null ? T(a.ActionText) : null
             };
         }
 
@@ -70,10 +76,10 @@ namespace Roda.ActionCentre
         {
             return new AlertItem
             {
-                Id = h.Alert.Id, Source = h.Alert.Source, Title = h.Alert.Title, Message = h.Alert.Message,
+                Id = h.Alert.Id, Source = T(h.Alert.Source), Title = T(h.Alert.Title), Message = T(h.Alert.Message),
                 Stripe = ColourBrush(h.Alert.Colour),
-                Badge = h.Reason == AlertEndReason.Expired ? "Expired" : "Dismissed",
-                When = FormatTime(h.Alert.Created, now) + "   ended " + FormatTime(h.Ended, now),
+                Badge = T(h.Reason == AlertEndReason.Expired ? "Expired" : "Dismissed"),
+                When = $"{FormatTime(h.Alert.Created, now)}   {T("ended")} {FormatTime(h.Ended, now)}",
                 Opacity = 0.8, DismissVisibility = Visibility.Collapsed
             };
         }
