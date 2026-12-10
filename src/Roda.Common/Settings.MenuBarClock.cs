@@ -330,7 +330,7 @@ namespace Roda.Common
             set => Set(ref _statusPanelBlockView, value ?? "Month");
         }
 
-        // The block folded to one line, the taskbar's time and date (Erlend, 10 Dec 2026); its fold sign flips it.
+        // The block folded to one line, the menu bar clock's text (Erlend, 10 Dec 2026); its fold sign flips it.
         private bool _statusPanelBlockFolded;
         public bool StatusPanelBlockFolded
         {
