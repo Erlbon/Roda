@@ -20,10 +20,19 @@ namespace Roda.Machines
         public Machine Sandbox { get; set; }
         public List<Machine> Remote { get; set; } = new List<Machine>();
 
-        public IEnumerable<Machine> All =>
-            VirtualMachines.Concat(Sandbox != null ? new[] { Sandbox } : Array.Empty<Machine>()).Concat(Wsl).Concat(Remote);
+        /// <summary>QEMU machines (10 Dec 2026): one folder each in C:\Roda\Machines or added (2631A).</summary>
+        public List<Machine> QemuMachines { get; set; } = new List<Machine>();
 
-        public bool IsEmpty => HyperV == HyperVAvailability.NotInstalled && VirtualMachines.Count == 0 && Wsl.Count == 0 && Sandbox == null && Remote.Count == 0;
+        /// <summary>The QEMU Roda uses, or null when there is none (2630A).</summary>
+        public QemuInstall Qemu { get; set; }
+
+        /// <summary>Windows Hypervisor Platform is on (QEMU runs fast); read on full readings.</summary>
+        public bool WhpxOn { get; set; }
+
+        public IEnumerable<Machine> All =>
+            VirtualMachines.Concat(QemuMachines).Concat(Sandbox != null ? new[] { Sandbox } : Array.Empty<Machine>()).Concat(Wsl).Concat(Remote);
+
+        public bool IsEmpty => HyperV == HyperVAvailability.NotInstalled && VirtualMachines.Count == 0 && QemuMachines.Count == 0 && Wsl.Count == 0 && Sandbox == null && Remote.Count == 0;
     }
 
     /// <summary>Reads the machines in the background, keeps the last reading, carries out the menu's actions and
@@ -57,7 +66,8 @@ namespace Roda.Machines
         {
             // the first reading is full; then only Hyper-V's states, and only where Hyper-V can be read: WSL and the
             // sandbox are read when the menu opens (no wsl.exe every few seconds)
-            _timer ??= new Timer(_ => { if (_fullDone) { if (Current.HyperV == HyperVAvailability.Ready) Task.Run(() => RefreshNow(false)); } else Refresh(); }, null, TimeSpan.Zero, period);
+            // QEMU machines are read too when there are any: a guest that shuts itself down ends QEMU
+            _timer ??= new Timer(_ => { if (_fullDone) { if (Current.HyperV == HyperVAvailability.Ready || Current.QemuMachines.Count > 0) Task.Run(() => RefreshNow(false)); } else Refresh(); }, null, TimeSpan.Zero, period);
         }
 
         private volatile bool _fullDone;
@@ -86,12 +96,26 @@ namespace Roda.Machines
                 {
                     try { snap.Wsl = Wsl.ReadMachines(); } catch { }
                     try { if (Sandbox.IsAvailable()) snap.Sandbox = Sandbox.Read(); } catch { }
+                    try { snap.Qemu = QemuFinder.Find(Store.Data.QemuPath); } catch { }
+                    snap.WhpxOn = Whpx.IsAvailable();
                     _fullDone = true;
                 }
                 else
                 {
                     snap.Wsl = old.Wsl;
                     snap.Sandbox = old.Sandbox;
+                    snap.Qemu = old.Qemu;
+                    snap.WhpxOn = old.WhpxOn;
+                }
+                try
+                {
+                    HashSet<string> busy;
+                    lock (_lock) busy = new HashSet<string>(_pending.Where(p => DateTime.Now <= p.Value.until).Select(p => p.Key));
+                    snap.QemuMachines = Qemu.ReadMachines(Store.Data.QemuFolders.ToList(), snap.Qemu, full, busy);
+                    KeepFromBefore(snap.QemuMachines, old.QemuMachines, busy);
+                }
+                catch
+                {
                 }
                 snap.Remote = Store.RemoteMachines();
                 try { Remote.MarkOpenConnections(snap.Remote); } catch { }
@@ -117,8 +141,34 @@ namespace Roda.Machines
                 foreach (var m in snap.All)
                 {
                     if (!_pending.TryGetValue(m.Id, out var p)) continue;
-                    if (DateTime.Now > p.until || m.State == MachineState.Running || m.Kind == MachineKind.HyperV) { _pending.Remove(m.Id); continue; }
+                    // a QEMU machine's pending state lasts until Roda's own action on it ends (ClearPending): while
+                    // Roda holds its QMP socket, a reading cannot reach it
+                    bool qemuBusy = m.Kind == MachineKind.Qemu && DateTime.Now <= p.until;
+                    if (!qemuBusy && (DateTime.Now > p.until || m.State == MachineState.Running || m.Kind == MachineKind.HyperV || m.Kind == MachineKind.Qemu)) { _pending.Remove(m.Id); continue; }
                     m.State = p.state;
+                }
+            }
+        }
+
+        private void ClearPending(Machine m)
+        {
+            lock (_lock) _pending.Remove(m.Id);
+        }
+
+        // the quick readings do not run qemu-img, so a machine that is off keeps the snapshot list of the last full
+        // reading; a machine Roda is busy with keeps everything it had
+        private static void KeepFromBefore(List<Machine> now, List<Machine> before, ISet<string> busy)
+        {
+            foreach (var m in now)
+            {
+                var b = before.FirstOrDefault(x => x.Id == m.Id);
+                if (b == null) continue;
+                if (m.Snapshots == null) m.Snapshots = b.Snapshots;
+                if (busy.Contains(m.Id))
+                {
+                    m.ProcessId = b.ProcessId;
+                    m.SpicePort = b.SpicePort;
+                    m.SaveBlocked = b.SaveBlocked;
                 }
             }
         }
@@ -162,6 +212,17 @@ namespace Roda.Machines
                         }
                         Sandbox.Connect(id);
                         break;
+                    case MachineKind.Qemu:
+                        // QEMU's own window (2633A): a running machine's comes to the front; else it starts with one
+                        if (m.ProcessId > 0 && m.State != MachineState.Off && m.State != MachineState.Saved)
+                        {
+                            if (!QemuProcess.ShowWindowOf(m.ProcessId)) Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} has no window", m.DisplayName), Message = MachinesText.L("This QEMU shows no window of its own; use Open in SPICE viewer.") });
+                        }
+                        else
+                        {
+                            StartQemu(m);
+                        }
+                        break;
                     default:
                         // a Remote Desktop window that is open already comes to the front: a second mstsc to the
                         // same computer would take over the session and close the first window
@@ -180,6 +241,7 @@ namespace Roda.Machines
         public void StartOnly(Machine m) => Task.Run(() =>
         {
             if (m.Kind == MachineKind.HyperV) StartHyperV(m);
+            else if (m.Kind == MachineKind.Qemu) StartQemu(m);
             else if (m.Kind == MachineKind.Sandbox)
             {
                 MarkPending(m, MachineState.Starting, TimeSpan.FromMinutes(2));
@@ -217,6 +279,9 @@ namespace Roda.Machines
                     lock (_lock) _pending.Remove(m.Id);
                     foreach (var id in Sandbox.RunningIds()) Sandbox.Stop(id);
                     break;
+                case MachineKind.Qemu:
+                    Report(m, "Could not stop {0}", Qemu.TurnOff(Reread(m)));
+                    break;
             }
             Refresh();
         });
@@ -236,12 +301,21 @@ namespace Roda.Machines
                 case MachineKind.Sandbox:
                     foreach (var id in Sandbox.RunningIds()) Sandbox.Stop(id);
                     break;
+                case MachineKind.Qemu:
+                    Report(m, "Could not shut down {0}", Qemu.ShutDown(m));
+                    break;
             }
             Refresh();
         });
 
         public void Save(Machine m) => Task.Run(() =>
         {
+            if (m.Kind == MachineKind.Qemu)
+            {
+                SaveQemu(m);
+                Refresh();
+                return;
+            }
             _alertRule.NoteRequest(m.Id, MachineState.Saved, DateTime.Now);
             Report(m, "Could not save {0}", HyperV.RequestState(m, HyperVStates.RequestSave, reason => Report(m, "Could not save {0}", reason)));
             Refresh();
@@ -250,10 +324,142 @@ namespace Roda.Machines
         /// <summary>Turn off: the menu asks first (1933A); this does it.</summary>
         public void TurnOff(Machine m) => Task.Run(() =>
         {
+            if (m.Kind == MachineKind.Qemu)
+            {
+                Report(m, "Could not turn off {0}", Qemu.TurnOff(m));
+                Refresh();
+                return;
+            }
             _alertRule.NoteRequest(m.Id, MachineState.Off, DateTime.Now);
             Report(m, "Could not turn off {0}", HyperV.RequestState(m, HyperVStates.RequestTurnOff));
             Refresh();
         });
+
+        // ---- QEMU (10 Dec 2026, 2630A-2641A) ----
+
+        private Machine Reread(Machine m)
+        {
+            // a machine still starting may have no process id in the menu's copy yet
+            if (m.ProcessId == 0) m.ProcessId = QemuProcess.ReadPid(System.IO.Path.Combine(m.QemuFolder, QemuMachineConfig.PidName));
+            return m;
+        }
+
+        private QemuInstall QemuOrAlert(Machine m)
+        {
+            var install = Current.Qemu ?? QemuFinder.Find(Store.Data.QemuPath);
+            if (install == null) Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not start {0}", m.DisplayName), Message = MachinesText.L("There is no QEMU on this PC. Get Roda's QEMU, or pick a QEMU in QEMU settings, in the Machines menu."), IsFailure = true });
+            return install;
+        }
+
+        private void StartQemu(Machine m)
+        {
+            var install = QemuOrAlert(m);
+            if (install == null) return;
+            bool restoring = m.State == MachineState.Saved;
+            MarkPending(m, MachineState.Starting, TimeSpan.FromMinutes(3));
+            try
+            {
+                string failed = Qemu.Start(m, install, out bool restoreFailed);
+                if (failed == null) return;
+                if (restoreFailed)
+                {
+                    // 2635A: the saved state is kept; "Start fresh" in the machine's menu starts without it (asks first)
+                    Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} did not come back from its saved state", m.DisplayName), Message = failed + " " + MachinesText.L("The saved state is kept. Start fresh, in the machine's menu, starts it without it."), IsFailure = true });
+                }
+                else
+                {
+                    Post(MachineAlertRule.StartFailed(m, failed));
+                }
+            }
+            catch (Exception ex)
+            {
+                Post(MachineAlertRule.StartFailed(m, ex.Message));
+            }
+            finally
+            {
+                ClearPending(m);
+                if (restoring) Refresh();
+            }
+        }
+
+        private bool SaveQemu(Machine m, TimeSpan? limit = null)
+        {
+            MarkPending(m, MachineState.Saving, TimeSpan.FromMinutes(15));
+            try
+            {
+                string failed = Qemu.Save(m, limit ?? TimeSpan.FromMinutes(10));
+                Report(m, "Could not save {0}", failed);
+                return failed == null;
+            }
+            finally
+            {
+                ClearPending(m);
+            }
+        }
+
+        /// <summary>2635A "Start fresh": throws the saved state away (the menu asks first) and starts.</summary>
+        public void StartFresh(Machine m) => Task.Run(() =>
+        {
+            Qemu.DiscardSavedState(m);
+            m.State = MachineState.Off;
+            StartQemu(m);
+            Refresh();
+        });
+
+        /// <summary>Runs a QEMU action that may take a while (snapshots, Make it whole), shown as <paramref name="busy"/>
+        /// meanwhile; a failure is posted with <paramref name="titleFormat"/>.</summary>
+        public void QemuAction(Machine m, MachineState busy, string titleFormat, Func<QemuInstall, string> act) => Task.Run(() =>
+        {
+            var install = Current.Qemu ?? QemuFinder.Find(Store.Data.QemuPath);
+            MachineState before = m.State;
+            MarkPending(m, busy, TimeSpan.FromMinutes(15));
+            try
+            {
+                m.State = before;   // the action decides by the real state
+                Report(m, titleFormat, act(install));
+            }
+            catch (Exception ex)
+            {
+                Report(m, titleFormat, ex.Message);
+            }
+            finally
+            {
+                ClearPending(m);
+            }
+            Refresh();
+        });
+
+        /// <summary>"Open in SPICE viewer" (2633A, 2580B).</summary>
+        public void OpenSpiceViewer(Machine m) => Task.Run(() =>
+        {
+            string viewer = QemuFinder.FindSpiceViewer(Current.Qemu);
+            if (viewer == null || m.SpicePort <= 0) { Report(m, "Could not open {0} in the SPICE viewer", MachinesText.L("No SPICE viewer, or the machine was started without SPICE.")); return; }
+            try
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo(viewer) { UseShellExecute = false, WorkingDirectory = System.IO.Path.GetDirectoryName(viewer) };
+                psi.ArgumentList.Add("--title=" + m.DisplayName);
+                psi.ArgumentList.Add($"spice://127.0.0.1:{m.SpicePort}");
+                System.Diagnostics.Process.Start(psi)?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Report(m, "Could not open {0} in the SPICE viewer", ex.Message);
+            }
+        });
+
+        /// <summary>2641A: before a sign-out or shutdown, saves every running QEMU machine (in parallel), within
+        /// <paramref name="limit"/>. Blocks; returns how many were saved and the names of those that were not.</summary>
+        public (int saved, List<string> notSaved) SaveRunningQemuMachines(TimeSpan limit)
+        {
+            List<Machine> running;
+            try { running = Qemu.ReadMachines(Store.Data.QemuFolders.ToList(), Current.Qemu, false).Where(m => m.State == MachineState.Running || m.State == MachineState.Paused).ToList(); }
+            catch { return (0, new List<string>()); }
+            Store.Apply(running);
+            var tasks = running.Select(m => (m, task: Task.Run(() => SaveQemu(m, limit)))).ToList();
+            Task.WaitAll(tasks.Select(t => (Task)t.task).ToArray(), limit + TimeSpan.FromSeconds(30));
+            var failed = tasks.Where(t => !t.task.IsCompleted || !t.task.Result).Select(t => t.m.DisplayName).ToList();
+            return (tasks.Count - failed.Count, failed);
+        }
 
         // titleFormat is one whole English sentence with {0} for the machine, so each language can place the name
         private void Report(Machine m, string titleFormat, string failure)

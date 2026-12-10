@@ -75,6 +75,7 @@ namespace Roda.Machines
             MachineKind.Wsl => "WSL",
             MachineKind.Sandbox => MachinesText.L("Windows Sandbox"),
             MachineKind.Ssh => "SSH",
+            MachineKind.Qemu => "QEMU",
             _ => MachinesText.L("Remote Desktop"),
         };
     }

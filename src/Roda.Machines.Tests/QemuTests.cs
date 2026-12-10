@@ -1,0 +1,525 @@
+// Tests for the QEMU machine kind's pure parts (10 Dec 2026): machine.json, the command line, the QMP client against a
+// fake QEMU on a socket file in the test's own temp folder, snapshot lists, and the small rules. No QEMU is started and
+// no window is shown.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+using Roda.Machines;
+using Xunit;
+
+namespace Roda.Machines.Tests
+{
+    public sealed class TempFolder : IDisposable
+    {
+        public TempFolder()
+        {
+            // short: a socket file's whole path must stay under 108 characters
+            Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rq" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            Directory.CreateDirectory(Path);
+        }
+
+        public string Path { get; }
+
+        public void Dispose()
+        {
+            try { Directory.Delete(Path, true); } catch { }
+        }
+    }
+
+    public class QemuConfigTests
+    {
+        [Fact]
+        public void DefaultsFollow2634C()
+        {
+            var c = new QemuMachineConfig { Name = "Test" };
+            Assert.True(c.IsModern);
+            Assert.Equal(4096, c.MemoryMb);
+            Assert.Equal(2, c.Processors);
+            Assert.True(c.HasNetwork);
+            Assert.Equal("disk.qcow2", c.Disk);
+        }
+
+        [Fact]
+        public void RoundTripsThroughJson()
+        {
+            var c = new QemuMachineConfig { Name = "Alpine", Guest = "windows", Firmware = "older", Cd = @"D:\iso\a,b.iso", BaseDisk = @"E:\vm\old.vmdk" };
+            c.Ports.Add(new QemuPort { HostPort = 2222, GuestPort = 22 });
+            c.SnapshotNames["roda-20261210-140000"] = "Before update";
+            var back = QemuMachineConfig.FromJson(c.ToJson());
+            Assert.Equal(c.Id, back.Id);
+            Assert.Equal("Alpine", back.Name);
+            Assert.True(back.IsWindows);
+            Assert.False(back.IsModern);
+            Assert.Equal(@"D:\iso\a,b.iso", back.Cd);
+            Assert.Equal(@"E:\vm\old.vmdk", back.BaseDisk);
+            Assert.Equal(2222, back.Ports.Single().HostPort);
+            Assert.Equal("Before update", back.SnapshotNames["roda-20261210-140000"]);
+        }
+
+        [Fact]
+        public void BrokenJsonGivesNull()
+        {
+            Assert.Null(QemuMachineConfig.FromJson("{ not json"));
+            Assert.Null(QemuMachineConfig.FromJson("{\"id\":\"\"}"));
+        }
+
+        [Fact]
+        public void OddValuesAreKeptInBounds()
+        {
+            var c = QemuMachineConfig.FromJson("{\"id\":\"x\",\"memoryMb\":1,\"processors\":0,\"disk\":\"\"}");
+            Assert.Equal(128, c.MemoryMb);
+            Assert.Equal(1, c.Processors);
+            Assert.Equal("disk.qcow2", c.Disk);
+        }
+
+        [Fact]
+        public void SaveAndLoadInAFolder()
+        {
+            using var t = new TempFolder();
+            var c = new QemuMachineConfig { Name = "M" };
+            c.Save(t.Path);
+            Assert.True(File.Exists(System.IO.Path.Combine(t.Path, "machine.json")));
+            Assert.False(File.Exists(System.IO.Path.Combine(t.Path, "machine.json.new")));
+            Assert.Equal(c.Id, QemuMachineConfig.Load(t.Path).Id);
+            Assert.Equal(System.IO.Path.Combine(t.Path, "disk.qcow2"), c.DiskPath(t.Path));
+        }
+
+        [Theory]
+        [InlineData("2222 to 22", "tcp:2222->22")]
+        [InlineData("tcp 2222 to 22, udp 5353 to 53", "tcp:2222->22|udp:5353->53")]
+        [InlineData("8080:80; 2222->22", "tcp:8080->80|tcp:2222->22")]
+        [InlineData("", "")]
+        public void PortsAreRead(string text, string expected)
+        {
+            var ports = QemuMachineConfig.ParsePorts(text, out string problem);
+            Assert.Null(problem);
+            Assert.Equal(expected, string.Join("|", ports));
+        }
+
+        [Theory]
+        [InlineData("22")]
+        [InlineData("70000 to 22")]
+        [InlineData("2222 to 22, 2222 to 23")]
+        [InlineData("ssh to 22")]
+        public void BadPortsSaySo(string text)
+        {
+            Assert.Null(QemuMachineConfig.ParsePorts(text, out string problem));
+            Assert.False(string.IsNullOrEmpty(problem));
+        }
+
+        [Fact]
+        public void PortsTextRoundTrips()
+        {
+            var ports = QemuMachineConfig.ParsePorts("2222 to 22, udp 5353 to 53", out _);
+            Assert.Equal("tcp 2222 to 22, udp 5353 to 53", QemuMachineConfig.PortsText(ports));
+            Assert.Equal(2, QemuMachineConfig.ParsePorts(QemuMachineConfig.PortsText(ports), out _).Count);
+        }
+    }
+
+    public class QemuCommandLineTests
+    {
+        private static string Line(QemuMachineConfig c, QemuRunOptions o = null) =>
+            string.Join(" ", QemuCommandLine.Build(c, @"C:\Roda\Machines\M", o ?? new QemuRunOptions { UefiCode = @"C:\Q\share\edk2-x86_64-code.fd" }));
+
+        private static string After(List<string> args, string option) => args[args.IndexOf(option) + 1];
+
+        [Fact]
+        public void ModernLinuxMachine()
+        {
+            var c = new QemuMachineConfig { Name = "Alpine" };
+            var args = QemuCommandLine.Build(c, @"C:\Roda\Machines\Alpine", new QemuRunOptions { UefiCode = @"C:\Q\edk2-x86_64-code.fd" });
+            Assert.Equal("q35,kernel-irqchip=off", After(args, "-machine"));
+            Assert.Equal("whpx,hyperv=off", After(args, "-accel"));
+            Assert.Equal("host,svm=off,vmx=off", After(args, "-cpu"));
+            Assert.Equal("4096", After(args, "-m"));
+            Assert.Equal("2", After(args, "-smp"));
+            Assert.Equal("unix:qmp.sock,server=on,wait=off", After(args, "-qmp"));
+            Assert.Equal("qemu.pid", After(args, "-pidfile"));
+            Assert.Equal("gtk,window-close=off", After(args, "-display"));
+            string all = string.Join(" ", args);
+            Assert.Contains(@"if=pflash,format=raw,readonly=on,file=C:\Q\edk2-x86_64-code.fd", all);
+            Assert.Contains("if=pflash,format=qcow2,file=uefi-vars.qcow2", all);
+            Assert.Contains("virtio-blk-pci,drive=disk0,bootindex=1", all);
+            Assert.Contains("virtio-net-pci,netdev=net0", all);
+            Assert.DoesNotContain("-incoming", all);
+            Assert.DoesNotContain("-spice", all);
+            Assert.DoesNotContain("ich9-ahci", all);   // q35 has AHCI built in
+        }
+
+        [Fact]
+        public void WindowsGuestOnDevicesWindowsKnows()
+        {
+            string all = Line(new QemuMachineConfig { Name = "Win", Guest = "windows", Cd = @"D:\win10.iso", DriverCd = @"C:\Roda\Drivers\virtio.iso" });
+            Assert.Contains("ide-hd,drive=disk0,bus=ide.0,bootindex=1", all);
+            Assert.Contains("ide-cd,drive=cd0,bus=ide.1,bootindex=2", all);
+            Assert.Contains("ide-cd,drive=cd1,bus=ide.2", all);
+            Assert.Contains("e1000e,netdev=net0", all);
+            Assert.Contains("-rtc base=localtime", all);
+            Assert.DoesNotContain("virtio", all.Replace("virtio.iso", ""));
+        }
+
+        [Fact]
+        public void OlderSystemsUseBiosAndAnAhciController()
+        {
+            var args = QemuCommandLine.Build(new QemuMachineConfig { Name = "Old", Firmware = "older", Cd = @"D:\old.iso" }, @"C:\M", new QemuRunOptions());
+            string all = string.Join(" ", args);
+            Assert.Equal("pc,kernel-irqchip=off", After(args, "-machine"));
+            Assert.DoesNotContain("pflash", all);
+            Assert.Contains("ich9-ahci,id=ahci", all);
+            Assert.Contains("ide-cd,drive=cd0,bus=ahci.1,bootindex=2", all);
+        }
+
+        [Fact]
+        public void ModernWithoutFirmwareSaysSo() =>
+            Assert.Throws<InvalidOperationException>(() => QemuCommandLine.Build(new QemuMachineConfig { Name = "M" }, @"C:\M", new QemuRunOptions()));
+
+        [Fact]
+        public void CommasInPathsAreDoubled()
+        {
+            string all = Line(new QemuMachineConfig { Name = "a,b", Cd = @"D:\x,y.iso" });
+            Assert.Contains(@"file=D:\x,,y.iso,if=none,id=cd0", all);
+            Assert.Contains("guest=a,,b,process=a,,b", all);
+        }
+
+        [Fact]
+        public void PortsGoToThisPcOnly()
+        {
+            var c = new QemuMachineConfig { Name = "M" };
+            c.Ports.Add(new QemuPort { HostPort = 2222, GuestPort = 22 });
+            c.Ports.Add(new QemuPort { Protocol = "udp", HostPort = 5353, GuestPort = 53 });
+            Assert.Contains("user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=udp:127.0.0.1:5353-:53", Line(c));
+        }
+
+        [Fact]
+        public void NoNetwork()
+        {
+            string all = Line(new QemuMachineConfig { Name = "M", Network = "none" });
+            Assert.Contains("-nic none", all);
+            Assert.DoesNotContain("netdev", all);
+        }
+
+        [Fact]
+        public void RestoreAndSpiceAndNoWhpx()
+        {
+            var args = QemuCommandLine.Build(new QemuMachineConfig { Name = "M" }, @"C:\M",
+                new QemuRunOptions { UefiCode = "f.fd", Restore = true, SpicePort = 5930, Whpx = false });
+            Assert.Equal("file:saved.state", After(args, "-incoming"));
+            Assert.Equal("addr=127.0.0.1,port=5930,disable-ticketing=on", After(args, "-spice"));
+            Assert.Equal("tcg", After(args, "-accel"));
+            Assert.Equal("max", After(args, "-cpu"));
+            Assert.Equal("q35", After(args, "-machine"));
+        }
+
+        [Fact]
+        public void SameMachineSameLine() =>
+            Assert.Equal(Line(new QemuMachineConfig { Id = "a", Name = "M" }), Line(new QemuMachineConfig { Id = "a", Name = "M" }));
+
+        [Theory]
+        [InlineData("disk.qcow2", "qcow2")]
+        [InlineData(@"E:\a.VMDK", "vmdk")]
+        [InlineData("a.vdi", "vdi")]
+        [InlineData("a.vhdx", "vhdx")]
+        [InlineData("a.vhd", "vpc")]
+        [InlineData("a.img", "raw")]
+        public void DiskFormats(string file, string format) => Assert.Equal(format, QemuCommandLine.DiskFormat(file));
+
+        [Theory]
+        [InlineData("a.qcow2", true, true, "qemu")]
+        [InlineData("a.vmdk", true, true, "qemu")]
+        [InlineData("a.vhdx", true, true, "hyperv")]
+        [InlineData("a.iso", true, true, "hyperv")]
+        [InlineData("a.iso", false, true, "qemu")]
+        [InlineData("a.vhdx", false, true, "qemu")]
+        [InlineData("a.qcow2", true, false, "hyperv")]
+        public void RunWithPicksByFile_2637A(string file, bool hyperV, bool qemu, string engine) =>
+            Assert.Equal(engine, QemuCommandLine.EngineFor(file, hyperV, qemu));
+
+        [Theory]
+        [InlineData(3653632L, 540672L)]
+        [InlineData(1966080L, 131072L)]
+        public void UefiStoreSizeFitsTheFirmware(long code, long vars) => Assert.Equal(vars, QemuCommandLine.UefiVarsSize(code));
+
+        [Theory]
+        [InlineData("plain", "plain")]
+        [InlineData(@"C:\Program Files\qemu\q.exe", "\"C:\\Program Files\\qemu\\q.exe\"")]
+        [InlineData("a \"b\"", "\"a \\\"b\\\"\"")]
+        [InlineData(@"C:\a b\", "\"C:\\a b\\\\\"")]
+        [InlineData("", "\"\"")]
+        public void ArgumentsAreQuotedForCreateProcess(string arg, string quoted) => Assert.Equal(quoted, QemuProcess.Quote(arg));
+
+        [Fact]
+        public void FolderNamesAreSafe()
+        {
+            Assert.Equal("a-b-c", Qemu.FolderName("a/b:c", null));
+            Assert.Equal("Machine", Qemu.FolderName("  ", null));
+            using var t = new TempFolder();
+            Directory.CreateDirectory(Path.Combine(t.Path, "Alpine"));
+            Assert.Equal("Alpine (2)", Qemu.FolderName("Alpine", t.Path));
+        }
+    }
+
+    public class QemuProbeTests
+    {
+        [Fact]
+        public void VersionLine() =>
+            Assert.Equal("11.1.93 (v11.2.0-rc3-26-g170cf07452-dirty)",
+                QemuFinder.ParseVersion("QEMU emulator version 11.1.93 (v11.2.0-rc3-26-g170cf07452-dirty)\nCopyright (c) 2003-2026 Fabrice Bellard\n"));
+
+        [Fact]
+        public void HelpListsAreRead()
+        {
+            var accels = QemuFinder.Words("Accelerators supported in QEMU binary:\ntcg\nwhpx\n");
+            Assert.Contains("whpx", accels);
+            Assert.DoesNotContain("Accelerators supported in QEMU binary:", accels);
+            var displays = QemuFinder.Words("Available display backend types:\nnone\ngtk\nsdl\nspice-app\n\nSome display backends support suboptions, which can be set with\n   -display backend,option=value\n");
+            Assert.Contains("gtk", displays);
+            Assert.Contains("spice-app", displays);
+            Assert.DoesNotContain("dbus", displays);
+        }
+
+        [Fact]
+        public void FirmwareIsFoundInADataFolder()
+        {
+            using var t = new TempFolder();
+            string share = Path.Combine(t.Path, "share");
+            Directory.CreateDirectory(share);
+            File.WriteAllText(Path.Combine(share, "edk2-x86_64-code.fd"), "x");
+            Assert.Equal(Path.Combine(share, "edk2-x86_64-code.fd"), QemuFinder.FindFirmware(t.Path, t.Path.Replace('\\', '/') + "/share/qemu-firmware\n" + t.Path.Replace('\\', '/') + "/share/\n"));
+            Assert.Null(QemuFinder.FindFirmware(Path.Combine(t.Path, "none"), ""));
+        }
+
+        [Fact]
+        public void LogErrorIsQemusOwnLine()
+        {
+            using var t = new TempFolder();
+            string log = Path.Combine(t.Path, "qemu.log");
+            File.WriteAllText(log, "---- old run ----\nqemu-system-x86_64.exe: old error\n---- 2026-12-10 Roda starts ----\ncmd\nqemu-system-x86_64.exe: -drive file=disk.qcow2: Could not open 'disk.qcow2'\n");
+            Assert.Equal("-drive file=disk.qcow2: Could not open 'disk.qcow2'", Qemu.LastLogError(log));
+
+            // a full path before the name, and a warning with "error" in it earlier (seen 10 Dec 2026)
+            File.WriteAllText(log, "---- 2026-12-10 Roda starts ----\nC:\\Q\\qemu-system-x86_64.exe -name x\nrom: file kvmvapic.bin : error could not open\nC:\\Q\\qemu-system-x86_64.exe: failed to find romfile \"vgabios-stdvga.bin\"\n");
+            Assert.Equal("failed to find romfile \"vgabios-stdvga.bin\"", Qemu.LastLogError(log));
+        }
+
+        [Fact]
+        public void ReleasePackageIsTheWindowsZip()
+        {
+            var json = JsonNode.Parse("{\"tag_name\":\"roda-11.2.0-1\",\"assets\":[{\"name\":\"source.tar.xz\",\"size\":1,\"browser_download_url\":\"u1\"},{\"name\":\"qemu-roda-win64.zip\",\"size\":123456,\"browser_download_url\":\"u2\"}]}");
+            var r = QemuRelease.FromReleaseJson(json);
+            Assert.Equal("roda-11.2.0-1", r.Tag);
+            Assert.Equal("qemu-roda-win64.zip", r.AssetName);
+            Assert.Equal("u2", r.DownloadUrl);
+            Assert.Equal(123456, r.Size);
+            Assert.Null(QemuRelease.FromReleaseJson(JsonNode.Parse("{\"assets\":[]}")));
+        }
+    }
+
+    public class QemuSnapshotTests
+    {
+        private const string Info = "{\"virtual-size\":68719476736,\"filename\":\"disk.qcow2\",\"format\":\"qcow2\",\"snapshots\":[" +
+            "{\"icount\":0,\"vm-clock-nsec\":6123000000,\"name\":\"roda-20261209-193012\",\"date-sec\":1765305012,\"date-nsec\":0,\"vm-clock-sec\":6,\"id\":\"1\",\"vm-state-size\":138412032}," +
+            "{\"vm-clock-nsec\":0,\"name\":\"off-one\",\"date-sec\":1765391412,\"date-nsec\":0,\"vm-clock-sec\":0,\"id\":\"2\",\"vm-state-size\":0}]}";
+
+        [Fact]
+        public void NewestFirstWithRodaNames()
+        {
+            var list = QemuSnapshots.FromImageInfo(JsonNode.Parse(Info), new Dictionary<string, string> { ["roda-20261209-193012"] = "Before update" });
+            Assert.Equal(new[] { "off-one", "Before update" }, list.Select(s => s.Name));
+            Assert.False(list[0].HasRunningState);
+            Assert.True(list[1].HasRunningState);
+            Assert.Equal("roda-20261209-193012", list[1].Tag);
+            Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1765305012).LocalDateTime, list[1].Taken);
+        }
+
+        [Fact]
+        public void NoSnapshots()
+        {
+            Assert.Empty(QemuSnapshots.FromImageInfo(JsonNode.Parse("{\"format\":\"qcow2\"}")));
+            Assert.Empty(QemuSnapshots.FromImageInfo(null));
+        }
+
+        [Fact]
+        public void FromQueryBlockTheDisk()
+        {
+            var qb = JsonNode.Parse("[{\"device\":\"cd0\",\"inserted\":{\"image\":{\"format\":\"raw\"}}},{\"device\":\"disk0\",\"inserted\":{\"image\":" + Info + "}}]");
+            Assert.Equal(2, QemuSnapshots.FromImageInfo(QemuSnapshots.DiskImageFromQueryBlock(qb)).Count);
+            Assert.Null(QemuSnapshots.DiskImageFromQueryBlock(JsonNode.Parse("[]")));
+        }
+
+        [Fact]
+        public void RunningStateKeptInTheUefiStoreCounts()
+        {
+            // savevm wrote the running state into pflash1 (uefi-vars.qcow2), the disk's entry says 0
+            var disk = JsonNode.Parse("{\"snapshots\":[{\"name\":\"t1\",\"id\":\"1\",\"date-sec\":100,\"vm-state-size\":0}]}");
+            var vars = JsonNode.Parse("{\"snapshots\":[{\"name\":\"t1\",\"id\":\"1\",\"date-sec\":100,\"vm-state-size\":5000},{\"name\":\"only-here\",\"id\":\"2\",\"date-sec\":200,\"vm-state-size\":1}]}");
+            var list = QemuSnapshots.FromImages(disk, new[] { vars });
+            Assert.Single(list);
+            Assert.True(list[0].HasRunningState);
+            var qb = JsonNode.Parse("[{\"device\":\"\",\"qdev\":\"pflash1\",\"inserted\":{\"image\":" + vars.ToJsonString() + "}},{\"device\":\"disk0\",\"inserted\":{\"image\":" + disk.ToJsonString() + "}},{\"device\":\"cd0\"}]");
+            var (d, others) = QemuSnapshots.ImagesFromQueryBlock(qb);
+            Assert.True(QemuSnapshots.FromImages(d, others)[0].HasRunningState);
+        }
+
+        [Fact]
+        public void TagsAreUnique()
+        {
+            var now = new DateTime(2026, 12, 10, 14, 5, 12);
+            Assert.Equal("roda-20261210-140512", QemuSnapshots.NewTag(now, null));
+            Assert.Equal("roda-20261210-140512-2", QemuSnapshots.NewTag(now, new[] { "roda-20261210-140512" }));
+        }
+
+        [Fact]
+        public void HmpSilenceIsSuccess()
+        {
+            Assert.Null(QemuSnapshots.HmpFailure(""));
+            Assert.Null(QemuSnapshots.HmpFailure("\r\n"));
+            Assert.Equal("Error: Device 'pflash1' is writable but does not support snapshots", QemuSnapshots.HmpFailure("Error: Device 'pflash1' is writable but does not support snapshots\r\n"));
+        }
+
+        [Theory]
+        [InlineData("running", MachineState.Running)]
+        [InlineData("paused", MachineState.Paused)]
+        [InlineData("postmigrate", MachineState.Paused)]
+        [InlineData("inmigrate", MachineState.Starting)]
+        [InlineData("finish-migrate", MachineState.Saving)]
+        [InlineData("shutdown", MachineState.Stopping)]
+        [InlineData("odd", MachineState.Unknown)]
+        public void QmpStatuses(string status, MachineState state) => Assert.Equal(state, QmpStates.FromStatus(status));
+    }
+
+    /// <summary>The QMP client against a fake QEMU: a Unix socket file in the test's temp folder.</summary>
+    public class QmpClientTests
+    {
+        private static Task FakeQemu(string socketFile, Func<string, string> answer, int clients = 1)
+        {
+            var listener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+            listener.Bind(new UnixDomainSocketEndPoint(socketFile));
+            listener.Listen(1);
+            return Task.Run(() =>
+            {
+                using (listener)
+                {
+                    for (int i = 0; i < clients; i++)
+                    {
+                        using var s = listener.Accept();
+                        void Send(string line) => s.Send(Encoding.UTF8.GetBytes(line + "\r\n"));
+                        Send("{\"QMP\": {\"version\": {\"qemu\": {\"micro\": 93, \"minor\": 1, \"major\": 11}, \"package\": \"\"}, \"capabilities\": [\"oob\"]}}");
+                        var buffer = new byte[4096];
+                        var pending = new StringBuilder();
+                        while (true)
+                        {
+                            int n;
+                            try { n = s.Receive(buffer); } catch { break; }
+                            if (n == 0) break;
+                            pending.Append(Encoding.UTF8.GetString(buffer, 0, n));
+                            string text;
+                            while ((text = pending.ToString()).Contains('\n'))
+                            {
+                                int nl = text.IndexOf('\n');
+                                pending.Remove(0, nl + 1);
+                                var cmd = JsonNode.Parse(text.Substring(0, nl));
+                                string command = (string)cmd["execute"];
+                                if (command == "qmp_capabilities") { Send("{\"return\": {}}"); continue; }
+                                // an event first, as QEMU may send one at any time
+                                Send("{\"timestamp\": {\"seconds\": 1, \"microseconds\": 2}, \"event\": \"RESUME\"}");
+                                Send(answer(cmd.ToJsonString()));
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        [Fact]
+        public void AsksAndReadsAnswers()
+        {
+            using var t = new TempFolder();
+            string sock = Path.Combine(t.Path, "qmp.sock");
+            var server = FakeQemu(sock, cmd =>
+                cmd.Contains("query-status") ? "{\"return\": {\"status\": \"running\", \"running\": true}}" :
+                cmd.Contains("human-monitor-command") ? "{\"return\": \"Error: no snapshot\\r\\n\"}" :
+                cmd.Contains("migrate") ? "{\"error\": {\"class\": \"GenericError\", \"desc\": \"State blocked\"}}" :
+                "{\"return\": {}}");
+            using (var q = QmpClient.Connect(sock, TimeSpan.FromSeconds(5)))
+            {
+                Assert.Equal("11.1.93", q.Version);
+                Assert.Equal("running", (string)q.Execute("query-status")["status"]);
+                Assert.Equal("Error: no snapshot\r\n", q.Hmp("loadvm x"));
+                var ex = Assert.Throws<QmpException>(() => q.Execute("migrate", new JsonObject { ["uri"] = "file:saved.state" }));
+                Assert.Equal("State blocked", ex.Message);
+                Assert.Equal("GenericError", ex.ErrorClass);
+            }
+            Assert.True(server.Wait(5000));
+        }
+
+        [Fact]
+        public void NothingThereDoesNotAnswer()
+        {
+            using var t = new TempFolder();
+            Assert.False(QmpClient.Answers(Path.Combine(t.Path, "qmp.sock"), TimeSpan.FromSeconds(1)));
+            // a file left where a QEMU that ended had its socket (.NET removes its own socket files on close)
+            string stale = Path.Combine(t.Path, "stale.sock");
+            File.WriteAllText(stale, "");
+            Assert.False(QmpClient.Answers(stale, TimeSpan.FromSeconds(1)));
+        }
+
+        [Fact]
+        public void MachineStateFromTheFolder()
+        {
+            using var t = new TempFolder();
+            var c = new QemuMachineConfig { Name = "M" };
+            c.Save(t.Path);
+            var m = new Machine { Id = "qemu:" + c.Id, Kind = MachineKind.Qemu, QemuFolder = t.Path, Qemu = c };
+            Qemu.ReadState(m, null, false);
+            Assert.Equal(MachineState.Off, m.State);
+            File.WriteAllText(Path.Combine(t.Path, "saved.state"), "x");
+            Qemu.ReadState(m, null, false);
+            Assert.Equal(MachineState.Saved, m.State);
+            // a qemu.pid naming a process that is not QEMU does not count as running
+            File.WriteAllText(Path.Combine(t.Path, "qemu.pid"), Environment.ProcessId.ToString());
+            Qemu.ReadState(m, null, false);
+            Assert.Equal(MachineState.Saved, m.State);
+        }
+    }
+
+    public class QemuSavedStateTests
+    {
+        [Fact]
+        public void UsedSavedStateIsNeverRestoredAgain()
+        {
+            using var t = new TempFolder();
+            string state = Path.Combine(t.Path, QemuMachineConfig.SavedStateName);
+            string saved = Path.Combine(t.Path, QemuMachineConfig.SavedConfigName);
+            string mark = Path.Combine(t.Path, Qemu.UsedMarkName);
+            File.WriteAllText(state, "x");
+            File.WriteAllText(saved, "{}");
+            Assert.False(Qemu.CleanUsedState(t.Path));
+            Assert.True(File.Exists(state));
+
+            File.WriteAllText(mark, "used");
+            Assert.True(Qemu.CleanUsedState(t.Path));
+            Assert.False(File.Exists(state));
+            Assert.False(File.Exists(saved));
+            Assert.False(File.Exists(mark));
+        }
+    }
+
+    public class RodaDriveTests
+    {
+        [Fact]
+        public void RootIsTheSystemDrivesRoot()
+        {
+            Assert.Null(RodaDrive.RootOverride);
+            Assert.Equal(Path.Combine(Path.GetPathRoot(Environment.SystemDirectory), "Roda"), RodaDrive.Root);
+            Assert.Equal(Path.Combine(RodaDrive.Root, "Machines"), RodaDrive.Machines);
+            Assert.Equal(Path.Combine(RodaDrive.Root, "QEMU"), RodaDrive.Qemu);
+            Assert.Equal(Path.Combine(RodaDrive.Root, "Drivers"), RodaDrive.Drivers);
+        }
+    }
+}
