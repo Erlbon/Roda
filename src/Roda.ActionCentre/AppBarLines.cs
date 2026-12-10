@@ -16,6 +16,8 @@ namespace Roda.ActionCentre
         /// <summary>The file it was pinned as (a shortcut or a program file); empty for a Store app.</summary>
         public string Path { get; set; }
         public bool IsStoreApp { get; set; }
+        /// <summary>An Android app from the Android room (2650A): a small green mark on its icon.</summary>
+        public bool IsAndroid { get; set; }
         /// <summary>An ImageSource (object, so the logic stays free of WPF).</summary>
         public object Icon { get; set; }
     }

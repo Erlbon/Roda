@@ -28,6 +28,25 @@ namespace Roda.Machines
         public static string Qemu => Path.Combine(Root, "QEMU");
         public static string Drivers => Path.Combine(Root, "Drivers");
 
+        /// <summary>C:\Roda\Android: the Android room's WineDroid prefix, its apps and their data (2654B).</summary>
+        public static string Android => Path.Combine(Root, "Android");
+
+        /// <summary>C:\Roda\WineDroid: "Get Roda's WineDroid" puts the engine here (2657A).</summary>
+        public static string WineDroid => Path.Combine(Root, "WineDroid");
+
+        /// <summary>Makes C:\Roda\Android when it is missing: SYSTEM, Administrators and this account, nobody else, as a
+        /// machine's folder (the apps' data is the account's own). Returns the folder.</summary>
+        public static string EnsurePrivateFolder(string folder)
+        {
+            EnsureShared(Root);
+            if (!Directory.Exists(folder))
+            {
+                Directory.CreateDirectory(folder);
+                if (RootOverride == null) SetPrivateAccess(folder);
+            }
+            return folder;
+        }
+
         /// <summary>Makes C:\Roda\Machines (and C:\Roda) with Roda's permissions when they are missing. Returns the
         /// folder; throws when it cannot be made.</summary>
         public static string EnsureMachines()
