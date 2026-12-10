@@ -65,6 +65,10 @@ namespace Roda.MenuBarExtensions
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Battery),
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Bluetooth),
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Brightness),
+                                // Roda change (10 Dec 2026, 2553A): the status panel's three buttons move too
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.LightDark),
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Timers),
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Dnd),
                                 new ActionCenterMenuBarExtension(_settings),
                                 // Roda change (4 Dec 2026, 1179B): the network item, left of the keyboard item (Settings tick)
                                 new NetworkMenuBarExtension(_settings),

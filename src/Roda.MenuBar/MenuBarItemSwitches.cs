@@ -59,6 +59,9 @@ namespace Roda.MenuBar
                 case MenuBarItemOrder.Keyboard: return "Keyboard layout";
                 case MenuBarItemOrder.Clock: return "Clock";
                 case MenuBarItemOrder.Search: return "Search box";
+                case MenuBarItemOrder.LightDark: return "Light/dark";       // 2553A
+                case MenuBarItemOrder.Timers: return "Timers";
+                case MenuBarItemOrder.Dnd: return "Do not disturb";
                 default: return id;
             }
         }
@@ -120,7 +123,8 @@ namespace Roda.MenuBar
 #if RODAPE
                 // the PE has no action centre and no audio, battery, Bluetooth or brightness items; Wi-Fi is always there
                 if (id == MenuBarItemOrder.ActionCentre || id == nameof(BarObject.Volume) || id == nameof(BarObject.Battery)
-                    || id == nameof(BarObject.Bluetooth) || id == nameof(BarObject.Brightness))
+                    || id == nameof(BarObject.Bluetooth) || id == nameof(BarObject.Brightness)
+                    || Enum.TryParse(id, out BarObject pe) && Placements.IsPanelButton(pe))   // 2553A: the panel's buttons
                 {
                     sw.Available = false;
                     sw.Note = "not in RodaPE";

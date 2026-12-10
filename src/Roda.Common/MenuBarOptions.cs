@@ -22,12 +22,19 @@ namespace Roda.Common
         public const string Keyboard = "Keyboard";
         public const string Clock = "Clock";
         public const string Search = "Search";
+        // 2553A (10 Dec 2026): the status panel's three buttons, when moved to the menu bar (the names of
+        // Roda.ActionCentre.BarObject's LightDark, Timers and Dnd)
+        public const string LightDark = "LightDark";
+        public const string Timers = "Timers";
+        public const string Dnd = "Dnd";
 
         public static readonly IReadOnlyList<string> Default = new[]
         {
             // 9 Dec 2026 (Erlend: the button "might be better ... all the way to the right, where the panel starts"):
             // the status panel's button is the last item. A saved order keeps its own place for it.
-            Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, ActionCentre
+            // 2553A (10 Dec 2026): the panel's three buttons start just left of the panel's own button, where they came
+            // from; dragging along the bar moves them like any item (1901C).
+            Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, LightDark, Timers, Dnd, ActionCentre
         };
 
         public static List<string> Parse(string saved)
