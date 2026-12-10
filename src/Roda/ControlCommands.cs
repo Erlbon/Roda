@@ -19,7 +19,7 @@ namespace Roda
 {
     internal static class ControlCommands
     {
-        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "desktops", "timers", "alert", "picture", "log", "setting", "ai", "settings", "menu", "featuredesktops" };
+        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "desktops", "timers", "clock", "alert", "picture", "log", "setting", "ai", "settings", "menu", "featuredesktops" };
 
         internal static object Run(string cmd, IDictionary<string, string> args, ControlServer server)
         {
@@ -33,6 +33,10 @@ namespace Roda
                 case "settingsmenu": return SettingsMenuCmd(Arg(args, "action", "state"), Arg(args, "text", ""));   // 7 Dec 2026, 2040A
                 case "desktops": return DesktopsCmd(args);   // 7 Dec 2026, 2195A
                 case "timers": return TimersCmd(args);   // 7 Dec 2026, 2170A
+                // 10 Dec 2026 (2631A-2638A): the status panel's clock block, which the menu bar clock retired into:
+                // menu, card, copy, fold, unfold or state
+                case "clock": return Host.ClockBlockCommand(Arg(args, "action", "state").ToLowerInvariant())
+                                     ?? throw new ControlException("clock: menu, card, copy, fold, unfold or state (and the panel must be built).");
                 case "alert": return AlertCmd(args);
                 case "picture": return Picture(Arg(args, "target", Arg(args, "action", "panel")));
                 case "log": return Log(int.TryParse(Arg(args, "lines", "40"), out int n) ? n : 40, Arg(args, "errors", "false") == "true");

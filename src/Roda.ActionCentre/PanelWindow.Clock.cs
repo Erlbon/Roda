@@ -41,6 +41,7 @@ namespace Roda.ActionCentre
                 tasksOn: day => ClockTasks.DueOn(ClockHub.Tasks.List.Tasks, day));   // 2552B: a due day is marked
             BlockBody.Children.Add(_blockMonth);
             BuildTasksView();   // 2549B, PanelWindow.Tasks.cs
+            BuildClockMenu();   // 10 Dec 2026, 2631A-2638A: the retired menu bar clock's menu, card and lines (PanelWindow.ClockMenu.cs)
             _blockTick.Tick += (s, e) => UpdateClockBlock(DateTime.Now);
             ShowBlockView();
         }
@@ -87,6 +88,13 @@ namespace Roda.ActionCentre
             BlockFoldButton.ToolTip = _blockFolded ? "Open the block" : "Fold to one line";
             BlockBody.Visibility = _blockFolded ? Visibility.Collapsed : Visibility.Visible;
             BlockHead.Margin = new Thickness(0, 0, 0, _blockFolded ? 0 : 8);
+            BlockDate.Cursor = _blockFolded ? System.Windows.Input.Cursors.Hand : null;   // the folded line opens the clock's menu
+            if (!_blockFolded)
+            {
+                BlockFace.Visibility = Visibility.Collapsed;   // 2633A: the small face is the folded line's only
+                BlockDate.Visibility = Visibility.Visible;
+            }
+            UpdateWorkLine(DateTime.Now, force: true);
             ShowTasksView(!_blockFolded && _blockView == StatusBlockView.Tasks);
             _blockMonth.Visibility = _blockView == StatusBlockView.Month ? Visibility.Visible : Visibility.Collapsed;
             if (_blockView == StatusBlockView.Clock) BuildBigClock(force: false);
@@ -136,16 +144,13 @@ namespace Roda.ActionCentre
                 }
             }
             BlockWeek.Visibility = _blockFolded ? Visibility.Collapsed : Visibility.Visible;
+            UpdateWorkLine(now);    // 2638A
+            UpdateClockCard(now);   // 2634A: an open hover card follows the clock
             if (_blockFolded)
             {
                 // one line: the menu bar clock's own text and nothing beside it (Erlend, 10 Dec 2026), written again
-                // when it reads differently
-                string line = StatusClock.FoldedLine(now, _options.ClockTimeFormat);
-                if (line != _foldedShownMinute)
-                {
-                    _foldedShownMinute = line;
-                    BlockDate.Text = line;
-                }
+                // when it reads differently; or the small face chosen in Settings (2633A)
+                UpdateFoldedLine(now);
                 return;
             }
             if (_blockView != StatusBlockView.Clock) return;
@@ -290,7 +295,13 @@ namespace Roda.ActionCentre
         private FrameworkElement DigitsRow(double size, double secondsSize, HorizontalAlignment align)
         {
             // two runs of one line of text share its baseline, so the seconds stand on the digits' line
-            var row = new TextBlock { HorizontalAlignment = align };
+            var row = new TextBlock { HorizontalAlignment = align, Background = System.Windows.Media.Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand };
+            // 10 Dec 2026 (2631A, Erlend: "click on the digital time to get the options"): the clock's menu
+            row.MouseLeftButtonUp += (s, e) =>
+            {
+                e.Handled = true;
+                ShowClockMenu(row);
+            };
             _bigDigits = new Run { FontSize = size, FontWeight = FontWeights.Light };
             _bigSeconds = new Run { FontSize = secondsSize };
             _bigSeconds.SetResourceReference(TextElement.ForegroundProperty, "RodaBarMuted");
