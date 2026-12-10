@@ -14,7 +14,9 @@ namespace Roda.ActionCentre
     // order, the due labels and the day typed at the end of a task are Roda.Clock's, which has tests. The list
     // scrolls inside the block's fixed height. A ring ticks a task off. The line at the bottom is typed into: Enter
     // adds the task and keeps the line ready, Esc gives the keyboard back to the program that had it; a click on a
-    // task's text edits it in its place (Enter saves, an emptied line removes the task).
+    // task's text edits it in its place (Enter saves, an emptied line removes the task). 10 Dec 2026: a remove sign at
+    // the end of the row under the pointer, and a right-click menu (edit, tick, remove, remove every done task); the
+    // hint line offers Undo until the next change or until the panel closes.
     //
     // The panel never takes the keyboard on its own (Native.MakeNoActivate), so a click in a text box here does not
     // make it the keyboard's window. BeginTyping does that with Native.TakeFocus, after noting which window had the
@@ -138,6 +140,28 @@ namespace Roda.ActionCentre
             DockPanel.SetDock(ring, Dock.Left);
             row.Children.Add(ring);
 
+            // the remove sign at the row's end (Erlend, 10 Dec 2026: "an option to remove tasks"): shown while the
+            // pointer is on the row, so the list stays quiet; the hint line under the list offers Undo
+            var remove = new Border
+            {
+                Width = 20, Height = 20, CornerRadius = new CornerRadius(4), Background = Brushes.Transparent, Cursor = Cursors.Hand,
+                Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Hidden,
+                ToolTip = "Remove the task", Child = Icon("IconTrash", 14, "RodaBarMuted")
+            };
+            remove.MouseEnter += (s, e) => remove.SetResourceReference(Border.BackgroundProperty, "RodaBarHover");
+            remove.MouseLeave += (s, e) => remove.Background = Brushes.Transparent;
+            remove.MouseLeftButtonUp += (s, e) =>
+            {
+                e.Handled = true;
+                Store.Remove(task);
+            };
+            DockPanel.SetDock(remove, Dock.Right);
+            row.Children.Add(remove);
+            row.Background = Brushes.Transparent;   // the whole row answers the pointer, not only its text
+            row.MouseEnter += (s, e) => remove.Visibility = Visibility.Visible;
+            row.MouseLeave += (s, e) => remove.Visibility = Visibility.Hidden;
+            row.ContextMenu = TaskMenu(task);
+
             // "2 days late" and "today" in the highlight, a later day muted; a done task shows none
             string due = task.Done ? ClockTasks.DoneLabel(task, today) : ClockTasks.DueLabel(task, today);
             if (due.Length > 0)
@@ -169,6 +193,32 @@ namespace Roda.ActionCentre
             };
             row.Children.Add(text);
             return row;
+        }
+
+        /// <summary>A task's right-click menu (10 Dec 2026): edit, tick off or on, remove, and remove every done task.</summary>
+        private ContextMenu TaskMenu(ClockTask task)
+        {
+            var menu = new ContextMenu();
+            var edit = new MenuItem { Header = "Edit" };
+            edit.Click += (s, e) => BeginEdit(task);
+            menu.Items.Add(edit);
+            var done = new MenuItem { Header = task.Done ? "Mark as not done" : "Mark as done" };
+            done.Click += (s, e) => Store.SetDone(task, !task.Done, DateTime.Today);
+            menu.Items.Add(done);
+            menu.Items.Add(new Separator());
+            var remove = new MenuItem { Header = "Remove" };
+            remove.Click += (s, e) => Store.Remove(task);
+            menu.Items.Add(remove);
+            int doneCount = 0;
+            foreach (ClockTask t in Store.List.Tasks) if (t.Done) doneCount++;
+            var removeDone = new MenuItem
+            {
+                Header = doneCount == 0 ? "Remove done tasks" : doneCount == 1 ? "Remove the done task" : $"Remove all {doneCount} done tasks",
+                IsEnabled = doneCount > 0
+            };
+            removeDone.Click += (s, e) => Store.RemoveDone();
+            menu.Items.Add(removeDone);
+            return menu;
         }
 
         // ---- typing (2551A) ----
@@ -293,7 +343,9 @@ namespace Roda.ActionCentre
             _taskBoxHint.Visibility = _taskBox.Text.Length == 0 && !_taskBox.IsKeyboardFocused ? Visibility.Visible : Visibility.Collapsed;
             _taskBox.SetResourceReference(Control.BorderBrushProperty, _taskBox.IsKeyboardFocused ? "RodaBarAmber" : "RodaBarLine");
 
-            if (_typing && typingIn != null)
+            // an empty add line (where an emptied edit leaves the keyboard) does not hide Undo
+            bool undoWins = Store.UndoText != null && ReferenceEquals(typingIn, _taskBox) && _taskBox.Text.Length == 0;
+            if (_typing && typingIn != null && !undoWins)
             {
                 _taskHint.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                 _taskHint.Text = ClockTasks.TypingHint(typingIn.Text, DateTime.Today, editing: ReferenceEquals(typingIn, _taskEditBox));
@@ -305,6 +357,26 @@ namespace Roda.ActionCentre
                 _taskHint.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
                 _taskHint.Text = Store.Problem;
                 _taskHint.ToolTip = Store.Problem;
+                _taskHint.Visibility = Visibility.Visible;
+            }
+            else if (Store.UndoText is string removed)
+            {
+                // 10 Dec 2026: what was just removed, and the way back
+                _taskHint.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+                _taskHint.ToolTip = null;
+                _taskHint.Inlines.Clear();
+                // Undo first, so a long task's words are cut short and never the link
+                var undo = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Undo")) { Cursor = Cursors.Hand, TextDecorations = null };
+                undo.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "RodaBarAmber");
+                undo.Click += (s, e) => Store.Undo();
+                _taskHint.Inlines.Add(undo);
+                _taskHint.Inlines.Add(new System.Windows.Documents.Run("   "));
+                _taskHint.Inlines.Add(new System.Windows.Documents.Run("Removed:"));
+                _taskHint.Inlines.Add(new System.Windows.Documents.Run(" "));
+                var words = new System.Windows.Documents.Run();
+                // bound, not set: the task's own words are never looked up in the language tables
+                words.SetBinding(System.Windows.Documents.Run.TextProperty, new Binding { Source = removed, Mode = BindingMode.OneTime });
+                _taskHint.Inlines.Add(words);
                 _taskHint.Visibility = Visibility.Visible;
             }
             else

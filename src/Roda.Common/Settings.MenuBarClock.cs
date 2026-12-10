@@ -330,6 +330,14 @@ namespace Roda.Common
             set => Set(ref _statusPanelBlockView, value ?? "Month");
         }
 
+        // The block folded to one line, the taskbar's time and date (Erlend, 10 Dec 2026); its fold sign flips it.
+        private bool _statusPanelBlockFolded;
+        public bool StatusPanelBlockFolded
+        {
+            get => _statusPanelBlockFolded;
+            set => Set(ref _statusPanelBlockFolded, value);
+        }
+
         // The status panel's task list (2550A, 9 Dec 2026): the Markdown file the tasks are kept in. Empty (the start
         // value) = tasks.md in Roda's settings folder.
         private string _tasksFile = "";

@@ -74,6 +74,22 @@ namespace Roda.Clock.Tests
         }
 
         [Fact]
+        public void Folded_line_is_the_taskbars_time_and_date_in_windows_own_short_forms()
+        {
+            // the patterns set by hand, as Windows' region settings would: the tests do not lean on ICU's data
+            var norwegian = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
+            norwegian.DateTimeFormat.ShortTimePattern = "HH:mm";
+            norwegian.DateTimeFormat.ShortDatePattern = "dd.MM.yyyy";
+            norwegian.DateTimeFormat.DateSeparator = ".";
+            Assert.Equal("14:07   09.12.2026", StatusClock.TaskbarLine(Mockup, norwegian));
+
+            var american = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
+            american.DateTimeFormat.ShortTimePattern = "h:mm tt";
+            american.DateTimeFormat.ShortDatePattern = "M/d/yyyy";
+            Assert.Equal("2:07 PM   12/9/2026", StatusClock.TaskbarLine(Mockup, american));
+        }
+
+        [Fact]
         public void Top_line_has_the_date_and_the_week()
         {
             Assert.Equal("Wednesday 9 December", StatusClock.HeadDate(Mockup));
