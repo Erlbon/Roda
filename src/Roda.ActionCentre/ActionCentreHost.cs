@@ -75,6 +75,20 @@ namespace Roda.ActionCentre
             PlacementsChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>Do not disturb by hand (1763), from the panel's button or the menu bar's (2553A). Saved; the alert
+        /// store's change redraws both buttons.</summary>
+        public void SetDoNotDisturb(bool on)
+        {
+            _options.DoNotDisturb = on;
+            Center.SetManualDnd(on);
+        }
+
+        /// <summary>Runs a Roda command by identifier (2553A: the menu bar's light/dark button, "SwitchLightDark").</summary>
+        public void RunCommand(string id) => _runCommand?.Invoke(id);
+
+        /// <summary>Raised after Start (2553A): a menu bar button made before the host follows its alert store from then on.</summary>
+        public static event EventHandler Started;
+
         /// <summary>While an object is being dragged the panel may open at the edge even with a mouse button held.</summary>
         internal void SetObjectDrag(bool on) => _objectDrag = on;
 
@@ -87,6 +101,7 @@ namespace Roda.ActionCentre
             var host = new ActionCentreHost(options, runCommand, createObject, shell);
             _instance = host;      // before Begin: the panel's strip asks for the host while it is built
             host.Begin();
+            Started?.Invoke(host, EventArgs.Empty);
             return host;
         }
 
