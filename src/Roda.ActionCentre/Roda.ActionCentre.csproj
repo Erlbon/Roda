@@ -23,6 +23,8 @@
     <ProjectReference Include="..\Roda.Clock\Roda.Clock.csproj" />
     <!-- Roda addition (7 Dec 2026, 1845B, 2195A-2201A): the app bar lists this desktop's programs, with their desktops -->
     <ProjectReference Include="..\Roda.VirtualDesktops\Roda.VirtualDesktops.csproj" />
+    <!-- Roda addition (10 Dec 2026, 2613A-2615A): the status column's rules and shared state (StatusColumn), and RodaMessage -->
+    <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
   </ItemGroup>
 
 </Project>

@@ -86,6 +86,9 @@ namespace Roda.Taskbar
             _settings = settings;
             _settings.PropertyChanged += Settings_PropertyChanged;   // Roda (3 Dec 2026, 841A, 842B): switches apply at once
             ApplyButtonNames();
+#if !RODAPE
+            StatusColumn.Changed += StatusColumn_Changed;   // 2614B: the foot widens while the status panel is open or pinned
+#endif
 
             DesiredHeight = BarHeight;
             ProcessScreenChanges = !Screen.Primary && !_settings.EnableMenuBarMultiMon;
@@ -211,6 +214,7 @@ namespace Roda.Taskbar
                 TitleBarPins.Stop();    // the last bar to close takes the pins away
                 if (_settings != null) _settings.PropertyChanged -= Settings_PropertyChanged;
 #if !RODAPE
+                StatusColumn.Changed -= StatusColumn_Changed;
                 if (Roda.VirtualDesktops.DesktopService.Instance != null) Roda.VirtualDesktops.DesktopService.Instance.Changed -= Desktops_Changed;
 #endif
             }
@@ -443,7 +447,8 @@ namespace Roda.Taskbar
 
         private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(Settings.ShowRodaBarButtonNames) || e.PropertyName == nameof(Settings.ShowRodaBarSwitch))
+            if (e.PropertyName == nameof(Settings.ShowRodaBarButtonNames) || e.PropertyName == nameof(Settings.ShowRodaBarSwitch)
+                || e.PropertyName == nameof(Settings.EnableMenuExtraActionCenter))
             {
                 ApplyButtonNames();
             }
@@ -457,7 +462,7 @@ namespace Roda.Taskbar
         /// <summary>The names beside the icons on the four buttons; off, the buttons are icons only (tooltips stay).</summary>
         private void ApplyButtonNames()
         {
-            bool show = _settings?.ShowRodaBarButtonNames ?? true;
+            bool show = (_settings?.ShowRodaBarButtonNames ?? true) && ApplyFoot();
             var v = show ? Visibility.Visible : Visibility.Collapsed;
             nameDesktop.Visibility = v;
             nameList.Visibility = v;
@@ -467,6 +472,24 @@ namespace Roda.Taskbar
             // The window count stays beside the list icon; without the name it needs less room on its left.
             txtCount.Margin = show ? new Thickness(5, 0, 0, 0) : new Thickness(4, 0, 0, 0);
         }
+        /// <summary>Roda addition (10 Dec 2026, 2613A, 2614B): the three buttons at the right end are the foot of the status
+        /// panel's column: 150 DIP with the panel closed, 380 open or pinned, with a line on its left that joins the
+        /// panel's. Returns whether the buttons may show their words: closed, the foot is too narrow for them. RodaPE
+        /// keeps its bar as it was (always true).</summary>
+        private bool ApplyFoot()
+        {
+#if RODAPE
+            return true;
+#else
+            bool belongs = StatusColumn.BelongsOn(_settings?.EnableMenuExtraActionCenter ?? false, false, false,
+                Screen == null || StatusColumn.RightEdgeIsFreeFor(Screen.DeviceName));
+            foot.Width = belongs ? StatusColumn.FootWidth(StatusColumn.IsOpen, StatusColumn.IsPinned) : double.NaN;
+            foot.BorderThickness = new Thickness(belongs ? 1 : 0, 0, 0, 0);
+            return !belongs || StatusColumn.FootShowsWords(StatusColumn.IsOpen, StatusColumn.IsPinned);
+#endif
+        }
+
+        private void StatusColumn_Changed() => Dispatcher.BeginInvoke(new Action(ApplyButtonNames));
         #endregion
 
         private void UpdateCount()

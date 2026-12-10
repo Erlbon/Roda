@@ -22,7 +22,7 @@ namespace Roda.MenuBar
             {
                 _frontProgramMenu = new FrontProgramMenu(Screen.DeviceName);
                 FlatMenuButton.Apply(_frontProgramMenu.Root);
-                if (AboutMenu.Parent is Menu left) left.Items.Add(_frontProgramMenu.Root);
+                _frontMenu.Items.Add(_frontProgramMenu.Root);   // 2612B: right of the desktop button
             }
             _frontProgramMenu.SetWanted(_settings.EnableFrontProgramMenu);
 #endif
