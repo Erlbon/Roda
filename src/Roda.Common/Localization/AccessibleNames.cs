@@ -23,16 +23,23 @@ namespace Roda.Common.Localization
         {
             if (_installed) return;
             _installed = true;
-            EventManager.RegisterClassHandler(typeof(ButtonBase), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnLoaded), true);
-            EventManager.RegisterClassHandler(typeof(MenuItem), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnLoaded), true);
+            // SizeChanged, not Loaded: WPF raises Loaded only on elements that have a Loaded handler of their own, but it
+            // raises SizeChanged for every element when it is first laid out (see AutoTranslate.Install)
+            EventManager.RegisterClassHandler(typeof(ButtonBase), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(OnSized), true);
+            EventManager.RegisterClassHandler(typeof(MenuItem), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(OnSized), true);
         }
 
-        private static void OnLoaded(object sender, RoutedEventArgs e)
+        private static void OnSized(object sender, RoutedEventArgs e)
         {
             if (sender is not FrameworkElement fe || !ReferenceEquals(e.OriginalSource, fe)) return;
             try { Apply(fe); }
             catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Debug($"Accessible names: {fe.GetType().Name}: {ex.Message}"); }
         }
+
+        // What Apply put in the name and the help text last time, so a changed tooltip (a battery's percent) replaces
+        // them, while a name somebody else set is never touched.
+        private sealed class Given { public string Name; public string Help; }
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FrameworkElement, Given> _given = new();
 
         /// <summary>Sets the accessible name and help text of <paramref name="fe"/> from its tooltip where it has none.</summary>
         public static void Apply(FrameworkElement fe)
@@ -40,16 +47,23 @@ namespace Roda.Common.Localization
             string tip = TipText(fe.ToolTip);
             if (string.IsNullOrWhiteSpace(tip)) return;
             tip = AutoTranslate.Text(tip.Trim());
+            Given given = _given.GetOrCreateValue(fe);
 
-            if (string.IsNullOrEmpty(AutomationProperties.GetName(fe)))
+            string name = AutomationProperties.GetName(fe);
+            string help = AutomationProperties.GetHelpText(fe);
+            bool nameIsOurs = string.IsNullOrEmpty(name) || name == given.Name;
+            bool helpIsOurs = string.IsNullOrEmpty(help) || help == given.Help;
+
+            object label = fe is HeaderedItemsControl h ? h.Header : (fe as ContentControl)?.Content;
+            if (nameIsOurs && !HasOwnText(label))
             {
-                object label = fe is HeaderedItemsControl h ? h.Header : (fe as ContentControl)?.Content;
-                if (!HasOwnText(label)) AutomationProperties.SetName(fe, tip);
-                else if (string.IsNullOrEmpty(AutomationProperties.GetHelpText(fe))) AutomationProperties.SetHelpText(fe, tip);
+                if (name != tip) AutomationProperties.SetName(fe, tip);
+                given.Name = tip;
             }
-            else if (string.IsNullOrEmpty(AutomationProperties.GetHelpText(fe)) && AutomationProperties.GetName(fe) != tip)
+            else if (helpIsOurs && name != tip && help != tip)
             {
                 AutomationProperties.SetHelpText(fe, tip);
+                given.Help = tip;
             }
         }
 
