@@ -44,6 +44,10 @@
         <Geometry x:Key="IconList">M10 6h10 M10 12h10 M10 18h10 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2</Geometry>
         <Geometry x:Key="IconPlus">M12 5v14 M5 12h14</Geometry>
         <Geometry x:Key="IconTick">M6 12.5l4 4 8-9</Geometry>
+        <!-- 10 Dec 2026: the block's fold sign (up folds it to one line, down opens it) and a task's remove sign -->
+        <Geometry x:Key="IconFoldUp">M6 15l6-6 6 6</Geometry>
+        <Geometry x:Key="IconFoldDown">M6 9l6 6 6-6</Geometry>
+        <Geometry x:Key="IconTrash">M4 7h16 M10 11v6 M14 11v6 M5.5 7l1 12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-12 M9 7V4h6v3</Geometry>
         <!-- one sign of that toggle: Tag "sel" marks the state shown -->
         <Style x:Key="BlockToggle" TargetType="Button">
             <Setter Property="Width" Value="30"/>
@@ -389,7 +393,12 @@
                         Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                         TextElement.Foreground="{DynamicResource RodaBarText}">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,8">
+                        <DockPanel x:Name="BlockHead" Margin="0,0,0,8">
+                            <!-- 10 Dec 2026: folds the block to one line (the menu bar clock's text) and opens it again -->
+                            <Button x:Name="BlockFoldButton" DockPanel.Dock="Right" Style="{StaticResource BlockToggle}" Margin="4,0,0,0"
+                                    VerticalAlignment="Center" Click="BlockFold_Click" ToolTip="Fold to one line">
+                                <Path x:Name="BlockFoldIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconFoldUp}" Width="16" Height="16"/>
+                            </Button>
                             <Border DockPanel.Dock="Right" CornerRadius="8" Padding="2" BorderThickness="1" VerticalAlignment="Center"
                                     Background="{DynamicResource RodaBarBack}" BorderBrush="{DynamicResource RodaBarLine}">
                                 <StackPanel Orientation="Horizontal">
