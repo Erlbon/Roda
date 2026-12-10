@@ -40,7 +40,8 @@ namespace Roda.Clock.Tests
         {
             Assert.Equal(BigClockFace.Plain, StatusClock.ParseFace(null));
             Assert.Equal(BigClockFace.Plain, StatusClock.ParseFace("Sundial"));
-            Assert.Equal(BigClockFace.Dress, StatusClock.ParseFace("dress"));
+            Assert.Equal(BigClockFace.Classic, StatusClock.ParseFace("Classic"));
+            Assert.Equal(BigClockFace.Classic, StatusClock.ParseFace("dress"));   // saved before 10 Dec 2026
             Assert.Equal(BigClockFace.Commander, StatusClock.ParseFace("Commander"));
             Assert.Equal(2, (int)BigClockFace.Commander);   // Settings saves the list's index
         }

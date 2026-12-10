@@ -10,7 +10,7 @@ using System.Windows.Shapes;
 namespace Roda.ActionCentre
 {
     // Roda addition (9 Dec 2026): the Skeleton face of the status panel's big clock: a watch whose movement shows
-    // through a cut-out dial. Our own drawing: no name, logo or text. Built like the Dress and the Commander
+    // through a cut-out dial. Our own drawing: no name, logo or text. Built like the Classic and the Commander
     // (WatchFaces.cs), in layers from the bottom:
     //   1. a still picture: the shadow under the watch, the bezel, the movement's floor (WatchPaint.SkeletonFloor);
     //   2. the wheels, each a small picture that is turned, with a sheen on top that stays where the light is: the
@@ -394,7 +394,7 @@ namespace Roda.ActionCentre
 
             if (r > 62.2)
             {
-                // the polished bezel, round like a ring (as the Dress)
+                // the polished bezel, round like a ring (as the Classic)
                 double across = (r - 62.2) / (Case - 62.2);
                 double tilt = -Math.Cos(Math.PI * across);
                 double facing = tilt * lit;
