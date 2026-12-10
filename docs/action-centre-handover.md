@@ -553,6 +553,13 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
   and its part lines are drawn in the colour behind it (PanelWindow.PinCutBrush; RodaBarRise on the title bar). On the
   16 grid the line is 1.1 (other glyphs 1.4) so the parts stay apart. The generator is outside the repo (a WPF script
   in the scratch folder roda-pin-tilt-preview).
+- 10 Dec 2026, the same morning: seen live, the pin did not change between pinned and unpinned, only its colour (Erlend:
+  it "did not change state between pushed and unpushed"). Unpinned, it is now the same pin out of the cork, its needle
+  showing past the collar toward the lower left: IconPinOff (24 grid, EdgePanelStyles.xaml; the same 3D drawing with a
+  needle, fitted to the grid, so its head is a little smaller than the pinned one's) and IconPinOff on the 16 grid
+  (RodaBar.xaml, the "Keep on top" menu line), PinShapeOff (TitleBarPins.cs) and PinOut (Clock.Box.cs). The SHA-256 of
+  the 24-grid string begins 7CD28B0D. Pinned stays 9AD8C562. Erlend saw it beside the old flat pin, tilted (C), on the
+  title bar of a small window, and chose it ("A: needle showing").
 - Built 9 Dec, slice 2 (2549B, 2550A, 2551A, 2552B), the task list:
   - The store is src/Roda.Clock/ClockTasks.cs (TaskList: the lines of tasks.md, the order, add, tick, edit, remove;
     ClockTasks: the due labels, the day typed at the end, the day's alert) and TaskStore.cs (the file: written after
