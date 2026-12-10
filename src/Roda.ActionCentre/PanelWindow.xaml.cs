@@ -151,25 +151,6 @@ namespace Roda.ActionCentre
             }
         }
 
-        private void UserRow_SizeChanged(object sender, SizeChangedEventArgs e) => FitUserRow();
-
-        /// <summary>
-        /// 9 Dec 2026: the History link never covers the name. "< Back to alerts" (the history view) left too little room
-        /// and cut the name to "Erlend Bonderuc"; when the name and the link do not fit side by side, the link moves to a
-        /// line of its own under the name, still on the right.
-        /// </summary>
-        private void FitUserRow()
-        {
-            if (UserRow == null || UserRow.ActualWidth <= 0) return;
-            var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
-            UserButton.Measure(any);
-            HistoryLink.Measure(any);
-            bool fits = UserButton.DesiredSize.Width + HistoryLink.DesiredSize.Width <= UserRow.ActualWidth;
-            Grid.SetRow(HistoryLink, fits ? 0 : 1);
-            Grid.SetColumn(HistoryLink, fits ? 1 : 0);
-            Grid.SetColumnSpan(HistoryLink, fits ? 1 : 2);
-        }
-
         private void Refresh()
         {
             DateTime now = DateTime.Now;
@@ -194,7 +175,6 @@ namespace Roda.ActionCentre
                 EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
                 HistoryLink.Content = "History";
             }
-            FitUserRow();
 
             DndState s = _center.Dnd;
             if (s.Fullscreen) DndStatus.Text = "On automatically: a fullscreen app is running";
