@@ -433,6 +433,10 @@
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Margin="0,2,0,6">
                     <Button x:Name="ClearButton" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Click="Clear_Click"/>
+                    <!-- 10 Dec 2026 (Erlend): the History / "< Back to alerts" link lives here, in the list's own header, not in
+                         the footer beside the name, where it cut the name to "Erlend Bonderuc" -->
+                    <Button x:Name="HistoryLink" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Margin="0,0,8,0"
+                            Click="History_Click"/>
                     <TextBlock x:Name="ListTitle" Foreground="{DynamicResource RodaBarMuted}" FontSize="12"/>
                 </DockPanel>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -485,22 +489,23 @@
                 <StackPanel>
                     <!-- 8 Dec 2026 (Erlend, real-PC test): the picture and the name twice the size, and the two together
                          are one button to the account's settings ("or a page we make later") -->
-                    <DockPanel Margin="0,0,0,8">
-                        <Button x:Name="HistoryLink" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Click="History_Click"/>
+                    <Grid x:Name="UserRow" Margin="0,0,0,8">
                         <Button x:Name="UserButton" Style="{StaticResource StripButton}" Width="Auto" Height="Auto" Margin="0"
                                 HorizontalAlignment="Left" Padding="0" Click="User_Click">
                             <StackPanel Orientation="Horizontal" Margin="4">
                                 <Grid Width="56" Height="56" VerticalAlignment="Center">
-                                    <Ellipse x:Name="UserPictureBack" Fill="{DynamicResource RodaBarActive}"/>
+                                    <!-- 10 Dec 2026 (Erlend): a rounded square, not a circle, and the name top-aligned, so there is
+                                         room under the name for the other signed-in accounts to come -->
+                                    <Rectangle x:Name="UserPictureBack" RadiusX="12" RadiusY="12" Fill="{DynamicResource RodaBarActive}"/>
                                     <TextBlock x:Name="UserInitial" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="26"
                                                FontWeight="SemiBold" Foreground="{DynamicResource RodaBarText}"/>
-                                    <Ellipse x:Name="UserPicture" Visibility="Collapsed"/>
+                                    <Rectangle x:Name="UserPicture" RadiusX="12" RadiusY="12" Visibility="Collapsed"/>
                                 </Grid>
-                                <TextBlock x:Name="UserName" Margin="12,0,8,0" VerticalAlignment="Center" FontSize="26"
+                                <TextBlock x:Name="UserName" Margin="12,0,8,0" VerticalAlignment="Top" FontSize="26"
                                            Foreground="{DynamicResource RodaBarText}" TextTrimming="CharacterEllipsis" MaxWidth="220"/>
                             </StackPanel>
                         </Button>
-                    </DockPanel>
+                    </Grid>
                     <!-- Power strip (1780): the Roda menu keeps its own entries too. Each opens Roda's confirmation dialog.
                          8 Dec 2026: icons 28 px (were 16), the word under the icon, and both light up amber on hover. -->
                     <UniformGrid Columns="4">
