@@ -508,6 +508,9 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
 - Slice 1, changed the same day while Erlend looked at it live: the round face beside the digits is 180 px (the
   mockup had 150; "Lots of space around the clock"), and the pin is tilted 45 degrees in the status panel and the app
   bar. Erlend saw slice 1 live and flipped the block himself.
+- 10 Dec 2026: the window bar's pin is tilted too (Erlend: "Yes, tilt it too"): the mark on a kept-on-top window's
+  button, the pin on each window's title bar (TitleBarPins.cs) and the "Keep on top" line in the button's right-click
+  menu. Every pin Roda draws now leans 45 degrees, point down to the left. Not seen live yet.
 - Built 9 Dec, slice 2 (2549B, 2550A, 2551A, 2552B), the task list:
   - The store is src/Roda.Clock/ClockTasks.cs (TaskList: the lines of tasks.md, the order, add, tick, edit, remove;
     ClockTasks: the due labels, the day typed at the end, the day's alert) and TaskStore.cs (the file: written after

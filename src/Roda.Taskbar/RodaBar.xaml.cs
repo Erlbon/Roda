@@ -602,6 +602,12 @@ namespace Roda.Taskbar
             // The icon follows the menu's own text colour, so it reads in a light or a dark menu theme.
             ((System.Windows.Shapes.Path)item.Icon).SetBinding(Shape.StrokeProperty,
                 new System.Windows.Data.Binding("Foreground") { Source = item });
+            // 10 Dec 2026: the pin is tilted 45 degrees wherever Roda draws it (Erlend: "Yes, tilt it too")
+            if (iconKey == "IconPin")
+            {
+                ((System.Windows.Shapes.Path)item.Icon).RenderTransformOrigin = new Point(0.5, 0.5);
+                ((System.Windows.Shapes.Path)item.Icon).RenderTransform = new RotateTransform(45);
+            }
             item.Click += (s, e) => { action(); QueueRefresh(); };
             return item;
         }
