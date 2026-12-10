@@ -74,11 +74,15 @@ namespace Roda.Clock
         /// <summary>The line shown in the box or on the bar: "Christmas: 18 days", "Deadline: 2 d 4 h 10 min",
         /// "Holiday: 12 working days", "Since moving: 340 days". Today reads "today".</summary>
         public string Describe(DateTime now, WorkingWeek week = null)
+            => (string.IsNullOrEmpty(Name) ? "" : Name + ": ") + Value(now, week);
+
+        /// <summary>The count's words without its name: "18 days", "2 d 4 h 10 min", "today" (10 Dec 2026, 2637B: the
+        /// action centre's Counts tab shows the name beside them).</summary>
+        public string Value(DateTime now, WorkingWeek week = null)
         {
             DateTime target = Target(now);
             bool down = IsCountDown(now);
-            string label = string.IsNullOrEmpty(Name) ? "" : Name + ": ";
-            if (!HasTime && target.Date == now.Date) return label + "today";
+            if (!HasTime && target.Date == now.Date) return "today";
 
             switch (Mode)
             {
@@ -86,7 +90,7 @@ namespace Roda.Clock
                 {
                     var w = week ?? new WorkingWeek();
                     int n = down ? w.Between(now, target) : w.Between(target, now);
-                    return label + Plural(n, "working day") + (down ? "" : " since");
+                    return Plural(n, "working day") + (down ? "" : " since");
                 }
                 case CountMode.Near:
                 {
@@ -97,14 +101,14 @@ namespace Roda.Clock
                         string text = span.Days > 0
                             ? $"{span.Days} d {span.Hours} h {span.Minutes} min"
                             : span.Hours > 0 ? $"{span.Hours} h {span.Minutes} min" : $"{span.Minutes} min";
-                        return label + text + (down ? "" : " since");
+                        return text + (down ? "" : " since");
                     }
                     goto default;
                 }
                 default:
                 {
                     int days = Math.Abs((target.Date - now.Date).Days);
-                    return label + Plural(days, "day") + (down ? "" : " since");
+                    return Plural(days, "day") + (down ? "" : " since");
                 }
             }
         }
