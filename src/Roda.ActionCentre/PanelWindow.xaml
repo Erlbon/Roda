@@ -345,11 +345,8 @@
             <WrapPanel x:Name="TopGroup" Grid.Row="0" Orientation="Horizontal" Margin="10,18,10,6">
                 <!-- 7 Dec 2026: the pin first, at the left end (Erlend: "It is awkwardly placed now") -->
                 <Button x:Name="PinButton" Style="{StaticResource StripButton}" Click="Pin_Click" ToolTip="Keep the panel open">
-                    <!-- 9 Dec 2026: tilted 45 degrees, point down to the left, like a pushpin stuck in a board (Erlend:
-                         "so that it looks like an actual pushpin that is being used") -->
-                    <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}" RenderTransformOrigin="0.5,0.5">
-                        <Path.RenderTransform><RotateTransform Angle="45"/></Path.RenderTransform>
-                    </Path>
+                    <!-- 10 Dec 2026: the pushpin stuck in the cork (IconPin); the 9 Dec flat 45-degree turn is gone -->
+                    <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}"/>
                 </Button>
                 <!-- 1887C (6 Dec 2026): Windows and Roda between light and dark (Roda's command SwitchLightDark) -->
                 <Button x:Name="LightDarkButton" Style="{StaticResource StripButton}" Tag="SwitchLightDark" Click="Power_Click"

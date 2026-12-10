@@ -36,11 +36,12 @@ namespace Roda.MenuBarExtensions
         {
             _boxLines = new StackPanel { Margin = new Thickness(0, 0, 22, 0) };
 
-            // a push-pin: the head, the body and the needle
+            // 10 Dec 2026: the pushpin stuck in the cork, tipped toward the viewer (head, waist, collar), the same drawing
+            // as IconPin in RodaBar.xaml on its 16 grid (approved as PIN-CANDIDATE-9AD8C562), fitted into 14 px
             _pinGlyph = new Path
             {
-                Data = Geometry.Parse("M4,1.5 H10 M5,1.5 V6 L3,8.5 H11 L9,6 V1.5 M7,8.5 V13"),
-                StrokeThickness = 1.2, Width = 14, Height = 14, Stretch = Stretch.None
+                Data = Geometry.Parse("F1 M6.64,1.61 L5.87,2.97 L5.83,4.68 L6.48,6.5 L7.77,8.23 L9.5,9.52 L11.32,10.17 L13.03,10.13 L14.39,9.36 L15.16,7.99 L15.2,6.29 L14.55,4.47 L13.26,2.74 L11.53,1.45 L9.71,0.8 L8.01,0.84 L6.64,1.61 Z M14.39,9.36 L13.03,10.13 L11.32,10.17 L9.5,9.52 L7.77,8.23 L6.48,6.5 L5.83,4.68 L5.87,2.97 L6.64,1.61 L5.32,2.92 L4.56,4.29 L4.52,5.99 L5.16,7.82 L6.46,9.54 L8.18,10.84 L10.01,11.48 L11.71,11.44 L13.08,10.68 L14.39,9.36 Z M8.25,10.86 L8.18,10.84 L6.46,9.54 L5.16,7.82 L5.14,7.75 L4.36,8.54 L4.03,9.77 L4.81,11.19 L6.23,11.97 L7.46,11.64 L8.25,10.86 Z M8.78,11.05 L8.25,10.86 L7.46,11.64 L6.23,11.97 L4.81,11.19 L4.03,9.77 L4.36,8.54 L5.14,7.75 L4.95,7.22 L4.21,6.96 L2.71,6.99 L1.51,7.67 L0.83,8.87 L0.8,10.37 L1.37,11.97 L2.51,13.49 L4.03,14.63 L5.63,15.2 L7.13,15.17 L8.33,14.49 L9.01,13.29 L9.04,11.79 L8.78,11.05 Z"),
+                StrokeThickness = 1.0, StrokeLineJoin = PenLineJoin.Round, Width = 14, Height = 14, Stretch = Stretch.Uniform
             }.Ink();
             _pin = new Border
             {

@@ -540,9 +540,19 @@ row and the 8 Dec big-clock idea; decision page with mockups). Slices 1 and 2 ar
 - Slice 1, changed the same day while Erlend looked at it live: the round face beside the digits is 180 px (the
   mockup had 150; "Lots of space around the clock"), and the pin is tilted 45 degrees in the status panel and the app
   bar. Erlend saw slice 1 live and flipped the block himself.
-- 10 Dec 2026: the window bar's pin is tilted too (Erlend: "Yes, tilt it too"): the mark on a kept-on-top window's
-  button, the pin on each window's title bar (TitleBarPins.cs) and the "Keep on top" line in the button's right-click
-  menu. Every pin Roda draws now leans 45 degrees, point down to the left. Not seen live yet.
+- 10 Dec 2026: the 45-degree turn above was a misreading. Erlend's "angle this icon 45 degree towards us" means tipped
+  in depth, as a pushpin looks when it is pushed into a cork board ("Titled towards me, as a pushpin would look when it
+  is actually used, ie. pushed into the cork panel"). He gave a picture of pins in use and chose its top row, sixth,
+  mirrored and then flipped top to bottom: the round head nearest, at the upper right, the waist, and the collar at the
+  lower left where the needle goes in. Built as a 3D shape tipped 45 degrees with hidden lines removed; approved as
+  PIN-CANDIDATE-9AD8C562 ("those are what I wanted"). It replaces the pin in all six places: IconPin in
+  EdgePanelStyles.xaml (24 grid: the status panel and the program panel), IconPin in RodaBar.xaml (the same drawing on
+  the 16 grid: the window bar's button mark and its "Keep on top" menu line), PinShape in TitleBarPins.cs (16 grid:
+  the pin on each window's title bar) and the clock box's pin in Clock.Box.cs (16 grid fitted into 14 px). Keep the
+  four copies alike; the 16-grid string is in the "_keep" list of texts.json. Pinned (or kept on top), the pin is filled amber
+  and its part lines are drawn in the colour behind it (PanelWindow.PinCutBrush; RodaBarRise on the title bar). On the
+  16 grid the line is 1.1 (other glyphs 1.4) so the parts stay apart. The generator is outside the repo (a WPF script
+  in the scratch folder roda-pin-tilt-preview).
 - Built 9 Dec, slice 2 (2549B, 2550A, 2551A, 2552B), the task list:
   - The store is src/Roda.Clock/ClockTasks.cs (TaskList: the lines of tasks.md, the order, add, tick, edit, remove;
     ClockTasks: the due labels, the day typed at the end, the day's alert) and TaskStore.cs (the file: written after

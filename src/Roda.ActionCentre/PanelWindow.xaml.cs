@@ -230,10 +230,20 @@ namespace Roda.ActionCentre
         private void UpdatePinLook()
         {
             Brush on = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
-            PinIcon.Stroke = _options.Pinned ? on : (Brush)TryFindResource("RodaBarText");
-            PinIcon.Fill = _options.Pinned ? on : Brushes.Transparent;
             PinButton.ToolTip = _options.Pinned ? "Unpin: close when the pointer leaves" : "Keep the panel open";
             SetSelected(PinButton, _options.Pinned);
+            // 10 Dec 2026: pinned, the pushpin is filled amber and its part lines (head, waist, collar) are drawn in the
+            // colour behind it, so they stay visible (approved with PIN-CANDIDATE-9AD8C562)
+            PinIcon.Stroke = _options.Pinned ? PinCutBrush(PinButton) : (Brush)TryFindResource("RodaBarText");
+            PinIcon.Fill = _options.Pinned ? on : Brushes.Transparent;
+        }
+
+        /// <summary>The colour of the pinned pushpin's part lines: what is behind the pin, so the lines read as cut into
+        /// the amber. The button's own background when it has one (a switched-on button), otherwise the panel's.</summary>
+        internal static Brush PinCutBrush(Button button)
+        {
+            if (button.Background is SolidColorBrush own && own.Color.A > 0) return own;
+            return (Brush)button.TryFindResource("RodaSurfaceBack") ?? Brushes.Black;
         }
 
         /// <summary>7 Dec 2026: the panel's buttons are flat; one that is switched on (the pin, do not disturb, the open
