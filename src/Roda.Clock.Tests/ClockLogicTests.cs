@@ -487,10 +487,36 @@ namespace Roda.Clock.Tests
             Assert.Null(s.AlertMessage());   // failed once, good sync 38 min ago
 
             Assert.Contains("90 seconds off", TimeSyncStatus.Parse("Source: x\nPhase Offset: -90.5s\n").AlertMessage());
-            Assert.Contains("not set the clock", TimeSyncStatus.Parse("Source: Local CMOS Clock\n").AlertMessage());
-            Assert.Contains("last time sync failed",
-                TimeSyncStatus.Parse("Source: x\nLast Sync Error: 1 (no data)\nTime since Last Good Sync Time: 200000s\n").AlertMessage());
             Assert.Null(TimeSyncStatus.Parse("Kilde: lokal\n"));
+
+            // 10 Dec 2026: "not synced" or a day of failed syncs only makes it measure; an alert needs a measured offset
+            var cmos = TimeSyncStatus.Parse("Source: Local CMOS Clock\nPhase Offset: 0.0000000s\n");
+            Assert.True(cmos.Suspect);
+            Assert.Null(cmos.AlertMessage());                                        // the server did not answer
+            Assert.Null(cmos.AlertMessage(TimeSpan.FromSeconds(2.08), "time.windows.com"));   // the 10 Dec case
+            Assert.Equal("The clock is 75 seconds off from the time server time.windows.com.",
+                         cmos.AlertMessage(TimeSpan.FromSeconds(-75.4), "time.windows.com"));
+            var failed = TimeSyncStatus.Parse("Source: x\nLast Sync Error: 1 (no data)\nTime since Last Good Sync Time: 200000s\n");
+            Assert.True(failed.Suspect);
+            Assert.Null(failed.AlertMessage());
+            Assert.Contains("300 seconds off", failed.AlertMessage(TimeSpan.FromMinutes(5), "pool.ntp.org"));
+            Assert.False(s.Suspect);
+            Assert.Null(s.AlertMessage(TimeSpan.FromMinutes(5), "x"));                // not suspect: no measuring asked
+        }
+
+        [Fact]
+        public void TimeCheckParsing()
+        {
+            const string chart = "Tracking time.windows.com [20.101.57.9:123].\r\nCollecting 3 samples.\r\nThe current time is 10.12.2026 10:11:59.\r\n"
+                                 + "10:11:59, +02.0828977s\r\n10:12:01, +02.0838886s\r\n10:12:03, -01,5s\r\n";
+            Assert.Equal(2.0828977, TimeCheck.ParseStripchart(chart).Value.TotalSeconds, 5);
+            Assert.Null(TimeCheck.ParseStripchart("Tracking x [1.2.3.4:123].\nCollecting 3 samples.\n10:11:59, error: 0x800705B4\n"));
+            Assert.Null(TimeCheck.ParseStripchart(""));
+
+            Assert.Equal("time.windows.com", TimeCheck.FirstServer("time.windows.com,0x9"));
+            Assert.Equal("ntp.uio.no", TimeCheck.FirstServer(" ntp.uio.no,0x8 pool.ntp.org,0x9"));
+            Assert.Equal("time.windows.com", TimeCheck.FirstServer(null));
+            Assert.Equal("time.windows.com", TimeCheck.FirstServer("  "));
         }
     }
 }

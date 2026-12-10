@@ -170,8 +170,8 @@ namespace Roda.Clock
     }
 
     /// <summary>The time-sync check (1914A): reads "w32tm /query /status /verbose" text (English Windows) and decides
-    /// whether to post an alert: the clock is more than a minute off, Windows never synced, or the last sync failed
-    /// and the last good one is more than a day old (a single failed try right after a good sync is normal).</summary>
+    /// whether to post an alert: the clock is more than a minute off. Windows never having synced, or a last sync that
+    /// failed with the last good one more than a day old, only makes it measure (10 Dec 2026).</summary>
     public sealed class TimeSyncStatus
     {
         public string Source { get; set; }
@@ -226,15 +226,24 @@ namespace Roda.Clock
             => Source != null && (Source.StartsWith("Local CMOS Clock", StringComparison.OrdinalIgnoreCase)
                                   || Source.StartsWith("Free-running System Clock", StringComparison.OrdinalIgnoreCase));
 
-        /// <summary>The alert's message, or null when all is well.</summary>
-        public string AlertMessage()
+        /// <summary>10 Dec 2026: Windows has not synced (since its time service last started) or its syncs have failed
+        /// for more than a day. That alone does not mean the clock is wrong, only that it should be measured
+        /// (<see cref="TimeCheck.Measure"/>).</summary>
+        public bool Suspect
+            => NeverSynced
+               || (LastSyncError is int err && err != 0 && (SinceLastGoodSync == null || SinceLastGoodSync > TimeSpan.FromDays(1)));
+
+        public static readonly TimeSpan Limit = TimeSpan.FromMinutes(1);
+
+        /// <summary>The alert's message, or null when all is well. 10 Dec 2026: an alert only for an offset somebody
+        /// measured: Windows' own phase offset, or <paramref name="measured"/> against <paramref name="server"/> when the
+        /// status was <see cref="Suspect"/>. "Not synced" alone gave an alert on a clock that was 2 seconds off.</summary>
+        public string AlertMessage(TimeSpan? measured = null, string server = null)
         {
-            if (PhaseOffset is TimeSpan off && off.Duration() > TimeSpan.FromMinutes(1))
-                return $"The clock is {(int)off.Duration().TotalSeconds} seconds off. Use \"Set the time now\" in the clock's menu.";
-            if (NeverSynced)
-                return "Windows has not set the clock from a time server. Use \"Set the time now\" in the clock's menu.";
-            if (LastSyncError is int err && err != 0 && (SinceLastGoodSync == null || SinceLastGoodSync > TimeSpan.FromDays(1)))
-                return $"Windows' last time sync failed ({LastSyncErrorText}). Use \"Set the time now\" in the clock's menu.";
+            if (PhaseOffset is TimeSpan off && off.Duration() > Limit)
+                return $"The clock is {(int)off.Duration().TotalSeconds} seconds off.";
+            if (Suspect && measured is TimeSpan m && m.Duration() > Limit)
+                return $"The clock is {(int)m.Duration().TotalSeconds} seconds off from the time server {server ?? TimeCheck.DefaultServer}.";
             return null;
         }
     }
