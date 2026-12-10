@@ -258,6 +258,9 @@ namespace Roda.MenuBar {
 
         #endregion
 
+        // 2590A (10 Dec 2026): the stacks are flat at rest like the other left items
+        private void StackItem_Loaded(object sender, RoutedEventArgs e) => Roda.Common.FlatMenuButton.Apply(sender as MenuItem);
+
         private void MenuItem_OnSubmenuOpened(object sender, RoutedEventArgs e)
         {
             if (sender is MenuItem menuItem)

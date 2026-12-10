@@ -9,13 +9,19 @@ namespace Roda.Common
     /// The menu bar's icons on the right (and the same items inside the action centre) are flat: no frame or fill until
     /// the pointer is on them, and pushed (the menus' open look) only while their menu is open. Erlend, 7 Dec 2026:
     /// "Better to keep all flat default, and then show as pushed when they are selected". The left menus (Roda,
-    /// Programs, Places, Machines, Settings) keep their framed buttons.
+    /// Programs, Places, Machines, Settings, Desktop and the stacks) were left framed on 7 Dec; since 10 Dec 2026
+    /// (2590A, the UX review) they are flat at rest too.
     /// </summary>
     public static class FlatMenuButton
     {
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MenuItem, object> _applied = new();
+
         public static void Apply(MenuItem item)
         {
             if (item == null) return;
+            if (_applied.TryGetValue(item, out _)) return;   // an item built again from a template is wired once
+            _applied.Add(item, null);
+            if (item.IsLoaded) Update(item);
             item.Loaded += (s, e) => Update(item);
             item.MouseEnter += (s, e) => Update(item);
             item.MouseLeave += (s, e) => Update(item);

@@ -13,8 +13,8 @@
                   ToolTipService.Placement="Bottom">
             <MenuItem.Header>
                 <Image Source="{DynamicResource VolumeIcon}"
-                       Width="38"
-                       Height="22"
+                       Width="42"
+                       Height="24"
                        Name="imgOpenVolume" />
             </MenuItem.Header>
             <MenuItem.ContextMenu>

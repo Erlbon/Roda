@@ -51,6 +51,9 @@ namespace Roda
             Settings settings)
         {
             InitializeComponent();
+#if RODAPE
+            cboRodaBarProgramText.Items.RemoveAt(3);   // 2592A: the program's own name is not in RodaPE (the file name is the useful fact)
+#endif
 
             _appGrabber = appGrabber;
             _applicationUpdateService = applicationUpdateService;
