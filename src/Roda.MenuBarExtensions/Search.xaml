@@ -12,8 +12,8 @@
             <MenuItem.Header>
                 <Image Name="RodaSearchMenuIcon"
                        Source="{DynamicResource SearchIcon}"
-                       Width="38"
-                       Height="22" />
+                       Width="42"
+                       Height="24" />
             </MenuItem.Header>
             <DockPanel>
                 <StackPanel Orientation="Horizontal"

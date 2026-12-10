@@ -141,8 +141,25 @@
                         <!-- RodaPE addition (3 Dec 2026): the pin mark, shown while the window is kept on top. -->
                         <Path x:Name="pin" Data="{StaticResource IconPin}" Style="{StaticResource RodaBarGlyph}" Stroke="{DynamicResource RodaBarAmber}"
                               Margin="3,0,0,0" Visibility="Collapsed" ToolTip="Kept on top of other windows" />
-                        <Button x:Name="close" AutomationProperties.Name="Close window" Style="{StaticResource RodaBarCloseButton}" Margin="4,0,0,0" VerticalAlignment="Center"
-                                Click="EntryClose_Click" />
+                        <!-- 2591A (10 Dec 2026): the cross shows under the pointer and always on the active window's
+                             button; the title gets its room otherwise. (The state trigger below that hides it on narrow
+                             buttons outranks this style.) -->
+                        <Button x:Name="close" AutomationProperties.Name="Close window" Margin="4,0,0,0" VerticalAlignment="Center"
+                                Click="EntryClose_Click">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource RodaBarCloseButton}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType={x:Type self:AccessibleBorder}}}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding State}" Value="Active">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                     </StackPanel>
                 </Grid>
                 </Grid>
@@ -184,10 +201,8 @@
                     <Setter TargetName="title" Property="Foreground" Value="{DynamicResource RodaBarActiveText}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Minimized">
-                    <Setter TargetName="title" Property="Foreground" Value="{DynamicResource RodaBarMuted}" />
-                    <Setter TargetName="title" Property="FontStyle" Value="Italic" />
-                    <Setter TargetName="icon" Property="Opacity" Value="0.5" />
-                    <Setter TargetName="fallback" Property="Opacity" Value="0.5" />
+                    <!-- 2595A (10 Dec 2026): a minimised window's whole button is dimmed; the letters stay upright. -->
+                    <Setter TargetName="box" Property="Opacity" Value="0.6" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="NotResponding">
                     <Setter TargetName="box" Property="Background" Value="{DynamicResource RodaBarHung}" />
@@ -256,8 +271,7 @@
                     <Setter TargetName="title" Property="FontWeight" Value="Bold" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Minimized">
-                    <Setter TargetName="title" Property="Foreground" Value="{DynamicResource RodaBarMuted}" />
-                    <Setter TargetName="title" Property="FontStyle" Value="Italic" />
+                    <Setter TargetName="row" Property="Opacity" Value="0.6" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="NotResponding">
                     <Setter TargetName="row" Property="BorderBrush" Value="{DynamicResource RodaBarHungLine}" />
@@ -291,7 +305,7 @@
                         <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="11"
                                    Foreground="{DynamicResource RodaBarMuted}" />
                         <TextBlock Text="{Binding StateText}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="11"
-                                   Foreground="{DynamicResource RodaBarMuted}" FontStyle="Italic" />
+                                   Foreground="{DynamicResource RodaBarMuted}" />
                     </StackPanel>
                 </Grid>
             </self:AccessibleBorder>
@@ -310,9 +324,7 @@
                     <Setter TargetName="title" Property="FontWeight" Value="Bold" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Minimized">
-                    <Setter TargetName="title" Property="Foreground" Value="{DynamicResource RodaBarMuted}" />
-                    <Setter TargetName="title" Property="FontStyle" Value="Italic" />
-                    <Setter TargetName="icon" Property="Opacity" Value="0.5" />
+                    <Setter TargetName="tile" Property="Opacity" Value="0.6" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="NotResponding">
                     <Setter TargetName="tile" Property="Background" Value="{DynamicResource RodaBarHung}" />
@@ -346,7 +358,7 @@
                 <StackPanel Orientation="Horizontal">
                     <Path Data="{StaticResource IconList}" Style="{StaticResource RodaBarGlyph}" />
                     <TextBlock x:Name="nameList" Text="Window list" Margin="6,0,0,0" VerticalAlignment="Center" />
-                    <TextBlock x:Name="txtCount" Text="(0)" Margin="5,0,0,0" FontWeight="Bold" Foreground="{DynamicResource RodaBarAmber}"
+                    <TextBlock x:Name="txtCount" Text="(0)" Margin="5,0,0,0" FontWeight="Bold"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </ToggleButton>

@@ -1,0 +1,49 @@
+// Roda addition (10 Dec 2026, the UX review, questions 2590-2595). Small guards for what Erlend decided about the look of
+// the bars, so a later change does not quietly bring the old look back.
+using System;
+using System.IO;
+using Xunit;
+
+namespace Roda.Settings.Tests
+{
+    public class BarLookTests
+    {
+        private static string Src(params string[] parts)
+        {
+            string dir = AppContext.BaseDirectory;
+            while (dir != null && !File.Exists(Path.Combine(dir, "Roda.sln")) && !Directory.Exists(Path.Combine(dir, "Roda.Taskbar")))
+                dir = Path.GetDirectoryName(dir);
+            Assert.NotNull(dir);
+            return File.ReadAllText(Path.Combine(dir, Path.Combine(parts)));
+        }
+
+        [Fact]
+        public void The_window_bar_has_no_italics_2595A()
+        {
+            string xaml = Src("Roda.Taskbar", "RodaBar.xaml");
+            Assert.DoesNotContain("Italic", xaml);   // a minimised window is dimmed, never slanted
+        }
+
+        [Fact]
+        public void The_window_count_is_not_orange_2593B()
+        {
+            string xaml = Src("Roda.Taskbar", "RodaBar.xaml");
+            int at = xaml.IndexOf("x:Name=\"txtCount\"", StringComparison.Ordinal);
+            Assert.True(at > 0);
+            string tag = xaml.Substring(at, xaml.IndexOf("/>", at, StringComparison.Ordinal) - at);
+            Assert.DoesNotContain("RodaBarAmber", tag);
+        }
+
+        [Fact]
+        public void The_close_cross_on_a_window_button_shows_only_on_hover_or_when_active_2591A()
+        {
+            string xaml = Src("Roda.Taskbar", "RodaBar.xaml");
+            int at = xaml.IndexOf("x:Name=\"close\" AutomationProperties.Name=\"Close window\" Margin=\"4,0,0,0\"", StringComparison.Ordinal);
+            Assert.True(at > 0, "the entry's close button");
+            string button = xaml.Substring(at, xaml.IndexOf("</Button>", at, StringComparison.Ordinal) - at);
+            Assert.Contains("Value=\"Collapsed\"", button);
+            Assert.Contains("IsMouseOver", button);
+            Assert.Contains("Value=\"Active\"", button);
+        }
+    }
+}
