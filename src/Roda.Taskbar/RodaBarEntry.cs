@@ -69,15 +69,25 @@ namespace Roda.Taskbar
 
         private int _programTextMode = 1;
         /// <summary>Roda addition (3 Dec 2026, 842B): what the bar entry shows under the title. Settings.RodaBarProgramText:
-        /// 0 = nothing, 1 = the file name, 2 = the full path.</summary>
+        /// 0 = nothing, 1 = the file name, 2 = the full path, 3 = the program's own name (2592A).</summary>
         public int ProgramTextMode
         {
             get => _programTextMode;
             set => Set(ref _programTextMode, value, nameof(ProgramTextMode), nameof(ProgramText), nameof(ShowProgramLine));
         }
 
+        private string _programName = "";
+        /// <summary>Roda addition (10 Dec 2026, 2592A): what the program calls itself ("Google Chrome"; for a Windows app,
+        /// its own name). Filled by the bar while Settings.RodaBarProgramText is 3; the file name until then.</summary>
+        public string ProgramName
+        {
+            get => _programName;
+            set => Set(ref _programName, value ?? "", nameof(ProgramName), nameof(ProgramText), nameof(ShowProgramLine));
+        }
+
         /// <summary>The bar entry's second line.</summary>
-        public string ProgramText => _programTextMode == 2 ? _exePath : _programTextMode == 1 ? FileName : "";
+        public string ProgramText => _programTextMode == 3 ? (string.IsNullOrEmpty(_programName) ? FileName : _programName)
+                                   : _programTextMode == 2 ? _exePath : _programTextMode == 1 ? FileName : "";
         public bool ShowProgramLine => !string.IsNullOrEmpty(ProgramText);
 
         /// <summary>The Window list and the tooltip: always the full path (empty when it could not be read).</summary>

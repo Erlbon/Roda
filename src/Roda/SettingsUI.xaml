@@ -988,6 +988,7 @@
                             <ComboBoxItem Content="Nothing" />
                             <ComboBoxItem Content="The program's file name" />
                             <ComboBoxItem Content="The program's full path" />
+                            <ComboBoxItem Content="The program's own name" />
                         </ComboBox>
                     </StackPanel>
                     <CheckBox IsChecked="{Binding Path=EnableTaskbarThumbnails, UpdateSourceTrigger=PropertyChanged}"

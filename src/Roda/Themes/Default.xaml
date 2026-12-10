@@ -3985,55 +3985,43 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ToggleButton}">
+                    <!-- 2594A (10 Dec 2026): a bordered button with a chevron in the full text colour (was a small dim
+                         triangle nobody could find); the box is the same frame as the menu-bar buttons. -->
                     <Border x:Name="Border"
-                            BorderThickness="0"
-                            Margin="0,0,0,0"
+                            BorderThickness="1"
+                            Margin="0,1,0,1"
                             Background="Transparent"
-                            BorderBrush="Transparent"
-                            Opacity="0.7">
+                            BorderBrush="{DynamicResource ResourceKey=SysTrayExpanderColor}"
+                            CornerRadius="{DynamicResource ResourceKey=MenuHeaderButtonCornerRadius}"
+                            Padding="5,0">
                         <Path x:Name="Path"
-                              Margin="5,-2,5,0"
                               HorizontalAlignment="Center"
                               VerticalAlignment="Center"
-                              Fill="{TemplateBinding Foreground}"
-                              Data="M 6 0 L 6 8 L 0 4 Z" />
+                              Stroke="{DynamicResource ResourceKey=MenuItemForeground}"
+                              StrokeThickness="1.8"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              StrokeLineJoin="Round"
+                              Data="M 5 1 L 1 5 L 5 9" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver"
                                  Value="true">
                             <Setter TargetName="Border"
-                                    Property="Effect">
-                                <Setter.Value>
-                                    <DropShadowEffect Color="White"
-                                                      ShadowDepth="0"
-                                                      Opacity="0.5"
-                                                      BlurRadius="7" />
-                                </Setter.Value>
-                            </Setter>
-                            <Setter TargetName="Border"
-                                    Property="Opacity"
-                                    Value="1" />
+                                    Property="Background"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderHoverBackground}" />
                         </Trigger>
                         <Trigger Property="IsPressed"
                                  Value="true">
                             <Setter TargetName="Border"
-                                    Property="Effect">
-                                <Setter.Value>
-                                    <DropShadowEffect Color="White"
-                                                      ShadowDepth="0"
-                                                      Opacity="1"
-                                                      BlurRadius="7" />
-                                </Setter.Value>
-                            </Setter>
-                            <Setter TargetName="Border"
-                                    Property="Opacity"
-                                    Value="1" />
+                                    Property="Background"
+                                    Value="{DynamicResource ResourceKey=MenuHeaderPressedGradient}" />
                         </Trigger>
                         <Trigger Property="IsChecked"
                                  Value="true">
                             <Setter TargetName="Path"
                                     Property="Data"
-                                    Value="M 0 0 L 6 4 L 0 8 Z" />
+                                    Value="M 1 1 L 5 5 L 1 9" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
