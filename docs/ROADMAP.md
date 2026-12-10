@@ -724,6 +724,22 @@ Not choices, written down so they are not asked: a running app's button brings i
 
 Erlend's four questions, answered on the page: what the room manages (the apps, their data, sizes, icons, the store), whether a harness is needed (no setup window, 2666A; WineDroid's own test harness is its headless mode), what to borrow from the Android project (the app drawer's layout, the signer rule 2667A, the App info page 2668A; ideas and Apache-2.0 code only), and an F-Droid installer (2653C, in WineDroid).
 
+## 3ae. Built: programs through Spoke-Capio (10 Dec 2026, slice 5)
+
+Spoke-Capio (`github.com/Erlbon/Spoke-Capio`, Apache 2.0, in `Spokes/Spoke-Capio` as a git submodule) installs
+programs and keeps them up to date: Pinget.Core first, then Windows' own winget, then Chocolatey. Packages are matched
+by id and source, never by name. W11PPI uses the same engine through `capio.exe`.
+
+| What | Note |
+|---|---|
+| Update offers in the action centre | Checked 2 minutes after Roda starts, then every 6 hours. One alert, "5 programs have updates", whose button opens Program updates. Nothing is installed without a click. A dismissed alert comes back only when something new is offered |
+| Program updates window | Each program with its installed and offered version, Update, and Hold (skip this version, pause for 30 days, hold until unheld). A program linked to its package by its name only gets "Check..." instead of Update, and is updated only after you confirm it is that program. Update all skips those. Held programs are listed below, with Unhold |
+| Add recommended programs | The Add button left of Edit at the top of the Programs menu. Roda's list (`src/Roda.Programs/recommended-programs.tsv`, Spoke-Capio's program-list format) under the Programs menu's headings; nothing is ticked, programs already on the PC are marked. Installing accepts each program's licence terms (the window says so) |
+| Chocolatey needs administrator rights | Roda runs without them. Chocolatey's installs, updates and removals go through `RodaPrograms.exe` beside Roda.exe, started with a UAC prompt; it writes its result to a file Roda reads. Pinget and winget ask for UAC themselves |
+| How Roda uses the engine | Spoke-Capio is Apache 2.0 like Roda, so Roda uses its class library in-process, as with Spoke-Vigil (2508A, 2510B), not only through `capio.exe`. Section 5's rule 3 (no project reference to an engine) is meant for engines under another licence |
+| Desktop build only | RodaPE has none of it (the projects are referenced only when `RodaPE` is not true) |
+| Still open | A live Chocolatey install through the UAC prompt (not tried yet); the program list grows by hand (every id checked against winget and Chocolatey on 10 Dec 2026; FileZilla is Chocolatey-only, winget no longer has it) |
+
 ## 4. Later (ask again when this list is planned)
 
 - Code review and move to .NET 10 for Roda's older parts (Erlend, 9 Dec 2026, with 2509A): review the older code, and bring every part still on an older .NET (for example the .NET 6 helpers found in the Ianitor PE round of 4 Dec: RodaFind, RodaSearchHost) up to .NET 10. Today all 35 projects in the repository's `src` target net10.0-windows, so first check which parts are meant.
@@ -848,7 +864,7 @@ Erlend's four questions, answered on the page: what the room manages (the apps, 
   - Spoke-Ego: the identity store and approvals (3z; Erlend, 9 Dec 2026: "Spoke-Ego if you need a codename", then "or is
     that superego?"). Ego is Latin for "I": the identity. Freud's superego, the conscience that approves, fits the
     approval side, but the word is a modern translation of his German "Über-Ich", not Latin like the other Spokes' names.
-  - A Spoke for programs, if need be (Erlend, 9 Dec 2026: "In worst case, we add it as a spoke"): "Add recommended programs" and keeping installed programs up to date (section 4) start in Roda, and move to a Spoke of their own if they outgrow it, for example if the package code grows large or installs need a helper with administrator rights. Not for licence reasons: UniGetUI is MIT, which fits Roda's Apache 2.0 as long as its notice is kept. This Spoke exists since 10 Dec 2026: Spoke-Capio (Erlbon/Spoke-Capio, public, Apache 2.0, no release yet), the programs engine for Roda and W11PPI through Pinget, winget and Chocolatey; its design is in that repository's docs/DESIGN.md. It installs other people's programs; Roda's own parts come through the Spoke Manager (3ac).
+  - A Spoke for programs, if need be (Erlend, 9 Dec 2026: "In worst case, we add it as a spoke"): "Add recommended programs" and keeping installed programs up to date (section 4) start in Roda, and move to a Spoke of their own if they outgrow it, for example if the package code grows large or installs need a helper with administrator rights. Not for licence reasons: UniGetUI is MIT, which fits Roda's Apache 2.0 as long as its notice is kept. This Spoke exists since 10 Dec 2026: Spoke-Capio (Erlbon/Spoke-Capio, public, Apache 2.0, no release yet), the programs engine for Roda and W11PPI through Pinget, winget and Chocolatey; its design is in that repository's docs/DESIGN.md. It installs other people's programs; Roda's own parts come through the Spoke Manager (3ac). Roda's screens for it are built (3ae).
   Stays in Roda (Erlend, 8 Dec 2026, "I think you are right"): the Web page desktop with Roda's one shared web engine, which several desktops use.
 
 ## 6. Names (9 Dec 2026, cards 2530-2545)

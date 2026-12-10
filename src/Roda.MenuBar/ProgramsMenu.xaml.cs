@@ -61,6 +61,16 @@ namespace Roda.MenuBar
             editToggle.IsChecked = editToggle.IsChecked != true;
         }
 
+        /// <summary>Spoke-Capio slice 5 (10 Dec 2026): the menu closes and "Add recommended programs" opens.</summary>
+        private void btnAddPrograms_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+#if !RODAPE
+            if (MenuBar != null) MenuBar.ProgramsMenu.IsSubmenuOpen = false;
+            Dispatcher.BeginInvoke(new Action(Roda.Programs.RecommendedProgramsWindow.ShowFor));
+#endif
+        }
+
         private void editToggle_Changed(object sender, RoutedEventArgs e)
         {
             _editing = editToggle.IsChecked == true;
@@ -488,6 +498,7 @@ namespace Roda.MenuBar
 #if !RODAPE
             // card 485: the search box, and every installed program from the shared list
             searchRow.Visibility = Visibility.Visible;
+            btnAddPrograms.Visibility = Visibility.Visible;   // Spoke-Capio slice 5
             IsVisibleChanged += ProgramsMenu_IsVisibleChanged;
             grabber.InstalledAppsChanged += (s, args) => Dispatcher.BeginInvoke(new Action(TakeInstalled));
             if (grabber.InstalledApps != null) TakeInstalled();
