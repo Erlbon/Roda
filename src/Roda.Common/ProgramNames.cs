@@ -6,14 +6,14 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Roda.Taskbar
+namespace Roda.Common
 {
     /// <summary>
     /// What a program calls itself, for the second line of a window-bar button (Settings.RodaBarProgramText 3):
     /// "Google Chrome" for chrome.exe (the file description), and for a Windows app the app's own name ("Innstillinger"
     /// instead of "ApplicationFrameHost.exe"). Falls back to the file name without ".exe". Never throws.
     /// </summary>
-    internal static class ProgramNames
+    public static class ProgramNames
     {
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         private const string FrameHost = "ApplicationFrameHost.exe";
@@ -60,6 +60,13 @@ namespace Roda.Taskbar
                 return result;
             }
             catch { return null; }
+        }
+
+        /// <summary>The program file of the window's process, or "" when it cannot be read.</summary>
+        public static string ExePathOf(IntPtr h)
+        {
+            try { return ExeOf(PidOf(h)); }
+            catch { return ""; }
         }
 
         private static uint PidOf(IntPtr h)
