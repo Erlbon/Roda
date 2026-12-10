@@ -24,7 +24,8 @@ namespace Roda.ActionCentre
 
         private void UpdateDesktopsRow()
         {
-            DesktopsRow.Visibility = ManyDesktops ? Visibility.Visible : Visibility.Collapsed;
+            // 2662A: the row belongs to the Programs room
+            DesktopsRow.Visibility = ManyDesktops && _room == PanelRooms.Programs ? Visibility.Visible : Visibility.Collapsed;
             AllDesktopsText.Text = _options.AllDesktops ? "Show this desktop only" : "Show all desktops";
             string here = Desktops?.Current?.DisplayName ?? "this desktop";
             AllDesktopsButton.ToolTip = _options.AllDesktops

@@ -1,0 +1,630 @@
+// Roda addition (10 Dec 2026, 2650-2669, ROADMAP 3ad). Licensed under the Apache License 2.0, like the rest of this tree.
+// The Android room's work: Roda's side of the program panel's Android room. It calls our WineDroid (an outside program,
+// 2656A) with Roda's prefix C:\Roda\Android (2654B), keeps a Start menu shortcut per app (2651A) and a copy of each
+// app's icon, and asks before anything is fetched or taken away (2657A, 2660B). Desktop build only.
+#if !RODAPE
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using ManagedShell.Common.Logging;
+using Roda.ActionCentre;
+using Roda.AppGrabber;
+using Roda.Common;
+using Roda.Machines;
+using static Roda.Machines.MachinesText;
+
+namespace Roda.MenuBar
+{
+    public sealed class AndroidRoomService : IAndroidRoom
+    {
+        public const string Repository = "Erlbon/winedroid";
+        private const int IconPixels = 192;
+
+        private static AndroidRoomService _instance;
+        public static AndroidRoomService Instance => _instance;
+
+        private readonly Settings _settings;
+        private readonly IAppGrabber _appGrabber;
+        private readonly object _gate = new object();
+        private WineDroid _engine;
+        private string _engineExe;
+        private List<AndroidTile> _apps = new List<AndroidTile>();
+        private string _problem;
+        private bool _refreshing, _again;
+
+        public event EventHandler Changed;
+
+        /// <summary>Starts the Android room once per Roda and registers it with the program panel.</summary>
+        public static AndroidRoomService Start(Settings settings, IAppGrabber appGrabber)
+        {
+            if (_instance != null) return _instance;
+            _instance = new AndroidRoomService(settings, appGrabber);
+            AndroidRooms.Current = _instance;
+            _instance.Refresh();
+            RegisterApkFiles();
+            return _instance;
+        }
+
+        /// <summary>2652B: Roda opens .apk files for this account. Only an installed Roda.exe registers itself (not a test
+        /// run or a build in a work folder).</summary>
+        private static void RegisterApkFiles()
+        {
+            try
+            {
+                string exe = Environment.ProcessPath;
+                if (exe == null || !string.Equals(Path.GetFileName(exe), "Roda.exe", StringComparison.OrdinalIgnoreCase)) return;
+                if (exe.IndexOf(@"\.claude\", StringComparison.OrdinalIgnoreCase) >= 0 || exe.IndexOf(@"\bin\", StringComparison.OrdinalIgnoreCase) >= 0) return;
+                if (!AndroidShortcuts.ApkRegistered(exe)) AndroidShortcuts.RegisterApk(exe);
+            }
+            catch (Exception ex) { ShellLogger.Warning("Android room: .apk files: " + ex.Message); }
+        }
+
+        private AndroidRoomService(Settings settings, IAppGrabber appGrabber)
+        {
+            _settings = settings;
+            _appGrabber = appGrabber;
+            _settings.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(Settings.WineDroidPath)) { lock (_gate) _engine = null; Refresh(); }
+            };
+        }
+
+        public IReadOnlyList<AndroidTile> Apps { get { lock (_gate) return _apps.ToList(); } }
+        public string Problem { get { lock (_gate) return _problem; } }
+
+        /// <summary>The prefix's shared storage (2655A): what apps save for other apps to open.</summary>
+        public static string StorageFolder => Path.Combine(RodaDrive.Android, "storage");
+
+        /// <summary>Roda's copies of the apps' icons (2659A).</summary>
+        private static string IconFolder => Path.Combine(RodaDrive.Android, "RodaIcons");
+
+        /// <summary>True once an Android app has been added on this PC (the Places item shows then, 2655A).</summary>
+        public bool HasApps { get { lock (_gate) return _apps.Count > 0; } }
+
+        // ---- The engine ----
+
+        /// <summary>winedroid.exe as found now; null when there is none (2657A).</summary>
+        private WineDroid Engine()
+        {
+            string exe = WineDroidFinder.Find(string.IsNullOrWhiteSpace(_settings.WineDroidPath) ? null : _settings.WineDroidPath);
+            lock (_gate)
+            {
+                if (exe == null) { _engine = null; _engineExe = null; return null; }
+                if (_engine == null || !string.Equals(_engineExe, exe, StringComparison.OrdinalIgnoreCase))
+                {
+                    _engine = new WineDroid(exe, RodaDrive.Android);
+                    _engineExe = exe;
+                }
+                return _engine;
+            }
+        }
+
+        private bool Can(string feature)
+        {
+            WineDroid e;
+            lock (_gate) e = _engine;
+            try { return e != null && e.Can(feature); }
+            catch { return false; }
+        }
+
+        public bool CanClearCache => Can(WineDroidFeature.ClearCache);
+        public bool CanClearData => Can(WineDroidFeature.ClearData);
+        public bool CanSetSize => Can(WineDroidFeature.Size);
+
+        // ---- Reading the apps ----
+
+        public void Refresh()
+        {
+            lock (_gate)
+            {
+                if (_refreshing) { _again = true; return; }
+                _refreshing = true;
+            }
+            Task.Run(() =>
+            {
+                do
+                {
+                    lock (_gate) _again = false;
+                    ReadApps();
+                }
+                while (Again());
+            });
+        }
+
+        private bool Again()
+        {
+            lock (_gate)
+            {
+                if (_again) return true;
+                _refreshing = false;
+                return false;
+            }
+        }
+
+        private void ReadApps()
+        {
+            var tiles = new List<AndroidTile>();
+            string problem = null;
+            try
+            {
+                WineDroid engine = Engine();
+                if (engine == null)
+                {
+                    problem = L("WineDroid is not set up yet. \"Add APK...\" offers to get it.");
+                }
+                else if (!Directory.Exists(RodaDrive.Android))
+                {
+                    // nothing added yet: WineDroid is not asked (it would make the prefix)
+                }
+                else
+                {
+                    _ = engine.Features;   // asked once, off the UI thread
+                    Dictionary<string, int> sizes = Sizes();
+                    HashSet<string> withShortcut = new HashSet<string>(SafePackages());
+                    List<Process> running = WineDroidProcesses();
+                    foreach (AndroidApp app in engine.List())
+                    {
+                        string png = EnsureIcon(engine, app.Package);
+                        if (!withShortcut.Contains(app.Package)) WriteShortcut(engine, app, png);   // repaired, or made by a terminal install
+                        tiles.Add(new AndroidTile
+                        {
+                            Package = app.Package,
+                            Name = app.DisplayName,
+                            Version = app.VersionName,
+                            AppSize = app.SourceSize,
+                            DataSize = app.DataSize,
+                            Icon = LoadIcon(png),
+                            IsRunning = FindWindow(running, app) != IntPtr.Zero,
+                            Size = sizes.TryGetValue(app.Package, out int s) ? (AndroidTileSize)s : AndroidTileSize.Phone,
+                        });
+                    }
+                    foreach (Process p in running) p.Dispose();
+                }
+            }
+            catch (Exception ex)
+            {
+                problem = L("WineDroid could not list the apps: {0}", ex.Message);
+                ShellLogger.Warning("Android room: " + ex.Message);
+            }
+            lock (_gate)
+            {
+                _apps = tiles.OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+                _problem = problem;
+            }
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        private static IEnumerable<string> SafePackages()
+        {
+            try { return AndroidShortcuts.Packages(); }
+            catch { return Array.Empty<string>(); }
+        }
+
+        /// <summary>The app's icon, exported by WineDroid once into Roda's copy (2659A); null when it cannot.</summary>
+        private static string EnsureIcon(WineDroid engine, string package)
+        {
+            string png = Path.Combine(IconFolder, package + ".png");
+            if (File.Exists(png)) return png;
+            try
+            {
+                if (!engine.Can(WineDroidFeature.Icon)) return null;
+                Directory.CreateDirectory(IconFolder);
+                if (!engine.ExportIcon(package, png, IconPixels)) return null;
+                File.WriteAllBytes(Path.ChangeExtension(png, ".ico"), AndroidShortcuts.IcoFromPng(File.ReadAllBytes(png)));
+                return png;
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"Android room: no icon for {package}: {ex.Message}");
+                return null;
+            }
+        }
+
+        private static ImageSource LoadIcon(string png)
+        {
+            if (png == null || !File.Exists(png)) return null;
+            try
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;   // the file is not kept open
+                bmp.DecodePixelWidth = 96;
+                bmp.UriSource = new Uri(png);
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+            catch { return null; }
+        }
+
+        private static void WriteShortcut(WineDroid engine, AndroidApp app, string png)
+        {
+            try
+            {
+                string ico = png == null ? null : Path.ChangeExtension(png, ".ico");
+                AndroidShortcuts.Write(app, WineDroidFinder.ForShortcut(engine.Exe), RodaDrive.Android, ico != null && File.Exists(ico) ? ico : null);
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"Android room: no Start menu shortcut for {app.Package}: {ex.Message}");
+            }
+        }
+
+        // ---- Sizes (2661B) ----
+
+        private Dictionary<string, int> Sizes()
+        {
+            try
+            {
+                return string.IsNullOrWhiteSpace(_settings.AndroidSizes) ? new Dictionary<string, int>()
+                    : JsonSerializer.Deserialize<Dictionary<string, int>>(_settings.AndroidSizes) ?? new Dictionary<string, int>();
+            }
+            catch { return new Dictionary<string, int>(); }
+        }
+
+        public void SetSize(AndroidTile app, AndroidTileSize size)
+        {
+            Dictionary<string, int> sizes = Sizes();
+            if (size == AndroidTileSize.Phone) sizes.Remove(app.Package); else sizes[app.Package] = (int)size;
+            _settings.AndroidSizes = sizes.Count == 0 ? "" : JsonSerializer.Serialize(sizes);
+            lock (_gate)
+            {
+                AndroidTile t = _apps.FirstOrDefault(a => a.Package == app.Package);
+                if (t != null) t.Size = size;
+            }
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        // ---- Running apps ----
+
+        private static List<Process> WineDroidProcesses() =>
+            Process.GetProcessesByName("winedroid").Concat(Process.GetProcessesByName("winedroidw")).ToList();
+
+        /// <summary>The app's window: WineDroid's title is "package - activity" today, and the app's name in ours (2658A).</summary>
+        private static IntPtr FindWindow(IEnumerable<Process> processes, AndroidApp app) =>
+            FindWindow(processes, app.Package, app.Label);
+
+        private static IntPtr FindWindow(IEnumerable<Process> processes, string package, string label)
+        {
+            foreach (Process p in processes)
+            {
+                try
+                {
+                    IntPtr h = p.MainWindowHandle;
+                    if (h == IntPtr.Zero) continue;
+                    string title = p.MainWindowTitle ?? "";
+                    if (title.StartsWith(package + " - ", StringComparison.Ordinal) || title == package ||
+                        (!string.IsNullOrEmpty(label) && title == label))
+                        return h;
+                }
+                catch { }
+            }
+            return IntPtr.Zero;
+        }
+
+        private static Process FindProcess(AndroidTile app)
+        {
+            foreach (Process p in WineDroidProcesses())
+            {
+                if (FindWindow(new[] { p }, app.Package, app.Name) != IntPtr.Zero) return p;
+                p.Dispose();
+            }
+            return null;
+        }
+
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
+
+        public void Open(AndroidTile app)
+        {
+            using (Process p = FindProcess(app))
+            {
+                if (p != null)
+                {
+                    IntPtr h = p.MainWindowHandle;
+                    if (IsIconic(h)) ShowWindow(h, 9);   // SW_RESTORE
+                    SetForegroundWindow(h);
+                    return;
+                }
+            }
+            WineDroid engine = Engine();
+            if (engine == null) { OfferWineDroid(); return; }
+            Task.Run(() =>
+            {
+                try
+                {
+                    using Process started = engine.Launch(app.Package, (AndroidSize)(int)app.Size);
+                    System.Threading.Thread.Sleep(2500);
+                    Refresh();   // the running mark
+                }
+                catch (Exception ex)
+                {
+                    Ui(() => RodaMessage.Show(L("{0} could not be started: {1}", app.Name, ex.Message), L("Android apps"), RodaMessageImage.Error));
+                }
+            });
+        }
+
+        public void Stop(AndroidTile app)
+        {
+            Task.Run(() =>
+            {
+                using Process p = FindProcess(app);
+                if (p == null) return;
+                try
+                {
+                    p.CloseMainWindow();
+                    if (!p.WaitForExit(3000)) p.Kill();   // as Android's "Force stop"
+                }
+                catch (Exception ex) { ShellLogger.Warning($"Android room: stop {app.Package}: {ex.Message}"); }
+                Refresh();
+            });
+        }
+
+        // ---- Adding (2652B) ----
+
+        public void AddApk()
+        {
+            if (Engine() == null) { OfferWineDroid(); if (Engine() == null) return; }
+            var dlg = new Microsoft.Win32.OpenFileDialog { Title = L("Add Android app"), Filter = $"{L("Android apps")} (*.apk)|*.apk", Multiselect = true };
+            if (dlg.ShowDialog() != true) return;
+            AddFiles(dlg.FileNames, ask: false);
+        }
+
+        public void AddFiles(IEnumerable<string> apks) => AddFiles(apks, ask: false);
+
+        /// <summary>A double-click on an APK in Explorer ("Roda.exe /add-apk", 2652B): asks first.</summary>
+        public void AddFromExplorer(string apk) => AddFiles(new[] { apk }, ask: true);
+
+        private void AddFiles(IEnumerable<string> apks, bool ask)
+        {
+            List<string> list = apks?.Where(File.Exists).ToList() ?? new List<string>();
+            if (list.Count == 0) return;
+            if (Engine() == null) { OfferWineDroid(); if (Engine() == null) return; }
+            WineDroid engine = Engine();
+            Task.Run(() =>
+            {
+                foreach (string apk in list) Install(engine, apk, ask);
+                Refresh();
+            });
+        }
+
+        private void Install(WineDroid engine, string apk, bool ask)
+        {
+            AndroidApp info = null;
+            try { info = engine.Inspect(apk); } catch { }
+            string name = info == null ? Path.GetFileNameWithoutExtension(apk)
+                : string.IsNullOrEmpty(info.VersionName) ? info.DisplayName : info.DisplayName + " " + info.VersionName;
+            if (ask && !Ui(() => MessageBox.Show(L("Add {0} to Roda?", name), L("Android apps"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes))
+                return;
+            try
+            {
+                RodaDrive.EnsurePrivateFolder(RodaDrive.Android);   // 2654B
+            }
+            catch (Exception ex)
+            {
+                Ui(() => RodaMessage.Show(L("{0} could not be made: {1}", RodaDrive.Android, ex.Message), L("Android apps"), RodaMessageImage.Error));
+                return;
+            }
+            WineDroidResult r = engine.Install(apk);
+            if (!r.Ok)
+            {
+                // 2667A: WineDroid refuses an update from another signer; Roda says why
+                string why = r.Message;
+                if (why.IndexOf("sign", StringComparison.OrdinalIgnoreCase) >= 0)
+                    why += "\n\n" + L("It is signed by someone else than the installed app. Remove the old one first if you trust it.");
+                Ui(() => RodaMessage.Show(L("{0} could not be added: {1}", name, why), L("Android apps"), RodaMessageImage.Error));
+                return;
+            }
+            try
+            {
+                AndroidApp added = engine.List().FirstOrDefault(a => info == null || a.Package == info.Package);
+                if (added != null) WriteShortcut(engine, added, EnsureIcon(engine, added.Package));
+            }
+            catch (Exception ex) { ShellLogger.Warning("Android room: after adding: " + ex.Message); }
+        }
+
+        // ---- Getting WineDroid (2657A, 2666A) ----
+
+        /// <summary>"Android apps need WineDroid": Get Roda's WineDroid, or Use one I have. Modal; returns when done.</summary>
+        public void OfferWineDroid() => Ui(() => { new WineDroidSetupWindow(_settings).ShowDialog(); return true; });
+
+        // ---- The rest of the menu ----
+
+        public void Pin(AndroidTile app)
+        {
+            string lnk = AndroidShortcuts.Find(app.Package);
+            if (lnk != null) _appGrabber?.AddByPath(lnk, AppCategoryType.QuickLaunch);
+        }
+
+        public void OpenFiles(AndroidTile app)
+        {
+            string folder = Path.Combine(RodaDrive.Android, "apps", app.Package);
+            if (!Directory.Exists(folder)) folder = StorageFolder;
+            if (!Directory.Exists(folder)) folder = RodaDrive.Android;
+            try { Process.Start(new ProcessStartInfo("explorer.exe", "\"" + folder + "\"") { UseShellExecute = true }); }
+            catch (Exception ex) { ShellLogger.Warning("Android room: open files: " + ex.Message); }
+        }
+
+        public void ClearCache(AndroidTile app) => RunAndRefresh(app, e => e.ClearCache(app.Package), L("The cache of {0} could not be cleared: {1}"));
+
+        public void ClearData(AndroidTile app)
+        {
+            if (MessageBox.Show(L("Clear the data of {0}? Its settings, accounts and files inside the app are deleted.", app.Name), L("Android apps"),
+                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            RunAndRefresh(app, e => e.ClearData(app.Package), L("The data of {0} could not be cleared: {1}"));
+        }
+
+        /// <summary>2660B: asks, keeping the app's data unless "Also remove its settings and data" is ticked.</summary>
+        public void Remove(AndroidTile app)
+        {
+            WineDroid engine = Engine();
+            if (engine == null) { OfferWineDroid(); return; }
+            bool canKeep = engine.Can(WineDroidFeature.KeepData);
+            var w = new RemoveAndroidAppWindow(app.Name, canKeep);
+            if (w.ShowDialog() != true) return;
+            bool alsoData = w.AlsoData || !canKeep;
+            Task.Run(() =>
+            {
+                using (Process p = FindProcess(app)) { try { if (p != null) { p.CloseMainWindow(); if (!p.WaitForExit(3000)) p.Kill(); } } catch { } }
+                WineDroidResult r = engine.Uninstall(app.Package, keepData: !alsoData);
+                if (!r.Ok)
+                {
+                    Ui(() => RodaMessage.Show(L("{0} could not be removed: {1}", app.Name, r.Message), L("Android apps"), RodaMessageImage.Error));
+                    return;
+                }
+                Ui(() => { Unpin(app.Package); return true; });
+                try { AndroidShortcuts.Remove(app.Package); } catch (Exception ex) { ShellLogger.Warning("Android room: shortcut: " + ex.Message); }
+                if (alsoData)
+                {
+                    foreach (string f in new[] { ".png", ".ico" })
+                        try { File.Delete(Path.Combine(IconFolder, app.Package + f)); } catch { }
+                }
+                Refresh();
+            });
+        }
+
+        private void Unpin(string package)
+        {
+            Category pins = _appGrabber?.QuickLaunch;
+            if (pins == null) return;
+            ApplicationInfo pin = pins.ToList().FirstOrDefault(a => a != null && a.IsAndroid && AndroidShortcuts.PackageOf(a.Path) == package);
+            if (pin != null && pins.Remove(pin)) _appGrabber.Save();
+        }
+
+        private void RunAndRefresh(AndroidTile app, Func<WineDroid, WineDroidResult> run, string failure)
+        {
+            WineDroid engine = Engine();
+            if (engine == null) return;
+            Task.Run(() =>
+            {
+                WineDroidResult r = run(engine);
+                if (!r.Ok) Ui(() => RodaMessage.Show(string.Format(failure, app.Name, r.Message), L("Android apps"), RodaMessageImage.Error));
+                Refresh();
+            });
+        }
+
+        // ---- The UI thread ----
+
+        private static T Ui<T>(Func<T> f)
+        {
+            var d = System.Windows.Application.Current?.Dispatcher;
+            if (d == null || d.CheckAccess()) return f();
+            return d.Invoke(f);
+        }
+
+        private static void Ui(Action a) => Ui(() => { a(); return true; });
+    }
+
+    /// <summary>"Android apps need WineDroid" (2657A, 2666A): Get Roda's WineDroid (from a release of Erlbon/winedroid
+    /// with its SHA256SUMS, on a yes after the size is shown), or Use one I have.</summary>
+    internal sealed class WineDroidSetupWindow : Window
+    {
+        private readonly Settings _settings;
+        private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 440, Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
+        private readonly Button _get = new Button { Content = L("Get Roda's WineDroid..."), Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 8, 0) };
+        private readonly Button _pick = new Button { Content = L("Use one I have..."), Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 8, 0) };
+
+        public WineDroidSetupWindow(Settings settings)
+        {
+            _settings = settings;
+            DialogRows.Dialog(this, L("Android apps"));
+            var panel = new StackPanel { Margin = new Thickness(14), MinWidth = 420 };
+            panel.Children.Add(new TextBlock { Text = L("Android apps need WineDroid."), FontWeight = FontWeights.SemiBold });
+            panel.Children.Add(DialogRows.Hint(L("WineDroid is a program of its own (GPL-3.0): Roda starts it and reads its answers, and never changes it. Get Roda's WineDroid puts it in {0}; the apps and their data go in {1}.", RodaDrive.WineDroid, RodaDrive.Android)));
+            var buttons = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
+            buttons.Children.Add(_get);
+            buttons.Children.Add(_pick);
+            panel.Children.Add(buttons);
+            panel.Children.Add(_status);
+            var close = new Button { Content = L("Close"), IsCancel = true, MinWidth = 80, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+            panel.Children.Add(close);
+            Content = panel;
+            _get.Click += (s, e) => GetRodas();
+            _pick.Click += (s, e) => Pick();
+        }
+
+        private void Status(string text)
+        {
+            _status.Text = text ?? "";
+            _status.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private void Pick()
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog { Title = L("A WineDroid on this PC"), Filter = "winedroid.exe|winedroid.exe" };
+            if (dlg.ShowDialog(this) != true) return;
+            _settings.WineDroidPath = dlg.FileName;
+            DialogResult = true;
+        }
+
+        private async void GetRodas()
+        {
+            _get.IsEnabled = false;
+            Status(L("Looking up the latest release of Roda's WineDroid..."));
+            try
+            {
+                QemuReleaseInfo release = await QemuRelease.LatestAsync(AndroidRoomService.Repository);
+                if (release == null)
+                {
+                    Status(L("Roda's WineDroid is not published yet. Use one you have meanwhile."));
+                    return;
+                }
+                string size = release.Size > 0 ? L("{0} MB", Math.Round(release.Size / 1048576.0)) : L("unknown size");
+                bool yes = MessageBox.Show(this, L("Download Roda's WineDroid {0} ({1}) from github.com/{2} into {3}?", release.Tag, size, AndroidRoomService.Repository, RodaDrive.WineDroid),
+                    Title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+                if (!yes) { Status(null); return; }
+                var progress = new Progress<double>(p => Status(L("Downloading: {0} %", Math.Round(p * 100))));
+                await QemuRelease.DownloadAsync(release, progress, RodaDrive.WineDroid, WineDroidFinder.ExeName, requireSums: true);
+                _settings.WineDroidPath = "";
+                DialogResult = true;
+            }
+            catch (Exception ex)
+            {
+                Status(L("Roda's WineDroid could not be fetched: {0}", ex.Message));
+            }
+            finally
+            {
+                _get.IsEnabled = true;
+            }
+        }
+    }
+
+    /// <summary>"Remove OpenCalc?" (2660B, as 2630A): keeps the app's settings and data unless the tick is set.</summary>
+    internal sealed class RemoveAndroidAppWindow : Window
+    {
+        private readonly CheckBox _alsoData;
+
+        public bool AlsoData => _alsoData.IsChecked == true;
+
+        public RemoveAndroidAppWindow(string name, bool canKeepData)
+        {
+            DialogRows.Dialog(this, L("Remove {0}", name));
+            var panel = new StackPanel { Margin = new Thickness(14), MinWidth = 380 };
+            panel.Children.Add(new TextBlock { Text = L("Remove {0}?", name), FontWeight = FontWeights.SemiBold });
+            panel.Children.Add(DialogRows.Hint(canKeepData
+                ? L("Its settings and data are kept: adding the app again brings them back. Files it saved in the Android storage stay.")
+                : L("This WineDroid cannot keep an app's data yet, so its settings and data go too. Files it saved in the Android storage stay.")));
+            _alsoData = new CheckBox { Content = L("Also remove its settings and data"), Margin = new Thickness(0, 10, 0, 0), IsChecked = !canKeepData, IsEnabled = canKeepData };
+            panel.Children.Add(_alsoData);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
+            var remove = new Button { Content = L("Remove"), MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+            var cancel = new Button { Content = L("Cancel"), MinWidth = 80, IsCancel = true, IsDefault = true };
+            remove.Click += (s, e) => DialogResult = true;
+            buttons.Children.Add(remove);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            Content = panel;
+        }
+    }
+}
+#endif
