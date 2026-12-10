@@ -97,7 +97,7 @@ namespace Roda.MenuBar
             var menu = new ContextMenu();
             foreach (MenuBarItemSwitch sw in MenuBarItemSwitches.For(_settings))
             {
-                string header = sw.Kind == MenuBarItemSwitchKind.Place ? sw.Label + " in the menu bar" : sw.Label;
+                string header = sw.Kind == MenuBarItemSwitchKind.Place ? $"{sw.Label} in the menu bar" : sw.Label;
                 if (!sw.Available) header += " (" + sw.Note + ")";
                 var item = new MenuItem { Header = header, IsCheckable = true, IsChecked = sw.On, IsEnabled = sw.Available };
                 MenuBarItemSwitch captured = sw;

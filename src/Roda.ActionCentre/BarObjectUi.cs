@@ -79,7 +79,7 @@ namespace Roda.ActionCentre
                 Opacity = 0.45,
                 MinWidth = size + 16,
                 Child = icon,
-                ToolTip = Name(o) + " (not available yet)"
+                ToolTip = $"{Name(o)} (not available yet)"
             };
             return b;
         }

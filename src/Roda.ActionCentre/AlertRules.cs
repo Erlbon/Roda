@@ -26,12 +26,13 @@ namespace Roda.ActionCentre
 
             string drive = driveName.TrimEnd('\\');
             bool red = colour == AlertColour.Red;
+            string freePct = pct.ToString("0.#", CultureInfo.InvariantCulture);
             return new Alert
             {
                 Key = "disk:" + drive.ToUpperInvariant(),
                 Source = "Disk",
-                Title = drive + " has " + pct.ToString("0.#", CultureInfo.InvariantCulture) + " % free",
-                Message = Bytes(freeBytes) + " free of " + Bytes(totalBytes),
+                Title = $"{drive} has {freePct} % free",
+                Message = $"{Bytes(freeBytes)} free of {Bytes(totalBytes)}",
                 Colour = colour,
                 Urgency = red ? AlertUrgency.Urgent : AlertUrgency.Normal,
                 MayToastOverFullscreen = red
@@ -55,7 +56,7 @@ namespace Roda.ActionCentre
             {
                 Key = "cpu-temperature",
                 Source = "CPU",
-                Title = red ? "CPU is overheating: " + t + " C" : "CPU is hot: " + t + " C",
+                Title = red ? $"CPU is overheating: {t} C" : $"CPU is hot: {t} C",
                 Colour = colour,
                 Urgency = red ? AlertUrgency.Urgent : AlertUrgency.Normal,
                 MayToastOverFullscreen = red
@@ -71,7 +72,7 @@ namespace Roda.ActionCentre
             if (f.RebootRequired)
                 return Update(AlertColour.Blue, "Windows needs a restart", "Restart to finish installing updates");
             if (f.WaitingCount > 0)
-                return Update(AlertColour.Yellow, f.WaitingCount == 1 ? "1 Windows update is waiting" : f.WaitingCount + " Windows updates are waiting", null);
+                return Update(AlertColour.Yellow, f.WaitingCount == 1 ? "1 Windows update is waiting" : $"{f.WaitingCount} Windows updates are waiting", null);
             return null;
         }
 
