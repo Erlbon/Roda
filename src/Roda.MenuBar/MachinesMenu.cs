@@ -467,8 +467,9 @@ namespace Roda.MenuBar
             _name.Text = m.DisplayName;
             Item.ToolTip = Tip(m);
             _dot.Fill = DotBrush(m.State);
-            _dot.Visibility = m.IsRemote ? Visibility.Hidden : Visibility.Visible;
-            _state.Text = StateWord(m.State);
+            // a remote computer has a dot only while a Remote Desktop or SSH window to it is open (10 Dec 2026)
+            _dot.Visibility = m.IsRemote && !m.IsConnected ? Visibility.Hidden : Visibility.Visible;
+            _state.Text = m.IsConnected ? L("connected") : StateWord(m.State);
             _state.Visibility = string.IsNullOrEmpty(_state.Text) ? Visibility.Collapsed : Visibility.Visible;
             _stop.Visibility = m.State == MachineState.Starting && m.Kind != MachineKind.Wsl ? Visibility.Visible : Visibility.Collapsed;
             BuildSubmenu(m);
@@ -478,6 +479,8 @@ namespace Roda.MenuBar
         {
             string what = MachinesMenu.EngineWord(m);
             string tip = m.DisplayName != m.InternalName ? $"{m.InternalName} ({what})" : what;
+            if (m.IsConnected && m.Kind == MachineKind.Rdp) return tip + Environment.NewLine + L("Connected: click to show the window");
+            if (m.IsConnected) return tip + Environment.NewLine + L("Connected: click to open another SSH session");
             if (m.IsRemote) return tip;
             return tip + Environment.NewLine + (m.State == MachineState.Off || m.State == MachineState.Saved ? L("Click to connect (starts it first)") : L("Click to connect"));
         }
@@ -537,7 +540,8 @@ namespace Roda.MenuBar
                     Add("Open its files", () => MachinesMenu.Run(() => Wsl.OpenFiles(m), L("The files of {0}", m.DisplayName)));
                     break;
                 default:
-                    Add(m.Kind == MachineKind.Ssh ? "Connect with SSH" : "Connect with Remote Desktop", () => svc.Connect(m));
+                    if (m.IsConnected && m.Kind == MachineKind.Rdp) Add("Show the open connection", () => svc.Connect(m));
+                    else Add(m.Kind == MachineKind.Ssh ? "Connect with SSH" : "Connect with Remote Desktop", () => svc.Connect(m));
                     break;
             }
         }
