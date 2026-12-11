@@ -3812,6 +3812,8 @@
   "Runs Android apps on Windows, for the Android room.": "Kjører Android-apper på Windows, for Android-rommet.",
   "GPL-3.0, a program of its own; its source is in its repository": "GPL-3.0, et eget program; kildekoden ligger i repositoriet",
   "Android apps (the program panel's Android room)": "Android-apper (programpanelets Android-rom)",
+  "Disk Generalmajor and its tools: partitions, disk space, disk copies and images, lost partitions and files, and wiping.": "Disk Generalmajor og verktøyene: partisjoner, diskplass, kopier og avbildninger av disker, tapte partisjoner og filer, og sletting av disker.",
+  "Apache-2.0; the programs it starts come with their own licences, and their source is on its release": "Apache-2.0; programmene den starter har egne lisenser, og kildekoden deres ligger på utgivelsen",
   "Machines need Roda's QEMU or Hyper-V": "Maskiner trenger Rodas QEMU eller Hyper-V",
   "Get it...": "Hent den...",
   "Installed by its own setup: {0}. Its own setup updates and removes it.": "Installert av sitt eget installasjonsprogram: {0}. Det oppdaterer og fjerner den.",
