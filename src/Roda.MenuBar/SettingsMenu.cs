@@ -28,6 +28,10 @@ namespace Roda.MenuBar
         private const string ShellReason = "Windows Settings cannot open while Roda is the shell";
         private const string GlyphFont = "Segoe Fluent Icons, Segoe MDL2 Assets";
 
+        /// <summary>The Settings gear on the 16 x 16 grid: eight teeth from radius 5.1 to 7.1 around (8, 8), a hole of
+        /// radius 2.1 (2616A, 11 Dec 2026).</summary>
+        internal const string GearData = "M6.77,3.05 L7.01,0.97 L8.99,0.97 L9.23,3.05 L10.63,3.63 L12.27,2.33 L13.67,3.73 L12.37,5.37 L12.95,6.77 L15.03,7.01 L15.03,8.99 L12.95,9.23 L12.37,10.63 L13.67,12.27 L12.27,13.67 L10.63,12.37 L9.23,12.95 L8.99,15.03 L7.01,15.03 L6.77,12.95 L5.37,12.37 L3.73,13.67 L2.33,12.27 L3.63,10.63 L3.05,9.23 L0.97,8.99 L0.97,7.01 L3.05,6.77 L3.63,5.37 L2.33,3.73 L3.73,2.33 L5.37,3.63 Z M8,5.9 a2.1,2.1 0 1 1 -0.01,0 z";
+
         private readonly Settings _settings;
         private readonly MenuItem _root;
         private TextBox _search;
@@ -47,11 +51,13 @@ namespace Roda.MenuBar
             _root = new MenuItem { Name = "SettingsMenu" };
             _root.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
             var header = new StackPanel { Orientation = Orientation.Horizontal };
-            // a small cog, drawn like the other left-side menus' icons; shown when the theme shows them
+            // a small cog, drawn like the other left-side menus' icons; shown when the theme shows them.
+            // Roda change (11 Dec 2026, 2616A "Settings (a gear)"): an eight-tooth gear outline with a hole. The old
+            // mark, a ring with eight rays, read as a sun; Erlend: "that sun icon ... is totally inadequate. Get a gear there".
             var icon = new Path
             {
-                Data = Geometry.Parse("M8,5.2 a2.8,2.8 0 1 1 -0.01,0 z M8,1.5 v2 M8,12.5 v2 M1.5,8 h2 M12.5,8 h2 M3.4,3.4 l1.4,1.4 M11.2,11.2 l1.4,1.4 M3.4,12.6 l1.4,-1.4 M11.2,4.8 l1.4,-1.4"),
-                StrokeThickness = 1.3, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true,
+                Data = Geometry.Parse(GearData),
+                StrokeThickness = 1.2, StrokeLineJoin = PenLineJoin.Round, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true,
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0),
             };
             icon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(MenuItem), 1) });
