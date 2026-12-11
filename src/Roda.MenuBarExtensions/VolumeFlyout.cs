@@ -156,13 +156,22 @@ namespace Roda.MenuBarExtensions
             _popup = new Popup { PlacementTarget = target, StaysOpen = false, AllowsTransparency = false, Child = _frame };
             PanelColumn.Fit(_popup, target);   // 2360A: in the action centre's column
             _popup.Opened += (s, e) => { _svc.Changed += OnChanged; Rebuild(); _meter.Start(); };
+            // The popup closes on the mouse-down that lands outside it (the speaker included), but its Closed event comes
+            // later: note the moment IsOpen turns false, so the release of that same click does not open it again.
+            System.ComponentModel.DependencyPropertyDescriptor.FromProperty(Popup.IsOpenProperty, typeof(Popup))
+                .AddValueChanged(_popup, (s, e) => { if (!_popup.IsOpen) _closedAt = Environment.TickCount64; });
             _popup.Closed += (s, e) => { _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
             _meter.Tick += (s, e) => Meter();
         }
 
+        private long _closedAt;
+
         public void Toggle()
         {
-            _popup.IsOpen = !_popup.IsOpen;
+            // A click on the speaker while the popup is open first closes it (it loses the mouse), and the same click's
+            // release then arrives here: that must not open it again.
+            if (_popup.IsOpen) _popup.IsOpen = false;
+            else if (Environment.TickCount64 - _closedAt > 300) _popup.IsOpen = true;
         }
 
         // ---------- small building blocks ----------

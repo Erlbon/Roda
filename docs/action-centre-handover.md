@@ -2130,5 +2130,8 @@ and how often. It is off by default and costs nothing then.
 - Measure with the laptop idle, about a minute or more, and read the reports after the first one (the start-up work
   settles within a minute). Switch it off again by deleting the file.
 - The limit for an idle Roda is in ROADMAP 3af. Check it with the counter before each release.
+- The volume popup (11 Dec 2026, cards 887 and 888) follows Windows' own volume, mute, speaker and program events,
+  with no timer. Its volume meter has one timer, 50 ms, that runs only while the popup is open (counted as
+  "volume meter (popup open)"); closing the popup stops it. The idle Roda has no volume timer.
 - Rules this work set: no timer under a second without a reason (use the control's own event, a WinEvent, or the
   strip's mouse-enter); a reason and a note in the log for every one that stays.
