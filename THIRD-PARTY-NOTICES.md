@@ -70,3 +70,51 @@ Source: https://github.com/Erlbon/Spoke-Capio, in `Spokes/Spoke-Capio` (a git su
 and `RodaPrograms.exe` (10 Dec 2026). Spoke-Capio adapts code from UniGetUI (MIT) and ships Devolutions.Pinget.Core
 and Devolutions.Psign.Core (both MIT), which land beside Roda.exe. Their notices are in
 `Spokes/Spoke-Capio/THIRD-PARTY-NOTICES.md`.
+
+## EarTrumpet (MIT, with an exclusion clause)
+
+Source: https://github.com/File-New-Project/EarTrumpet, folders `EarTrumpet/Interop` and `EarTrumpet/Interop/MMDeviceAPI`
+(the COM interface declarations of Windows' Core Audio: the speaker and program volumes, the session and speaker events,
+IPolicyConfig, the unofficial per-program speaker setting `IAudioPolicyConfigFactory`), and
+`EarTrumpet/DataModel/WindowsAudio/Internal/AudioPolicyConfigService.cs` (the device id format of the per-program
+speaker setting). In Roda: `src/Roda.MenuBarExtensions/CoreAudioInterop.cs` and, built on it, `AudioService.cs` (the
+volume popup, 11 Dec 2026, cards 887 and 888). Adapted: one file, internal types, the Windows Runtime string handled by
+hand, only the calls Roda uses. The licence below has an exclusion clause. It stays with the code.
+
+```
+The following legal persons or entities (collectively, the "Excluded Entities") are
+expressly excluded from the licensing terms set forth below and, as such, do not
+have the right to reproduce, distribute, or create derivative works from the
+software or associated documentation files:
+
+    Yellow Elephant Productions
+    Tidal Media Inc.
+    Articent Group LLC
+
+The Excluded Entities may not exercise any of the rights granted to other users
+under these licensing terms.
+
+---
+
+The MIT License (MIT)
+
+Copyright (c) 2015
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
