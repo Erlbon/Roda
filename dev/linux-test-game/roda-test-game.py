@@ -2,7 +2,7 @@
 # Roda addition (11 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
 #
 # Roda test game: a small Linux program with a window, an icon and sound, for testing Linux programs in Roda through
-# WSL (WSLg). Erlend: "We need a small Linux game or something graphical with sounds to test". Roda's wheel turns; press
+# WSL (WSLg). Erlend: "We need a small Linux game or something graphical with sounds to test". A wheel turns; press
 # Space (or click) when a spoke passes the amber notch at the top. A hit rings a chime and speeds the wheel up, a miss
 # costs one of three lives. "Sound test" plays a tone on the left, then the right, then both, and says on screen
 # whether the sound could be played. Only Python's standard library and Tk; sound through paplay (WSLg's PulseAudio)
@@ -25,8 +25,9 @@ import zlib
 TITLE = "Roda test game"
 RATE = 44100
 
-# Metal Light's colours (Roda's daily theme)
-BG, PANEL, INK, SUB, ACC, AMBER, LINE = "#3f4d61", "#eceef1", "#1d2330", "#525963", "#3c5f86", "#e8a33d", "#9aa0a8"
+# Metal Light's panel colours (Roda's daily theme); the play field is teal and white like the game's icon, so it is
+# never mistaken for Roda's own amber eight-spoke wheel
+BG, PANEL, INK, SUB, ACC, AMBER, LINE = "#1f6f6b", "#eceef1", "#1d2330", "#525963", "#3c5f86", "#e8a33d", "#9aa0a8"
 
 
 # ---------------------------------------------------------------- sound
@@ -112,13 +113,30 @@ class Sound:
 # ---------------------------------------------------------------- icon
 
 def write_icon(path, size):
-    """Roda's wheel in amber on slate, with cut corners, as a PNG (no libraries needed)."""
+    """A target in white on teal, with an amber notch above it, as a PNG (no libraries needed). Deliberately not a wheel:
+    Roda's own mark is the eight-spoke wheel (since 11 Dec 2026), and on the window bar the two must not be confused."""
     ss = 4
     n = size * ss
     c = n / 2
     cut = n * 0.16
-    rim_r, rim_w, hub_r, spoke_w = n * 0.32, n * 0.07, n * 0.075, n * 0.05
-    bg, fg = (0x3f, 0x4d, 0x61), (0xe8, 0xa3, 0x3d)
+    ring_r, ring_w, dot_r = n * 0.27, n * 0.075, n * 0.09
+    bg, fg, notch = (0x1f, 0x6f, 0x6b), (0xff, 0xff, 0xff), (0xe8, 0xa3, 0x3d)
+
+    def colour(px, py):
+        if min(px, n - px) + min(py, n - py) < cut:  # the cut corners
+            return None
+        dx, dy = px - c, py - c
+        r = math.hypot(dx, dy)
+        if abs(r - ring_r) <= ring_w / 2 or r <= dot_r:
+            return fg
+        # the stepped notch above the ring: a wide step, then a narrow one
+        top = c - ring_r - ring_w / 2 - n * 0.04
+        if top - n * 0.06 <= py <= top and abs(dx) <= n * 0.16:
+            return notch
+        if top < py <= top + n * 0.035 and abs(dx) <= n * 0.07:
+            return notch
+        return bg
+
     rows = []
     for y in range(size):
         row = bytearray([0])
@@ -126,20 +144,9 @@ def write_icon(path, size):
             acc = [0, 0, 0, 0]
             for sy in range(ss):
                 for sx in range(ss):
-                    px, py = x * ss + sx + 0.5, y * ss + sy + 0.5
-                    dx, dy = px - c, py - c
-                    inside = min(px, n - px) + min(py, n - py) >= cut  # the cut corners
-                    if not inside:
+                    col = colour(x * ss + sx + 0.5, y * ss + sy + 0.5)
+                    if col is None:
                         continue
-                    r = math.hypot(dx, dy)
-                    on = abs(r - rim_r) <= rim_w / 2 or r <= hub_r
-                    if not on and r < rim_r:
-                        for k in range(8):
-                            a = k * math.pi / 4
-                            if abs(dx * math.sin(a) - dy * math.cos(a)) <= spoke_w / 2 and dx * math.cos(a) + dy * math.sin(a) > 0:
-                                on = True
-                                break
-                    col = fg if on else bg
                     acc[0] += col[0]; acc[1] += col[1]; acc[2] += col[2]; acc[3] += 255
             k = ss * ss
             row += bytes([acc[0] // k, acc[1] // k, acc[2] // k, acc[3] // k]) if acc[3] else bytes(4)
@@ -257,9 +264,9 @@ class Game:
         # double lines along the top, as Roda's menus have them
         cv.create_line(16, 10, w - 16, 10, fill=AMBER)
         cv.create_line(16, 14, w - 16, 14, fill=AMBER)
-        rim = AMBER if self.flash >= 0 else "#d64545"
+        rim = "#ffffff" if self.flash >= 0 else "#ff7a7a"
         if self.flash > 0:
-            cv.create_oval(cx - r * 1.2, cy - r * 1.2, cx + r * 1.2, cy + r * 1.2, outline="#f3d39a", width=2)
+            cv.create_oval(cx - r * 1.2, cy - r * 1.2, cx + r * 1.2, cy + r * 1.2, outline=AMBER, width=2)
         for k in range(8):
             a = math.radians(self.angle + k * 45 - 90)
             cv.create_line(cx + math.cos(a) * r * 0.22, cy + math.sin(a) * r * 0.22,
@@ -269,7 +276,7 @@ class Game:
         # the notch: a stepped amber marker above the wheel
         t = cy - r - 16
         cv.create_polygon(cx - 18, t - 12, cx + 18, t - 12, cx + 18, t - 6, cx + 10, t - 6, cx + 10, t,
-                          cx - 10, t, cx - 10, t - 6, cx - 18, t - 6, fill="#ffffff" if self.nearest() <= 7 else AMBER)
+                          cx - 10, t, cx - 10, t - 6, cx - 18, t - 6, fill="#fff3d6" if self.nearest() <= 7 else AMBER)
         if self.over:
             cv.create_rectangle(cx - 120, cy - 52, cx + 120, cy + 52, fill=INK, outline=AMBER)
             cv.create_text(cx, cy, text=f"Game over\n{self.score}", fill="#ffffff", font=("Sans", 26, "bold"), justify="center")

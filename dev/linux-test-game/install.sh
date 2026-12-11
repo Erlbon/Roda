@@ -63,7 +63,7 @@ cat > "$entry" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Roda test game
-Comment=Catch the spokes of Roda's wheel; tests a Linux window, its icon and its sound
+Comment=Catch the spokes of a turning wheel; tests a Linux window, its icon and its sound
 Exec=$BIN
 Icon=$NAME
 Terminal=false
