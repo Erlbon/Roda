@@ -18,7 +18,7 @@ Why it started: a thread's background watcher on his PC died when Git Bash could
 finished CI build never triggered the VM tests that were meant to follow. A job that belongs to a thread ends with the
 thread (see the taskbar note in ROADMAP and CLAUDE.md rule A about programs a thread starts).
 
-## Design (proposed by Claude, agreed in outline by Erlend, no card yet)
+## Design (proposed by Claude; the choices were answered on 11 Dec 2026, cards 2750-2755, see below)
 
 - **Agent-neutral job:** a condition plus a command line. Claude Code, Codex, Gemini CLI or a plain script differ only in
   the command line. One small adapter file per agent later (how to start it headless, where its answer is, where its
@@ -66,26 +66,37 @@ Claude app is running; run `install.ps1`, enqueue it, close the app, read the fi
 (`SendMessage` exists only inside the app: an outside program may not be able to; the fallback is a result file the session
 reads on its next turn); any other agent than Claude; any quota read from outside the app.
 
-## Decided, not built, and open (nothing here has a question number yet)
+## Quota measurement for card 2751A (12 Dec 2026, 00:02 to 00:08; Windows 11 x64, Claude Code 2.1.303)
 
-- **Decided by Erlend (11 Dec):** a test dispatcher first (done), then the Code room card. The dispatcher serves all AI
-  agents, and the Code room shows the 5-hour and weekly quotas.
-- **Not built:** the Roda card and its question numbers, the Code-room queue panel, the quota strip, agent adapters,
-  Spoke-Struo as the home of the dispatcher.
-- **Open, Erlend's to decide (put them on a decision page, his rule for two or more choices):**
-  1. Where the dispatcher code lives: its own Spoke-Struo repo (his rule: engines get repos of their own), or a folder here first.
-  2. Where Roda reads the Claude quota from (needs a measurement first: what an outside program can read).
-  3. Whether jobs wait on quota (a quota-aware scheduler) or the strip only shows it.
-  4. Which agents get an adapter first, and whether the dispatcher may start a real agent prompt.
-  5. Task Scheduler "only when logged on" (what the test used) against "whether logged on or not" (needs his password stored).
+Read-only: no credential file opened, no API call, no change to the user settings (the test used a separate settings file passed with `--settings`).
+
+- **No command line route.** `claude` has no usage or quota command (agents, attach, auth, auto-mode, doctor, gateway, import, install, logs, mcp, plugin).
+- **The app's own file `plan-usage-history.json`** (in the Claude app's data folder): 107 samples, 11 Nov to 11 Dec 2026, each with the five-hour and seven-day percent (fields `fh` and `sd`; the reading is ours, not documented). No reset times, no per-model figure, sampled rarely (last write 11 Dec 12:22). Stale, not live.
+- **The app's `get_usage` session tool** gives the 5-hour, weekly and per-model weekly limits with percent and reset time, live, but only to a session running inside the app.
+- **A status-line script gets the numbers, but only in an interactive terminal `claude`.** Measured: the script ran twice in a terminal session (Haiku, one prompt) and received `rate_limits.five_hour` and `rate_limits.seven_day`, each with `used_percentage` and `resets_at` (Unix seconds); no per-model weekly field. It did NOT run in print mode (`claude -p`) or in a Code-tab session started after the setting was added. The documented side (read by an agent from the Claude Code docs, not re-read by us): https://code.claude.com/docs/en/statusline.
+- **Two accounts.** The terminal `claude` was signed in to a Max plan; the app's tool reports a Team plan. At 00:07 the terminal feed said 5-hour 45% and weekly 27%; at 00:08 the app said 5-hour 10% and weekly 58%, with other reset times. A status-line feed therefore shows the quota of the account the `claude` command uses, which is not necessarily the account the Code tab uses.
+- **Not done, not recommended:** reading usage with the OAuth token from the credentials file (undocumented, handles a credential).
+- **Open for 2751A:** which account the strip should show (the app's, the terminal's, or both labelled), and whether to use the terminal status-line feed (needs a `statusLine` entry in the user settings and an open terminal session) or the app's stale file. The script used is `docs/code-room-dispatcher-prototype/statusline-dump.ps1` (writes its stdin JSON to a file next to itself and prints nothing).
+
+## Decided (11 Dec 2026, 23:4x; ROADMAP section 3ah, cards 2750-2755), not built
+
+- **Before the cards (his words and rules):** a test dispatcher first (done); the dispatcher serves all AI agents; the Code room shows the 5-hour and weekly quotas.
+- **Erlend answered all six cards as recommended:** 2750A, 2751A, 2752B, 2753A, 2754B, 2755A.
+  1. 2750A: the dispatcher's code lives inside Spoke-Struo (the repo does not exist yet).
+  2. 2751A: measure first what a program outside the Claude app can read of the quotas; build the strip after, from what works; "unknown" until then.
+  3. 2752B: a job may carry a quota limit; jobs without one start as today.
+  4. 2753A: Claude Code gets the first adapter; other agents run as plain commands for now.
+  5. 2754B: an agent prompt job waits for his OK (Allow) in the Code room; scripts start on their own.
+  6. 2755A: the scheduled task runs only while the user is logged on.
+- **Not built:** everything above except the prototype and the registered-while-logged-on mode of the test: the Spoke-Struo repo, the quota measurement, the strip, the adapter, the queue panel with Allow and Cancel.
+- **Question numbers:** 2750-2759 are claimed in `docs/action-centre-handover.md`; 2756-2759 are unused.
 
 ## Recommended next steps for the next instance
 
 1. Ask Erlend to close the app once for the closed-app proof, or accept the measurement as it stands.
 2. One real headless test: a tiny prompt through `claude -p` as a queued job (tell him the quota cost first).
-3. Measure how a program outside the app can read the quota; only then write the card.
-4. Claim question numbers in `docs/action-centre-handover.md` (section "Threads: write your claim here before you use a
-   number") and write the Code-room card: queue panel, quota strip, adapters, the five open choices above.
+3. 2751A: measured (section above); decide the account and the feed with Erlend, then build the strip.
+4. Numbers 2750-2759 are claimed. Next: create the Spoke-Struo repo (2750A) and build the queue panel (2754B).
 
 ## Notes for the next instance
 

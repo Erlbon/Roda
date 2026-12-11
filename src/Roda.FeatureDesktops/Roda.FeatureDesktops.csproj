@@ -33,7 +33,8 @@
     <!-- Roda addition (7 Dec 2026, 2295A): the AI kind (folded in from Roda.AiDesktop) reads the client profiles and
          the AI sessions, and its menu sends to AI through the screen grabber. Not in RodaPE. -->
     <ProjectReference Include="..\Roda.Ai\Roda.Ai.csproj" />
-    <ProjectReference Include="..\Roda.ScreenGrab\Roda.ScreenGrab.csproj" />
+    <!-- The screen grabber (Spoke-Fanum, Spokes/Spoke-Fanum, since 11 Dec 2026) -->
+    <ProjectReference Include="..\..\Spokes\Spoke-Fanum\src\Fanum.Engine\Fanum.Engine.csproj" />
   </ItemGroup>
 
 </Project>

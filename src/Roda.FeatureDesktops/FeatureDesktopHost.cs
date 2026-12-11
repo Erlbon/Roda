@@ -316,6 +316,7 @@ namespace Roda.FeatureDesktops
                 {
                     var bar = new FeatureBar(_shell.AppBarManager, _shell.ExplorerHelper, _shell.FullScreenHelper, s.Screen, d);
                     bar.ProgramPicked += (b, hwnd) => BringToLarge(b.Desktop, hwnd);
+                    bar.ClosePicked += (b, hwnd) => AskToClose(hwnd);
                     bar.MenuOpening += (b, menu) => FillDesktopMenu(b.Desktop, menu);
                     bar.LayoutMenuOpening += (b, menu) => FillLayoutLines(b.Desktop, menu);   // 2299A
                     bar.HoverLines = hwnd => HoverLines(d, hwnd);
@@ -446,7 +447,7 @@ namespace Roda.FeatureDesktops
             menu.Items.Add(new Separator());
             if (OpenSettings != null)
             {
-                var settings = new MenuItem { Header = "Feature desktops in Settings..." };
+                var settings = new MenuItem { Header = "Rooms in Settings..." };
                 settings.Click += (s, e) => OpenSettings();
                 menu.Items.Add(settings);
             }
@@ -533,7 +534,7 @@ namespace Roda.FeatureDesktops
             }
 
             string why = WhyNot(id);
-            var make = new MenuItem { Header = "Make this screen a feature desktop" + (why == null ? "" : " (" + why + ")"), IsEnabled = why == null };
+            var make = new MenuItem { Header = "Make this screen a room" + (why == null ? "" : " (" + why + ")"), IsEnabled = why == null };
             foreach (MenuItem item in KindItems(deviceName)) make.Items.Add(item);
             menu.Items.Add(make);
         }
@@ -589,10 +590,10 @@ namespace Roda.FeatureDesktops
             {
                 if (why != null)
                 {
-                    menu.Items.Add(new MenuItem { Header = "This screen cannot be a feature desktop: " + why, IsEnabled = false });
+                    menu.Items.Add(new MenuItem { Header = "This screen cannot be a room: " + why, IsEnabled = false });
                     return;
                 }
-                menu.Items.Add(new MenuItem { Header = "Make this screen a feature desktop:", IsEnabled = false });
+                menu.Items.Add(new MenuItem { Header = "Make this screen a room:", IsEnabled = false });
                 foreach (MenuItem item in KindItems(s.Screen.DeviceName)) menu.Items.Add(item);
             });
         }
@@ -995,7 +996,7 @@ namespace Roda.FeatureDesktops
                             bar.SetNote(GamesNote());   // 2247B
                             continue;
                         }
-                        bar.SetPrograms(onBar.Select(w => ProgramOnBar(w, w == large)).ToList());
+                        bar.SetPrograms(TellApart(onBar.Select(w => ProgramOnBar(w, w == large)).ToList()));
                     }
 
                     // windows of the kind still on this screen keep their frame off, minimised ones too
@@ -1033,6 +1034,24 @@ namespace Roda.FeatureDesktops
         {
             FeatureDesktop d = _orders.FirstOrDefault(p => p.Value.Contains(hwnd)).Key;
             if (d != null) BringToLarge(d, new IntPtr(hwnd));
+        }
+
+        /// <summary>Asks the window to close, as its own X does, so a program may still ask to save first.</summary>
+        private static void AskToClose(IntPtr hwnd)
+        {
+            if (hwnd != IntPtr.Zero && IsWindow(hwnd)) Native.PostMessage(hwnd, Native.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+        }
+
+        /// <summary>Several windows of one program (Steam has three) go by their own titles on the bar.</summary>
+        private static List<BarProgram> TellApart(List<BarProgram> list)
+        {
+            foreach (var same in list.Where(p => p.Window != IntPtr.Zero).GroupBy(p => p.Name).Where(g => g.Count() > 1).ToList())
+                foreach (BarProgram p in same)
+                {
+                    string title = WinApi.Title(p.Window);
+                    if (!string.IsNullOrWhiteSpace(title)) p.Name = title;
+                }
+            return list;
         }
 
         private static void SetForeground(IntPtr hwnd) => WinApi.Forward(hwnd);
