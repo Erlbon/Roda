@@ -132,7 +132,7 @@ namespace Roda
 
             var left = new StackPanel { Orientation = Orientation.Vertical, MaxWidth = 380, HorizontalAlignment = HorizontalAlignment.Left };
             var name = new TextBlock { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
-            var link = new Hyperlink(new Run(part.Name)) { ToolTip = DisplayString.Translate("Show its version, size, licence and repository") };
+            var link = new Hyperlink(new Run(part.ShownName)) { ToolTip = DisplayString.Translate("Show its version, size, licence and repository") };
             link.Click += (s, e) =>
             {
                 if (!_spokeOpen.Remove(part.Id)) _spokeOpen.Add(part.Id);
@@ -277,7 +277,7 @@ namespace Roda
                 string folder = manager.FolderOf(part);
                 bool yes = await askAsync(
                     string.Format(DisplayString.Translate("Download {0} {1} ({2}) from github.com/{3} and put it in {4}?"),
-                        part.Name, lookup.Release.Version?.ToString() ?? lookup.Release.Tag, UpdateRules.SizeText(lookup.File.Size), lookup.Release.Repository, folder),
+                        part.ShownName, lookup.Release.Version?.ToString() ?? lookup.Release.Tag, UpdateRules.SizeText(lookup.File.Size), lookup.Release.Repository, folder),
                     state.CanUpdate ? DisplayString.Translate("Update a part") : DisplayString.Translate("Add a part"),
                     DisplayString.Translate("Download"));
                 if (!yes) { showSpokeProgress(part.Id, null); return; }
@@ -292,7 +292,7 @@ namespace Roda
         /// <summary>Downloads, checks and puts one part in place, with its progress on its row. True when done.</summary>
         private async Task<bool> installPart(PartEntry part)
         {
-            string what = string.Format(DisplayString.Translate("Downloading {0}"), part.Name);
+            string what = string.Format(DisplayString.Translate("Downloading {0}"), part.ShownName);
             showSpokeProgress(part.Id, what + "...");
             var progress = new Progress<double>(p => showSpokeProgress(part.Id, $"{what}... {Math.Round(p * 100)} %"));
             string error = await SpokeManager.Instance.InstallAsync(part, progress);
@@ -301,7 +301,7 @@ namespace Roda
                 showSpokeProgress(part.Id, string.Format(DisplayString.Translate("Not put in place: {0}."), DisplayString.Translate(error)));
                 return false;
             }
-            showSpokeProgress(part.Id, string.Format(DisplayString.Translate("{0} matches the release's SHA256SUMS and is in place."), part.Name));
+            showSpokeProgress(part.Id, string.Format(DisplayString.Translate("{0} matches the release's SHA256SUMS and is in place."), part.ShownName));
             afterPartChanged(part);
             return true;
         }
@@ -314,7 +314,7 @@ namespace Roda
             if (window.ShowDialog() != true) return Task.CompletedTask;
             string error = manager.Remove(part, window.AlsoData);
             showSpokeProgress(part.Id, error == null
-                ? string.Format(DisplayString.Translate("{0} is removed."), part.Name)
+                ? string.Format(DisplayString.Translate("{0} is removed."), part.ShownName)
                 : string.Format(DisplayString.Translate("Not removed: {0}."), DisplayString.Translate(error)));
             afterPartChanged(part);
             return Task.CompletedTask;
@@ -328,7 +328,7 @@ namespace Roda
             bool roda = includeRoda && _found?.Setup != null && Roda.Updates.RodaUpdater.InstalledWithSetup;
             if (parts.Count == 0 && !roda) return;
             long size = parts.Sum(p => manager.StateOf(p).Size) + (roda ? _found.Setup.Size : 0);
-            var names = parts.Select(p => p.Name).ToList();
+            var names = parts.Select(p => p.ShownName).ToList();
             if (roda) names.Add("Roda " + _found.Version);
             bool yes = await askAsync(
                 string.Format(DisplayString.Translate("Download and put in place: {0} ({1} in all)?"), string.Join(", ", names), UpdateRules.SizeText(size))
@@ -391,7 +391,7 @@ namespace Roda
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2) };
                 row.Children.Add(new TextBlock
                 {
-                    Text = string.Format(DisplayString.Translate("{0}: {1} is out ({2}); this PC has {3}."), part.Name, s.Available, UpdateRules.SizeText(s.Size), s.Installed),
+                    Text = string.Format(DisplayString.Translate("{0}: {1} is out ({2}); this PC has {3}."), part.ShownName, s.Available, UpdateRules.SizeText(s.Size), s.Installed),
                     VerticalAlignment = VerticalAlignment.Center,
                     TextWrapping = TextWrapping.Wrap,
                     MaxWidth = 380,
@@ -401,9 +401,9 @@ namespace Roda
                 _pnlPartUpdates.Children.Add(row);
             }
             foreach (var part in held)
-                _pnlPartUpdates.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("{0}: {1} is out, but it needs a newer Roda: update Roda first."), part.Name, manager.StateOf(part).Available), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0.8 });
+                _pnlPartUpdates.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("{0}: {1} is out, but it needs a newer Roda: update Roda first."), part.ShownName, manager.StateOf(part).Available), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0.8 });
             foreach (var part in failed)
-                _pnlPartUpdates.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("{0}: could not look it up: {1}."), part.Name, DisplayString.Translate(manager.LookupOf(part).Error)), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0.8 });
+                _pnlPartUpdates.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("{0}: could not look it up: {1}."), part.ShownName, DisplayString.Translate(manager.LookupOf(part).Error)), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0.8 });
 
             bool rodaReady = _found?.Setup != null && Roda.Updates.RodaUpdater.InstalledWithSetup;
             if (ready.Count + (rodaReady ? 1 : 0) >= 2)
@@ -432,7 +432,7 @@ namespace Roda
         public SpokeRemoveWindow(Window owner, PartEntry part, string folder, string dataFolder)
         {
             Owner = owner;
-            Title = string.Format(DisplayString.Translate("Remove {0}?"), part.Name);
+            Title = string.Format(DisplayString.Translate("Remove {0}?"), part.ShownName);
             SizeToContent = SizeToContent.WidthAndHeight;
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -443,7 +443,7 @@ namespace Roda
             var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
             panel.Children.Add(new TextBlock
             {
-                Text = string.Format(DisplayString.Translate("{0} is taken away from {1}. You can add it again from the Spokes page."), part.Name, folder),
+                Text = string.Format(DisplayString.Translate("{0} is taken away from {1}. You can add it again from the Spokes page."), part.ShownName, folder),
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = text,
             });

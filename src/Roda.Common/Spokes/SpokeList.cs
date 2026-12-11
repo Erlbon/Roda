@@ -45,6 +45,8 @@ namespace Roda.Common.Spokes
     {
         public string Id { get; init; }
         public string Name { get; init; }
+        /// <summary>The name in the user's language (texts.json), for showing; Name stays the key.</summary>
+        public string ShownName => Roda.Common.Localization.DisplayString.Translate(Name);
         public string About { get; init; }
         public PartKind Kind { get; init; }
         public string Repository { get; init; }
