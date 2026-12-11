@@ -1130,6 +1130,29 @@ a minute, before each release. A figure above the limit is looked at before the 
 (a timer under a second) gets a reason and a note in the log. The limit is a first one, set from two to three runs: change
 it when a better measurement shows it is wrong, and write why.
 
+## 3ag. Decided Yes, being built: the volume controls (11 Dec 2026, cards 2700-2708, rows 887 and 888)
+
+Erlend found Roda's volume controls unsatisfactory. The review is in the session's notes (volume-review.md: one master slider, no speaker choice, no
+per-program volume, a 2 s polling timer, the popup stale while open, two different controls behind one icon). Rows 887 and 888 (decided Yes on
+4 Dec 2026) are built together with the answers below.
+
+| Card | What | Status |
+|---|---|---|
+| 887 | In the volume popup: the speaker you listen on (a list, sets Windows' default for all roles), and each program's own volume. Per-program speaker choice (unofficial Windows call, as EarTrumpet does it) marked Experimental, hidden if Windows refuses. Code from EarTrumpet (MIT; its exclusion clause stays; the files say what was taken) | built |
+| 888 | The wheel over the speaker changes the volume; Core Audio events in place of the polling timers | built |
+| 2700A | One popup with the programs in a foldable section (it remembers how you left it, folded the first time). The volume control is drawn as a wedge, not a line | built |
+| 2701A | A speaker button left of the slider mutes and shows the state (the four drawings of 2594A); the "Mute" check box goes | built |
+| 2702B | The wheel steps 2 %, and 1 % with Shift; touchpad movements are added up to whole notches | built |
+| 2703A | A middle click on the speaker mutes and unmutes | built |
+| 2704B | Every program with a sound entry is listed, the silent ones dimmed; playing ones first | built |
+| 2705A | The same popup on the menu bar's speaker when the status panel is off, and in RodaPE; the right-click menu (Sound settings, Volume mixer) stays | built |
+| 2706A | No Roda on-screen display for now; wait for the logon-shell VM round to show whether Windows' own volume pop-up is missing | decided, not built (waits for the VM round) |
+| 2707A | The master is the stepped edge with a needle (12 steps); each program is a stepped line (8 segments, 6 px) with its needle shown when pointed at | built |
+| 2708A | A volume meter in both the stepped edge and the stepped lines, on the master and on every program that makes sound; it runs only while the popup is open | built |
+
+The meter's timer (about 20 a second) exists only while the popup is open. It is the one timer under a second this work adds, with that reason; the
+idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the meter) are in the review folder outside the repository.
+
 ## 4. Later (ask again when this list is planned)
 
 - Code review and move to .NET 10 for Roda's older parts (Erlend, 9 Dec 2026, with 2509A): review the older code, and bring every part still on an older .NET (for example the .NET 6 helpers found in the Ianitor PE round of 4 Dec: RodaFind, RodaSearchHost) up to .NET 10. Today all 35 projects in the repository's `src` target net10.0-windows, so first check which parts are meant.

@@ -85,8 +85,11 @@ namespace Roda.Settings.Tests
                 Assert.Contains("RelativeSource={RelativeSource AncestorType=MenuItem}", xaml);   // the menu bar's text colour
             }
             string cs = Src("Roda.MenuBarExtensions", "Volume.xaml.cs");
-            Assert.Contains("StatusIcons.StateFor", cs);
+            // 887 and 888 (11 Dec 2026): the state is chosen by VolumeLogic.State (which uses StatusIcons.StateFor) from Windows' events
+            Assert.Contains("StatusIcons.VolumePath", cs);
+            Assert.Contains("VolumeSurface", cs);
             Assert.DoesNotContain("VolumeMuteIcon", cs);
+            Assert.Contains("StatusIcons.StateFor", Src("Roda.Common", "VolumeLogic.cs"));
         }
 
         [Fact]
