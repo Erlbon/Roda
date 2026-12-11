@@ -258,7 +258,7 @@ namespace Roda
 
         private void buildClockCounts()
         {
-            ClockSubHeader("Counts", "(count-downs to and count-ups from named dates; also on the action centre's Counts tab)");
+            ClockSubHeader("Counts", "(count-downs to and count-ups from named dates; also on the status panel's Counts tab)");
             var line = new StackPanel { Orientation = Orientation.Horizontal };
             _countList = new ListBox { Width = 340, Height = 90, Margin = new Thickness(5, 0, 5, 0) };
             fillCounts(-1);
@@ -491,7 +491,7 @@ namespace Roda
             // 2634A (10 Dec 2026): the box pin went with the menu bar clock; the hover card has no pin
             ClockSubHeader("Checks");
 
-            string syncText = "Warn in the action centre when the clock may be wrong (asks Windows' time service every 6 hours)";
+            string syncText = "Warn in the status panel when the clock may be wrong (asks Windows' time service every 6 hours)";
 #if RODAPE
             syncText += " (not in RodaPE)";
 #endif
@@ -515,7 +515,7 @@ namespace Roda
         /// ("25", "4 Tea", "1:30 Bread").</summary>
         private void buildTimerPresets()
         {
-            ClockSubHeader("Timer buttons", "the three buttons on the action centre's Timer tab");
+            ClockSubHeader("Timer buttons", "the three buttons on the status panel's Timer tab");
             var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 5, 0) };
             line.Children.Add(RowLabel("Buttons", 100));
             string[] presets = _settings.TimerPresets ?? new string[0];

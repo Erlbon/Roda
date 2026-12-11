@@ -82,6 +82,7 @@ namespace Roda.ActionCentre.Tests
 
         [Fact]
         public void OnlyApksGoToTheAndroidRoom() =>
-            Assert.Equal(new[] { @"C:\d\a.APK" }, AndroidDrawer.Apks(new[] { @"C:\d\a.APK", @"C:\d\b.exe", null }));
+            Assert.Equal(new[] { @"C:\d\a.APK", @"C:\d\c.xapk", @"C:\d\d.apks", @"C:\d\e.apkm" },
+                AndroidDrawer.Apks(new[] { @"C:\d\a.APK", @"C:\d\b.exe", @"C:\d\c.xapk", @"C:\d\d.apks", @"C:\d\e.apkm", @"C:\d\f.apk.txt", null }));
     }
 }

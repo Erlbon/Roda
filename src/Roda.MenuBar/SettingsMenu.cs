@@ -411,7 +411,7 @@ namespace Roda.MenuBar
             string where = page.Path;
             if (where.Length > 0)
             {
-                var path = new TextBlock { Text = where, FontSize = 11 };
+                var path = new TextBlock { Text = where, FontSize = 11, FontFamily = RodaFonts.Small };
                 path.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
                 header.Children.Add(path);
             }

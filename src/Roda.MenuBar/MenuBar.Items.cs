@@ -235,7 +235,7 @@ namespace Roda.MenuBar
         {
             switch (id)
             {
-                case "OpenRodaSettings": return "Roda Settings";
+                case "OpenRodaSettings": return "Roda settings";
                 case "OpenWindowsSettings": return "Windows Settings";
                 case "OpenControlPanel": return "Control Panel";
                 case "ShowWhatIsWhere": return "What is where...";

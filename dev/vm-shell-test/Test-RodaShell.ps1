@@ -182,13 +182,13 @@ foreach ($h in $hosts) { $facts.ShellHosts[$h] = $running.ContainsKey($h) }
 $facts.ExplorerRunning = $facts.ShellHosts['explorer']
 if ($facts.ExplorerRunning) { Write-Warning 'explorer.exe is running: either Roda is not the shell this session, or something started Explorer. Facts still count; say so in the notes.' }
 
-# Roda itself, through its control channel (needs Settings > Developer tools ticked)
+# Roda itself, through its control channel (needs Settings > Developer channel ticked)
 $facts.Roda = [ordered]@{ Exe = $RodaExe; Running = $facts.ShellHosts['Roda'] }
 if (Test-Path $RodaExe) {
     $facts.Roda.Version = (Get-Item $RodaExe).VersionInfo.ProductVersion
     try {
         $status = & $RodaExe /ctl status | Out-String
-        $facts.Roda.ControlChannel = if ($LASTEXITCODE -eq 2) { 'off (tick Developer tools in Roda Settings for status and log)' } else { $status.Trim() }
+        $facts.Roda.ControlChannel = if ($LASTEXITCODE -eq 2) { 'off (tick Developer channel in Roda settings for status and log)' } else { $status.Trim() }
         if ($LASTEXITCODE -ne 2) { $facts.Roda.LogErrors = (& $RodaExe /ctl log lines=200 errors=true | Out-String).Trim() }
     } catch { $facts.Roda.ControlChannel = "could not ask: $($_.Exception.Message)" }
 }
