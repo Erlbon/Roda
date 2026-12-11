@@ -187,6 +187,9 @@ Section "Uninstall"
     ExecShellWait "runas" "$INSTDIR\Roda.exe" "/w11ppi-panel on"
   panelDone:
 
+  ; 2674A (11 Dec 2026): one question about what Roda's Spoke Manager added outside Roda's folder
+  Call un.PartsOutside
+
   DeleteRegValue HKCU "${RUNKEY}" "Roda"
   DeleteRegKey HKCU "${UNINSTKEY}"
   DeleteRegKey HKCU "Software\Roda"
@@ -194,6 +197,89 @@ Section "Uninstall"
   ; the install folder is Roda's own (it cannot be chosen), so removing all of it is safe
   RMDir /r "$INSTDIR"
 SectionEnd
+
+; 2674A (11 Dec 2026): the Spoke Manager keeps %LOCALAPPDATA%\Roda\parts-outside.txt (UTF-16LE, CRLF), listing what it
+; added outside Roda's folder: "name=" starts an item, "folder=" is its program folder, "record=" a Spoke's registry
+; record under HKCU\Software\Spokes. A Spoke installed by its own setup is never listed, and Roda's wallpapers live in
+; Roda's folder and go with it. One question, only when something is listed; No is the default (and the answer of a
+; silent uninstall). Yes takes away the program folders and records; settings and data stay.
+Function un.PartsOutside
+  StrCpy $R5 "$LOCALAPPDATA\Roda\parts-outside.txt"
+  IfFileExists "$R5" 0 partsDone
+  StrCpy $R6 ""
+  ClearErrors
+  FileOpen $R0 "$R5" r
+  IfErrors partsDone
+  names:
+    ClearErrors
+    FileReadUTF16LE $R0 $R1
+    IfErrors namesDone
+    Push $R1
+    Call un.TrimNewLine
+    Pop $R1
+    StrCpy $R2 $R1 5
+    StrCmp $R2 "name=" 0 names
+    StrCpy $R3 $R1 "" 5
+    StrCpy $R6 "$R6$\r$\n    $R3"
+    Goto names
+  namesDone:
+  FileClose $R0
+  StrCmp $R6 "" partsDone
+  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Roda's Spoke Manager added these outside Roda's folder:$\r$\n$R6$\r$\n$\r$\nRemove them too? Their settings and data stay." /SD IDNO IDYES removeParts
+  Goto partsDone
+  removeParts:
+  ClearErrors
+  FileOpen $R0 "$R5" r
+  IfErrors partsDone
+  items:
+    ClearErrors
+    FileReadUTF16LE $R0 $R1
+    IfErrors itemsDone
+    Push $R1
+    Call un.TrimNewLine
+    Pop $R1
+    StrCpy $R2 $R1 7
+    StrCmp $R2 "folder=" 0 notFolder
+      StrCpy $R3 $R1 "" 7
+      ; only a full path deeper than a drive's root (C:\x at least)
+      StrLen $R4 $R3
+      IntCmp $R4 4 items items
+      StrCpy $R2 $R3 1 1
+      StrCmp $R2 ":" 0 items
+      DetailPrint "Removing $R3"
+      RMDir /r "$R3"
+      Goto items
+    notFolder:
+    StrCmp $R2 "record=" 0 items
+      StrCpy $R3 $R1 "" 7
+      StrCmp $R3 "" items
+      DeleteRegKey HKCU "Software\Spokes\$R3"
+      Goto items
+  itemsDone:
+  FileClose $R0
+  Delete "$R5"
+  ; the manager's record of them goes with them
+  Delete "$LOCALAPPDATA\Roda\parts-installed.json"
+  DeleteRegKey /ifempty HKCU "Software\Spokes"
+  partsDone:
+FunctionEnd
+
+; Takes the line break off the end of a line FileRead gave. Call with: Push line, Call un.TrimNewLine, Pop line
+Function un.TrimNewLine
+  Exch $R0
+  Push $R1
+  trimLoop:
+    StrCpy $R1 $R0 1 -1
+    StrCmp $R1 "$\r" trimOne
+    StrCmp $R1 "$\n" trimOne
+    Goto trimDone
+  trimOne:
+    StrCpy $R0 $R0 -1
+    Goto trimLoop
+  trimDone:
+  Pop $R1
+  Exch $R0
+FunctionEnd
 
 ; Pushes "1" when the first string contains the second (case-insensitive), else "0".
 ; Call with: Push haystack, Push needle, Call un.StrContains, Pop result

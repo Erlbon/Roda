@@ -33,6 +33,18 @@
       "check": "qemu-system-x86_64.exe",
       "licence": "GPL-2.0, a program of its own; its source is beside it on the release",
       "neededBy": "QEMU machines (Machines menu)"
+    },
+    {
+      "id": "winedroid",
+      "name": "Roda's WineDroid",
+      "kind": "program",
+      "about": "Runs Android apps on Windows, for the Android room.",
+      "repository": "Erlbon/winedroid",
+      "asset": "*win64*.zip",
+      "folder": "drive:WineDroid",
+      "check": "winedroid.exe",
+      "licence": "GPL-3.0, a program of its own; its source is in its repository",
+      "neededBy": "Android apps (the program panel's Android room)"
     }
   ]
 }

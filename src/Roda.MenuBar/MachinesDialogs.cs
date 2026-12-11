@@ -200,6 +200,16 @@ namespace Roda.MenuBar
             _problem.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
         }
 
+        /// <summary>2628A (11 Dec 2026): "Get it..." after a line that names a missing part; opens the Spokes page at it.</summary>
+        internal static void AddGetIt(TextBlock line, string partId)
+        {
+            if (Roda.MenuBar.Spokes.SpokeManager.ShowPage == null) return;
+            var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(L("Get it...")));
+            link.Click += (s, e) => Roda.MenuBar.Spokes.SpokeManager.ShowPage?.Invoke(partId);
+            line.Inlines.Add(new System.Windows.Documents.Run(" "));
+            line.Inlines.Add(link);
+        }
+
         private void Browse()
         {
             string qemuKinds = "*.qcow2;*.img;*.vmdk;*.vdi;*.raw";
@@ -322,6 +332,7 @@ namespace Roda.MenuBar
             {
                 // 2630A: the first QEMU machine offers Roda's QEMU (fetched only on a yes, after the size is shown)
                 Problem(L("There is no QEMU on this PC yet. Get Roda's QEMU, or pick one on this PC, in QEMU settings; then make the machine."));
+                AddGetIt(_problem, "qemu");   // 2628A: "Get it..." opens the Spokes page at QEMU
                 QemuSettingsWindow.ShowFor();
                 return;
             }
