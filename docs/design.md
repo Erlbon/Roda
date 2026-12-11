@@ -48,15 +48,16 @@ Where it meets other decisions: MSJW never overrides the user's say over their P
 or a security refusal the user must see (an Android update signed by someone else, 2667A). It decides how Roda
 handles everything else.
 
-Three more tests follow for every part:
+More tests follow for every part:
 
 - **Streamlined, art deco.** Strong symmetry, clean geometry, few and deliberate ornaments, a dark ground with a warm
   metal accent.
 - **Friendly to a novice.** Someone who has never used Roda finds things without hovering to learn what an icon means,
   and reads plain words, not Windows' or a technician's terms.
-- **Not Windows, not macOS.** A person who sees a screenshot knows it is Roda, not a Windows skin or a Mac look-alike:
-  its own type, its own shapes, its own icons. An outdated look counts too: a whole old Mac or Windows look is still
-  theirs. Single parts from old desktops are welcome (below).
+- **Not Windows.** A person who sees a screenshot knows it is Roda, not a Windows skin: its own type, its own shapes,
+  its own icons.
+- **Nothing another company owns.** Overlap with other systems, Apple's included, is fine; what a company owns in law
+  stays out (below).
 
 What already fits: the menu bar is symmetrical round the desktop button at the screen's middle (2612B); the eight-spoke
 wheel is Roda's mark; the volume controls use a stepped edge and a stepped line (3ag); the Dark palette is slate with
@@ -85,20 +86,25 @@ its Human Interface Guidelines (docs.elementary.io/hig, read 11 Dec 2026):
 Where Roda differs from elementary today: sentence case on buttons and menus ("Show desktop", "Window list"), where
 elementary uses title case; three dots ("Add APK...") where elementary uses the single ellipsis character.
 
-**The pitfall: looking like another system** (Erlend, 11 Dec 2026: "The pitfalls that I see is getting too close to
-other os's, even if it is an outdated look, mainly apple os."). elementary itself is often taken for a Mac (a dock, a
-top panel, the clock in the middle), so its look is the first thing not to take. Roda's layout already stands near
-macOS through decisions that stand: the menu bar on top (from Cairo), the front program's name in bold on the menu bar
-(1925A, where macOS has its program menu), flat menu-bar items boxed only on hover (2590A; the UX review pointed at
-macOS here), and state on the right with a panel behind it (the status panel, near Control Center). The layout stays;
-what makes it Roda's is the look: the art deco type, shapes and ornament. For each part, name the system it resembles,
-then name what makes Roda's version its own.
+**The line with other systems is a legal one** (Erlend, 11 Dec 2026: "as long as it is not a look apple owns legally, I
+do not care one bit if we overlap"; this replaces his earlier note the same day that getting too close to other
+systems, mainly Apple's, was the pitfall). Overlap in layout, ideas or style is fine: Roda's menu bar on top, the front
+program's name in bold (1925A), menu-bar items boxed only on hover (2590A) and a status panel on the right all stand
+near macOS, and that is no problem. What stays out is what a company owns:
+
+- its names and marks (product names, logos such as Apple's apple or Windows' four panes);
+- its registered designs and design patents (where a look is registered, the registration decides, not a guess);
+- its artwork: icons, wallpapers, cursors, sounds and fonts (Apple's San Francisco and New York, Microsoft's Segoe UI
+  and Calibri are licensed for their own systems).
+
+When a part leans on a known look, check before it ships. The identity goal against Windows (above) is a choice of
+look, not a legal line, and still holds.
 
 **Old desktops are a source** (Erlend, 11 Dec 2026: "I am a fan of outdated and ancient os desktops and technology.
-Like the new stepped wedge volume control. Picking stuff from beos and the likes are on the table"). The line runs
-between a part and a whole: take a good part from an old system and make it Roda's (the stepped wedge of the volume
-control, 3ag, is the example he likes), but never so many that Roda reads as that system. Apple's line is the one to
-watch most, NeXTSTEP included, since it became Mac OS X. Places to look, ideas only unless the licence allows more
+Like the new stepped wedge volume control. Picking stuff from beos and the likes are on the table"). Take a good
+part from an old system and make it Roda's (the stepped wedge of the volume
+control, 3ag, is the example he likes), keeping out what someone still owns (above). Places to look, ideas only unless
+the licence allows more
 (`docs/INSPIRATION.md`, "Old desktops"): BeOS and Haiku, Amiga Workbench, OS/2 Warp's Workplace Shell, RISC OS, SGI's
 IRIX desktop, CDE, GEM, QNX Photon, and old hardware itself (hi-fi meters, dials, stepped controls).
 
@@ -187,9 +193,7 @@ share one look and one set of keys (1794C). "Follow Windows' light/dark setting"
 **Metal Light is the one in daily use** (Erlend, 11 Dec 2026: "My daily driver lately has been the metal light theme").
 So mockups and pictures for a decision show Metal Light first, then Dark. Its palette (`Metal Light.xaml`, 1886C):
 brushed aluminium bar `#E4E6EA` to `#C3C7CD` with a `#8E949C` edge, raised buttons `#F2F3F5` to `#D3D6DB` framed
-`#9AA0A8`, text `#1D2330`, grey `#5A616C`, and blued steel `#3C5F86` as the accent. Brushed metal was also Apple's
-window look in Mac OS X 10.0 to 10.4, so this theme is where the Apple line (section 1) is closest; its art deco
-details are what keep it Roda's.
+`#9AA0A8`, text `#1D2330`, grey `#5A616C`, and blued steel `#3C5F86` as the accent.
 
 **Dark palette** (`Dark.xaml`): slate `#171C27`, slate-dark `#12171F`, slate-rise `#1E2535`, line `#313B4F`, amber
 `#E8A33D`, text `#E6E9EF`, subtext `#9AA4B5`. Light uses a darker amber (`#8A6410` for `RodaBarAmber`) so it reads on a
@@ -280,7 +284,7 @@ the review section or card that raised it.
 
 | Question | Source |
 |---|---|
-| The art deco look made concrete: Roda's own typeface (a geometric face with an open licence, shipped with Roda, in place of Calibri and Segoe UI), corners (stepped or cut, or rounded as in PR 108), the ornament (thin double lines, the wheel as a sunburst, stepped edges), the icon style, and which parts to take from old desktops (section 1). Mockups of the bars, a menu and the status panel side by side | The direction (section 1) |
+| The art deco look made concrete: Roda's own typeface (a geometric face with an open licence, shipped with Roda, in place of Calibri and Segoe UI, which are Microsoft's and would not come along to a free system under Roda, ROADMAP 5), corners (stepped or cut, or rounded as in PR 108), the ornament (thin double lines, the wheel as a sunburst, stepped edges), the icon style, and which parts to take from old desktops (section 1). Mockups of the bars, a menu and the status panel side by side | The direction (section 1) |
 | Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
 | Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
 | Novice first: names beside the menu bar's icons on by default, and the words of the Settings menu (Windows' terms or Roda's) | The direction; 2680; 3u |
@@ -314,7 +318,7 @@ the review section or card that raised it.
 6. A screen-reader name on every new button, and a visible button for every action (sections 1 and 9)?
 7. No new timer at 500 ms or faster while idle (section 9)?
 8. RodaPE left as it is, or the difference written in section 10?
-9. Does it look like another system (Windows, macOS, or an old version of either)? Name it, and what makes Roda's
-   version its own (section 1).
+9. Does it use anything another company owns: a name, a logo, a registered design, its icons, wallpapers, cursors,
+   sounds or fonts (section 1)? Overlap in look is fine.
 10. Works without setup, applies at once, and a destructive action can be undone (section 1)?
 11. Does this page still say what is true? If not, it changes in the same PR.
