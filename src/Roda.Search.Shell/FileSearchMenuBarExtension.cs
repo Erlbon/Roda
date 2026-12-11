@@ -77,26 +77,35 @@ namespace Roda.Search.Shell
         }
 
         // Roda addition (11 Dec 2026, 1629B): Alt+Space. The search opens in the centre of the screen with the mouse
-        // on it, or closes if it is open. A menu-bar box that is open with text in it grows into it: the text moves
-        // over and the box closes.
+        // on it, zooming out of that screen's menu-bar box, or closes if it is open. A menu-bar box that is open with
+        // text in it grows into it: the text moves over and the box closes.
         public void OnShowCentreSearch()
         {
-            if (_centre != null && _centre.IsVisible)
+            if (_centre != null && _centre.IsOpen)
             {
                 _centre.HideView();
                 return;
             }
 
+            var screen = System.Windows.Forms.Screen.FromPoint(System.Windows.Forms.Cursor.Position);
             string text = null;
+            System.Drawing.Rectangle? from = null;
             foreach (var box in _boxes)
             {
-                if (!box.IsOpen) continue;
-                if (!string.IsNullOrWhiteSpace(box.Text)) text = box.Text;
-                box.Close();
+                if (box.IsOpen)
+                {
+                    if (!string.IsNullOrWhiteSpace(box.Text)) text = box.Text;
+                    box.Close();
+                }
+                if (from == null && box.Host != null &&
+                    System.Windows.Forms.Screen.FromHandle(box.Host.GetHandle()).DeviceName == screen.DeviceName)
+                {
+                    from = box.ScreenRect();
+                }
             }
 
             _centre ??= new CentreSearchWindow(_appGrabber);
-            _centre.ShowOn(System.Windows.Forms.Screen.FromPoint(System.Windows.Forms.Cursor.Position), text);
+            _centre.ShowOn(screen, text, from);
         }
     }
 }

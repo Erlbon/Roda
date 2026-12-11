@@ -36,6 +36,23 @@ namespace Roda.Search.Shell
         /// <summary>What is typed in the box.</summary>
         internal string Text => searchStr.Text;
 
+        /// <summary>Where the box's button is on the screen, in pixels (null when it is not shown): the search in the
+        /// centre zooms out of it (1629B).</summary>
+        internal System.Drawing.Rectangle? ScreenRect()
+        {
+            try
+            {
+                if (PresentationSource.FromVisual(RodaSearchMenu) == null || RodaSearchMenu.ActualWidth <= 0) return null;
+                Point a = RodaSearchMenu.PointToScreen(new Point(0, 0));
+                Point b = RodaSearchMenu.PointToScreen(new Point(RodaSearchMenu.ActualWidth, RodaSearchMenu.ActualHeight));
+                return System.Drawing.Rectangle.FromLTRB((int)a.X, (int)a.Y, (int)b.X, (int)b.Y);
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
+        }
+
         private void searchStr_TextChanged(object sender, TextChangedEventArgs e) => _session.TextChanged();
 
         private void Row_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
