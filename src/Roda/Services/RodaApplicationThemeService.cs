@@ -46,6 +46,9 @@ namespace Roda.Services
             // 2033A 2037A (7 Dec 2026): the bars follow the four shares of the day, after Windows' own mode was read
             DayClock.Shared.ShareChanged += DayClock_ShareChanged;
             FollowDay();
+            // 1629B (11 Dec 2026): "dark mode on" in the search fields
+            LightDarkSwitch.Set = SetLight;
+            LightDarkSwitch.IsLight = () => WindowsIsLight;
 #endif
             _settings.PropertyChanged += Settings_PropertyChanged;
             RegisterNewWindowTitleBars();
@@ -124,9 +127,11 @@ namespace Roda.Services
         /// 1887C 1892C: the light/dark switch. Windows mode and App mode flip together, and Roda always takes the
         /// matching list's theme, whether or not it follows Windows (the tick only covers changes made elsewhere).
         /// </summary>
-        public void SwitchLightDark()
+        public void SwitchLightDark() => SetLight(!WindowsIsLight);
+
+        /// <summary>The light/dark switch turned one way (1629B: "dark mode on" in the search fields).</summary>
+        public void SetLight(bool light)
         {
-            bool light = !WindowsIsLight;
             if (WindowsMode.Set(light)) _windowsLight = light;
             TakeListTheme(light);
         }

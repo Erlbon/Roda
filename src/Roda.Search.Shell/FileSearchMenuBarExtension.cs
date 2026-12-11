@@ -12,6 +12,9 @@ namespace Roda.Search.Shell
     public interface ISearchToggle
     {
         void OnShowSearch();
+
+        /// <summary>Opens or closes the search in the centre of the screen (Alt+Space, 1629B).</summary>
+        void OnShowCentreSearch();
     }
 
     /// <summary>
@@ -22,12 +25,15 @@ namespace Roda.Search.Shell
     {
         private readonly IAppGrabber _appGrabber;
         private readonly Settings _settings;
+        private readonly ManagedShell.ShellManager _shell;   // its window list: switching to a window by name (1629B)
         private readonly List<FileSearchBox> _boxes = new List<FileSearchBox>();
+        private CentreSearchWindow _centre;
 
-        public FileSearchMenuBarExtension(IAppGrabber appGrabber, Settings settings)
+        public FileSearchMenuBarExtension(IAppGrabber appGrabber, Settings settings, ManagedShell.ShellManager shell)
         {
             _appGrabber = appGrabber;
             _settings = settings;
+            _shell = shell;
         }
 
         // 1901C (6 Dec 2026): the id in the saved order (MenuBarItemOrder)
@@ -38,7 +44,7 @@ namespace Roda.Search.Shell
             if (!RodaShellRole.FileSearchOn(_settings))   // 861A: always in the PE
                 return null;
 
-            var box = new FileSearchBox(host, _appGrabber);
+            var box = new FileSearchBox(host, _appGrabber, _shell);
             _boxes.Add(box);
             return box;
         }
@@ -70,6 +76,38 @@ namespace Roda.Search.Shell
 
                 box.ToggleSearch();
             }
+        }
+
+        // Roda addition (11 Dec 2026, 1629B): Alt+Space. The search opens in the centre of the screen with the mouse
+        // on it, zooming out of that screen's menu-bar box, or closes if it is open. A menu-bar box that is open with
+        // text in it grows into it: the text moves over and the box closes.
+        public void OnShowCentreSearch()
+        {
+            if (_centre != null && _centre.IsOpen)
+            {
+                _centre.HideView();
+                return;
+            }
+
+            var screen = System.Windows.Forms.Screen.FromPoint(System.Windows.Forms.Cursor.Position);
+            string text = null;
+            System.Drawing.Rectangle? from = null;
+            foreach (var box in _boxes)
+            {
+                if (box.IsOpen)
+                {
+                    if (!string.IsNullOrWhiteSpace(box.Text)) text = box.Text;
+                    box.Close();
+                }
+                if (from == null && box.Host != null &&
+                    System.Windows.Forms.Screen.FromHandle(box.Host.GetHandle()).DeviceName == screen.DeviceName)
+                {
+                    from = box.ScreenRect();
+                }
+            }
+
+            _centre ??= new CentreSearchWindow(_appGrabber, _shell);
+            _centre.ShowOn(screen, text, from);
         }
     }
 }

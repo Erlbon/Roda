@@ -1,0 +1,905 @@
+using Indago.Engine;
+using Roda.AppGrabber;
+using Roda.Common;
+using Roda.Clock;
+using ManagedShell.Common.Helpers;
+using ManagedShell.Common.Logging;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+
+namespace Roda.Search.Shell
+{
+    /// <summary>
+    /// The searching behind Roda's search fields: the box in the menu bar (825B, 826A) and the search in the centre of
+    /// the screen on Alt+Space (1629B, 11 Dec 2026). As you type (120 ms pause): a clock request, matching machines, up
+    /// to MaxPrograms programs from the Programs list whose names hold every word, then the best MaxFiles files and
+    /// folders from RodaSearchHost over the pipe, then "Show all N in the search window" (RodaFind). Enter with nothing
+    /// chosen does the same as Show all. When the helper is not running the files part offers "Turn on" (one UAC yes,
+    /// 822A). Moved here from FileSearchBox on 11 Dec 2026 so both fields search the same way; the field and the list
+    /// are the host's, and so is what "open" and "close" mean.
+    /// </summary>
+    internal sealed class SearchSession
+    {
+        private readonly int _maxPrograms;
+        private readonly int _maxFiles;
+        private readonly string _logName;
+        private readonly IAppGrabber _appGrabber;
+        private readonly ManagedShell.ShellManager _shell;
+        private readonly TextBox _input;
+        private readonly ListView _list;
+        private readonly Func<bool> _isOpen;
+        private readonly Action _close;
+        private readonly ObservableCollection<SearchRow> _rows = new ObservableCollection<SearchRow>();
+        private readonly DispatcherTimer _debounce;
+        private readonly StaReader<List<ApplicationInfo>> _programReader;
+        private List<ApplicationInfo> _programs;
+        private int _generation;
+        private bool _turningOn;
+
+        /// <param name="input">The text field the user types in.</param>
+        /// <param name="list">The list the rows are shown in.</param>
+        /// <param name="isOpen">Whether the host shows the field now.</param>
+        /// <param name="close">Closes the host (a row was chosen).</param>
+        /// <param name="logName">Names the host in the log ("Search box").</param>
+        public SearchSession(IAppGrabber appGrabber, ManagedShell.ShellManager shell, TextBox input, ListView list,
+                             Func<bool> isOpen, Action close, int maxPrograms, int maxFiles, string logName)
+        {
+            _appGrabber = appGrabber;
+            _shell = shell;
+            _input = input;
+            _list = list;
+            _isOpen = isOpen;
+            _close = close;
+            _maxPrograms = maxPrograms;
+            _maxFiles = maxFiles;
+            _logName = logName;
+            if (appGrabber != null)
+            {
+                _programReader = new StaReader<List<ApplicationInfo>>(appGrabber.GetInstalledApps, logName + ": Programs list");
+            }
+            _list.ItemsSource = _rows;
+            _debounce = new DispatcherTimer(DispatcherPriority.Input, _list.Dispatcher) { Interval = TimeSpan.FromMilliseconds(120) };
+            _debounce.Tick += (s, e) =>
+            {
+                _debounce.Stop();
+                RunSearch();
+            };
+        }
+
+        // ---- searching ----
+
+        public void TextChanged()
+        {
+            _debounce.Stop();
+            if (string.IsNullOrWhiteSpace(_input.Text))
+            {
+                _generation++;
+                _rows.Clear();
+                return;
+            }
+            _debounce.Start();
+        }
+
+        private void RunSearch()
+        {
+            string text = _input.Text.Trim();
+            int generation = ++_generation;
+            if (text.Length == 0)
+            {
+                _rows.Clear();
+                return;
+            }
+
+            // Programs: quick and on this thread (matching only; the list itself is read in the background each time
+            // the field opens).
+            var programRows = FindPrograms(text);
+
+            _rows.Clear();
+            ClockRow(_input.Text);   // the leading space is what makes it a command (2558A), so not the trimmed text
+            VolumeRow(text);
+            BrightnessRow(text);
+            AirplaneRow(text);
+            RadioRow(text);
+            DarkModeRow(text);
+            CalcRow(text);
+            MachineRows(text);
+            WindowRows(text);
+            if (programRows.Count > 0)
+            {
+                _rows.Add(SearchRow.Header("Programs"));
+                foreach (var row in programRows) _rows.Add(row);
+            }
+            _rows.Add(SearchRow.Header("Files and folders"));
+            _rows.Add(SearchRow.Message(_turningOn ? "Turning on fast file search..." : "Searching..."));
+            SelectFirst();   // a clock request is chosen, so Enter acts on it
+
+            // Files: from RodaSearchHost, off the UI thread.
+            var query = new SearchQuery { Text = text, MaxResults = _maxFiles };
+            Task.Run(() => SearchPipe.Ask(new PipeRequest { Op = "search", Query = query }, 400))
+                .ContinueWith(t =>
+                {
+                    if (generation != _generation) return; // the text changed meanwhile
+                    ShowFiles(text, t.IsFaulted ? null : t.Result);
+                }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        // Roda addition (6 Dec 2026, 1923B): the clock's requests come first ("timer 25", "stopwatch", "until 24.12",
+        // "since 1.1.2026", "25.10.1917 os"); the search for programs and files runs below them as before.
+        private SearchRow ClockRow(string text)
+        {
+            ClockRequest request = ClockRequests.ParseTyped(text, DateTime.Now);
+            if (request == null) return null;
+            _rows.Add(SearchRow.Header("Clock"));
+            bool timer = request.Kind == ClockRequestKind.Timer || request.Kind == ClockRequestKind.Stopwatch;
+            bool task = request.Kind == ClockRequestKind.Task;   // 2551A (9 Dec 2026)
+            if (timer && !ClockHub.TimersAvailable)
+            {
+                _rows.Add(SearchRow.Message("Timers live in the status panel, which is off (Menu bar settings)"));
+                return null;
+            }
+            if (task && !ClockHub.TasksAvailable)
+            {
+                _rows.Add(SearchRow.Message("Tasks live in the status panel, which is off (Menu bar settings)"));
+                return null;
+            }
+            var row = new SearchRow
+            {
+                Kind = SearchRowKind.Clock,
+                Title = request.Text,
+                Subtitle = timer ? "Enter: start it" : task ? "Enter: add it" : "Enter: copy " + request.CopyText,
+                ToolTip = request.Text,
+                Payload = request
+            };
+            _rows.Add(row);
+            return row;
+        }
+
+        // Roda addition (11 Dec 2026, 1629B; Erlend: "Also add volume control. Vol 0 mutes, Vol 100 is full"): "vol 40"
+        // sets the speaker to 40 %, "vol 0" mutes it. Chosen, so Enter does it.
+        private void VolumeRow(string text)
+        {
+            int? percent = VolumeLogic.Command(text);
+            if (percent == null || !SpeakerVolume.Available) return;
+            string subtitle = "Enter: do it";
+            try
+            {
+                var current = SpeakerVolume.Current?.Invoke();
+                if (current != null)
+                    subtitle = current.Value.Muted ? "Enter: do it (now muted)" : $"Enter: do it (now {current.Value.Percent} %)";
+            }
+            catch { /* no speaker: the log says so when Enter is pressed */ }
+            _rows.Add(SearchRow.Header("Volume"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.Volume,
+                Title = percent == 0 ? "Mute the sound" : $"Set the volume to {percent} %",
+                Subtitle = subtitle,
+                ToolTip = text,
+                Payload = percent.Value
+            });
+        }
+
+        private void SetVolume(int percent)
+        {
+            _close();
+            _input.Text = "";   // done, like a clock command
+            try { SpeakerVolume.Set?.Invoke(percent); }
+            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not set the volume: {ex.Message}"); }
+        }
+
+        // Roda addition (11 Dec 2026, 1629B; Erlend: "Screen brightness can also go here"): "bri 60" sets every screen
+        // that allows it to 60 %. Chosen, so Enter does it.
+        private void BrightnessRow(string text)
+        {
+            int? percent = QuickCommands.Brightness(text);
+            if (percent == null) return;
+            _rows.Add(SearchRow.Header("Screen brightness"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.Brightness,
+                Title = $"Set the screen brightness to {percent} %",
+                Subtitle = "Enter: do it (every screen that allows it)",
+                ToolTip = text,
+                Payload = percent.Value
+            });
+        }
+
+        private void SetBrightness(int percent)
+        {
+            _close();
+            _input.Text = "";
+            string logName = _logName;
+            // external monitors answer slowly (DDC/CI), so off the UI thread
+            Task.Run(() => Roda.ActionCentre.ScreenBrightness.Set(percent)).ContinueWith(t =>
+            {
+                if (t.IsFaulted || t.Result == 0)
+                {
+                    // nothing would take it: Windows' display page, where its own slider is when there is one
+                    ShellLogger.Warning($"{logName}: no screen let Roda set its brightness");
+                    ShellHelper.StartProcess("ms-settings:display");
+                }
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        // Roda addition (11 Dec 2026, 1629B; Erlend: "And airplane mode"): "airplane mode" switches it, "airplane on"
+        // and "airplane off" turn it that way. Not in RodaPE (no radios to speak of, and no Settings app).
+        private void AirplaneRow(string text)
+        {
+#if !RODAPE
+            SwitchRequest? request = QuickCommands.Airplane(text);
+            if (request == null) return;
+            bool? isOn = Roda.ActionCentre.AirplaneMode.IsOn();
+            bool turnOn = request == SwitchRequest.On || (request == SwitchRequest.Toggle && isOn != true);
+            _rows.Add(SearchRow.Header("Airplane mode"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.Airplane,
+                Title = turnOn ? "Turn airplane mode on" : "Turn airplane mode off",
+                Subtitle = isOn == null ? "Enter: do it" : isOn == true ? "Enter: do it (now on)" : "Enter: do it (now off)",
+                ToolTip = text,
+                Payload = turnOn
+            });
+#endif
+        }
+
+        private void SetAirplane(bool on)
+        {
+            _close();
+            _input.Text = "";
+            if (!Roda.ActionCentre.AirplaneMode.Set(on))
+                ShellHelper.StartProcess("ms-settings:network-airplanemode");   // Windows' own switch, then
+        }
+
+        // Roda addition (11 Dec 2026, 1629B; Erlend: "Add Wi-Fi and Bluetooth on/off too"): "wifi off", "bluetooth on".
+        // Not in RodaPE (no Windows radio switches there).
+        private void RadioRow(string text)
+        {
+#if !RODAPE
+            var request = QuickCommands.Radio(text);
+            if (request == null) return;
+            bool wifi = request.Value.Radio == PcRadio.WiFi;
+            _rows.Add(SearchRow.Header(wifi ? "Wi-Fi" : "Bluetooth"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.Radio,
+                Title = wifi ? (request.Value.On ? "Turn Wi-Fi on" : "Turn Wi-Fi off")
+                             : (request.Value.On ? "Turn Bluetooth on" : "Turn Bluetooth off"),
+                Subtitle = "Enter: do it",
+                ToolTip = text,
+                Payload = request.Value
+            });
+#endif
+        }
+
+        private void SetRadio((PcRadio Radio, bool On) request)
+        {
+            _close();
+            _input.Text = "";
+            Task<bool> switching = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240)
+                ? Roda.ActionCentre.Radios.SetAsync(request.Radio, request.On)
+                : Task.FromResult(false);
+            switching.ContinueWith(t =>
+            {
+                if (t.IsFaulted || !t.Result)
+                    // a switch on the PC, airplane mode or no such radio: Windows' own page shows why
+                    ShellHelper.StartProcess(request.Radio == PcRadio.WiFi ? "ms-settings:network-wifi" : "ms-settings:bluetooth");
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        // Roda addition (11 Dec 2026, 1629B; Erlend: "Add dark mode on/off too"): "dark mode" switches it, "dark mode on"
+        // and "dark mode off" turn it that way. It is Roda's light/dark switch: Windows and Roda's theme go together.
+        private void DarkModeRow(string text)
+        {
+            SwitchRequest? request = QuickCommands.DarkMode(text);
+            if (request == null || !LightDarkSwitch.Available) return;
+            bool? isDark = null;
+            try { isDark = LightDarkSwitch.IsLight == null ? (bool?)null : !LightDarkSwitch.IsLight(); }
+            catch { /* unknown: said as no "now" */ }
+            bool dark = request == SwitchRequest.On || (request == SwitchRequest.Toggle && isDark != true);
+            _rows.Add(SearchRow.Header("Dark mode"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.DarkMode,
+                Title = dark ? "Turn dark mode on" : "Turn dark mode off",
+                Subtitle = isDark == null ? "Enter: do it" : isDark == true ? "Enter: do it (now on)" : "Enter: do it (now off)",
+                ToolTip = text,
+                Payload = dark
+            });
+        }
+
+        private void SetDarkMode(bool dark)
+        {
+            _close();
+            _input.Text = "";
+            try { LightDarkSwitch.Set?.Invoke(!dark); }
+            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not switch dark mode: {ex.Message}"); }
+        }
+
+        // Roda addition (11 Dec 2026, 1629B): a sum's answer ("250*1,08" gives "= 270"), chosen so Enter copies it. No
+        // space first: Calculator only answers what has an operator or a bracket, so names and bare numbers stay
+        // searches.
+        private void CalcRow(string text)
+        {
+            double? value = Calculator.Evaluate(text);
+            if (value == null) return;
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            string copy = Calculator.CopyText(value.Value, culture);
+            _rows.Add(SearchRow.Header("Calculator"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.Calc,
+                Title = Calculator.Display(value.Value, culture),
+                Subtitle = "Enter: copy " + copy,
+                ToolTip = text,
+                Payload = copy
+            });
+        }
+
+        private void CopyAnswer(string copy)
+        {
+            try { Clipboard.SetText(copy); }
+            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not copy: " + ex.Message); }
+        }
+
+        // Roda addition (11 Dec 2026, 1629B; Erlend: "add switching to open windows by name"): open windows whose
+        // title or program name holds every word, the one used last first, as many as there are program rows. The
+        // first is chosen, so Enter switches to it (to its desktop first if it is on another).
+        private List<Roda.ActionCentre.OpenWindow> FindWindows(string text)
+        {
+            try { return Roda.ActionCentre.OpenWindows.Find(_shell, text, _maxPrograms); }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"{_logName}: could not read the open windows: {ex.Message}");
+                return new List<Roda.ActionCentre.OpenWindow>();
+            }
+        }
+
+        private void WindowRows(string text)
+        {
+            var found = FindWindows(text);
+            if (found.Count == 0) return;
+            _rows.Add(SearchRow.Header("Open windows"));
+            foreach (var w in found)
+            {
+                _rows.Add(new SearchRow
+                {
+                    Kind = SearchRowKind.Window,
+                    Title = w.Title,
+                    Subtitle = w.ProgramName,
+                    ToolTip = w.ExePath,
+                    Icon = w.Icon as System.Windows.Media.ImageSource,
+                    Payload = w
+                });
+            }
+        }
+
+        private void SwitchTo(Roda.ActionCentre.OpenWindow w)
+        {
+            _close();
+            try { Roda.ActionCentre.OpenWindows.GoTo(w.Handle); }
+            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not switch to {w.Title}: {ex.Message}"); }
+        }
+
+        // Roda addition (7 Dec 2026, 1813B, 2117A): machines and remote computers whose names match come next, under
+        // the clock; the first one is chosen, so Enter connects to it. Desktop build only (RodaPE has no Machines).
+        private static List<Roda.Machines.Machine> FindMachines(string text)
+        {
+#if RODAPE
+            return new List<Roda.Machines.Machine>();
+#else
+            var service = Roda.Machines.MachinesHost.Service;
+            return service == null
+                ? new List<Roda.Machines.Machine>()
+                : Roda.Machines.MachineSearch.Match(text, service.Current.All);
+#endif
+        }
+
+        private void MachineRows(string text)
+        {
+            var found = FindMachines(text);
+            if (found.Count == 0) return;
+            _rows.Add(SearchRow.Header(Roda.Common.Localization.DisplayString.Translate("Machines")));
+            foreach (var m in found)
+            {
+                _rows.Add(new SearchRow
+                {
+                    Kind = SearchRowKind.Machine,
+                    Title = Roda.Machines.MachineSearch.Label(m),
+                    Subtitle = Roda.Common.Localization.DisplayString.Translate("Enter: connect"),
+                    ToolTip = m.DisplayName != m.InternalName ? m.InternalName : m.DisplayName,
+                    Payload = m
+                });
+            }
+        }
+
+        private void ConnectMachine(Roda.Machines.Machine m)
+        {
+            _close();
+            Roda.Machines.MachinesHost.Service?.Connect(m);
+        }
+
+        private void RunClockRequest(ClockRequest request)
+        {
+            switch (request.Kind)
+            {
+                case ClockRequestKind.Timer:
+                    ClockHub.Timers.StartCountdown(request.Duration);
+                    ClockHub.ShowTimers?.Invoke();   // the live card shows it (2175A)
+                    break;
+                case ClockRequestKind.Stopwatch:
+                    ClockHub.Timers.StartStopwatch();
+                    ClockHub.ShowTimers?.Invoke();
+                    break;
+                case ClockRequestKind.Task:
+                    ClockHub.Tasks.Add(request.TaskText, request.Due);
+                    ClockHub.ShowTasks?.Invoke();   // the status panel opens on the list, with the new task in it
+                    break;
+                default:
+                    try { Clipboard.SetText(request.CopyText); }
+                    catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not copy: " + ex.Message); }
+                    break;
+            }
+        }
+
+        private List<SearchRow> FindPrograms(string text)
+        {
+            var rows = new List<SearchRow>();
+            var words = text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            if (_programs == null || words.Length == 0) return rows;
+
+            foreach (var app in _programs)
+            {
+                string name = app?.Name;
+                if (string.IsNullOrEmpty(name)) continue;
+                if (!words.All(w => name.IndexOf(w, StringComparison.CurrentCultureIgnoreCase) >= 0)) continue;
+                rows.Add(new SearchRow
+                {
+                    Kind = SearchRowKind.Program,
+                    Title = name,
+                    Subtitle = "Program",
+                    ToolTip = app.Path,
+                    Icon = SafeIcon(app),
+                    Payload = app
+                });
+                if (rows.Count >= _maxPrograms) break;
+            }
+            return rows;
+        }
+
+        private void ShowFiles(string text, PipeResponse response)
+        {
+            ShowFileRows(text, response);
+            WebRow(text);
+        }
+
+        // Roda addition (11 Dec 2026, 1629B): the last row searches the web for the text, in the browser. Bing (Erlend:
+        // "Might as well use straight bing"). Not for a sum or a clock command, which are answered here, and not in the
+        // PE, which has no browser to open it in.
+        private const string WebSearchAddress = "https://www.bing.com/search?q=";
+
+        private void WebRow(string text)
+        {
+#if !RODAPE
+            if (_rows.Any(r => r.Kind == SearchRowKind.Calc || r.Kind == SearchRowKind.Clock || r.Kind == SearchRowKind.Volume
+                || r.Kind == SearchRowKind.Brightness || r.Kind == SearchRowKind.Airplane || r.Kind == SearchRowKind.Radio
+                || r.Kind == SearchRowKind.DarkMode)) return;
+            _rows.Add(SearchRow.Header("Web"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.Web,
+                Title = $"Search the web for \"{text}\"",
+                Subtitle = "Bing, in your browser",
+                ToolTip = WebSearchAddress + Uri.EscapeDataString(text),
+                Payload = text
+            });
+#endif
+        }
+
+        private void ShowFileRows(string text, PipeResponse response)
+        {
+            // Drop the "Searching..." row, keep programs and the group title.
+            for (int i = _rows.Count - 1; i >= 0; i--)
+            {
+                if (_rows[i].IsMessage) _rows.RemoveAt(i);
+            }
+
+            if (response == null)
+            {
+#if RODAPE
+                // 861A: in the PE Roda starts the helper itself; until it has read the disks it does not answer. No
+                // "Turn on" (there is no logon task in the PE): start it again in case it stopped, and say so.
+                _rows.Add(SearchRow.Message("File search is starting (reading the disks)... type again in a moment"));
+                Task.Run(() => { try { HostControl.StartLocal(); } catch (Exception ex) { ShellLogger.Warning($"{_logName}: helper start: {ex.Message}"); } });
+                SelectFirst();
+                return;
+#endif
+                if (_turningOn)
+                {
+                    _rows.Add(SearchRow.Message("Turning on fast file search..."));
+                }
+                else
+                {
+                    _rows.Add(new SearchRow
+                    {
+                        Kind = SearchRowKind.TurnOn,
+                        Title = "Fast file search is off - Turn on",
+                        Subtitle = "Asks once for administrator rights",
+                        ToolTip = "Starts Roda's file search helper now and at every logon (Task Scheduler task \"Roda search\")."
+                    });
+                }
+                SelectFirst();
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(response.Error))
+            {
+                _rows.Add(SearchRow.Message(response.Error));
+                SelectFirst();
+                return;
+            }
+
+            var result = response.Result ?? new SearchResult();
+            foreach (var hit in result.Hits.Take(_maxFiles))
+            {
+                _rows.Add(FileRow(hit));
+            }
+
+            bool stillReading = result.Drives != null && result.Drives.Any(d => d.State == DriveState.Waiting || d.State == DriveState.Loading);
+            if (result.Hits.Count == 0)
+            {
+                _rows.Add(SearchRow.Message(stillReading ? "No files found yet - still reading the drives" : "No files or folders found"));
+            }
+            else if (stillReading)
+            {
+                _rows.Add(SearchRow.Message("Still reading the drives; more may come"));
+            }
+
+            int total = Math.Max(result.TotalMatches, result.Hits.Count);
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.ShowAll,
+                Title = total > 0 ? $"Show all {total:N0} in the search window" : "Open the search window",
+                Subtitle = "Filters, sorting and copying",
+                Payload = text
+            });
+            SelectFirst();
+        }
+
+        private static SearchRow FileRow(SearchHit hit)
+        {
+            string path = hit.FullPath;
+            string details = hit.IsDirectory ? "Folder" : SizeText.Format(hit.Size);
+            if (hit.ModifiedUtc != DateTime.MinValue)
+            {
+                details += ", " + hit.ModifiedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm");
+            }
+            return new SearchRow
+            {
+                Kind = SearchRowKind.File,
+                Title = hit.Name,
+                Subtitle = hit.Folder + "  (" + details + ")",
+                ToolTip = path,
+                Icon = SafeIcon(path, hit.IsDirectory),
+                Payload = hit
+            };
+        }
+
+        private static System.Windows.Media.ImageSource SafeIcon(ApplicationInfo app)
+        {
+            try { return app.Icon; }
+            catch { return null; }
+        }
+
+        private static System.Windows.Media.ImageSource SafeIcon(string path, bool isDirectory)
+        {
+            try
+            {
+                return IconImageConverter.GetImageFromAssociatedIcon(path, ManagedShell.Common.Enums.IconSize.Large);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        // ---- choosing a row ----
+
+        public void Activate(SearchRow row)
+        {
+            switch (row.Kind)
+            {
+                case SearchRowKind.Program:
+                    _close();
+                    try { _appGrabber.LaunchProgram((ApplicationInfo)row.Payload); }
+                    catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not start {row.Title}: {ex.Message}"); }
+                    break;
+
+                case SearchRowKind.File:
+                    _close();
+                    var hit = (SearchHit)row.Payload;
+                    if (!ShellHelper.StartProcess(hit.FullPath))
+                    {
+                        RodaMessage.Show("Could not open " + hit.FullPath, "Search", MessageBoxButton.OK, RodaMessageImage.Error);
+                    }
+                    break;
+
+                case SearchRowKind.ShowAll:
+                    _close();
+                    OpenWindow(row.Payload as string);
+                    break;
+
+                case SearchRowKind.TurnOn:
+                    TurnOn();
+                    break;
+
+                case SearchRowKind.Clock:
+                    _close();
+                    RunClockRequest((ClockRequest)row.Payload);
+                    _input.Text = "";   // done; a file search keeps its text (Erlend, 6 Dec 2026)
+                    break;
+
+                case SearchRowKind.Machine:
+                    ConnectMachine((Roda.Machines.Machine)row.Payload);
+                    break;
+
+                case SearchRowKind.Calc:
+                    _close();
+                    CopyAnswer((string)row.Payload);   // the sum stays in the field, to change it
+                    break;
+
+                case SearchRowKind.Volume:
+                    SetVolume((int)row.Payload);
+                    break;
+
+                case SearchRowKind.Brightness:
+                    SetBrightness((int)row.Payload);
+                    break;
+
+                case SearchRowKind.Airplane:
+                    SetAirplane((bool)row.Payload);
+                    break;
+
+                case SearchRowKind.Radio:
+                    SetRadio(((PcRadio, bool))row.Payload);
+                    break;
+
+                case SearchRowKind.DarkMode:
+                    SetDarkMode((bool)row.Payload);
+                    break;
+
+                case SearchRowKind.Window:
+                    SwitchTo((Roda.ActionCentre.OpenWindow)row.Payload);
+                    break;
+
+                case SearchRowKind.Web:
+                    _close();
+                    string address = WebSearchAddress + Uri.EscapeDataString((string)row.Payload);
+                    if (!ShellHelper.StartProcess(address))
+                    {
+                        ShellLogger.Warning($"{_logName}: could not open the browser for {address}");
+                    }
+                    break;
+            }
+        }
+
+        private void TurnOn()
+        {
+            if (_turningOn) return;
+            _turningOn = true;
+            RunSearch();
+            Task.Run(() => HostControl.TurnOn())
+                .ContinueWith(t =>
+                {
+                    _turningOn = false;
+                    bool on = !t.IsFaulted && t.Result;
+                    if (!on)
+                    {
+                        ShellLogger.Info($"{_logName}: fast file search was not turned on (UAC no, or the helper did not start)");
+                    }
+                    if (!string.IsNullOrWhiteSpace(_input.Text)) RunSearch();
+                }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        private void OpenWindow(string text)
+        {
+            try { HostControl.OpenWindow(text); }
+            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not open {HostControl.WindowExeName}: {ex.Message}"); }
+        }
+
+        // ---- keys ----
+
+        /// <summary>The field's PreviewKeyDown: Up and Down move through the rows, Enter acts.</summary>
+        public void PreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+        {
+            switch (e.Key)
+            {
+                case Key.Down:
+                    MoveSelection(+1);
+                    e.Handled = true;
+                    break;
+                case Key.Up:
+                    MoveSelection(-1);
+                    e.Handled = true;
+                    break;
+                case Key.Return:
+                    e.Handled = true;
+                    if (_debounce.IsEnabled)
+                    {
+                        // Enter before the pause ran out: a clock request runs (1923B), anything else is searched in
+                        // the window.
+                        _debounce.Stop();
+                        _close();
+                        ClockRequest quick = ClockRequests.ParseTyped(_input.Text, DateTime.Now);
+                        bool needsTimers = quick != null && (quick.Kind == ClockRequestKind.Timer || quick.Kind == ClockRequestKind.Stopwatch);
+                        if (quick != null && quick.Kind == ClockRequestKind.Task && !ClockHub.TasksAvailable)
+                            quick = null;
+                        if (quick != null && (!needsTimers || ClockHub.TimersAvailable))
+                        {
+                            RunClockRequest(quick);
+                            _input.Text = "";
+                        }
+                        else if (SpeakerVolume.Available && VolumeLogic.Command(_input.Text) is int level)
+                        {
+                            SetVolume(level);   // 1629B: "vol 40"
+                        }
+                        else if (QuickCommands.Brightness(_input.Text) is int bright)
+                        {
+                            SetBrightness(bright);   // 1629B: "bri 60"
+                        }
+#if !RODAPE
+                        else if (QuickCommands.Airplane(_input.Text) is SwitchRequest plane)
+                        {
+                            SetAirplane(plane == SwitchRequest.On
+                                || (plane == SwitchRequest.Toggle && Roda.ActionCentre.AirplaneMode.IsOn() != true));   // 1629B
+                        }
+                        else if (QuickCommands.Radio(_input.Text) is { } radio)
+                        {
+                            SetRadio(radio);   // 1629B: "wifi off"
+                        }
+#endif
+                        else if (LightDarkSwitch.Available && QuickCommands.DarkMode(_input.Text) is SwitchRequest darkRequest)
+                        {
+                            SetDarkMode(darkRequest == SwitchRequest.On
+                                || (darkRequest == SwitchRequest.Toggle && LightDarkSwitch.IsLight?.Invoke() != false));   // 1629B
+                        }
+                        else if (Calculator.Evaluate(_input.Text) is double sum)
+                        {
+                            CopyAnswer(Calculator.CopyText(sum, System.Globalization.CultureInfo.CurrentCulture));   // 1629B
+                        }
+                        else if (FindMachines(_input.Text.Trim()) is { Count: > 0 } machines)
+                        {
+                            ConnectMachine(machines[0]);   // 2117A: a matching machine first
+                        }
+                        else if (FindWindows(_input.Text.Trim()) is { Count: > 0 } windows)
+                        {
+                            SwitchTo(windows[0]);   // 1629B: then a matching open window
+                        }
+                        else OpenWindow(_input.Text.Trim());
+                    }
+                    else if (_list.SelectedItem is SearchRow row && row.CanActivate)
+                    {
+                        Activate(row);
+                    }
+                    else if (!string.IsNullOrWhiteSpace(_input.Text))
+                    {
+                        _close();
+                        OpenWindow(_input.Text.Trim());
+                    }
+                    break;
+            }
+        }
+
+        /// <summary>Nothing is chosen until the user presses Down, so Enter right away means "Show all" (826A); a clock
+        /// request is the exception and is chosen at once (1923B).</summary>
+        private void SelectFirst()
+        {
+            _list.SelectedIndex = -1;
+            // Roda change (6 Dec 2026, 1923B): a clock request stays chosen when the files arrive, so Enter acts on it
+            // 2558A (9 Dec 2026): a command starts with a space, so it never collides with a program's name and is
+            // always the chosen row.
+            foreach (SearchRow r in _rows)
+            {
+                if (r.Kind != SearchRowKind.Clock || !r.CanActivate) continue;
+                _list.SelectedItem = r;
+                return;
+            }
+            // 1629B: a volume command, so Enter sets it
+            foreach (SearchRow r in _rows)
+            {
+                if (r.Kind == SearchRowKind.Volume || r.Kind == SearchRowKind.Brightness || r.Kind == SearchRowKind.Airplane
+                    || r.Kind == SearchRowKind.Radio || r.Kind == SearchRowKind.DarkMode)
+                {
+                    _list.SelectedItem = r;
+                    return;
+                }
+            }
+            // 1629B: a sum's answer, so Enter copies it
+            foreach (SearchRow r in _rows)
+            {
+                if (r.Kind == SearchRowKind.Calc) { _list.SelectedItem = r; return; }
+            }
+            // 2117A: otherwise the first matching machine, so Enter connects to it
+            foreach (SearchRow r in _rows)
+            {
+                if (r.Kind == SearchRowKind.Machine) { _list.SelectedItem = r; return; }
+            }
+            // 1629B: otherwise the first matching open window, so Enter switches to it
+            foreach (SearchRow r in _rows)
+            {
+                if (r.Kind == SearchRowKind.Window) { _list.SelectedItem = r; return; }
+            }
+        }
+
+        private void MoveSelection(int step)
+        {
+            int count = _rows.Count;
+            if (count == 0) return;
+            int i = _list.SelectedIndex;
+            for (int n = 0; n < count; n++)
+            {
+                i += step;
+                if (i < 0 || i >= count)
+                {
+                    if (step < 0) _list.SelectedIndex = -1; // up past the first row: back to nothing chosen
+                    return;
+                }
+                if (_rows[i].CanActivate)
+                {
+                    _list.SelectedIndex = i;
+                    _list.ScrollIntoView(_rows[i]);
+                    return;
+                }
+            }
+        }
+
+        // ---- opening ----
+
+        /// <summary>The host has just shown the field: read the Programs list again and search for any text left in it.</summary>
+        public void Opened()
+        {
+            // Roda change (4 Dec 2026, the search-box freeze): the Programs list is read again each time the field
+            // opens, but on a background STA thread, never here. It was read here through ProgramList, which scans
+            // both Start menu folders and asks the Store-app catalog (PackageManager); in RodaPE that read never came
+            // back and froze the UI thread, and with it both bars. Until a read is done the field uses the last list.
+            ReadProgramsInBackground();
+            if (!string.IsNullOrWhiteSpace(_input.Text)) RunSearch();
+        }
+
+        private void ReadProgramsInBackground()
+        {
+            if (_programReader == null) return;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            bool started = _programReader.Start(
+                list => _list.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    ShellLogger.Info($"{_logName}: Programs list read in {clock.ElapsedMilliseconds} ms ({list?.Count ?? 0} programs)");
+                    _programs = list;
+                    // Show the fresh programs if the field is open with text in it and the user has not chosen a row yet.
+                    if (_isOpen() && _list.SelectedIndex < 0 && !string.IsNullOrWhiteSpace(_input.Text)) RunSearch();
+                })),
+                ex => ShellLogger.Warning($"{_logName}: could not read the Programs list: {ex.GetType().Name}: {ex.Message}"));
+
+            if (!started)
+            {
+                ShellLogger.Info($"{_logName}: the Programs list is still being read (started earlier); the field goes on without waiting");
+                return;
+            }
+
+            // A read that takes long is logged once, so a hang shows in the log (the field works without it meanwhile).
+            var slow = new DispatcherTimer(DispatcherPriority.Background, _list.Dispatcher) { Interval = TimeSpan.FromSeconds(10) };
+            slow.Tick += (s, e) =>
+            {
+                slow.Stop();
+                if (_programReader.IsBusy) ShellLogger.Warning($"{_logName}: the Programs list has taken over 10 s and is still being read (see the AppGrabberService lines)");
+            };
+            slow.Start();
+        }
+    }
+}

@@ -12,6 +12,7 @@ namespace Roda.Common
         public const string RodaMenu = "RodaMenu";
         public const string Calendar = "Calendar";
         public const string Search = "Search";
+        public const string CentreSearch = "CentreSearch";   // Roda addition (11 Dec 2026, 1629B): Alt+Space
         public const string ActionCentre = "ActionCentre";
         public const string SettingsMenu = "SettingsMenu";   // Roda addition (7 Dec 2026, 2040A)
         public const string DesktopList = "DesktopList";     // Roda addition (7 Dec 2026, 2198B)

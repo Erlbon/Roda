@@ -49,9 +49,17 @@ namespace Roda.MenuBarExtensions.Commands
                 return false;
             }
 
+            // Roda addition (11 Dec 2026, 1629B): ("centre", true) opens the search in the centre of the screen
+            // (Alt+Space) in place of the menu-bar box. Only Roda's own search has it.
+            bool centre = false;
+            foreach (var (name, value) in parameters ?? System.Array.Empty<(string, object)>())
+            {
+                if (name == "centre" && value is true) centre = true;
+            }
+
             foreach (IMenuBarExtension menuExtra in _menuExtrasExtension.MenuExtras)
             {
-                if (menuExtra is SearchMenuBarExtension searchMenuExtra)
+                if (menuExtra is SearchMenuBarExtension searchMenuExtra && !centre)
                 {
                     searchMenuExtra.OnShowSearch();
                     return true;
@@ -60,7 +68,8 @@ namespace Roda.MenuBarExtensions.Commands
                 // Roda change (3 Dec 2026, 825B): Win+S also opens Roda's file search box.
                 if (menuExtra is Roda.Search.Shell.ISearchToggle searchToggle)
                 {
-                    searchToggle.OnShowSearch();
+                    if (centre) searchToggle.OnShowCentreSearch();
+                    else searchToggle.OnShowSearch();
                     return true;
                 }
             }
