@@ -201,6 +201,22 @@ namespace Roda.Machines
         /// <summary>What the QR code holds, in the form Android's "Pair device with QR code" reads.</summary>
         public string QrText => $"WIFI:T:ADB;S:{Name};P:{Password};;";
 
+        /// <summary>
+        /// The QR code the phone scans, as dark (true) and light modules, row by row, with the four-module light border a
+        /// scanner needs. Made by QRCoder (MIT), at error correction level M.
+        /// </summary>
+        public bool[,] QrModules()
+        {
+            using var generator = new QRCoder.QRCodeGenerator();
+            using QRCoder.QRCodeData data = generator.CreateQrCode(QrText, QRCoder.QRCodeGenerator.ECCLevel.M);
+            int n = data.ModuleMatrix.Count;
+            var modules = new bool[n, n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                    modules[y, x] = data.ModuleMatrix[y][x];
+            return modules;
+        }
+
         /// <summary>A new pairing: "roda-" and six letters, and a password of ten.</summary>
         public static PhonePairing New() => new PhonePairing { Name = "roda-" + Random(6), Password = Random(10) };
 
@@ -353,6 +369,30 @@ namespace Roda.Machines
             return ok && (output.Contains("connected to", StringComparison.OrdinalIgnoreCase));
         }
 
+        /// <summary>Presses back, home or recent apps on the phone (2741A).</summary>
+        public async Task<bool> PressAsync(string serial, PhoneKey key, CancellationToken cancel = default)
+        {
+            var (ok, _) = await RunAsync(new[] { "-s", serial, "shell", "input", "keyevent", ((int)key).ToString(System.Globalization.CultureInfo.InvariantCulture) }, 8000, cancel).ConfigureAwait(false);
+            return ok;
+        }
+
+        /// <summary>
+        /// Connects to every paired phone that announces itself on the network (2745A: Roda reconnects by itself).
+        /// adb only connects to a phone it has paired with, so a stranger's phone on the same Wi-Fi is never used.
+        /// True when one was connected.
+        /// </summary>
+        public async Task<bool> ReconnectAsync(CancellationToken cancel = default)
+        {
+            bool any = false;
+            foreach (var service in (await ServicesAsync(cancel).ConfigureAwait(false)).Where(s => !s.Pairing && !string.IsNullOrEmpty(s.Address)))
+                any |= await ConnectAsync(service.Address, cancel).ConfigureAwait(false);
+            return any;
+        }
+
+        /// <summary>Lets go of a phone on Wi-Fi ("Stop using this phone"); its pairing stays on the phone.</summary>
+        public async Task DisconnectAsync(string serial, CancellationToken cancel = default) =>
+            await RunAsync(new[] { "disconnect", serial }, 10000, cancel).ConfigureAwait(false);
+
         /// <summary>The phone's Android version as its API level (30 is Android 11); 0 when it cannot be read.</summary>
         public async Task<int> ApiLevelAsync(string serial, CancellationToken cancel = default)
         {
@@ -394,6 +434,27 @@ namespace Roda.Machines
             {
                 return (false, null);
             }
+        }
+    }
+
+    /// <summary>Android's three buttons under the screen (2741A), as the key codes "adb shell input keyevent" takes.</summary>
+    public enum PhoneKey { Back = 4, Home = 3, Recent = 187 }
+
+    /// <summary>Which phone the Phone room shows. Pure (the tests use it).</summary>
+    public static class PhoneChoice
+    {
+        /// <summary>
+        /// The phone to show among those adb knows: the remembered one first (by serial, or by its name, since a phone
+        /// on Wi-Fi gets a new address each time), then the first one ready, then the first one waiting to be allowed.
+        /// Null when adb knows none that can be used.
+        /// </summary>
+        public static Phone Pick(IEnumerable<Phone> phones, string rememberedSerial, string rememberedName)
+        {
+            var list = (phones ?? Enumerable.Empty<Phone>()).Where(p => p != null && p.State != PhoneState.Other && p.State != PhoneState.Offline).ToList();
+            Phone mine = list.FirstOrDefault(p => !string.IsNullOrEmpty(rememberedSerial) && p.Serial == rememberedSerial)
+                      ?? list.FirstOrDefault(p => !string.IsNullOrEmpty(rememberedName) && p.State == PhoneState.Ready && p.DisplayName == rememberedName);
+            if (mine != null) return mine;
+            return list.FirstOrDefault(p => p.State == PhoneState.Ready) ?? list.FirstOrDefault(p => p.State == PhoneState.Unauthorized);
         }
     }
 

@@ -115,6 +115,25 @@
                 </Border>
             </Grid>
 
+            <!-- 2740A (11 Dec 2026): the Phone room. Its head, the Screen · Apps switch (2742A), the body and the foot lines
+                 are built by AppBarPanel.Phone.cs for the room's stage. -->
+            <Grid x:Name="PhoneView" Grid.Row="1" Margin="12,0,12,8" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel x:Name="PhoneHead" Grid.Row="0" Margin="2,4,2,10"/>
+                <StackPanel x:Name="PhoneSwitch" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel x:Name="PhoneBody"/>
+                </ScrollViewer>
+                <Border x:Name="PhoneFoot" Grid.Row="3" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0" Margin="0,6,0,0">
+                    <StackPanel x:Name="PhoneFootLines"/>
+                </Border>
+            </Grid>
+
             <!-- 1845B (7 Dec 2026): "Show all desktops" at the bottom, while Windows has more than one desktop -->
             <Border Grid.Row="2" Margin="12,0,12,10" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0"
                     x:Name="DesktopsRow" Visibility="Collapsed">
