@@ -160,7 +160,7 @@ fingerprint, written to `.part`, then moved into place; a failure deleted the `.
 | HTTPS only; no redirect from HTTPS to HTTP; after a network error, tries HTTP/1.1, since some proxies break HTTP/2 | HttpClient's defaults | HTTPS only: **ported**; the HTTP/2 fallback only if it is ever seen |
 | A release manifest: many parts, each with its packed and unpacked SHA-256; only the parts whose digest changed are downloaded | One file per part (a zip) | **Later**, if a part grows large (Android images, a WineDroid prefix) |
 | Every part unpacked to `<name>.new`; only when all are complete are they renamed into place, so a failure leaves the old release running. The rename itself goes file by file | `PartState` already unpacks into a `.new-` folder before moving | Roda has the idea; nothing to add for single-zip parts |
-| The previous release kept on the server; "Roll back" installs it on request; an older release is never taken as an update | Not there | **Yes** for Roda's own update: one "Go back to the previous version" |
+| The previous release kept on the server; "Roll back" installs it on request; an older release is never taken as an update | Not there | **Built 11 Dec 2026** for Roda's own update: "Go back to 0.4.x" on the Updates page, after a check; the version updated from when Roda recorded it, else the newest older release |
 | A catalog signed by the publisher vouches for the manifest; Authenticode checked with WinVerifyTrust, the root keys pinned | SHA256SUMS, GitHub's fingerprint, and the package's signature (`PartSignature`, WinVerifyTrust) | Roda's checks already cover it |
 
 **The APK reader** (`src/apk/Zip.*`, `AppManifest.*`, `Bundle.*`, about 750 lines; **ported 11 Dec 2026** as
