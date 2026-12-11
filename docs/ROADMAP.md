@@ -1256,7 +1256,7 @@ Erlend, 11 Dec 2026, in order: "is there absolutely NO way to have a reliable cl
 | Card | What | Size | Note |
 |---|---|---|---|
 | 2750A | The dispatcher's code lives inside Spoke-Struo: one repo for the Code room's engine, with the dispatcher as its first part, created when the build starts | - | Not built. Spoke-Struo has no repo yet |
-| 2751A | Where the quota numbers come from: measure first what a program outside the Claude app can read (a command, a status-line feed, a file); the quota strip is built after, from what works. Until then the strip says "unknown", never a guessed number | - | Not built |
+| 2751A | Where the quota numbers come from: measure first what a program outside the Claude app can read (a command, a status-line feed, a file); the quota strip is built after, from what works. Until then the strip says "unknown", never a guessed number | - | Measured 12 Dec 2026; account answered A (12 Dec, about 00:10): the strip shows the terminal account, labelled "Claude Code CLI (Max)", from the status-line file with its age; the app's Team account can come later. The strip itself is not built |
 | 2752B | A job may carry a limit: "do not start while the 5-hour limit is above 80%", or "wait for the reset". Jobs without a limit start as today | - | Not built; needs a quota source (2751A) |
 | 2753A | Claude Code gets the first adapter. Other agents run as plain commands until they are installed and an adapter is asked for | - | Not built |
 | 2754B | A real agent prompt job waits in the queue until Erlend presses Allow; scripts (a build check, a VM test) start on their own | - | Not built |
