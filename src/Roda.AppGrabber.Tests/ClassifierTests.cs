@@ -127,6 +127,8 @@ namespace Roda.AppGrabber.Tests
         [InlineData("Foo Licence", @"C:\Start\Foo\Foo Licence.lnk", @"C:\Program Files\Foo\licence.rtf", true)]
         [InlineData("Python 3.12 Module Docs (64-bit)", @"C:\Start\Python 3.12\Python 3.12 Module Docs (64-bit).lnk", @"C:\Python312\python.exe", true)]
         [InlineData("Sample Desktop Apps", @"C:\Start\Kits\Sample Desktop Apps.lnk", @"C:\Kits\Shortcuts\DesktopAppsSamples.url", true)]
+        [InlineData("Foo Website", @"C:\Start\Foo\Foo Website.lnk", @"C:\Program Files\Foo\foo.exe", true)]
+        [InlineData("WinHTTrack Website Copier", @"C:\Start\WinHTTrack\WinHTTrack Website Copier.lnk", @"C:\Program Files\WinHTTrack\WinHTTrack.exe", false)]
         [InlineData("Foo", @"C:\Start\Foo\Foo.lnk", @"C:\Program Files\Foo\foo.exe", false)]
         [InlineData("Visual Studio Installer", @"C:\Start\VS\Visual Studio Installer.lnk", @"C:\Program Files\VS\setup.exe", false)]
         [InlineData("Get Help", "appx:Microsoft.GetHelp_8wekyb3d8bbwe!App", "Microsoft.GetHelp_8wekyb3d8bbwe!App", false)]

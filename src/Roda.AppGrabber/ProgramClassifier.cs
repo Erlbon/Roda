@@ -167,7 +167,8 @@ namespace Roda.AppGrabber
             if (pick != null) return pick;
 
             // 1. Windows' registrations, then Windows' own Start Menu folders
-            if (regs != null && !string.IsNullOrEmpty(facts.TargetPath))
+            // Roda change (11 Dec 2026): rundll32 and its kind may be registered for anything; that is not what this shortcut is
+            if (regs != null && !string.IsNullOrEmpty(facts.TargetPath) && !ProgramFilter.IsHost(facts.TargetPath))
             {
                 pick = FreedesktopCategories.FromList(regs.For(facts.TargetPath), "Windows");
                 if (pick != null) return pick;
@@ -280,7 +281,13 @@ namespace Roda.AppGrabber
             string n = " " + ProgramTable.Normalize(name) + " ";
             string raw = " " + (name ?? "").ToLowerInvariant() + " ";
             foreach (string w in HelperWords)
-                if (n.Contains(" " + w + " ") || raw.Contains(" " + w + " ")) return true;
+            {
+                // Roda change (11 Dec 2026): "Website" marks a web link only at the end of the name; "WinHTTrack Website
+                // Copier" is a program
+                bool atEnd = w == "website" || w == "web site" || w == "home page" || w == "homepage";
+                string word = " " + w + " ";
+                if (atEnd ? n.EndsWith(word) || raw.EndsWith(word) : n.Contains(word) || raw.Contains(word)) return true;
+            }
 
             string ext = SafeExtension(shortcutPath);
             if (ext == ".url" || ext == ".website") return true;
@@ -292,6 +299,12 @@ namespace Roda.AppGrabber
             if (exe.StartsWith("unins") || exe.StartsWith("uninst") || exe.StartsWith("uninstall")) return true;
             return false;
         }
+
+        /// <summary>Roda addition (11 Dec 2026): a program earlier versions took for a web link, so it was noted as seen
+        /// but never put in the menu.</summary>
+        public static bool WasTakenForLink(ApplicationInfo app) =>
+            app != null && !app.IsHelper && !app.IsStoreApp &&
+            new[] { " website ", " web site ", " home page ", " homepage " }.Any(w => (" " + (app.Name ?? "").ToLowerInvariant() + " ").Contains(w));
 
         private static string SafeExtension(string p)
         {

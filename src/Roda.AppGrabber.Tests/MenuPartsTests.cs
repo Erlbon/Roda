@@ -1,0 +1,142 @@
+// Roda addition (11 Dec 2026): what the Programs menu leaves out (ProgramFilter) and what it shows on top (TopPrograms).
+// Files go only to a fresh temp folder; the paths are never touched on disk.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Roda.AppGrabber;
+using Xunit;
+
+namespace Roda.AppGrabber.Tests
+{
+    [Collection("ProgramSorter files")]
+    public class MenuPartsTests : IDisposable
+    {
+        private readonly string _dir = Path.Combine(Path.GetTempPath(), "roda-appgrabber-tests-" + Guid.NewGuid().ToString("N"));
+
+        public MenuPartsTests()
+        {
+            Directory.CreateDirectory(_dir);
+            ProgramSorter.DataFolder = _dir;
+        }
+
+        public void Dispose()
+        {
+            ProgramSorter.DataFolder = null;
+            try { Directory.Delete(_dir, true); } catch { }
+        }
+
+        private static ApplicationInfo App(string name, string target, string arguments = "", string folder = "") => new ApplicationInfo
+        {
+            Name = name,
+            Path = @"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\" + (folder == "" ? "" : folder + @"\") + name + ".lnk",
+            Target = target,
+            Arguments = arguments
+        };
+
+        private static readonly HashSet<string> None = new HashSet<string>();
+
+        [Theory]
+        [InlineData(@"C:\Windows\notepad.exe", @"C:\Program Files\Foo\copying", ProgramFilter.TextFile)]
+        [InlineData(@"C:\Windows\notepad.exe", "", null)]
+        [InlineData(@"C:\Windows\System32\rundll32.exe", "\"C:\\x.ax\",OpenConfiguration", ProgramFilter.Panel)]
+        [InlineData(@"C:\WINDOWS\system32\net.exe", "start foo-server", ProgramFilter.Command)]
+        [InlineData(@"C:\Program Files\Paint.NET\paintdotnet.exe", "", null)]
+        [InlineData(@"%windir%\system32\cmd.exe", "/k vcvars64.bat", null)]
+        [InlineData(@"C:\Program Files\Foo\foo.exe", "-big", null)]
+        public void What_is_not_a_program_has_a_reason(string target, string arguments, string reason) =>
+            Assert.Equal(reason, ProgramFilter.ReasonFor(App("Foo", target, arguments)));
+
+        [Fact]
+        public void The_same_program_listed_twice_is_shown_once()
+        {
+            var vlc = App("VLC media player", @"C:\VLC\vlc.exe", "", "VideoLAN");
+            var skinned = App("VLC media player skinned", @"C:\vlc\VLC.exe", "-Iskins", "VideoLAN");
+            var other = App("Other", @"C:\Other\other.exe");
+            var found = ProgramFilter.Find(new[] { skinned, vlc, other }, None);
+            Assert.Equal(new[] { ProgramSorter.KeyOf(skinned) }, found.Keys);
+            Assert.Equal(ProgramFilter.Duplicate, found.Values.Single());
+        }
+
+        [Fact]
+        public void Programs_run_by_the_same_host_are_not_the_same_program()
+        {
+            var found = ProgramFilter.Find(new[]
+            {
+                App("IDLE", @"C:\Python312\pythonw.exe", "idle.pyw"), App("Viewer", @"C:\Python312\pythonw.exe", "view.pyw"),
+                App("Hyper-V Manager", @"C:\Windows\System32\mmc.exe", "virtmgmt.msc"), App("Policy", @"C:\Windows\System32\mmc.exe", "gpedit.msc")
+            }, None);
+            Assert.Empty(found);
+        }
+
+        [Fact]
+        public void What_the_user_put_back_stays_in()
+        {
+            var text = App("history", @"C:\Windows\notepad.exe", @"C:\x\history.txt");
+            Assert.Single(ProgramFilter.Find(new[] { text }, None));
+            Assert.Empty(ProgramFilter.Find(new[] { text }, new HashSet<string> { ProgramSorter.KeyOf(text) }));
+        }
+
+        [Fact]
+        public void The_files_are_written_and_read_back()
+        {
+            ProgramFilter.WriteLeftOut(new Dictionary<string, string> { [@"c:\a b.lnk"] = ProgramFilter.Panel });
+            Assert.Equal(ProgramFilter.Panel, ProgramFilter.ReadLeftOut()[@"c:\a b.lnk"]);
+            ProgramFilter.WriteKept(new[] { "k" });
+            Assert.Equal(new[] { "k" }, ProgramFilter.ReadKept());
+
+            var choices = new TopChoices();
+            choices.Add("one");
+            choices.Add("two");
+            choices.Remove("one");
+            choices.Save();
+            TopChoices back = TopChoices.Read();
+            Assert.Equal(new[] { "two" }, back.Added);
+            Assert.Equal(new[] { "one" }, back.Removed);
+        }
+
+        [Fact]
+        public void The_top_holds_the_taskbar_then_the_desktop_each_program_once()
+        {
+            var fox = App("Fox", @"C:\Fox\fox.exe");
+            var pad = App("Pad", @"C:\Pad\pad.exe");
+            var zed = App("Zed", @"C:\Zed\zed.exe");
+            var menu = new[] { fox, pad, zed };
+            var bar = new[] { App("Zed pinned", @"C:\ZED\zed.exe") };
+            var desk = new[]
+            {
+                App("Pad", @"C:\Pad\pad.exe"), App("Fox", @"C:\Fox\fox.exe", "--start"), App("Zed", @"C:\Zed\zed.exe"),
+                App("Restart Windows", @"C:\Windows\System32\shutdown.exe", "/r /t 5"), App("Stop server", @"C:\Windows\System32\net.exe", "stop x")
+            };
+            Assert.Equal(new[] { zed, fox, pad }, TopPrograms.Choose(bar, desk, menu, new TopChoices()));
+        }
+
+        [Fact]
+        public void The_edit_mode_adds_to_the_top_and_takes_away()
+        {
+            var fox = App("Fox", @"C:\Fox\fox.exe");
+            var pad = App("Pad", @"C:\Pad\pad.exe");
+            var hidden = App("Hidden", @"C:\Hidden\hidden.exe");
+            hidden.IsHidden = true;
+            var menu = new[] { fox, pad, hidden };
+            var choices = new TopChoices();
+            choices.Remove(ProgramSorter.KeyOf(fox));
+            choices.Add(ProgramSorter.KeyOf(pad));
+            choices.Add(ProgramSorter.KeyOf(hidden));
+            Assert.Equal(new[] { pad }, TopPrograms.Choose(new[] { App("Fox", @"C:\Fox\fox.exe") }, new ApplicationInfo[0], menu, choices));
+
+            choices.Add(ProgramSorter.KeyOf(fox));   // put back by hand
+            Assert.Contains(fox, TopPrograms.Choose(new ApplicationInfo[0], new ApplicationInfo[0], menu, choices));
+        }
+
+        [Fact]
+        public void The_taskbar_order_is_found_in_Windows_own_data()
+        {
+            byte[] data = new byte[] { 1, 2, 3 }.Concat(Encoding.Unicode.GetBytes("Zed.lnk..Fox.lnk")).ToArray();
+            Assert.True(WindowsPins.Place(data, "Zed.lnk") < WindowsPins.Place(data, "Fox.lnk"));
+            Assert.Equal(int.MaxValue, WindowsPins.Place(data, "Pad.lnk"));
+            Assert.Equal(int.MaxValue, WindowsPins.Place(null, "Zed.lnk"));
+        }
+    }
+}

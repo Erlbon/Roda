@@ -268,7 +268,7 @@ displayfusion	Settings;DesktopSettings	hand
 distributed password recovery	Utility	wikidata
 ditto	Utility	hand
 dnspy	Development;Debugger	hand
-docker desktop	Development;System	hand
+docker desktop	System	hand
 dolphin emulator	System;Emulator	hand
 dooble	Network;WebBrowser	wikidata
 dosbox	System;Emulator	hand
@@ -335,7 +335,7 @@ exe:cpuz.exe	System;Monitor	hand
 exe:devenv.exe	Development;IDE	hand
 exe:discord.exe	Network;InstantMessaging;Chat	hand
 exe:ditto.exe	Utility	hand
-exe:docker desktop.exe	Development;System	hand
+exe:docker desktop.exe	System	hand
 exe:epicgameslauncher.exe	Game;LauncherStore	hand
 exe:et.exe	Office;Spreadsheet	hand
 exe:everything.exe	Utility;FileManager	hand
