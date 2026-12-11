@@ -89,19 +89,26 @@ namespace Roda.ActionCentre
         public static event EventHandler CurrentChanged;
     }
 
-    /// <summary>The program panel's rooms (2662A).</summary>
+    /// <summary>The program panel's rooms (2662A), and the Phone room next to them (2740A).</summary>
     public static class PanelRooms
     {
         public const string Programs = "Programs";
         public const string Android = "Android";
+        public const string Phone = "Phone";
 
-        /// <summary>The rooms to show as tabs: none when Programs is the only one (no tab row).</summary>
-        public static IReadOnlyList<string> Tabs(bool androidRoom) =>
-            androidRoom ? new[] { Programs, Android } : Array.Empty<string>();
+        /// <summary>The rooms to show as tabs, in this order: none when Programs is the only one (no tab row).</summary>
+        public static IReadOnlyList<string> Tabs(bool androidRoom, bool phoneRoom = false)
+        {
+            var tabs = new List<string> { Programs };
+            if (androidRoom) tabs.Add(Android);
+            if (phoneRoom) tabs.Add(Phone);
+            return tabs.Count > 1 ? tabs : (IReadOnlyList<string>)Array.Empty<string>();
+        }
 
         /// <summary>The room to open: the one remembered, when it is still there; else Programs.</summary>
-        public static string Pick(string remembered, bool androidRoom) =>
-            remembered == Android && androidRoom ? Android : Programs;
+        public static string Pick(string remembered, bool androidRoom, bool phoneRoom = false) =>
+            remembered == Android && androidRoom ? Android :
+            remembered == Phone && phoneRoom ? Phone : Programs;
     }
 
     /// <summary>The Android room's drawer rules, as Android's own app drawer. Pure (the tests use it).</summary>
