@@ -1,0 +1,216 @@
+// Roda addition (10 Dec 2026, Spoke Manager first slice: 2621A 2623B 2624A 2626A 2629A 2630A 2670A). Licensed under
+// the Apache License 2.0, like the rest of this tree. What each row of the Spokes page says and offers, the record of
+// what the manager put on this PC, and the folder work behind Add, Update and Remove. No network, no windows.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text.Json;
+using Roda.Common.Helpers;
+using Roda.Common.Updates;
+
+namespace Roda.Common.Spokes
+{
+    public enum PartStatus
+    {
+        /// <summary>Carried inside Roda, updated with Roda; no Add or Remove (2670A).</summary>
+        BuiltIn,
+        /// <summary>On this PC and as new as Roda knows (or never looked up).</summary>
+        Installed,
+        /// <summary>On this PC, and a newer release that fits this Roda is out.</summary>
+        UpdateReady,
+        /// <summary>Not on this PC; Add can fetch it (its size once a check has looked it up).</summary>
+        NotInstalled,
+        /// <summary>Its repository has no release with the file yet, or is private (2623B).</summary>
+        NotReleased,
+        /// <summary>The list or its release asks for a newer Roda (2626A).</summary>
+        NeedsNewerRoda,
+        /// <summary>The list says it is not for this Roda any more.</summary>
+        NotForThisRoda,
+    }
+
+    /// <summary>What a check found for one part's release.</summary>
+    public sealed class PartLookup
+    {
+        public bool NoRelease { get; init; }
+        public string Error { get; init; }
+        public GitHubRelease Release { get; init; }
+        /// <summary>The release's file for the part (the entry's asset); null when the release has none.</summary>
+        public ReleaseFile File { get; init; }
+        /// <summary>2626A: false when the release's part.json says it does not fit this Roda.</summary>
+        public bool Fits { get; init; } = true;
+        public bool NewerRodaFits { get; init; }
+    }
+
+    /// <summary>One part as the manager put it on this PC.</summary>
+    public sealed class InstalledPart
+    {
+        public string Version { get; set; }
+        public string Tag { get; set; }
+        public string File { get; set; }
+        public DateTime When { get; set; }
+    }
+
+    /// <summary>One row of the Spokes page.</summary>
+    public sealed class PartState
+    {
+        public PartStatus Status { get; init; }
+        /// <summary>The version on this PC; null when it is not there or came some other way (the setup, by hand).</summary>
+        public Version Installed { get; init; }
+        /// <summary>The release's version, once a check has looked it up.</summary>
+        public Version Available { get; init; }
+        /// <summary>The release file's size; 0 when not looked up.</summary>
+        public long Size { get; init; }
+        /// <summary>On this PC with a newer release out that needs a newer Roda (2626A).</summary>
+        public bool NewerNeedsRoda { get; init; }
+        /// <summary>Why the last look-up failed; null when it did not fail.</summary>
+        public string LookupError { get; init; }
+        public bool CanAdd { get; init; }
+        public bool CanUpdate { get; init; }
+        public bool CanRemove { get; init; }
+    }
+
+    public static class PartRules
+    {
+        /// <summary>
+        /// The row for one part. <paramref name="record"/> is the manager's record (null when it did not put it here),
+        /// <paramref name="filesThere"/> whether its check file is in its folder, <paramref name="lookup"/> the last
+        /// check (null when none this session). In RodaPE the page only shows what is on the stick (2629A).
+        /// </summary>
+        public static PartState StateOf(PartEntry e, InstalledPart record, bool filesThere, PartLookup lookup, Version roda, bool readOnly)
+        {
+            if (e == null) return null;
+            if (!e.IsSeparate) return new PartState { Status = PartStatus.BuiltIn };
+
+            bool releaseOk = lookup?.Release != null && lookup.File != null;
+            Version available = releaseOk ? lookup.Release.Version : null;
+            long size = releaseOk ? lookup.File.Size : 0;
+
+            if (filesThere)
+            {
+                // a part that came another way (the setup's wallpapers, a QEMU fetched before the manager) has no
+                // version on record, so no update is offered: an existing install keeps what it has (2672C)
+                Version installed = record != null ? UpdateRules.ParseVersion(record.Version) : null;
+                bool newer = installed != null && available != null && UpdateRules.IsNewer(installed, available);
+                bool fits = newer && lookup.Fits && SpokeList.FitsRoda(e, roda);
+                return new PartState
+                {
+                    Status = newer && fits && !readOnly ? PartStatus.UpdateReady : PartStatus.Installed,
+                    Installed = installed,
+                    Available = available,
+                    Size = size,
+                    NewerNeedsRoda = newer && !fits,
+                    LookupError = lookup?.Error,
+                    CanUpdate = newer && fits && !readOnly,
+                    CanRemove = !readOnly,
+                };
+            }
+
+            if (roda != null && e.MaxRoda != null && roda.CompareTo(e.MaxRoda) > 0)
+                return new PartState { Status = PartStatus.NotForThisRoda };
+            if (!SpokeList.FitsRoda(e, roda))
+                return new PartState { Status = PartStatus.NeedsNewerRoda };
+            if (lookup == null)
+                return new PartState { Status = PartStatus.NotInstalled, CanAdd = !readOnly };
+            if (lookup.Error != null)
+                return new PartState { Status = PartStatus.NotInstalled, LookupError = lookup.Error, CanAdd = !readOnly };
+            if (lookup.NoRelease || !releaseOk)
+                return new PartState { Status = PartStatus.NotReleased };
+            if (!lookup.Fits)
+                return new PartState { Status = lookup.NewerRodaFits ? PartStatus.NeedsNewerRoda : PartStatus.NotForThisRoda, Available = available, Size = size };
+            return new PartState { Status = PartStatus.NotInstalled, Available = available, Size = size, CanAdd = !readOnly };
+        }
+
+        /// <summary>2624A: the parts a check found newer releases for ("Update all").</summary>
+        public static IEnumerable<string> UpdatesReady(IEnumerable<(PartEntry entry, PartState state)> rows) =>
+            rows.Where(r => r.state?.Status == PartStatus.UpdateReady).Select(r => r.entry.Id);
+    }
+
+    /// <summary>The record of the parts the manager put on this PC (%LOCALAPPDATA%\Roda\parts-installed.json).</summary>
+    public sealed class PartRecords
+    {
+        private readonly string _path;
+        private Dictionary<string, InstalledPart> _parts;
+
+        public PartRecords(string path) { _path = path; }
+
+        public string Path => _path;
+
+        public InstalledPart Get(string id) => Read().TryGetValue(id ?? "", out var p) ? p : null;
+
+        public void Set(string id, InstalledPart part)
+        {
+            var all = Read();
+            if (part == null) all.Remove(id); else all[id] = part;
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(_path));
+            AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true }));
+        }
+
+        private Dictionary<string, InstalledPart> Read()
+        {
+            if (_parts != null) return _parts;
+            _parts = new Dictionary<string, InstalledPart>(StringComparer.Ordinal);
+            try
+            {
+                if (File.Exists(_path))
+                {
+                    var read = JsonSerializer.Deserialize<Dictionary<string, InstalledPart>>(File.ReadAllText(_path));
+                    if (read != null) foreach (var p in read) if (p.Value != null) _parts[p.Key] = p.Value;
+                }
+            }
+            catch (Exception e) when (e is IOException || e is JsonException || e is UnauthorizedAccessException)
+            {
+                // an unreadable record counts as empty: every part is then judged by its files alone
+            }
+            return _parts;
+        }
+    }
+
+    /// <summary>The folder work behind Add, Update and Remove.</summary>
+    public static class PartFiles
+    {
+        /// <summary>True when the part's check file is in its folder.</summary>
+        public static bool IsThere(string folder, string checkFile) =>
+            !string.IsNullOrEmpty(folder) && !string.IsNullOrEmpty(checkFile) && File.Exists(System.IO.Path.Combine(folder, checkFile));
+
+        /// <summary>
+        /// Unpacks a checked package into the part's folder, replacing what is there; the folder itself (and so its
+        /// permissions, as C:\Roda\QEMU's) is kept. The package may hold one top folder; its contents go straight in.
+        /// Throws, with the folder left as it was, when the package does not hold <paramref name="mustHave"/>.
+        /// </summary>
+        public static void UnpackInto(string zip, string target, string mustHave)
+        {
+            Directory.CreateDirectory(target);
+            string unpack = System.IO.Path.Combine(target, ".new-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            try
+            {
+                ZipFile.ExtractToDirectory(zip, unpack);   // refuses entries that would land outside the folder
+                string root = File.Exists(System.IO.Path.Combine(unpack, mustHave)) ? unpack
+                    : Directory.GetDirectories(unpack).FirstOrDefault(d => File.Exists(System.IO.Path.Combine(d, mustHave)));
+                if (root == null) throw new InvalidDataException($"the package has no {mustHave}");
+                foreach (var entry in Directory.GetFileSystemEntries(target))
+                {
+                    if (string.Equals(entry, unpack, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (Directory.Exists(entry)) Directory.Delete(entry, true); else File.Delete(entry);
+                }
+                foreach (var entry in Directory.GetFileSystemEntries(root))
+                {
+                    string to = System.IO.Path.Combine(target, System.IO.Path.GetFileName(entry));
+                    if (Directory.Exists(entry)) Directory.Move(entry, to); else File.Move(entry, to);
+                }
+            }
+            finally
+            {
+                if (Directory.Exists(unpack)) Directory.Delete(unpack, true);
+            }
+        }
+
+        /// <summary>2630A: takes the part's folder away, and its settings and data folder only when asked.</summary>
+        public static void Remove(string folder, string dataFolder, bool alsoData)
+        {
+            if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder)) Directory.Delete(folder, true);
+            if (alsoData && !string.IsNullOrEmpty(dataFolder) && Directory.Exists(dataFolder)) Directory.Delete(dataFolder, true);
+        }
+    }
+}

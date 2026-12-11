@@ -40,6 +40,9 @@
     <!-- Roda addition (7 Dec 2026): translations looked up by their English text, and the Norwegian table's missing
          keys; read by DisplayString.Translate -->
     <EmbeddedResource Include="Localization\texts.json" LogicalName="Roda.Common.Localization.texts.json" />
+    <!-- Roda addition (10 Dec 2026, 2623B): the Spoke Manager's list of parts as this Roda knows it; the copy put up
+         with the latest Roda release is used once a check has read it (SpokeList.cs) -->
+    <EmbeddedResource Include="Spokes\spokes.json" LogicalName="Roda.Common.Spokes.spokes.json" />
   </ItemGroup>
 
   <ItemGroup>

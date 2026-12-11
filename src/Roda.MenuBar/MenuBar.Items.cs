@@ -170,6 +170,7 @@ namespace Roda.MenuBar
             "OpenControlPanel",
             "ShowWhatIsWhere",   // Roda addition (6 Dec 2026, 2012)
             "CheckForUpdates",   // Roda addition (7 Dec 2026, 2315C): opens Settings at Updates
+            "OpenSpokes",        // Roda addition (10 Dec 2026, 2621A): opens Settings at Spokes
             "",
             "ShowRunDialog",
             "StartTaskManager",
@@ -195,6 +196,7 @@ namespace Roda.MenuBar
                 case "OpenControlPanel": return "Control Panel";
                 case "ShowWhatIsWhere": return "What is where...";
                 case "CheckForUpdates": return "Check for updates";
+                case "OpenSpokes": return "Spokes...";
                 case "ShowRunDialog": return "Run...";
                 case "StartTaskManager": return "Task Manager";
                 case "Sleep": return "Sleep";
