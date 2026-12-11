@@ -1,6 +1,6 @@
 // Roda addition (new file, 7 Dec 2026, 2152B and Erlend's ruling of 7 Dec: "a secondary top bar", "one drop-down menu
 // per feature desktop"). Licensed under the Apache License 2.0.
-// The feature desktop's own bar: 22 px under the menu bar on the feature desktop's screen, a shade darker. Left: the
+// The feature desktop's own bar: 30 px (22 until 11 Dec 2026, Erlend: "Hard to click") under the menu bar on the feature desktop's screen, a shade darker. Left: the
 // desktop's menu ("Media ▾"), what is playing, and each running program with its icon and name (the one in front lit);
 // the AI kind shows one icon per session and AI window instead (2149A). Right: one layout button showing the layout in
 // use, which opens the list of the three with their pictures (the AI desktop's 2148B, for every kind: 2299A; the
@@ -42,7 +42,7 @@ namespace Roda.FeatureDesktops
 
     public sealed class FeatureBar : AppBarWindow
     {
-        public const double BarHeightDip = 22;
+        public const double BarHeightDip = 30;
 
         private readonly TextBlock _playing = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
         private readonly TextBlock _note = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
@@ -57,6 +57,9 @@ namespace Roda.FeatureDesktops
 
         /// <summary>A program on the bar was clicked: bring it to the large place.</summary>
         public event Action<FeatureBar, IntPtr> ProgramPicked;
+
+        /// <summary>A window on the bar is to be closed: its X, a middle click, or Close on its right-click menu.</summary>
+        public event Action<FeatureBar, IntPtr> ClosePicked;
 
         /// <summary>Called when the desktop's menu opens, to fill it.</summary>
         public event Action<FeatureBar, ContextMenu> MenuOpening;
@@ -89,7 +92,7 @@ namespace Roda.FeatureDesktops
             veil.Child = dock;
 
             // right side first (DockPanel): the layout button (2299A)
-            _layoutButton = new Button { Height = 18, Padding = new Thickness(6, 0, 6, 0), Focusable = false };
+            _layoutButton = new Button { Height = 26, Padding = new Thickness(6, 0, 6, 0), Focusable = false };
             StyleFlat(_layoutButton);
             _layoutButton.Click += (s, e) => OpenLayoutMenu();
             DockPanel.SetDock(_layoutButton, Dock.Right);
@@ -101,7 +104,8 @@ namespace Roda.FeatureDesktops
             {
                 Content = "▣ " + FeatureKinds.DisplayName(desktop.Kind) + " ▾",
                 FontWeight = FontWeights.SemiBold,
-                Padding = new Thickness(4, 0, 4, 0),
+                Height = 26,
+                Padding = new Thickness(6, 0, 6, 0),
                 Margin = new Thickness(0, 0, 8, 0),
                 Focusable = false,
             };
@@ -110,7 +114,7 @@ namespace Roda.FeatureDesktops
             left.Children.Add(_menuButton);
             foreach (var (glyph, tip, goesBack) in new[] { ("←", "Back (Alt+Left)", true), ("⟳", "Reload (F5)", false) })
             {
-                var b = new Button { Content = glyph, ToolTip = tip, Width = 22, Height = 18, Padding = new Thickness(0), Margin = new Thickness(0, 0, 2, 0), Focusable = false };
+                var b = new Button { Content = glyph, ToolTip = tip, Width = 28, Height = 26, Padding = new Thickness(0), Margin = new Thickness(0, 0, 2, 0), Focusable = false };
                 StyleFlat(b);
                 bool isBack = goesBack;
                 b.Click += (s, e) => { if (isBack) BackPicked?.Invoke(this); else ReloadPicked?.Invoke(this); };
@@ -202,7 +206,7 @@ namespace Roda.FeatureDesktops
         /// <summary>Shows the layout in use on the layout button. The hide tick is in the desktop's menu now (2299A).</summary>
         public void ShowLayout(FeatureLayout layout, bool hideBars)
         {
-            _layoutButton.Content = LayoutPicture(layout, 12);
+            _layoutButton.Content = LayoutPicture(layout, 14);
             _layoutButton.ToolTip = "Layout: " + Layouts.Name(layout);
         }
 
@@ -270,24 +274,80 @@ namespace Roda.FeatureDesktops
                 {
                     var row = new StackPanel { Orientation = Orientation.Horizontal };
                     if (p.Icon != null) row.Children.Add(new Image { Source = p.Icon, Width = 16, Height = 16, Margin = new Thickness(0, 0, 5, 0) });
-                    row.Children.Add(new TextBlock { Text = p.Name, VerticalAlignment = VerticalAlignment.Center });
+                    row.Children.Add(new TextBlock { Text = p.Name, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis });
                     content = row;
                 }
-                var b = new Button { Content = content, Padding = p.Picture != null ? new Thickness(3, 0, 3, 0) : new Thickness(4, 1, 8, 1), Margin = new Thickness(0, 0, 4, 0), Focusable = false, ToolTip = HoverBox(p) };
+                var b = new Button { Content = content, Height = TabHeight, Padding = p.Picture != null ? new Thickness(5, 0, 5, 0) : new Thickness(8, 0, 8, 0), Focusable = false, ToolTip = HoverBox(p) };
                 ToolTipService.SetShowDuration(b, int.MaxValue);
                 StyleFlat(b);
+                // the tab: the program, and its X (Erlend, 11 Dec 2026: "a way to close windows from the 2nd top bar")
+                var parts = new StackPanel { Orientation = Orientation.Horizontal };
+                var tab = new Border { Child = parts, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, BorderThickness = new Thickness(0, 0, 0, 2), BorderBrush = Brushes.Transparent, Background = Brushes.Transparent };
+                parts.Children.Add(b);
                 if (p.Front)
                 {
-                    b.Background = new SolidColorBrush(Color.FromArgb(0x40, 0x6f, 0xb3, 0xff));
-                    b.BorderBrush = new SolidColorBrush(Color.FromRgb(0x6f, 0xb3, 0xff));
-                    b.BorderThickness = new Thickness(0, 0, 0, 2);
+                    tab.Background = new SolidColorBrush(Color.FromArgb(0x40, 0x6f, 0xb3, 0xff));
+                    tab.BorderBrush = new SolidColorBrush(Color.FromRgb(0x6f, 0xb3, 0xff));
                 }
                 if (p.Dim) b.Opacity = 0.5;
                 IntPtr hwnd = p.Window;
                 Action click = p.Click;
                 b.Click += (s, e) => { if (click != null) click(); else ProgramPicked?.Invoke(this, hwnd); };
-                _programs.Children.Add(b);
+                if (hwnd != IntPtr.Zero) AddClose(tab, parts, hwnd, p.Picture == null);
+                _programs.Children.Add(tab);
             }
+        }
+
+        private const double TabHeight = 25, CloseWidth = 30;   // with the tab's 2 px line and the bar's own line: the 30 px
+
+        private static readonly ControlTemplate CloseTemplate = MakeCloseTemplate();
+
+        /// <summary>The ways to close a window from its tab. The X is as high as the tab, and red under the mouse. The
+        /// Code desktop's small marks get no X (one window may hold several sessions, and a slip would end them all):
+        /// there it is the right-click menu or a middle click.</summary>
+        private void AddClose(Border tab, StackPanel parts, IntPtr hwnd, bool x)
+        {
+            if (x)
+            {
+                var close = new Button { Template = CloseTemplate, Width = CloseWidth, Height = TabHeight, Focusable = false, ToolTip = "Close window" };
+                close.SetResourceReference(ForegroundProperty, "RodaBarText");
+                System.Windows.Automation.AutomationProperties.SetName(close, "Close window");
+                close.Click += (s, e) => ClosePicked?.Invoke(this, hwnd);
+                parts.Children.Add(close);
+            }
+            var item = new MenuItem { Header = "Close window" };
+            item.Click += (s, e) => ClosePicked?.Invoke(this, hwnd);
+            tab.ContextMenu = new ContextMenu { Items = { item } };
+            tab.MouseUp += (s, e) =>
+            {
+                if (e.ChangedButton != System.Windows.Input.MouseButton.Middle) return;
+                e.Handled = true;
+                ClosePicked?.Invoke(this, hwnd);
+            };
+        }
+
+        private static ControlTemplate MakeCloseTemplate()
+        {
+            var bd = new FrameworkElementFactory(typeof(Border), "bd");
+            bd.SetValue(Border.BackgroundProperty, Brushes.Transparent);   // the whole of it takes the click, not only the lines
+            bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
+            var cross = new FrameworkElementFactory(typeof(System.Windows.Shapes.Path), "cross");
+            var lines = new GeometryGroup { Children = { new LineGeometry(new Point(0, 0), new Point(11, 11)), new LineGeometry(new Point(0, 11), new Point(11, 0)) } };
+            lines.Freeze();
+            cross.SetValue(System.Windows.Shapes.Path.DataProperty, lines);
+            cross.SetValue(System.Windows.Shapes.Shape.StrokeThicknessProperty, 2.0);
+            cross.SetValue(System.Windows.Shapes.Shape.StrokeProperty, new TemplateBindingExtension(ForegroundProperty));
+            cross.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            cross.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+            bd.AppendChild(cross);
+            var t = new ControlTemplate(typeof(Button)) { VisualTree = bd };
+            t.Triggers.Add(new Trigger
+            {
+                Property = IsMouseOverProperty,
+                Value = true,
+                Setters = { new Setter(Border.BackgroundProperty, Frozen(Color.FromRgb(0xd9, 0x36, 0x2e)), "bd"), new Setter(System.Windows.Shapes.Shape.StrokeProperty, Brushes.White, "cross") },
+            });
+            return t;
         }
 
         /// <summary>The hover box of a program: its name, then the lines from <see cref="HoverLines"/>, read again each

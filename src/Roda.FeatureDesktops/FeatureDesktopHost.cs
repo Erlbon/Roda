@@ -316,6 +316,7 @@ namespace Roda.FeatureDesktops
                 {
                     var bar = new FeatureBar(_shell.AppBarManager, _shell.ExplorerHelper, _shell.FullScreenHelper, s.Screen, d);
                     bar.ProgramPicked += (b, hwnd) => BringToLarge(b.Desktop, hwnd);
+                    bar.ClosePicked += (b, hwnd) => AskToClose(hwnd);
                     bar.MenuOpening += (b, menu) => FillDesktopMenu(b.Desktop, menu);
                     bar.LayoutMenuOpening += (b, menu) => FillLayoutLines(b.Desktop, menu);   // 2299A
                     bar.HoverLines = hwnd => HoverLines(d, hwnd);
@@ -995,7 +996,7 @@ namespace Roda.FeatureDesktops
                             bar.SetNote(GamesNote());   // 2247B
                             continue;
                         }
-                        bar.SetPrograms(onBar.Select(w => ProgramOnBar(w, w == large)).ToList());
+                        bar.SetPrograms(TellApart(onBar.Select(w => ProgramOnBar(w, w == large)).ToList()));
                     }
 
                     // windows of the kind still on this screen keep their frame off, minimised ones too
@@ -1033,6 +1034,24 @@ namespace Roda.FeatureDesktops
         {
             FeatureDesktop d = _orders.FirstOrDefault(p => p.Value.Contains(hwnd)).Key;
             if (d != null) BringToLarge(d, new IntPtr(hwnd));
+        }
+
+        /// <summary>Asks the window to close, as its own X does, so a program may still ask to save first.</summary>
+        private static void AskToClose(IntPtr hwnd)
+        {
+            if (hwnd != IntPtr.Zero && IsWindow(hwnd)) Native.PostMessage(hwnd, Native.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+        }
+
+        /// <summary>Several windows of one program (Steam has three) go by their own titles on the bar.</summary>
+        private static List<BarProgram> TellApart(List<BarProgram> list)
+        {
+            foreach (var same in list.Where(p => p.Window != IntPtr.Zero).GroupBy(p => p.Name).Where(g => g.Count() > 1).ToList())
+                foreach (BarProgram p in same)
+                {
+                    string title = WinApi.Title(p.Window);
+                    if (!string.IsNullOrWhiteSpace(title)) p.Name = title;
+                }
+            return list;
         }
 
         private static void SetForeground(IntPtr hwnd) => WinApi.Forward(hwnd);
