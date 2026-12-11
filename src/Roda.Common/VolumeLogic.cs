@@ -98,19 +98,7 @@ namespace Roda.Common
         /// "volum 40" (Norwegian), with or without a space first and a "%" after; 0 to 100 only. Whole words, so a
         /// file called "volcano 2" stays a search.
         /// </summary>
-        public static int? Command(string text)
-        {
-            string t = (text ?? "").Trim();
-            if (t.EndsWith("%", StringComparison.Ordinal)) t = t.Substring(0, t.Length - 1).TrimEnd();
-            string[] parts = t.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length != 2) return null;
-            string word = parts[0].ToLowerInvariant();
-            if (word != "vol" && word != "volume" && word != "volum") return null;
-            if (parts[1].Length > 3) return null;
-            foreach (char c in parts[1]) if (c < '0' || c > '9') return null;
-            int percent = int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture);
-            return percent <= 100 ? percent : (int?)null;
-        }
+        public static int? Command(string text) => QuickCommands.Level(text, "vol", "volume", "volum");
 
         /// <summary>The order of the program list (2704B): playing ones first, then by name, system sounds last.</summary>
         public static int CompareProgram(bool aActive, string aName, bool aSystem, bool bActive, string bName, bool bSystem)

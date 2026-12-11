@@ -104,6 +104,8 @@ namespace Roda.Search.Shell
             _rows.Clear();
             ClockRow(_input.Text);   // the leading space is what makes it a command (2558A), so not the trimmed text
             VolumeRow(text);
+            BrightnessRow(text);
+            AirplaneRow(text);
             CalcRow(text);
             MachineRows(text);
             WindowRows(text);
@@ -188,6 +190,69 @@ namespace Roda.Search.Shell
             _input.Text = "";   // done, like a clock command
             try { SpeakerVolume.Set?.Invoke(percent); }
             catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not set the volume: {ex.Message}"); }
+        }
+
+        // Roda addition (11 Dec 2026, 1629B; Erlend: "Screen brightness can also go here"): "bri 60" sets every screen
+        // that allows it to 60 %. Chosen, so Enter does it.
+        private void BrightnessRow(string text)
+        {
+            int? percent = QuickCommands.Brightness(text);
+            if (percent == null) return;
+            _rows.Add(SearchRow.Header("Screen brightness"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.Brightness,
+                Title = $"Set the screen brightness to {percent} %",
+                Subtitle = "Enter: do it (every screen that allows it)",
+                ToolTip = text,
+                Payload = percent.Value
+            });
+        }
+
+        private void SetBrightness(int percent)
+        {
+            _close();
+            _input.Text = "";
+            string logName = _logName;
+            // external monitors answer slowly (DDC/CI), so off the UI thread
+            Task.Run(() => Roda.ActionCentre.ScreenBrightness.Set(percent)).ContinueWith(t =>
+            {
+                if (t.IsFaulted || t.Result == 0)
+                {
+                    // nothing would take it: Windows' display page, where its own slider is when there is one
+                    ShellLogger.Warning($"{logName}: no screen let Roda set its brightness");
+                    ShellHelper.StartProcess("ms-settings:display");
+                }
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        // Roda addition (11 Dec 2026, 1629B; Erlend: "And airplane mode"): "airplane mode" switches it, "airplane on"
+        // and "airplane off" turn it that way. Not in RodaPE (no radios to speak of, and no Settings app).
+        private void AirplaneRow(string text)
+        {
+#if !RODAPE
+            AirplaneRequest? request = QuickCommands.Airplane(text);
+            if (request == null) return;
+            bool? isOn = Roda.ActionCentre.AirplaneMode.IsOn();
+            bool turnOn = request == AirplaneRequest.On || (request == AirplaneRequest.Toggle && isOn != true);
+            _rows.Add(SearchRow.Header("Airplane mode"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.Airplane,
+                Title = turnOn ? "Turn airplane mode on" : "Turn airplane mode off",
+                Subtitle = isOn == null ? "Enter: do it" : isOn == true ? "Enter: do it (now on)" : "Enter: do it (now off)",
+                ToolTip = text,
+                Payload = turnOn
+            });
+#endif
+        }
+
+        private void SetAirplane(bool on)
+        {
+            _close();
+            _input.Text = "";
+            if (!Roda.ActionCentre.AirplaneMode.Set(on))
+                ShellHelper.StartProcess("ms-settings:network-airplanemode");   // Windows' own switch, then
         }
 
         // Roda addition (11 Dec 2026, 1629B): a sum's answer ("250*1,08" gives "= 270"), chosen so Enter copies it. No
@@ -355,7 +420,8 @@ namespace Roda.Search.Shell
         private void WebRow(string text)
         {
 #if !RODAPE
-            if (_rows.Any(r => r.Kind == SearchRowKind.Calc || r.Kind == SearchRowKind.Clock || r.Kind == SearchRowKind.Volume)) return;
+            if (_rows.Any(r => r.Kind == SearchRowKind.Calc || r.Kind == SearchRowKind.Clock || r.Kind == SearchRowKind.Volume
+                || r.Kind == SearchRowKind.Brightness || r.Kind == SearchRowKind.Airplane)) return;
             _rows.Add(SearchRow.Header("Web"));
             _rows.Add(new SearchRow
             {
@@ -524,6 +590,14 @@ namespace Roda.Search.Shell
                     SetVolume((int)row.Payload);
                     break;
 
+                case SearchRowKind.Brightness:
+                    SetBrightness((int)row.Payload);
+                    break;
+
+                case SearchRowKind.Airplane:
+                    SetAirplane((bool)row.Payload);
+                    break;
+
                 case SearchRowKind.Window:
                     SwitchTo((Roda.ActionCentre.OpenWindow)row.Payload);
                     break;
@@ -599,6 +673,17 @@ namespace Roda.Search.Shell
                         {
                             SetVolume(level);   // 1629B: "vol 40"
                         }
+                        else if (QuickCommands.Brightness(_input.Text) is int bright)
+                        {
+                            SetBrightness(bright);   // 1629B: "bri 60"
+                        }
+#if !RODAPE
+                        else if (QuickCommands.Airplane(_input.Text) is AirplaneRequest plane)
+                        {
+                            SetAirplane(plane == AirplaneRequest.On
+                                || (plane == AirplaneRequest.Toggle && Roda.ActionCentre.AirplaneMode.IsOn() != true));   // 1629B
+                        }
+#endif
                         else if (Calculator.Evaluate(_input.Text) is double sum)
                         {
                             CopyAnswer(Calculator.CopyText(sum, System.Globalization.CultureInfo.CurrentCulture));   // 1629B
@@ -643,7 +728,11 @@ namespace Roda.Search.Shell
             // 1629B: a volume command, so Enter sets it
             foreach (SearchRow r in _rows)
             {
-                if (r.Kind == SearchRowKind.Volume) { _list.SelectedItem = r; return; }
+                if (r.Kind == SearchRowKind.Volume || r.Kind == SearchRowKind.Brightness || r.Kind == SearchRowKind.Airplane)
+                {
+                    _list.SelectedItem = r;
+                    return;
+                }
             }
             // 1629B: a sum's answer, so Enter copies it
             foreach (SearchRow r in _rows)
