@@ -10,8 +10,8 @@
     src\Roda\Resources\Welcome\rodaIcon.png        the Welcome window's picture: the icon, 107 x 105 (1870B, 6 Dec 2026)
     src\Roda.Common\Resources\dialogIconRoda.png   the message boxes' default picture: the wheel alone, 146 x 146, in
                                                    the see-through black of the other message-box pictures (1870B)
-  The wheel is the 1534 draft as picked: on a 100 x 100 grid,
-  rim r 30 (9 wide), hub r 7, four spokes from 7 to 28 from the middle (5 wide), turned 45 degrees (Erlend). Dev tool, not shipped. ASCII only.
+  The wheel, since 11 Dec 2026 the loading screen's (before: the 1534 draft, four spokes): on a 100 x 100 grid,
+  rim r 31 (7 wide), hub r 8, eight spokes from 5 to 29 from the middle (4.2 wide). Dev tool, not shipped. ASCII only.
     powershell -NoProfile -File art\Make-RodaMark.ps1 [-Sheet <png>]
 #>
 param([string]$Sheet = '')
@@ -44,17 +44,17 @@ function New-RoundRect([single]$X, [single]$Y, [single]$W, [single]$H, [single]$
 
 function Draw-Wheel([System.Drawing.Graphics]$G, [System.Drawing.Color]$Rim, [System.Drawing.Color]$Hub) {
     # the wheel on the 100 x 100 grid (the caller has scaled the graphics)
-    $rp = New-Object System.Drawing.Pen $Rim, 9
-    $G.DrawEllipse($rp, 20, 20, 60, 60); $rp.Dispose()
-    $sp = New-Object System.Drawing.Pen $Rim, 5
-    $sp.StartCap = 'Round'; $sp.EndCap = 'Round'
-    # the spokes turned 45 degrees, corner to corner (Erlend 4 Dec 2026)
-    $st = $G.Save(); $G.TranslateTransform(50, 50); $G.RotateTransform(45); $G.TranslateTransform(-50, -50)
-    $G.DrawLine($sp, 50, 43, 50, 22); $G.DrawLine($sp, 50, 57, 50, 78)
-    $G.DrawLine($sp, 43, 50, 22, 50); $G.DrawLine($sp, 57, 50, 78, 50); $sp.Dispose()
-    $G.Restore($st)
+    # 11 Dec 2026 (Erlend): the loading screen's wheel (WheelArt): rim r 31, 7 wide; eight spokes 5-29, 4.2 wide; hub r 8
+    $rp = New-Object System.Drawing.Pen $Rim, 7
+    $G.DrawEllipse($rp, 19, 19, 62, 62); $rp.Dispose()
+    $sp = New-Object System.Drawing.Pen $Rim, ([single]4.2)
+    for ($i = 0; $i -lt 8; $i++) {
+        $a = ($i + 0.5) * [Math]::PI / 4; $c = [Math]::Cos($a); $n = [Math]::Sin($a)
+        $G.DrawLine($sp, [single](50 + 5 * $c), [single](50 + 5 * $n), [single](50 + 29 * $c), [single](50 + 29 * $n))
+    }
+    $sp.Dispose()
     $hb = New-Object System.Drawing.SolidBrush $Hub
-    $G.FillEllipse($hb, 43, 43, 14, 14); $hb.Dispose()
+    $G.FillEllipse($hb, 42, 42, 16, 16); $hb.Dispose()
 }
 
 function New-IconBitmap([int]$Size, $P = $Dark) {
@@ -67,6 +67,8 @@ function New-IconBitmap([int]$Size, $P = $Dark) {
     $sb = New-Object System.Drawing.SolidBrush $P.Square
     $g.FillPath($sb, (New-RoundRect 0 0 100 100 18)); $sb.Dispose()
     if ($P.Edge) { $ep = New-Object System.Drawing.Pen $P.Edge, 3; $g.DrawPath($ep, (New-RoundRect 1.5 1.5 97 97 16.5)); $ep.Dispose() }
+    # the wheel a fifth larger than the grid's, so it fills the square (11 Dec 2026)
+    $g.TranslateTransform(50, 50); $g.ScaleTransform(1.2, 1.2); $g.TranslateTransform(-50, -50)
     Draw-Wheel $g $P.Rim $P.Hub
     $g.Dispose()
     $bmp = New-Object System.Drawing.Bitmap $Size, $Size, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)

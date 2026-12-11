@@ -145,15 +145,15 @@ namespace Roda.MenuBar
         private static double TopHeightFor(int tiles, int columns, bool editing)
         {
             if (tiles == 0) return 0;
-            int perRow = Math.Max(1, (int)((TopWidthFor(columns) - 16) / TileWidth));
-            return Math.Ceiling(tiles / (double)perRow) * TileHeight + 6 + (editing ? 20 : 0);
+            int perRow = Math.Max(1, (int)((TopWidthFor(columns) - 26) / TileWidth));
+            return Math.Ceiling(tiles / (double)perRow) * TileHeight + 14 + (editing ? 20 : 0);
         }
 
         private void ShowTop(int columns, bool searching)
         {
             int count = _top.Count + (_editing && !IsPE ? 1 : 0);
             topPanel.Visibility = count > 0 && !searching ? Visibility.Visible : Visibility.Collapsed;
-            topPanel.Width = TopWidthFor(columns);
+            topPanel.Width = TopWidthFor(columns) - 8;
             txtTopHint.Visibility = _editing ? Visibility.Visible : Visibility.Collapsed;
             txtTopHint.Text = _adding
                 ? AutoTranslate.Text("Now click a program below to put it on top. Press + again to stop.")
@@ -212,7 +212,7 @@ namespace Roda.MenuBar
             // what may be missed first; uninstallers and help files last
             string last = ReasonText(ProgramFilter.Helper);
             leftOutList.ItemsSource = lines.OrderBy(l => l.Reason == last).ThenBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-            leftOutPanel.Width = TopWidthFor(columns);
+            leftOutPanel.Width = TopWidthFor(columns) - 8;
             leftOutPanel.Visibility = lines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 #endif
         }
@@ -252,8 +252,9 @@ namespace Roda.MenuBar
         {
             void Look(Button button, bool on)
             {
-                button.SetResourceReference(BackgroundProperty, on ? "RodaAccent" : "MenuBackgroundGradient");
-                button.SetResourceReference(ForegroundProperty, on ? "MenuBackgroundGradient" : "RodaMuted");
+                if (on) button.SetResourceReference(BackgroundProperty, "RodaAccent");
+                else button.Background = Brushes.Transparent;
+                button.SetResourceReference(ForegroundProperty, on ? "MenuBackgroundGradient" : "RodaBarText");
             }
             Look(btnGroups, !AtoZ);
             Look(btnAtoZ, AtoZ);
@@ -366,7 +367,7 @@ namespace Roda.MenuBar
             {
                 var section = new ProgramsMenuSection { Heading = "", Key = "" };
                 section.Groups.Add(new ProgramsMenuGroup { Title = "", Category = apps.Skip(at).Take(rows).ToList(), TitleVisibility = Visibility.Collapsed });
-                var column = new ProgramsMenuColumn { Divider = new Thickness(columns.Count == 0 ? 0 : 1, 0, 0, 0) };
+                var column = new ProgramsMenuColumn();
                 column.Sections.Add(section);
                 columns.Add(column);
             }
@@ -379,7 +380,7 @@ namespace Roda.MenuBar
             if (sections.Count == 0) return columns;
             foreach (List<int> packed in ColumnPacker.Pack(sections.Select(s => s.Height).ToList(), room, maxColumns))
             {
-                var column = new ProgramsMenuColumn { Divider = new Thickness(columns.Count == 0 ? 0 : 1, 0, 0, 0) };
+                var column = new ProgramsMenuColumn();
                 column.Sections.AddRange(packed.Select(i => sections[i]));
                 columns.Add(column);
             }
