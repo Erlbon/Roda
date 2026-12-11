@@ -1339,7 +1339,7 @@ idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the 
   - **Code to take** (read 11 Dec 2026, `INSPIRATION-VALUE.md`, "WSA-Next's updater and APK reader, read"): for
     `ReleaseFetch`, resuming broken downloads, retries that wait for the network, and a size limit while downloading
     (**built 11 Dec 2026**);
-    for Roda's own update, going back to the previous version; for the Android room, reading an app's name and version
+    for Roda's own update, going back to the previous version (**built 11 Dec 2026**); for the Android room, reading an app's name and version
     from the file itself, `.apks`, `.apkm` and `.xapk` included, and the newer / same / older rule. MIT, ported to C#
     with its notice.
   - **Its future depends on Microsoft's host:** it works because WSA 2407's Windows side still runs on Windows 11.

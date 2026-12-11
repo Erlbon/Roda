@@ -25,8 +25,10 @@ namespace Roda
 #if !RODAPE
         private static DateTime? _lastLooked;              // this session only; Roda keeps no update state on disk
         private static ReleaseInfo _found;                 // the newer release the last check found, or null
-        private TextBlock _txtUpdateNewest, _txtUpdateStatus, _txtUpdateLooked;
-        private Button _btnCheck, _btnUpdate;
+        private static ReleaseInfo _goBack;                // the release "Go back" would take (11 Dec 2026), or null
+        private TextBlock _txtUpdateNewest, _txtUpdateStatus, _txtUpdateLooked, _txtGoBack;
+        private Button _btnCheck, _btnUpdate, _btnGoBack;
+        private StackPanel _rowGoBack;
         private CancellationTokenSource _updateCancel;
         private StackPanel _pnlPartUpdates;                // the parts' share of the answer (2624A, SettingsSpokesPanel.cs)
 #endif
@@ -80,6 +82,20 @@ namespace Roda
                 _txtUpdateStatus.Text = DisplayString.Translate("This Roda was unzipped, not installed with the setup, so it cannot update itself: fetch the new zip from the release page.");
             pnlUpdates.Children.Add(_txtUpdateStatus);
 
+            // 11 Dec 2026, after WSA-Next's roll back: "Go back to 0.4.700", shown once a check found an older release
+            // with a setup. Installed Rodas only, like "Update now"; it runs the older setup the same way.
+            if (installed)
+            {
+                _rowGoBack = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 0, 5, 8), Visibility = Visibility.Collapsed };
+                _btnGoBack = new Button { Padding = new Thickness(10, 2, 10, 2),
+                    ToolTip = "Downloads the earlier setup, checks it, and after one question runs it: Roda closes, goes back and starts again. Your settings stay." };
+                _btnGoBack.Click += async (s, e) => await installRelease(_goBack, back: true);
+                _rowGoBack.Children.Add(_btnGoBack);
+                _txtGoBack = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), Opacity = 0.8 };
+                _rowGoBack.Children.Add(_txtGoBack);
+                pnlUpdates.Children.Add(_rowGoBack);
+            }
+
             // Spoke Manager (10 Dec 2026, 2624A): the same check covers every part; their answer shows here
             _pnlPartUpdates = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(5, 0, 5, 8), Visibility = Visibility.Collapsed };
             pnlUpdates.Children.Add(_pnlPartUpdates);
@@ -97,6 +113,19 @@ namespace Roda
                 : string.Format(DisplayString.Translate("Last looked: {0}"), _lastLooked.Value.ToString("HH:mm"));
             if (_btnUpdate != null && RodaUpdater.InstalledWithSetup)
                 _btnUpdate.IsEnabled = _found != null && _found.Setup != null;
+            if (_rowGoBack != null)
+            {
+                _rowGoBack.Visibility = _goBack != null ? Visibility.Visible : Visibility.Collapsed;
+                if (_goBack != null)
+                {
+                    _btnGoBack.Content = string.Format(DisplayString.Translate("Go back to {0}"), _goBack.Version);
+                    _btnGoBack.IsEnabled = _btnCheck.IsEnabled;
+                    var from = RodaUpdater.UpdatedFrom;
+                    _txtGoBack.Text = from != null && _goBack.Version.Equals(from)
+                        ? string.Format(DisplayString.Translate("the version you had before, {0}"), _goBack.Published.ToLocalTime().ToString("d MMM yyyy"))
+                        : string.Format(DisplayString.Translate("the release before this one, {0}"), _goBack.Published.ToLocalTime().ToString("d MMM yyyy"));
+                }
+            }
         }
 
         private void showNewest(ReleaseInfo release)
@@ -126,6 +155,12 @@ namespace Roda
             _txtUpdateStatus.Text = DisplayString.Translate("Asking GitHub...");
             if (_txtSpokesStatus != null) _txtSpokesStatus.Text = DisplayString.Translate("Asking GitHub...");
             var (release, error) = await RodaUpdater.CheckAsync();
+            if (release != null && RodaUpdater.InstalledWithSetup)
+            {
+                var (back, backError) = await RodaUpdater.FindGoBackAsync();
+                _goBack = back;
+                if (backError != null) ShellLogger.Warning($"Updates: the release to go back to could not be found: {backError}");
+            }
             try
             {
                 await Roda.MenuBar.Spokes.SpokeManager.Instance.CheckAsync(release?.Release);
@@ -155,12 +190,16 @@ namespace Roda
             showSpokes();
         }
 
-        private async System.Threading.Tasks.Task updateNow()
+        private System.Threading.Tasks.Task updateNow() => installRelease(_found, back: false);
+
+        /// <summary>"Update now", and "Go back to ..." (<paramref name="back"/>): download the release's setup, check it,
+        /// ask once, run it.</summary>
+        private async System.Threading.Tasks.Task installRelease(ReleaseInfo release, bool back)
         {
-            var release = _found;
             if (release?.Setup == null) return;
             _btnCheck.IsEnabled = false;
             _btnUpdate.IsEnabled = false;
+            if (_btnGoBack != null) _btnGoBack.IsEnabled = false;
             _updateCancel = new CancellationTokenSource();
             string what = string.Format(DisplayString.Translate("Downloading {0} ({1}) from github.com/Erlbon/Roda to {2}"),
                 release.Setup.Name, UpdateRules.SizeText(release.Setup.Size), RodaUpdater.DownloadFolder);
@@ -177,8 +216,10 @@ namespace Roda
             _txtUpdateStatus.Text = string.Format(DisplayString.Translate("{0} is downloaded and matches SHA256SUMS.txt."), release.Setup.Name);
 
             RodaMessage.ShowOkCancel(this,
-                string.Format(DisplayString.Translate("Roda closes now, updates to {0} and starts again in a few seconds."), release.Version),
-                DisplayString.Translate("Update Roda"),
+                back
+                    ? string.Format(DisplayString.Translate("Roda closes now, goes back to {0} and starts again in a few seconds. Your settings stay, and Check for updates offers the newer Roda again."), release.Version)
+                    : string.Format(DisplayString.Translate("Roda closes now, updates to {0} and starts again in a few seconds."), release.Version),
+                DisplayString.Translate(back ? "Go back to an earlier Roda" : "Update Roda"),
                 RodaMessageImage.Default,
                 DisplayString.Translate("Go on"),
                 DisplayString.Translate("Cancel"),
@@ -187,7 +228,11 @@ namespace Roda
                     if (result == true)
                     {
                         if (!RodaUpdater.RunSetup(path))
+                        {
                             _txtUpdateStatus.Text = DisplayString.Translate("Not updated: the setup could not be started.");
+                            _btnCheck.IsEnabled = true;
+                            showUpdateState();
+                        }
                     }
                     else
                     {
