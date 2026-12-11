@@ -347,18 +347,6 @@ namespace Roda.FeatureDesktops
                 {
                     var wall = new FeatureWallpaper(s.Screen, d, WallpaperPrograms(d));
                     wall.MenuWanted += (w, p) => OpenMenu(m => FillDesktopMenu(w.Desktop, m));
-                    // the strip stays above the wallpaper (live test, 7 Dec 2026: it lay under it, and its pictures
-                    // were hidden), and so do a Web page desktop's pages
-                    wall.KeepUnder = () =>
-                    {
-                        var keep = new List<IntPtr>();
-                        IntPtr strip = StripHandle(d);
-                        if (strip != IntPtr.Zero) keep.Add(strip);
-#if !RODAPE
-                        if (IsWeb(d)) keep.AddRange(_open.Where(o => o.Desktop == d && o.Live).Select(o => o.Hwnd));
-#endif
-                        return keep;
-                    };
                     wall.Show();
                     _walls.Add(wall);
                 }
@@ -973,6 +961,7 @@ namespace Roda.FeatureDesktops
                     PlaceAll(d, windows, plan);
                     ShowStrip(d, windows, plan);
                     KeepAboveUnmovable(d, top);
+                    KeepRodaWindowsInFront(d, top, windows);
 
                     IntPtr large = windows.Count > 0 ? windows[0] : IntPtr.Zero;
                     if (d.Layout != FeatureLayout.Grid && !web) behind.UnionWith(order.Behind);

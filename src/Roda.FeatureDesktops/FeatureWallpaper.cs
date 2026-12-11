@@ -156,6 +156,7 @@ namespace Roda.FeatureDesktops
         private void OnSourceInitialized(object sender, EventArgs e)
         {
             _hwnd = new WindowInteropHelper(this).Handle;
+            Walls.Add(_hwnd);
             long ex = GetWindowLongPtr(_hwnd, GWL_EXSTYLE).ToInt64();
             SetWindowLongPtr(_hwnd, GWL_EXSTYLE, new IntPtr(ex | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW));
             HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
@@ -169,31 +170,33 @@ namespace Roda.FeatureDesktops
             // the work area now, not when the wallpaper was made: the bars dock after it is made (live test, 7 Dec 2026)
             System.Windows.Forms.Screen now = System.Windows.Forms.Screen.AllScreens.FirstOrDefault(s => s.DeviceName == _screen.DeviceName);
             System.Drawing.Rectangle r = Desktop.HideBars ? (now?.Bounds ?? _screen.Bounds) : (now?.WorkingArea ?? _screen.WorkingArea);
-            SetWindowPos(_hwnd, InsertAfter(), r.Left, r.Top, r.Width, r.Height, SWP_NOACTIVATE);
+            IntPtr after = InsertAfter();
+            SetWindowPos(_hwnd, after, r.Left, r.Top, r.Width, r.Height, SWP_NOACTIVATE | (after == _hwnd ? SWP_NOZORDER : 0));
         }
 
-        /// <summary>The window to go under so that this one lies just above the desktop: Roda's desktop if it is
-        /// there, else Windows' (Progman or the WorkerW behind the icons).</summary>
-        /// <summary>Roda's own windows that must stay above the wallpaper (a Web page desktop's pages; live test of
-        /// 7 Dec 2026: they lay under it). The wallpaper keeps just under the lowest of them.</summary>
-        public Func<IReadOnlyCollection<IntPtr>> KeepUnder { get; set; }
+        /// <summary>Every feature wallpaper open now: on one layer, so their order among themselves does not matter.</summary>
+        private static readonly HashSet<IntPtr> Walls = new HashSet<IntPtr>();
 
+        /// <summary>The window to go under so that this one lies just above the desktop: Roda's desktop if it is
+        /// there, else Windows' (Progman or the WorkerW behind the icons). This window itself when it is there already.
+        /// 11 Dec 2026: Roda's desktop may be a child of Windows' own (Progman), and then the window before it is none,
+        /// or another child. None is HWND_TOP to SetWindowPos: the wallpaper came over every window on its screen, Roda
+        /// Settings too, at each layout. So the order is read from the top-level window the desktop is in.</summary>
         private IntPtr InsertAfter()
         {
-            IReadOnlyCollection<IntPtr> keep = KeepUnder?.Invoke();
-            if (keep != null && keep.Count > 0)
-            {
-                IntPtr lowest = IntPtr.Zero;
-                for (IntPtr w = Native.GetWindow(_hwnd, GW_HWNDFIRST); w != IntPtr.Zero; w = Native.GetWindow(w, GW_HWNDNEXT))
-                    if (keep.Contains(w)) lowest = w;
-                if (lowest != IntPtr.Zero) return lowest;
-            }
             IntPtr anchor = RodaDesktopWindow?.Invoke() ?? IntPtr.Zero;
             if (anchor == IntPtr.Zero || !IsWindow(anchor) || !IsWindowVisible(anchor))
                 anchor = ManagedShell.Common.Helpers.WindowHelper.GetLowestDesktopParentHwnd();
+            if (anchor != IntPtr.Zero) anchor = Native.GetAncestor(anchor, Native.GA_ROOT);
             if (anchor == IntPtr.Zero) return HWND_BOTTOM;
+
+            // only hidden windows and other feature wallpapers between this one and the desktop: it is in its place
+            IntPtr w = Native.GetWindow(anchor, GW_HWNDPREV);
+            while (w != IntPtr.Zero && w != _hwnd && (Walls.Contains(w) || !IsWindowVisible(w))) w = Native.GetWindow(w, GW_HWNDPREV);
+            if (w == _hwnd) return _hwnd;
+
             IntPtr above = Native.GetWindow(anchor, GW_HWNDPREV);
-            return above == IntPtr.Zero ? IntPtr.Zero /* HWND_TOP */ : above;
+            return above == IntPtr.Zero ? HWND_BOTTOM : above;   // never HWND_TOP
         }
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -224,6 +227,12 @@ namespace Roda.FeatureDesktops
             base.OnClosing(e);
         }
 
+        protected override void OnClosed(EventArgs e)
+        {
+            Walls.Remove(_hwnd);
+            base.OnClosed(e);
+        }
+
         public void CloseWallpaper()
         {
             _allowClose = true;
@@ -236,7 +245,7 @@ namespace Roda.FeatureDesktops
         private const int GWL_EXSTYLE = -20;
         private const long WS_EX_NOACTIVATE = 0x08000000, WS_EX_TOOLWINDOW = 0x00000080;
         private const int WM_WINDOWPOSCHANGING = 0x0046, WM_MOUSEACTIVATE = 0x0021, MA_NOACTIVATE = 3;
-        private const uint SWP_NOACTIVATE = 0x0010, SWP_NOZORDER = 0x0004, GW_HWNDPREV = 3, GW_HWNDFIRST = 0, GW_HWNDNEXT = 2;
+        private const uint SWP_NOACTIVATE = 0x0010, SWP_NOZORDER = 0x0004, GW_HWNDPREV = 3;
         private static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
 
         [DllImport("user32.dll")] private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);

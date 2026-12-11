@@ -34,6 +34,23 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void A_list_other_than_Media_finds_its_programs_too() // 11 Dec 2026: the AI list never found any
+        {
+            var ci = System.StringComparer.OrdinalIgnoreCase;
+            var links = new System.Collections.Generic.Dictionary<string, string>(ci) { ["no-such-ai.exe"] = @"C:\Ai\no-such-ai.exe" };
+            var packages = new System.Collections.Generic.Dictionary<string, string>(ci) { ["Claude_pzs8sxrjxfjjc"] = "Claude" };
+            var found = ProgramFinder.Find(new[]
+            {
+                new KindProgram(FeatureKinds.Ai, "One", "no-such-ai.exe"),
+                new KindProgram(FeatureKinds.Ai, "Claude", "no-such-claude.exe") { AppIds = new[] { "Claude_pzs8sxrjxfjjc" } },
+                new KindProgram(FeatureKinds.Ai, "Missing", "no-such-other.exe"),
+            }, links, packages);
+            Assert.Equal(2, found.Count);
+            Assert.Equal(@"C:\Ai\no-such-ai.exe", found[0].Path);
+            Assert.Equal("Claude_pzs8sxrjxfjjc!Claude", found[1].AppUserModelId);
+        }
+
+        [Fact]
         public void A_loop_in_the_parents_ends_the_walk()
         {
             var tree = ProgramFigures.Tree(5, new (uint, uint)[] { (5, 6), (6, 5) });
