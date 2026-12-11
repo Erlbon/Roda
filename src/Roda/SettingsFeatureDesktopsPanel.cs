@@ -16,7 +16,7 @@ namespace Roda
             Roda.FeatureDesktops.FeatureDesktopHost host = Roda.FeatureDesktops.FeatureDesktopHost.Instance;
             if (host == null || !(TabDesktop.Parent is TabControl tabs)) return;
             var page = new Roda.FeatureDesktops.FeatureDesktopsPage(host, TryFindResource("SettingGroupHeader") as Style);
-            TabFeatureDesktops = new TabItem { Header = "Feature desktops", Content = page };
+            TabFeatureDesktops = new TabItem { Header = "Rooms", Content = page };
             tabs.Items.Insert(tabs.Items.IndexOf(TabDesktop) + 1, TabFeatureDesktops);
 #endif
         }
