@@ -26,6 +26,18 @@ namespace Roda.Common
         public void Reset() => _sum = 0;
     }
 
+    /// <summary>
+    /// Roda addition (11 Dec 2026, 1629B): the default speaker's volume for the search fields, filled in by the menu bar
+    /// (which has the Windows audio code); null where there is none (RodaPE). Set: 0 mutes, anything else sets the level
+    /// and unmutes. Current: the level in percent and whether it is muted, or null when no speaker answers.
+    /// </summary>
+    public static class SpeakerVolume
+    {
+        public static Action<int> Set;
+        public static Func<(int Percent, bool Muted)?> Current;
+        public static bool Available => Set != null;
+    }
+
     public static class VolumeLogic
     {
         /// <summary>The number of bars in the stepped edge with a needle (2707A).</summary>
@@ -79,6 +91,14 @@ namespace Roda.Common
 
         /// <summary>The tooltip and the accessible value, in English; the caller translates it.</summary>
         public static string Describe(bool muted, int percent) => muted ? "Volume: muted" : "Volume: " + percent + " %";
+
+        /// <summary>
+        /// Roda addition (11 Dec 2026, 1629B; Erlend: "Also add volume control. Vol 0 mutes, Vol 100 is full"): the
+        /// percent a search-field volume command asks for, or null when the text is not one. "vol 40", "volume 40",
+        /// "volum 40" (Norwegian), with or without a space first and a "%" after; 0 to 100 only. Whole words, so a
+        /// file called "volcano 2" stays a search.
+        /// </summary>
+        public static int? Command(string text) => QuickCommands.Level(text, "vol", "volume", "volum");
 
         /// <summary>The order of the program list (2704B): playing ones first, then by name, system sounds last.</summary>
         public static int CompareProgram(bool aActive, string aName, bool aSystem, bool bActive, string bName, bool bSystem)

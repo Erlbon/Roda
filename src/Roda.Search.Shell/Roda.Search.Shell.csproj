@@ -16,6 +16,8 @@
     <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
     <ProjectReference Include="..\Roda.Infrastructure\Roda.Infrastructure.csproj" />
     <ProjectReference Include="..\Roda.Machines\Roda.Machines.csproj" />
+    <!-- the open windows, for switching to one by name (1629B, 11 Dec 2026) -->
+    <ProjectReference Include="..\Roda.ActionCentre\Roda.ActionCentre.csproj" />
     <!-- The search engine: Spoke-Indago since 11 Dec 2026 (Spokes/Spoke-Indago) -->
     <ProjectReference Include="..\..\Spokes\Spoke-Indago\src\Indago.Engine\Indago.Engine.csproj" />
   </ItemGroup>

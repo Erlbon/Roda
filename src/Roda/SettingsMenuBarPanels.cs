@@ -278,6 +278,8 @@ namespace Roda
             _takenMarks.Add((HotKeyStatus.RodaMenu, txtRodaMenuHotKeyTaken));
             addKeyRow("Calendar", HotKeyStatus.Calendar, () => _settings.EnableCalendarHotKey, v => _settings.EnableCalendarHotKey = v, () => _settings.CalendarHotKey, v => _settings.CalendarHotKey = v);
             addKeyRow("Search box", HotKeyStatus.Search, () => _settings.EnableSearchHotKey, v => _settings.EnableSearchHotKey = v, () => _settings.SearchHotKey, v => _settings.SearchHotKey = v);
+            // Roda addition (11 Dec 2026, 1629B): Alt+Space
+            addKeyRow("Search in the centre", HotKeyStatus.CentreSearch, () => _settings.EnableCentreSearchHotKey, v => _settings.EnableCentreSearchHotKey = v, () => _settings.CentreSearchHotKey, v => _settings.CentreSearchHotKey = v);
 #if !RODAPE
             addKeyRow("Status panel", HotKeyStatus.ActionCentre, () => _settings.EnableActionCentreHotKey, v => _settings.EnableActionCentreHotKey = v, () => _settings.ActionCentreHotKey, v => _settings.ActionCentreHotKey = v);
             // Roda addition (7 Dec 2026, 2040A): the Settings menu's key, off by default

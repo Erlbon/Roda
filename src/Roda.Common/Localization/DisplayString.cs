@@ -739,6 +739,7 @@ namespace Roda.Common.Localization
         public static string sWhatIsWhere_RodaBar => getString();
         public static string sWhatIsWhere_Overlay => getString();
         public static string sKeys_SearchBox => getString();
+        public static string sKeys_CentreSearch => getString();
         public static string sKeys_Run => getString();
         public static string sKeys_ShowDesktop => getString();
         public static string sKeys_ThisPC => getString();

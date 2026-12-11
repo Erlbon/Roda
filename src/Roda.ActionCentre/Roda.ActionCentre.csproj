@@ -27,4 +27,22 @@
     <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
   </ItemGroup>
 
+  <!-- Roda addition (11 Dec 2026, 1629B): Wi-Fi and Bluetooth on and off for the search fields go through Windows' own
+       radio switches (Windows.Devices.Radios, a WinRT API), which need no administrator rights. Reached the way
+       Spoke-Fanum reaches Windows' text reader: the two projection DLLs straight from Microsoft's package, so the
+       build stays net10.0-windows. Roda already ships them beside Roda.exe for Fanum. RodaPE has neither the API nor
+       the DLLs, so its build leaves this out (the radio code is #if !RODAPE). -->
+  <PropertyGroup>
+    <RodaWindowsSdkNet>$(NuGetPackageRoot)microsoft.windows.sdk.net.ref\10.0.19041.57\lib\net8.0\</RodaWindowsSdkNet>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(RodaPE)'!='true'">
+    <PackageDownload Include="Microsoft.Windows.SDK.NET.Ref" Version="[10.0.19041.57]" />
+    <Reference Include="Microsoft.Windows.SDK.NET">
+      <HintPath>$(RodaWindowsSdkNet)Microsoft.Windows.SDK.NET.dll</HintPath>
+    </Reference>
+    <Reference Include="WinRT.Runtime">
+      <HintPath>$(RodaWindowsSdkNet)WinRT.Runtime.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
 </Project>
