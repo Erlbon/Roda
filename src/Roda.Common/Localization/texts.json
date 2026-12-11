@@ -5713,6 +5713,7 @@
   "Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar": "keep (folder)",
   "Roda pinned programs": "keep (thread name)",
   "Spokes": "name (Roda's engines are named Spoke-something; the page keeps the name)",
+  "Start Menu": "keep (folder name)",
   "M1.5,3.5 h4.5 l1.5,1.5 h7 v8.5 h-13 z": "keep (icon path data)",
   "M2,10 h12 v3.5 h-12 z M2,10 l1.8,-5.5 h8.4 l1.8,5.5 M11.5,11.7 h.01": "keep (icon path data)",
   "M2,2 L6.5,6.5 L2,11": "keep (icon path data)",
