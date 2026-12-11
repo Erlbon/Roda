@@ -2,6 +2,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/netfx/2009/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:l10n="clr-namespace:Roda.Common.Localization;assembly=Roda.Common"
+                    xmlns:common="clr-namespace:Roda.Common;assembly=Roda.Common"
                     xmlns:system="clr-namespace:System;assembly=mscorlib">
     <!-- Font resources -->
     <!-- RodaPE change (2 Dec 2026): fallbacks. WinPE has no Corbel; a TextBox whose fonts are all missing makes WPF
@@ -855,8 +856,12 @@
                                     <Border x:Name="SubMenuBorder" Style="{StaticResource ResourceKey=RodaMenuInnerBorderStyle}">
                                         <Grid x:Name="SubMenu"
                                               Grid.IsSharedSizeScope="True">
-                                            <!-- StackPanel holds children of the menu. This is set by IsItemsHost=True -->
-                                            <StackPanel IsItemsHost="True"
+                                            <!-- Holds the children of the menu, in a plain stack or (11 Dec 2026, MenuBoxes.On) in
+                                                 rounded boxes -->
+                                            <common:BoxedMenuPanel IsItemsHost="True"
+                                                        Boxed="{TemplateBinding common:MenuBoxes.On}"
+                                                        Fill="{DynamicResource RodaBarRise}"
+                                                        Line="{DynamicResource RodaBarLine}"
                                                         KeyboardNavigation.DirectionalNavigation="Cycle" />
                                         </Grid>
                                     </Border>
@@ -866,6 +871,36 @@
                     </Border>
                     <!-- These triggers re-configure the four arrangements of MenuItem to show different levels of menu via Role -->
                     <ControlTemplate.Triggers>
+                        <!-- 11 Dec 2026: a menu in rounded boxes, and a line inside one -->
+                        <Trigger Property="common:MenuBoxes.On"
+                                 Value="True">
+                            <Setter Property="CornerRadius"
+                                    TargetName="SubMenuBorder"
+                                    Value="0,0,12,12" />
+                        </Trigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Path=(common:MenuBoxes.On), RelativeSource={RelativeSource Self}}"
+                                           Value="True" />
+                                <Condition Binding="{Binding Path=AppBarEdge, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type Window}}}"
+                                           Value="Bottom" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="CornerRadius"
+                                    TargetName="SubMenuBorder"
+                                    Value="12,12,0,0" />
+                        </MultiDataTrigger>
+                        <Trigger Property="common:MenuBoxes.InBox"
+                                 Value="True">
+                            <Setter Property="CornerRadius"
+                                    TargetName="Border"
+                                    Value="5" />
+                            <Setter Property="TextElement.Foreground"
+                                    TargetName="IGTHost"
+                                    Value="{DynamicResource ResourceKey=RodaMuted}" />
+                            <Setter Property="HorizontalAlignment"
+                                    TargetName="IGTHost"
+                                    Value="Right" />
+                        </Trigger>
                         <!-- Role = TopLevelHeader : this is the root menu item in a menu; the Popup expands down -->
                         <Trigger Property="Role"
                                  Value="TopLevelHeader">
@@ -1126,7 +1161,10 @@
 												Style="{StaticResource ResourceKey=RodaMenuInnerBorderStyle}">
 											<Grid x:Name="SubMenu"
 												  Grid.IsSharedSizeScope="True">
-												<StackPanel IsItemsHost="True"
+												<common:BoxedMenuPanel IsItemsHost="True"
+															Boxed="{TemplateBinding common:MenuBoxes.On}"
+															Fill="{DynamicResource RodaBarRise}"
+															Line="{DynamicResource RodaBarLine}"
 															KeyboardNavigation.DirectionalNavigation="Cycle" />
 											</Grid>
 										</Border>
@@ -1137,6 +1175,24 @@
 					</Border>
 					<!-- These triggers re-configure the four arrangements of MenuItem to show different levels of menu via Role -->
 					<ControlTemplate.Triggers>
+						<!-- 11 Dec 2026: a menu in rounded boxes -->
+						<Trigger Property="common:MenuBoxes.On"
+								 Value="True">
+							<Setter Property="CornerRadius"
+									TargetName="SubMenuBorder"
+									Value="0,0,12,12" />
+						</Trigger>
+						<MultiDataTrigger>
+							<MultiDataTrigger.Conditions>
+								<Condition Binding="{Binding Path=(common:MenuBoxes.On), RelativeSource={RelativeSource Self}}"
+										   Value="True" />
+								<Condition Binding="{Binding Path=AppBarEdge, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type Window}}}"
+										   Value="Bottom" />
+							</MultiDataTrigger.Conditions>
+							<Setter Property="CornerRadius"
+									TargetName="SubMenuBorder"
+									Value="12,12,0,0" />
+						</MultiDataTrigger>
 						<DataTrigger Binding="{Binding Path=AppBarEdge, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type Window}}}"
 									 Value="Bottom">
 							<DataTrigger.Setters>
@@ -1444,11 +1500,33 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Separator}">
                     <StackPanel>
-                        <Border Width="auto"
+                        <Border x:Name="line"
+                                Width="auto"
                                 Height="1"
                                 Margin="4,3,4,3"
                                 Background="{DynamicResource ResourceKey=MenuSeparator}" />
+                        <!-- 11 Dec 2026: the heading of a box (MenuBoxes) -->
+                        <TextBlock x:Name="title"
+                                   Text="{TemplateBinding common:MenuBoxes.Title}"
+                                   Margin="8,1,8,4"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource ResourceKey=RodaAccent}" />
                     </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="common:MenuBoxes.Title"
+                                 Value="{x:Null}">
+                            <Setter TargetName="title"
+                                    Property="Visibility"
+                                    Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="common:MenuBoxes.InBox"
+                                 Value="True">
+                            <Setter TargetName="line"
+                                    Property="Visibility"
+                                    Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
