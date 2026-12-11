@@ -91,6 +91,17 @@ namespace Roda
             {
                 return 1;
             }
+            // 11 Dec 2026: "/signin-start=on|off" (the installer) only switches Roda's start at sign-in
+            if (SignInStart.TryRunFromCommandLine(args, out int signInExit))
+            {
+                return signInExit;
+            }
+            // started by the sign-in task, maybe before Explorer: wait for it, so Roda does not take itself for the shell
+            if (SignInStartTask.HasSignInArg(args))
+            {
+                if (!SignInStart.WaitForExplorer()) return 1;
+                StartupTimer.Start();   // the start-time line counts from here, not from the wait
+            }
             if (Watchdog.BeforeShellStart(args))
             {
                 return 1;   // 1: an intentional end, so Windows does not start its own shell as well
@@ -111,6 +122,7 @@ namespace Roda
             }
             StartupMarks.Mark("single-instance");
 #if !RODAPE
+            Roda.Common.Loading.StartScreen.Show();   // 11 Dec 2026: the wheel on the screen until Roda is ready
             TaskbarNote.AtStart();   // 1807A: a setting a crashed Roda left behind goes back first
 #endif
 
