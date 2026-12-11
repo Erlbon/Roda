@@ -22,7 +22,7 @@
             <Setter Property="Foreground"
                     Value="#ffffff" />
             <Setter Property="FontFamily"
-                    Value="Segoe UI" />
+                    Value="{DynamicResource GlobalFontFamily}" />
             <Setter Property="FontSize"
                     Value="10" />
             <Setter Property="Template">
@@ -100,7 +100,7 @@
             <Setter Property="HorizontalAlignment"
                     Value="Left" />
             <Setter Property="FontFamily"
-                    Value="Segoe UI" />
+                    Value="{DynamicResource GlobalFontFamily}" />
             <Setter Property="FontSize"
                     Value="12" />
             <Setter Property="Height"
