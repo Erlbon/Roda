@@ -27,7 +27,7 @@ namespace Roda.AppGrabber
         public const string NewGroupName = "New";
 
         /// <summary>The version of the sorting; the existing menu is re-sorted once when it changes (2382C).</summary>
-        public const string SortVersion = "freedesktop 1";
+        public const string SortVersion = "freedesktop 2";
 
         /// <summary>What identifies a program between starts: the Store app's id, or the shortcut's path.</summary>
         public static string KeyOf(ApplicationInfo app) =>
@@ -115,7 +115,20 @@ namespace Roda.AppGrabber
 
         public static void MarkResorted() => WriteLines(SortedFile, new[] { SortVersion });
 
-        private static void WriteLines(string file, IEnumerable<string> lines)
+        /// <summary>Roda addition (11 Dec 2026): the path of one of these files.</summary>
+        internal static string FileInDataFolder(string name) => Path.Combine(Folder, name);
+
+        internal static string[] ReadLines(string file)
+        {
+            try { return File.Exists(file) ? File.ReadAllLines(file).Where(l => l.Length > 0).ToArray() : Array.Empty<string>(); }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"ProgramSorter: could not read {file}: {ex.Message}");
+                return Array.Empty<string>();
+            }
+        }
+
+        internal static void WriteLines(string file, IEnumerable<string> lines)
         {
             try
             {

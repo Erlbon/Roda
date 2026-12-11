@@ -228,6 +228,7 @@ namespace Roda.AppGrabber
                     .Where(a => a != null && !string.IsNullOrEmpty(a.Name))
                     .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
                     .ToList();
+                FindLeftOut(list);
                 _installed = list;
                 ShellLogger.Info($"AppGrabberService: the shared program list was read in {clock.ElapsedMilliseconds} ms ({list.Count(a => !a.IsHelper)} programs, {list.Count(a => a.IsHelper)} helpers)");
             }
@@ -247,6 +248,67 @@ namespace Roda.AppGrabber
             lock (_cacheLock) { again = _readAgain; _readAgain = false; }
             if (again) ScheduleRead();
         }
+
+        #region What the menu leaves out (Roda, 11 Dec 2026)
+        private volatile Dictionary<string, string> _leftOut;
+        private HashSet<string> _kept;
+        private readonly object _filterLock = new object();
+
+        /// <summary>The entries the menu leaves out, key -> reason (ProgramFilter); what the last read found, kept between
+        /// starts.</summary>
+        public IReadOnlyDictionary<string, string> LeftOut
+        {
+            get
+            {
+                if (_leftOut == null) lock (_filterLock) { _leftOut ??= ProgramFilter.ReadLeftOut(); }
+                return _leftOut;
+            }
+        }
+
+        /// <summary>What the user put back in the menu.</summary>
+        public IReadOnlyCollection<string> Kept { get { lock (_filterLock) { return (_kept ??= ProgramFilter.ReadKept()).ToList(); } } }
+
+        private void FindLeftOut(List<ApplicationInfo> list)
+        {
+            lock (_filterLock)
+            {
+                _kept ??= ProgramFilter.ReadKept();
+                Dictionary<string, string> found = ProgramFilter.Find(list, _kept);
+                foreach (ApplicationInfo app in list)
+                    if (app.IsHelper && _kept.Contains(ProgramSorter.KeyOf(app))) app.IsHelper = false;
+                Dictionary<string, string> before = _leftOut ?? ProgramFilter.ReadLeftOut();
+                _leftOut = found;
+                if (before.Count != found.Count || found.Any(f => !before.TryGetValue(f.Key, out string r) || r != f.Value)) ProgramFilter.WriteLeftOut(found);
+            }
+        }
+
+        /// <summary>Puts an entry back in the menu, or leaves it out again.</summary>
+        public void KeepProgram(ApplicationInfo app, bool keep)
+        {
+            if (ReferenceEquals(app, null)) return;
+            string key = ProgramSorter.KeyOf(app);
+            lock (_filterLock)
+            {
+                _kept ??= ProgramFilter.ReadKept();
+                if (keep) _kept.Add(key); else _kept.Remove(key);
+                ProgramFilter.WriteKept(_kept);
+                if (keep && app.IsHelper)
+                {
+                    app.IsHelper = false;
+                    ProgramSorter.SortAll(CategoryList, new[] { app },
+                        a => ProgramClassifier.Classify(ProgramFacts.Read(a), null, ProgramTable.Shipped), ProgramSorter.ReadMoves());
+                    Save();
+                }
+                // (an entry that was a helper is one again once the list has been read again)
+                var found = new Dictionary<string, string>(LeftOut, StringComparer.Ordinal);
+                if (keep) found.Remove(key);
+                else found[key] = ProgramFilter.Find(_installed ?? new List<ApplicationInfo>(), _kept).TryGetValue(key, out string reason) ? reason : ProgramFilter.Helper;
+                _leftOut = found;
+                ProgramFilter.WriteLeftOut(found);
+            }
+            if (!keep) ScheduleRead();
+        }
+        #endregion
 
         /// <summary>Something changed: read again once things have been quiet for two seconds (an install writes many
         /// files); a change during a read reads again after it.</summary>
@@ -517,6 +579,10 @@ namespace Roda.AppGrabber
                         link.GetPath(builder, 260, out ManagedShell.ShellFolders.Structs.WIN32_FIND_DATA pfd, ManagedShell.ShellFolders.Enums.SLGP_FLAGS.SLGP_RAWPATH);
 
                         target = builder.ToString();
+                        // Roda addition (11 Dec 2026): for ProgramFilter
+                        StringBuilder arguments = new StringBuilder(1024);
+                        link.GetArguments(arguments, arguments.Capacity);
+                        ai.Arguments = arguments.ToString();
                         Marshal.FinalReleaseComObject(link);
                     }
                     catch (Exception ex)
@@ -921,6 +987,10 @@ namespace Roda.AppGrabber
         event EventHandler InstalledAppsChanged;
         System.Threading.Tasks.Task<List<ApplicationInfo>> StartInstalledRead();
         void PreloadIcons();
+        // Roda addition (11 Dec 2026): what the menu leaves out, and what the user put back
+        IReadOnlyDictionary<string, string> LeftOut { get; }
+        IReadOnlyCollection<string> Kept { get; }
+        void KeepProgram(ApplicationInfo app, bool keep);
         bool IsNewList { get; }   // Roda addition (6 Dec 2026, 2026A)
 
         void AddByPath(string[] fileNames, AppCategoryType categoryType);

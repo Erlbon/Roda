@@ -98,11 +98,170 @@
                 </ControlTemplate.Triggers>
             </ControlTemplate>
 
-            <!-- One program: Cairo's own item (icon, name, right-click menu), unchanged. -->
+            <!-- Roda change (11 Dec 2026, speed): one right-click menu for all the rows (each row had its own), and a row's own
+                 light template without the submenu every menu item carries. -->
+            <ContextMenu x:Key="ProgramContextMenu" Opened="ctxProgramsItem_Opened">
+                <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_Open)}" Click="programsMenu_Open" />
+                <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_OpenAsAdministrator)}" Click="programsMenu_OpenAsAdmin" Name="miProgramsItemAdmin" />
+                <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_RunAsUser)}" Click="programsMenu_OpenRunAs" Visibility="Collapsed" Name="miProgramsItemRunAs" />
+                <!-- RodaPE change (2 Dec 2026, card 413): "Add to Quick Launch" removed (nothing shows Quick Launch) -->
+                <Separator />
+                <MenuItem Header="{Binding Path=(l10n:DisplayString.sProgramsMenu_ChangeCategory)}" Name="miProgramsChangeCategory" SubmenuOpened="miProgramsChangeCategory_SubmenuOpened">
+                    <MenuItem Header="" />
+                </MenuItem>
+                <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_Rename)}" Click="programsMenu_Rename" />
+                <MenuItem Header="{Binding Path=(l10n:DisplayString.sProgramsMenu_RemoveFromMenu)}" Click="programsMenu_Remove" />
+                <!-- RodaPE change (2 Dec 2026, card 443): named so the PE build can hide them (ProgramsMenu.xaml.cs) -->
+                <Separator Name="sepProgramsItemProperties" />
+                <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_Properties)}" Click="programsMenu_Properties" Name="miProgramsItemProperties" />
+            </ContextMenu>
+
+            <Style x:Key="ProgramRow" TargetType="MenuItem">
+                <Setter Property="Foreground" Value="{DynamicResource MenuItemForeground}" />
+                <Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />
+                <Setter Property="FontSize" Value="{DynamicResource MediumFontSize}" />
+                <Setter Property="FontWeight" Value="Normal" />
+                <Setter Property="MinHeight" Value="24" />
+                <Setter Property="ContextMenu" Value="{StaticResource ProgramContextMenu}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="MenuItem">
+                            <Border x:Name="bd" Background="Transparent">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
+                                    <ContentPresenter ContentSource="Icon" Margin="8,0,6,0" VerticalAlignment="Center" />
+                                    <ContentPresenter ContentSource="Header" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsHighlighted" Value="True">
+                                    <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuItemHoverGradient}" />
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuItemHoverGradient}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Roda addition (11 Dec 2026): an icon on top of the menu -->
+            <Style x:Key="TopTile" TargetType="MenuItem" BasedOn="{StaticResource ProgramRow}">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="MenuItem">
+                            <Border x:Name="bd" Background="Transparent" CornerRadius="4">
+                                <ContentPresenter ContentSource="Header" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsHighlighted" Value="True">
+                                    <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuItemHoverGradient}" />
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuItemHoverGradient}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <ControlTemplate x:Key="TakeOffButton" TargetType="Button">
+                <Border Width="17" Height="17" CornerRadius="8.5" Background="#FFE0473C">
+                    <Path Data="M5,5 L12,12 M12,5 L5,12" Stroke="White" StrokeThickness="1.6" />
+                </Border>
+            </ControlTemplate>
+
+            <DataTemplate x:Key="TopTileTemplate">
+                <Grid x:Name="root" Width="84" Height="68">
+                    <MenuItem x:Name="tile" Style="{StaticResource TopTile}" Click="topTile_Click" ToolTip="{Binding Name}"
+                              AutomationProperties.Name="{Binding Name}"
+                              StaysOpenOnClick="{Binding Path=(local:ProgramsMenu.Editing), RelativeSource={RelativeSource Self}}">
+                        <MenuItem.Header>
+                            <StackPanel Width="78" Height="66" Margin="3,0">
+                                <Image Source="{Binding Icon}" Width="32" Height="32" Margin="0,5,0,1" />
+                                <TextBlock Text="{Binding Name}" FontSize="11" LineHeight="13" LineStackingStrategy="BlockLineHeight" MaxHeight="26"
+                                           TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <Button x:Name="takeOff" Template="{StaticResource TakeOffButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,7,0"
+                            Focusable="False" PreviewMouseLeftButtonDown="topTakeOff_Click" ToolTip="Take it off the top"
+                            AutomationProperties.Name="Take it off the top" Visibility="Collapsed" />
+                    <Border x:Name="plus" Margin="3" CornerRadius="4" BorderThickness="1.3" BorderBrush="{DynamicResource RodaMuted}" Background="Transparent"
+                            MouseLeftButtonUp="topPlus_Click" Cursor="Hand" Visibility="Collapsed">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="+" FontSize="22" LineHeight="26" LineStackingStrategy="BlockLineHeight" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource MenuItemForeground}" />
+                            <TextBlock Text="Add icon" FontSize="11" HorizontalAlignment="Center" Foreground="{DynamicResource RodaMuted}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <DataTemplate.Triggers>
+                    <Trigger SourceName="root" Property="local:ProgramsMenu.Editing" Value="True">
+                        <Setter TargetName="takeOff" Property="Visibility" Value="Visible" />
+                    </Trigger>
+                    <DataTrigger Binding="{Binding IsPlus}" Value="True">
+                        <Setter TargetName="tile" Property="Visibility" Value="Collapsed" />
+                        <Setter TargetName="takeOff" Property="Visibility" Value="Collapsed" />
+                        <Setter TargetName="plus" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsAdding}" Value="True">
+                        <Setter TargetName="plus" Property="Background" Value="#552F7FED" />
+                        <Setter TargetName="plus" Property="BorderBrush" Value="{StaticResource EditTickBrush}" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+
+            <!-- One program outside edit mode: its icon, its name, and the blue dot of a new one. -->
             <DataTemplate x:Key="ProgramItemTemplate">
+                <MenuItem Style="{StaticResource ProgramRow}" Click="programRow_Click">
+                    <MenuItem.Icon>
+                        <Grid Width="16" Height="16">
+                            <Image Source="{Binding Path=Icon, Mode=OneWay, FallbackValue={StaticResource NullIcon}, TargetNullValue={StaticResource NullIcon}}"
+                                Height="16"
+                                Width="16" />
+                            <!-- Roda addition (10 Dec 2026, 2650A): an Android app gets a small green mark on its icon's corner -->
+                            <Ellipse Width="7" Height="7" Fill="#3DDC84" Stroke="White" StrokeThickness="1" Margin="0,0,-2,-2"
+                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" ToolTip="Android app">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Path=IsAndroid, Mode=OneWay, FallbackValue=False}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                        </Grid>
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <DockPanel Width="191" LastChildFill="True">
+                            <Ellipse DockPanel.Dock="Right" Width="7" Height="7" Margin="6,0,2,0" VerticalAlignment="Center" Fill="#FF2F7FED">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Path=IsNew}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding Path=Name}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </MenuItem.Header>
+                </MenuItem>
+            </DataTemplate>
+
+            <!-- One program in edit mode: Cairo's own item (icon, name) with the tick, the tag and the bin. -->
+            <DataTemplate x:Key="ProgramEditTemplate">
                 <!-- Roda change (8 Dec 2026, 2383A 2389A): in edit mode a click shows or hides the program and the menu stays
                      open; a press and move drags it to another category -->
-                <MenuItem Click="programRow_Click"
+                <MenuItem Style="{StaticResource ProgramRow}" Click="programRow_Click"
                           StaysOpenOnClick="{Binding Path=(local:ProgramsMenu.Editing), RelativeSource={RelativeSource Self}}"
                           PreviewMouseLeftButtonDown="programRow_PreviewMouseLeftButtonDown" PreviewMouseMove="programRow_PreviewMouseMove">
                     <MenuItem.Opacity>
@@ -132,23 +291,6 @@
                             </Ellipse>
                         </Grid>
                     </MenuItem.Icon>
-                    <MenuItem.ContextMenu>
-                        <ContextMenu Name="ctxProgramsItem" Opened="ctxProgramsItem_Opened">
-                            <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_Open)}" Click="programsMenu_Open" />
-                            <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_OpenAsAdministrator)}" Click="programsMenu_OpenAsAdmin" Name="miProgramsItemAdmin" />
-                            <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_RunAsUser)}" Click="programsMenu_OpenRunAs" Visibility="Collapsed" Name="miProgramsItemRunAs" />
-                            <!-- RodaPE change (2 Dec 2026, card 413): "Add to Quick Launch" removed (nothing shows Quick Launch) -->
-                            <Separator />
-                            <MenuItem Header="{Binding Path=(l10n:DisplayString.sProgramsMenu_ChangeCategory)}" Name="miProgramsChangeCategory" SubmenuOpened="miProgramsChangeCategory_SubmenuOpened">
-                                <MenuItem Header="" />
-                            </MenuItem>
-                            <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_Rename)}" Click="programsMenu_Rename" />
-                            <MenuItem Header="{Binding Path=(l10n:DisplayString.sProgramsMenu_RemoveFromMenu)}" Click="programsMenu_Remove" />
-                            <!-- RodaPE change (2 Dec 2026, card 443): named so the PE build can hide them (ProgramsMenu.xaml.cs) -->
-                            <Separator Name="sepProgramsItemProperties" />
-                            <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_Properties)}" Click="programsMenu_Properties" Name="miProgramsItemProperties" />
-                        </ContextMenu>
-                    </MenuItem.ContextMenu>
                     <MenuItem.Header>
                         <!-- Roda change (8 Dec 2026, 2378B): a small blue dot by a newly installed program until it is first opened -->
                         <Grid Width="191">
@@ -189,13 +331,23 @@
                 </MenuItem>
             </DataTemplate>
 
+            <!-- The rows of a group: the light row, or in edit mode the one with the tick, the tag and the bin. -->
+            <Style x:Key="ProgramRows" TargetType="ItemsControl">
+                <Setter Property="ItemTemplate" Value="{StaticResource ProgramItemTemplate}" />
+                <Style.Triggers>
+                    <Trigger Property="local:ProgramsMenu.Editing" Value="True">
+                        <Setter Property="ItemTemplate" Value="{StaticResource ProgramEditTemplate}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
             <!-- One group: a small heading with its icon, then its programs. -->
             <!-- Roda change (8 Dec 2026, 2385A 2389A): in edit mode a finer heading gets a tick (a click hides or shows
                  the group) and takes dropped programs -->
             <DataTemplate x:Key="ProgramsGroupTemplate">
                 <StackPanel Margin="0,0,0,4" AllowDrop="True" DragOver="programsDrop_DragOver" Drop="group_Drop" Background="Transparent">
-                    <StackPanel Orientation="Horizontal" Margin="12,6,8,2" Visibility="{Binding TitleVisibility}" Background="Transparent"
-                                MouseLeftButtonUp="groupHeading_MouseLeftButtonUp">
+                    <StackPanel Orientation="Horizontal" Margin="4,6,8,2" Visibility="{Binding TitleVisibility}" Background="Transparent"
+                                MouseLeftButtonUp="groupHeading_MouseLeftButtonUp" Cursor="Hand">
                         <StackPanel.Opacity>
                             <MultiBinding Converter="{StaticResource EditDim}">
                                 <Binding Path="(local:ProgramsMenu.Editing)" RelativeSource="{RelativeSource Self}" />
@@ -205,20 +357,34 @@
                         <Border Style="{StaticResource EditTick}" Margin="0,0,6,0">
                             <Path Style="{StaticResource EditTickMark}" />
                         </Border>
+                        <!-- Roda addition (11 Dec 2026): folds and unfolds the group -->
+                        <Border Background="Transparent" Width="18" MouseLeftButtonUp="sectionFold_MouseLeftButtonUp">
+                            <Path x:Name="fold" Data="M1,3 h8 l-4,5 z" Fill="{DynamicResource RodaMuted}" Width="10" Height="10" VerticalAlignment="Center" />
+                        </Border>
                         <Path Data="{Binding Icon}" Stroke="{DynamicResource RodaMuted}" StrokeThickness="1.3" Width="16" Height="16"
                               Stretch="None" SnapsToDevicePixels="True" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Title}" Margin="6,0,0,0" FontWeight="SemiBold" FontSize="12.5"
                                    Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="foldCount" Text="{Binding Count, Mode=OneWay}" Margin="8,0,0,0" Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center"
+                                   Visibility="Collapsed" />
                     </StackPanel>
-                    <ItemsControl ItemsSource="{Binding Category}" ItemTemplate="{StaticResource ProgramItemTemplate}" />
+                    <ItemsControl x:Name="rows" ItemsSource="{Binding Category}" Style="{StaticResource ProgramRows}" />
                 </StackPanel>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsFolded}" Value="True">
+                        <Setter TargetName="rows" Property="Visibility" Value="Collapsed" />
+                        <Setter TargetName="foldCount" Property="Visibility" Value="Visible" />
+                        <Setter TargetName="fold" Property="Data" Value="M3,1 v8 l5,-4 z" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
             </DataTemplate>
 
             <!-- One section: an amber heading with its icon, then its groups. -->
             <!-- Roda change (8 Dec 2026, 2385A 2389A): in edit mode a main heading gets a tick and takes dropped programs -->
             <DataTemplate x:Key="ProgramsSectionTemplate">
                 <StackPanel Margin="0,0,0,8" AllowDrop="True" DragOver="programsDrop_DragOver" Drop="section_Drop" Background="Transparent">
-                    <StackPanel Orientation="Horizontal" Margin="10,2,8,2" Background="Transparent" MouseLeftButtonUp="sectionHeading_MouseLeftButtonUp">
+                    <StackPanel Orientation="Horizontal" Margin="4,2,8,2" Background="Transparent" MouseLeftButtonUp="sectionHeading_MouseLeftButtonUp"
+                                Visibility="{Binding HeadingVisibility}" Cursor="Hand">
                         <StackPanel.Opacity>
                             <MultiBinding Converter="{StaticResource EditDim}">
                                 <Binding Path="(local:ProgramsMenu.Editing)" RelativeSource="{RelativeSource Self}" />
@@ -228,17 +394,31 @@
                         <Border Style="{StaticResource EditTick}" Margin="0,0,6,0">
                             <Path Style="{StaticResource EditTickMark}" />
                         </Border>
+                        <!-- Roda addition (11 Dec 2026): folds and unfolds the category -->
+                        <Border Background="Transparent" Width="18" MouseLeftButtonUp="sectionFold_MouseLeftButtonUp">
+                            <Path x:Name="fold" Data="M1,3 h8 l-4,5 z" Fill="{DynamicResource RodaMuted}" Width="10" Height="10" VerticalAlignment="Center" />
+                        </Border>
                         <Path Data="{Binding Icon}" Stroke="{DynamicResource RodaAccent}" StrokeThickness="1.5" Width="16" Height="16"
                               Stretch="None" SnapsToDevicePixels="True" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Heading}" Margin="7,0,0,0" FontWeight="Bold" FontSize="14"
                                    Foreground="{DynamicResource RodaAccent}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="foldCount" Text="{Binding Count, Mode=OneWay}" Margin="8,1,0,0" Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center"
+                                   Visibility="Collapsed" />
                     </StackPanel>
-                    <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource ProgramsGroupTemplate}" />
+                    <ItemsControl x:Name="groups" ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource ProgramsGroupTemplate}" />
                 </StackPanel>
+                <DataTemplate.Triggers>
+                    <!-- collapsed, its rows are not even made -->
+                    <DataTrigger Binding="{Binding IsFolded}" Value="True">
+                        <Setter TargetName="groups" Property="Visibility" Value="Collapsed" />
+                        <Setter TargetName="foldCount" Property="Visibility" Value="Visible" />
+                        <Setter TargetName="fold" Property="Data" Value="M3,1 v8 l5,-4 z" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
             </DataTemplate>
 
             <!-- Roda change (8 Dec 2026, 2375B): one column holds one or more sections, stacked, the columns filled evenly
-                 within the screen's height (ColumnPacker). The All programs column scrolls by itself (MaxHeight). -->
+                 within the screen's height (ColumnPacker). -->
             <DataTemplate x:Key="ProgramsColumnTemplate">
                 <Border Width="250" BorderThickness="{Binding Divider}" BorderBrush="{DynamicResource ResourceKey=MenuBorderBrush}"
                         Padding="0,4,0,0">
@@ -248,10 +428,46 @@
                     </ScrollViewer>
                 </Border>
             </DataTemplate>
+
+            <!-- Roda addition (11 Dec 2026): one line of "Left out of the menu" (edit mode): a tick puts it back -->
+            <DataTemplate x:Key="LeftOutTemplate">
+                <Border Width="330" Height="24" Background="Transparent" MouseLeftButtonUp="leftOut_MouseLeftButtonUp" Cursor="Hand">
+                    <DockPanel Margin="0,0,14,0">
+                        <Border Width="13" Height="13" CornerRadius="2" BorderThickness="1.3" BorderBrush="{StaticResource EditTickBrush}" VerticalAlignment="Center">
+                            <Border x:Name="kept" Background="{StaticResource EditTickBrush}" Visibility="Collapsed">
+                                <Path Data="M1.5,5 L4,7.5 L8.5,2" Stroke="White" StrokeThickness="1.6" Stretch="None" />
+                            </Border>
+                        </Border>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Reason}" Margin="8,0,0,0" Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Name}" Margin="7,0,0,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource MenuItemForeground}" />
+                    </DockPanel>
+                </Border>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsKept}" Value="True">
+                        <Setter TargetName="kept" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+
+            <Style x:Key="ViewButton" TargetType="Button">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="{TemplateBinding Background}" Padding="11,2">
+                                <ContentPresenter TextElement.FontWeight="SemiBold" TextElement.Foreground="{TemplateBinding Foreground}" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -302,7 +518,15 @@
                 </ControlTemplate>
             </Button.Template>
         </Button>
-        <DockPanel x:Name="searchRow" Margin="8,6,8,4" Visibility="Collapsed">
+        <!-- Roda addition (11 Dec 2026): by category, or one list A to Z (desktop build; shown from code) -->
+        <Border x:Name="viewSwitch" DockPanel.Dock="Right" Margin="0,6,24,4" VerticalAlignment="Center" BorderThickness="1" CornerRadius="3"
+                BorderBrush="{DynamicResource RodaMuted}" Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="btnGroups" Content="Groups" Style="{StaticResource ViewButton}" PreviewMouseLeftButtonDown="btnGroups_Click" />
+                <Button x:Name="btnAtoZ" Content="A to Z" Style="{StaticResource ViewButton}" PreviewMouseLeftButtonDown="btnAtoZ_Click" />
+            </StackPanel>
+        </Border>
+        <DockPanel x:Name="searchRow" HorizontalAlignment="Left" MaxWidth="330" Margin="8,6,8,4" Visibility="Collapsed">
             <Path DockPanel.Dock="Left" Data="M6.5,1.5 a5,5 0 1 1 -0.01,0 z M10.2,10.2 L14.5,14.5" Stroke="{DynamicResource RodaMuted}"
                   StrokeThickness="1.4" Width="16" Height="16" Stretch="None" VerticalAlignment="Center" Margin="0,0,6,0" />
             <Grid>
@@ -322,7 +546,21 @@
             <TextBlock x:Name="txtEditHint" TextWrapping="Wrap" Foreground="{DynamicResource RodaMuted}" FontSize="11.5" MaxWidth="480"
                        HorizontalAlignment="Left" VerticalAlignment="Center" />
         </DockPanel>
-        <ScrollViewer x:Name="resultsScroller" Grid.Row="2" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+        <!-- Roda addition (11 Dec 2026): the programs of Windows' taskbar and the user's desktop, on top -->
+        <Border x:Name="topPanel" Grid.Row="2" HorizontalAlignment="Left" BorderThickness="0,1,0,1" BorderBrush="{DynamicResource MenuBorderBrush}"
+                Background="Transparent" Padding="8,2" Visibility="Collapsed" AllowDrop="True" DragOver="top_DragOver" Drop="top_Drop">
+            <StackPanel>
+                <ItemsControl x:Name="topList" ItemTemplate="{StaticResource TopTileTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <TextBlock x:Name="txtTopHint" Margin="4,0,4,3" FontSize="11.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource RodaMuted}" Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+        <ScrollViewer x:Name="resultsScroller" Grid.Row="3" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       Visibility="Collapsed">
             <StackPanel Width="250">
                 <ItemsControl x:Name="resultsList" ItemTemplate="{StaticResource ProgramItemTemplate}" />
@@ -331,7 +569,8 @@
             </StackPanel>
         </ScrollViewer>
         <!-- RodaPE change (2 Dec 2026, card 429): MaxHeight is set in code from the work area (700 is only the start value) -->
-        <ScrollViewer x:Name="programsScroller" Grid.Row="2" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="programsScroller" Grid.Row="3" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
             <ItemsControl x:Name="groupedProgramsList" ItemTemplate="{StaticResource ProgramsColumnTemplate}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -339,8 +578,25 @@
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
+            <!-- Roda addition (11 Dec 2026): what the menu leaves out, in edit mode -->
+            <Border x:Name="leftOutPanel" HorizontalAlignment="Left" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource MenuBorderBrush}" Padding="14,8,0,10"
+                    Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="Left out of the menu" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource RodaAccent}" />
+                    <TextBlock Text="These are not programs of their own. Tick one to put it back. The search finds them either way." Margin="0,1,0,5"
+                               Foreground="{DynamicResource RodaMuted}" />
+                    <ItemsControl x:Name="leftOutList" ItemTemplate="{StaticResource LeftOutTemplate}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+            </StackPanel>
         </ScrollViewer>
-        <TextBlock x:Name="txtNoPrograms" Grid.Row="2" Style="{StaticResource NoItemsTextBlock}" TextAlignment="Center" Padding="20,17,20,20" Width="240"
+        <TextBlock x:Name="txtNoPrograms" Grid.Row="3" Style="{StaticResource NoItemsTextBlock}" TextAlignment="Center" Padding="20,17,20,20" Width="240"
                    Text="{Binding Path=(l10n:DisplayString.sProgramsMenu_Empty)}" Visibility="Collapsed" />
     </Grid>
 </UserControl>
