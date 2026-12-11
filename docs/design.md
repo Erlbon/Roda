@@ -59,6 +59,11 @@ More tests follow for every part:
 - **Nothing another company owns.** Overlap with other systems, Apple's included, is fine; what a company owns in law
   stays out (below).
 
+**Circles where possible.** Erlend, 11 Dec 2026: "Also note a circular theme where possible". Roda is a wheel, so the
+circle is its own shape. Proposed on the corners page (2724): what shows only an icon or a mark is round (icon buttons
+under the pointer, status icons, the clock, the desktop button, the front window's mark); boxes holding words take the
+corner shape (2722).
+
 What already fits: the menu bar is symmetrical round the desktop button at the screen's middle (2612B); the eight-spoke
 wheel is Roda's mark; the volume controls use a stepped edge and a stepped line (3ag); the Dark palette is slate with
 amber; the type is Jost, drawn after Futura (2720, 2721; PR #118). What pulls against it today: the menu bar's left side is icons
@@ -316,7 +321,7 @@ the review section or card that raised it.
 
 | Question | Source |
 |---|---|
-| The art deco look made concrete. The typeface is decided: Jost for text and titles (2720, 2721; PR #118). Corners and ornament are on their own page, cards 2722 and 2723: https://claude.ai/artifact/65Bj6GomPy41pRmoR6U5GX (corners: cut, stepped, stepped on menus and cut on buttons, rounded as in PR 108, or square; ornament: double lines, sunburst, stepped edges, or none). Still open after those: the icon style, and which parts to take from old desktops (section 1) | The direction (section 1) |
+| The art deco look made concrete. The typeface is decided: Jost for text and titles (2720, 2721; PR #118). Corners and ornament are on their own page, cards 2722 and 2723: https://claude.ai/artifact/65Bj6GomPy41pRmoR6U5GX (corners: cut, stepped, stepped on menus and cut on buttons, rounded as in PR 108, or square; ornament: double lines, sunburst, stepped edges, or none; 2724: circles where possible). Still open after those: the icon style, and which parts to take from old desktops (section 1) | The direction (section 1) |
 | Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
 | Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
 | Depth beyond the menu bar: the menu bar's buttons are settled (flat at rest, raised on hover, pushed in while open; section 1). Open: whether the window bar's buttons, menus' rows, panels and windows follow the same way, the pressed state drawn the same everywhere, and the light's direction written as theme keys | The depth principle (section 1); PR #117 |
