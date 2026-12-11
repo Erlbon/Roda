@@ -314,6 +314,7 @@ Detail rows: [section 3ad](#3ad-decided-yes-the-left-bar-as-a-room-manager-andro
 | 2664C | A running Android app docked in the left bar | large | Not built | Only the constant `WineDroid.Docked`; no docking code | "Needs a docked (borderless) window in WineDroid" |
 | 2669A | "Get apps" view (F-Droid) drawn by Roda | medium | Not built | Only the constant `WineDroid.FDroid` | "Needs 2653C built in WineDroid" |
 | 2652B (part) | Roda opens .apk files from Explorer ("Add X to Roda?") | small | Not built | Drop on the panel is built; no file association found in `Installer` or `src` | - |
+| 2730A-2735A | The Programs menu's slider between Windows, Linux and Android: three stops, "Windows · Linux · Android", a set-up offer where Linux is missing, opens where left, search everywhere with tags | medium | Not built | Everything; which programs are Linux ones (WSLg's Start-menu entries) to check on a PC first | - |
 | 2740A-2746A | Your phone in Roda (Milestone A): a Phone room, three buttons under the screen, screen and apps, QR pairing, an offer on a cable, reconnect by itself, sound on the PC | large | Not built | Everything; Milestone A, steps A1-A5 | A1 (adb) and A2 (scrcpy as a part) first |
 
 ### Section 4: Later (decided "Later", not built; listed in short)
@@ -1300,7 +1301,19 @@ idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the 
     distribution's name. Check on a PC first which process and window class WSLg's windows have.
   - **A switch in the Programs menu** (Erlend, 11 Dec 2026: "I think we need a switch or a slider from the pc
     program menu to linux"): cards 2730-2735 on the page https://claude.ai/artifact/1gqnkfu9SBkeGJMEZi4qGr (the
-    control, its stops, the words, a PC without Linux, where it opens, what search covers). Not yet answered.
+    control, its stops, the words, a PC without Linux, where it opens, what search covers). **Answered 11 Dec 2026**
+    (Erlend: "Roda programs switch: 2730: slider · 2731: windows, linux, android · 2732: windows · linux · android ·
+    2733: show the stop, with a set-up offer · 2734: where you left it · 2735: everything, tagged"):
+    - **2730A Slider:** a sunken track with the words on it; a raised block slides to the chosen one. Click a word or
+      drag the block. At the left of the Programs menu's top row, before the search field.
+    - **2731A Three stops, Windows, Linux, Android:** Android apps move out of the Windows list onto a stop of their own.
+    - **2732A The words "Windows · Linux · Android":** each stop named after the system its programs are made for.
+    - **2733A A PC without Linux shows the stop, with a set-up offer:** what Linux programs are, and one button, "Set
+      up Linux programs", which says the download size and any restart, then runs Windows' own installer only on a
+      yes (411).
+    - **2734A Where you left it:** the menu opens on the stop used last.
+    - **2735A Everything, tagged:** search finds programs on every stop; a result from another stop carries a small
+      tag, "Linux (Ubuntu)" or "Android".
   - **Where a program runs, said plainly:** a small tag in the Programs menu, "Linux (Ubuntu)", as the Machines menu
     tags each machine with its engine (1947A); Android apps (3ad) get the same kind of tag, so a novice sees where a
     program runs without learning the names.
