@@ -44,6 +44,7 @@ namespace Roda.Search.Shell
             txtHint.Text = "Programs, files and the clock";   // the PE has no Machines
             txtHelpVolume.Visibility = Visibility.Collapsed;     // nor sound
             txtHelpSettings.Text = "bri 60 sets the screen brightness.";   // nor airplane mode
+            txtHelpRadios.Visibility = Visibility.Collapsed;     // nor Windows' radio switches
 #endif
             _session = new SearchSession(appGrabber, shell, searchStr, lstResults, () => IsOpen, HideView,
                                          MaxPrograms, MaxFiles, "Centre search");

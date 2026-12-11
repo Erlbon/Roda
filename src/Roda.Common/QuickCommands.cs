@@ -7,8 +7,11 @@ using System.Linq;
 
 namespace Roda.Common
 {
-    /// <summary>What an airplane mode command asks for.</summary>
-    public enum AirplaneRequest { Toggle, On, Off }
+    /// <summary>What a switch command asks for (airplane mode, Wi-Fi, Bluetooth).</summary>
+    public enum SwitchRequest { Toggle, On, Off }
+
+    /// <summary>The radios the search fields can switch (1629B, 11 Dec 2026).</summary>
+    public enum PcRadio { WiFi, Bluetooth }
 
     public static class QuickCommands
     {
@@ -32,20 +35,40 @@ namespace Roda.Common
         /// 0 is the darkest the screen allows, not off.</summary>
         public static int? Brightness(string text) => Level(text, "bri", "brightness", "lys", "lysstyrke");
 
+        /// <summary>A Wi-Fi or Bluetooth command (Erlend, 11 Dec 2026: "Add Wi-Fi and Bluetooth on/off too"), or null
+        /// when the text is not one: "wifi on", "wi-fi off", "wlan on", "bluetooth off", "bt on" ("på" and "av" too).
+        /// Always with on or off, so a bare "bluetooth" stays a search (for Windows' Bluetooth page, say).</summary>
+        public static (PcRadio Radio, bool On)? Radio(string text)
+        {
+            string[] parts = (text ?? "").Trim().ToLowerInvariant()
+                .Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 2) return null;
+            bool on;
+            if (parts[1] == "on" || parts[1] == "på") on = true;
+            else if (parts[1] == "off" || parts[1] == "av") on = false;
+            else return null;
+            switch (parts[0])
+            {
+                case "wifi": case "wi-fi": case "wlan": return (PcRadio.WiFi, on);
+                case "bluetooth": case "bt": return (PcRadio.Bluetooth, on);
+                default: return null;
+            }
+        }
+
         /// <summary>An airplane mode command, or null when the text is not one. "airplane mode" or "flight mode" (or
         /// "aeroplane mode", or the Norwegian "flymodus") alone switches it; with "on" or "off" ("på", "av") after it,
         /// or after a bare "airplane", it turns it that way. A bare "airplane" stays a search.</summary>
-        public static AirplaneRequest? Airplane(string text)
+        public static SwitchRequest? Airplane(string text)
         {
             string[] parts = (text ?? "").Trim().ToLowerInvariant()
                 .Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length == 0) return null;
 
-            AirplaneRequest request = AirplaneRequest.Toggle;
+            SwitchRequest request = SwitchRequest.Toggle;
             string last = parts[parts.Length - 1];
-            if (last == "on" || last == "på") request = AirplaneRequest.On;
-            else if (last == "off" || last == "av") request = AirplaneRequest.Off;
-            int n = request == AirplaneRequest.Toggle ? parts.Length : parts.Length - 1;
+            if (last == "on" || last == "på") request = SwitchRequest.On;
+            else if (last == "off" || last == "av") request = SwitchRequest.Off;
+            int n = request == SwitchRequest.Toggle ? parts.Length : parts.Length - 1;
             string name = string.Join(" ", parts.Take(n));
 
             switch (name)
@@ -53,7 +76,7 @@ namespace Roda.Common
                 case "airplane mode": case "aeroplane mode": case "flight mode": case "plane mode": case "flymodus":
                     return request;
                 case "airplane": case "aeroplane": case "flight": case "fly":
-                    return request == AirplaneRequest.Toggle ? (AirplaneRequest?)null : request;
+                    return request == SwitchRequest.Toggle ? (SwitchRequest?)null : request;
                 default:
                     return null;
             }

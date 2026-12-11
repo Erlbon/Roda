@@ -106,6 +106,7 @@ namespace Roda.Search.Shell
             VolumeRow(text);
             BrightnessRow(text);
             AirplaneRow(text);
+            RadioRow(text);
             CalcRow(text);
             MachineRows(text);
             WindowRows(text);
@@ -231,10 +232,10 @@ namespace Roda.Search.Shell
         private void AirplaneRow(string text)
         {
 #if !RODAPE
-            AirplaneRequest? request = QuickCommands.Airplane(text);
+            SwitchRequest? request = QuickCommands.Airplane(text);
             if (request == null) return;
             bool? isOn = Roda.ActionCentre.AirplaneMode.IsOn();
-            bool turnOn = request == AirplaneRequest.On || (request == AirplaneRequest.Toggle && isOn != true);
+            bool turnOn = request == SwitchRequest.On || (request == SwitchRequest.Toggle && isOn != true);
             _rows.Add(SearchRow.Header("Airplane mode"));
             _rows.Add(new SearchRow
             {
@@ -253,6 +254,42 @@ namespace Roda.Search.Shell
             _input.Text = "";
             if (!Roda.ActionCentre.AirplaneMode.Set(on))
                 ShellHelper.StartProcess("ms-settings:network-airplanemode");   // Windows' own switch, then
+        }
+
+        // Roda addition (11 Dec 2026, 1629B; Erlend: "Add Wi-Fi and Bluetooth on/off too"): "wifi off", "bluetooth on".
+        // Not in RodaPE (no Windows radio switches there).
+        private void RadioRow(string text)
+        {
+#if !RODAPE
+            var request = QuickCommands.Radio(text);
+            if (request == null) return;
+            bool wifi = request.Value.Radio == PcRadio.WiFi;
+            _rows.Add(SearchRow.Header(wifi ? "Wi-Fi" : "Bluetooth"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.Radio,
+                Title = wifi ? (request.Value.On ? "Turn Wi-Fi on" : "Turn Wi-Fi off")
+                             : (request.Value.On ? "Turn Bluetooth on" : "Turn Bluetooth off"),
+                Subtitle = "Enter: do it",
+                ToolTip = text,
+                Payload = request.Value
+            });
+#endif
+        }
+
+        private void SetRadio((PcRadio Radio, bool On) request)
+        {
+            _close();
+            _input.Text = "";
+            Task<bool> switching = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240)
+                ? Roda.ActionCentre.Radios.SetAsync(request.Radio, request.On)
+                : Task.FromResult(false);
+            switching.ContinueWith(t =>
+            {
+                if (t.IsFaulted || !t.Result)
+                    // a switch on the PC, airplane mode or no such radio: Windows' own page shows why
+                    ShellHelper.StartProcess(request.Radio == PcRadio.WiFi ? "ms-settings:network-wifi" : "ms-settings:bluetooth");
+            }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
         // Roda addition (11 Dec 2026, 1629B): a sum's answer ("250*1,08" gives "= 270"), chosen so Enter copies it. No
@@ -421,7 +458,7 @@ namespace Roda.Search.Shell
         {
 #if !RODAPE
             if (_rows.Any(r => r.Kind == SearchRowKind.Calc || r.Kind == SearchRowKind.Clock || r.Kind == SearchRowKind.Volume
-                || r.Kind == SearchRowKind.Brightness || r.Kind == SearchRowKind.Airplane)) return;
+                || r.Kind == SearchRowKind.Brightness || r.Kind == SearchRowKind.Airplane || r.Kind == SearchRowKind.Radio)) return;
             _rows.Add(SearchRow.Header("Web"));
             _rows.Add(new SearchRow
             {
@@ -598,6 +635,10 @@ namespace Roda.Search.Shell
                     SetAirplane((bool)row.Payload);
                     break;
 
+                case SearchRowKind.Radio:
+                    SetRadio(((PcRadio, bool))row.Payload);
+                    break;
+
                 case SearchRowKind.Window:
                     SwitchTo((Roda.ActionCentre.OpenWindow)row.Payload);
                     break;
@@ -678,10 +719,14 @@ namespace Roda.Search.Shell
                             SetBrightness(bright);   // 1629B: "bri 60"
                         }
 #if !RODAPE
-                        else if (QuickCommands.Airplane(_input.Text) is AirplaneRequest plane)
+                        else if (QuickCommands.Airplane(_input.Text) is SwitchRequest plane)
                         {
-                            SetAirplane(plane == AirplaneRequest.On
-                                || (plane == AirplaneRequest.Toggle && Roda.ActionCentre.AirplaneMode.IsOn() != true));   // 1629B
+                            SetAirplane(plane == SwitchRequest.On
+                                || (plane == SwitchRequest.Toggle && Roda.ActionCentre.AirplaneMode.IsOn() != true));   // 1629B
+                        }
+                        else if (QuickCommands.Radio(_input.Text) is { } radio)
+                        {
+                            SetRadio(radio);   // 1629B: "wifi off"
                         }
 #endif
                         else if (Calculator.Evaluate(_input.Text) is double sum)
@@ -728,7 +773,8 @@ namespace Roda.Search.Shell
             // 1629B: a volume command, so Enter sets it
             foreach (SearchRow r in _rows)
             {
-                if (r.Kind == SearchRowKind.Volume || r.Kind == SearchRowKind.Brightness || r.Kind == SearchRowKind.Airplane)
+                if (r.Kind == SearchRowKind.Volume || r.Kind == SearchRowKind.Brightness || r.Kind == SearchRowKind.Airplane
+                    || r.Kind == SearchRowKind.Radio)
                 {
                     _list.SelectedItem = r;
                     return;
