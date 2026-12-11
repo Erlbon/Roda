@@ -15,7 +15,8 @@ How to read it:
   (GPL, LGPL, AGPL, MPL: its own process, ROADMAP.md section 5), *ideas only*, or *own
   licence* (neither open nor GPL; read the terms).
 - Facts (licence, language, stars, last push) were checked on GitHub on 9 Dec 2026 with the
-  GitHub API (row 58 on 10 Dec 2026; row 59 is AOSP, which is not on GitHub). What was not found is written "not found".
+  GitHub API (row 58 on 10 Dec 2026; row 59 is AOSP, which is not on GitHub). Rows 60-66 (Android on Linux, 11 Dec 2026)
+  are from Claude's knowledge up to mid-2026 and were not checked on GitHub: their licences say "to check". What was not found is written "not found".
 
 ## Do these first
 
@@ -100,6 +101,13 @@ Sorted by value, then by the lowest effort.
 | 57 | AmviBackUp, FileHistoryClone | Versioned copies as plain files | low: not looked at; FileHistoryClone's licence not found | - | not found | versions engine |
 | 58 | WineDroid (GPL-3.0-only, Rust, 545 stars, pushed 10 Dec 2026; added 10 Dec) | Android APKs run without booting Android; no VM, no image | low for now: very early, no Windows build; its WebAssembly build could run in the shared web engine | large | engine only | Quadrum |
 | 59 | AOSP SystemUI and Launcher3 (Apache-2.0 for most files, Java and Kotlin; added 10 Dec) | Android's quick-settings tiles, notification shade and app drawer, taken from the code | medium: both panels are "android-adjacent" (Erlend); licence headers not checked file by file | large | port code (model and rules; the look as ideas) | the status panel, the program panel |
+| 60 | Redroid (Apache-2.0 to check; added 11 Dec 2026) | Android in a Docker container, made for servers; seen through a mirroring viewer such as scrcpy | low: no separate app windows; a container route for Quadrum | large | port code or engine | Quadrum, Android |
+| 61 | Anbox (GPL-3.0 to check; added 11 Dec 2026) | Waydroid's predecessor: Android in a container on Linux | none: discontinued in 2023 | - | - | - |
+| 62 | Android Translation Layer, "ATL" (GPL-3.0 to check; added 11 Dec 2026) | Android apps run on Linux without Android, as Wine does for Windows programs; used by postmarketOS | low for now, medium on a free Roda (section 5, Route A): the same idea as WineDroid, very early | large | engine only | Android, free system |
+| 63 | BlissOS and Android-x86 (open source; AOSP's Apache-2.0 with GPL parts, to check; added 11 Dec 2026) | Android built for PCs, which boots in a virtual machine | medium: a QEMU machine in the Machines menu today, with no new engine; a whole Android screen, not app windows | medium | engine only (QEMU and the image stay outside Roda) | Machines menu, Android |
+| 64 | Android Emulator (Google, from Android Studio; the emulator's code is open, the system images with Google Play are under Google's licence; added 11 Dec 2026) | Google's own emulator, with Play images | low: heavy, made for developers; its Play images cannot ship with Roda | - | own licence | - |
+| 65 | Genymotion (commercial; added 11 Dec 2026) | An Android emulator for testing | none: commercial | - | own licence | - |
+| 66 | scrcpy (Apache-2.0 to check; added 11 Dec 2026) | Shows a real Android phone on the desktop and controls it with mouse and keyboard; newer versions can show one app (to check) | medium: the only route that is truly "as on the phone" (the user's own apps, store, sign-ins and notifications; device-checking apps work), at the price of turning on debugging on the phone | medium | port code or engine (a separate program) | Android, ROADMAP section 4 "Your phone's apps in Roda" |
 
 Corrections to `INSPIRATION.md` found on the way (not changed there yet):
 - Duplicati: its LICENSE file says MIT (GitHub shows "NOASSERTION"), so its C# code can be
@@ -137,7 +145,7 @@ planned. The gaps below are beyond those four.
 | G14 | Code room sessions kept, searched and archived; a Goal mode with acceptance criteria; sessions imported from Claude Code | PI-Desktop (idea) | Struo, Code room (3n's AI room as it becomes Code) | large |
 | G15 | Events out of Roda: webhooks and MQTT, so a phone, Home Assistant or a script can react to an alert or a waiting AI session | PhoneBox | the developer channel (2539A), read-only first | medium |
 | G16 | A local git server | Gitea | Struo | medium (as an engine) |
-| G17 | macOS and Android apps as windows on the Windows desktop | WSM, Waydroid, WSABuilds, WineDroid | Quadrum, as outside engines | large |
+| G17 | macOS and Android apps as windows on the Windows desktop | WSM, Waydroid, WSABuilds, WineDroid; added 11 Dec 2026: ATL, BlissOS in QEMU, Redroid, scrcpy (the phone itself) | Quadrum, as outside engines | large |
 | G18 | Single-node Kubernetes and public share links for a container | Kiri | Quadrum, containers (3r says compose and images are not in its step) | large |
 | G19 | One game library over all stores | Playnite | Otium, Games room (named in 2530A, no plan) | large |
 | G20 | A model manager for local AI models (list, pull, remove) | Ollama | Struo, AI room | small |
