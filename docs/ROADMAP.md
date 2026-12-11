@@ -10,7 +10,7 @@ Decided but not built is open work. The table "Decided, not built" just below li
 
 Every card Erlend has decided that is not built yet, or only partly built, is in the tables below, never left to a passing mention in a review. When a card is built, its row leaves this list and its detailed row (in the section linked above each table) is marked built; when a card is decided, its row is added here. Detailed rows are never deleted.
 
-First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 118 rows: 99 not built, 19 part built. A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
+First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 116 rows: 97 not built, 19 part built (887 and 888 left the list when PR 106 built them). A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
 
 Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
 
@@ -55,8 +55,6 @@ Detail rows: [section 3b](#3b-decided-yes-from-the-shell-survey-4-dec-2026).
 | 881 | Type-to-find also finds Windows Settings pages by name | medium | Part built | The Settings menu has its own search line (2043C, `SettingsMenuRules.cs`); the Programs / launcher search does not reach the pages (no `WindowsSettingsPages` use in `Roda.Search`) | "After 484's test" |
 | 883 | Resolve MSI-advertised and shell-item shortcuts | small | Not built | `AppGrabberService` loads plain `IShellLink` only; no advertised-shortcut resolver found | - |
 | 885 | Switch user in the system menu | small | Not built | Not found | - |
-| 887 | Per-program volume and default output device in the volume panel | large | Not built | No audio-session code | "in 486's volume panel" (built) |
-| 888 | Volume events instead of the polling timer | small | Not built | No endpoint-volume callback found | - |
 | 890 | Test tool: do Windows' own network, volume, battery, clock and Quick Settings panels open from Roda | medium | Part built | The VM test script exists (`dev/vm-shell-test`); the round has not been run, and no "use what works" code | VM round |
 | 897 | Keyboard-layout item reads the focused thread (`GetGUIThreadInfo`) | small | Part built | `KeyboardLayoutService` reads the layout of the foreground window's thread; no `GetGUIThreadInfo` (gap analysis: still wrong in Teams, WebView2, new Notepad) | - |
 | 900 | Recycle Bin icon on the desktop: full / empty, Open, Empty | small | Not built | No desktop icon, no `SHQueryRecycleBin` (gap analysis: "in the menu bar; no desktop icon") | - |
@@ -358,8 +356,8 @@ Survey of the Windows 11 shell against Roda and of open-source shells and tools;
 | 881 | Type-to-find also finds Windows Settings pages by name. After 484's test | medium | Flow Launcher `WindowsSettings.json` (MIT) |
 | 883 | Resolve MSI-advertised and shell-item shortcuts, so every installed program is listed | small | ManagedShell `ShellLinkHelper.GetLinkTarget`; Cairo branch better-link-target (Apache) |
 | 885 | Switch user in the system menu | small | Roda |
-| 887 | Per-program volume and default output device in 486's volume panel | large | EarTrumpet (MIT, keep its exclusion clause) |
-| 888 | Scroll on the volume item changes the volume; volume events instead of the polling timer | small | Core Audio (documented) |
+| 887 | Per-program volume and default output device in 486's volume panel | large | EarTrumpet (MIT, keep its exclusion clause). **Built** (PR 106, 11 Dec 2026), see section 3ag |
+| 888 | Scroll on the volume item changes the volume; volume events instead of the polling timer | small | Core Audio (documented). **Built** (PR 106, 11 Dec 2026), see section 3ag |
 | 889 | Wi-Fi list and connect. **Already covered** by the network item built 4 Dec (f0b190f, 1177A-1181C); ManagedNativeWifi (MIT) only if WPA3 or enterprise joining is wanted later | - | - |
 | 890 | Test tool in the VM round: do Windows' own network, volume, battery, clock and Quick Settings panels open from Roda (URI route, then the shell's experience managers); use what works | medium | ExplorerPatcher (idea, GPL) |
 | 894 | 487's design: do-not-disturb switch on the clock, automatic in full screen, urgent ones pass, history capped, same tag replaces | small | dunst (BSD-3). **Built** (found in the code, 11 Dec 2026): the switch is in the status panel (1763), not on the clock; `src/Roda.ActionCentre/AlertCenter.cs`, `DndPolicy.cs` |
