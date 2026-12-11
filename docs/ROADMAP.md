@@ -1186,15 +1186,18 @@ submodule), the name section 5 gave it. What the search does is unchanged.
 
 Erlend, 11 Dec 2026: "Can we add alt-space to maximise the bar in the centre?", the wish in section 5 under Spoke-Indago
 (9 Dec 2026: "Alt+Space zooms the search toward the user: it takes the centre of the screen with a dropdown, for the
-more serious queries"). The first piece of 1629B. The menu-bar box stays for quick searches.
+more serious queries"). The first piece of 1629B. The menu-bar box stays for quick searches. Then, the same day: "It
+needs to be a rather big search area, and it stays until you click outside or press alt-space again", and "We also need
+a visual transition".
 
 | What | Note |
 |---|---|
 | The key | Alt+Space, on by default, in the Keys list on the Menu Bar page as "Search in the centre" (`EnableCentreSearchHotKey`, `CentreSearchHotKey`), with "taken" when another program holds it. Both builds, wherever Roda's file search is on. Pressed again, it closes the search |
 | Windows' window menu | Alt+Space is also Windows' own window menu (move, size, close). Decided by this request: Roda's search has the key; the window menu is still there on a right-click on a title bar, and turning the key off in the Keys list gives Alt+Space back to Windows |
-| What it shows | A large search field in the middle of the screen with the mouse on it, a little above centre, on a slightly dimmed screen; the list drops down under it. It finds what the menu-bar box finds (clock commands, machines, programs, files and folders, "Show all" in RodaFind), with room for more: 8 programs and 25 files in place of 5 and 10 |
+| What it shows | A big search area in the middle of the screen with the mouse on it, on a dimmed screen: about two thirds of the screen's width and three quarters of its height (at least 720 by 460, at most 1280 by 1000), with a large field at the top and the results under it. While the field is empty the area says what can be typed (a few letters; a space first for a command such as " timer 25"; the keys). It finds what the menu-bar box finds (clock commands, machines, programs, files and folders, "Show all" in RodaFind), with room for more: 10 programs and 40 files in place of 5 and 10 |
+| The transition | It zooms out of the menu-bar box's button on that screen to its full size while the screen dims (240 ms), and zooms back into the button when it closes (160 ms). Without a box on that screen it grows from a little smaller in the middle. Off when Windows' animations are off |
 | The box grows into it | When the menu-bar box is open with text in it, Alt+Space moves the text over to the centre and closes the box |
-| Closing | Esc, Alt+Space, a click on the dimmed part, another window coming to the front, or choosing a row. It keeps its text, chosen whole when it opens again: typing starts a new search, Enter repeats the last one |
+| Closing | Only a click outside it (on the dimmed screen, the menu bar, RodaBar or another screen) or Alt+Space again; a window that comes forward by itself, or Alt+Tab, leaves it open. Esc empties the field. Choosing a result also closes it, so what it opened is not left under it. It keeps its text, chosen whole when it opens again: typing starts a new search, Enter repeats the last one |
 | The code | `Roda.Search.Shell`: `CentreSearchWindow` (the window) and `SearchSession` (the searching, moved out of `FileSearchBox` so the box and the centre search the same way). It stays in Roda, not in Spoke-Indago: it searches Roda's Programs list, clock and machines as well as files. The key goes through the ToggleSearch command with `("centre", true)` |
 | Still open | The rest of 1629B: sums, learning what you pick, and naming the program that holds Alt+Space when Roda cannot have it (Windows does not say which program holds a key, so this needs another way). The "What is where" card (2012) lists the key by itself through its description; its picture has no label for the centre search yet. Not yet tried on Windows |
 
