@@ -347,7 +347,7 @@ namespace Roda.Machines
         private QemuInstall QemuOrAlert(Machine m)
         {
             var install = Current.Qemu ?? QemuFinder.Find(Store.Data.QemuPath);
-            if (install == null) Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not start {0}", m.DisplayName), Message = MachinesText.L("There is no QEMU on this PC. Get Roda's QEMU, or pick a QEMU in QEMU settings, in the Machines menu."), IsFailure = true });
+            if (install == null) Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not start {0}", m.DisplayName), Message = MachinesText.L("There is no QEMU on this PC. Get Roda's QEMU, or pick a QEMU in QEMU settings, in the Machines menu."), IsFailure = true, GetPart = "qemu" });
             return install;
         }
 

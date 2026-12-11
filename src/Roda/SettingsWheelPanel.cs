@@ -155,9 +155,21 @@ namespace Roda
             string text = on
                 ? $"Now: {shareNow}, {theme} shows {name}. Next: {shareNext} at {at}."
                 : $"Now: {shareNow}, the wheel is off. Next: {shareNext} at {at}.";
-            if (on && WheelPictureFiles.PathFor(picture) == null)
+            bool missing = on && WheelPictureFiles.PathFor(picture) == null;
+            if (missing)
                 text += "\n" + DisplayString.Translate($"The picture is missing from {WheelPictureFiles.Folder}.");
             _txtWheelNow.Text = text;
+#if !RODAPE
+            // 2628A (11 Dec 2026): "Get it..." opens the Spokes page at Roda's wallpapers; nothing is fetched until Add.
+            // Not in RodaPE, where nothing can be added (2629A).
+            if (missing)
+            {
+                var get = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(DisplayString.Translate("Get it...")));
+                get.Click += (s, e) => ShowSpokes("wallpapers");
+                _txtWheelNow.Inlines.Add(new System.Windows.Documents.Run(" "));
+                _txtWheelNow.Inlines.Add(get);
+            }
+#endif
         }
     }
 }

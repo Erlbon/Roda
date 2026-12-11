@@ -76,6 +76,13 @@ namespace Roda.MenuBar
             {
                 if (e.PropertyName == nameof(Settings.WineDroidPath)) { lock (_gate) _engine = null; Refresh(); }
             };
+            // 2677A: Roda's WineDroid is a part; the room reads it again when the Spokes page adds, updates or removes it
+            Roda.MenuBar.Spokes.SpokeManager.Instance.Changed += id =>
+            {
+                if (id != "winedroid") return;
+                lock (_gate) _engine = null;
+                Refresh();
+            };
         }
 
         public IReadOnlyList<AndroidTile> Apps { get { lock (_gate) return _apps.ToList(); } }
@@ -567,50 +574,16 @@ namespace Roda.MenuBar
             DialogResult = true;
         }
 
-        private async void GetRodas()
+        // 2677A (11 Dec 2026): Roda's WineDroid is a part, as QEMU is (2671A). "Get Roda's WineDroid..." opens Settings'
+        // Spokes page at WineDroid, where Add shows the size and downloads only on a yes; one download path, still into
+        // C:\Roda\WineDroid, and its updates come with the one "Check for updates". The Android room reads it again when
+        // the part changes (SpokeManager.Changed).
+        private void GetRodas()
         {
-            _get.IsEnabled = false;
-            Status(L("Looking up the latest release of Roda's WineDroid..."));
-            try
-            {
-                // Spoke Manager (10 Dec 2026): the shared release code (ReleaseFetch), which checks the package against
-                // the release's SHA256SUMS and GitHub's fingerprint before it is unpacked (2657A)
-                var answer = await Roda.Common.Updates.ReleaseFetch.LatestAsync(AndroidRoomService.Repository);
-                if (answer.Error != null) throw new InvalidOperationException(answer.Error);
-                var release = answer.Release;
-                var package = release == null ? null : release.Find("*win64*.zip") ?? release.Find("*windows*.zip") ?? release.Find("*.zip");
-                if (package == null)
-                {
-                    Status(L("Roda's WineDroid is not published yet. Use one you have meanwhile."));
-                    return;
-                }
-                string size = package.Size > 0 ? L("{0} MB", Math.Round(package.Size / 1048576.0)) : L("unknown size");
-                bool yes = MessageBox.Show(this, L("Download Roda's WineDroid {0} ({1}) from github.com/{2} into {3}?", release.Tag, size, AndroidRoomService.Repository, RodaDrive.WineDroid),
-                    Title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
-                if (!yes) { Status(null); return; }
-                var progress = new Progress<double>(p => Status(L("Downloading: {0} %", Math.Round(p * 100))));
-                var (zip, error) = await Roda.Common.Updates.ReleaseFetch.DownloadCheckedAsync(release, package, Roda.MenuBar.Spokes.SpokeManager.DownloadFolder, progress);
-                if (zip == null) throw new InvalidOperationException(error);
-                try
-                {
-                    string folder = RodaDrive.EnsureProgramFolder(RodaDrive.WineDroid);
-                    await System.Threading.Tasks.Task.Run(() => Roda.Common.Spokes.PartFiles.UnpackInto(zip, folder, WineDroidFinder.ExeName));
-                }
-                finally
-                {
-                    Roda.Common.Updates.ReleaseFetch.TryDelete(zip);
-                }
-                _settings.WineDroidPath = "";
-                DialogResult = true;
-            }
-            catch (Exception ex)
-            {
-                Status(L("Roda's WineDroid could not be fetched: {0}", ex.Message));
-            }
-            finally
-            {
-                _get.IsEnabled = true;
-            }
+            if (Roda.MenuBar.Spokes.SpokeManager.ShowPage == null) { Status(L("Roda's Spokes page could not be opened.")); return; }
+            Status(null);
+            Roda.MenuBar.Spokes.SpokeManager.ShowPage("winedroid");
+            DialogResult = false;
         }
     }
 
