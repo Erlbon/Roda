@@ -447,7 +447,7 @@ namespace Roda.FeatureDesktops
             menu.Items.Add(new Separator());
             if (OpenSettings != null)
             {
-                var settings = new MenuItem { Header = "Feature desktops in Settings..." };
+                var settings = new MenuItem { Header = "Rooms in Settings..." };
                 settings.Click += (s, e) => OpenSettings();
                 menu.Items.Add(settings);
             }
@@ -534,7 +534,7 @@ namespace Roda.FeatureDesktops
             }
 
             string why = WhyNot(id);
-            var make = new MenuItem { Header = "Make this screen a feature desktop" + (why == null ? "" : " (" + why + ")"), IsEnabled = why == null };
+            var make = new MenuItem { Header = "Make this screen a room" + (why == null ? "" : " (" + why + ")"), IsEnabled = why == null };
             foreach (MenuItem item in KindItems(deviceName)) make.Items.Add(item);
             menu.Items.Add(make);
         }
@@ -590,10 +590,10 @@ namespace Roda.FeatureDesktops
             {
                 if (why != null)
                 {
-                    menu.Items.Add(new MenuItem { Header = "This screen cannot be a feature desktop: " + why, IsEnabled = false });
+                    menu.Items.Add(new MenuItem { Header = "This screen cannot be a room: " + why, IsEnabled = false });
                     return;
                 }
-                menu.Items.Add(new MenuItem { Header = "Make this screen a feature desktop:", IsEnabled = false });
+                menu.Items.Add(new MenuItem { Header = "Make this screen a room:", IsEnabled = false });
                 foreach (MenuItem item in KindItems(s.Screen.DeviceName)) menu.Items.Add(item);
             });
         }

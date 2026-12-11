@@ -3,6 +3,7 @@
 // updates" asks GitHub, and only "Update now" downloads. An update is the newer setup run silently over the old Roda
 // (453A); the setup is checked against the release's SHA256SUMS.txt and GitHub's own fingerprint first (2319A).
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
@@ -70,6 +71,27 @@ namespace Roda.Common.Updates
         }
 
         private static Version Trim(Version v) => new Version(v.Major, v.Minor, Math.Max(v.Build, 0));
+
+        /// <summary>
+        /// "Go back to the previous version" (11 Dec 2026, after WSA-Next's roll back): the release to go back to. The
+        /// version this Roda was updated from, when Roda recorded one and it is older and still a release with a setup;
+        /// otherwise the newest release older than this Roda that has a setup and SHA256SUMS.txt. Never a draft, a
+        /// pre-release or a release as new as this Roda. Null when there is none.
+        /// </summary>
+        public static ReleaseInfo GoBackTo(IEnumerable<GitHubRelease> releases, Version running, Version updatedFrom)
+        {
+            if (releases == null || running == null) return null;
+            var usable = releases.Select(FromRelease)
+                .Where(r => r != null && r.Setup != null && r.Sums != null && IsNewer(r.Version, running))
+                .OrderByDescending(r => r.Version)
+                .ToList();
+            if (updatedFrom != null)
+            {
+                var recorded = usable.FirstOrDefault(r => Trim(r.Version).Equals(Trim(updatedFrom)));
+                if (recorded != null) return recorded;
+            }
+            return usable.FirstOrDefault();
+        }
 
         /// <summary>The setup's file name for a version: RodaSetup-0.4.605-x64.exe.</summary>
         public static string SetupName(Version v) => $"RodaSetup-{v.Major}.{v.Minor}.{v.Build}-x64.exe";

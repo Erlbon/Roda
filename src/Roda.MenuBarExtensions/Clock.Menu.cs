@@ -50,7 +50,7 @@ namespace Roda.MenuBarExtensions
                 (_pinItem = Item("Pin the box", () => _settings.ClockBoxPinned = !_settings.ClockBoxPinned)),
                 new Separator(),
             };
-            _timersItem.ToolTip = "Opens the action centre at its countdown timer, stopwatch and alarms";
+            _timersItem.ToolTip = "Opens the status panel at its countdown timer, stopwatch and alarms";
             _pinItem.IsCheckable = false;
 
             foreach (ClockFace f in ClockFaceModes.Faces)

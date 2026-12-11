@@ -54,6 +54,34 @@ namespace Roda.Updates
             }
         }
 
+        /// <summary>The version Roda was updated (or went back) from, recorded when the setup was started
+        /// (HKCU\Software\Roda, Updated_From); null when none was recorded.</summary>
+        public static Version UpdatedFrom
+        {
+            get
+            {
+                try
+                {
+                    using var key = Registry.CurrentUser.OpenSubKey(@"Software\Roda");
+                    return UpdateRules.ParseVersion(key?.GetValue("Updated_From") as string);
+                }
+                catch (Exception) { return null; }
+            }
+        }
+
+        private static void RecordUpdatedFrom()
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.CreateSubKey(@"Software\Roda");
+                key.SetValue("Updated_From", RunningVersion?.ToString() ?? "");
+            }
+            catch (Exception e)
+            {
+                ShellLogger.Warning($"Updates: could not record the version updated from: {e.Message}");
+            }
+        }
+
         /// <summary>2320A: true when this Roda was installed with the setup (and so can update itself).</summary>
         public static bool InstalledWithSetup => UpdateRules.IsSetupInstall(SetupFolder, RunningFrom);
 
@@ -72,6 +100,21 @@ namespace Roda.Updates
             }
             ShellLogger.Info($"Updates: the latest release is {release.Tag} ({release.Published:yyyy-MM-dd}); setup {release.Setup?.Name ?? "missing"}, {UpdateRules.SumsName} {(release.Sums != null ? "present" : "missing")}");
             return (release, null);
+        }
+
+        /// <summary>
+        /// "Go back to the previous version" (11 Dec 2026): the release to go back to, or null with the reason. Asks
+        /// GitHub for the recent releases (one small request); runs only from "Check for updates" (card 411 stands).
+        /// </summary>
+        public static async Task<(ReleaseInfo release, string error)> FindGoBackAsync(CancellationToken cancel = default)
+        {
+            var (list, error) = await ReleaseFetch.ListAsync($"{UpdateRules.Owner}/{UpdateRules.Repo}", cancel).ConfigureAwait(false);
+            if (list == null) return (null, error);
+            var back = UpdateRules.GoBackTo(list, RunningVersion, UpdatedFrom);
+            bool recorded = back != null && UpdatedFrom != null && back.Version.Equals(UpdatedFrom);
+            if (back == null) ShellLogger.Info($"Updates: no older release with a setup to go back to (this Roda is {RunningVersion})");
+            else ShellLogger.Info($"Updates: going back would take {back.Tag}{(recorded ? ", the version this Roda was updated from" : "")}");
+            return (back, null);
         }
 
         /// <summary>
@@ -95,6 +138,7 @@ namespace Roda.Updates
             try
             {
                 ShellLogger.Info($"Updates: running \"{path}\" /S; it closes Roda, replaces the files in {RunningFrom} and starts Roda again");
+                RecordUpdatedFrom();   // so "Go back to the previous version" finds this version
                 Process.Start(new ProcessStartInfo(path, "/S") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(path) });
                 return true;
             }
@@ -116,10 +160,16 @@ namespace Roda.Updates
                 {
                     if (TryDelete(f)) ShellLogger.Info($"Updates: deleted {f}, the setup of an earlier update");
                 }
-                // Spoke Manager (10 Dec 2026): a download that was cut off, and a part's package left by a failed Add
-                foreach (string f in Directory.GetFiles(folder, "*.part").Concat(Directory.GetFiles(folder, "*.zip")))
+                // Spoke Manager (10 Dec 2026): a part's package left by a failed Add
+                foreach (string f in Directory.GetFiles(folder, "*.zip"))
                 {
                     if (TryDelete(f)) ShellLogger.Info($"Updates: deleted {f}, left by an earlier download");
+                }
+                // A download that was cut off stays a week, so the next try goes on from where it stopped (DownloadRules)
+                foreach (string f in Directory.GetFiles(folder, "*.part"))
+                {
+                    if (DownloadRules.StalePartial(File.GetLastWriteTimeUtc(f), DateTime.UtcNow) && TryDelete(f))
+                        ShellLogger.Info($"Updates: deleted {f}, a download cut off more than a week ago");
                 }
             }
             catch (Exception e)

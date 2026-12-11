@@ -82,8 +82,9 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
   is for Apple hardware only. What Apple's terms say and what the law lets Apple enforce are
   not the same thing (Erlend, 9 Dec 2026); not a blocker.
 - Uncorked (https://github.com/grubwire/Uncorked): came up in the same search, not looked at.
-- WSA-Next (wesmar): a community revival of Microsoft's discontinued Windows Subsystem for
-  Android, on Android 15 with Google Play, runs on Windows 11 26H2.
+- WSA-Next (wesmar, https://github.com/wesmar/wsa-next, MIT for its own code): Android 15 from AOSP
+  on Microsoft's WSA 2407 Windows host, which still works; Google Play in its main release. Read
+  11 Dec 2026; see `INSPIRATION-VALUE.md` row 54 and ROADMAP section 4, "WSA-Next, used if present".
 - WSABuilds (https://github.com/MustardChef/WSABuilds): community builds of the original WSA
   with Google apps and root; its README reports crashes on newer Windows 11 builds.
 - Waydroid (https://github.com/waydroid/waydroid; write-up
@@ -491,3 +492,48 @@ like Windows File History or Time Machine. Licences checked on GitHub 9 Dec 2026
 - Soft Serve (https://github.com/charmbracelet/soft-serve): MIT, Go, about 7k stars.
   A small Git server for the command line.
 - Fits: Spoke-Struo (Code desktop).
+
+## Design principles: elementary OS (added 11 Dec 2026)
+
+Erlend, 11 Dec 2026: "We can steal, I mean borrow, some principles from elemental desktop for
+Linux. The pitfalls that I see is getting too close to other os's, even if it is an outdated
+look, mainly apple os."
+
+- elementary OS (https://elementary.io) is a Linux system with its own desktop, Pantheon. Its
+  code is GPL, so ideas only. Its Human Interface Guidelines (https://docs.elementary.io/hig)
+  state no licence on the pages read; they are paraphrased, not copied.
+- Taken: the principles (design is how it works, concision, sane defaults, no manual needed, no
+  setup before use, always saved, undo instead of a warning, bottom line first, icon rules).
+  Written into `docs/design.md`, section 1.
+- Not taken: the look. Roda's look is its own (art deco, `docs/design.md`).
+
+## Old desktops (added 11 Dec 2026)
+
+Erlend, 11 Dec 2026: "Note that I am a fan of outdated and ancient os desktops and technology.
+Like the new stepped wedge volume control. Picking stuff from beos and the likes are on the
+table." The rule is in `docs/design.md`, section 1: take parts and make them Roda's.
+made Roda's. Overlap with any system is fine; what a company owns in law (names, logos,
+registered designs, its icons, fonts and sounds) stays out (Erlend, 11 Dec 2026).
+
+Licences below are from memory and are to be checked before any code is ported; until then,
+ideas only.
+
+- BeOS and Haiku (https://www.haiku-os.org; Haiku's own code is mostly MIT, to check per
+  file): the yellow title tab only as wide as the title, which slides along the window's top;
+  the Deskbar, one corner box holding the programs menu, the tray, the clock and the running
+  programs (worth a look for the one-switcher question); stacked windows as tabs; vector icons
+  in a small format of their own (HVIF) with a fixed light and angle; Tracker's live queries
+  (Roda's file finder already reads the NTFS table directly).
+- Amiga Workbench (proprietary): screens that slide down to show the one behind; the drawer
+  as a folder; strong, few colours.
+- OS/2 Warp, the Workplace Shell (proprietary): everything is an object with a settings
+  notebook; drag a colour or a font onto any part to change it.
+- RISC OS (Apache-2.0 since 2018, to check): the icon bar along the bottom, devices on the
+  left and running programs on the right; the middle mouse button for menus.
+- SGI IRIX, 4Dwm and the Indigo Magic desktop (proprietary): desks (virtual desktops) with
+  names; bevelled, sculpted controls.
+- CDE (LGPL since 2012, to check): the front panel with its workspace switch in the middle,
+  which matches Roda's desktop button in the middle of the menu bar.
+- GEM (FreeGEM, GPL, to check) and QNX Photon (proprietary): looked at for ideas only.
+- Old hardware: hi-fi level meters, stepped attenuators and dials, as the volume control's
+  stepped wedge already does (3ag).

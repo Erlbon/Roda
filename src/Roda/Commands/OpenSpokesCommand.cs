@@ -32,7 +32,7 @@ namespace Roda.Commands
     {
         public string Identifier => "OpenSpokes";
 
-        public string Description => "Opens Roda Settings at Spokes, where Roda's parts are added, updated and removed.";
+        public string Description => "Opens Roda settings at Spokes, where Roda's parts are added, updated and removed.";
 
         public string Label => DisplayString.Translate("Spokes...");
 

@@ -10,11 +10,70 @@ namespace Roda.Settings.Tests
     {
         private static string Src(params string[] parts)
         {
+            return File.ReadAllText(SrcPath(parts));
+        }
+
+        private static string SrcPath(params string[] parts)
+        {
             string dir = AppContext.BaseDirectory;
             while (dir != null && !File.Exists(Path.Combine(dir, "Roda.sln")) && !Directory.Exists(Path.Combine(dir, "Roda.Taskbar")))
                 dir = Path.GetDirectoryName(dir);
             Assert.NotNull(dir);
-            return File.ReadAllText(Path.Combine(dir, Path.Combine(parts)));
+            return Path.Combine(dir, Path.Combine(parts));
+        }
+
+        // 2722 2723 (11 Dec 2026): "Roda deco: 2722: cut · 2723: double lines · 2724: no circles". The bars, menus and
+        // the status panel draw their boxes with DecoBorder (cut corners), and the menus' tops and the bars' inner edges
+        // carry the double line's second line.
+        [Fact]
+        public void Boxes_on_the_bars_menus_and_panel_are_cut_and_edges_doubled_2722_2723()
+        {
+            string theme = Src("Roda", "Themes", "Default.xaml");
+            Assert.Contains("<deco:DecoBorder x:Name=\"Border\"", theme);
+            Assert.Contains("<deco:DecoBorder x:Name=\"SubMenuBorder\"", theme);
+            Assert.Contains("<Style x:Key=\"RodaMenuInnerBorderStyle\"\n           TargetType=\"{x:Type deco:DecoBorder}\">", theme.Replace("\r\n", "\n"));
+            Assert.Contains("<Setter Property=\"Rule\"", theme);
+            Assert.Contains("Rule=\"{DynamicResource MenuBarBorder}\"", Src("Roda.MenuBar", "MenuBar.xaml"));
+            string bar = Src("Roda.Taskbar", "RodaBar.xaml");
+            Assert.Contains("Rule=\"{DynamicResource RodaBarLine}\"", bar);
+            Assert.DoesNotContain("<Border x:Name=\"bd\"", bar);
+            Assert.Contains("class AccessibleBorder : DecoBorder", Src("Roda.Taskbar", "AccessibleBorder.cs"));
+            string panel = Src("Roda.ActionCentre", "PanelWindow.xaml");
+            Assert.DoesNotContain("<Border x:Name=\"bd\"", panel);
+            Assert.Contains("<Border x:Name=\"track\"", panel);   // the switch stays round
+        }
+
+        // 2720 2721 (11 Dec 2026): Roda's typeface is Jost, for text and titles. Erlend: "2720: Jost · 2721: same as text".
+        [Fact]
+        public void Rodas_typeface_is_Jost_and_ships_with_Roda_2720()
+        {
+            string theme = Src("Roda", "Themes", "Default.xaml");
+            Assert.Contains("<FontFamily x:Key=\"GlobalFontFamily\">pack://application:,,,/Roda.Common;component/Fonts/#Jost,", theme);
+            Assert.Contains("<FontFamily x:Key=\"DialogFontFamily\">pack://application:,,,/Roda.Common;component/Fonts/#Jost,", theme);
+            Assert.DoesNotContain("Calibri", Src("Roda.Taskbar", "RodaBar.xaml"));
+            Assert.Contains("<Resource Include=\"Fonts\\Jost-*.ttf\" />", Src("Roda.Common", "Roda.Common.csproj"));
+            foreach (string weight in new[] { "Light", "Regular", "Medium", "SemiBold", "Bold", "Italic" })
+                Assert.True(File.Exists(SrcPath("Roda.Common", "Fonts", "Jost-" + weight + ".ttf")), weight);
+            Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "Jost-OFL.txt"));
+        }
+
+        // 2725 (11 Dec 2026): text at 11 px and below is in Atkinson Hyperlegible Next. Erlend: "2725: Atkinson
+        // Hyperlegible Next". Fails if the font goes missing, or a small text in the bars, menus or panel drops it.
+        [Fact]
+        public void Small_text_is_in_Atkinson_Hyperlegible_Next_2725()
+        {
+            Assert.Contains("<FontFamily x:Key=\"SmallFontFamily\">pack://application:,,,/Roda.Common;component/Fonts/#Atkinson Hyperlegible Next,", Src("Roda", "Themes", "Default.xaml"));
+            Assert.Contains("<Resource Include=\"Fonts\\AtkinsonHyperlegibleNext-*.ttf\" />", Src("Roda.Common", "Roda.Common.csproj"));
+            foreach (string weight in new[] { "Regular", "Medium", "SemiBold", "Bold", "Italic" })
+                Assert.True(File.Exists(SrcPath("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-" + weight + ".ttf")), weight);
+            Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-OFL.txt"));
+            Assert.Equal(11, Roda.Common.RodaFonts.SmallMax);
+
+            // Every 9 to 11 px text in these files names the small face on the same element.
+            var small = new System.Text.RegularExpressions.Regex("<TextBlock[^>]*FontSize=\"(9|10|10\\.5|11)\"[^>]*>");
+            foreach (var file in new[] { new[] { "Roda.Taskbar", "RodaBar.xaml" }, new[] { "Roda.ActionCentre", "PanelWindow.xaml" }, new[] { "Roda.MenuBar", "ProgramsMenu.xaml" } })
+                foreach (System.Text.RegularExpressions.Match m in small.Matches(Src(file)))
+                    Assert.True(m.Value.Contains("SmallFontFamily"), file[1] + ": " + m.Value);
         }
 
         [Fact]
@@ -54,6 +113,45 @@ namespace Roda.Settings.Tests
             Assert.Contains("Value=\"Collapsed\"", button);
             Assert.Contains("IsMouseOver", button);
             Assert.Contains("Value=\"Active\"", button);
+        }
+
+        // Roda addition (11 Dec 2026). Erlend: "it only took the folders, but not the system menus ... When hovering, they
+        // should have depth". The flat buttons follow a new template (a theme loaded again) and are raised on hover.
+        [Fact]
+        public void Flat_buttons_stay_flat_after_a_theme_reload_and_are_raised_on_hover_2590A()
+        {
+            string cs = Src("Roda.Common", "FlatMenuButton.cs");
+            Assert.Contains("SetBinding(WatchedTemplateProperty", cs);
+            Assert.Contains("\"MenuHeaderButtonRaised\"", cs);
+            Assert.Contains("\"MenuHeaderButtonSunken\"", cs);
+            Assert.DoesNotContain("\"MenuHeaderHoverBackground\"", cs);   // the old flat hover fill
+        }
+
+        // Erlend, 11 Dec 2026: "the first flat version had no distance between the icons. It gave me the choice of box or
+        // bad. There needs to be a minimum width". Flat buttons keep their room; what does not fit folds into ».
+        [Fact]
+        public void Flat_icon_buttons_keep_a_minimum_width_and_gap()
+        {
+            Assert.True(Roda.Common.BarLayout.IconButtonWidth >= 30, "each icon button at least 30 DIP wide");
+            Assert.True(Roda.Common.BarLayout.IconButtonGap >= 10, "at least 10 DIP between two buttons");
+            string cs = Src("Roda.MenuBar", "BarIcons.cs");
+            Assert.Contains("item.MinWidth = BarLayout.IconButtonWidth", cs);
+            Assert.Contains("new Thickness(BarLayout.IconButtonGap / 2, 2, BarLayout.IconButtonGap / 2, 2)", cs);
+            string stacks = Src("Roda.MenuBar", "StacksContainer.xaml.cs");
+            Assert.Contains("FoldedVisibleCount(buttons.Count, BarLayout.IconButtonStep", stacks);   // fold, never squeeze
+        }
+
+        [Theory]
+        [InlineData("Default.xaml")]
+        [InlineData("Light.xaml")]
+        [InlineData("Glass.xaml")]
+        [InlineData("Metal Light.xaml")]
+        [InlineData("Metal Dark.xaml")]
+        public void Every_theme_has_its_own_raised_and_pushed_in_button(string theme)
+        {
+            string xaml = Src("Roda", "Themes", theme);
+            Assert.Contains("x:Key=\"MenuHeaderButtonRaised\"", xaml);
+            Assert.Contains("x:Key=\"MenuHeaderButtonSunken\"", xaml);
         }
     }
 }

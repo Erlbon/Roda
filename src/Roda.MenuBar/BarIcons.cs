@@ -31,6 +31,9 @@ namespace Roda.MenuBar
             icon.ClearValue(UIElement.VisibilityProperty);
             icon.Margin = new Thickness(0);
             icon.LayoutTransform = new ScaleTransform(1.4, 1.4);
+            // round like the wheel and the gear beside them (11 Dec 2026)
+            icon.StrokeLineJoin = PenLineJoin.Round;
+            icon.StrokeStartLineCap = icon.StrokeEndLineCap = PenLineCap.Round;
             icon.HorizontalAlignment = HorizontalAlignment.Center;
             icon.VerticalAlignment = VerticalAlignment.Center;
             item.Header = icon;
@@ -80,6 +83,7 @@ namespace Roda.MenuBar
             item.ToolTip = name;
             AutomationProperties.SetName(item, name);
             item.Width = BarLayout.IconButtonWidth;
+            item.MinWidth = BarLayout.IconButtonWidth;   // a minimum: flat needs room (Erlend, 11 Dec 2026)
             item.Height = ButtonHeight;
             item.Padding = new Thickness(0);
             item.Margin = ButtonMargin;
@@ -105,12 +109,12 @@ namespace Roda.MenuBar
             });
         }
 
-        private const string FolderOutline = "M1.5,3.5 h4.5 l1.5,1.5 h7 v8.5 h-13 z";
+        private const string FolderOutline = "M2.7,3.5 h2.9 q0.5,0 0.85,0.35 l1.15,1.15 h5.7 a1.2,1.2 0 0 1 1.2,1.2 v6.1 a1.2,1.2 0 0 1 -1.2,1.2 h-10.6 a1.2,1.2 0 0 1 -1.2,-1.2 v-7.6 a1.2,1.2 0 0 1 1.2,-1.2 z";
 
         private static UIElement FolderIcon(FolderMark mark)
         {
             var grid = new Grid { Width = 23, Height = 21, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var outline = new Path { Data = Geometry.Parse(FolderOutline), StrokeThickness = 1.2, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true, LayoutTransform = new ScaleTransform(1.4, 1.4) };
+            var outline = new Path { Data = Geometry.Parse(FolderOutline), StrokeThickness = 1.2, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true, LayoutTransform = new ScaleTransform(1.4, 1.4), StrokeLineJoin = PenLineJoin.Round };
             BindStroke(outline);
             grid.Children.Add(outline);
             switch (mark.Kind)
@@ -126,6 +130,7 @@ namespace Roda.MenuBar
                     {
                         Text = mark.Letter,
                         FontSize = 11,
+                        FontFamily = RodaFonts.Small,
                         FontWeight = FontWeights.Bold,
                         HorizontalAlignment = HorizontalAlignment.Center,
                         VerticalAlignment = VerticalAlignment.Center,
@@ -143,7 +148,7 @@ namespace Roda.MenuBar
 
         private static Path MarkPath(string data, double thickness)
         {
-            var p = new Path { Data = Geometry.Parse(data), StrokeThickness = thickness, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true, LayoutTransform = new ScaleTransform(1.4, 1.4), StrokeLineJoin = PenLineJoin.Round };
+            var p = new Path { Data = Geometry.Parse(data), StrokeThickness = thickness, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true, LayoutTransform = new ScaleTransform(1.4, 1.4), StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
             BindStroke(p);
             return p;
         }
