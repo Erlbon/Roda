@@ -111,7 +111,18 @@ namespace Roda.MenuBar
             // Virtual machines: Hyper-V, QEMU and Windows Sandbox in one list (1947A)
             var vms = snap.VirtualMachines.Concat(snap.QemuMachines).Concat(snap.Sandbox != null ? new[] { snap.Sandbox } : Array.Empty<Machine>()).ToList();
             bool qemuCan = snap.Qemu != null || snap.WhpxOn || snap.QemuMachines.Count > 0;
-            if (snap.HyperV != HyperVAvailability.NotInstalled || vms.Count > 0 || qemuCan)
+            if (snap.Qemu == null && snap.QemuMachines.Count == 0 && snap.HyperV == HyperVAvailability.NotInstalled)
+            {
+                // 2676B (11 Dec 2026): with neither QEMU nor Hyper-V the group's items stay hidden; one greyed line says
+                // what machines need, and "Get Roda's QEMU..." opens the Spokes page at QEMU (2628A), where Add asks first
+                Section(L("Virtual machines"));
+                foreach (var m in vms.Where(NotInFolder)) _root.Items.Add(Line(m, tags));
+                _root.Items.Add(Note(L("Machines need Roda's QEMU or Hyper-V")));
+                var get = new MenuItem { Header = L("Get Roda's QEMU...") };
+                get.Click += (s, e) => Roda.MenuBar.Spokes.SpokeManager.ShowPage?.Invoke("qemu");
+                _root.Items.Add(get);
+            }
+            else if (snap.HyperV != HyperVAvailability.NotInstalled || vms.Count > 0 || qemuCan)
             {
                 Section(L("Virtual machines"));
                 foreach (var m in vms.Where(NotInFolder)) _root.Items.Add(Line(m, tags));
@@ -436,6 +447,9 @@ namespace Roda.MenuBar
                         Title = alert.Title,
                         Message = alert.Message,
                         Colour = alert.IsFailure ? Roda.ActionCentre.AlertColour.Red : Roda.ActionCentre.AlertColour.Yellow,
+                        // 2628A: an alert about a missing part carries "Get it...", which opens the Spokes page at it
+                        ActionText = alert.GetPart != null && Roda.MenuBar.Spokes.SpokeManager.ShowPage != null ? L("Get it...") : null,
+                        Act = alert.GetPart == null ? null : () => Roda.MenuBar.Spokes.SpokeManager.ShowPage?.Invoke(alert.GetPart),
                     });
                 }
                 catch (Exception ex)

@@ -3753,7 +3753,20 @@
   "Roda's wheel as the wallpaper (Settings, Desktop)": "Rodas hjul som bakgrunnsbilde (Innstillinger, Skrivebord)",
   "Our QEMU build, with the fixes that let Windows save machines and take snapshots of running ones.": "Vårt QEMU-bygg, med rettelsene som lar Windows lagre maskiner og ta øyeblikksbilder av kjørende maskiner.",
   "GPL-2.0, a program of its own; its source is beside it on the release": "GPL-2.0, et eget program; kildekoden ligger ved siden av på utgivelsen",
-  "QEMU machines (Machines menu)": "QEMU-maskiner (Maskiner-menyen)"
+  "QEMU machines (Machines menu)": "QEMU-maskiner (Maskiner-menyen)",
+  "Roda's WineDroid": "Rodas WineDroid",
+  "Runs Android apps on Windows, for the Android room.": "Kjører Android-apper på Windows, for Android-rommet.",
+  "GPL-3.0, a program of its own; its source is in its repository": "GPL-3.0, et eget program; kildekoden ligger i repositoriet",
+  "Android apps (the program panel's Android room)": "Android-apper (programpanelets Android-rom)",
+  "Machines need Roda's QEMU or Hyper-V": "Maskiner trenger Rodas QEMU eller Hyper-V",
+  "Get it...": "Hent den...",
+  "Installed by its own setup: {0}. Its own setup updates and removes it.": "Installert av sitt eget installasjonsprogram: {0}. Det oppdaterer og fjerner den.",
+  "Installed by its own setup. Its own setup updates and removes it.": "Installert av sitt eget installasjonsprogram. Det oppdaterer og fjerner den.",
+  "its own setup put it on this PC and updates it": "dens eget installasjonsprogram la den på denne PC-en og oppdaterer den",
+  "its own setup put it on this PC: remove it in Windows' Installed apps": "dens eget installasjonsprogram la den på denne PC-en: fjern den under Installerte apper i Windows",
+  "its signature could not be checked": "signaturen kunne ikke kontrolleres",
+  "{0} is not signed, or Windows does not trust its signature": "{0} er ikke signert, eller Windows stoler ikke på signaturen",
+  "{0} is signed by {1}, not by {2}": "{0} er signert av {1}, ikke av {2}"
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",
