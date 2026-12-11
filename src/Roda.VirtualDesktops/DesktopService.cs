@@ -17,7 +17,7 @@ namespace Roda.VirtualDesktops
     /// raises <see cref="Changed"/> when the list, a name or the current desktop changes. If Explorer restarts, the
     /// connection is made again. As the shell (no Explorer) there are no desktops (1862C): Reach is None.
     /// </summary>
-    public sealed class DesktopService
+    public sealed class DesktopService : IEveryDesktopPins
     {
         private static DesktopService _instance;
 

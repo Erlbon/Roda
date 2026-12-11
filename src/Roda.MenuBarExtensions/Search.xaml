@@ -10,10 +10,13 @@
                   ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}"
                   SubmenuOpened="FocusSearchBox">
             <MenuItem.Header>
-                <Image Name="RodaSearchMenuIcon"
-                       Source="{DynamicResource SearchIcon}"
-                       Width="42"
-                       Height="24" />
+                <!-- 2594A, W8 (11 Dec 2026): a drawn magnifying glass in the bar's text colour (was a small bitmap);
+                     Data is set in Search.xaml.cs from StatusIcons. 24 grid drawn at 24 DIP; the margin keeps the old slot. -->
+                <Path Name="RodaSearchMenuIcon"
+                      Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+                      StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                      Width="24" Height="24" Stretch="None" SnapsToDevicePixels="True"
+                      VerticalAlignment="Center" Margin="9,0" />
             </MenuItem.Header>
             <DockPanel>
                 <StackPanel Orientation="Horizontal"

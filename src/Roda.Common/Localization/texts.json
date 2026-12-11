@@ -6342,6 +6342,11 @@
   "M3.5,1.5 h6 l3,3 v10 h-9 z M9.5,1.5 v3 h3 M5.5,7.5 h5 M5.5,9.5 h5 M5.5,11.5 h3": "keep (icon path data)",
   "M6,1.5 h4 M7,1.5 v4.5 L2.5,13.5 h11 L9,6 v-4.5 M4.5,10 h7": "keep (icon path data)",
   "M2,4 h12 M2,8 h12 M2,12 h12 M5,2.5 v3 M10,6.5 v3 M7,10.5 v3": "keep (icon path data)",
-  "M8,13.5 C3,10 1.5,7.5 1.5,5.5 a3,3 0 0 1 6.5,-1 a3,3 0 0 1 6.5,1 c0,2 -1.5,4.5 -6.5,8 z": "keep (icon path data)"
+  "M8,13.5 C3,10 1.5,7.5 1.5,5.5 a3,3 0 0 1 6.5,-1 a3,3 0 0 1 6.5,1 c0,2 -1.5,4.5 -6.5,8 z": "keep (icon path data)",
+  "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z M15.5 15.5l5 5": "keep (icon path data)",
+  "M15.5 8.5a5 5 0 0 1 0 7": "keep (icon path data)",
+  "M16 9.5l5 5 M21 9.5l-5 5": "keep (icon path data)",
+  "M18.5 5.5a9 9 0 0 1 0 13": "keep (icon path data)",
+  "M6 15H3V9h3l5-4v14l-5-4z": "keep (icon path data)"
  }
 }

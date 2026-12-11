@@ -18,7 +18,7 @@ namespace Roda.MenuBar
     /// <summary>
     /// The name of the program in front, in bold, after the left side of the menu bar, on the screen where that window
     /// is (1925A). A click opens the window's menu: minimise, maximise (or restore), move to another screen or desktop,
-    /// close. The name is what the program calls itself ("Google Chrome"; a Windows app by its own name), the full title
+    /// show the window or the whole program on every desktop (2200A), close. The name is what the program calls itself ("Google Chrome"; a Windows app by its own name), the full title
     /// is in the tooltip. Nothing is shown while no program window is in front (the desktop, the taskbar, Roda's own
     /// menus keep the last one). The tick is EnableFrontProgramMenu.
     /// </summary>
@@ -243,6 +243,24 @@ namespace Roda.MenuBar
                 if (d != null) service.MoveWindow(h, d);
             }));
             _root.Items.Add(move);
+
+            // 2200A (11 Dec 2026, the UX review's W3): "Show this window on every desktop" and "Show <program> on every
+            // desktop", the same two lines as the app bar's right-click menu (EveryDesktopLines)
+            string program = ProgramNameOf(h);
+            foreach (EveryDesktopLine line in EveryDesktopLines.Build(service, h, windowLine: true, string.IsNullOrWhiteSpace(program) ? null : program, manage))
+            {
+                MenuItem mi = Action(line.Text, line.Toggle, line.Enabled);
+                mi.IsChecked = line.Checked;
+                if (!manage) { mi.ToolTip = move.ToolTip; ToolTipService.SetShowOnDisabled(mi, true); }
+                _root.Items.Add(mi);
+            }
+        }
+
+        /// <summary>What the program calls itself, as the bold name on the bar shows it ("" when it has none).</summary>
+        private static string ProgramNameOf(IntPtr h)
+        {
+            try { return ProgramNames.Resolve(h, ProgramNames.ExePathOf(h)) ?? ""; }
+            catch { return ""; }
         }
 
         // ---- developer tools: "/ctl" is not wired for this item; the state is for tests ----
