@@ -110,7 +110,7 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "wallpapers", "qemu", "winedroid" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "wallpapers", "qemu", "winedroid", "generalmajor" }, list.Select(p => p.Id).ToArray());
             Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A
             Assert.Equal(PartKind.Roda, list[1].Kind);                          // 2672C
             Assert.Equal("Erlbon/Roda", list[1].Repository);
@@ -120,6 +120,12 @@ namespace Roda.Settings.Tests
             Assert.Equal("Erlbon/winedroid", list[3].Repository);
             Assert.Equal("drive:WineDroid", list[3].Folder);
             Assert.Equal("winedroid.exe", list[3].Check);
+            Assert.Equal(PartKind.Spoke, list[4].Kind);                         // the first Spoke of its own
+            Assert.Equal("Erlbon/Spoke-Generalmajor", list[4].Repository);
+            Assert.Equal("programs:Spoke-Generalmajor", list[4].Folder);        // where its own setup puts it too
+            Assert.Equal("Generalmajor.exe", list[4].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Generalmajor-0.1.0-win-x64.zip", list[4].Asset));
+            Assert.False(ReleaseRules.NameFits("Spoke-Generalmajor-0.1.0-tools-source.zip", list[4].Asset));
         }
 
         [Fact]
