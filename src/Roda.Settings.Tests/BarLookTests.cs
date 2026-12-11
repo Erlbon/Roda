@@ -22,6 +22,27 @@ namespace Roda.Settings.Tests
             return Path.Combine(dir, Path.Combine(parts));
         }
 
+        // 2722 2723 (11 Dec 2026): "Roda deco: 2722: cut · 2723: double lines · 2724: no circles". The bars, menus and
+        // the status panel draw their boxes with DecoBorder (cut corners), and the menus' tops and the bars' inner edges
+        // carry the double line's second line.
+        [Fact]
+        public void Boxes_on_the_bars_menus_and_panel_are_cut_and_edges_doubled_2722_2723()
+        {
+            string theme = Src("Roda", "Themes", "Default.xaml");
+            Assert.Contains("<deco:DecoBorder x:Name=\"Border\"", theme);
+            Assert.Contains("<deco:DecoBorder x:Name=\"SubMenuBorder\"", theme);
+            Assert.Contains("<Style x:Key=\"RodaMenuInnerBorderStyle\"\n           TargetType=\"{x:Type deco:DecoBorder}\">", theme.Replace("\r\n", "\n"));
+            Assert.Contains("<Setter Property=\"Rule\"", theme);
+            Assert.Contains("Rule=\"{DynamicResource MenuBarBorder}\"", Src("Roda.MenuBar", "MenuBar.xaml"));
+            string bar = Src("Roda.Taskbar", "RodaBar.xaml");
+            Assert.Contains("Rule=\"{DynamicResource RodaBarLine}\"", bar);
+            Assert.DoesNotContain("<Border x:Name=\"bd\"", bar);
+            Assert.Contains("class AccessibleBorder : DecoBorder", Src("Roda.Taskbar", "AccessibleBorder.cs"));
+            string panel = Src("Roda.ActionCentre", "PanelWindow.xaml");
+            Assert.DoesNotContain("<Border x:Name=\"bd\"", panel);
+            Assert.Contains("<Border x:Name=\"track\"", panel);   // the switch stays round
+        }
+
         // 2720 2721 (11 Dec 2026): Roda's typeface is Jost, for text and titles. Erlend: "2720: Jost · 2721: same as text".
         [Fact]
         public void Rodas_typeface_is_Jost_and_ships_with_Roda_2720()

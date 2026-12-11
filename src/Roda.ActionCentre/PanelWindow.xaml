@@ -3,6 +3,7 @@
 <Window x:Class="Roda.ActionCentre.PanelWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
         Width="380" Height="600" Background="{DynamicResource RodaSurfaceBack}"
         Focusable="False">
@@ -58,9 +59,9 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" CornerRadius="6" Background="Transparent">
+                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="Transparent">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        </deco:DecoBorder>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
@@ -86,10 +87,10 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" CornerRadius="15" Background="Transparent" BorderThickness="1"
+                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="Transparent" BorderThickness="1"
                                 BorderBrush="{DynamicResource RodaBarLine}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        </deco:DecoBorder>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
@@ -116,10 +117,10 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" CornerRadius="15" Background="{TemplateBinding Background}" BorderThickness="1"
+                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="{TemplateBinding Background}" BorderThickness="1"
                                 BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        </deco:DecoBorder>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarText}"/>
@@ -151,9 +152,9 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" CornerRadius="6" Background="Transparent" Padding="0,4">
+                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="Transparent" Padding="0,4">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        </deco:DecoBorder>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
@@ -179,10 +180,10 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="bd" CornerRadius="6" Background="Transparent" BorderThickness="1"
+                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="Transparent" BorderThickness="1"
                                 BorderBrush="{DynamicResource RodaBarLine}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        </deco:DecoBorder>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarText}"/>
@@ -230,9 +231,9 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6">
+                        <deco:DecoBorder x:Name="bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        </deco:DecoBorder>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
@@ -257,10 +258,10 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" CornerRadius="4" BorderThickness="1" Padding="10,3,10,4"
+                        <deco:DecoBorder x:Name="bd" CornerRadius="4" BorderThickness="1" Padding="10,3,10,4"
                                 Background="Transparent" BorderBrush="{DynamicResource RodaBarAmber}">
                             <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="13"/>
-                        </Border>
+                        </deco:DecoBorder>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
@@ -389,7 +390,7 @@
                      both states; the two signs in its corner flip it, and it remembers the last one. Both states take
                      the same height, so nothing under the block moves. Built in PanelWindow.Clock.cs; the task list
                      is its third state (2549B), built in PanelWindow.Tasks.cs. -->
-                <Border x:Name="ClockBlock" Margin="0,0,0,8" Padding="12,10" CornerRadius="8"
+                <deco:DecoBorder x:Name="ClockBlock" Margin="0,0,0,8" Padding="12,10" CornerRadius="6"
                         Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                         TextElement.Foreground="{DynamicResource RodaBarText}">
                     <StackPanel>
@@ -399,7 +400,7 @@
                                     VerticalAlignment="Center" Click="BlockFold_Click" ToolTip="Fold to one line">
                                 <Path x:Name="BlockFoldIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconFoldUp}" Width="16" Height="16"/>
                             </Button>
-                            <Border DockPanel.Dock="Right" CornerRadius="8" Padding="2" BorderThickness="1" VerticalAlignment="Center"
+                            <deco:DecoBorder DockPanel.Dock="Right" CornerRadius="4" Padding="2" BorderThickness="1" VerticalAlignment="Center"
                                     Background="{DynamicResource RodaBarBack}" BorderBrush="{DynamicResource RodaBarLine}">
                                 <StackPanel Orientation="Horizontal">
                                     <Button x:Name="BlockClockButton" Style="{StaticResource BlockToggle}" Click="BlockClock_Click" ToolTip="Big clock">
@@ -412,7 +413,7 @@
                                         <Path Style="{StaticResource IconPath}" Data="{StaticResource IconList}" Width="16" Height="16"/>
                                     </Button>
                                 </StackPanel>
-                            </Border>
+                            </deco:DecoBorder>
                             <!-- 10 Dec 2026 (2633A): the small drawn face (round, binary) in the folded line, instead of the text -->
                             <ContentControl x:Name="BlockFace" DockPanel.Dock="Left" VerticalAlignment="Center" Focusable="False"
                                             Visibility="Collapsed"/>
@@ -427,13 +428,13 @@
                         </Grid>
                         <Grid x:Name="BlockBody" Height="212"/>
                     </StackPanel>
-                </Border>
-                <Border x:Name="TimersHost" Margin="0,0,0,8" Padding="12,10" CornerRadius="8" Visibility="Collapsed"
+                </deco:DecoBorder>
+                <deco:DecoBorder x:Name="TimersHost" Margin="0,0,0,8" Padding="12,10" CornerRadius="6" Visibility="Collapsed"
                         Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"/>
                 <StackPanel x:Name="LiveCards"/>
                 <!-- Roda addition (9 Dec 2026): the last 3 screen grabs, newest on top, while the panel is pinned open
                      (PanelWindow.Grabs.cs); hidden while there are none -->
-                <Border x:Name="GrabsHost" Margin="0,0,0,8" Padding="12,10" CornerRadius="8" Visibility="Collapsed"
+                <deco:DecoBorder x:Name="GrabsHost" Margin="0,0,0,8" Padding="12,10" CornerRadius="6" Visibility="Collapsed"
                         Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                         TextElement.Foreground="{DynamicResource RodaBarText}"/>
             </StackPanel>
@@ -458,7 +459,7 @@
                         <ItemsControl x:Name="AlertList" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Margin="0,0,0,8" CornerRadius="8" Background="{DynamicResource RodaBarRise}"
+                                    <deco:DecoBorder Margin="0,0,0,8" CornerRadius="6" Background="{DynamicResource RodaBarRise}"
                                             BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1" Opacity="{Binding Opacity}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -466,7 +467,7 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" Background="{Binding Stripe}" CornerRadius="7,0,0,7"/>
+                                            <deco:DecoBorder Grid.Column="0" Background="{Binding Stripe}" CornerRadius="5,0,0,5"/>
                                             <StackPanel Grid.Column="1" Margin="10,8,6,8">
                                                 <DockPanel>
                                                     <TextBlock Text="{Binding Source}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"/>
@@ -486,7 +487,7 @@
                                                 <Path Style="{StaticResource IconPath}" Data="{StaticResource IconClose}" Width="14" Height="14"/>
                                             </Button>
                                         </Grid>
-                                    </Border>
+                                    </deco:DecoBorder>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

@@ -20,6 +20,19 @@
     <Window.DataContext>
         <l10n:DisplayString />
     </Window.DataContext>
+    <!-- 2723 (11 Dec 2026): a second thin line above the bar's lower edge, so the edge towards the desktop is a double
+         line; along the top edge when the bar sits at the screen's foot -->
+    <common:DecoBorder RuleEdge="Bottom" Rule="{DynamicResource MenuBarBorder}">
+        <common:DecoBorder.Style>
+            <Style TargetType="{x:Type common:DecoBorder}">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Path=AppBarEdge, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type Window}}}"
+                                 Value="Bottom">
+                        <Setter Property="RuleEdge" Value="Top" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </common:DecoBorder.Style>
     <DockPanel Style="{StaticResource MenuBarStyle}"
                x:Name="RodaMenuBarContainer">
         <StackPanel Orientation="Horizontal"
@@ -155,4 +168,5 @@
         <!-- Last item added to DockPanel fills the remaining space! -->
         <control:StacksContainer x:Name="stacksContainer" />
     </DockPanel>
+    </common:DecoBorder>
 </objectModel:RodaAppBarWindow>
