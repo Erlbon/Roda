@@ -34,14 +34,45 @@ Three tests follow for every part:
   metal accent.
 - **Friendly to a novice.** Someone who has never used Roda finds things without hovering to learn what an icon means,
   and reads plain words, not Windows' or a technician's terms.
-- **Not Windows.** A person who sees a screenshot knows it is Roda, not a Windows skin: its own type, its own shapes,
-  its own icons.
+- **Not Windows, not macOS.** A person who sees a screenshot knows it is Roda, not a Windows skin or a Mac look-alike:
+  its own type, its own shapes, its own icons. An outdated look counts too; an old Mac or Windows 7 look is still
+  theirs.
 
 What already fits: the menu bar is symmetrical round the desktop button at the screen's middle (2612B); the eight-spoke
 wheel is Roda's mark; the volume controls use a stepped edge and a stepped line (3ag); the Dark palette is slate with
 amber. What pulls against it today: the type is Microsoft's (Calibri, then Segoe UI); the menu bar's left side is icons
 only (2616A); the Settings menu follows Windows' own tree and words (3u). How the direction is made concrete is open
 (section 11).
+
+**Borrowed from elementary OS** (Erlend, 11 Dec 2026: "We can steal, I mean borrow, some principles from elemental
+desktop for Linux"). Its principles, not its look and not its code: elementary is GPL, so ideas only (ROADMAP 5). From
+its Human Interface Guidelines (docs.elementary.io/hig, read 11 Dec 2026):
+
+- **Design is how it works.** A part is judged in use, and a design choice can be tested.
+- **Concision.** A part is understood at once; no feature bloat; small parts that share their work.
+- **Sane defaults.** Every setting has a cost. Ask Windows, not the user, for what Windows knows. A setting sits next to
+  what it changes.
+- **No manual needed.** A part explains itself in plain words; no cryptic errors.
+- **No setup before use.** Roda already does this in places: the Android room has no setup window (2666A).
+- **Always saved.** A change applies at once; no Save or Apply.
+- **Undo, not a warning.** Let the user undo a destructive action instead of asking first. Roda already does this in
+  places: a removed task comes back with Undo (PR 85).
+- **Bottom line first.** The most important words come first; a menu line names an action or a place, never a
+  description.
+- **Icons.** A distinctive silhouette. Full colour for programs, files and places; one colour (symbolic) for buttons and
+  status, as Roda's status icons already are (2594A).
+
+Where Roda differs from elementary today: sentence case on buttons and menus ("Show desktop", "Window list"), where
+elementary uses title case; three dots ("Add APK...") where elementary uses the single ellipsis character.
+
+**The pitfall: looking like another system** (Erlend, 11 Dec 2026: "The pitfalls that I see is getting too close to
+other os's, even if it is an outdated look, mainly apple os."). elementary itself is often taken for a Mac (a dock, a
+top panel, the clock in the middle), so its look is the first thing not to take. Roda's layout already stands near
+macOS through decisions that stand: the menu bar on top (from Cairo), the front program's name in bold on the menu bar
+(1925A, where macOS has its program menu), flat menu-bar items boxed only on hover (2590A; the UX review pointed at
+macOS here), and state on the right with a panel behind it (the status panel, near Control Center). The layout stays;
+what makes it Roda's is the look: the art deco type, shapes and ornament. For each part, name the system it resembles,
+then name what makes Roda's version its own.
 
 The rest of the idea, as decided:
 
@@ -211,6 +242,7 @@ the review section or card that raised it.
 | Question | Source |
 |---|---|
 | The art deco look made concrete: Roda's own typeface (a geometric face with an open licence, shipped with Roda, in place of Calibri and Segoe UI), corners (stepped or cut, or rounded as in PR 108), the ornament (thin double lines, the wheel as a sunburst, stepped edges), the icon style. Mockups of the bars, a menu and the status panel side by side | The direction (section 1) |
+| Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
 | Novice first: names beside the menu bar's icons on by default, and the words of the Settings menu (Windows' terms or Roda's) | The direction; 2680; 3u |
 | What amber means: one meaning ("you are here") or a short list, and which uses in section 5 move to the text colour or a new key | Review 2, item 6 of section 4 |
 | One switcher: which of the window bar, Window list, Switch and Alt+Tab is primary, and whether Roda takes Alt+Tab | Review 3.2, goal 3; ROADMAP 4 (task switcher); 1611B |
@@ -241,4 +273,7 @@ the review section or card that raised it.
 5. A screen-reader name on every new button, and a visible button for every action (sections 1 and 9)?
 6. No new timer at 500 ms or faster while idle (section 9)?
 7. RodaPE left as it is, or the difference written in section 10?
-8. Does this page still say what is true? If not, it changes in the same PR.
+8. Does it look like another system (Windows, macOS, or an old version of either)? Name it, and what makes Roda's
+   version its own (section 1).
+9. Works without setup, applies at once, and a destructive action can be undone (section 1)?
+10. Does this page still say what is true? If not, it changes in the same PR.

@@ -491,3 +491,18 @@ like Windows File History or Time Machine. Licences checked on GitHub 9 Dec 2026
 - Soft Serve (https://github.com/charmbracelet/soft-serve): MIT, Go, about 7k stars.
   A small Git server for the command line.
 - Fits: Spoke-Struo (Code desktop).
+
+## Design principles: elementary OS (added 11 Dec 2026)
+
+Erlend, 11 Dec 2026: "We can steal, I mean borrow, some principles from elemental desktop for
+Linux. The pitfalls that I see is getting too close to other os's, even if it is an outdated
+look, mainly apple os."
+
+- elementary OS (https://elementary.io) is a Linux system with its own desktop, Pantheon. Its
+  code is GPL, so ideas only. Its Human Interface Guidelines (https://docs.elementary.io/hig)
+  state no licence on the pages read; they are paraphrased, not copied.
+- Taken: the principles (design is how it works, concision, sane defaults, no manual needed, no
+  setup before use, always saved, undo instead of a warning, bottom line first, icon rules).
+  Written into `docs/design.md`, section 1.
+- Not taken: the look. elementary is often taken for a Mac; Roda's look is to be its own (art
+  deco, `docs/design.md`).
