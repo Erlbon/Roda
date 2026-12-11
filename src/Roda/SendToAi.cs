@@ -86,6 +86,7 @@ namespace Roda
 
         private static void OnForeground(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
         {
+            if (WakeTrace.On) WakeTrace.Count("winevent SendToAi 0x" + ev.ToString("X4"));
             if (hwnd == IntPtr.Zero) return;
             _lastInFront[hwnd.ToInt64()] = DateTime.Now;
             if (_lastInFront.Count > 200)

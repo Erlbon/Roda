@@ -137,6 +137,8 @@ namespace Roda.Taskbar
 
         private static void OnWinEvent(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
         {
+            if (Roda.Common.WakeTrace.On)
+                Roda.Common.WakeTrace.Count($"winevent TitleBarPins {(hook == _systemHook ? "system" : hook == _ownHook ? "own" : "process")} 0x{ev:X4} obj {idObject}");
             if (ev >= EVENT_OBJECT_DESTROY && ev <= EVENT_OBJECT_LOCATIONCHANGE)
             {
                 // one of Roda's covering surfaces showed, hid or moved: every pin checks whether it is now underneath
