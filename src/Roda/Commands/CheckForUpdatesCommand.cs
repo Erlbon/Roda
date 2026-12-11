@@ -33,7 +33,7 @@ namespace Roda.Commands
     {
         public string Identifier => "CheckForUpdates";
 
-        public string Description => "Opens Roda Settings at Updates, with the buttons that look for and install a newer Roda.";
+        public string Description => "Opens Roda settings at Updates, with the buttons that look for and install a newer Roda.";
 
         public string Label => DisplayString.sRodaMenu_CheckForUpdates;
 

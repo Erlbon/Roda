@@ -65,7 +65,7 @@ namespace Roda.VirtualDesktops
             var text = new TextBlock
             {
                 Text = number.ToString(), FontSize = fontSize, FontWeight = FontWeights.Bold, Foreground = numberBrush,
-                FontFamily = new FontFamily("Segoe UI"), TextAlignment = TextAlignment.Center, Width = size,
+                FontFamily = System.Windows.Application.Current?.TryFindResource("GlobalFontFamily") as FontFamily ?? new FontFamily("Segoe UI"), TextAlignment = TextAlignment.Center, Width = size,
             };
             text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             Canvas.SetLeft(text, 0);

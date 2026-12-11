@@ -29,7 +29,7 @@ namespace Roda
 
         private void loadInfoStamp()
         {
-            pnlInfoStamp.Children.Add(new TextBlock { Text = "Information stamp", Style = TryFindResource("SettingGroupHeader") as Style });
+            pnlInfoStamp.Children.Add(new TextBlock { Text = "Info stamp", Style = TryFindResource("SettingGroupHeader") as Style });
 
             var on = new CheckBox
             {
@@ -66,7 +66,7 @@ namespace Roda
         private void buildStampSpot()
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
-            row.Children.Add(new TextBlock { Text = "Where:", ToolTip = "Always clear of the menu bar and the app bar. Roda's own pictures keep the wheel, the torch and the jugs clear on the right edge." });
+            row.Children.Add(new TextBlock { Text = "Where:", ToolTip = "Always clear of the menu bar and the program panel. Roda's own pictures keep the wheel, the torch and the jugs clear on the right edge." });
             var cbo = new ComboBox { IsEditable = false };
             foreach (StampSpot spot in Enum.GetValues(typeof(StampSpot)))
                 cbo.Items.Add(new ComboBoxItem { Content = StampPlacement.SpotName(spot), Tag = spot });

@@ -42,7 +42,7 @@ namespace Roda.ActionCentre
         {
             _tasksView = new DockPanel { LastChildFill = true, Visibility = Visibility.Collapsed };
 
-            _taskHint = new TextBlock { FontSize = 11, Margin = new Thickness(2, 4, 0, 0), Visibility = Visibility.Collapsed, TextTrimming = TextTrimming.CharacterEllipsis };
+            _taskHint = new TextBlock { FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, Margin = new Thickness(2, 4, 0, 0), Visibility = Visibility.Collapsed, TextTrimming = TextTrimming.CharacterEllipsis };
             _taskHint.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             DockPanel.SetDock(_taskHint, Dock.Bottom);
             _tasksView.Children.Add(_taskHint);

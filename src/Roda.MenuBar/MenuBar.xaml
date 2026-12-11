@@ -20,6 +20,19 @@
     <Window.DataContext>
         <l10n:DisplayString />
     </Window.DataContext>
+    <!-- 2723 (11 Dec 2026): a second thin line above the bar's lower edge, so the edge towards the desktop is a double
+         line; along the top edge when the bar sits at the screen's foot -->
+    <common:DecoBorder RuleEdge="Bottom" Rule="{DynamicResource MenuBarBorder}">
+        <common:DecoBorder.Style>
+            <Style TargetType="{x:Type common:DecoBorder}">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Path=AppBarEdge, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type Window}}}"
+                                 Value="Bottom">
+                        <Setter Property="RuleEdge" Value="Top" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </common:DecoBorder.Style>
     <DockPanel Style="{StaticResource MenuBarStyle}"
                x:Name="RodaMenuBarContainer">
         <StackPanel Orientation="Horizontal"
@@ -44,25 +57,22 @@
                                    Visibility="{DynamicResource ResourceKey=MenuLogoVisibility}" />
                             <StackPanel Orientation="Horizontal"
                                         Visibility="{DynamicResource ResourceKey=MenuBrandVisibility}">
-                                <!-- Roda change (6 Dec 2026, 1888A): Roda's wheel (the 1534B/1870B mark of
-                                     art\Make-RodaMark.ps1 on its 100 x 100 grid: rim r 30, four spokes turned 45
-                                     degrees, hub r 7) in the highlight colour, beside "Roda". The doorway shows instead
-                                     with the PE's name (1889A, MenuDoorVisibility, set by the theme service). -->
+                                <!-- Roda change (6 Dec 2026, 1888A): Roda's wheel in the highlight colour, beside "Roda". The doorway
+                                     shows instead with the PE's name (1889A, MenuDoorVisibility, set by the theme service).
+                                     11 Dec 2026: the eight-spoke mark, as WheelArt draws it (on a grid centred on the middle:
+                                     rim r 31, 7 wide; eight spokes from 5 to 29, 4.2 wide, turned 22.5 degrees; hub r 8). The
+                                     desktop build swaps this for BarIcons.MakeWheelButton's wheel; RodaPE keeps it. -->
                                 <Viewbox Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0"
                                          Visibility="{DynamicResource ResourceKey=MenuWheelVisibility}">
                                     <Canvas Width="100" Height="100">
                                         <!-- WPF draws an Ellipse's stroke inside its bounds: 69 wide puts the rim's
-                                             middle at r 30, as the drawing script's pen does -->
+                                             middle at r 31 -->
                                         <Ellipse Canvas.Left="15.5" Canvas.Top="15.5" Width="69" Height="69"
-                                                 Stroke="{DynamicResource RodaAccent}" StrokeThickness="9" />
-                                        <Path Data="M50,43 L50,22 M50,57 L50,78 M43,50 L22,50 M57,50 L78,50"
-                                              Stroke="{DynamicResource RodaAccent}" StrokeThickness="5"
-                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round">
-                                            <Path.RenderTransform>
-                                                <RotateTransform Angle="45" CenterX="50" CenterY="50" />
-                                            </Path.RenderTransform>
-                                        </Path>
-                                        <Ellipse Canvas.Left="43" Canvas.Top="43" Width="14" Height="14"
+                                                 Stroke="{DynamicResource RodaAccent}" StrokeThickness="7" />
+                                        <Path Data="M54.62,51.91 L76.79,61.10 M51.91,54.62 L61.10,76.79 M48.09,54.62 L38.90,76.79 M45.38,51.91 L23.21,61.10 M45.38,48.09 L23.21,38.90 M48.09,45.38 L38.90,23.21 M51.91,45.38 L61.10,23.21 M54.62,48.09 L76.79,38.90"
+                                              Stroke="{DynamicResource RodaAccent}" StrokeThickness="4.2"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                        <Ellipse Canvas.Left="42" Canvas.Top="42" Width="16" Height="16"
                                                  Fill="{DynamicResource RodaAccent}" />
                                     </Canvas>
                                 </Viewbox>
@@ -155,4 +165,5 @@
         <!-- Last item added to DockPanel fills the remaining space! -->
         <control:StacksContainer x:Name="stacksContainer" />
     </DockPanel>
+    </common:DecoBorder>
 </objectModel:RodaAppBarWindow>

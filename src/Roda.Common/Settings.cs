@@ -23,6 +23,11 @@ namespace Roda.Common
                 {
                     instance = _settingsFile.Settings;
                     _isInitializing = false;
+#if !RODAPE
+                    // after _isInitializing, so a change is saved at once
+                    if (instance.MoveOldProgramText())
+                        ManagedShell.Common.Logging.ShellLogger.Info("Settings: the window bar's second line moved from the file name to the program's own name (2592A)");
+#endif
                 }
 
                 return instance;
@@ -51,7 +56,9 @@ namespace Roda.Common
 
         private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (_isInitializing)
+            // Roda change (11 Dec 2026): only the live settings (Instance) save to settings.json. Another Settings object
+            // (a test's, one read from JSON) used to save over the real file once Instance had been read in the process.
+            if (_isInitializing || !ReferenceEquals(this, instance))
             {
                 return;
             }
@@ -342,6 +349,28 @@ namespace Roda.Common
         {
             get => _rodaBarProgramText;
             set => Set(ref _rodaBarProgramText, value);
+        }
+
+        // Roda addition (11 Dec 2026, make it just work; PR 77's known limit): 2592A made the program's own name (3) the
+        // desktop build's default, but a settings.json written before it holds 1, the old default, so the window bar kept
+        // showing file names until the user changed it by hand. Once, at start, a 1 from before becomes 3. The marker is
+        // saved with it, so a 1 the user picks later is kept. Not called in RodaPE, where the file name is the default.
+        private bool _rodaBarProgramTextMoved = false;
+        public bool RodaBarProgramTextMoved
+        {
+            get => _rodaBarProgramTextMoved;
+            set => Set(ref _rodaBarProgramTextMoved, value);
+        }
+
+        /// <summary>The one-time move of an old file-name default (1) to the program's own name (3). Returns true when it
+        /// changed the line's setting. Runs once per settings file: the marker is set either way.</summary>
+        public bool MoveOldProgramText()
+        {
+            if (RodaBarProgramTextMoved) return false;
+            bool moved = RodaBarProgramText == 1;
+            if (moved) RodaBarProgramText = 3;
+            RodaBarProgramTextMoved = true;
+            return moved;
         }
 
         private int _taskbarButtonWidth = 140;
