@@ -66,6 +66,17 @@
       "check": "scrcpy.exe",
       "licence": "Apache-2.0, a program of its own; the adb in it comes from Google's Android platform tools",
       "neededBy": "Your phone in Roda (the Phone room, being built)"
+    },
+    {
+      "id": "generalmajor",
+      "name": "Spoke-Generalmajor",
+      "kind": "spoke",
+      "about": "Disk Generalmajor and its tools: partitions, disk space, disk copies and images, lost partitions and files, and wiping.",
+      "repository": "Erlbon/Spoke-Generalmajor",
+      "asset": "Spoke-Generalmajor-*-win-x64.zip",
+      "folder": "programs:Spoke-Generalmajor",
+      "check": "Generalmajor.exe",
+      "licence": "Apache-2.0; the programs it starts come with their own licences, and their source is on its release"
     }
   ]
 }
