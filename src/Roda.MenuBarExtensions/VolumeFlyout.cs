@@ -278,7 +278,7 @@ namespace Roda.MenuBarExtensions
         {
             var list = _svc.Programs();
             _signature = Signature(list);
-            var section = new StackPanel();
+            var section = new StackPanel { Margin = new Thickness(0, 0, list.Count > 4 ? 14 : 0, 0) };   // room for the scroll bar
             var sep = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Margin = new Thickness(0, 4, 0, 2) };
             sep.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             _body.Children.Add(sep);
