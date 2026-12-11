@@ -129,7 +129,9 @@ On the bars, depth and flat go together. Erlend, 11 Dec 2026: "The ux review sai
 all the time. So I tried to do that, it only took the folders, but not the system menus. That was the flat part I
 referred to. When hovering, they should have depth". So the menu bar's buttons are flat at rest (2590A: no button shown
 all the time) and raised under the pointer; this is what 2590A meant, not a reversal of it. "They should be flat" (10 Dec)
-meant flat at rest. PR #117 fixes the system menus (Roda, Programs, Places, Machines, Settings), which came back boxed
+meant flat at rest. Flat needs room: "the first flat version had no distance between the icons. It gave me the choice of
+box or bad. There needs to be a minimum width" (Erlend, 11 Dec 2026). So the box is never the cure for crowding; the
+minimum width and gap in section 4 are. PR #117 fixes the system menus (Roda, Programs, Places, Machines, Settings), which came back boxed
 whenever the theme was loaded again, and draws the raised and pushed-in looks (theme keys `MenuHeaderButtonRaised` and
 `MenuHeaderButtonSunken`).
 
@@ -196,7 +198,7 @@ there and here.
 |---|---|---|
 | Menu bar height | 29 | 1803A |
 | Window bar height | 44 | `RodaBar.BarHeight` (120B) |
-| Menu bar icon button | 30 wide, 25 high, 10 between buttons; the drawing about 21 | `BarLayout.IconButtonWidth`, `IconButtonGap`; `BarIcons.ButtonHeight` |
+| Menu bar icon button | At least 30 wide, 25 high, at least 10 between buttons; the drawing about 21. Minimums: what does not fit folds into », nothing is squeezed (PR #117) | `BarLayout.IconButtonWidth`, `IconButtonGap`; `BarIcons.ButtonHeight` |
 | Status icons (volume, search and the rest) | 24, stroke 1.9, in the text colour | `StatusIcons.BarSize` (2594A) |
 | Desktop button coin | 25, the number 15 bold, the name 14.5 bold | 2610C |
 | Status panel, and its head | 380 | `PanelWindow.PanelWidthDip`, `StatusColumn.HeadWidth` |
