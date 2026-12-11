@@ -4,6 +4,311 @@ What is decided for Roda as an everyday Windows 11 shell, beyond what is built. 
 
 Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec), the file-search decision (item 4c, cards 821-833) the Muelle ideas (cards 930-935, 3 Dec) the shell survey (cards 866-910, 4 Dec) PowerToys (cards 911-918, 4 Dec) the screen grabber (919-925, 4 Dec) and the GitHub sweep (1300-1309, 4 Dec).
 
+Decided but not built is open work. The table "Decided, not built" just below lists every such card, grouped by section, and is kept current; a review lists it as open work.
+
+## Decided, not built
+
+Every card Erlend has decided that is not built yet, or only partly built, is in the tables below, never left to a passing mention in a review. When a card is built, its row leaves this list and its detailed row (in the section linked above each table) is marked built; when a card is decided, its row is added here. Detailed rows are never deleted.
+
+First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 118 rows: 99 not built, 19 part built. A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
+
+Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
+
+### Section 2: Decided Yes, depends on the VM test first
+
+Detail rows: [section 2](#2-decided-yes-depends-on-the-vm-test-first).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 484 | Windows Settings, Task View and the notification centre when Roda is the shell | - | Part built | `TaskViewCommand` calls Windows' own Task View, and the Settings menu greys Windows Settings' categories with the reason while Roda is the shell (2049A, `SettingsMenu.cs`). The notification centre part and anything the VM shows broken: not found | "depends on the VM test first" |
+| 487 | App notifications (toasts) and their history | - | Not built | `UserNotificationListener` is used only in the VM test script `dev/vm-shell-test/Test-RodaShell.ps1`, not in `src` | VM test (902: permission to read notifications "decides 487"); handover: "check this on the Windows 11 VM before promising it"; Near future note: needs a package identity from the installer |
+| 488 | Windows-key shortcuts: which ones Windows still handles | - | Not built | Only a VM test item; no code | "depends on the VM test first" |
+| 498 | Speed on a real desktop, measured | - | Part built | Idle wake-up numbers measured on a laptop (3af, `WakeTrace.cs`); gap analysis says start-up "not measured on a real desktop" | "depends on the VM test first" |
+
+### Section 3: From Muelle
+
+Detail rows: [section 3](#3-decided-yes-from-muelle-3-dec-ideas-only-our-own-c).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 933 | Bar hides only while the active window reaches under it | medium | Not built | No such mode in `Roda.Taskbar` | "Before 933" is 867 (auto-hide) |
+| 934 | Replace a bar that has stopped responding (hung) | medium | Not built | `IsHungAppWindow` exists only for window buttons (`RodaBar.xaml.cs:414`); `Watchdog.cs` only handles a crashed process | Extends 482 (built); VM test of the watchdog |
+| 935 (with 1303, 1304, 1926B) | Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets | medium | Not built | No `ConsentStore` / `CapabilityAccessManager` reading, no Bluetooth battery code | Nothing written |
+
+### Section 3b: From the shell survey
+
+Detail rows: [section 3b](#3b-decided-yes-from-the-shell-survey-4-dec-2026).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 866 | Settings > Taskbar: hide Cairo's dock options RodaBar ignores | small | Not built | Not found | - |
+| 867 | RodaBar auto-hide; keep bar shown while its menu is open | medium | Not built | Only Cairo's menu-bar auto-hide strings; none for RodaBar | "Before 933" |
+| 868 | Middle-click a bar button: new copy / close; Ctrl+Shift+click as administrator | small | Not built | Middle-click exists only in the program panel (1817A, `AppBarPanel.xaml.cs:248`); none in `Roda.Taskbar` | - |
+| 869 | Drag a file over a bar button: that window comes forward | small | Not built | No drag-over handler in `Roda.Taskbar` | - |
+| 870 | Progress strip and badge on bar buttons | medium | Not built | Only Cairo's progress-bar styles in `Default.xaml`; no `ITaskbarList3` progress reading in `Roda.Taskbar` | "Soon" (1625, 5 Dec: "do it soon") |
+| 871 | End task, then Move and Size, on a bar button's menu | small | Not built | Not found | - |
+| 872 | Minimise animation into the button | medium | Not built | Not found | "VM test" |
+| 874 | Tray: own icon order by drag; dead icons removed | medium | Not built | Not found (a VM test row D01 only checks dead icons) | - |
+| 877 | After Explorer restarts: re-initialise window list, re-read shell flag | small | Not built | No Explorer-restart monitor for the window list | - |
+| 878 | Programs menu: often-used first, "Most used" on top | medium | Not built | No launch count or UserAssist reading | - |
+| 879 | Programs menu: match start of each word, every word must match | small | Not built | Not found | - |
+| 881 | Type-to-find also finds Windows Settings pages by name | medium | Part built | The Settings menu has its own search line (2043C, `SettingsMenuRules.cs`); the Programs / launcher search does not reach the pages (no `WindowsSettingsPages` use in `Roda.Search`) | "After 484's test" |
+| 883 | Resolve MSI-advertised and shell-item shortcuts | small | Not built | `AppGrabberService` loads plain `IShellLink` only; no advertised-shortcut resolver found | - |
+| 885 | Switch user in the system menu | small | Not built | Not found | - |
+| 887 | Per-program volume and default output device in the volume panel | large | Not built | No audio-session code | "in 486's volume panel" (built) |
+| 888 | Volume events instead of the polling timer | small | Not built | No endpoint-volume callback found | - |
+| 890 | Test tool: do Windows' own network, volume, battery, clock and Quick Settings panels open from Roda | medium | Part built | The VM test script exists (`dev/vm-shell-test`); the round has not been run, and no "use what works" code | VM round |
+| 897 | Keyboard-layout item reads the focused thread (`GetGUIThreadInfo`) | small | Part built | `KeyboardLayoutService` reads the layout of the foreground window's thread; no `GetGUIThreadInfo` (gap analysis: still wrong in Teams, WebView2, new Notepad) | - |
+| 900 | Recycle Bin icon on the desktop: full / empty, Open, Empty | small | Not built | No desktop icon, no `SHQueryRecycleBin` (gap analysis: "in the menu bar; no desktop icon") | - |
+| 902 | VM round also checks Win+K, Win+P, safely-remove, dead tray icons, Win+V, and more | small | Not built | Test only; rows exist in the VM script | VM round |
+| 903 | Win+1..9: Shift+Win+N new copy; Win+N minimises the window in front | small | Not built | Only in the VM script | - |
+
+### Section 3c: From PowerToys
+
+Detail rows: [section 3c](#3c-decided-yes-from-powertoys-4-dec-2026).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 911 | Sums in the Programs search box; Enter copies the answer | medium | Not built | No calculator in the search | Same box as 1629B |
+| 912 | Find an open window by typing | medium | Not built | Not found | - |
+| 913 | Commands by typing: lock, sleep, hibernate, sign out, restart, shut down, empty Recycle Bin, my IP, "week", "date" | small | Not built | Not found (the system menu has the commands; typing them does not work) | Needs 885 and 900 for two of its commands |
+| 915 | VM round: install PowerToys with Roda as shell | small | Not built | Test only | VM round |
+| 918 | "This file is in use": show the program that holds the file, with End task | medium | Not built | No Restart Manager use | - |
+
+### Section 3e: From the GitHub sweep
+
+Detail rows: [section 3e](#3e-decided-yes-from-the-github-sweep-4-dec-2026).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 1303 | Mic and camera sign from Windows' privacy records | small | Not built | See 935 | - |
+| 1304 | Mouse and headset batteries (BLE 0x180F, Windows' own level) | medium | Not built | See 935 | - |
+| 1305 | Notifications from `UserNotificationListener` | medium | Not built | See 487 | VM check |
+| 1308 | Safety journal: write down before moving or hiding another program's window | small (in each card) | Not built | No journal; the cards that need it (931, 904, 905) are Later | - |
+| 1309 | VM round: kill Roda with a maximised window; does the dead bar's space stay reserved | small | Not built | Test only | VM round |
+| 1306 (part) | Link to Windows' own notification settings from the do-not-disturb switch | small | Part built | The rule that holds back only what Roda shows is built (`DndPolicy.cs`); no 'Windows notification settings' link found in `src` | - |
+
+### Section 3f: Action centre (now status panel)
+
+Detail rows: [section 3f](#3f-decided-yes-rodas-action-centre-5-dec-2026-cards-1760-1768).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 1764 | Windows' own notifications shown in the panel | medium | Not built | Same as 487 | "VM check first (484, 902)" |
+| 1768 (part) | Do not disturb also on in screen sharing | small | Part built | The rule exists (`AlertCenter.SetScreenSharing`), but no caller detects screen sharing | Handover: "urgent alerts during screen sharing were never confirmed" |
+| - | History kept across restarts | - | Not built | History is in memory only (`AlertCenter.cs`); no save found | Handover "Not built" list |
+| - | Settings page for the per-alert "may toast over a fullscreen app" rule and for thresholds | - | Not built | Fixed in code; not found in settings | Handover "Not built" list |
+
+### Section 3g: Feature go-through
+
+Detail rows: [section 3g](#3g-from-the-feature-go-through-5-dec-2026-cards-1611-and-1620-1659).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 1629B | Menu-bar search box becomes the launcher: programs, files, sums, commands; Alt+Space grows it | large | Not built | No Alt+Space launcher (`WhatIsWhere.xaml.cs` says parts Roda does not have yet, among them the launcher on Alt+Space (1629B), "get a line here when they are built") | Section 5 note on Alt+Space vs Windows' window menu |
+| 1643A | Roda's own clipboard history | medium | Not built | Not found | "First a GitHub survey of open-source clipboard managers" |
+| 1653A | Screen readers and keyboard-only use | medium | Part built | Some work exists (`AccessibleNames.cs`, `AccessibleBorder.cs`, names on controls); no full pass | "before a release that is called finished" |
+| 1611B | Alt+Tab: check in the VM what Windows shows without Explorer, then decide | small | Not built | Test only | VM round |
+
+### Section 3h: Accipio and virtual machines
+
+Detail rows: [section 3h](#3h-decided-yes-accipio-and-virtual-machines-6-dec-2026-cards-1781-1792).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 1781A | Accipio JSON channel: downloads on the menu bar, alerts, link drop | medium | Not built | No Accipio code in `src` (only a program-list line) | - |
+| 1791 | VirtualBox machines in the Machines menu via `VBoxManage` | medium | Not built | Not found | "after the containers (1944D, 1958B)" |
+| 1792 | VMware Workstation machines via `vmrun` | medium | Not built | Not found | "after VirtualBox (1944D)" |
+| 1782B (part) | Each Hyper-V and WSL machine on its own virtual desktop | medium | Part built | The Machines menu and its alerts are built; `src/Roda.Machines` and the Machines menu never call the virtual-desktop service | - |
+
+### Section 3j: Other users and remote desktop
+
+Detail rows: [section 3j](#3j-decided-yes-other-users-and-remote-desktop-6-dec-2026-cards-1809-1813).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 1809C | Programs run as another user; VM as another user; second session over remote desktop on multi-session editions | medium | Part built | "Run as another user..." is in the program panel (`AppBarPanel.xaml.cs`, `runasuser`). Not found: the same line in the launcher, the multi-session detection | The launcher is 1629B |
+| 1810C | Remote desktop: saved connections, then sessions in Roda's own windows | small, then large | Part built | Step one built (saved connections, Windows' own mstsc, `Launchers.cs`). Step two (own windows) not found | "Next, sessions shown inside Roda's own windows" (1950A, 2560A) |
+| 1812C | Connections into this PC: alert, setting that lets others in, Roda as shell inside an incoming session | medium | Not built | `fDenyTSConnections` is only read (info stamp); no setting, no alert | VM check of Roda as shell in an incoming session |
+
+### Section 3k: Wallpaper and signing in
+
+Detail rows: [section 3k](#3k-decided-yes-wallpaper-and-signing-in-6-dec-2026-cards-1850-1864).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 1850B | Roda's own wallpaper page, same beside Explorer and as shell | medium | Part built | Only the wheel wallpaper and day cycle (`Settings.Wallpaper.cs`: wheel switch, bars follow day, picture list). No general wallpaper page | - |
+| 1851C | Several screens: same picture on each, a picture per screen, or one spread | medium | Part built | `WheelWallpaperService` sets one picture on every screen, fitted. No per-screen picker, no span | With 1850B |
+| 1852A | Wallpaper per virtual desktop | small | Not built | Not found | "With 494" (494 itself is built) |
+| 1853A | Slideshow from a folder | small | Not built | Not found | - |
+| 1854A | Solid colour wallpaper | small | Not built | Not found | - |
+| 1855C | Desktop icons on more than one screen | medium | Not built | Not found | - |
+| 1856B | Lock-screen picture and sign-in look | small | Not built | Not found | "After the wallpaper work" |
+| 1859A | "Start Explorer for this session"; uninstaller resets every user | small | Not built | `Welcome.xaml.cs:182` says in so many words: 1859A's "Start Explorer for this session" is not built. Not found in the system menu | - |
+| 1860C | "Keep Roda as your shell?" on first sign-in | small | Not built | Not found | - |
+| 1861B | As shell, start Store apps' tasks and run Active Setup, checked against the "not wanted" list | medium | Not built | Only a survey in the VM script | VM survey first |
+| 1863B | First VM round on the logon basics | - | Not built | Test only | VM round |
+| 1864A | Start-up screen from sign-in until bars are ready | small | Not built | Not found | "After the VM test" |
+
+### Section 3l: Machines menu and feature desktops
+
+Detail rows: [section 3l](#3l-decided-yes-the-machines-menu-and-feature-desktops-6-dec-2026-cards-1930-1951).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 1937C-1941B | Feature desktops (rooms) of every kind | large | Part built | Media, Web page, AI and Games rooms exist (`FeatureDesktopHost.*.cs`). The Machine room shows "The machine list... (later)" (`FeatureDesktopHost.cs:447`); a Hardware kind constant exists with no page | 3m: "Still to come: site apps, changing the lists, and the Machine, Hardware and AI kinds" |
+| 1944D | VirtualBox, then VMware, after containers | small each | Not built | See 1791, 1792 | "after the containers (1958B)" |
+| 1950A | Roda's own remote desktop window on Windows' remote desktop part; FreeRDP tried first | large | Not built | No `MsRdpEx` / AxMsTsc code | - |
+| 2121A | Databases in the Machines menu | small | Not built | Not found | - |
+
+### Section 3m: Feature desktops (rooms)
+
+Detail rows: [section 3m](#3m-decided-yes-feature-desktops-6-dec-2026-cards-1960-1973).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 1962A | Streaming sites as site apps on the media desktop | small | Not built | `KindPrograms.cs` comment: "Site apps (1962A) need the window's app id and come with the profiles" | Roadmap: "Still to come: site apps" |
+| 1967B, 1968A | Hardware page of tiles; LibreHardwareMonitorLib with PawnIO; sensor helper | medium | Not built | No page, no sensor helper; the same helper is what a real CPU temperature (1770) waits on | - |
+| 1973C | Small USB screens as feature desktops | small | Not built | Not found | - |
+| 2160C | Kinds and profiles added from a file; plug-ins later | medium | Not built | Not found | "Plug-ins with code come after Media and AI are compared" |
+| 2161B | Standard written up: profile format and a kind file | small | Part built | `docs/ai-client-profiles.md` covers AI profiles; no kind-file standard | With 2160C |
+| 2162A | Kinds and profiles from others come as files; Roda asks first | small | Not built | Not found | "No catalogue yet" |
+
+### Section 3n: AI desktop and the one template
+
+Detail rows: [section 3n](#3n-decided-yes-the-ai-desktop-and-one-template-for-every-kind-6-dec-2026-cards-1975-1991).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 1982C | An MCP server of Roda's for users (read-only first) | medium | Not built | Only the developer MCP (`dev/Roda.Mcp`, 1805A) exists | Tools that act are Later (section 4) |
+| 1988A | One profile format for every kind | small | Part built | AI list comes from profile files; the build handover says 1988A's move of media's list (`KindPrograms`) into profile files is not done | - |
+| 1980C, 1990A (part) | "Send to" from the app bar's right-click menu; dropping on the AI screen or its mark | small | Not built | Handover: not built are "Send to AI" in the app bar's right-click menu and dropping on the AI screen or its mark ("neither exists yet"); no code found for either | - |
+
+### Section 3r: Containers and the Linux desktop in WSL
+
+Detail rows: [section 3r](#3r-decided-yes-containers-and-the-linux-desktop-in-wsl-6-dec-2026-cards-1953-1959-and-2100-2104).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 1953B-1959C, 2100A, 2103C | Containers section in the Machines menu (wslc, Docker, Podman), front and back ends, compose projects | small to medium each | Not built | `Parsing.cs` only hides Docker's own WSL distributions; no container code | "Containers in the menu come straight after the first Machines menu" (1958B); front/back ends wait on feature desktops |
+| 2101B, 2104B, 2102B | Linux desktop helper (xrdp in WSL; Xfce, KDE, MATE); WSL desktop in Roda's remote desktop window | medium / small | Not built | Not found | "after step 2 of 1942A" (Roda's own remote desktop window, 1950A) |
+
+### Section 3t: What the menu bar is for
+
+Detail rows: [section 3t](#3t-decided-yes-what-the-menu-bar-is-for-7-dec-2026-cards-1924-1929).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 1926B | In-use sign covers microphone, camera, location, screen capture | small | Not built | See 935 | - |
+| 1927A | Now Playing item on the menu bar | small | Not built | `MediaSessions.cs` is used by the media desktop only (gap analysis: "`MediaSessions.cs` on the media desktop only") | - |
+| 1928A | A » button for what does not fit on the right side | small | Part built | The » fold exists for the left side's folders (`BarLayout.cs`); no right-side fold found | - |
+
+### Section 3v: The status panel and the menu bar's pop-ups
+
+Detail rows: [section 3v](#3v-decided-yes-the-action-centre-and-the-menu-bars-pop-ups-7-dec-2026-cards-2360-2363).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 2361A | Windows' pop-up banners off while the panel is open; second half: Windows' notifications as cards in the panel | small | Part built | First half tried 7 Dec and taken out (Windows ignores the setting); "Open: another way is needed". Second half not built | Package identity from the installer, Notification access allowed once |
+| 2362A | Bluetooth on/off and paired devices; brightness per screen (DDC/CI) | - | Not built | No Bluetooth radio or brightness code in the panel (slots exist as dimmed stand-ins) | "Until then neither icon is shown" |
+
+### Section 3w and 3x: Spyware checks and Spoke-Vigil (Roda side only)
+
+Detail rows: [section 3w](#3w-decided-yes-spyware-checks-shared-with-ianitor-9-dec-2026-cards-2500-2505) and [section 3x](#3x-decided-yes-spoke-vigil-9-dec-2026-cards-2506-2515).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 2503C | Roda's watcher on startup places with action-centre alerts (Turn off, Keep, Show in folder) and a "Check this PC" command | medium | Not built | No Vigil use in Roda `src` beyond Spoke Manager records; roadmap: "Still to build: Roda's own watcher and Check this PC (2503C)" | Spoke-Vigil first release (2511A: private until then) |
+
+### Section 3y: Tailscale, calendars, providers, tasks (no cards yet)
+
+Detail rows: [section 3y](#3y-decided-yes-tailscale-in-the-network-item-provider-sign-in-calendars-and-tasks-9-dec-2026-no-cards-yet).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| (none) | Tailscale and headscale in the network item | medium | Not built | Not found (the info stamp reads a Tailscale row only) | "settled in the build thread" |
+| (none) | Calendars in the clock: .ics subscription, CalDAV, Google, Microsoft 365 | medium | Part built | Local .ics files are shown on the month view (1909B). No subscription address, CalDAV or provider links | Provider sign-in needs 3z |
+| (none) | Sign in to major providers from the user page | small | Not built | Not found | "on top of 3z" |
+
+### Section 3z: Spoke-Ego (no cards yet)
+
+Detail rows: [section 3z](#3z-decided-yes-the-identity-store-and-approvals-spoke-ego-9-dec-2026-no-cards-yet).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| (none) | Identity store and approvals: secrets store, grants, SSH agent, hash-chained log, page | large | Not built | No Ego code anywhere in `src` | "The open questions are settled in the build thread"; threat model written first; code signing "open, for the release" |
+
+### Section 3aa: Remote desktop both ways
+
+Detail rows: [section 3aa](#3aa-decided-yes-remote-desktop-out-of-this-pc-and-into-it-9-dec-2026-cards-2560-2579).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 2560A, 2561A | Each session in its own Quadrum process; MsRdpEx control | medium / small | Not built | No Quadrum, no MsRdpEx | "The Machines menu stays in Roda until Quadrum's first build" |
+| 2563A-2566A | Screens per computer; Windows keys only when full screen; quiet reconnect; certificate trust | small to medium | Not built | All belong to Roda's own window | Roda's own remote desktop window (1950A) |
+| 2567A | Saved gateways (RD Gateway, SSH jump host) | medium | Not built | Not found | - |
+| 2568A-2572A | Reachability dot; Wake-on-LAN; "Look on this network"; "Save as .rdp file..."; "Open its files" on SSH computers | small each | Not built | Not found | - |
+| 2573A, 2574A | Incoming-connection line in the panel; NLA-only and firewall limits for 1812C | medium / small | Not built | Not found | 1812C |
+| 2575D | A way in where Windows has none: FreeRDP shadow server vs RustDesk probe | medium (probe) | Not built | Not found | A Windows Home VM |
+| 2576A | "Help the signed-in user" through `/shadow` | small | Not built | Not found | - |
+| 2577B | RodaPE connects out through Roda's own FreeRDP client | small | Not built | Not found | "once it is built" (Roda's own client) |
+| 2579A (and Proxmox part of 2580B) | VNC computers opened in a viewer on the PC; Proxmox machines | small, then medium | Not built | No VNC kind in `Roda.Machines`; no Proxmox. (The QEMU SPICE viewer line of 2580B is built.) | Roda's own VNC session waits on Quadrum |
+
+### Section 3ad: Android room
+
+Detail rows: [section 3ad](#3ad-decided-yes-the-left-bar-as-a-room-manager-android-apps-its-first-room-10-dec-2026-cards-2650-2669).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 2664C | A running Android app docked in the left bar | large | Not built | Only the constant `WineDroid.Docked`; no docking code | "Needs a docked (borderless) window in WineDroid" |
+| 2669A | "Get apps" view (F-Droid) drawn by Roda | medium | Not built | Only the constant `WineDroid.FDroid` | "Needs 2653C built in WineDroid" |
+| 2652B (part) | Roda opens .apk files from Explorer ("Add X to Roda?") | small | Not built | Drop on the panel is built; no file association found in `Installer` or `src` | - |
+
+### Section 4: Later (decided "Later", not built; listed in short)
+
+Detail rows: [section 4](#4-later-ask-again-when-this-list-is-planned).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 930, 1302 | Jump lists | - | Not built | Not found | "mockups first" (1624B) |
+| 931 | Window previews on hover | - | Not built | Not found | Later (1623B) |
+| 1766 | Sound effects on alerts | small | Not built | Not found for the panel | "Later" |
+| 875, 876, 880, 882, 884, 886, 893, 895, 899, 904, 905, 909, 910 | Mouse wheel on bar buttons; Show desktop per screen; typo-tolerant matching; App Paths programs; Explorer's menu on Programs entries; Update and restart; media keys; keep awake; power mode; window grid; saved layouts; RodaBar words in language tables; script-driven menu-bar items | - | Not built | Not found | "Later" |
+| 891, 892 | Bluetooth, brightness (planned in the panel) | - | Not built | Same as 2362A | "Planned" (1637) |
+| 914, 916, 917 | Unit converter; hold-Win shortcut card; Space for quick preview | - | Not built | Not found | "Later" |
+| 1307 | Hot corners | - | Not built | Not found | "Later" |
+| 1852 (tint) | Wallpaper tinted in a colour | - | Not built | Not found | "Later" |
+| 1882B | Windows' accent colour as Roda's highlight | - | Not built | Read only (gap analysis) | "Later" |
+| 1983A | AI agent working inside a machine | - | Not built | Not found | "After that window (step 2 of 1942A)" |
+| 1971B | Sound device per feature desktop | - | Not built | Not found | "Until then, Windows' own setting" |
+| 2158C | Local music and video player | - | Not built | Not found | "comes later, tried first with the Pluteus player" |
+| 2581A, 2582B | QEMU/SPICE fixes upstream | - | Not built | Changed 9 Dec: nothing sent upstream; fork instead (the fork exists) | Erlend's decision to carry fixes in the fork |
+| (none) | Screen recording; sound recording | - | Not built | Not found | "Later" |
+| (none) | SoMe desktop; Code desktop (AI desktop widened); Roda task switcher; greyscale icons; RustDesk support; Roda on Linux; reaching this PC from a browser; game-grade streaming | - | Not built | Not found | "Not decided" or "ask again when this list is planned" |
+
+### Found built on 11 Dec 2026
+
+The check also found rows that this roadmap still showed as open although the code has them. Each is marked **Built** in its own row: 898, 894, 1306 (all but a link), 1782B (all but one part), 1811B, 1813B, 1925A, the Places menu, 2041C-2051A, the task list in the clock, 494, 2630A-2641A (QEMU as a machine kind), 2580B (QEMU part), 2650A-2668A (the Android room, all but three parts), 2690A-2693A, "Add recommended programs", 1998B, 1991B and 2013.
+
+### Status not checked
+
+Rows whose status could not be settled from the code, with the reason.
+
+| Card | What | Why not checked |
+|---|---|---|
+| Section 4 | Code review and .NET 10 for older parts | Roadmap itself says to "first check which parts are meant"; all projects already target net10.0 |
+| 901 | Alt+F4 on the empty desktop opens Shut down every time; one box only | `Desktop.xaml.cs` has an `altF4Pressed` path that opens the shutdown box (inherited from Cairo). Whether it now fires every time, with one box, was not tested. The gap analysis (9 Dec) says Missing |
+| 1857A | RodaPE draws its wallpaper on every screen | Gap analysis says wallpaper per screen "Has"; the RodaPE-only code path was not isolated |
+| 1969B | Unplugged feature-desktop screen: pause media, minimise or move windows, restore on return | `FeatureDesktopHost.Frames.cs` and `EveryDesktop.cs` handle unplug for frames and every-desktop windows; the media pause was not found, and the roadmap's second slice says "the unplug pause not yet" (tried live) |
+| 2500A, 2501B, 2502A, 2504A, 2505A | Spyware checks | The roadmap says 2504A and 2505A are built in Spoke-Vigil (PR 2, private repository). The repository is not in this checkout, so not checked. Roda has no code that calls them |
+| 2507A, 2514A, low storage, overheating | Vigil's ClamAV runner and PowerShell-to-C# port | Roadmap: "Still to build"; Vigil repository not searched |
+| 2562A | Per-computer choices (clipboard, sound, drives, devices) written into Roda's .rdp file | `Launchers.cs` mentions Roda's own .rdp files (2114A); whether per-computer device choices are written was not read |
+| 1963B | Windows kept off a feature screen | A guard exists in `FeatureDesktopHost.Placing.cs` per the handover; its rules were not read card by card |
+| 2000A | Wheel wallpaper offered on the Welcome page, unticked | Welcome page was rewritten (2010); the wallpaper line was not checked, and since 2672C the wallpapers are a downloadable part |
+| 2003-2006 | New pictures for the tour taken from a running Roda | Pictures are not visible to a text search |
+| 1855C, 1856B, 1860C | Counted above as Not built on a "not found" basis; the roadmap gives no built marker either way | Listed here so the weak evidence is visible |
+| 2653C, 2658A, 2659A | Changes inside WineDroid for the Android room (the F-Droid installer, the app's own name and icon in the window bar, name and icon read as JSON) | They live in Erlbon/winedroid, which is another repository and was not read |
+
 ## 1. Built, waiting for a test with Roda as the logon shell (Windows 11 VM)
 
 - 482 (455C) watchdog: restart after a crash, Explorer after a second crash within a minute, Shift at sign-in starts Explorer.
@@ -57,9 +362,9 @@ Survey of the Windows 11 shell against Roda and of open-source shells and tools;
 | 888 | Scroll on the volume item changes the volume; volume events instead of the polling timer | small | Core Audio (documented) |
 | 889 | Wi-Fi list and connect. **Already covered** by the network item built 4 Dec (f0b190f, 1177A-1181C); ManagedNativeWifi (MIT) only if WPA3 or enterprise joining is wanted later | - | - |
 | 890 | Test tool in the VM round: do Windows' own network, volume, battery, clock and Quick Settings panels open from Roda (URI route, then the shell's experience managers); use what works | medium | ExplorerPatcher (idea, GPL) |
-| 894 | 487's design: do-not-disturb switch on the clock, automatic in full screen, urgent ones pass, history capped, same tag replaces | small | dunst (BSD-3) |
+| 894 | 487's design: do-not-disturb switch on the clock, automatic in full screen, urgent ones pass, history capped, same tag replaces | small | dunst (BSD-3). **Built** (found in the code, 11 Dec 2026): the switch is in the status panel (1763), not on the clock; `src/Roda.ActionCentre/AlertCenter.cs`, `DndPolicy.cs` |
 | 897 | Keyboard-layout item reads the focused thread (`GetGUIThreadInfo`): right layout in Teams, WebView2, new Notepad | small | ManagedShell 5e19e4d (Apache) |
-| 898 | Week numbers (`W`, `WW`) in the clock formats; only unquoted W is replaced | small | Cairo 3d657f1 (Apache) |
+| 898 | Week numbers (`W`, `WW`) in the clock formats; only unquoted W is replaced | small | Cairo 3d657f1 (Apache). **Built** (found in the code, 11 Dec 2026): `src/Roda.Clock/IsoWeek.cs`, tests in `src/Roda.Clock.Tests/ClockTests.cs` |
 | 900 | Recycle Bin icon on the desktop: full / empty, Open, Empty | small | documented shell calls; YASB (MIT) |
 | 901 | Alt+F4 on the empty desktop opens Shut down every time; one box only | small | Cairo 5f1b985 (Apache) |
 | 902 | VM round also checks: Win+K, Win+P, safely-remove icon, dead tray icons, Win+V, volume pop-up, Win+arrow snap, permission to read notifications (decides 487), 890's routes | small | - |
@@ -116,7 +421,7 @@ A wide GitHub search for Windows 11 shells, taskbars, docks and tray tools (abou
 | 1303 | 935's mic and camera sign reads Windows' privacy records (`CapabilityAccessManager\ConsentStore`, "in use" = start time with no later stop) and watches the key; audio sessions as a second check for the mic | small | PearUI `src/PearUI/Core/PrivacyUsage.cs` (MIT); silence `src/main_parts/audio.rs` (Apache-2.0) |
 | 1304 | 935's mouse and headset batteries: only the standard routes (Bluetooth battery level 0x180F/0x2A19, and the level Windows itself knows); no vendor protocols. A time limit on the scan; every few minutes, not constantly. Erlend: "Do not scan while the windows screen is off" | medium | battery-hub `src/main/batteries/BleBatteries.cs`, `SystemBatteries.cs` (MIT) |
 | 1305 | 487's notifications come from Windows' documented notification listener (`UserNotificationListener`), not from Windows' notification database file | medium | Atrium Desktop `native/core/shell/notification_listener.cpp` (MIT); GyroShell `NotificationManager.cs` (BSD-3) |
-| 1306 | 894's do not disturb holds back only what Roda shows; Windows' master switch is left alone (a "Windows notification settings" link instead) | small | - |
+| 1306 | 894's do not disturb holds back only what Roda shows; Windows' master switch is left alone (a "Windows notification settings" link instead) | small | **Built** (found in the code, 11 Dec 2026), except the 'Windows notification settings' link, which is not in the code (listed under Decided, not built): `DndPolicy.cs`, `src/Roda.MenuBarExtensions/ActionCentreSettingsAdapter.cs` |
 | 1308 | A safety journal: before Roda moves or hides another program's window (931's peek, 904, 905), it writes it down; the restarted Roda (482) puts the windows back | small (in each card) | StageManager `StageManager.Core/WindowParker.cs`, `OffScreenRescue.cs` (MIT) |
 | 1309 | VM round: kill Roda and look at a maximised window; if the dead bar's space stays reserved, the watchdog resets the work area before it restarts anything | small | DevShell `Interop/AppBarDock.cs` (MIT, the note) |
 
@@ -188,7 +493,7 @@ Dropped: 873 (pin by dragging), 906 (grouping when crowded, 1627B: "I hate autog
 | Card | What | Size | Source |
 |---|---|---|---|
 | 1781A | Accipio gets a JSON channel for Roda: download status, finished and failed events, add a link, show the window. Roda shows downloads on the menu bar's Downloads item, posts finished and failed ones as action-centre alerts, and passes a link dropped on the menu bar to Accipio | medium | Accipio `core/ipc.py` (ours) |
-| 1782B | Hyper-V machines and WSL distributions in Roda: a menu-bar menu to start, stop and connect; each machine on its own virtual desktop (494); state changes as action-centre alerts. Never moves the laptop's running VMs | medium | - |
+| 1782B | Hyper-V machines and WSL distributions in Roda: a menu-bar menu to start, stop and connect; each machine on its own virtual desktop (494); state changes as action-centre alerts. Never moves the laptop's running VMs | medium | **Built** (found in the code, 11 Dec 2026): the Machines menu with Hyper-V and WSL (`src/Roda.Machines/HyperV.cs`, `MachinesService.cs`) and its alerts (`src/Roda.MenuBar/MachinesMenu.cs`); each machine on its own virtual desktop is not in the code (listed under Decided, not built) |
 | 1791 | VirtualBox machines in the same menu, through `VBoxManage`: after the containers (1944D, 1958B) | medium | - |
 | 1792 | VMware Workstation machines in the same menu, through `vmrun`: after VirtualBox (1944D) | medium | - |
 
@@ -217,9 +522,9 @@ Built on the action-centre branch, not yet merged into main: 1794-1797 and 1803-
 |---|---|---|---|
 | 1809C | Programs can run as another user: "Run as another user..." on the right-click menu in the app bar and the launcher. Windows asks for the password; Roda never sees it. A virtual machine signed in as another user opens from the Machines menu (1813B). On Windows editions that allow several people to be signed in at once, another user's session on the same PC opens in a window over remote desktop. Roda never changes Windows' own files to allow this | medium | - |
 | 1810C | Remote desktop: a list of saved connections (name, address, user name) that opens Windows' own Remote Desktop program. Next, sessions shown inside Roda's own windows, each on its own virtual desktop like the virtual machines, with connects and drops as action-centre alerts. Passwords stay in Windows' Credential Manager; Roda stores none | small, then large | - |
-| 1811B | Remote desktop (RDP) and SSH in the first build. SSH opens in Windows Terminal, with Windows' own SSH | small | - |
+| 1811B | Remote desktop (RDP) and SSH in the first build. SSH opens in Windows Terminal, with Windows' own SSH | small | **Built** (found in the code, 11 Dec 2026): `src/Roda.Machines/Launchers.cs` (Windows Terminal with ssh.exe, mstsc.exe), `RemoteImport.cs` |
 | 1812C | Connections into this PC too: an action-centre alert while someone is connected in, and a setting that lets others connect by remote desktop. It stays on until it is turned off; only changing it asks for administrator rights. Roda works as the desktop inside an incoming session. Not on Windows Home, which cannot accept remote desktop | medium | - |
-| 1813B | One "Machines" menu in the menu bar for virtual machines, WSL and remote computers (with 1782B); the launcher finds a connection by its name | small | - |
+| 1813B | One "Machines" menu in the menu bar for virtual machines, WSL and remote computers (with 1782B); the launcher finds a connection by its name | small | **Built** (found in the code, 11 Dec 2026): one Machines menu, `src/Roda.Machines/MachinesService.cs` (section 3l: merged) |
 
 ## 3k. Decided Yes: wallpaper and signing in (6 Dec 2026, cards 1850-1864)
 
@@ -346,7 +651,7 @@ Status (7 Dec 2026): built: the client profiles (nine shipped), the state comman
 | 1980C, 1990A | "Send to" for every kind that can take the thing: files, links and dropped text, from the right-click menus in Places, on the desktop and in the app bar, and by dropping on a feature screen or on its icon on a menu bar. The profile says which program takes it. Pictures from the screen grabber go to AI only | small | - |
 | 1981C, 1986A | A send lands in the session in front on the AI screen (without an AI desktop: the AI window used last). With Shift held, a list of open sessions to pick from; Roda's best guess, from the session's project folder and the grabbed window's title, comes first, marked "matches the window you grabbed". Roda never sends there by itself. Apps get a pasted picture; terminal tools get a file's path, the picture saved first in a folder shown in Roda's settings | small | - |
 | 1982C | An MCP server of Roda's for users, for any MCP program, reading only at first: open windows and screens, action-centre alerts, hardware readings, what is playing. Never the clipboard or what is inside windows; Roda's settings warn that window titles can hold private things. Separate from the developer tools (1804A) and Roda.Mcp (1805A) | medium | - |
-| 1991B | A feature desktop costs less than its programs side by side: programs behind the one in front, or in the strip, run in Windows' efficiency mode (low priority and power, never frozen; full speed when brought forward); one WebView2 engine for all of Roda's web pages, and media sites as site apps of one browser; one media player sounding at a time, the others paused; one sensor helper for the hardware page and the action centre. Resting the pointer on a desktop's mark shows its memory and processor use, its programs added up | medium | - |
+| 1991B | A feature desktop costs less than its programs side by side: programs behind the one in front, or in the strip, run in Windows' efficiency mode (low priority and power, never frozen; full speed when brought forward); one WebView2 engine for all of Roda's web pages, and media sites as site apps of one browser; one media player sounding at a time, the others paused; one sensor helper for the hardware page and the action centre. Resting the pointer on a desktop's mark shows its memory and processor use, its programs added up | medium | **Built** (found in the code, 11 Dec 2026): `src/Roda.FeatureDesktops/FeatureDesktopHost.Efficiency.cs`, `ProgramFigures.cs` |
 | 2144A-2149A | The AI desktop as built: made from a screen's right-click menu (the Feature desktops settings page after the comparison with the media desktop); an "AI" menu at the left of its second bar (sessions, Send to AI, Layout, AI settings, Stop); live pictures in the strip; the strip down the side of a screen wider than 16:9, else along the bottom; the layout button opens the three layouts; one icon per session, then one for each AI window without one | medium | - |
 
 ## 3o. Decided Yes: Roda's own themes (6 Dec 2026, cards 1873-1892)
@@ -376,7 +681,7 @@ Three pictures of Roda's wheel, made by Erlend with Gemini (ours to use): black 
 | 1995D | One picture for each theme on Roda's wallpaper page (each can be changed): Dark and Glass the dark barn, Light and Metal Light the bright barn, Metal Dark the black. 496's sunset clock comes forward: "Switch at sunrise and sunset" changes Windows' light/dark setting, and with it the theme (1875B) and the picture, so the bars and the picture always match | medium | With 1850B. The clock is now four fixed shares, not sunrise and sunset (2032-2035) |
 | 1996A | The black picture is Metal Dark's | - | - |
 | 1997A | Sunrise and sunset worked out by Roda for a place picked from a list of towns (or typed as coordinates); no Windows location service, works offline. "At fixed times" is the other choice in the same list. Source: PowerToys LightSwitch (`LightSwitch\LightSwitchService\ThemeScheduler.cpp`, MIT) | small | Dropped 7 Dec by 2035A |
-| 1998B | As the shell, the picture fades over about a minute; beside Explorer, Windows' own switch | small | - |
+| 1998B | As the shell, the picture fades over about a minute; beside Explorer, Windows' own switch | small | **Built** (found in the code, 11 Dec 2026): `src/Roda.DynamicDesktop/Wallpaper/WheelWallpaperService.cs` |
 | 1999A | All three in the installer, compressed first (about 1 to 1.5 MB each; Erlend: "Remember to compress these before shipping") | small | - |
 | 2000A | Beside Explorer: offered on the Welcome page, unticked; nothing changes unless ticked. As the shell: the wheel is the default, the Windows wallpaper one click away. Erlend: the Welcome page and tour need a go-through of their own, little there is useful now | small | - |
 | 2001A | New versions from Gemini at 4K, the wheel a little smaller, more room at the top, the bottom and the right, the torch flame whole, both barn pictures still lined up. Prompt: `gemini-prompt.md` in `roda-wallpaper` (outside the repo) | - | Erlend makes them |
@@ -399,7 +704,7 @@ The Welcome window and its four-page tour were Cairo's: Cairo's screenshots and 
 | 2010 | One "Set up Roda" page instead of the tour, every line already at its default: language; theme with "Follow Windows' light/dark setting" (1875B) and "Switch at sunrise and sunset" with the town (1995D, 1997A; since 7 Dec the day cycle's four fixed shares instead, 2032-2035, no town); the wheel wallpaper, unticked beside Explorer (2000A); "Choose the programs..." (2007). Buttons: "Start using Roda" and "Show me what is where" | medium | - |
 | 2011 | Two or three lines on the setup page: what Roda has changed in Windows (beside Explorer: Windows' taskbar; as the shell: Explorer) and the ways back (Exit Roda, "Start Explorer for this session", the uninstaller, 1859A) | small | - |
 | 2012 | "What is where": one window with a picture of Roda's whole screen and a numbered label on each part, one line each (Roda menu, Programs, Places, Machines, stacks, action centre, launcher Alt+Space, app bar, RodaBar, the desktop's navigation bar and overlay, screen grabber). Opened from the setup page, from the Roda menu ("What is where...") and with `--tour` | medium | - |
-| 2013 | A Keys part in the same window, read from the hotkey services that register them, so it cannot drift from the code | small | - |
+| 2013 | A Keys part in the same window, read from the hotkey services that register them, so it cannot drift from the code | small | **Built** (found in the code, 11 Dec 2026): `src/Roda.Common/HotKeyManager.cs` |
 | 2014 | On the first run Roda brings the Windows taskbar's pinned programs into the app bar's pins by itself (check first whether Cairo's import lives only in the App Grabber dialog), and the setup page says so in one line | small | - |
 
 Answers while building (first-run session, branch `claude/first-run-2460c0`, 6 Dec 2026; page `roda-first-run` (outside the repo), all as recommended). Also decided in chat: the desktop's navigation bar is deleted, and with it browsing into folders on the desktop; a folder opened on the desktop opens in a window (Erlend: "A - get it the hell out"). It is not in "What is where".
@@ -456,8 +761,8 @@ The menu bar's job (1924A): go somewhere, and see the state of things. The left 
 
 | Card | What | Size | Source |
 |---|---|---|---|
-| - | The desktop build gets its Places menu back. The rename (22c0213) carried RodaPE's About menu into both builds in its place; 1930A, 1980C and 2012 assume Places. RodaPE keeps About | small | - |
-| 1925A | The front program's name in bold after the left side, on the screen where that window is. A click opens a window menu: minimise, maximise, move to another screen or desktop, close. A tick in the menu bar items list (1900B), on by default | small | - |
+| - | The desktop build gets its Places menu back. The rename (22c0213) carried RodaPE's About menu into both builds in its place; 1930A, 1980C and 2012 assume Places. RodaPE keeps About | small | **Built** (found in the code, 11 Dec 2026): `src/Roda.MenuBar/MenuBar.Centre.cs` (`PlacesMenu`), `MenuBar.Items.cs` (`setupPlacesMenu`) |
+| 1925A | The front program's name in bold after the left side, on the screen where that window is. A click opens a window menu: minimise, maximise, move to another screen or desktop, close. A tick in the menu bar items list (1900B), on by default | small | **Built** (found in the code, 11 Dec 2026): `src/Roda.MenuBar/FrontProgramMenu.cs` |
 | 1926B | The in-use sign (935A) covers the microphone, the camera, location and, where Windows records it, screen capture. Where Windows does not record it, that line is left out and Roda's settings say so | small | - |
 | 1927A | A Now Playing item from Windows' media controls, shown only while something plays or is paused: a note sign and the title (or the title on hover only, a tick); a click gives previous, play-pause, next and the player's name. A sixth movable item, on the bar or in the action centre (1761). Brings the now-playing part of 893 forward. It shows only on the menu bar of the screen where the playing program's window is; a minimised window counts for the screen it comes back on. A player with no window counts for the media desktop's screen, or the main screen when there is none. On the media desktop's screen it shows only on that desktop's secondary bar, not on the short menu bar there | small | MediaFlyout (MIT) |
 | 1928A | When the right side does not fit, a » button holds what does not, starting from the far left of the right side's order (the tray first). The clock, the in-use sign and the action-centre button never go behind it; the left side and the stacks keep their room first | small | - |
@@ -470,16 +775,18 @@ A word menu "Settings" on the left of the menu bar, after Machines (2040A), with
 
 | Card | What | Size | Source |
 |---|---|---|---|
-| 2041C | Windows' twelve categories in Windows' own order (Home, System, Bluetooth & devices, Network & internet, Personalisation, Apps, Accounts, Time & language, Gaming, Accessibility, Privacy & security, Windows Update), each a submenu of its pages; then Control Panel and Windows tools. Roda Settings stays in the Roda menu | medium | - |
-| 2042B | Three levels where Windows has a link for a sub-page (System, Display, Night light); the page itself is the first line of its submenu. A page with no sub-pages stays a plain line | small | - |
-| 2043C | A search line at the top of the menu filters every page by name and by Roda's own list of extra words; Enter opens the first. The smart search box (1923B) learns the same list | small | - |
-| 2044A | Pages the PC lacks are hidden where Roda can tell: battery, touchpad, pen and touch, Wi-Fi, Bluetooth | small | - |
-| 2045A | A Control Panel submenu: every applet this Windows has, A to Z, with "All Control Panel items" at the top | small | - |
-| 2046A | A Windows tools submenu: the administrative tools this Windows has, A to Z (Computer Management, Device Manager, Disk Management, Services, Event Viewer, Task Scheduler, Registry Editor and others) | small | - |
-| 2047A | Your own pins at the top: right-click a line, "Pin to top"; drag to order; right-click to unpin. A new install starts with Control Panel and Windows Update pinned | small | - |
-| 2048A | On a new install, Windows Settings and Control Panel are unticked in the Roda menu (their ticks stay in the 1902B list; an existing install keeps what it has). Roda Settings stays | small | - |
+| 2041C | Windows' twelve categories in Windows' own order (Home, System, Bluetooth & devices, Network & internet, Personalisation, Apps, Accounts, Time & language, Gaming, Accessibility, Privacy & security, Windows Update), each a submenu of its pages; then Control Panel and Windows tools. Roda Settings stays in the Roda menu | medium | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2042B | Three levels where Windows has a link for a sub-page (System, Display, Night light); the page itself is the first line of its submenu. A page with no sub-pages stays a plain line | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2043C | A search line at the top of the menu filters every page by name and by Roda's own list of extra words; Enter opens the first. The smart search box (1923B) learns the same list | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2044A | Pages the PC lacks are hidden where Roda can tell: battery, touchpad, pen and touch, Wi-Fi, Bluetooth | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2045A | A Control Panel submenu: every applet this Windows has, A to Z, with "All Control Panel items" at the top | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2046A | A Windows tools submenu: the administrative tools this Windows has, A to Z (Computer Management, Device Manager, Disk Management, Services, Event Viewer, Task Scheduler, Registry Editor and others) | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2047A | Your own pins at the top: right-click a line, "Pin to top"; drag to order; right-click to unpin. A new install starts with Control Panel and Windows Update pinned | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2048A | On a new install, Windows Settings and Control Panel are unticked in the Roda menu (their ticks stay in the 1902B list; an existing install keeps what it has). Roda Settings stays | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
 | 2049A | Built now, before the VM test. While Roda is the logon shell and Windows Settings will not open, its categories are greyed with the reason (484); Control Panel and the tools work | - | - |
-| 2051A | Windows' own category icons (Segoe Fluent Icons) at the top level, in the theme's highlight colour; the pages below are words only | small | - |
+| 2051A | Windows' own category icons (Segoe Fluent Icons) at the top level, in the theme's highlight colour; the pages below are words only | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
+
+**Built** (found in the code, 11 Dec 2026), cards 2041C-2051A: `src/Roda.MenuBar/SettingsMenu.cs` and `SettingsMenuReader.cs`; `src/Roda.Common/WindowsSettings/` (`WindowsSettingsPages.cs`, `SettingsMenuRules.cs`, `SettingsPage.cs`); the tick in the Roda menu (2048A) in `src/Roda.Common/Settings.MenuBarClock.cs`; tests in `src/Roda.Settings.Tests/WindowsSettingsMenuTests.cs`. 2049A says so itself.
 
 ## 3v. Decided Yes: the action centre and the menu bar's pop-ups (7 Dec 2026, cards 2360-2363)
 
@@ -542,7 +849,7 @@ row are settled in the build thread, not on a decision page first (Erlend, 9 Dec
 | Tailscale in the network item: Tailscale and headscale built in, beside Wi-Fi and Ethernet in the menu-bar and action-centre network item (486). Signed in or not, this PC's tailnet address, the other machines with their state, connect and disconnect, and sign in to a tailnet on tailscale.com or on your own headscale server (its address set in Roda) | medium | The info stamp already reads a Tailscale row (2015C, 2021B). Tailscale's client and headscale are both BSD-3, so ports are allowed with their notices. To decide: Roda drives Windows' own Tailscale client (its `tailscale.exe` command line and local service), or carries the network part itself as a Spoke (section 5); exit nodes, MagicDNS and Taildrop in the first build or later; in RodaPE too; the Machines menu reaching tailnet machines (3l) |
 | Calendars in the action centre's clock: iCalendar (.ics) support, and an offer to link the calendar to a provider. Events show under the month view and as a mark on their day; a link is added, named, coloured and removed in the Clock group of Roda's settings | medium | Providers to offer: an .ics subscription address (any provider's "secret address", read only), CalDAV (iCloud, Fastmail, Nextcloud, many others; read and write), Google Calendar and Microsoft 365 / Outlook.com (each through its own sign-in and API). To decide: which providers in the first build; read only or also make events; how often to fetch, and offline use; where sign-in tokens are kept (Windows' credential store); reminders as action-centre alerts; an iCalendar library under MIT, BSD or Apache, or our own reader; whether a CalDAV link also brings its tasks (VTODO) to the task list below |
 | Sign in to the major providers from the user page: the action centre's footer with the account picture and name (`PanelWindow.User.cs`) opens the identity store's page (3z): Google, Microsoft and Apple, plus CalDAV and other servers, each with Sign in or Sign out. The calendars and the task list above are its first users | small, on top of 3z | Every sign-in goes through the browser, Microsoft included; Windows' own account broker only as an option where Windows is already signed in with a Microsoft account (3z) |
-| A task list in the action centre's clock and calendar: tasks beside the month view, ticked off there, with a due date shown on its day | medium | Sits with the clock's box and menu (1909B-1922A, 2420B-2426B). To decide: Roda's own list kept on the PC, or tasks from somewhere else (Microsoft To Do, Outlook, CalDAV, a Markdown file); reminders as action-centre alerts; whether a task's day shows in the month view |
+| A task list in the action centre's clock and calendar: tasks beside the month view, ticked off there, with a due date shown on its day | medium | Sits with the clock's box and menu (1909B-1922A, 2420B-2426B). To decide: Roda's own list kept on the PC, or tasks from somewhere else (Microsoft To Do, Outlook, CalDAV, a Markdown file); reminders as action-centre alerts; whether a task's day shows in the month view. **Built** (found in the code, 11 Dec 2026): `src/Roda.Clock/ClockTasks.cs`, `src/Roda.ActionCentre/PanelWindow.Tasks.cs`, tests in `src/Roda.Clock.Tests/ClockTaskTests.cs` |
 
 ## 3z. Decided Yes: the identity store and approvals, Spoke-Ego (9 Dec 2026, no cards yet)
 
@@ -641,7 +948,7 @@ Out of this PC:
 | 2571A | "Save as .rdp file..." on a computer's right-click menu, never with a password; an .rdp file dropped on the Machines menu or opened in the Add window becomes a computer. Windows' own program keeps opening .rdp files from Explorer | small | - |
 | 2572A | "Open its files" on an SSH computer opens the file program chosen for it (WinSCP, FileZilla or another already on the PC), as databases do (2121A). Roda installs none | small | - |
 | 2579A | VNC (Erlend, 9 Dec 2026: "We also need a discussion about VNC and other standards. When to add", answered in chat). Now: VNC computers in Roda's list of remote computers, a third kind beside Remote Desktop and SSH, each opening in the VNC viewer chosen for it that is already on the PC, as databases do (2121A); Roda installs none. Later, with QEMU and Proxmox (1945A, 1946A), whose consoles need it: Roda's own VNC session, a second kind of session in Quadrum's program (2560A) | small, then medium | MarcusW.VncClient (MIT, C#) for Roda's own session |
-| 2580B | SPICE, the other console of QEMU and Proxmox, in chat: a Proxmox machine (1946A) and a QEMU machine on this PC (1945A) can also open in the SPICE viewer already on the PC; Roda installs none. For QEMU on this PC, SPICE is offered only when that QEMU build has it (Roda checks QEMU's own help for `-spice`); otherwise only VNC (2579A), which stays the default either way. Why the check: many Windows builds of QEMU have no SPICE, and where they do it has failed to open its sockets (QEMU issue 1426) and run slowly (SPICE issue 36, from 2019 and closed); found 9 Dec 2026, sources from 2019 to 2023; checked again the same day, see section 4 (2581A) | small | No client to port: spice-gtk and the SPICE server are LGPL-2.1 (by Debian's and openSUSE's packaging); the viewer's licence not found |
+| 2580B | SPICE, the other console of QEMU and Proxmox, in chat: a Proxmox machine (1946A) and a QEMU machine on this PC (1945A) can also open in the SPICE viewer already on the PC; Roda installs none. For QEMU on this PC, SPICE is offered only when that QEMU build has it (Roda checks QEMU's own help for `-spice`); otherwise only VNC (2579A), which stays the default either way. Why the check: many Windows builds of QEMU have no SPICE, and where they do it has failed to open its sockets (QEMU issue 1426) and run slowly (SPICE issue 36, from 2019 and closed); found 9 Dec 2026, sources from 2019 to 2023; checked again the same day, see section 4 (2581A) | small | No client to port: spice-gtk and the SPICE server are LGPL-2.1 (by Debian's and openSUSE's packaging); the viewer's licence not found. **Built** (found in the code, 11 Dec 2026) for the QEMU part: 'Open in SPICE viewer' in `src/Roda.Machines/Qemu*.cs`. The Proxmox part is not built (listed under Decided, not built) |
 
 Into this PC:
 
@@ -741,26 +1048,28 @@ Erlend, 10 Dec 2026, on Android apps in the program panel: "I think we might hav
 
 | Card | What | Size | Note |
 |---|---|---|---|
-| 2662A | A row of tabs at the top of the program panel: Programs, Android, and one per later room. The panel remembers the last tab. With only Programs there is no tab row. **The Android room copies Android's own app drawer**: a grid of app icons with the name in small text beneath each one, not icons with text beside them. Erlend: "In Android, we want all icons, and small text beneath, not icons and text on the right side", then "Really, copy the menu system from Android. Do not use that mockup" (the page's mockup showed rows) | medium | - |
-| 2663A | The left bar's parts are called rooms: "the Android room". 2530A widens: a room can also sit in the left bar | - | Widens 2530A |
+| 2662A | A row of tabs at the top of the program panel: Programs, Android, and one per later room. The panel remembers the last tab. With only Programs there is no tab row. **The Android room copies Android's own app drawer**: a grid of app icons with the name in small text beneath each one, not icons with text beside them. Erlend: "In Android, we want all icons, and small text beneath, not icons and text on the right side", then "Really, copy the menu system from Android. Do not use that mockup" (the page's mockup showed rows) | medium | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2663A | The left bar's parts are called rooms: "the Android room". 2530A widens: a room can also sit in the left bar | - | Widens 2530A. **Built** (found in the code, 11 Dec 2026): files named under the table |
 | 2664C | A running Android app is docked in the left bar by default: the bar widens and the app shows inside it, one docked app at a time; starting another swaps it in, and the first keeps running and comes back from the window bar. "Open in its own window" on the app's right-click menu, remembered per app, lets several apps run side by side | large | Needs a docked (borderless) window in WineDroid |
-| 2665A | The panel stays 260 DIP (1819A) for the launcher and the room's lists, widens to 440 while an app is docked, and narrows again when the app is closed or sent to its own window | small | - |
-| 2666A | No setup window. The Android tab is there from the start; the first "Add APK..." or store visit offers to get WineDroid (2657A), and everything else takes its defaults, changed later in Roda settings | small | - |
-| 2667A | As Android: WineDroid refuses an update whose signing key differs from the installed app's, and Roda says why ("signed by someone else; remove the old one first if you trust it") | small | WineDroid change |
-| 2668A | An App info page in the Android room for each app: version, size, data used, Stop, Clear cache, Clear data, Open its files, its window size (2661B), and Remove | medium | - |
+| 2665A | The panel stays 260 DIP (1819A) for the launcher and the room's lists, widens to 440 while an app is docked, and narrows again when the app is closed or sent to its own window | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2666A | No setup window. The Android tab is there from the start; the first "Add APK..." or store visit offers to get WineDroid (2657A), and everything else takes its defaults, changed later in Roda settings | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2667A | As Android: WineDroid refuses an update whose signing key differs from the installed app's, and Roda says why ("signed by someone else; remove the old one first if you trust it") | small | WineDroid change. **Built** (found in the code, 11 Dec 2026) on Roda's side (`AndroidRoom.cs`, `AndroidRoomService.cs`); WineDroid's side is in Erlbon/winedroid, not checked |
+| 2668A | An App info page in the Android room for each app: version, size, data used, Stop, Clear cache, Clear data, Open its files, its window size (2661B), and Remove | medium | **Built** (found in the code, 11 Dec 2026): files named under the table |
 | 2669A | A "Get apps" view in the Android room, drawn by Roda: search, the app's page, "Get", with progress. Roda calls WineDroid's F-Droid installer (2653C) and reads its answers as JSON. Updates from F-Droid join Roda's one "Check for updates" (2624A) | medium | Needs 2653C built in WineDroid |
-| 2650A | Android apps also show among the Windows programs, A to Z and in the categories, with a small green mark on the icon's corner. Pinned to the program panel like any program | small | - |
-| 2651A | Roda makes a real shortcut for each app in the user's own Start menu folder, under "Android apps", with the app's icon, so the Programs menu, categories, pins, search and Windows' search all find it. The shortcut starts WineDroid directly, so the app starts with Roda closed or removed. Removing the app removes the shortcut | small | - |
-| 2652B | "Add Android app..." (a file picker) in the program panel's and the Programs menu's right-click menus, an "Add APK..." button in the Android room, and dropping an APK on the panel or the menu. Roda also opens .apk files from Explorer: a double-click asks "Add OpenCalc 3.2.0 to Roda?" first. Roda becomes the program for .apk files for the user's account | small | - |
+| 2650A | Android apps also show among the Windows programs, A to Z and in the categories, with a small green mark on the icon's corner. Pinned to the program panel like any program | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2651A | Roda makes a real shortcut for each app in the user's own Start menu folder, under "Android apps", with the app's icon, so the Programs menu, categories, pins, search and Windows' search all find it. The shortcut starts WineDroid directly, so the app starts with Roda closed or removed. Removing the app removes the shortcut | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2652B | "Add Android app..." (a file picker) in the program panel's and the Programs menu's right-click menus, an "Add APK..." button in the Android room, and dropping an APK on the panel or the menu. Roda also opens .apk files from Explorer: a double-click asks "Add OpenCalc 3.2.0 to Roda?" first. Roda becomes the program for .apk files for the user's account | small | **Built** (found in the code, 11 Dec 2026) except opening .apk files from Explorer, which is not in the code (listed under Decided, not built) |
 | 2653C | The F-Droid installer is built inside WineDroid (Erlbon/winedroid), with JSON answers; Roda's room only calls it. Decided in chat. Erlend: "put the F-Droid installer in WineDroid" | - | WineDroid change |
-| 2654B | One prefix in C:\Roda\Android, by 2642B's rule for large files, with the permissions Roda sets there. Roda sets WINEDROID_PREFIX when it calls WineDroid, and its Start menu shortcuts do too. Erlend: "Use Rodas folders. I hate %userprofile% from windows. We want to put stuff down to the root where we can copy it manually if we want to." | small | Roda's own choice; WineDroid's default stays 2605B |
-| 2655A | An "Android storage" item in the Places menu, shown once an Android app has been added, opening the shared storage folder in Explorer | small | - |
-| 2656A | Roda calls winedroid.exe itself now, through one small class that only starts it and reads its answers. When Spoke-Quadrum is built, that class moves there if Quadrum takes the machines' engines | small | - |
-| 2657A | As QEMU (2630A, section 4): WineDroid is published as a release of Erlbon/winedroid with its SHA256SUMS. The first "Add Android app..." offers "Get Roda's WineDroid", shows the size and downloads it into C:\Roda\WineDroid on a yes; "Use one I have..." picks a winedroid.exe elsewhere, kept in Settings. Until the first release, only "Use one I have..." works. The Spoke Manager (3ac) takes this over when it is built | small | - |
+| 2654B | One prefix in C:\Roda\Android, by 2642B's rule for large files, with the permissions Roda sets there. Roda sets WINEDROID_PREFIX when it calls WineDroid, and its Start menu shortcuts do too. Erlend: "Use Rodas folders. I hate %userprofile% from windows. We want to put stuff down to the root where we can copy it manually if we want to." | small | Roda's own choice; WineDroid's default stays 2605B. **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2655A | An "Android storage" item in the Places menu, shown once an Android app has been added, opening the shared storage folder in Explorer | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2656A | Roda calls winedroid.exe itself now, through one small class that only starts it and reads its answers. When Spoke-Quadrum is built, that class moves there if Quadrum takes the machines' engines | small | **Built** (found in the code, 11 Dec 2026): files named under the table |
+| 2657A | As QEMU (2630A, section 4): WineDroid is published as a release of Erlbon/winedroid with its SHA256SUMS. The first "Add Android app..." offers "Get Roda's WineDroid", shows the size and downloads it into C:\Roda\WineDroid on a yes; "Use one I have..." picks a winedroid.exe elsewhere, kept in Settings. Until the first release, only "Use one I have..." works. The Spoke Manager (3ac) takes this over when it is built | small | **Built** (found in the code, 11 Dec 2026), through the Spoke Manager as 2677A (section 3ac) |
 | 2658A | Each app shows in the window bar as its own program: its own name and icon on the button, its own group. In WineDroid: the window title becomes the app's name, the window icon the app's icon, and each app gets its own Windows app ID, the same one its Start menu shortcut carries | small | WineDroid change |
 | 2659A | WineDroid reads an app's name, version and size and prints them as JSON, and writes its icon as a PNG, drawing adaptive icons itself. Roda keeps a copy of each icon | medium | WineDroid change |
-| 2660B | As 2630A (3ac): Remove keeps the app's settings and data, with a tick "Also remove its settings and data", unticked. Adding the app again brings them back. Needs a "keep data" switch on WineDroid's uninstall | small | WineDroid change |
-| 2661B | A size per app in its right-click menu and App info page: Phone, Large phone, Tablet. Used at the app's next start. Needs a size option on WineDroid's command line | small | WineDroid change |
+| 2660B | As 2630A (3ac): Remove keeps the app's settings and data, with a tick "Also remove its settings and data", unticked. Adding the app again brings them back. Needs a "keep data" switch on WineDroid's uninstall | small | WineDroid change. **Built** (found in the code, 11 Dec 2026) on Roda's side (`AndroidRoom.cs`, `AndroidRoomService.cs`); WineDroid's side is in Erlbon/winedroid, not checked |
+| 2661B | A size per app in its right-click menu and App info page: Phone, Large phone, Tablet. Used at the app's next start. Needs a size option on WineDroid's command line | small | WineDroid change. **Built** (found in the code, 11 Dec 2026) on Roda's side (`AndroidRoom.cs`, `AndroidRoomService.cs`); WineDroid's side is in Erlbon/winedroid, not checked |
+
+**Built** (found in the code, 11 Dec 2026), the Android room's rows marked above: `src/Roda.ActionCentre/AndroidRoom.cs`, `AppBarPanel.Android.cs`; `src/Roda.Machines/WineDroid.cs`, `AndroidShortcuts.cs`; `src/Roda.MenuBar/AndroidRoomService.cs`; tests in `AndroidTests.cs`, `AndroidRoomTests.cs` and `AndroidMarkTests.cs`. Not built: 2664C (a running app docked in the left bar; only the constant `WineDroid.Docked`), 2669A (the "Get apps" view; only the constant `WineDroid.FDroid`) and opening .apk files from Explorer (2652B). Changes inside WineDroid (2653C, 2658A, 2659A and WineDroid's side of 2660B, 2661B, 2667A) are in another repository and were not checked.
 
 Not choices, written down so they are not asked: a running app's button brings it forward instead of starting it again; a newer APK of an installed app updates it and keeps its data; nothing downloads without a yes (411).
 
@@ -790,10 +1099,10 @@ ManagedShell). The counter and how to use it: the build handover, "Counting what
 
 | Card | What | Status |
 |---|---|---|
-| 2690A | The panels open when the pointer enters their edge strip; the 100 ms check runs only while a panel is open. The slow jobs on the same timers go to one 1 s timer. Without edge strips the old check stays | in progress |
-| 2691A | At start Roda sets ManagedShell's two 100 ms timers (taskbar and tray check) to 1 s. A test names the two private fields, so a package update is noticed. Then an upstream suggestion to ManagedShell, posted only on Erlend's yes | in progress |
-| 2692A | The desktop list is read on foreground change and on Roda's own desktop switch, with a 2 s safety timer in place of the 300 ms one | in progress |
-| 2693A | The front program menu uses Windows' foreground and name-change events, no timer | in progress |
+| 2690A | The panels open when the pointer enters their edge strip; the 100 ms check runs only while a panel is open. The slow jobs on the same timers go to one 1 s timer. Without edge strips the old check stays | built (found in the code, 11 Dec 2026) |
+| 2691A | At start Roda sets ManagedShell's two 100 ms timers (taskbar and tray check) to 1 s. A test names the two private fields, so a package update is noticed. Then an upstream suggestion to ManagedShell, posted only on Erlend's yes | built (found in the code, 11 Dec 2026) |
+| 2692A | The desktop list is read on foreground change and on Roda's own desktop switch, with a 2 s safety timer in place of the 300 ms one | built (found in the code, 11 Dec 2026) |
+| 2693A | The front program menu uses Windows' foreground and name-change events, no timer | built (found in the code, 11 Dec 2026) |
 | 2694B, 2695B | Keep as is | decided |
 | 2696B | Measure Explorer again after the fixes; look for the cause only if it is still about twice as busy | after the fixes |
 | 2697A | The wake-up counter stays in main, off by default (`WakeTrace.cs`; the build handover has the note for developers) | built |
@@ -832,11 +1141,11 @@ it when a better measurement shows it is wrong, and write why.
 - From PowerToys (4 Dec): 914 unit converter; 916 hold Win for a shortcut card (its 44 shortcut lists, `ShortcutGuide\...\Manifests`); 917 Space for a quick file preview (Peek's preview-handler hosting). MIT sources for Later cards: 892 PowerDisplay (`powerdisplay\PowerDisplay.Lib\Drivers\DDC`, `WMI`); 895 Awake (`awake\Awake\Core\Manager.cs:141-151`); 896 Windows' own clipboard history API (`cmdpal\ext\Microsoft.CmdPal.Ext.ClipboardHistory`); 904 FancyZones' layout maths (`fancyzones\FancyZonesLib\LayoutConfigurator.cpp:107-192`); 905 Workspaces (`Workspaces\WorkspacesLib\WorkspacesData.h`, `WindowArranger.cpp`); 496 LightSwitch's sunset/sunrise switch (`LightSwitch\LightSwitchService\ThemeScheduler.cpp`).
 - From the GitHub sweep (4 Dec): 1300 = 494 stays Later (sources when it comes up: PearUI `Native/VirtualDesktopApi.cs`, MaximizeToVirtualDesktop's try-then-fall-back `Interop/DesktopManagerAdapter.cs`, WinJump's per-build files; the sources disagree on the interface number for build 26100+, so try it on the VM's build first); 1301 = 893 stays Later (source: MediaFlyout, MIT); 1307 hot corners (PearUI `Shell/HotCorners.cs`). Sources for other Later cards: 884 Files' `ClassicContextMenuBackend.cs` and `ModernContextMenuBackend.cs`; 892 twinkle-tray's DDC/CI code (MIT; its `node-active-window` module is GPL, not taken); 896 PearUI `Core/ClipboardHistory.cs`; 904 Rectangle's layouts (ideas); 910 GyroShell's plug-in loader `PluginManager.cs` (BSD-3).
 - Wallpaper tinted in a colour (1852). The stamp of information about the PC came forward with 2002C (section 3p) and is built (section 3s).
-- 494 virtual desktops, with an icon for each desktop: the current one in the menu bar, and each program's desktop beside it in the app bar. 1 a circle, 2 a line, 3 to 12 the shape with that many corners, each with its number inside; 20 px; the current desktop filled, the others outlined (1822C-1827A). Windows' own taskbar never shows which desktop you are on. Brought forward by the Machines menu (1782B), which puts each machine on its own desktop. Feature desktops on virtual desktops come with it (1942A).
-- With 494: different programs on different desktops, and Roda's own names. The app bar shows the pins kept on every desktop at the top, then the pins of the current desktop, and lists only the programs open on this desktop, with "Show all desktops" at the bottom; pins are per desktop, the same on every screen (1844B-1846A). Every desktop can be named in Roda, so desktops can be sorted as you like; the name is Windows' own desktop name, so Task view shows it too. Virtual machines and remote computers get a Roda name besides their own, which stays untouched and shows on hover. The menu bar shows the current desktop's name beside its icon, with the full name on hover. A machine's desktop starts with the machine's name and closes with it; once renamed in Roda, it keeps the new name (1847C-1849A).
+- 494 virtual desktops, with an icon for each desktop: the current one in the menu bar, and each program's desktop beside it in the app bar. 1 a circle, 2 a line, 3 to 12 the shape with that many corners, each with its number inside; 20 px; the current desktop filled, the others outlined (1822C-1827A). Windows' own taskbar never shows which desktop you are on. Brought forward by the Machines menu (1782B), which puts each machine on its own desktop. Feature desktops on virtual desktops come with it (1942A). **Built** (found in the code, 11 Dec 2026): `src/Roda.VirtualDesktops` (`DesktopIcon.cs` draws the shapes), `src/Roda.MenuBar/DesktopMenu.cs`, `src/Roda.Common/Settings.VirtualDesktops.cs`.
+- With 494: different programs on different desktops, and Roda's own names. The app bar shows the pins kept on every desktop at the top, then the pins of the current desktop, and lists only the programs open on this desktop, with "Show all desktops" at the bottom; pins are per desktop, the same on every screen (1844B-1846A). Every desktop can be named in Roda, so desktops can be sorted as you like; the name is Windows' own desktop name, so Task view shows it too. Virtual machines and remote computers get a Roda name besides their own, which stays untouched and shows on hover. The menu bar shows the current desktop's name beside its icon, with the full name on hover. A machine's desktop starts with the machine's name and closes with it; once renamed in Roda, it keeps the new name (1847C-1849A). **Partly built** (found in the code, 11 Dec 2026): the program panel's "Show all desktops" (`src/Roda.ActionCentre/AppBarPanel.Desktops.cs`) and desktop naming (`SetDesktopName` in `src/Roda.VirtualDesktops/Backends.cs`) are there; the per-desktop pins and the names of virtual machines' desktops were not checked.
 - Windows' accent colour as Roda's highlight colour (1882B).
 - VNC connections in the Machines menu (1811B), Roda's own VNC session with QEMU and Proxmox (2579A; until then VNC computers open in a viewer already on the PC, section 3aa): needs a VNC library under the MIT or BSD licence, or our own code. Libraries that allow it: MarcusW.VncClient (community fork, MIT) and RemoteViewing (BSD). RemoteViewing is archived on GitHub, last change August 2023 (checked 9 Dec 2026).
-- QEMU in the Machines menu (1945A): it runs the .qcow2 images Ianitor supports. Roda never installs it; changed 10 Dec 2026 by 2620C (3ac): a QEMU build of our own may be added through the Spoke Manager. Its consoles: VNC (2579A), and SPICE where its build has it (2580B).
+- QEMU in the Machines menu (1945A): it runs the .qcow2 images Ianitor supports. Roda never installs it; changed 10 Dec 2026 by 2620C (3ac): a QEMU build of our own may be added through the Spoke Manager. Its consoles: VNC (2579A), and SPICE where its build has it (2580B). **Built** (found in the code, 11 Dec 2026): QEMU is a machine kind in the Machines menu, see 2630A-2641A below.
 - Virtual machines on other computers in the Machines menu, with start, stop and state: Proxmox and another PC's Hyper-V first (1946A). Proxmox consoles over VNC (2579A) or SPICE (2580B).
 - Our own work on SPICE and QEMU on Windows. Decided 9 Dec 2026 in chat, 2581A and 2582B: start now, with fixes and tests sent upstream. Erlend, 9 Dec 2026, on SPICE being unstable on Windows: "if spice is unstable, then that sounds like a task for us", then "and we might very well end up doing something special to qemu as well". The SPICE server and spice-gtk are LGPL-2.1 and QEMU is GPL-2.0, so this is never code inside Roda: fixes sent to the SPICE and QEMU projects, or a Windows build of QEMU with SPICE of our own, in a Spoke of its own. Not in Spoke-Quadrum: a Spoke has one licence, and a GPL part makes the whole Spoke GPL (section 5). Roda and Quadrum start it as a program and talk to it from outside, as for every engine.
   - 2581A, QEMU issue 1426 first: `-display spice-app` cannot work on Windows. QEMU always asks for a Unix socket, and the SPICE server leaves Unix sockets out of its Windows build. We work out a small fix (on Windows, spice-app falls back to TCP on 127.0.0.1), build QEMU on the laptop and test it there; Erlend writes and sends the patch. QEMU's SPICE code has no maintainer ("Orphan" in QEMU's MAINTAINERS file), and the issue has had no maintainer reply since January 2023.
@@ -882,6 +1191,7 @@ it when a better measurement shows it is wrong, and write why.
     - 2640A The built-in network only (no driver, no administrator rights), with ports passed through per machine in its Settings, or no network.
     - 2641A Before a sign-out or shutdown, Roda saves each running QEMU machine as 2635A does; Windows shows that Roda is saving, and the sign-out can still be forced.
     - Settled by earlier rules, no card: QEMU stays a program of its own (GPL-2.0); the "QEMU" engine tag in the one list (1947A), folders (1951B), Roda names (1847C); click to connect and stop while starting (1931A); Shut down, Save, Turn off (1933A); alerts for what Roda did not do (1936B); VNC as the default screen (2580B); boot CDs on AHCI (Q4); Windows Hypervisor Platform off: the menu says so and offers to switch it on, as 1935A; machines keep running when Roda closes or restarts.
+    - **Built** (found in the code, 11 Dec 2026; this bullet is newer than the lines above, which say "there is no QEMU code in Roda" as it was on 10 Dec): cards 2630A-2641A. `src/Roda.Machines` has `Qemu.cs`, `QemuCommandLine.cs`, `QemuConfig.cs`, `QemuInstall.cs`, `QemuProcess.cs`, `QemuSnapshots.cs`, `QmpClient.cs`, `Whpx.cs` and `RodaDrive.cs`; `src/Roda.MenuBar` has `MachinesQemuDialogs.cs`; tests are in `src/Roda.Machines.Tests/QemuTests.cs`; QEMU is a part in `src/Roda.Common/Spokes/spokes.json`. Seen in the code: machine folders (2631A), sockets in the folder (2632A), "Open in SPICE viewer" (2633A), UEFI or BIOS (2634C), Save and "Start fresh" (2635A), snapshots (2636A), "Run with" (2637A), "Make it whole" (2638C), a driver CD (2639A), ports passed through (2640A), saving before a sign-out (2641A). Each card's exact rule was not read line by line.
 - A sound device for each feature desktop, so a media desktop can play through the TV's speakers (1971B). Until then, Windows' own setting for each program in the Volume mixer.
 - An AI agent working inside a machine (1983A): an agent with computer use works in a virtual machine, Windows Sandbox or WSL, shown on the AI screen through Roda's own remote desktop window, where you can take over at any time. After that window (step 2 of 1942A).
 - Tools that act, for Roda's MCP server for users (1982C): open a program, move a window or bring it forward, post an alert. Each is off until it is ticked in Roda's settings.
@@ -899,7 +1209,7 @@ it when a better measurement shows it is wrong, and write why.
   An idea, not decided (Erlend, 8 Dec 2026, on Pidgin: "a almost abandoned LGPL project... hmmmmm.. too bad we have no experience in retooling those"): retool Pidgin or libpurple ourselves, as Roda was retooled from Cairo. It would be a separate project and program, never part of Roda's code: libpurple is GPL (a few parts LGPL by some packagers' listings), so for Roda it is ideas only, while a fork of our own stays GPL and Roda only starts it. Ask again when this list is planned.
   Check before planning: maturity, Windows builds and licence of each client and plugin above in its own repository (all were found through listings and READMEs, none installed), and the licence of ZapFast and whatsapp-rust.
 - The AI desktop is likely to become the Code desktop (Erlend, 8 Dec 2026: "the AI feature is likely to become the Code feature, I think programming tools also fit in under the same umbrella"). The AI kind (3n, built) would widen to programming tools beside the AI programs: editors and IDEs, terminals, git tools, each as a client profile (1985C), with the same three layouts, session states and "Send to". To settle when planned: the kind's name on the bar and in Settings, whether chat-only AI apps stay on it, and which programming tools come ready-made. Not decided.
-- "Add recommended programs" in the Programs menu (Erlend, 8 Dec 2026: "we should wrap choco or pinget so we can have a "add recommended programs" to the menu"). Roda would install them through a package manager it wraps, not with installer code of its own: Chocolatey (choco) or Pinget (Devolutions' portable winget, MIT: one exe, no MSIX, the winget community source and its ids). Erlend's other projects already do this: the Ianitor builder always uses Pinget, never winget (913B); W11PPI tries Pinget first with winget as backup (1387A, `Deploy\Engine\Software.ps1`), and winget ids are its fallback when a Chocolatey install fails. Study: `findings.md` in `w11ppi-pinget` (27 Nov 2026, outside the repo). It would be the Programs menu's first part that uses the network: the edit mode's uninstalling stays offline (2386C). To settle when planned: which package manager, where the recommended list comes from, and what is asked before an install. Not decided.
+- "Add recommended programs" in the Programs menu (Erlend, 8 Dec 2026: "we should wrap choco or pinget so we can have a "add recommended programs" to the menu"). Roda would install them through a package manager it wraps, not with installer code of its own: Chocolatey (choco) or Pinget (Devolutions' portable winget, MIT: one exe, no MSIX, the winget community source and its ids). Erlend's other projects already do this: the Ianitor builder always uses Pinget, never winget (913B); W11PPI tries Pinget first with winget as backup (1387A, `Deploy\Engine\Software.ps1`), and winget ids are its fallback when a Chocolatey install fails. Study: `findings.md` in `w11ppi-pinget` (27 Nov 2026, outside the repo). It would be the Programs menu's first part that uses the network: the edit mode's uninstalling stays offline (2386C). To settle when planned: which package manager, where the recommended list comes from, and what is asked before an install. Not decided. **Built 10 Dec 2026**, see section 3ae (`src/Roda.Programs`: `RecommendedProgramsWindow.cs`, `ProgramUpdatesWindow.cs`, `UpdatesAlert.cs`).
   Requirement (Erlend, 9 Dec 2026): Roda does not only suggest programs, it also keeps installed programs up to date ("a way to keep them updated, which is also important"; "not only suggest programs, but keep installed programs up to date"). That means the programs on the PC that the package manager knows, not only the ones Roda installed. To settle when planned: whether updates are offered or applied by themselves, how often Roda checks, where it shows that updates are waiting (the action centre or the menu bar), and which programs can be held back from updating. UniGetUI (`github.com/Devolutions/UniGetUI`, MIT, C# on .NET 10; maintained by Devolutions since March 2026) can serve as the template, and as code to take where it fits (checked 9 Dec 2026, nothing taken yet). Its package engine is apart from its Avalonia UI, in `src/UniGetUI.PackageEngine.*`: one project per manager (WinGet, Chocolatey, Scoop, PowerShell and others), `Operations` (install, update, uninstall jobs), `PackageLoader` (what is installed and what has updates) and `Serializable` (its bundle format, a candidate for the recommended list). Its WinGet manager calls `Devolutions.Pinget.Core` (NuGet) as a library, so Roda could reference Pinget.Core directly instead of starting an exe. Recommended route: Pinget.Core plus a small layer of Roda's own modelled on UniGetUI's operations and update check, not the whole engine, which pulls in its `UniGetUI.Core.*` projects (settings, logging, language, icons). Leave out `UniGetUI.Interface.Telemetry`. Copied files keep UniGetUI's MIT notice, say where they come from, and go in `THIRD-PARTY-NOTICES.md`. Check before taking code: the licences of the libraries it brings along (SQLitePCLRaw, PhotoSauce.MagicScaler for icons). Watch: v2026.3.6 fixed a winget reinstall-update that could uninstall an app or swap it for another of the same name, so updates must match by id and source, never by name. If this grows too big for Roda, it becomes a Spoke of its own (Erlend, 9 Dec 2026: "In worst case, we add it as a spoke"; see the Spokes in section 5).
 - Small USB sensor panels that Windows does not see as a monitor (Turing Smart Screen and the like): Roda would draw its page and send it as a picture, with a driver of its own for each model (1973C).
 - Roda's own task switcher (Erlend, 8 Dec 2026: "need to build a task switcher for Roda later"). RodaBar's Switch button (the windows as big tiles) is off by default until then (setting ShowRodaBarSwitch, Settings > Taskbar). To settle when planned: whether it takes over Alt+Tab, what each tile shows (live preview, icon, title), and whether it spans every screen and virtual desktop. Not decided.
