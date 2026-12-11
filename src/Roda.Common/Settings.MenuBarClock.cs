@@ -92,6 +92,30 @@ namespace Roda.Common
 
         #endregion
 
+        #region Programs menu (11 Dec 2026)
+
+        // "Groups" (by category) or "AtoZ" (one list)
+        private string _programsMenuView = "Groups";
+        public string ProgramsMenuView
+        {
+            get => _programsMenuView;
+            set => Set(ref _programsMenuView, value ?? "Groups");
+        }
+
+        // the categories that are folded to their heading (freedesktop names, or the name of a group of the user's own)
+#if RODAPE
+        private string[] _programsMenuFolded = new string[0];
+#else
+        private string[] _programsMenuFolded = { "Development", "Settings", "System" };
+#endif
+        public string[] ProgramsMenuFolded
+        {
+            get => _programsMenuFolded;
+            set => Set(ref _programsMenuFolded, value ?? new string[0]);
+        }
+
+        #endregion
+
         #region Screens (1905C)
 
         // "\\.\DISPLAY2=Short;\\.\DISPLAY3=Off"; the main screen is always Full; unlisted screens follow

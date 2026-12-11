@@ -112,7 +112,8 @@ namespace Roda.Services
                 }
                 else
                 {
-                    if (!ProgramSorter.IsResorted())
+                    bool resorting = !ProgramSorter.IsResorted();
+                    if (resorting)
                     {
                         var helperKeys = new HashSet<string>(installed.Where(a => a.IsHelper).Select(ProgramSorter.KeyOf), StringComparer.Ordinal);
                         bool IsHelper(ApplicationInfo app) =>
@@ -122,6 +123,11 @@ namespace Roda.Services
                         ShellLogger.Info($"Programs menu: re-sorted the existing menu once into freedesktop's categories ({moved} programs moved; groups you named and hand moves kept)");
                         changed = true;
                     }
+
+                    // Roda (11 Dec 2026): a program earlier versions took for a web link ("WinHTTrack Website Copier") was
+                    // noted as seen but never shown; it is placed now, once
+                    if (seen != null && resorting)
+                        foreach (ApplicationInfo app in installed.Where(ProgramClassifier.WasTakenForLink)) seen.Remove(ProgramSorter.KeyOf(app));
 
                     int added = ProgramSorter.PlaceNew(list, installed, seen, PickFor, moves);
                     if (seen == null)
