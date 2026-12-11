@@ -168,6 +168,14 @@ namespace Roda.ActionCentre
             if (_panel != null && !_panel.IsShown) Open(manual: true);
         }
 
+        /// <summary>Opens the panel on a room (2744A: "Use Pixel 8 in Roda?" Yes shows the Phone room).</summary>
+        public void OpenRoom(string room)
+        {
+            if (_panel == null) return;
+            _panel.ShowRoom(room);
+            OpenPanel();
+        }
+
         public void ClosePanel()
         {
             if (_panel != null && _panel.IsShown) Close();

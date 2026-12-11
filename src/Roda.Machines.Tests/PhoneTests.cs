@@ -170,6 +170,52 @@ namespace Roda.Machines.Tests
             Assert.Null(PhoneChoice.Pick(null, null, null));
         }
 
+        // ---- The offer on a cable (2744A) ----
+
+        private static Phone Usb(string serial, string name, PhoneState state = PhoneState.Ready) => new Phone { Serial = serial, State = state, Name = name };
+
+        [Fact]
+        public void Offer_IsForAReadyPhoneOnACable()
+        {
+            var phones = new[] { Usb("R58M1", "Pixel 8") };
+            Assert.Equal("R58M1", PhoneOffer.Pick(phones, null, null, null, null).Serial);
+            Assert.Null(PhoneOffer.Pick(new[] { Usb("R58M1", null, PhoneState.Unauthorized) }, null, null, null, null));
+            Assert.Null(PhoneOffer.Pick(new[] { new Phone { Serial = "192.168.1.40:41233", State = PhoneState.Ready, Name = "Pixel 8", Wireless = true } }, null, null, null, null));
+        }
+
+        [Fact]
+        public void Offer_NeverForThePhoneRodaAlreadyUses_EvenWhenItCameOverWiFiBefore()
+        {
+            var phones = new[] { Usb("R58M1", "Pixel 8") };
+            Assert.Null(PhoneOffer.Pick(phones, "R58M1", "Pixel 8", null, null));
+            Assert.Null(PhoneOffer.Pick(phones, "adb-R58M1-XyZ._adb-tls-connect._tcp", "Pixel 8", null, null));
+            Assert.NotNull(PhoneOffer.Pick(phones, "adb-OTHER._adb-tls-connect._tcp", "Work phone", null, null));
+        }
+
+        [Fact]
+        public void Offer_NotNowAndOncePerPlugIn()
+        {
+            var phones = new[] { Usb("R58M1", "Pixel 8"), Usb("X9", "Tablet") };
+            Assert.Equal("X9", PhoneOffer.Pick(phones, null, null, new[] { "R58M1" }, null).Serial);
+            Assert.Equal("X9", PhoneOffer.Pick(phones, null, null, null, new[] { "R58M1" }).Serial);
+            Assert.Null(PhoneOffer.Pick(phones, null, null, new[] { "R58M1" }, new[] { "X9" }));
+        }
+
+        [Fact]
+        public void NotNow_IsKeptWithoutRepeatsAndOnlyTheNewest()
+        {
+            string text = PhoneOffer.Decline("", "A");
+            text = PhoneOffer.Decline(text, "B");
+            text = PhoneOffer.Decline(text, "A");
+            Assert.Equal(new[] { "B", "A" }, PhoneOffer.Declined(text));
+            Assert.Equal(new[] { "A" }, PhoneOffer.Declined(PhoneOffer.Undecline(text, "B")));
+            for (int i = 0; i < 30; i++) text = PhoneOffer.Decline(text, "P" + i);
+            var kept = PhoneOffer.Declined(text);
+            Assert.Equal(PhoneOffer.DeclinedKept, kept.Count);
+            Assert.Equal("P29", kept[kept.Count - 1]);
+            Assert.Empty(PhoneOffer.Declined(null));
+        }
+
         [Fact]
         public void Keys_AreAndroidsOwnKeyCodes()
         {

@@ -47,6 +47,15 @@ namespace Roda.ActionCentre
         /// <summary>What the button does (run on the UI thread). The alert is dismissed first.</summary>
         public Action Act { get; set; }
 
+        /// <summary>
+        /// Optional (11 Dec 2026, 2744A): a second button beside the first, for an offer's other answer ("Not now").
+        /// Its text; no text, no button.
+        /// </summary>
+        public string SecondText { get; set; }
+
+        /// <summary>What the second button does (run on the UI thread). The alert is dismissed first.</summary>
+        public Action SecondAct { get; set; }
+
         /// <summary>Set by the centre when the alert is posted.</summary>
         public DateTime Created { get; internal set; }
 

@@ -458,6 +458,47 @@ namespace Roda.Machines
         }
     }
 
+    /// <summary>
+    /// 2744A, "Roda offers, once": which phone plugged in by cable to offer ("Use Pixel 8 in Roda?"), and the phones
+    /// the person said Not now to. Pure (the tests use it).
+    /// </summary>
+    public static class PhoneOffer
+    {
+        /// <summary>How many Not now answers are kept; the oldest goes first.</summary>
+        public const int DeclinedKept = 20;
+
+        /// <summary>
+        /// The phone to offer: ready, on a cable, not the phone Roda already uses (by serial or by its name, as the same
+        /// phone has another serial on Wi-Fi), not declined, and not offered already while it stays plugged in.
+        /// Null when there is none.
+        /// </summary>
+        public static Phone Pick(IEnumerable<Phone> phones, string rememberedSerial, string rememberedName,
+                                 IEnumerable<string> declined, IEnumerable<string> offered)
+        {
+            var no = new HashSet<string>((declined ?? Enumerable.Empty<string>()).Concat(offered ?? Enumerable.Empty<string>()), StringComparer.Ordinal);
+            return (phones ?? Enumerable.Empty<Phone>()).FirstOrDefault(p =>
+                p != null && p.State == PhoneState.Ready && !p.Wireless && !no.Contains(p.Serial) &&
+                p.Serial != rememberedSerial &&
+                (string.IsNullOrWhiteSpace(rememberedName) || p.DisplayName != rememberedName));
+        }
+
+        /// <summary>The declined phones' serials, from the setting's text (one per line).</summary>
+        public static IReadOnlyList<string> Declined(string text) =>
+            (text ?? "").Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
+
+        /// <summary>The setting's text with one more Not now: no repeats, the newest last, at most DeclinedKept.</summary>
+        public static string Decline(string text, string serial)
+        {
+            var list = Declined(text).Where(s => s != serial).ToList();
+            if (!string.IsNullOrWhiteSpace(serial)) list.Add(serial.Trim());
+            return string.Join("\n", list.Skip(Math.Max(0, list.Count - DeclinedKept)));
+        }
+
+        /// <summary>The setting's text without a phone (it was added to Roda after all).</summary>
+        public static string Undecline(string text, string serial) =>
+            string.Join("\n", Declined(text).Where(s => s != serial));
+    }
+
     /// <summary>Starts scrcpy for a <see cref="PhoneView"/>, with the adb beside it.</summary>
     public static class Scrcpy
     {
