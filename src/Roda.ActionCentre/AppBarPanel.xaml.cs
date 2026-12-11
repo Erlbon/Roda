@@ -108,6 +108,7 @@ namespace Roda.ActionCentre
             if (!IsShown) return;
             if (MenuOpen) _openMenu.IsOpen = false;
             IsShown = false;
+            OnClosedRooms();
             _slideOpening = false;
             _slideStart = DateTime.UtcNow;
             _sliding = true;

@@ -1,0 +1,26 @@
+namespace Roda.Common
+{
+    // Roda addition (11 Dec 2026, Milestone A, 2740A-2746A): the Phone room. Desktop build only.
+    public partial class Settings
+    {
+        #region Your phone in Roda (2740A-2746A)
+
+        // The phone the Phone room uses: adb's serial for it, and its own name. A phone on Wi-Fi gets a new address each
+        // time, so the name finds it again. Empty = no phone added yet.
+        private string _phoneSerial = "";
+        public string PhoneSerial
+        {
+            get => _phoneSerial;
+            set => Set(ref _phoneSerial, value ?? "");
+        }
+
+        private string _phoneName = "";
+        public string PhoneName
+        {
+            get => _phoneName;
+            set => Set(ref _phoneName, value ?? "");
+        }
+
+        #endregion
+    }
+}

@@ -15,6 +15,8 @@
     <!-- Hyper-V's own interface, root\virtualization\v2 (MIT) -->
     <PackageReference Include="System.Management" Version="6.0.2" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+    <!-- the Phone room's pairing code (2743A): a QR code made from text (MIT) -->
+    <PackageReference Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
 
 </Project>
