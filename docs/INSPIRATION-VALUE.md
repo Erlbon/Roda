@@ -79,7 +79,7 @@ Sorted by value, then by the lowest effort.
 | 36 | Open XML SDK (MIT, C#, pushed 16 Nov 2026) | Low-level Office file parts | low: ClosedXML sits on it | small | port code | the sheet |
 | 37 | Dapper (Apache-2.0 by its License.txt; C#, 18.4k stars) | Maps query rows to C# objects | low: a SQL client works with free-form result sets | small | port code | CSV/SQL client |
 | 38 | Antares SQL (MIT, Vue, 2.7k stars) and Sqlectron (MIT, TypeScript, 4.8k stars, pushed 22 Jun 2026) | Small SQL client layouts | low: DBeaver and Harlequin cover the ideas | small: ideas | ideas only | CSV/SQL client |
-| 39 | WSABuilds (AGPL-3.0, Python, 19.3k stars, pushed 15 Sep 2026) | Community builds of Windows Subsystem for Android | low: its README reports crashes on newer Windows 11 | small to list it | engine only | Quadrum |
+| 39 | WSABuilds (AGPL-3.0, Python, 19.3k stars, pushed 15 Sep 2026) | Community builds of Windows Subsystem for Android | low: its README reports crashes on newer Windows 11; Microsoft's closed WSA inside, never fetched by Roda (ROADMAP section 4, "Android through Waydroid in WSL") | small to list it | engine only | Quadrum |
 | 40 | Luckysheet (MIT, archived) and x-spreadsheet (MIT, last push 7 Aug 2024) | Small web sheets | low: Univer is Luckysheet's successor | small | port code | the sheet |
 | 41 | ShareX (GPL-3.0, C#, 42k stars) | Region and window recording, text recognition, upload targets | low: recording already in Later (section 4) | small: ideas | ideas only | screen grabber |
 | 42 | Joplin (AGPL-3.0-or-later by its LICENSE file, except folders with their own) | Local-first notes and tasks | low: tasks are planned (3y); notes are a gap below | small: ideas | ideas only | Negotium |
@@ -90,7 +90,7 @@ Sorted by value, then by the lowest effort.
 | 47 | Gitea (MIT, Go, 59.6k stars, pushed 9 Dec 2026) | A local git server with a web view | low: GitHub is used today | medium: run as an engine | engine | Struo |
 | 48 | nzgo (MIT, Go, 5 stars) and nzpy (Apache-2.0, Python, 11 stars) | Readable Netezza wire protocol, for an open .NET driver of our own | low now: ODBC first; would matter if IBM's driver gets in the way | large: write a driver | port code (logic) | CSV/SQL client |
 | 49 | Playnite (MIT, C#, 14.7k stars, pushed 9 Dec 2026) | One game library over all stores, its store plugins in C# | low: not daily work; the Games room (2530A) | large | port code | Otium, Games room |
-| 50 | Waydroid (GPL-3.0, Python, 12.7k stars, pushed 15 Nov 2026) | Android apps as windows, in a Linux container | low: Linux only; whether WSL 2 carries Android's binder: not found | large | engine only | Quadrum |
+| 50 | Waydroid (GPL-3.0, Python, 12.7k stars, pushed 15 Nov 2026) | Android apps as windows, in a Linux container | low: Linux only; whether WSL 2 carries Android's binder: not found; to test (ROADMAP section 4, "Android through Waydroid in WSL", 11 Dec 2026) | large | engine only | Quadrum |
 | 51 | Bruno (MIT, JavaScript, 48.8k stars) | An API tester whose collections are plain files in git | low: not daily work | large | ideas only (JavaScript) | Struo |
 | 52 | Univer (Apache-2.0, TypeScript, 32.6k stars, pushed 9 Dec 2026) | A full Excel-like sheet in a web page, inside Roda's WebView2 | low: the sheet direction is ReoGrid | large | port code | the sheet (fallback) |
 | 53 | Everything (voidtools, closed) | Instant name search | low: RodaFind already does it (4c) | - | ideas only | Indago |
