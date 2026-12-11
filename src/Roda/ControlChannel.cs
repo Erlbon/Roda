@@ -54,7 +54,7 @@ namespace Roda
             string reply = Send(rest[0], a, 5000);
             if (reply == null)
             {
-                Write("{\"ok\":false,\"error\":\"No control channel: Roda is not running, or Developer tools is off in Roda Settings.\"}");
+                Write("{\"ok\":false,\"error\":\"No control channel: Roda is not running, or Developer channel is off in Roda settings.\"}");
                 exitCode = 2;
                 return true;
             }

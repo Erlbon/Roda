@@ -22,7 +22,7 @@ namespace Roda.FeatureDesktops.Tests
         {
             var set = new FeatureDesktopSet();
             Assert.NotNull(set.Make("MON-B", "Dell", FeatureKinds.Media, new[] { "MON-A", "MON-B" }, "MON-A"));
-            Assert.Equal("already a feature desktop", set.WhyNot("MON-B", new[] { "MON-A", "MON-B" }, "MON-A"));
+            Assert.Equal("already a room", set.WhyNot("MON-B", new[] { "MON-A", "MON-B" }, "MON-A"));
             Assert.Equal("not the last free screen", set.WhyNot("MON-C", new[] { "MON-B", "MON-C" }));
         }
 

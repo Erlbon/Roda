@@ -141,7 +141,7 @@ namespace Roda.Search.Shell
             bool task = request.Kind == ClockRequestKind.Task;   // 2551A (9 Dec 2026)
             if (timer && !ClockHub.TimersAvailable)
             {
-                _rows.Add(SearchRow.Message("Timers live in the action centre, which is off (Menu bar settings)"));
+                _rows.Add(SearchRow.Message("Timers live in the status panel, which is off (Menu bar settings)"));
                 return null;
             }
             if (task && !ClockHub.TasksAvailable)
