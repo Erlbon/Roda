@@ -4,3 +4,6 @@
 [submodule "Spokes/Spoke-Fanum"]
 	path = Spokes/Spoke-Fanum
 	url = https://github.com/Erlbon/Spoke-Fanum.git
+[submodule "Spokes/Spoke-Indago"]
+	path = Spokes/Spoke-Indago
+	url = https://github.com/Erlbon/Spoke-Indago.git

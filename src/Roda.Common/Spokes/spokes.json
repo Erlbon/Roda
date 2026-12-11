@@ -20,6 +20,15 @@
       "neededBy": "The camera on the menu bar, the Print Screen keys and Copy text (Win+Shift+T)"
     },
     {
+      "id": "indago",
+      "name": "Spoke-Indago",
+      "kind": "builtin",
+      "about": "The file search: reads the drives' file tables directly and finds files and folders by name as you type.",
+      "repository": "Erlbon/Spoke-Indago",
+      "licence": "Apache-2.0",
+      "neededBy": "The search box on the menu bar and Find files (RodaFind, RodaSearchHost)"
+    },
+    {
       "id": "wallpapers",
       "name": "Roda's wallpapers",
       "kind": "roda",
