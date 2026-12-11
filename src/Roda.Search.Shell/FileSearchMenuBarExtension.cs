@@ -12,6 +12,9 @@ namespace Roda.Search.Shell
     public interface ISearchToggle
     {
         void OnShowSearch();
+
+        /// <summary>Opens or closes the search in the centre of the screen (Alt+Space, 1629B).</summary>
+        void OnShowCentreSearch();
     }
 
     /// <summary>
@@ -23,6 +26,7 @@ namespace Roda.Search.Shell
         private readonly IAppGrabber _appGrabber;
         private readonly Settings _settings;
         private readonly List<FileSearchBox> _boxes = new List<FileSearchBox>();
+        private CentreSearchWindow _centre;
 
         public FileSearchMenuBarExtension(IAppGrabber appGrabber, Settings settings)
         {
@@ -70,6 +74,29 @@ namespace Roda.Search.Shell
 
                 box.ToggleSearch();
             }
+        }
+
+        // Roda addition (11 Dec 2026, 1629B): Alt+Space. The search opens in the centre of the screen with the mouse
+        // on it, or closes if it is open. A menu-bar box that is open with text in it grows into it: the text moves
+        // over and the box closes.
+        public void OnShowCentreSearch()
+        {
+            if (_centre != null && _centre.IsVisible)
+            {
+                _centre.HideView();
+                return;
+            }
+
+            string text = null;
+            foreach (var box in _boxes)
+            {
+                if (!box.IsOpen) continue;
+                if (!string.IsNullOrWhiteSpace(box.Text)) text = box.Text;
+                box.Close();
+            }
+
+            _centre ??= new CentreSearchWindow(_appGrabber);
+            _centre.ShowOn(System.Windows.Forms.Screen.FromPoint(System.Windows.Forms.Cursor.Position), text);
         }
     }
 }

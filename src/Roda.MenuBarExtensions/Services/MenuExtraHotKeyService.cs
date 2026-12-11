@@ -14,6 +14,7 @@ namespace Roda.MenuBarExtensions.Services
     {
         private HotKey _calendarHotKey;
         private HotKey _searchHotKey;
+        private HotKey _centreSearchHotKey;
         private HotKey _actionCentreHotKey;
 
         private readonly IRodaApplication _rodaApplication;
@@ -45,6 +46,11 @@ namespace Roda.MenuBarExtensions.Services
                 case nameof(_settings.EnableSearchHotKey):
                 case nameof(_settings.SearchHotKey):
                     RegisterSearchHotKey();
+                    RegisterCentreSearchHotKey();
+                    break;
+                case nameof(_settings.EnableCentreSearchHotKey):
+                case nameof(_settings.CentreSearchHotKey):
+                    RegisterCentreSearchHotKey();
                     break;
                 case nameof(_settings.EnableMenuExtraActionCenter):
                 case nameof(_settings.EnableActionCentreHotKey):
@@ -59,6 +65,7 @@ namespace Roda.MenuBarExtensions.Services
         {
             RegisterCalendarHotKey();
             RegisterSearchHotKey();
+            RegisterCentreSearchHotKey();
             RegisterActionCentreHotKey();
         }
 
@@ -97,6 +104,22 @@ namespace Roda.MenuBarExtensions.Services
             });
         }
 
+        // Roda addition (11 Dec 2026, 1629B): Alt+Space, the search in the centre of the screen. Wherever Roda's file
+        // search is on (always in the PE), like the ToggleSearch command it goes through.
+        private void RegisterCentreSearchHotKey()
+        {
+            _rodaApplication.Dispatch(() =>
+            {
+                HotKeyManager.UnregisterHotKey(_centreSearchHotKey);
+                _centreSearchHotKey = null;
+                if (RodaShellRole.FileSearchOn(_settings) && _settings.EnableCentreSearchHotKey)
+                {
+                    _centreSearchHotKey = HotKeyManager.RegisterHotKey(_settings.CentreSearchHotKey, OnShowCentreSearch, Roda.Common.Localization.DisplayString.sKeys_CentreSearch);
+                }
+                HotKeyStatus.Report(HotKeyStatus.CentreSearch, _centreSearchHotKey);
+            });
+        }
+
         private void RegisterActionCentreHotKey()
         {
             _rodaApplication.Dispatch(() =>
@@ -119,6 +142,11 @@ namespace Roda.MenuBarExtensions.Services
         private void OnToggleSearch(HotKey obj)
         {
             _commandService.InvokeCommand("ToggleSearch");
+        }
+
+        private void OnShowCentreSearch(HotKey obj)
+        {
+            _commandService.InvokeCommand("ToggleSearch", ("centre", true));
         }
 
         private void OnToggleActionCentre(HotKey obj)
