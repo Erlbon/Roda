@@ -1,0 +1,386 @@
+# Roda's design rules
+
+Draft, 11 Dec 2026. Goal 2 of the UX review (`docs/ux-review-2026-12-10.md`): one page with the spacing, sizes,
+states, what each colour means, words and tone, and when a thing is a menu, a panel or a window, so each new part can be
+checked against one page instead of hundreds of cards.
+
+**What this page is.** A record of what is decided and built today, with the card or file it comes from. It makes no
+new decisions: anything that changes what Roda looks like is a choice, and choices go on a decision page with mockups.
+What is not decided is listed in section 11, "Open", with the review point it comes from.
+
+**How it stays true.** A PR that changes something on this page changes the page in the same PR. When a card and this
+page disagree, the newer decision wins, and the page is corrected. The desktop build is described; RodaPE's
+differences are in section 10.
+
+**For sessions working on Roda.** Many of the back-and-forth changes came from sessions recommending things from older
+documents in the repository rather than from the recent work (Erlend, 11 Dec 2026: "the sessions have been fighting me
+and recommending wrong things based on the repo, not the work done recently"). So, before recommending anything about
+Roda's look or use:
+
+1. Read this page, then the newest merged PRs and the ROADMAP's "Decided, not built" list.
+2. Treat older roadmap sections and the handovers as history where a later card or PR has changed them.
+3. If a recommendation would undo a recent decision, say so plainly and name the decision; never offer it as new.
+
+---
+
+## 1. The idea
+
+**The direction** (Erlend, 11 Dec 2026): "we want a streamlined, art deco - inspired look. Friendly, easier to
+navigate by an novice user than Windows or Linux. We want a distinct seperate graphical identity to Windows."
+
+**The first rule: make shit just work (MSJW)** (Erlend, 11 Dec 2026: "Design principles msjw - make shit just work.
+Don't be cruel to the user when we can fix events with code."). When Roda can handle something in code, it does, and
+does not hand it to the user:
+
+- No error the code could have handled, no question the code could answer, no setup the code could do, no step the
+  user has to know about.
+- Before alarming, measure; before asking, try. Tell the user only what they must decide or must know, and then give
+  the fix as a button next to the message.
+- A fallback beats a failure: when one way is refused, try the next quietly, and write it in the log.
+
+Done this way already: the clock alert measures the clock against a time server before warning, comes only when it is
+more than a minute off, and carries a "Set the time now" button that starts Windows' time service itself (PR 82). The
+watchdog restarts Roda after a crash and falls back to Explorer (README). Start at sign-in falls back to the Run key
+where Windows refuses the scheduled task (PR 109, open). Touchpad scrolling on the volume is added up to whole notches
+(3ag).
+
+Where it meets other decisions: MSJW never overrides the user's say over their PC (nothing downloads without a yes, 411)
+or a security refusal the user must see (an Android update signed by someone else, 2667A). It decides how Roda
+handles everything else.
+
+More tests follow for every part:
+
+- **Streamlined, art deco.** Strong symmetry, clean geometry, few and deliberate ornaments, a dark ground with a warm
+  metal accent.
+- **Friendly to a novice.** Someone who has never used Roda finds things without hovering to learn what an icon means,
+  and reads plain words, not Windows' or a technician's terms.
+- **Not Windows.** A person who sees a screenshot knows it is Roda, not a Windows skin: its own type, its own shapes,
+  its own icons.
+- **Nothing another company owns.** Overlap with other systems, Apple's included, is fine; what a company owns in law
+  stays out (below).
+
+**Android as on the phone.** Erlend, 11 Dec 2026: "We need to keep the android experience the same as on the phone.
+Msjw". An Android app in Roda behaves as it does on the person's phone: found and installed the way they know, its
+own name and icon, phone-shaped, the back, home and recent-apps moves, its notifications where Roda's notices go,
+updates that happen by themselves, sign-ins and data that stay. Nothing about the engine shows (WineDroid, Waydroid,
+"APK" or "kernel" are not the person's words). Where an app cannot run in Roda, Roda says so before it is installed,
+in plain words, never by letting it crash. What this asks of Roda, and where it falls short today: ROADMAP 3ad, "As on
+the phone".
+
+**Roda, Egypt: 1920s by design.** Erlend, 11 Dec 2026: "Roda, Egypt - it is very 1920s by design." Roda is named
+after Roda Island in Cairo, as the fork of Cairo Desktop, and art deco had an Egyptian strand of its own after
+Tutankhamun's tomb was opened in 1922: stepped pyramid forms, the sun's rays, lotus and papyrus fans, gold on a dark
+ground. So the name and the look already agree. Sources to draw from, as ornament and never as costume: stepped forms
+(the volume wedge already is one), the sunburst, and the island's own Nilometer, a stepped well around a measuring
+column, which reads like a level meter. Shapes are taken and drawn in Roda's own lines; no pictures or hieroglyphs.
+
+**Corners and ornament (2722, 2723).** Erlend, 11 Dec 2026: "2722: cut · 2723: double lines". Boxes have a small 45°
+cut on each corner (about 4 px on buttons, 6 px on menus and panels), and thin double lines mark structure: the top of
+a menu, a panel's headings, the bars' inner edges. Not rounded: rounded corners are Windows 11's and macOS's shape.
+
+**Circles where possible.** Erlend, 11 Dec 2026: "Also note a circular theme where possible". Roda is a wheel, so the
+circle is its own shape. Round icon buttons were shown on the corners page (2724) and not taken for now: "2724: no
+circles", "I am not sold on round icons yet". The wheel, switches and dials stay round; icon buttons take the cut
+corners like every other box. Open to come back to.
+
+What already fits: the menu bar is symmetrical round the desktop button at the screen's middle (2612B); the eight-spoke
+wheel is Roda's mark; the volume controls use a stepped edge and a stepped line (3ag); the Dark palette is slate with
+amber; the type is Jost, drawn after Futura (2720, 2721; PR #118). What pulls against it today: the menu bar's left side is icons
+only (2616A); the Settings menu follows Windows' own tree and words (3u). How the direction is made concrete is open
+(section 11).
+
+**Borrowed from elementary OS** (Erlend, 11 Dec 2026: "We can steal, I mean borrow, some principles from elemental
+desktop for Linux"). Its principles, not its look and not its code: elementary is GPL, so ideas only (ROADMAP 5). From
+its Human Interface Guidelines (docs.elementary.io/hig, read 11 Dec 2026):
+
+- **Design is how it works.** A part is judged in use, and a design choice can be tested.
+- **Concision.** A part is understood at once; no feature bloat; small parts that share their work.
+- **Sane defaults.** Every setting has a cost. Ask Windows, not the user, for what Windows knows. A setting sits next to
+  what it changes.
+- **No manual needed.** A part explains itself in plain words; no cryptic errors.
+- **No setup before use.** Roda already does this in places: the Android room has no setup window (2666A).
+- **Always saved.** A change applies at once; no Save or Apply.
+- **Undo, not a warning.** Let the user undo a destructive action instead of asking first. Roda already does this in
+  places: a removed task comes back with Undo (PR 85).
+- **Bottom line first.** The most important words come first; a menu line names an action or a place, never a
+  description.
+- **Icons.** A distinctive silhouette. Full colour for programs, files and places; one colour (symbolic) for buttons and
+  status, as Roda's status icons already are (2594A).
+
+Where Roda differs from elementary today: sentence case on buttons and menus ("Show desktop", "Window list"), where
+elementary uses title case; three dots ("Add APK...") where elementary uses the single ellipsis character.
+
+**The line with other systems is a legal one** (Erlend, 11 Dec 2026: "as long as it is not a look apple owns legally, I
+do not care one bit if we overlap"; this replaces his earlier note the same day that getting too close to other
+systems, mainly Apple's, was the pitfall). Overlap in layout, ideas or style is fine: Roda's menu bar on top, the front
+program's name in bold (1925A), menu-bar items boxed only on hover (2590A) and a status panel on the right all stand
+near macOS, and that is no problem. What stays out is what a company owns:
+
+- its names and marks (product names, logos such as Apple's apple or Windows' four panes);
+- its registered designs and design patents (where a look is registered, the registration decides, not a guess);
+- its artwork: icons, wallpapers, cursors, sounds and fonts (Apple's San Francisco and New York, Microsoft's Segoe UI
+  and Calibri are licensed for their own systems).
+
+When a part leans on a known look, check before it ships. The identity goal against Windows (above) is a choice of
+look, not a legal line, and still holds.
+
+**Old desktops are a source** (Erlend, 11 Dec 2026: "I am a fan of outdated and ancient os desktops and technology.
+Like the new stepped wedge volume control. Picking stuff from beos and the likes are on the table"). Take a good
+part from an old system and make it Roda's (the stepped wedge of the volume
+control, 3ag, is the example he likes), keeping out what someone still owns (above). Places to look, ideas only unless
+the licence allows more
+(`docs/INSPIRATION.md`, "Old desktops"): BeOS and Haiku, Amiga Workbench, OS/2 Warp's Workplace Shell, RISC OS, SGI's
+IRIX desktop, CDE, GEM, QNX Photon, and old hardware itself (hi-fi meters, dials, stepped controls).
+
+**Depth shows what can be pressed** (Erlend, 11 Dec 2026: "The osx look was always the very best they had, I cannot
+fathom why they threw It away", then "yes, add the depth principle" and "I love the depth"). What the old Mac OS X look did best was tell a
+person what they could press without reading or hovering. That serves the novice test above, so Roda keeps it:
+
+- **What can be pressed looks raised;** pressed, it looks pushed in. What cannot be pressed (text, readouts, labels)
+  sits flat or set in.
+- **One light for the whole system, from above:** a highlight on top edges, a shadow below, the same on every bar,
+  menu and panel, so depth reads the same everywhere.
+- **Surfaces are materials:** brushed metal, lacquer, enamel. Art deco is a style of materials, so this and the
+  direction pull the same way.
+- **Restraint:** depth carries meaning, not decoration. A thing gets depth because it can be pressed, never only to
+  look rich; the material carries the look, not ornament.
+
+Already this way: Metal Light draws its buttons raised, lit from above (`#F2F3F5` at the top to `#D3D6DB` at the
+bottom, framed `#9AA0A8`). Free to take under the legal line: the principle. Staying out: Apple's own Aqua drawings,
+pinstripes and brushed-metal textures as Apple made them.
+
+On the bars, depth and flat go together. Erlend, 11 Dec 2026: "The ux review said we should not have buttons in the top
+all the time. So I tried to do that, it only took the folders, but not the system menus. That was the flat part I
+referred to. When hovering, they should have depth". So the menu bar's buttons are flat at rest (2590A: no button shown
+all the time) and raised under the pointer; this is what 2590A meant, not a reversal of it. "They should be flat" (10 Dec)
+meant flat at rest. Flat needs room: "the first flat version had no distance between the icons. It gave me the choice of
+box or bad. There needs to be a minimum width" (Erlend, 11 Dec 2026). So the box is never the cure for crowding; the
+minimum width and gap in section 4 are. PR #117 fixes the system menus (Roda, Programs, Places, Machines, Settings), which came back boxed
+whenever the theme was loaded again, and draws the raised and pushed-in looks (theme keys `MenuHeaderButtonRaised` and
+`MenuHeaderButtonSunken`).
+
+The rest of the idea, as decided:
+
+- **Two bars.** The menu bar at the top is for going somewhere and seeing the state of things (1924A). The window bar at
+  the bottom is for what is open (2536A).
+- **Left is places, right is state.** On the menu bar the left side holds places to go, the middle the current desktop
+  (2610C), the right side what is happening now (1924A).
+- **Rooms set Roda apart.** A room is one place for one kind of tool, on a whole screen, a virtual desktop or in a
+  window (2530A).
+- **Every action is a visible button.** A right-click menu repeats the buttons; it never holds the only way to do
+  something (window bar, decided 1 Dec 2026, questions 110-120; `RodaBar.xaml` header).
+- **The user's PC is the user's.** Nothing downloads without a yes (411). See the README, "Why Roda".
+
+## 2. Where things are
+
+One line per surface. A user asking "where do I look for X?" should find the answer in this table.
+
+| Surface | Where | Its job | Opens by | Cards |
+|---|---|---|---|---|
+| Menu bar, left side | Top, left half | Places to go: the Roda menu, Programs, Places, Machines, Settings, folders (stacks); icon buttons | Always there | 1924A, 2616A |
+| Desktop button | Top, the screen's middle, never moves | The current virtual desktop; dots and arrows for the others | Always there; click for the list, wheel for next or previous | 2610C, 2611A, 2612B |
+| Front program's name | Top, right of the desktop button | The program in front, on the screen where its window is; its window menu | Always there (Settings > Menu bar > "Program in front") | 1925A, 2612B |
+| Status panel head | Top right, 380 DIP | Tray, status icons, clock, search, the panel button | Always there | 2613A, 2614B |
+| Status panel | Right side, full height | State, timers, the calendar, the account (the menu bar's right side made large) | The right borderline, or the panel button in the head; can be pinned | 2534A, 2613A, 1795A |
+| Program panel | Left side | Decided: a launcher only, with pinned favourites, all programs A to Z, search, folders (2596A). Built today: pinned programs, then open ones with their windows (1798A, 1816A). Rooms as tabs (Android) | The left borderline; can be pinned | 2535A, 2596A, 2597, 2662A |
+| Window bar | Bottom | One button per open window, on the screen where the window is | Always there | 2536A |
+| Window bar foot | Bottom right | Switch (off by default), Window list, Show desktop | Always there; 150 DIP closed, 380 with the panel open or pinned | 2613A, 2614B |
+| Room bar | Under the menu bar, on a room's screen only | The room's icons, states and programs | While the room holds anything | 2142A, 2533A |
+| Info stamp | On the desktop | Facts about the PC on the wallpaper | Always there when on | 2537B, 3s |
+| Desktop and its overlay | Behind everything | Desktop icons; the overlay to reach them over windows | The overlay's hotkey | - |
+| What is where | A window | A picture of the screen with a numbered label on each part | Setup page, the Roda menu, `--tour` | 2012 |
+
+Not surfaces of their own: the menus that open from the menu bar, Roda settings (a window), RodaFind (a window).
+
+## 3. Names
+
+What people see uses these words. Code names (FeatureDesktop, ActionCentre, RodaBar, AppBar) stay until a quiet moment
+(2533A); they never reach the screen.
+
+| Say | Not | Card |
+|---|---|---|
+| room, room bar, room wallpaper, "Make this screen a room..." | feature desktop, feature bar | 2530A, 2533A |
+| status panel | action centre | 2534A |
+| program panel | app bar, launcher | 2535A, 2597 |
+| window bar | RodaBar, taskbar | 2536A |
+| borderline | edge strip | 2545 |
+| info stamp | desktop info, information stamp | 2537B |
+| Roda settings (Roda's own window, with the wheel) | Settings (that is the menu of Windows' settings) | 2538A |
+| developer channel | developer tools | 2539A |
+| the program's own name ("Google Chrome") | the file name (chrome.exe) | 2592A |
+
+Spoke names (Fanum, Vigil, Sincere, Fingo and the rest) are product names and show in Roda (2540B). What a thing does
+comes first where there is room: the review's "Screen grabber" with the Latin name beneath. That order is not decided
+yet (section 11).
+
+## 4. Sizes
+
+In DIP (device-independent pixels; 1 DIP is 1 pixel at 100 percent scaling). Where a number lives in the code, change it
+there and here.
+
+| What | Size | Where |
+|---|---|---|
+| Menu bar height | 29 | 1803A |
+| Window bar height | 44 | `RodaBar.BarHeight` (120B) |
+| Menu bar icon button | At least 30 wide, 25 high, at least 10 between buttons; the drawing about 21. Minimums: what does not fit folds into », nothing is squeezed (PR #117) | `BarLayout.IconButtonWidth`, `IconButtonGap`; `BarIcons.ButtonHeight` |
+| Status icons (volume, search and the rest) | 24, stroke 1.9, in the text colour | `StatusIcons.BarSize` (2594A) |
+| Desktop button coin | 25, the number 15 bold, the name 14.5 bold | 2610C |
+| Status panel, and its head | 380 | `PanelWindow.PanelWidthDip`, `StatusColumn.HeadWidth` |
+| Window bar foot | 150 closed, 380 open or pinned | `StatusColumn` (2614B) |
+| A movable item in the head | 36 | `StatusColumn.ItemWidth` |
+| Program panel | 260; 440 while an Android app is docked | `AppBarPanel.PanelWidthDip` (1819A, 2665A) |
+| Borderline | 10 | `EdgeStrip.StripWidthDip` (1795A, 2545) |
+
+**Type.** Jost, for text and titles alike (2720: Jost, 2721: same as text; Erlend, 11 Dec 2026; PR #118). It is built
+into Roda.Common (SIL Open Font License), so it ships with Roda on any system; Segoe UI and Tahoma stay behind it only
+for characters Jost lacks (`GlobalFontFamily`, `DialogFontFamily`; in code `RodaFonts.Text`). Was Calibri. Still
+Microsoft's and to be replaced before a free system (ROADMAP 5): Bahnschrift on the watch faces, Segoe Fluent Icons for
+glyphs, Consolas for code. Text at 11 px and below is in Atkinson Hyperlegible Next, the Braille Institute's face made
+for reading small (2725; Erlend, 11 Dec 2026: "2725: Atkinson Hyperlegible Next", "I think that is a sensible approach";
+PR #120). Also built in and free (SIL Open Font License); `SmallFontFamily` in the themes, `RodaFonts.Small` in code.
+A new small text names it; code text keeps Consolas. Sizes from the theme: 33 large title, 20 medium
+title, 14.5 large, 13 medium (the bars' text), 10 small (`Default.xaml`).
+
+## 5. Colours
+
+**Themes.** Dark (the default), Light, Glass, Metal Light, Metal Dark (3o). Every theme is built on the same shape;
+colours come from theme keys, never from a literal in a control. The menu bar, the status panel and the window bar
+share one look and one set of keys (1794C). "Follow Windows' light/dark setting" picks a theme for each mode
+(1875B, 1876A).
+
+**Metal Light is the one in daily use** (Erlend, 11 Dec 2026: "My daily driver lately has been the metal light theme").
+So mockups and pictures for a decision show Metal Light first, then Dark. Its palette (`Metal Light.xaml`, 1886C):
+brushed aluminium bar `#E4E6EA` to `#C3C7CD` with a `#8E949C` edge, raised buttons `#F2F3F5` to `#D3D6DB` framed
+`#9AA0A8`, text `#1D2330`, grey `#5A616C`, and blued steel `#3C5F86` as the accent.
+
+**Dark palette** (`Dark.xaml`): slate `#171C27`, slate-dark `#12171F`, slate-rise `#1E2535`, line `#313B4F`, amber
+`#E8A33D`, text `#E6E9EF`, subtext `#9AA4B5`. Light uses a darker amber (`#8A6410` for `RodaBarAmber`) so it reads on a
+light ground.
+
+**The accent by theme.** The code calls it `RodaBarAmber` and `RodaAccent`, but it is amber only in Dark (`#E8A33D`),
+Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`) and Metal Dark a light steel blue
+(`#8FB4DE`). What follows is about the accent, whatever its colour.
+
+**What the accent means today.** The review asked that the accent mean one thing ("you are here"). Two steps are decided:
+the count in "Window list (N)" is plain text (2593B), and the Roda wheel is drawn in the text colour (2593A). Amber is
+still used for several meanings, through 18 keys in the base theme and about 70 places in the code:
+
+- *You are here:* the window in front (its box on the window bar), the selected tab in Roda settings.
+- *Pointer or keyboard is on it:* the hover and open frame of menu-bar buttons and dialog buttons, the focused text box
+  in the status panel, desktop icon hover.
+- *Something is running or due:* active timers, the slowest lap, due tasks, the clock's second hand.
+- *A link or action:* Undo, the task hint, "View all results" in search.
+- *Decoration:* the top line of menus.
+
+Which of these keep the accent is open (section 11).
+
+## 6. States
+
+| State | How it looks | Card |
+|---|---|---|
+| Rest | Flat: no box, no border, on the menu bar and the window bar | 2590A |
+| Hover | Raised, lit from above, with the theme's hover frame (amber or blue line) on the menu bar; the window button's close cross shows | 2590A, Erlend 11 Dec 2026 (PR #117), 2591A |
+| Open (its menu is open) | Pushed in (darker at the top), with the open frame, kept while open | 2590A, the depth principle (PR #117) |
+| Active (the window in front) | Its window button gets the amber-topped box, and keeps its close cross | 2591A; `RodaBar.xaml` |
+| Minimised | The whole window button dimmed; no italics | 2595A |
+| Not responding, asking for attention, just opened | States of a window button | `RodaBar.xaml` (questions 110-120) |
+| Pinned (a panel) | The panel keeps its width free; maximised windows end at it | 1796A |
+| Pressed | Pushed in, by the depth principle (section 1); not yet drawn the same way everywhere | section 11 |
+| Disabled | Not written down | section 11 |
+
+## 7. Words
+
+- **Every visible word goes through the language tables** (`src/Roda.Common/Localization/texts.json`). A literal in XAML
+  or code is fine, because `AutoTranslate` looks it up when the element is laid out; a text glued with `+` is not,
+  because the table cannot find it. Build composed texts with `$"..."`, so the table finds `On {0}` (PR 74).
+  `BarTextsTests` fails on `+` in the bars' code and on a bar text without Norwegian.
+- **English is the default.** The bars' texts have Norwegian (`BarTextsTests` checks it). An incomplete language is
+  marked "(partly translated)" (2009).
+- **Plain words, short lines.** Say what a thing does ("Show desktop", "Window list"). A refusal says what to do next:
+  "No room on the menu bar. Move something to the panel first." (2615A).
+
+## 8. Menu, panel or window
+
+What is decided (1924A): work that takes longer goes into a menu, the box beneath the clock or the status panel; open
+windows stay on the window bar. How things are built today:
+
+| Kind | Used for | Goes away | Examples |
+|---|---|---|---|
+| Menu | A list to pick from, opened from a bar button | On a pick, a click outside or Esc | Roda, Programs, Places, Machines, Settings, folders, the desktop list, the front program's window menu |
+| Pop-up | One control and its details, opened from a status icon | On a click outside or on the icon again | The volume pop-up (3ag) |
+| Panel | Things to watch or keep at hand, at a screen edge, full height | When the pointer leaves, unless pinned | Status panel, program panel |
+| Window | Work of its own, with a title bar, on the window bar | When closed | Roda settings, RodaFind, Machines' dialogs, What is where |
+
+A sharper rule for new parts is open (section 11).
+
+## 9. Input, accessibility and speed
+
+**Pointer.** Every borderline action also has a button: the status panel opens from the panel button in the head
+(2614B). Wheel over the desktop button changes desktop (2611A). A file dropped on a folder button goes into the folder
+(2616A).
+
+**Screen readers.** Every button in the bars has a name for a screen reader (`AccessibleNames`: a drawing-only button
+is named by its tooltip, translated; a button with words keeps them as the name). Window buttons, list rows and tiles
+are `AccessibleBorder`: a button named by the window's title that does a left click when invoked (PR 74).
+`BarTextsTests` checks that every button in the bars' XAML has a name. Not yet tried with Narrator itself.
+
+**Speed.** An idle Roda stays under the limit in ROADMAP 3af (2698A): 80 UI-thread wake-ups a second, 100 for all
+threads, 1.5 percent of one core, no timer at 500 ms or faster with no panel open. Measured with the wake-up counter
+(`WakeTrace`) before each release. A new item listens to Windows' events instead of polling (2693A, 3ag).
+
+## 10. RodaPE
+
+RodaPE keeps its own bars: no desktop button in the middle, no status column, RodaPE's About menu in place of Places
+(3ab, 3t). Window buttons show the file name (2592A). Bars stay solid (no see-through), no menu shadows (1890B), and the
+brand is Ianitor's doorway with the name Ianitor sets (1888A, 1889A).
+
+---
+
+## 11. Open
+
+Not decided. Each needs a card on a decision page before it is built; this page then records the answer. The source is
+the review section or card that raised it.
+
+| Question | Source |
+|---|---|
+| The art deco look made concrete. The typeface is decided: Jost for text and titles (2720, 2721; PR #118), Atkinson Hyperlegible Next at 11 px and below (2725; PR #120). Corners and ornament are decided (2722 cut, 2723 double lines, 2724 no round icons for now), from the page https://claude.ai/artifact/65Bj6GomPy41pRmoR6U5GX (corners: cut, stepped, stepped on menus and cut on buttons, rounded as in PR 108, or square; ornament: double lines, sunburst, stepped edges, or none; 2724: circles where possible). Still open after those: the icon style, and which parts to take from old desktops (section 1) | The direction (section 1) |
+| Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
+| Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
+| Depth beyond the menu bar: the menu bar's buttons are settled (flat at rest, raised on hover, pushed in while open; section 1). Open: whether the window bar's buttons, menus' rows, panels and windows follow the same way, the pressed state drawn the same everywhere, and the light's direction written as theme keys | The depth principle (section 1); PR #117 |
+| Novice first: names beside the menu bar's icons on by default, and the words of the Settings menu (Windows' terms or Roda's) | The direction; 2680; 3u |
+| What the accent (amber, or blued steel in the Metal themes) means: one meaning ("you are here") or a short list, and which uses in section 5 move to the text colour or a new key | Review 2, item 6 of section 4 |
+| One switcher: which of the window bar, Window list, Switch and Alt+Tab is primary, and whether Roda takes Alt+Tab | Review 3.2, goal 3; ROADMAP 4 (task switcher); 1611B |
+| One front door for search: the head's search, the status panel's box and Alt+Space (also Windows' window menu) | Review 2; 1629B; ROADMAP 5 |
+| Keys for every surface: opening the status panel and the program panel, reaching the bars without a mouse (Windows has Win+T and Win+B) | Review 3.3, 3.6 |
+| A button for the program panel, as the status panel has one | Review 3.3 |
+| The Settings menu's depth: Windows' tree, or fewer levels and the search line | Review 3.4; 3u |
+| Spoke names: what it does first, the Latin name beneath, or the other way | Review 3.5; 2540B |
+| A rule for menu, pop-up, panel or window, for new parts | Review goal 2 |
+| A gate before new kinds of surface until the logon-shell VM round has run | Review goal 1 |
+| The disabled state | This page |
+| High contrast: following Windows' contrast themes; text scaling | Review goal 4 |
+| A start-up budget: time to bars after sign-in | Review 3.8; 498; PR 109 (open) |
+| Menu boxes: PR 108 put menus in rounded boxes and was merged; its boxes, search field and switches took the cut corners in PR #119. Done | PR 108, PR #119; 2722 |
+
+**Known gaps against this page today** (fixes, not choices):
+
+- "What is where" (`src/Roda/WhatIsWhere.xaml.cs`) draws the menu bar before 3ab: words for Programs, Places and
+  Settings, no desktop button, no status column. Its Settings line is an English literal outside the tables.
+- Nothing has been tried with Narrator (section 9).
+
+## 12. Checking a PR against this page
+
+1. Does it hand the user anything the code could handle? Make it just work (MSJW, section 1).
+2. Which row of section 2 does the change belong to? A new row needs a card.
+3. Words through the tables; no `+` (section 7)?
+4. Sizes and colours from the theme keys and constants in sections 4 and 5, not new literals?
+5. Every state in section 6 handled: rest, hover, open, active, disabled?
+6. A screen-reader name on every new button, and a visible button for every action (sections 1 and 9)?
+7. No new timer at 500 ms or faster while idle (section 9)?
+8. RodaPE left as it is, or the difference written in section 10?
+9. Does it use anything another company owns: a name, a logo, a registered design, its icons, wallpapers, cursors,
+   sounds or fonts (section 1)? Overlap in look is fine.
+10. Works without setup, applies at once, and a destructive action can be undone (section 1)?
+11. Can a novice tell what can be pressed without hovering? Raised if it can be pressed, lit from above, flat if it
+    cannot (section 1).
+12. Does this page still say what is true? If not, it changes in the same PR.

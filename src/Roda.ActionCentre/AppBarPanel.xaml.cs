@@ -137,7 +137,7 @@ namespace Roda.ActionCentre
             PinIcon.Data = (Geometry)TryFindResource(_options.Pinned ? "IconPin" : "IconPinOff");
             PinIcon.Stroke = _options.Pinned ? PanelWindow.PinCutBrush(PinButton) : (Brush)TryFindResource("RodaBarText");
             PinIcon.Fill = _options.Pinned ? on : Brushes.Transparent;
-            PinButton.ToolTip = _options.Pinned ? "Unpin: close when the pointer leaves" : "Keep the app bar open";
+            PinButton.ToolTip = _options.Pinned ? "Unpin: close when the pointer leaves" : "Keep the program panel open";
         }
 
         private void Pin_Click(object sender, RoutedEventArgs e) => SetPinned(!_options.Pinned);
@@ -320,13 +320,13 @@ namespace Roda.ActionCentre
             {
                 List<PinnedProgram> pins = _programs.Pinned.ToList();
                 int i = pins.IndexOf(line.Pinned);
-                items.Add(Item("Unpin from the app bar", true, () => _programs.Unpin(line.Pinned)));
+                items.Add(Item("Unpin from the program panel", true, () => _programs.Unpin(line.Pinned)));
                 items.Add(Item("Move up", i > 0, () => _programs.Move(line.Pinned, -1)));
                 items.Add(Item("Move down", i >= 0 && i < pins.Count - 1, () => _programs.Move(line.Pinned, +1)));
             }
             else
             {
-                items.Add(Item("Pin to the app bar", line.ExePath != null || line.AppId != null, () => _programs.Pin(line.ExePath, line.AppId)));
+                items.Add(Item("Pin to the program panel", line.ExePath != null || line.AppId != null, () => _programs.Pin(line.ExePath, line.AppId)));
             }
             if (line.IsRunning) AddDesktopItems(items, line.Windows.ToList(), line.Name);   // 2200A, 2201A
             if (line.IsRunning)

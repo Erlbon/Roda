@@ -4,7 +4,7 @@
 // covers it and it is there again when the game closes (2239A). The selected game's backdrop large with its logo, its
 // line under it (last played, play time, size, Play and the rest), and the wide pictures in a row (2237B). One click
 // selects, Play, a double click or Enter starts (2240B). Pictures only from Steam's own cache; a drawn card where there
-// is none (2248A).
+// is none (2248A). Until a game is picked the Games poster is the startup screen over the games (Erlend, 11 Dec 2026).
 
 using System;
 using System.Collections.Generic;
@@ -43,12 +43,15 @@ namespace Roda.FeatureDesktops.Games
 
         private readonly Grid _hero = new Grid { ClipToBounds = true };
         private readonly StackPanel _line = new StackPanel { Margin = new Thickness(28, 14, 28, 14) };
-        private readonly StackPanel _row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(24, 8, 24, 18) };
+        private readonly WrapPanel _row = new WrapPanel { Margin = new Thickness(24, 8, 24, 18) };
         private readonly ScrollViewer _rowScroll;
-        private readonly TextBlock _empty = new TextBlock { Foreground = Dim, FontSize = 16, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center };
-        private readonly StackPanel _emptyButtons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(8, 16, 0, 0) };
-        private readonly StackPanel _emptyPanel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _empty = new TextBlock { Foreground = Text, FontSize = 16, TextWrapping = TextWrapping.Wrap };
+        private readonly StackPanel _emptyButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
+        private readonly StackPanel _emptyPanel = new StackPanel();
         private readonly Grid _content;
+        private readonly Border _lineBorder;
+        private readonly Grid _poster = new Grid();        // the startup screen: until a game is picked
+        private readonly Grid _emptyPoster = new Grid();   // the same with no games, over the whole screen
         private readonly Dictionary<string, ImageSource> _images = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
 
         private List<SteamGame> _games = new List<SteamGame>();
@@ -85,8 +88,8 @@ namespace Roda.FeatureDesktops.Games
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             Grid.SetRow(_hero, 0);
-            var lineBorder = new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(0, 1, 0, 1), Child = _line };
-            Grid.SetRow(lineBorder, 1);
+            _lineBorder = new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(0, 1, 0, 1), Child = _line };
+            Grid.SetRow(_lineBorder, 1);
             _rowScroll = new ScrollViewer
             {
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -96,7 +99,7 @@ namespace Roda.FeatureDesktops.Games
             };
             Grid.SetRow(_rowScroll, 2);
             root.Children.Add(_hero);
-            root.Children.Add(lineBorder);
+            root.Children.Add(_lineBorder);
             root.Children.Add(_rowScroll);
             _content = root;
 
@@ -107,7 +110,9 @@ namespace Roda.FeatureDesktops.Games
             _emptyButtons.Children.Add(SteamButton("Steam Store", Line, true));
             _emptyPanel.Children.Add(_empty);
             _emptyPanel.Children.Add(_emptyButtons);
-            outer.Children.Add(_emptyPanel);
+            FeaturePoster.Band(_poster, FeatureKinds.Games);
+            FeaturePoster.Fill(_emptyPoster, FeatureKinds.Games).Children.Add(_emptyPanel);   // under the name
+            outer.Children.Add(_emptyPoster);
             Content = outer;
 
             PreviewKeyDown += OnKey;
@@ -185,18 +190,17 @@ namespace Roda.FeatureDesktops.Games
 
         #region Showing the games
 
-        /// <summary>Shows the games in this order; the selection stays on the same game where it can. With none, the
+        /// <summary>Shows the games in this order, none picked to start with (the startup poster); the selection stays on the same game where it can. With none, the
         /// empty text, and Open Steam and Steam Store while Steam is on the PC.</summary>
         public void SetGames(IReadOnlyList<SteamGame> games, string emptyText, bool steamFound)
         {
             _games = games?.ToList() ?? new List<SteamGame>();
             _empty.Text = _games.Count == 0 ? emptyText : "";
-            _emptyPanel.Visibility = _games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _emptyPoster.Visibility = _games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             _emptyButtons.Visibility = steamFound ? Visibility.Visible : Visibility.Collapsed;
             _content.Visibility = _games.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             if (_games.Count == 0) return;
-            if (Selected == null) Select(_games[0], false);
-            else Redraw();
+            Redraw();
         }
 
         private SteamGame Selected => _games.FirstOrDefault(g => g.AppId == _selected && g.IsShortcut == _selectedIsShortcut);
@@ -217,6 +221,13 @@ namespace Roda.FeatureDesktops.Games
         private void Redraw()
         {
             SteamGame sel = Selected;
+            // the startup poster takes its share of the screen and the games the rest, on as many rows as they need; a
+            // picked game's picture takes what its line and the one row of games leave
+            bool start = sel == null;
+            _content.RowDefinitions[0].Height = new GridLength(start ? FeaturePoster.Share : 1, GridUnitType.Star);
+            _content.RowDefinitions[2].Height = start ? new GridLength(1 - FeaturePoster.Share, GridUnitType.Star) : GridLength.Auto;
+            _rowScroll.HorizontalScrollBarVisibility = start ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+            _rowScroll.VerticalScrollBarVisibility = start ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
             DrawHero(sel);
             DrawLine(sel);
             DrawRow(sel);
@@ -226,7 +237,12 @@ namespace Roda.FeatureDesktops.Games
         {
             _hero.Children.Clear();
             _hero.Background = Back;
-            ImageSource hero = Load(g?.HeroPath, 1920);
+            if (g == null)
+            {
+                _hero.Children.Add(_poster);
+                return;
+            }
+            ImageSource hero = Load(g.HeroPath, 1920);
             if (hero != null)
                 _hero.Children.Add(new Image { Source = hero, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
             else
@@ -238,7 +254,6 @@ namespace Roda.FeatureDesktops.Games
                 VerticalAlignment = VerticalAlignment.Bottom,
                 Height = 160,
             });
-            if (g == null) return;
             ImageSource logo = Load(g.LogoPath, 800);
             if (logo != null)
                 _hero.Children.Add(new Image { Source = logo, MaxHeight = 140, MaxWidth = 520, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 0, 0, 26) });
@@ -249,6 +264,7 @@ namespace Roda.FeatureDesktops.Games
         private void DrawLine(SteamGame g)
         {
             _line.Children.Clear();
+            _lineBorder.Visibility = g == null ? Visibility.Collapsed : Visibility.Visible;
             if (g == null) return;
             _line.Children.Add(new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Text });
             // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
@@ -417,7 +433,15 @@ namespace Roda.FeatureDesktops.Games
         private void OnKey(object sender, KeyEventArgs e)
         {
             if (_games.Count == 0) return;
-            int i = Math.Max(0, _games.IndexOf(Selected));
+            int i = _games.IndexOf(Selected);
+            if (i < 0)
+            {
+                // the startup poster: a key picks the first game (End the last), and starts none
+                if (e.Key is not (Key.Left or Key.Right or Key.Home or Key.End or Key.Enter)) return;
+                Select(e.Key == Key.End ? _games[^1] : _games[0], true);
+                e.Handled = true;
+                return;
+            }
             switch (e.Key)
             {
                 case Key.Left: Select(_games[Math.Max(0, i - 1)], true); break;

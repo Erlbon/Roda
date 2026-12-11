@@ -192,7 +192,7 @@ namespace Roda.ActionCentre
             stack.Children.Add(iconBox);
             var name = new TextBlock
             {
-                Text = app.Name, FontSize = 11, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                Text = app.Name, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxWidth = AndroidDrawer.CellDip - 4, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
             };
             name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");

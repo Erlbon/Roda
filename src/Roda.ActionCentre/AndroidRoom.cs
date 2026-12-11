@@ -152,8 +152,11 @@ namespace Roda.ActionCentre
             _ => "Phone",
         };
 
-        /// <summary>The APK files among dropped files.</summary>
+        /// <summary>The Android app files among dropped files: APKs, and split APKs (.apks, .apkm, .xapk), which the
+        /// room names and says it cannot add yet.</summary>
         public static List<string> Apks(IEnumerable<string> files) =>
-            (files ?? Enumerable.Empty<string>()).Where(f => f != null && f.EndsWith(".apk", StringComparison.OrdinalIgnoreCase)).ToList();
+            (files ?? Enumerable.Empty<string>()).Where(f => f != null && AppFileExtensions.Any(x => f.EndsWith(x, StringComparison.OrdinalIgnoreCase))).ToList();
+
+        private static readonly string[] AppFileExtensions = { ".apk", ".apks", ".apkm", ".xapk" };
     }
 }

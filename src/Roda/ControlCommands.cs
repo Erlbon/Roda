@@ -214,7 +214,7 @@ namespace Roda
             args.TryGetValue(name, out string v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : fallback;
 
         private static ActionCentreHost Host => ActionCentreHost.Instance
-            ?? throw new ControlException("The action centre is off (Roda Settings, Menu bar, \"Action Center\").");
+            ?? throw new ControlException("The status panel is off (Roda settings, Menu bar, \"Status panel\").");
 
         private static object Status(ControlServer server)
         {
@@ -330,7 +330,7 @@ namespace Roda
         private static object AppBarCmd(string action)
         {
             AppBarHost h = AppBarHost.Instance
-                ?? throw new ControlException("The app bar is off (Roda Settings, Taskbar, \"App bar\").");
+                ?? throw new ControlException("The program panel is off (Roda settings, Taskbar, \"Program panel\").");
             switch (action.ToLowerInvariant())
             {
                 case "open": h.OpenPanel(); break;
