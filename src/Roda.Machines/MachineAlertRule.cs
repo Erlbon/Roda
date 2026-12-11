@@ -11,6 +11,9 @@ namespace Roda.Machines
         public string Title { get; set; }
         public string Message { get; set; }
         public bool IsFailure { get; set; }
+        /// <summary>2628A (11 Dec 2026): a part the alert says is missing ("qemu"); the alert then carries "Get it...",
+        /// which opens Roda's Spokes page at it. Null for none.</summary>
+        public string GetPart { get; set; }
     }
 
     /// <summary>1936B: alerts only for what was not done from Roda. A virtual machine that stopped or was saved while

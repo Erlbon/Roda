@@ -50,6 +50,10 @@ namespace Roda.Common.Spokes
         public string Tag { get; set; }
         public string File { get; set; }
         public DateTime When { get; set; }
+        /// <summary>The part's name and the folder it was put in (2674A: the uninstaller's list); null in records from
+        /// before the second slice.</summary>
+        public string Name { get; set; }
+        public string Folder { get; set; }
     }
 
     /// <summary>One row of the Spokes page.</summary>
@@ -69,6 +73,8 @@ namespace Roda.Common.Spokes
         public bool CanAdd { get; init; }
         public bool CanUpdate { get; init; }
         public bool CanRemove { get; init; }
+        /// <summary>2625B: a Spoke its own setup put on this PC; Roda neither updates nor removes it.</summary>
+        public bool OwnSetup { get; init; }
     }
 
     public static class PartRules
@@ -78,7 +84,13 @@ namespace Roda.Common.Spokes
         /// <paramref name="filesThere"/> whether its check file is in its folder, <paramref name="lookup"/> the last
         /// check (null when none this session). In RodaPE the page only shows what is on the stick (2629A).
         /// </summary>
-        public static PartState StateOf(PartEntry e, InstalledPart record, bool filesThere, PartLookup lookup, Version roda, bool readOnly)
+        public static PartState StateOf(PartEntry e, InstalledPart record, bool filesThere, PartLookup lookup, Version roda, bool readOnly) =>
+            StateOf(e, record, filesThere, lookup, roda, readOnly, ownSetup: false, ownVersion: null);
+
+        /// <summary>As above, for a part whose place is known (2625B): <paramref name="ownSetup"/> for a Spoke its own setup
+        /// put there, with the version its record gives.</summary>
+        public static PartState StateOf(PartEntry e, InstalledPart record, bool filesThere, PartLookup lookup, Version roda, bool readOnly,
+            bool ownSetup, string ownVersion)
         {
             if (e == null) return null;
             if (!e.IsSeparate) return new PartState { Status = PartStatus.BuiltIn };
@@ -86,6 +98,20 @@ namespace Roda.Common.Spokes
             bool releaseOk = lookup?.Release != null && lookup.File != null;
             Version available = releaseOk ? lookup.Release.Version : null;
             long size = releaseOk ? lookup.File.Size : 0;
+
+            if (filesThere && ownSetup)
+            {
+                // 2625B: its own setup updates and removes it; the page only says it is there
+                return new PartState
+                {
+                    Status = PartStatus.Installed,
+                    Installed = UpdateRules.ParseVersion(ownVersion),
+                    Available = available,
+                    Size = size,
+                    LookupError = lookup?.Error,
+                    OwnSetup = true,
+                };
+            }
 
             if (filesThere)
             {
@@ -139,6 +165,9 @@ namespace Roda.Common.Spokes
 
         public InstalledPart Get(string id) => Read().TryGetValue(id ?? "", out var p) ? p : null;
 
+        /// <summary>Every part on record, by id.</summary>
+        public IReadOnlyDictionary<string, InstalledPart> All() => new Dictionary<string, InstalledPart>(Read(), StringComparer.Ordinal);
+
         public void Set(string id, InstalledPart part)
         {
             var all = Read();
@@ -177,9 +206,10 @@ namespace Roda.Common.Spokes
         /// <summary>
         /// Unpacks a checked package into the part's folder, replacing what is there; the folder itself (and so its
         /// permissions, as C:\Roda\QEMU's) is kept. The package may hold one top folder; its contents go straight in.
-        /// Throws, with the folder left as it was, when the package does not hold <paramref name="mustHave"/>.
+        /// Throws, with the folder left as it was, when the package does not hold <paramref name="mustHave"/>, or when
+        /// <paramref name="vet"/> (given the unpacked package's folder) gives a reason (2675A: the signature check).
         /// </summary>
-        public static void UnpackInto(string zip, string target, string mustHave)
+        public static void UnpackInto(string zip, string target, string mustHave, Func<string, string> vet = null)
         {
             Directory.CreateDirectory(target);
             string unpack = System.IO.Path.Combine(target, ".new-" + Guid.NewGuid().ToString("N").Substring(0, 8));
@@ -189,6 +219,8 @@ namespace Roda.Common.Spokes
                 string root = File.Exists(System.IO.Path.Combine(unpack, mustHave)) ? unpack
                     : Directory.GetDirectories(unpack).FirstOrDefault(d => File.Exists(System.IO.Path.Combine(d, mustHave)));
                 if (root == null) throw new InvalidDataException($"the package has no {mustHave}");
+                string why = vet?.Invoke(root);
+                if (why != null) throw new InvalidDataException(why);
                 foreach (var entry in Directory.GetFileSystemEntries(target))
                 {
                     if (string.Equals(entry, unpack, StringComparison.OrdinalIgnoreCase)) continue;

@@ -7,6 +7,10 @@
 // SHA256SUMS and GitHub's own fingerprint before it is unpacked (ReleaseFetch, 2623B 2627A).
 //
 // Desktop build only for changes: in RodaPE the page shows what is on the stick, read-only (2629A).
+//
+// Second slice (11 Dec 2026: 2625B 2627A 2628A 2673A 2674A 2675A 2677A): a Spoke's registry record (SpokeRecords), the
+// uninstaller's list of what the manager put outside Roda's folder, the signature check for parts with a "signer"
+// (PartSignature), and Roda's WineDroid as a part.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -55,6 +59,15 @@ namespace Roda.MenuBar.Spokes
 
         public PartRecords Records { get; }
 
+        /// <summary>The Spokes' registry records (2625B 2673A): HKCU\Software\Spokes.</summary>
+        public ISpokeRegistry Registry { get; set; } = new WindowsSpokeRegistry();
+
+        /// <summary>The signature check for parts with a "signer" (2675A): WinVerifyTrust.</summary>
+        public ISignatureCheck Signatures { get; set; } = new WinTrustCheck();
+
+        /// <summary>The uninstaller's list of what the manager added outside Roda's folder (2674A).</summary>
+        public static string OutsideListPath => Path.Combine(RodaPaths.DataFolder, SpokeRecords.OutsideFileName);
+
         /// <summary>When the last check ran (this session only).</summary>
         public DateTime? LastLooked { get; private set; }
 
@@ -78,12 +91,18 @@ namespace Roda.MenuBar.Spokes
 
         public string DataFolderOf(PartEntry e) => e?.Data == null ? null : SpokeList.ResolveFolder(e.Data, Places, data: true);
 
-        public bool IsThere(PartEntry e) => e != null && e.IsSeparate && PartFiles.IsThere(FolderOf(e), e.Check);
+        /// <summary>Where a part is (2625B): a Spoke by its registry record first, then by its own folder.</summary>
+        public PartPlace PlaceOf(PartEntry e) => SpokeRecords.Locate(e, FolderOf(e), Registry);
+
+        public bool IsThere(PartEntry e) => e != null && e.IsSeparate && PlaceOf(e).There;
 
         public PartLookup LookupOf(PartEntry e) => e != null && _lookups.TryGetValue(e.Id, out var l) ? l : null;
 
-        public PartState StateOf(PartEntry e) =>
-            PartRules.StateOf(e, e == null ? null : Records.Get(e.Id), IsThere(e), LookupOf(e), RodaVersion, ReadOnly);
+        public PartState StateOf(PartEntry e)
+        {
+            var place = PlaceOf(e);
+            return PartRules.StateOf(e, e == null ? null : Records.Get(e.Id), place.There, LookupOf(e), RodaVersion, ReadOnly, place.OwnSetup, place.OwnVersion);
+        }
 
         /// <summary>The parts with a newer release ready (2624A).</summary>
         public IReadOnlyList<PartEntry> UpdatesReady() => Parts.Where(p => StateOf(p).Status == PartStatus.UpdateReady).ToList();
@@ -170,6 +189,7 @@ namespace Roda.MenuBar.Spokes
         {
             if (ReadOnly) return "Roda's parts are changed on the PC that builds the stick";
             if (part == null || !part.IsSeparate) return "this part is built into Roda";
+            if (PlaceOf(part).OwnSetup) return "its own setup put it on this PC and updates it";
             var lookup = LookupOf(part);
             if (lookup == null || lookup.Error != null) lookup = await LookUpAsync(part, cancel).ConfigureAwait(false);
             if (lookup.Error != null) return lookup.Error;
@@ -187,14 +207,24 @@ namespace Roda.MenuBar.Spokes
                 zip = path;
                 // C:\Roda\QEMU gets Roda's permissions (2642B); the other places are the account's own folders
                 if (part.Folder.StartsWith("drive:", StringComparison.Ordinal)) RodaDrive.EnsureProgramFolder(folder);
-                await Task.Run(() => PartFiles.UnpackInto(zip, folder, part.Check), cancel).ConfigureAwait(false);
+                // 2675A: a part with a signer is put in place only when every .exe and .dll in it is signed by that name
+                Func<string, string> vet = part.Signer == null ? null : root => PartSignature.WhyNotSigned(root, part.Signer, Signatures);
+                await Task.Run(() => PartFiles.UnpackInto(zip, folder, part.Check, vet), cancel).ConfigureAwait(false);
+                if (part.Signer != null) ShellLogger.Info($"Spokes: {part.Id}: every .exe and .dll is signed by {part.Signer}");
+                string version = lookup.Release.Version?.ToString();
                 Records.Set(part.Id, new InstalledPart
                 {
-                    Version = lookup.Release.Version?.ToString(),
+                    Version = version,
                     Tag = lookup.Release.Tag,
                     File = lookup.File.Name,
                     When = DateTime.Now,
+                    Name = part.Name,
+                    Folder = folder,
                 });
+                // 2625B 2673A: a Spoke's registry record says where it is and that Roda put it there
+                string spoke = SpokeRecords.NameOf(part);
+                if (spoke != null) TryRegistry(() => Registry.Write(spoke, SpokeRecords.ByManager(folder, version)), part.Id);
+                WriteOutsideList();
                 ShellLogger.Info($"Spokes: {part.Id} {lookup.Release.Tag} is in {folder}");
                 return null;
             }
@@ -211,17 +241,50 @@ namespace Roda.MenuBar.Spokes
             }
         }
 
+        /// <summary>2674A: writes the uninstaller's list again (deleted when nothing is listed).</summary>
+        public void WriteOutsideList()
+        {
+            try
+            {
+                var items = SpokeRecords.Outside(Records.All(), Parts, FolderOf, AppContext.BaseDirectory, Registry);
+                string path = OutsideListPath;
+                if (items.Count == 0) { ReleaseFetch.TryDelete(path); return; }
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                // UTF-16LE without a BOM: the uninstaller (Unicode NSIS) reads it with FileReadUTF16LE, so a folder with
+                // letters such as ø in it comes through
+                string text = SpokeRecords.Format(items);
+                Roda.Common.Helpers.AtomicFile.Write(path, tmp => File.WriteAllText(tmp, text, new System.Text.UnicodeEncoding(false, false)));
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                ShellLogger.Warning($"Spokes: the uninstaller's list could not be written: {e.Message}");
+            }
+        }
+
+        private static void TryRegistry(Action write, string id)
+        {
+            try { write(); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.Security.SecurityException)
+            {
+                ShellLogger.Warning($"Spokes: {id}: the registry record could not be changed: {e.Message}");
+            }
+        }
+
         /// <summary>Remove (2630A): takes the part's folder away; its settings and data only when asked. Returns null when
         /// done, else the reason.</summary>
         public string Remove(PartEntry part, bool alsoData)
         {
             if (ReadOnly) return "Roda's parts are changed on the PC that builds the stick";
             if (part == null || !part.IsSeparate) return "this part is built into Roda";
+            if (PlaceOf(part).OwnSetup) return "its own setup put it on this PC: remove it in Windows' Installed apps";
             string folder = FolderOf(part);
             try
             {
                 PartFiles.Remove(folder, DataFolderOf(part), alsoData);
                 Records.Set(part.Id, null);
+                string spoke = SpokeRecords.NameOf(part);
+                if (spoke != null) TryRegistry(() => Registry.Delete(spoke), part.Id);
+                WriteOutsideList();
                 ShellLogger.Info($"Spokes: {part.Id} removed from {folder}{(alsoData ? ", with its settings and data" : "")}");
                 return null;
             }

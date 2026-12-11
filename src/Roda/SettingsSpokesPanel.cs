@@ -183,6 +183,12 @@ namespace Roda
                 case PartStatus.BuiltIn:
                     text = DisplayString.Translate("Built into Roda: it is updated with Roda.");
                     break;
+                case PartStatus.Installed when s.OwnSetup:
+                    // 2625B: a Spoke its own setup put here; its own setup updates and removes it
+                    text = s.Installed != null
+                        ? string.Format(DisplayString.Translate("Installed by its own setup: {0}. Its own setup updates and removes it."), s.Installed)
+                        : DisplayString.Translate("Installed by its own setup. Its own setup updates and removes it.");
+                    break;
                 case PartStatus.Installed:
                     text = s.Installed != null
                         ? string.Format(DisplayString.Translate("Installed: {0}."), s.Installed)
@@ -233,7 +239,7 @@ namespace Roda
             if (state.Size > 0) line("Size", UpdateRules.SizeText(state.Size));
             line("Licence", part.Licence == null ? null : DisplayString.Translate(part.Licence));
             if (part.NeededBy != null) line("Needed by", DisplayString.Translate(part.NeededBy));
-            if (part.IsSeparate) line("Folder", manager.FolderOf(part));
+            if (part.IsSeparate) line("Folder", manager.PlaceOf(part).Folder);
             if (part.Repository != null)
             {
                 var repo = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = muted };
@@ -348,9 +354,13 @@ namespace Roda
         }
 
         /// <summary>What a part's change does at once: the wheel reads its picture list again.</summary>
-        private static void afterPartChanged(PartEntry part)
+        private void afterPartChanged(PartEntry part)
         {
-            if (part.Id == "wallpapers") Roda.DynamicDesktop.Wallpaper.WheelPictureFiles.Reset();
+            if (part.Id == "wallpapers")
+            {
+                Roda.DynamicDesktop.Wallpaper.WheelPictureFiles.Reset();
+                showWheelNow();   // the "missing" line and its "Get it..." go once the pictures are there
+            }
         }
 
         private void showSpokeProgress(string id, string text)
