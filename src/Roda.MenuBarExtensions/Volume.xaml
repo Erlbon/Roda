@@ -12,10 +12,14 @@
                   ToolTip="{Binding Path=(l10n:DisplayString.sMenuBar_Volume)}"
                   ToolTipService.Placement="Bottom">
             <MenuItem.Header>
-                <Image Source="{DynamicResource VolumeIcon}"
-                       Width="42"
-                       Height="24"
-                       Name="imgOpenVolume" />
+                <!-- 2594A, W8 (11 Dec 2026): a drawn speaker in the bar's text colour (was a small bitmap); Data is set
+                     in Volume.xaml.cs from StatusIcons: the speaker with two waves, one wave, none, or crossed out.
+                     24 grid drawn at 24 DIP; the margin keeps the old 42 DIP slot. -->
+                <Path Name="imgOpenVolume"
+                      Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+                      StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                      Width="24" Height="24" Stretch="None" SnapsToDevicePixels="True"
+                      VerticalAlignment="Center" Margin="9,0" />
             </MenuItem.Header>
             <MenuItem.ContextMenu>
                 <ContextMenu>

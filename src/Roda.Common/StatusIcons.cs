@@ -1,0 +1,61 @@
+// Roda addition (11 Dec 2026, the UX review's W8, the rest of card 2594A). Licensed under the Apache License 2.0, like the
+// rest of this tree. The volume and search icons on the menu bar's right side as drawn paths (they were small bitmaps,
+// grey on dark, that only grew a little in PR 77). Drawn on a 24 grid in the outline style of the action centre's
+// objects, stroked in the menu bar's text colour like the other icons, so they follow the theme and the contrast.
+// Free of WPF so the choice of drawing can be tested.
+
+namespace Roda.Common
+{
+    /// <summary>Which drawing the volume item shows.</summary>
+    public enum VolumeState
+    {
+        /// <summary>Muted: the speaker with a cross.</summary>
+        Mute,
+        /// <summary>Level zero, not muted: the speaker alone.</summary>
+        Off,
+        /// <summary>Below half: the speaker and one wave.</summary>
+        Low,
+        /// <summary>Half or more: the speaker and two waves.</summary>
+        Full,
+    }
+
+    public static class StatusIcons
+    {
+        /// <summary>The side of the drawing grid.</summary>
+        public const double Grid = 24;
+
+        /// <summary>The size the icon takes on the bar, in DIP: the grid as it is, one to one. The old bitmaps drew a glyph
+        /// about 16 DIP high (a bitmap slot of 24); the other bar icons are 16. Drawn outline strokes look lighter than a
+        /// filled bitmap, so the icon is a step larger and the stroke a little thicker.</summary>
+        public const double BarSize = 24;
+
+        public const double StrokeThickness = 1.9;
+
+        private const string Speaker = "M6 15H3V9h3l5-4v14l-5-4z";
+        private const string WaveLow = "M15.5 8.5a5 5 0 0 1 0 7";
+        private const string WaveHigh = "M18.5 5.5a9 9 0 0 1 0 13";
+        private const string MuteCross = "M16 9.5l5 5 M21 9.5l-5 5";
+
+        /// <summary>A magnifying glass: a ring and a handle.</summary>
+        public const string Search = "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z M15.5 15.5l5 5";
+
+        /// <summary>Muted wins; then level zero; then below half (the same cut-offs the bitmaps used).</summary>
+        public static VolumeState StateFor(bool muted, double level)
+        {
+            if (muted) return VolumeState.Mute;
+            if (level <= 0) return VolumeState.Off;
+            return level < 0.5 ? VolumeState.Low : VolumeState.Full;
+        }
+
+        public static string VolumePath(VolumeState state)
+        {
+            switch (state)
+            {
+                case VolumeState.Mute: return Speaker + " " + MuteCross;
+                case VolumeState.Off: return Speaker;
+                case VolumeState.Low: return Speaker + " " + WaveLow;
+                default: return Speaker + " " + WaveLow + " " + WaveHigh;
+            }
+        }
+    }
+}
