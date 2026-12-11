@@ -59,6 +59,14 @@ More tests follow for every part:
 - **Nothing another company owns.** Overlap with other systems, Apple's included, is fine; what a company owns in law
   stays out (below).
 
+**Android as on the phone.** Erlend, 11 Dec 2026: "We need to keep the android experience the same as on the phone.
+Msjw". An Android app in Roda behaves as it does on the person's phone: found and installed the way they know, its
+own name and icon, phone-shaped, the back, home and recent-apps moves, its notifications where Roda's notices go,
+updates that happen by themselves, sign-ins and data that stay. Nothing about the engine shows (WineDroid, Waydroid,
+"APK" or "kernel" are not the person's words). Where an app cannot run in Roda, Roda says so before it is installed,
+in plain words, never by letting it crash. What this asks of Roda, and where it falls short today: ROADMAP 3ad, "As on
+the phone".
+
 **Roda, Egypt: 1920s by design.** Erlend, 11 Dec 2026: "Roda, Egypt - it is very 1920s by design." Roda is named
 after Roda Island in Cairo, as the fork of Cairo Desktop, and art deco had an Egyptian strand of its own after
 Tutankhamun's tomb was opened in 1922: stepped pyramid forms, the sun's rays, lotus and papyrus fans, gold on a dark
