@@ -29,6 +29,9 @@ namespace Roda.MenuBarExtensions
             _settings = settings;
             _shellManager = shellManagerService.ShellManager;
             MenuExtras = new List<IMenuBarExtension>();
+#if !RODAPE
+            MasterVolume.Register();   // 1629B: "vol 40" in the search fields (the PE has no audio service)
+#endif
         }
 
         public void Start()

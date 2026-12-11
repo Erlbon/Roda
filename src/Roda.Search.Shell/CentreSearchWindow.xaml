@@ -197,6 +197,8 @@
                         <TextBlock Style="{StaticResource HintText}"
                                    Text="Sums are worked out as you type: 250*1,08 or (2+3)^2 or sqrt(2). Enter copies the answer." />
                         <TextBlock Style="{StaticResource HintText}"
+                                   Text="vol 40 sets the volume to 40 %, vol 0 mutes and vol 100 is full." />
+                        <TextBlock Style="{StaticResource HintText}"
                                    Text="A space first makes it a command: &quot; timer 25&quot;, &quot; stopwatch&quot;, &quot; until 24.12&quot;, &quot; task Call the bank&quot;." />
                         <TextBlock Style="{StaticResource HintText}"
                                    Text="Up and Down choose a row. Alt+Space or a click outside closes the search." />
