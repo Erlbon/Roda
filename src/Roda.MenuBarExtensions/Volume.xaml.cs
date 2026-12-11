@@ -1,5 +1,6 @@
 ﻿using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
+using Roda.Common;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -46,22 +47,18 @@ namespace Roda.MenuBarExtensions
 
         private void UpdateVolumeIcon()
         {
-            if (VolumeHelper.IsVolumeMuted())
-            {
-                imgOpenVolume.Source = FindResource("VolumeMuteIcon") as ImageSource;
-            }
-            else if (VolumeHelper.GetMasterVolume() <= 0)
-            {
-                imgOpenVolume.Source = FindResource("VolumeOffIcon") as ImageSource;
-            }
-            else if (VolumeHelper.GetMasterVolume() < 0.5)
-            {
-                imgOpenVolume.Source = FindResource("VolumeLowIcon") as ImageSource;
-            }
-            else
-            {
-                imgOpenVolume.Source = FindResource("VolumeIcon") as ImageSource;
-            }
+            // W8, 2594A (11 Dec 2026): drawn, in four states (muted, off, low, full) chosen by StatusIcons.StateFor
+            bool muted = VolumeHelper.IsVolumeMuted();
+            ShowState(StatusIcons.StateFor(muted, muted ? 1 : VolumeHelper.GetMasterVolume()));
+        }
+
+        private VolumeState? _shown;
+
+        private void ShowState(VolumeState state)
+        {
+            if (_shown == state) return;
+            _shown = state;
+            imgOpenVolume.Data = Geometry.Parse(StatusIcons.VolumePath(state));
         }
 
         private void miOpenVolume_Click(object sender, RoutedEventArgs e)

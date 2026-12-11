@@ -120,21 +120,11 @@ namespace Roda.ActionCentre
             }));
             items.Add(move);
 
-            if (windows.Count == 1)
+            // the same two lines as the menu bar's front-program menu (W3): EveryDesktopLines
+            foreach (EveryDesktopLine line in EveryDesktopLines.Build(service, windows[0].Handle, windows.Count == 1, programName, manage))
             {
-                IntPtr h = windows[0].Handle;
-                bool pinned = service.IsWindowOnEveryDesktop(h) == true;
-                var mi = Item("Show this window on every desktop", manage, () => service.SetWindowOnEveryDesktop(h, !pinned));
-                mi.IsCheckable = false;
-                mi.IsChecked = pinned;
-                items.Add(mi);
-            }
-            if (programName != null)
-            {
-                IntPtr h = windows[0].Handle;
-                bool pinned = service.IsProgramOnEveryDesktop(h) == true;
-                var mi = Item($"Show {programName} on every desktop", manage, () => service.SetProgramOnEveryDesktop(h, !pinned));
-                mi.IsChecked = pinned;
+                MenuItem mi = Item(line.Text, line.Enabled, line.Toggle);
+                mi.IsChecked = line.Checked;
                 items.Add(mi);
             }
         }
