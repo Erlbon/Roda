@@ -20,7 +20,6 @@ namespace Roda
     internal static class ShellSwitch
     {
         private const string WinlogonKey = @"Software\Microsoft\Windows NT\CurrentVersion\Winlogon";
-        private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
         [DllImport("user32.dll")] private static extern bool ExitWindowsEx(uint flags, uint reason);
         private const uint EWX_LOGOFF = 0;
@@ -53,11 +52,7 @@ namespace Roda
             {
                 using (var key = Registry.CurrentUser.CreateSubKey(WinlogonKey))
                     key.SetValue("Shell", ExePath, RegistryValueKind.String);
-                using (var run = Registry.CurrentUser.OpenSubKey(RunKey, true))
-                {
-                    run?.DeleteValue("Roda", false);
-                    run?.DeleteValue("CairoShell", false);
-                }
+                SignInStart.Set(false);   // the sign-in task and the Run values
                 return true;
             }
             catch (Exception ex)

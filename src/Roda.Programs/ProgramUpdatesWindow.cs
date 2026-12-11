@@ -10,6 +10,7 @@ using Capio.Engine.Holds;
 using Capio.Engine.Managers;
 using Capio.Engine.Operations;
 using Capio.Engine.Packages;
+using Roda.Common.Loading;
 using Roda.Common;
 using static Roda.Programs.ProgramsText;
 
@@ -32,6 +33,7 @@ namespace Roda.Programs
         private readonly Button _close = new Button { Content = L("Close"), IsCancel = true, MinWidth = 80 };
         private ScanResult<PackageUpdate> _updates;
         private readonly Dictionary<PackageKey, TextBlock> _outcomes = new Dictionary<PackageKey, TextBlock>();
+        private readonly RodaWheel _wheel = new RodaWheel { Margin = new Thickness(0, 9, 8, 0), VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed };   // 11 Dec 2026
         private bool _busy;
 
         public static void ShowFor()
@@ -63,10 +65,13 @@ namespace Roda.Programs
             var root = new DockPanel { Margin = new Thickness(14) };
             DockPanel.SetDock(_summary, Dock.Top);
             DockPanel.SetDock(buttons, Dock.Bottom);
-            DockPanel.SetDock(_status, Dock.Bottom);
+            var statusLine = new DockPanel();
+            statusLine.Children.Add(_wheel);
+            statusLine.Children.Add(_status);
+            DockPanel.SetDock(statusLine, Dock.Bottom);
             root.Children.Add(_summary);
             root.Children.Add(buttons);
-            root.Children.Add(_status);
+            root.Children.Add(statusLine);
             root.Children.Add(new ScrollViewer { Content = _rows, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 520 });
             Content = root;
             ShowState();
@@ -232,6 +237,7 @@ namespace Roda.Programs
         {
             _busy = busy;
             _status.Text = status ?? "";
+            _wheel.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
             _status.Visibility = string.IsNullOrEmpty(_status.Text) ? Visibility.Collapsed : Visibility.Visible;
             ShowState();
         }
