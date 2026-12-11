@@ -108,6 +108,24 @@ the licence allows more
 (`docs/INSPIRATION.md`, "Old desktops"): BeOS and Haiku, Amiga Workbench, OS/2 Warp's Workplace Shell, RISC OS, SGI's
 IRIX desktop, CDE, GEM, QNX Photon, and old hardware itself (hi-fi meters, dials, stepped controls).
 
+**Depth shows what can be pressed** (Erlend, 11 Dec 2026: "The osx look was always the very best they had, I cannot
+fathom why they threw It away", then "yes, add the depth principle"). What the old Mac OS X look did best was tell a
+person what they could press without reading or hovering. That serves the novice test above, so Roda keeps it:
+
+- **What can be pressed looks raised;** pressed, it looks pushed in. What cannot be pressed (text, readouts, labels)
+  sits flat or set in.
+- **One light for the whole system, from above:** a highlight on top edges, a shadow below, the same on every bar,
+  menu and panel, so depth reads the same everywhere.
+- **Surfaces are materials:** brushed metal, lacquer, enamel. Art deco is a style of materials, so this and the
+  direction pull the same way.
+- **Restraint:** depth carries meaning, not decoration. A thing gets depth because it can be pressed, never only to
+  look rich; the material carries the look, not ornament.
+
+Already this way: Metal Light draws its buttons raised, lit from above (`#F2F3F5` at the top to `#D3D6DB` at the
+bottom, framed `#9AA0A8`). Free to take under the legal line: the principle. Staying out: Apple's own Aqua drawings,
+pinstripes and brushed-metal textures as Apple made them. Where this meets a decision already made (menu-bar items flat
+at rest, 2590A) is listed in section 11.
+
 The rest of the idea, as decided:
 
 - **Two bars.** The menu bar at the top is for going somewhere and seeing the state of things (1924A). The window bar at
@@ -227,6 +245,7 @@ Which of these keep the accent is open (section 11).
 | Minimised | The whole window button dimmed; no italics | 2595A |
 | Not responding, asking for attention, just opened | States of a window button | `RodaBar.xaml` (questions 110-120) |
 | Pinned (a panel) | The panel keeps its width free; maximised windows end at it | 1796A |
+| Pressed | Pushed in, by the depth principle (section 1); not yet drawn the same way everywhere | section 11 |
 | Disabled | Not written down | section 11 |
 
 ## 7. Words
@@ -287,6 +306,7 @@ the review section or card that raised it.
 | The art deco look made concrete: Roda's own typeface (a geometric face with an open licence, shipped with Roda, in place of Calibri and Segoe UI, which are Microsoft's and would not come along to a free system under Roda, ROADMAP 5), corners (stepped or cut, or rounded as in PR 108), the ornament (thin double lines, the wheel as a sunburst, stepped edges), the icon style, and which parts to take from old desktops (section 1). Mockups of the bars, a menu and the status panel side by side | The direction (section 1) |
 | Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
 | Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
+| Depth on the bars: 2590A made menu-bar items flat at rest, and Erlend asked for the left side's icon buttons to be flat on 10 Dec 2026 ("they should be flat", 2616A as built). Whether the depth principle changes that, for some or all of the bars' buttons, or the bars stay flat while menus, panels and windows get depth. A reversal of 2590A if chosen. Also: the pressed state drawn the same everywhere, and the light's direction written as theme keys | The depth principle (section 1); 2590A |
 | Novice first: names beside the menu bar's icons on by default, and the words of the Settings menu (Windows' terms or Roda's) | The direction; 2680; 3u |
 | What the accent (amber, or blued steel in the Metal themes) means: one meaning ("you are here") or a short list, and which uses in section 5 move to the text colour or a new key | Review 2, item 6 of section 4 |
 | One switcher: which of the window bar, Window list, Switch and Alt+Tab is primary, and whether Roda takes Alt+Tab | Review 3.2, goal 3; ROADMAP 4 (task switcher); 1611B |
@@ -321,4 +341,6 @@ the review section or card that raised it.
 9. Does it use anything another company owns: a name, a logo, a registered design, its icons, wallpapers, cursors,
    sounds or fonts (section 1)? Overlap in look is fine.
 10. Works without setup, applies at once, and a destructive action can be undone (section 1)?
-11. Does this page still say what is true? If not, it changes in the same PR.
+11. Can a novice tell what can be pressed without hovering? Raised if it can be pressed, lit from above, flat if it
+    cannot (section 1).
+12. Does this page still say what is true? If not, it changes in the same PR.
