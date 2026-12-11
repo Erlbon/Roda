@@ -3,6 +3,14 @@
 Roda is a fork of Cairo Desktop (Apache License 2.0, see `LICENSE`). Code that Roda ports from other projects keeps
 the notice of its licence here. Each entry names where the code went in Roda.
 
+## Jost (SIL Open Font License 1.1)
+
+Source: https://github.com/indestructible-type/Jost, version 3.710, the static weights as Google Fonts serves them
+(Light, Regular, Medium, SemiBold, Bold, Italic). Roda's typeface since 11 Dec 2026 (2720, 2721): in
+`src/Roda.Common/Fonts`, built into Roda.Common.dll. Copyright 2020 The Jost Project Authors. The licence's full text is
+`src/Roda.Common/Fonts/Jost-OFL.txt`, which is also copied beside the program. The fonts are not changed and are not sold
+on their own; the name Jost is the font's, not Roda's.
+
 ## Captura (MIT)
 
 Source: https://github.com/MathewSachin/Captura, `src/Captura/Windows/RegionPickerWindow.xaml.cs`.
