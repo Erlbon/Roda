@@ -1,5 +1,6 @@
 using Roda.ActionCentre;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Infrastructure.ObjectModel;
 using System;
 using System.Collections.Generic;
@@ -141,50 +142,93 @@ namespace Roda.MenuBar
 
         #region Roda menu (1902B)
 
-        /// <summary>Roda's own commands in the Roda menu, in order; "" is a separator. Each has a tick in Settings.</summary>
-        public static readonly string[] RodaMenuCommandIds =
+        /// <summary>Roda's own commands in the Roda menu, box by box (11 Dec 2026), each box under its title. Each has a
+        /// tick in Settings. "" in a box is where the extensions' own entries (Find files...) go.</summary>
+        // RodaPE (1 Dec 2026, 173B, 175A): only what works in a WinPE, and no ExitRoda - in a PE it only empties the screen
+        // (the panel restarts the shell; there is no Explorer to fall back to). Roda's Settings is there since 3 Dec 2026.
+        // The desktop build keeps the full menu (2 Dec 2026, card 483). An item whose command says it is not available (for
+        // example Windows Settings while Roda is the shell, card 484, or Exit while Roda is the shell) stays hidden.
+        private static readonly (string Title, string[] Ids)[] RodaMenuBoxes =
         {
 #if RODAPE
-            // RodaPE change: "AboutRoda", "CheckForUpdates" and their separator removed (not registered in RodaPE).
-            // RodaPE change (1 Dec 2026, 173B): only what works in a WinPE. Dropped: OpenAppGrabber,
-            // OpenControlPanel, OpenWindowsSettings, Sleep, Hibernate, Lock, LogOff.
-            // RodaPE change (1 Dec 2026, 175A): ExitRoda dropped too - in a PE it only empties the screen (the
-            // panel restarts the shell; there is no Explorer to fall back to).
-            // Roda change (3 Dec 2026): Roda's own Settings is back (Erlend), so the RodaBar switches (841A, 842B)
-            // and the other look settings can be changed in the PE. Its shell-change part is hidden in the PE build
-            // (SettingsUI). Changes live in X:'s RAM and are gone after a reboot.
-            "OpenRodaSettings",
-            "",
-            "ShowRunDialog",
-            "StartTaskManager",
-            "",
-            "Restart",
-            "ShutDown"
+            ("Roda", new[] { "OpenRodaSettings" }),
+            ("Tools", new[] { "", "ShowRunDialog", "StartTaskManager" }),
+            ("This PC", new[] { "Restart", "ShutDown" }),
 #else
-            // Roda change (2 Dec 2026, card 483): the desktop build keeps the full menu (the short list above was
-            // the PE's, and the desktop build had lost Sleep, Lock, Sign out and the settings with it). An item
-            // whose command says it is not available (for example Windows Settings while Roda is the shell,
-            // card 484, or Exit while Roda is the shell) stays hidden as before.
-            "OpenRodaSettings",
-            "OpenWindowsSettings",
-            "OpenControlPanel",
-            "ShowWhatIsWhere",   // Roda addition (6 Dec 2026, 2012)
-            "CheckForUpdates",   // Roda addition (7 Dec 2026, 2315C): opens Settings at Updates
-            "OpenSpokes",        // Roda addition (10 Dec 2026, 2621A): opens Settings at Spokes
-            "",
-            "ShowRunDialog",
-            "StartTaskManager",
-            "",
-            "Sleep",
-            "Hibernate",
-            "Lock",
-            "LogOff",
-            "Restart",
-            "ShutDown",
-            "",
-            "ExitRoda"
+            // ShowWhatIsWhere 2012; CheckForUpdates 2315C, OpenSpokes 2621A: they open Settings at Updates and at Spokes
+            ("Roda", new[] { "OpenRodaSettings", "ShowWhatIsWhere", "CheckForUpdates", "OpenSpokes", "ExitRoda" }),
+            ("Tools", new[] { "", "ShowRunDialog", "StartTaskManager" }),
+            ("This PC", new[] { "OpenWindowsSettings", "OpenControlPanel", "Sleep", "Hibernate", "Lock", "LogOff", "Restart", "ShutDown" }),
 #endif
         };
+
+        /// <summary>The commands in order, for the Settings list.</summary>
+        public static readonly string[] RodaMenuCommandIds = RodaMenuBoxes.SelectMany(b => b.Ids).Where(id => id.Length > 0).ToArray();
+
+        /// <summary>The icon of an entry in the Roda menu, on a 16 x 16 square; null for one without.</summary>
+        private static string RodaMenuIcon(string id)
+        {
+            switch (id)
+            {
+                case "OpenRodaSettings":
+                case "OpenWindowsSettings":
+                case "OpenControlPanel": return "M2,5 h7 M12,5 h2 M2,11 h2 M7,11 h7 M9,5 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 z M4,11 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 z";
+                case "ShowWhatIsWhere": return "M2,3 l4,-1 l4,1.5 l4,-1.5 v11 l-4,1.5 l-4,-1.5 l-4,1.5 z M6,2 v11 M10,3.5 v11";
+                case "CheckForUpdates": return "M8,2 v8.5 M4.5,7 l3.5,3.5 l3.5,-3.5 M2.5,13.5 h11";
+                case "OpenSpokes": return "M8,2 a6,6 0 1 0 0.01,0 z M13.5,10.3 L2.5,5.7 M10.3,13.5 L5.7,2.5 M5.7,13.5 L10.3,2.5 M2.5,10.3 L13.5,5.7";
+                case "ExitRoda": return "M9,2 h-5.5 v12 h5.5 M7,8 h7 M11,5 l3,3 l-3,3";
+                case "": return "M6.5,1.5 a5,5 0 1 1 -0.01,0 z M10.2,10.2 L14.5,14.5";
+                case "ShowRunDialog": return "M3,4 l4,4 l-4,4 M8,12 h5";
+                case "StartTaskManager": return "M1.5,8 h3 l2,-5 l3,10 l2,-5 h3";
+                case "Sleep": return "M13,9.5 a5.5,5.5 0 1 1 -6.5,-6.5 a4.5,4.5 0 0 0 6.5,6.5 z";
+                case "Hibernate": return "M8,2 v12 M2.8,5 l10.4,6 M13.2,5 l-10.4,6";
+                case "Lock": return "M4,7.5 h8 v6 h-8 z M5.5,7.5 v-2.5 a2.5,2.5 0 0 1 5,0 v2.5";
+                case "LogOff": return "M8,8 a3,3 0 1 0 -0.01,0 z M2.5,14 a5.5,5 0 0 1 11,0";
+                case "Restart": return "M13.5,8 a5.5,5.5 0 1 1 -1.6,-3.9 M12.2,1.6 v3 h-3";
+                case "ShutDown": return "M8,2 v6 M5,3.9 a5.3,5.3 0 1 0 6,0";
+                default: return null;
+            }
+        }
+
+        /// <summary>A few words on what a less obvious entry does.</summary>
+        private static string RodaMenuHint(string id)
+        {
+            switch (id)
+            {
+                case "ShowWhatIsWhere": return AutoTranslate.Text("Tour of the screen");
+                case "OpenSpokes": return AutoTranslate.Text("Extra parts for Roda");
+                case "ShowRunDialog": return AutoTranslate.Text("Start by name");
+                case "StartTaskManager": return AutoTranslate.Text("See what's running");
+                default: return null;
+            }
+        }
+
+        private static MenuItem RodaMenuLine(string id, object header)
+        {
+            var item = new MenuItem { Header = header, MinHeight = 27, Padding = new Thickness(0, 5, 0, 0) };
+            string data = RodaMenuIcon(id);
+            if (data != null)
+            {
+                var icon = new System.Windows.Shapes.Path
+                {
+                    Data = Geometry.Parse(data), Width = 16, Height = 16, StrokeThickness = 1.2, Stretch = Stretch.None,
+                    StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+                };
+                icon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "MenuItemForeground");
+                item.Icon = icon;
+            }
+            string hint = RodaMenuHint(id);
+            if (hint != null) item.InputGestureText = hint;
+            return item;
+        }
+
+        /// <summary>The heading of a box in the Roda menu.</summary>
+        private static Separator RodaMenuTitle(string title)
+        {
+            var heading = new Separator();
+            MenuBoxes.SetTitle(heading, AutoTranslate.Text(title));
+            return heading;
+        }
 
         /// <summary>A plain name for each command id, for the Settings list (the menu itself uses the command's label).</summary>
         public static string RodaMenuCommandName(string id)
@@ -212,7 +256,6 @@ namespace Roda.MenuBar
 
         private void AddOwnRodaMenuEntries()
         {
-            int before = RodaMenu.Items.Count;
             foreach (string line in _settings.RodaMenuEntries)
             {
                 RodaMenuEntry entry = RodaMenuEntry.Parse(line);
@@ -223,13 +266,9 @@ namespace Roda.MenuBar
                 }
                 if (string.IsNullOrWhiteSpace(entry.Target)) continue;
                 string label = string.IsNullOrWhiteSpace(entry.Label) ? System.IO.Path.GetFileNameWithoutExtension(entry.Target) : entry.Label;
-                var item = new MenuItem { Header = label.Replace("_", "__") };
+                var item = RodaMenuLine(null, label.Replace("_", "__"));
                 item.Click += (s, e) => LaunchMenuFileEntry("Roda menu", entry.Target, entry.Arguments);
                 RodaMenu.Items.Add(item);
-            }
-            if (RodaMenu.Items.Count > before && !(RodaMenu.Items[RodaMenu.Items.Count - 1] is Separator))
-            {
-                RodaMenu.Items.Add(new Separator());
             }
         }
 
