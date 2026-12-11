@@ -10,6 +10,8 @@ using System;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.NetworkInformation;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
@@ -71,7 +73,10 @@ namespace Roda.Common.Updates
 
         /// <summary>
         /// Downloads one file of a release into a folder and checks it against the release's SHA256SUMS and GitHub's
-        /// fingerprint. Returns the checked file's path, or null with the reason. A file that fails is deleted.
+        /// fingerprint. Returns the checked file's path, or null with the reason. A file that fails the check is deleted.
+        /// A broken download goes on from where it stopped, now or at the next try (its partial file is kept for
+        /// <see cref="DownloadRules.KeepPartial"/>), and is tried again with a growing pause; a try during which the network
+        /// changed or went away is not counted, and Roda waits for the network to come back (DownloadRules).
         /// </summary>
         public static async Task<(string path, string error)> DownloadCheckedAsync(GitHubRelease release, ReleaseFile file, string folder,
             IProgress<double> progress, CancellationToken cancel = default)
@@ -79,33 +84,26 @@ namespace Roda.Common.Updates
             if (release == null || file == null) return (null, "the release has no such file");
             if (release.Sums == null) return (null, "the release has no SHA256SUMS file");
             if (file.Name != Path.GetFileName(file.Name)) return (null, "the release has no such file");
+            if (!DownloadRules.AllowedUrl(file.Url) || !DownloadRules.AllowedUrl(release.Sums.Url)) return (null, "Roda downloads only over HTTPS");
             string path = Path.Combine(folder, file.Name);
-            string part = path + ".part";
+            string part = null;
             try
             {
                 Directory.CreateDirectory(folder);
                 ShellLogger.Info($"Releases: downloading {release.Sums.Url}");
                 string sums = await Http.GetStringAsync(release.Sums.Url, cancel).ConfigureAwait(false);
                 string sumsHex = UpdateRules.HashFromSums(sums, file.Name);
+                part = Path.Combine(folder, DownloadRules.PartName(file.Name, sumsHex));
+                foreach (string old in Directory.GetFiles(folder, file.Name + "*.part"))
+                {
+                    // a partial file of another release of this file is of no use any more
+                    if (!string.Equals(old, part, StringComparison.OrdinalIgnoreCase) && TryDelete(old))
+                        ShellLogger.Info($"Releases: deleted {old}, a partial download of another release");
+                }
 
                 ShellLogger.Info($"Releases: downloading {file.Url} ({file.Size} bytes) to {path}");
-                using (var response = await Http.GetAsync(file.Url, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false))
-                {
-                    response.EnsureSuccessStatusCode();
-                    long total = response.Content.Headers.ContentLength ?? file.Size;
-                    using var from = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
-                    using var to = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None);
-                    var buffer = new byte[81920];
-                    long done = 0;
-                    int lastPercent = -1, n;
-                    while ((n = await from.ReadAsync(buffer, cancel).ConfigureAwait(false)) > 0)
-                    {
-                        await to.WriteAsync(buffer.AsMemory(0, n), cancel).ConfigureAwait(false);
-                        done += n;
-                        int p = total > 0 ? (int)(done * 100 / total) : 0;
-                        if (p != lastPercent) { lastPercent = p; progress?.Report(total > 0 ? (double)done / total : 0); }
-                    }
-                }
+                string failure = await DownloadWithRetriesAsync(file.Url, part, file.Size, progress, cancel).ConfigureAwait(false);
+                if (failure != null) return (null, failure);
 
                 string actual;
                 using (var stream = File.OpenRead(part))
@@ -114,18 +112,173 @@ namespace Roda.Common.Updates
                 if (why != null)
                 {
                     ShellLogger.Warning($"Releases: {file.Name} refused: {why} (file {actual}, SHA256SUMS {sumsHex ?? "none"}, GitHub {file.Sha256 ?? "none"}); deleted");
-                    TryDelete(part);
+                    TryDelete(part);   // a damaged file is never gone on from
                     return (null, why);
                 }
                 File.Move(part, path, overwrite: true);
                 ShellLogger.Info($"Releases: {file.Name} matches the release's SHA256SUMS{(file.Sha256 != null ? " and GitHub's fingerprint" : "")} ({actual})");
                 return (path, null);
             }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+            {
+                // The partial file stays, so the next try goes on from here; Roda deletes it when it is old.
+                ShellLogger.Info($"Releases: the download of {file.Name} was cancelled");
+                return (null, "cancelled");
+            }
             catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is IOException || e is UnauthorizedAccessException)
             {
                 ShellLogger.Warning($"Releases: the download of {file.Name} failed: {e.Message}");
-                TryDelete(part);
                 return (null, cancel.IsCancellationRequested ? "cancelled" : $"the download failed: {e.Message}");
+            }
+        }
+
+        // ---- Going on after a break (DownloadRules) ----
+
+        private static int _networkChanges;
+        private static event Action NetworkMoved;
+
+        static ReleaseFetch()
+        {
+            try
+            {
+                NetworkChange.NetworkAddressChanged += (s, e) => { Interlocked.Increment(ref _networkChanges); NetworkMoved?.Invoke(); };
+                NetworkChange.NetworkAvailabilityChanged += (s, e) => { Interlocked.Increment(ref _networkChanges); NetworkMoved?.Invoke(); };
+            }
+            catch (Exception e) when (e is NetworkInformationException || e is PlatformNotSupportedException)
+            {
+                ShellLogger.Warning($"Releases: network changes cannot be followed: {e.Message}");
+            }
+        }
+
+        private static bool NetworkUp()
+        {
+            try { return NetworkInterface.GetIsNetworkAvailable(); }
+            catch (NetworkInformationException) { return true; }
+        }
+
+        /// <summary>Downloads <paramref name="url"/> into <paramref name="part"/>, going on from what is there. Null when the
+        /// file is whole; otherwise why not. A refusal by the server, or more bytes than listed, deletes the partial file;
+        /// a broken network keeps it.</summary>
+        private static async Task<string> DownloadWithRetriesAsync(string url, string part, long expected, IProgress<double> progress, CancellationToken cancel)
+        {
+            int attempt = 1, uncounted = 0;
+            while (true)
+            {
+                long from = DownloadRules.ResumeFrom(File.Exists(part) ? new FileInfo(part).Length : 0, expected);
+                if (expected > 0 && from == expected) return null;   // whole already: only the check is left
+                if (from == 0) TryDelete(part);
+                else ShellLogger.Info($"Releases: going on from byte {from} of {expected}");
+
+                int changes = Volatile.Read(ref _networkChanges);
+                var (status, error, keep) = await AttemptAsync(url, part, from, expected, progress, cancel).ConfigureAwait(false);
+                if (error == null) return null;
+                if (!keep)
+                {
+                    TryDelete(part);
+                    return $"the download failed: {error}";
+                }
+                if (!DownloadRules.Retryable(status)) return $"the download failed: {error}";
+
+                bool networkMoved = Volatile.Read(ref _networkChanges) != changes || !NetworkUp();
+                if (networkMoved && uncounted < DownloadRules.UncountedAttempts)
+                {
+                    uncounted++;
+                    ShellLogger.Info($"Releases: the network changed during the download ({error}); going on when it is back");
+                    await WaitForNetworkAsync(cancel).ConfigureAwait(false);
+                    await Task.Delay(DownloadRules.Pause(2), cancel).ConfigureAwait(false);
+                    continue;
+                }
+                if (attempt >= DownloadRules.Attempts)
+                {
+                    ShellLogger.Warning($"Releases: gave up after {attempt} tries: {error}");
+                    return $"the download failed: {error}";
+                }
+                attempt++;
+                ShellLogger.Info($"Releases: try {attempt} of {DownloadRules.Attempts} after: {error}");
+                await Task.Delay(DownloadRules.Pause(attempt), cancel).ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>One request. Error null: the part is whole. Keep false: the partial file is of no use any more.
+        /// Status null: the connection broke or stalled, or the network changed under it.</summary>
+        private static async Task<(int? status, string error, bool keep)> AttemptAsync(string url, string part, long from, long expected,
+            IProgress<double> progress, CancellationToken cancel)
+        {
+            using var watch = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            Action moved = () => { try { watch.Cancel(); } catch (ObjectDisposedException) { } };
+            NetworkMoved += moved;   // a connection whose network went away would otherwise wait for its time-out
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                if (from > 0) request.Headers.Range = new RangeHeaderValue(from, null);
+                watch.CancelAfter(DownloadRules.Stall);
+                using var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, watch.Token).ConfigureAwait(false);
+                int status = (int)response.StatusCode;
+                switch (DownloadRules.AnswerTo(status, from))
+                {
+                    case DownloadAnswer.Complete:
+                        return (status, null, true);
+                    case DownloadAnswer.Fail:
+                        string refused = $"the server answered {status} {response.ReasonPhrase}";
+                        return (status, refused, DownloadRules.Retryable(status));
+                }
+                bool append = DownloadRules.AnswerTo(status, from) == DownloadAnswer.Append;
+                long done = append ? from : 0;
+                long total = expected > 0 ? expected : (response.Content.Headers.ContentLength ?? 0) + done;
+                using var body = await response.Content.ReadAsStreamAsync(watch.Token).ConfigureAwait(false);
+                using var to = new FileStream(part, append ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None);
+                var buffer = new byte[81920];
+                int lastPercent = -1, n;
+                progress?.Report(total > 0 ? (double)done / total : 0);
+                while (true)
+                {
+                    watch.CancelAfter(DownloadRules.Stall);
+                    n = await body.ReadAsync(buffer, watch.Token).ConfigureAwait(false);
+                    if (n == 0) break;
+                    if (DownloadRules.TooLarge(done + n, expected)) return (status, "the server sent more than the release lists", false);
+                    await to.WriteAsync(buffer.AsMemory(0, n), cancel).ConfigureAwait(false);
+                    done += n;
+                    int p = total > 0 ? (int)(done * 100 / total) : 0;
+                    if (p != lastPercent) { lastPercent = p; progress?.Report(total > 0 ? (double)done / total : 0); }
+                }
+                if (expected > 0 && done < expected) return (null, $"the download stopped at {done} of {expected} bytes", true);
+                return (status, null, true);
+            }
+            catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+            {
+                return (null, "the connection stalled or the network changed", true);
+            }
+            catch (HttpRequestException e)
+            {
+                return ((int?)e.StatusCode, e.Message, true);
+            }
+            catch (IOException e) when (!cancel.IsCancellationRequested)
+            {
+                return (null, e.Message, true);
+            }
+            finally
+            {
+                NetworkMoved -= moved;
+            }
+        }
+
+        /// <summary>Waits until Windows reports a network, at most <see cref="DownloadRules.NetworkWait"/>.</summary>
+        private static async Task WaitForNetworkAsync(CancellationToken cancel)
+        {
+            if (NetworkUp()) return;
+            ShellLogger.Info("Releases: waiting for a network");
+            var back = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Action moved = () => { if (NetworkUp()) back.TrySetResult(true); };
+            NetworkMoved += moved;
+            try
+            {
+                if (NetworkUp()) return;
+                await Task.WhenAny(back.Task, Task.Delay(DownloadRules.NetworkWait, cancel)).ConfigureAwait(false);
+                cancel.ThrowIfCancellationRequested();
+            }
+            finally
+            {
+                NetworkMoved -= moved;
             }
         }
 

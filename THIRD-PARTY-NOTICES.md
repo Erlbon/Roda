@@ -51,8 +51,9 @@ SOFTWARE.
 
 ## WSA-Next (MIT)
 
-Source: https://github.com/wesmar/wsa-next, commit `fad5007`, `src/apk/AppManifest.cpp` and `src/apk/Bundle.cpp`.
-In Roda: `src/Roda.Machines/ApkFile.cs` (reading an Android app file's package, version and name, 11 Dec 2026).
+Source: https://github.com/wesmar/wsa-next, commit `fad5007`, `src/apk/AppManifest.cpp`, `src/apk/Bundle.cpp` and `src/net/Downloader.cpp`.
+In Roda: `src/Roda.Machines/ApkFile.cs` (reading an Android app file's package, version and name, 11 Dec 2026);
+`src/Roda.Common/Updates/DownloadRules.cs` and the download in `ReleaseFetch.cs` (going on after a break and trying again, 11 Dec 2026).
 
 ```
 MIT License
