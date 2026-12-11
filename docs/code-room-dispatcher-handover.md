@@ -82,7 +82,7 @@ Read-only: no credential file opened, no API call, no change to the user setting
 
 - **Before the cards (his words and rules):** a test dispatcher first (done); the dispatcher serves all AI agents; the Code room shows the 5-hour and weekly quotas.
 - **Erlend answered all six cards as recommended:** 2750A, 2751A, 2752B, 2753A, 2754B, 2755A.
-  1. 2750A: the dispatcher's code lives inside Spoke-Struo (the repo does not exist yet).
+  1. 2750A: the dispatcher's code lives inside Spoke-Struo. The repo was made on 12 Dec 2026 (github.com/Erlbon/Spoke-Struo, Apache 2.0, public), with the test scripts copied from `docs/code-room-dispatcher-prototype` and a design note; this folder's copy stays as the record of the test.
   2. 2751A: measure first what a program outside the Claude app can read of the quotas; build the strip after, from what works; "unknown" until then.
   3. 2752B: a job may carry a quota limit; jobs without one start as today.
   4. 2753A: Claude Code gets the first adapter; other agents run as plain commands for now.
@@ -96,7 +96,7 @@ Read-only: no credential file opened, no API call, no change to the user setting
 1. Ask Erlend to close the app once for the closed-app proof, or accept the measurement as it stands.
 2. One real headless test: a tiny prompt through `claude -p` as a queued job (tell him the quota cost first).
 3. 2751A: measured and answered (A, section above); the strip is built after the Claude Code adapter (2753A) exists.
-4. Numbers 2750-2759 are claimed. Next: create the Spoke-Struo repo (2750A) and build the queue panel (2754B).
+4. Numbers 2750-2759 are claimed. The Spoke-Struo repo exists (2750A). Still to build, order not yet decided with Erlend: the Claude Code adapter (2753A), the queue panel (2754B), quota limits on jobs (2752B), the quota strip.
 
 ## Notes for the next instance
 
