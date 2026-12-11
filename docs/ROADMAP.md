@@ -16,14 +16,15 @@ in the handover).
 ### Milestone A: your phone in Roda (screen mirroring)
 
 The person's own phone, shown and used on the PC through scrcpy (Apache-2.0): its apps, store, sign-ins and
-notifications as they are, bank and ID apps included. Section 4, "Your phone's apps in Roda"; code notes in
+notifications as they are. Bank and ID apps run on the phone, but many hide their screen from mirroring, so the PC
+shows black, and some refuse to start while developer options are on (correction, 11 Dec 2026). Section 4, "Your phone's apps in Roda"; code notes in
 `INSPIRATION-VALUE.md`, "Useful code for Android".
 
 | Step | What | Where | Notes |
 |---|---|---|---|
 | A1 | adb in Roda: find phones over USB and the network | Roda (C#) | AdvancedSharpAdbClient (row 67) talks to an adb server; adb itself comes with scrcpy's Windows release. Both licences to check first (adb's binary is Google's) |
 | A2 | scrcpy as a part, as QEMU and WineDroid are: a row on the Spokes page, fetched on a yes (411), updated with the one "Check for updates" | Roda | A separate program by the engine rule (section 5) |
-| A3 | Pairing without a manual (MSJW): Roda shows the steps with pictures, turning on wireless debugging and pairing by QR code where the phone offers it, once; then it knows the phone | Roda | The novice step of this milestone. Page: 2740-2749 |
+| A3 | Pairing without a manual (MSJW): Roda shows the steps with pictures, turning on wireless debugging and pairing by QR code where the phone offers it, once; then it knows the phone | Roda | The novice step of this milestone. Page: 2740-2746, https://claude.ai/artifact/X6nFv8HoNtyFcrPuF4vhbU |
 | A4 | The phone's apps as programs: listed with their names and icons, each opened in a window of its own (scrcpy's single-app display, to check) | Roda | Where they show (the Android room, the Programs menu's Android stop, 2731) is on the page |
 | A5 | When the phone leaves: locked, out of range, battery low; Roda says so plainly and reconnects by itself | Roda | MSJW |
 | A6 | Later: Roda's own client in C#, the phone's video in a Roda window, sharing work with Roda's planned VNC window | Roda | After A1-A5 work with scrcpy's own window |
@@ -1319,6 +1320,24 @@ idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the 
     If it is ever offered, Roda sets it up and takes it away again itself, says first what changes, and asks.
   - **The free system (section 5):** on Route A Waydroid runs on Linux itself, without WSL or a custom kernel, so this
     route carries over.
+- **WSA-Next, used if present** (Erlend, 11 Dec 2026: "Did we note this? https://github.com/wesmar/wsa-next"; read
+  that day, row 54 of `INSPIRATION-VALUE.md`). The fullest Android on Windows today, and the nearest to "as on the
+  phone" for apps that need Google: Android 15 built from AOSP, apps as Windows windows with Start menu entries,
+  notifications as Windows toasts, .apk files opened by double-click, Google Play (after registering the PC with
+  Google once, which it walks the person through), Windows Hello as the fingerprint sensor, Bluetooth.
+  - **Why only if present:** its own code (installer, host, device configuration) is MIT, but it runs Microsoft's
+    closed WSA 2407 host and vendor image under Microsoft's package identity, and its main release carries Google's
+    apps. Part of its Android side (`vendor/wsa`) is not published. So Roda never fetches or ships it (what a company
+    owns in law), as with WSABuilds; the person installs it from its own releases.
+  - **What Roda would do with it:** find it, list its apps in the Android room beside WineDroid's (tagged by engine),
+    and drive it through its command line (`status`, `apps`, `install-apk`, `launch`, `stop`) for Add APK, App info
+    and Remove. Its apps already get Start menu entries, so the Programs menu finds them today.
+  - **Against "as on the phone":** apps that check the device still depend on Google's verdict for an uncertified
+    device; its README says banking apps may ask to sign in again. To check on a PC.
+  - **First checks, on a PC:** install it from its release; do its apps show in the Programs menu and on the window
+    bar with their own names and icons; do its commands answer as the README says.
+  - **Its future depends on Microsoft's host:** it works because WSA 2407's Windows side still runs on Windows 11.
+    If a Windows update breaks that, there is no fix from outside.
 - **Android on Linux, the other routes** (Erlend, 11 Dec 2026: "Are there android on Linux software?", then "yes, add
   them to the roadmap"; the projects are rows 60-66 of `INSPIRATION-VALUE.md`, from Claude's knowledge, licences to
   check). Ideas, not decided:
@@ -1329,8 +1348,9 @@ idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the 
   - **Not for Roda:** Anbox (ended 2023), Google's Android Emulator (its Play images are Google's), Genymotion
     (commercial), Redroid (a server container, no app windows).
 - **Your phone's apps in Roda** (idea, 11 Dec 2026; scrcpy, Apache-2.0, row 66). The person's own phone, shown and
-  used on the PC: its apps, its store, its sign-ins and notifications, and apps that check the device work too, because
-  they run on a certified phone. The one route that is truly "as on the phone" (`docs/design.md`, section 1). scrcpy is a
+  used on the PC: its apps, its store, its sign-ins and notifications. Apps that check the device run, because they run on a
+  certified phone, but many hide their screen from mirroring, so the PC shows black, and some refuse to start while
+  developer options are on (correction, 11 Dec 2026; Roda says so plainly when it happens). The one route that is truly "as on the phone" (`docs/design.md`, section 1). scrcpy is a
   separate program on Linux and Windows; newer versions can show a single app as a window of its own (to check).
   - **The cost:** the phone must have USB or wireless debugging turned on, which is not a novice step. Under MSJW Roda
     would lead the person through it once, with pictures, and remember the phone after that.

@@ -82,8 +82,9 @@ These are the likely ones (found by web search 9 Dec 2026; repos and licences no
   is for Apple hardware only. What Apple's terms say and what the law lets Apple enforce are
   not the same thing (Erlend, 9 Dec 2026); not a blocker.
 - Uncorked (https://github.com/grubwire/Uncorked): came up in the same search, not looked at.
-- WSA-Next (wesmar): a community revival of Microsoft's discontinued Windows Subsystem for
-  Android, on Android 15 with Google Play, runs on Windows 11 26H2.
+- WSA-Next (wesmar, https://github.com/wesmar/wsa-next, MIT for its own code): Android 15 from AOSP
+  on Microsoft's WSA 2407 Windows host, which still works; Google Play in its main release. Read
+  11 Dec 2026; see `INSPIRATION-VALUE.md` row 54 and ROADMAP section 4, "WSA-Next, used if present".
 - WSABuilds (https://github.com/MustardChef/WSABuilds): community builds of the original WSA
   with Google apps and root; its README reports crashes on newer Windows 11 builds.
 - Waydroid (https://github.com/waydroid/waydroid; write-up
