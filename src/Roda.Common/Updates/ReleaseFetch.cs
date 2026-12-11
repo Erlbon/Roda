@@ -7,6 +7,7 @@
 // release's SHA256SUMS and GitHub's own fingerprint (2319A, 2627A); a file that fails is deleted at once.
 using ManagedShell.Common.Logging;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -68,6 +69,35 @@ namespace Roda.Common.Updates
             {
                 ShellLogger.Warning($"Releases: could not reach GitHub for {repository}: {e.Message}");
                 return new LatestAnswer { Error = $"could not reach GitHub: {e.Message}" };
+            }
+        }
+
+        /// <summary>Asks GitHub for a repository's recent releases, newest first (one small request to api.github.com).
+        /// Used to find the release to go back to.</summary>
+        public static async Task<(IReadOnlyList<GitHubRelease> releases, string error)> ListAsync(string repository, CancellationToken cancel = default)
+        {
+            if (!ReleaseRules.IsRepository(repository)) return (null, "the repository name is not one Roda can use");
+            string url = ReleaseRules.ListUrl(repository);
+            ShellLogger.Info($"Releases: asking {url}");
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                request.Headers.Accept.ParseAdd("application/vnd.github+json");
+                using var response = await Http.SendAsync(request, cancel).ConfigureAwait(false);
+                string body = await response.Content.ReadAsStringAsync(cancel).ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode)
+                {
+                    ShellLogger.Warning($"Releases: GitHub answered {(int)response.StatusCode} {response.ReasonPhrase} for the releases of {repository}");
+                    return (null, $"GitHub answered {(int)response.StatusCode} {response.ReasonPhrase}");
+                }
+                var list = ReleaseRules.ParseList(body, repository);
+                ShellLogger.Info($"Releases: {repository} lists {list.Count} releases");
+                return (list, null);
+            }
+            catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is IOException)
+            {
+                ShellLogger.Warning($"Releases: could not reach GitHub for the releases of {repository}: {e.Message}");
+                return (null, $"could not reach GitHub: {e.Message}");
             }
         }
 
