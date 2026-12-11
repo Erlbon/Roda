@@ -6,6 +6,10 @@ look or use, read `docs/design.md`, then the newest merged PRs and the "Decided,
 card or PR changed them, they are out of date. If a recommendation would undo a recent decision, say so and name the
 decision.
 
+**Make shit just work (MSJW)** (Erlend, 11 Dec 2026): "Don't be cruel to the user when we can fix events with code."
+When Roda can handle something in code (an error, a question, a setup step, a fallback), it does; the user is told only
+what they must decide or know, with the fix as a button. See `docs/design.md`, section 1.
+
 **The direction** (11 Dec 2026): a streamlined, art deco inspired look; friendly and easier for a novice than Windows
 or Linux; a graphical identity of its own, distinct from Windows. Details and what is still open: `docs/design.md`.
 
