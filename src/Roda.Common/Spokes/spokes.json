@@ -11,6 +11,15 @@
       "neededBy": "The Programs menu: Add recommended programs, install and remove programs"
     },
     {
+      "id": "fanum",
+      "name": "Spoke-Fanum",
+      "kind": "builtin",
+      "about": "The screen grabber: grabs an area, a window or the screen, copies or saves it, and reads the text in it.",
+      "repository": "Erlbon/Spoke-Fanum",
+      "licence": "Apache-2.0",
+      "neededBy": "The camera on the menu bar, the Print Screen keys and Copy text (Win+Shift+T)"
+    },
+    {
       "id": "wallpapers",
       "name": "Roda's wallpapers",
       "kind": "roda",
@@ -45,6 +54,18 @@
       "check": "winedroid.exe",
       "licence": "GPL-3.0, a program of its own; its source is in its repository",
       "neededBy": "Android apps (the program panel's Android room)"
+    },
+    {
+      "id": "scrcpy",
+      "name": "scrcpy",
+      "kind": "program",
+      "about": "Shows your phone on the PC and lets you use it there, with the adb that finds it.",
+      "repository": "Genymobile/scrcpy",
+      "asset": "scrcpy-win64-*.zip",
+      "folder": "drive:scrcpy",
+      "check": "scrcpy.exe",
+      "licence": "Apache-2.0, a program of its own; the adb in it comes from Google's Android platform tools",
+      "neededBy": "Your phone in Roda (the Phone room, being built)"
     },
     {
       "id": "generalmajor",

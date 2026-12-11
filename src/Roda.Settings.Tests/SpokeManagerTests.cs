@@ -107,25 +107,27 @@ namespace Roda.Settings.Tests
         private const string Wallpapers = "{\"id\":\"wallpapers\",\"name\":\"Roda's wallpapers\",\"kind\":\"roda\",\"repository\":\"Erlbon/Roda\",\"asset\":\"Roda-wallpapers*.zip\",\"folder\":\"roda:Wallpapers\",\"check\":\"wallpapers.json\"}";
 
         [Fact]
-        public void The_list_built_into_Roda_holds_Capio_the_wallpapers_and_QEMU()
+        public void The_list_built_into_Roda_holds_Capio_Fanum_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "wallpapers", "qemu", "winedroid", "generalmajor" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor" }, list.Select(p => p.Id).ToArray());
             Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A
-            Assert.Equal(PartKind.Roda, list[1].Kind);                          // 2672C
-            Assert.Equal("Erlbon/Roda", list[1].Repository);
-            Assert.Equal("drive:QEMU", list[2].Folder);                         // 2671A, 2642B
-            Assert.Equal("qemu-system-x86_64.exe", list[2].Check);
-            Assert.Equal(PartKind.Program, list[3].Kind);                       // 2677A: WineDroid is a part
-            Assert.Equal("Erlbon/winedroid", list[3].Repository);
-            Assert.Equal("drive:WineDroid", list[3].Folder);
-            Assert.Equal("winedroid.exe", list[3].Check);
-            Assert.Equal(PartKind.Spoke, list[4].Kind);                         // the first Spoke of its own
-            Assert.Equal("Erlbon/Spoke-Generalmajor", list[4].Repository);
-            Assert.Equal("programs:Spoke-Generalmajor", list[4].Folder);        // where its own setup puts it too
-            Assert.Equal("Generalmajor.exe", list[4].Check);
-            Assert.True(ReleaseRules.NameFits("Spoke-Generalmajor-0.1.0-win-x64.zip", list[4].Asset));
-            Assert.False(ReleaseRules.NameFits("Spoke-Generalmajor-0.1.0-tools-source.zip", list[4].Asset));
+            Assert.Equal(PartKind.BuiltIn, list[1].Kind);                       // Spoke-Fanum, carried inside Roda (11 Dec 2026)
+            Assert.Equal("Erlbon/Spoke-Fanum", list[1].Repository);
+            Assert.Equal(PartKind.Roda, list[2].Kind);                          // 2672C
+            Assert.Equal("Erlbon/Roda", list[2].Repository);
+            Assert.Equal("drive:QEMU", list[3].Folder);                         // 2671A, 2642B
+            Assert.Equal("qemu-system-x86_64.exe", list[3].Check);
+            Assert.Equal(PartKind.Program, list[4].Kind);                       // 2677A: WineDroid is a part
+            Assert.Equal("Erlbon/winedroid", list[4].Repository);
+            Assert.Equal("drive:WineDroid", list[4].Folder);
+            Assert.Equal("winedroid.exe", list[4].Check);
+            Assert.Equal(PartKind.Spoke, list[6].Kind);                         // the first Spoke of its own
+            Assert.Equal("Erlbon/Spoke-Generalmajor", list[6].Repository);
+            Assert.Equal("programs:Spoke-Generalmajor", list[6].Folder);        // where its own setup puts it too
+            Assert.Equal("Generalmajor.exe", list[6].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Generalmajor-0.1.0-win-x64.zip", list[6].Asset));
+            Assert.False(ReleaseRules.NameFits("Spoke-Generalmajor-0.1.0-tools-source.zip", list[6].Asset));
         }
 
         [Fact]
