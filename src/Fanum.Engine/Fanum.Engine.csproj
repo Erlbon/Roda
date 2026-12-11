@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Spoke-Fanum's engine: the screen grabber, moved from Roda (src/Roda.ScreenGrab) on 11 Dec 2026. Crop picker ported
+       from Captura (MIT), capture and text reading as in PowerToys Text Extractor (MIT); both notices are in
+       THIRD-PARTY-NOTICES.md. -->
+  <PropertyGroup>
+    <RootNamespace>Fanum.Engine</RootNamespace>
+    <Description>Spoke-Fanum's engine: grabs an area, a window or the whole screen, copies or saves it, and reads the text in it.</Description>
+    <UseWPF>True</UseWPF>
+    <UseWindowsForms>True</UseWindowsForms>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <!-- The text extractor reads with Windows' own reader (Windows.Media.Ocr, a WinRT API). The usual way in is a
+       Windows 10 target framework (net10.0-windows10.0.19041.0), but every program that references this project would
+       have to move with it. Instead the two WinRT projection files are referenced straight from Microsoft's package:
+       the build stays net10.0-windows and the program gets the two DLLs beside it.
+       Windows PE has no reader, and the projection DLL alone is 24 MB, so a build with -p:RodaPE=true (Roda's PE build)
+       or -p:FanumNoText=true leaves both out and defines FANUM_NO_TEXT (GrabText.cs then says "not available"). -->
+  <PropertyGroup Condition="'$(RodaPE)'=='true' or '$(FanumNoText)'=='true'">
+    <FanumNoText>true</FanumNoText>
+    <DefineConstants>$(DefineConstants);FANUM_NO_TEXT</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup>
+    <FanumWindowsSdkNet>$(NuGetPackageRoot)microsoft.windows.sdk.net.ref\10.0.19041.57\lib\net8.0\</FanumWindowsSdkNet>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(FanumNoText)'!='true'">
+    <PackageDownload Include="Microsoft.Windows.SDK.NET.Ref" Version="[10.0.19041.57]" />
+    <Reference Include="Microsoft.Windows.SDK.NET">
+      <HintPath>$(FanumWindowsSdkNet)Microsoft.Windows.SDK.NET.dll</HintPath>
+    </Reference>
+    <Reference Include="WinRT.Runtime">
+      <HintPath>$(FanumWindowsSdkNet)WinRT.Runtime.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+</Project>
