@@ -10,8 +10,8 @@ Decided but not built is open work. The table "Decided, not built" just below li
 
 Erlend, 11 Dec 2026: "Microg and screen mirroring sounds like a nice pair of the next milestones". Both serve the rule
 "Android as on the phone" (`docs/design.md`, section 1; the gaps in 3ad, "As on the phone"). The steps below are a
-plan, not cards; what Roda looks like or asks is decided on a page first (questions 2740-2749 and 2750-2759, claimed
-in the handover).
+plan, not cards; what Roda looks like or asks is decided on a page first (questions 2740-2749 and 2760-2769, claimed
+in the handover; Milestone B moved from 2750-2759, which the Code room's dispatcher had already used).
 
 ### Milestone A: your phone in Roda (screen mirroring)
 
@@ -53,8 +53,8 @@ notifications, maps. It lives in WineDroid (Erlbon/winedroid, another repository
 | B1 | Read microG: its parts (GmsCore and the pieces around it), its licence, and what it needs from the system (it must be allowed to stand in for Google's apps, which WineDroid would have to allow) | WineDroid | Needs the WineDroid repository in the session |
 | B2 | microG's core running inside WineDroid; a short list of test apps that need Google's services (push, sign-in, maps) and which of them work | WineDroid | |
 | B3 | Roda tells before install whether an app needs Google's services, and whether it works here | Roda | MSJW; the app's store page (2669A) |
-| B4 | Where Play-only apps come from (the store question of 3ad, "As on the phone": a Play client such as Aurora Store, Google's terms to check) | Decision | Page: 2750-2759 |
-| B5 | Signing in with a Google account, if the person wants one, as on the phone | WineDroid and Roda | Page: 2750-2759 |
+| B4 | Where Play-only apps come from (the store question of 3ad, "As on the phone": a Play client such as Aurora Store, Google's terms to check) | Decision | Page: 2760-2769 |
+| B5 | Signing in with a Google account, if the person wants one, as on the phone | WineDroid and Roda | Page: 2760-2769 |
 
 Order: A first. It is almost all Roda's own code, and it brings the whole phone at once; B waits on WineDroid's
 insides.
