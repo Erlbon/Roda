@@ -91,6 +91,16 @@ namespace Roda.ActionCentre
             return true;
         }
 
+        /// <summary>11 Dec 2026 (2744A): the alert's second button ("Not now"), as RunAction.</summary>
+        public bool RunSecond(Guid id)
+        {
+            Alert alert = _active.FirstOrDefault(a => a.Id == id);
+            if (alert?.SecondAct == null) return false;
+            End(id, AlertEndReason.Dismissed);
+            alert.SecondAct();
+            return true;
+        }
+
         public void DismissAllVisible()
         {
             foreach (Alert a in _active.Where(x => !x.Held).ToList())

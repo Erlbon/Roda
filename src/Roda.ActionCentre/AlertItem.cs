@@ -20,6 +20,11 @@ namespace Roda.ActionCentre
         /// <summary>The alert's own button (1877B: "Restart Roda"), active alerts only.</summary>
         public string ActionText { get; set; }
         public Visibility ActionVisibility => string.IsNullOrEmpty(ActionText) ? Visibility.Collapsed : Visibility.Visible;
+        /// <summary>The second button (2744A: "Not now"), active alerts only.</summary>
+        public string SecondText { get; set; }
+        public Visibility SecondVisibility => string.IsNullOrEmpty(SecondText) ? Visibility.Collapsed : Visibility.Visible;
+        /// <summary>The row of buttons shows when either does.</summary>
+        public Visibility ButtonsVisibility => ActionVisibility == Visibility.Visible || SecondVisibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
 
         private static readonly Brush Neutral = Frozen("#FF9AA4B5");
         private static readonly Brush Green = Frozen("#FF4FBF8A");
@@ -68,7 +73,8 @@ namespace Roda.ActionCentre
             {
                 Id = a.Id, Source = T(a.Source), Title = T(a.Title), Message = T(a.Message),
                 Stripe = ColourBrush(a.Colour), Badge = T(badge), When = when, Opacity = a.Held ? 0.55 : 1,
-                ActionText = a.Act != null ? T(a.ActionText) : null
+                ActionText = a.Act != null ? T(a.ActionText) : null,
+                SecondText = a.SecondAct != null ? T(a.SecondText) : null
             };
         }
 

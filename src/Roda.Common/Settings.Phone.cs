@@ -21,6 +21,15 @@ namespace Roda.Common
             set => Set(ref _phoneName, value ?? "");
         }
 
+        // 2744A: the phones plugged in by cable that the person said "Not now" to, one adb serial per line (the newest
+        // last, at most 20). Roda does not offer them again.
+        private string _phoneDeclined = "";
+        public string PhoneDeclined
+        {
+            get => _phoneDeclined;
+            set => Set(ref _phoneDeclined, value ?? "");
+        }
+
         #endregion
     }
 }

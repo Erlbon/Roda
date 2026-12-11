@@ -311,6 +311,12 @@ namespace Roda.ActionCentre
             _center.RunAction((Guid)((FrameworkElement)sender).Tag);
         }
 
+        // 2744A (11 Dec 2026): the alert's second button ("Not now")
+        private void AlertSecond_Click(object sender, RoutedEventArgs e)
+        {
+            _center.RunSecond((Guid)((FrameworkElement)sender).Tag);
+        }
+
         private void Clear_Click(object sender, RoutedEventArgs e)
         {
             if (_showHistory) _center.ClearHistory();
