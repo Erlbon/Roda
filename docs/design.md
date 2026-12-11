@@ -28,7 +28,27 @@ Roda's look or use:
 **The direction** (Erlend, 11 Dec 2026): "we want a streamlined, art deco - inspired look. Friendly, easier to
 navigate by an novice user than Windows or Linux. We want a distinct seperate graphical identity to Windows."
 
-Three tests follow for every part:
+**The first rule: make shit just work (MSJW)** (Erlend, 11 Dec 2026: "Design principles msjw - make shit just work.
+Don't be cruel to the user when we can fix events with code."). When Roda can handle something in code, it does, and
+does not hand it to the user:
+
+- No error the code could have handled, no question the code could answer, no setup the code could do, no step the
+  user has to know about.
+- Before alarming, measure; before asking, try. Tell the user only what they must decide or must know, and then give
+  the fix as a button next to the message.
+- A fallback beats a failure: when one way is refused, try the next quietly, and write it in the log.
+
+Done this way already: the clock alert measures the clock against a time server before warning, comes only when it is
+more than a minute off, and carries a "Set the time now" button that starts Windows' time service itself (PR 82). The
+watchdog restarts Roda after a crash and falls back to Explorer (README). Start at sign-in falls back to the Run key
+where Windows refuses the scheduled task (PR 109, open). Touchpad scrolling on the volume is added up to whole notches
+(3ag).
+
+Where it meets other decisions: MSJW never overrides the user's say over their PC (nothing downloads without a yes, 411)
+or a security refusal the user must see (an Android update signed by someone else, 2667A). It decides how Roda
+handles everything else.
+
+Three more tests follow for every part:
 
 - **Streamlined, art deco.** Strong symmetry, clean geometry, few and deliberate ornaments, a dark ground with a warm
   metal accent.
@@ -242,6 +262,7 @@ the review section or card that raised it.
 | Question | Source |
 |---|---|
 | The art deco look made concrete: Roda's own typeface (a geometric face with an open licence, shipped with Roda, in place of Calibri and Segoe UI), corners (stepped or cut, or rounded as in PR 108), the ornament (thin double lines, the wheel as a sunburst, stepped edges), the icon style. Mockups of the bars, a menu and the status panel side by side | The direction (section 1) |
+| Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
 | Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
 | Novice first: names beside the menu bar's icons on by default, and the words of the Settings menu (Windows' terms or Roda's) | The direction; 2680; 3u |
 | What amber means: one meaning ("you are here") or a short list, and which uses in section 5 move to the text colour or a new key | Review 2, item 6 of section 4 |
@@ -266,14 +287,15 @@ the review section or card that raised it.
 
 ## 12. Checking a PR against this page
 
-1. Which row of section 2 does the change belong to? A new row needs a card.
-2. Words through the tables; no `+` (section 7)?
-3. Sizes and colours from the theme keys and constants in sections 4 and 5, not new literals?
-4. Every state in section 6 handled: rest, hover, open, active, disabled?
-5. A screen-reader name on every new button, and a visible button for every action (sections 1 and 9)?
-6. No new timer at 500 ms or faster while idle (section 9)?
-7. RodaPE left as it is, or the difference written in section 10?
-8. Does it look like another system (Windows, macOS, or an old version of either)? Name it, and what makes Roda's
+1. Does it hand the user anything the code could handle? Make it just work (MSJW, section 1).
+2. Which row of section 2 does the change belong to? A new row needs a card.
+3. Words through the tables; no `+` (section 7)?
+4. Sizes and colours from the theme keys and constants in sections 4 and 5, not new literals?
+5. Every state in section 6 handled: rest, hover, open, active, disabled?
+6. A screen-reader name on every new button, and a visible button for every action (sections 1 and 9)?
+7. No new timer at 500 ms or faster while idle (section 9)?
+8. RodaPE left as it is, or the difference written in section 10?
+9. Does it look like another system (Windows, macOS, or an old version of either)? Name it, and what makes Roda's
    version its own (section 1).
-9. Works without setup, applies at once, and a destructive action can be undone (section 1)?
-10. Does this page still say what is true? If not, it changes in the same PR.
+10. Works without setup, applies at once, and a destructive action can be undone (section 1)?
+11. Does this page still say what is true? If not, it changes in the same PR.
