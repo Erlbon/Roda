@@ -13,6 +13,10 @@ what they must decide or know, with the fix as a button. See `docs/design.md`, s
 **The direction** (11 Dec 2026): a streamlined, art deco inspired look; friendly and easier for a novice than Windows
 or Linux; a graphical identity of its own, distinct from Windows. Details and what is still open: `docs/design.md`.
 
+**Erlend's taste** (11 Dec 2026): a fan of old desktops and technology. Parts from BeOS and the likes are welcome (the
+volume control's stepped wedge is the model); getting close to another system as a whole, Apple's above all, is the
+pitfall. Metal Light is the theme in daily use, so show it first in mockups.
+
 **Choices, not fixes.** A change to what Roda looks like is Erlend's choice: a decision page with mockups first, then the
 build. Question numbers are claimed in `docs/action-centre-handover.md` before a page uses them.
 

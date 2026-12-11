@@ -55,8 +55,8 @@ Three more tests follow for every part:
 - **Friendly to a novice.** Someone who has never used Roda finds things without hovering to learn what an icon means,
   and reads plain words, not Windows' or a technician's terms.
 - **Not Windows, not macOS.** A person who sees a screenshot knows it is Roda, not a Windows skin or a Mac look-alike:
-  its own type, its own shapes, its own icons. An outdated look counts too; an old Mac or Windows 7 look is still
-  theirs.
+  its own type, its own shapes, its own icons. An outdated look counts too: a whole old Mac or Windows look is still
+  theirs. Single parts from old desktops are welcome (below).
 
 What already fits: the menu bar is symmetrical round the desktop button at the screen's middle (2612B); the eight-spoke
 wheel is Roda's mark; the volume controls use a stepped edge and a stepped line (3ag); the Dark palette is slate with
@@ -93,6 +93,14 @@ macOS through decisions that stand: the menu bar on top (from Cairo), the front 
 macOS here), and state on the right with a panel behind it (the status panel, near Control Center). The layout stays;
 what makes it Roda's is the look: the art deco type, shapes and ornament. For each part, name the system it resembles,
 then name what makes Roda's version its own.
+
+**Old desktops are a source** (Erlend, 11 Dec 2026: "I am a fan of outdated and ancient os desktops and technology.
+Like the new stepped wedge volume control. Picking stuff from beos and the likes are on the table"). The line runs
+between a part and a whole: take a good part from an old system and make it Roda's (the stepped wedge of the volume
+control, 3ag, is the example he likes), but never so many that Roda reads as that system. Apple's line is the one to
+watch most, NeXTSTEP included, since it became Mac OS X. Places to look, ideas only unless the licence allows more
+(`docs/INSPIRATION.md`, "Old desktops"): BeOS and Haiku, Amiga Workbench, OS/2 Warp's Workplace Shell, RISC OS, SGI's
+IRIX desktop, CDE, GEM, QNX Photon, and old hardware itself (hi-fi meters, dials, stepped controls).
 
 The rest of the idea, as decided:
 
@@ -176,13 +184,24 @@ colours come from theme keys, never from a literal in a control. The menu bar, t
 share one look and one set of keys (1794C). "Follow Windows' light/dark setting" picks a theme for each mode
 (1875B, 1876A).
 
+**Metal Light is the one in daily use** (Erlend, 11 Dec 2026: "My daily driver lately has been the metal light theme").
+So mockups and pictures for a decision show Metal Light first, then Dark. Its palette (`Metal Light.xaml`, 1886C):
+brushed aluminium bar `#E4E6EA` to `#C3C7CD` with a `#8E949C` edge, raised buttons `#F2F3F5` to `#D3D6DB` framed
+`#9AA0A8`, text `#1D2330`, grey `#5A616C`, and blued steel `#3C5F86` as the accent. Brushed metal was also Apple's
+window look in Mac OS X 10.0 to 10.4, so this theme is where the Apple line (section 1) is closest; its art deco
+details are what keep it Roda's.
+
 **Dark palette** (`Dark.xaml`): slate `#171C27`, slate-dark `#12171F`, slate-rise `#1E2535`, line `#313B4F`, amber
 `#E8A33D`, text `#E6E9EF`, subtext `#9AA4B5`. Light uses a darker amber (`#8A6410` for `RodaBarAmber`) so it reads on a
 light ground.
 
-**What amber means today.** The review asked that the accent mean one thing ("you are here"). Two steps are decided:
+**The accent by theme.** The code calls it `RodaBarAmber` and `RodaAccent`, but it is amber only in Dark (`#E8A33D`),
+Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`) and Metal Dark a light steel blue
+(`#8FB4DE`). What follows is about the accent, whatever its colour.
+
+**What the accent means today.** The review asked that the accent mean one thing ("you are here"). Two steps are decided:
 the count in "Window list (N)" is plain text (2593B), and the Roda wheel is drawn in the text colour (2593A). Amber is
-still used for several meanings, through 18 theme keys and about 70 places in the code:
+still used for several meanings, through 18 keys in the base theme and about 70 places in the code:
 
 - *You are here:* the window in front (its box on the window bar), the selected tab in Roda settings.
 - *Pointer or keyboard is on it:* the hover and open frame of menu-bar buttons and dialog buttons, the focused text box
@@ -191,7 +210,7 @@ still used for several meanings, through 18 theme keys and about 70 places in th
 - *A link or action:* Undo, the task hint, "View all results" in search.
 - *Decoration:* the top line of menus.
 
-Which of these keep amber is open (section 11).
+Which of these keep the accent is open (section 11).
 
 ## 6. States
 
@@ -261,11 +280,11 @@ the review section or card that raised it.
 
 | Question | Source |
 |---|---|
-| The art deco look made concrete: Roda's own typeface (a geometric face with an open licence, shipped with Roda, in place of Calibri and Segoe UI), corners (stepped or cut, or rounded as in PR 108), the ornament (thin double lines, the wheel as a sunburst, stepped edges), the icon style. Mockups of the bars, a menu and the status panel side by side | The direction (section 1) |
+| The art deco look made concrete: Roda's own typeface (a geometric face with an open licence, shipped with Roda, in place of Calibri and Segoe UI), corners (stepped or cut, or rounded as in PR 108), the ornament (thin double lines, the wheel as a sunburst, stepped edges), the icon style, and which parts to take from old desktops (section 1). Mockups of the bars, a menu and the status panel side by side | The direction (section 1) |
 | Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
 | Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
 | Novice first: names beside the menu bar's icons on by default, and the words of the Settings menu (Windows' terms or Roda's) | The direction; 2680; 3u |
-| What amber means: one meaning ("you are here") or a short list, and which uses in section 5 move to the text colour or a new key | Review 2, item 6 of section 4 |
+| What the accent (amber, or blued steel in the Metal themes) means: one meaning ("you are here") or a short list, and which uses in section 5 move to the text colour or a new key | Review 2, item 6 of section 4 |
 | One switcher: which of the window bar, Window list, Switch and Alt+Tab is primary, and whether Roda takes Alt+Tab | Review 3.2, goal 3; ROADMAP 4 (task switcher); 1611B |
 | One front door for search: the head's search, the status panel's box and Alt+Space (also Windows' window menu) | Review 2; 1629B; ROADMAP 5 |
 | Keys for every surface: opening the status panel and the program panel, reaching the bars without a mouse (Windows has Win+T and Win+B) | Review 3.3, 3.6 |
