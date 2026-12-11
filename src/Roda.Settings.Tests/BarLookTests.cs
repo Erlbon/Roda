@@ -35,6 +35,16 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void The_Roda_wheel_on_the_menu_bar_is_not_orange_2593A()
+        {
+            string cs = Src("Roda.MenuBar", "BarIcons.cs");
+            int at = cs.IndexOf("public static void MakeWheelButton", StringComparison.Ordinal);
+            Assert.True(at > 0, "the wheel button");
+            string body = cs.Substring(at, cs.IndexOf("StyleButton(", at, StringComparison.Ordinal) - at);
+            Assert.DoesNotContain("RodaAccent", body);   // the wheel takes the bar's text colour (2593A, 10 Dec 2026)
+        }
+
+        [Fact]
         public void The_close_cross_on_a_window_button_shows_only_on_hover_or_when_active_2591A()
         {
             string xaml = Src("Roda.Taskbar", "RodaBar.xaml");
