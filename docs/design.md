@@ -59,6 +59,13 @@ More tests follow for every part:
 - **Nothing another company owns.** Overlap with other systems, Apple's included, is fine; what a company owns in law
   stays out (below).
 
+**Roda, Egypt: 1920s by design.** Erlend, 11 Dec 2026: "Roda, Egypt - it is very 1920s by design." Roda is named
+after Roda Island in Cairo, as the fork of Cairo Desktop, and art deco had an Egyptian strand of its own after
+Tutankhamun's tomb was opened in 1922: stepped pyramid forms, the sun's rays, lotus and papyrus fans, gold on a dark
+ground. So the name and the look already agree. Sources to draw from, as ornament and never as costume: stepped forms
+(the volume wedge already is one), the sunburst, and the island's own Nilometer, a stepped well around a measuring
+column, which reads like a level meter. Shapes are taken and drawn in Roda's own lines; no pictures or hieroglyphs.
+
 **Corners and ornament (2722, 2723).** Erlend, 11 Dec 2026: "2722: cut · 2723: double lines". Boxes have a small 45°
 cut on each corner (about 4 px on buttons, 6 px on menus and panels), and thin double lines mark structure: the top of
 a menu, a panel's headings, the bars' inner edges. Not rounded: rounded corners are Windows 11's and macOS's shape.
@@ -220,8 +227,10 @@ there and here.
 into Roda.Common (SIL Open Font License), so it ships with Roda on any system; Segoe UI and Tahoma stay behind it only
 for characters Jost lacks (`GlobalFontFamily`, `DialogFontFamily`; in code `RodaFonts.Text`). Was Calibri. Still
 Microsoft's and to be replaced before a free system (ROADMAP 5): Bahnschrift on the watch faces, Segoe Fluent Icons for
-glyphs, Consolas for code. Open: 2725, a second face for text at 11 px and below (Atkinson Hyperlegible Next, made for
-legibility, or Jost throughout), on the typeface page https://claude.ai/artifact/8Zc5DbdtQxYJoad9sGz9TH. Sizes from the theme: 33 large title, 20 medium
+glyphs, Consolas for code. Text at 11 px and below is in Atkinson Hyperlegible Next, the Braille Institute's face made
+for reading small (2725; Erlend, 11 Dec 2026: "2725: Atkinson Hyperlegible Next", "I think that is a sensible approach";
+PR #120). Also built in and free (SIL Open Font License); `SmallFontFamily` in the themes, `RodaFonts.Small` in code.
+A new small text names it; code text keeps Consolas. Sizes from the theme: 33 large title, 20 medium
 title, 14.5 large, 13 medium (the bars' text), 10 small (`Default.xaml`).
 
 ## 5. Colours
@@ -326,7 +335,7 @@ the review section or card that raised it.
 
 | Question | Source |
 |---|---|
-| The art deco look made concrete. The typeface is decided: Jost for text and titles (2720, 2721; PR #118). Corners and ornament are decided (2722 cut, 2723 double lines, 2724 no round icons for now), from the page https://claude.ai/artifact/65Bj6GomPy41pRmoR6U5GX (corners: cut, stepped, stepped on menus and cut on buttons, rounded as in PR 108, or square; ornament: double lines, sunburst, stepped edges, or none; 2724: circles where possible). Still open after those: the icon style, and which parts to take from old desktops (section 1) | The direction (section 1) |
+| The art deco look made concrete. The typeface is decided: Jost for text and titles (2720, 2721; PR #118), Atkinson Hyperlegible Next at 11 px and below (2725; PR #120). Corners and ornament are decided (2722 cut, 2723 double lines, 2724 no round icons for now), from the page https://claude.ai/artifact/65Bj6GomPy41pRmoR6U5GX (corners: cut, stepped, stepped on menus and cut on buttons, rounded as in PR 108, or square; ornament: double lines, sunburst, stepped edges, or none; 2724: circles where possible). Still open after those: the icon style, and which parts to take from old desktops (section 1) | The direction (section 1) |
 | Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
 | Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
 | Depth beyond the menu bar: the menu bar's buttons are settled (flat at rest, raised on hover, pushed in while open; section 1). Open: whether the window bar's buttons, menus' rows, panels and windows follow the same way, the pressed state drawn the same everywhere, and the light's direction written as theme keys | The depth principle (section 1); PR #117 |
