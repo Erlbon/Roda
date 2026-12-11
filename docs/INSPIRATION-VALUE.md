@@ -108,6 +108,8 @@ Sorted by value, then by the lowest effort.
 | 64 | Android Emulator (Google, from Android Studio; the emulator's code is open, the system images with Google Play are under Google's licence; added 11 Dec 2026) | Google's own emulator, with Play images | low: heavy, made for developers; its Play images cannot ship with Roda | - | own licence | - |
 | 65 | Genymotion (commercial; added 11 Dec 2026) | An Android emulator for testing | none: commercial | - | own licence | - |
 | 66 | scrcpy (Apache-2.0 to check; added 11 Dec 2026) | Shows a real Android phone on the desktop and controls it with mouse and keyboard; newer versions can show one app (to check) | medium: the only route that is truly "as on the phone" (the user's own apps, store, sign-ins and notifications; device-checking apps work), at the price of turning on debugging on the phone | medium | port code or engine (a separate program) | Android, ROADMAP section 4 "Your phone's apps in Roda" |
+| 67 | AdvancedSharpAdbClient (Apache-2.0 to check, C#, a NuGet package; added 11 Dec 2026) | adb, Android's debugging channel, from C#: install and start apps, list them, forward ports | medium: every Android route but WineDroid talks adb (a phone through scrcpy, WSA, BlissOS in QEMU, Waydroid) | small | port code (NuGet) | Android |
+| 68 | microG (Apache-2.0 to check; added 11 Dec 2026) | An open stand-in for Google's Play services: sign-in, push notifications, maps | medium: what lets more phone apps run without Google's own services (ROADMAP 3ad, "As on the phone") | large | engine only (inside WineDroid or an Android image, never in Roda) | WineDroid, Android |
 
 Corrections to `INSPIRATION.md` found on the way (not changed there yet):
 - Duplicati: its LICENSE file says MIT (GitHub shows "NOASSERTION"), so its C# code can be
@@ -117,6 +119,23 @@ Corrections to `INSPIRATION.md` found on the way (not changed there yet):
 - Soft Serve is now archived on GitHub.
 - Uncorked: the repo `grubwire/Uncorked` does not exist on GitHub (404).
 - The screen grabber's Spoke is Fanum now (2541); INSPIRATION.md still says Percipio.
+
+### Useful code for Android (11 Dec 2026)
+
+Erlend: "Which ones of these contains useful code for us", then "yes, add it". Roda is C# under Apache-2.0, so it takes
+code only under permissive licences; GPL code goes only into an engine of its own, such as WineDroid (GPL-3.0-only).
+Judged from each project's purpose and licence; nobody has read the code yet, and the licences are to check.
+
+- **For Roda:** scrcpy (row 66: its phone-side server used as it is, and a C# client of Roda's own that shows the
+  phone's video in a Roda window and sends mouse and keys back, the same job as Roda's planned VNC window; or scrcpy
+  started as a program), AdvancedSharpAdbClient (row 67: adb from C#, for every route that uses adb), and AOSP
+  (row 59: the reference for notifications and the app drawer "as on the phone").
+- **For WineDroid:** the Android Translation Layer (row 62: the same problem solved on Linux; its versions of Android's
+  interfaces and its list of working apps, to compare with WineDroid's insides) and microG (row 68: Google's services,
+  openly).
+- **Settings to copy, no code:** BlissOS and Android-x86 (row 63: the QEMU settings they recommend), Waydroid (row 50:
+  how it shows each app as a window, if the WSL route is tested).
+- **Nothing useful:** Redroid, Anbox, Google's Android Emulator, Genymotion, WSABuilds.
 
 ## Feature gaps
 
