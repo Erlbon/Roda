@@ -6,6 +6,44 @@ Started 3 Dec 2026. Sources: the daily-driver gap review (cards 482-500, 2 Dec),
 
 Decided but not built is open work. The table "Decided, not built" just below lists every such card, grouped by section, and is kept current; a review lists it as open work.
 
+## Next milestones
+
+Erlend, 11 Dec 2026: "Microg and screen mirroring sounds like a nice pair of the next milestones". Both serve the rule
+"Android as on the phone" (`docs/design.md`, section 1; the gaps in 3ad, "As on the phone"). The steps below are a
+plan, not cards; what Roda looks like or asks is decided on a page first (questions 2740-2749 and 2750-2759, claimed
+in the handover).
+
+### Milestone A: your phone in Roda (screen mirroring)
+
+The person's own phone, shown and used on the PC through scrcpy (Apache-2.0): its apps, store, sign-ins and
+notifications as they are, bank and ID apps included. Section 4, "Your phone's apps in Roda"; code notes in
+`INSPIRATION-VALUE.md`, "Useful code for Android".
+
+| Step | What | Where | Notes |
+|---|---|---|---|
+| A1 | adb in Roda: find phones over USB and the network | Roda (C#) | AdvancedSharpAdbClient (row 67) talks to an adb server; adb itself comes with scrcpy's Windows release. Both licences to check first (adb's binary is Google's) |
+| A2 | scrcpy as a part, as QEMU and WineDroid are: a row on the Spokes page, fetched on a yes (411), updated with the one "Check for updates" | Roda | A separate program by the engine rule (section 5) |
+| A3 | Pairing without a manual (MSJW): Roda shows the steps with pictures, turning on wireless debugging and pairing by QR code where the phone offers it, once; then it knows the phone | Roda | The novice step of this milestone. Page: 2740-2749 |
+| A4 | The phone's apps as programs: listed with their names and icons, each opened in a window of its own (scrcpy's single-app display, to check) | Roda | Where they show (the Android room, the Programs menu's Android stop, 2731) is on the page |
+| A5 | When the phone leaves: locked, out of range, battery low; Roda says so plainly and reconnects by itself | Roda | MSJW |
+| A6 | Later: Roda's own client in C#, the phone's video in a Roda window, sharing work with Roda's planned VNC window | Roda | After A1-A5 work with scrcpy's own window |
+
+### Milestone B: Google's services, openly (microG in WineDroid)
+
+microG (Apache-2.0, row 68) in place of Google's Play services, so more phone apps run in WineDroid: sign-in, push
+notifications, maps. It lives in WineDroid (Erlbon/winedroid, another repository), never in Roda.
+
+| Step | What | Where | Notes |
+|---|---|---|---|
+| B1 | Read microG: its parts (GmsCore and the pieces around it), its licence, and what it needs from the system (it must be allowed to stand in for Google's apps, which WineDroid would have to allow) | WineDroid | Needs the WineDroid repository in the session |
+| B2 | microG's core running inside WineDroid; a short list of test apps that need Google's services (push, sign-in, maps) and which of them work | WineDroid | |
+| B3 | Roda tells before install whether an app needs Google's services, and whether it works here | Roda | MSJW; the app's store page (2669A) |
+| B4 | Where Play-only apps come from (the store question of 3ad, "As on the phone": a Play client such as Aurora Store, Google's terms to check) | Decision | Page: 2750-2759 |
+| B5 | Signing in with a Google account, if the person wants one, as on the phone | WineDroid and Roda | Page: 2750-2759 |
+
+Order: A first. It is almost all Roda's own code, and it brings the whole phone at once; B waits on WineDroid's
+insides.
+
 ## Decided, not built
 
 Every card Erlend has decided that is not built yet, or only partly built, is in the tables below, never left to a passing mention in a review. When a card is built, its row leaves this list and its detailed row (in the section linked above each table) is marked built; when a card is decided, its row is added here. Detailed rows are never deleted.
