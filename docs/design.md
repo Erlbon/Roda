@@ -12,9 +12,38 @@ What is not decided is listed in section 11, "Open", with the review point it co
 page disagree, the newer decision wins, and the page is corrected. The desktop build is described; RodaPE's
 differences are in section 10.
 
+**For sessions working on Roda.** Many of the back-and-forth changes came from sessions recommending things from older
+documents in the repository rather than from the recent work (Erlend, 11 Dec 2026: "the sessions have been fighting me
+and recommending wrong things based on the repo, not the work done recently"). So, before recommending anything about
+Roda's look or use:
+
+1. Read this page, then the newest merged PRs and the ROADMAP's "Decided, not built" list.
+2. Treat older roadmap sections and the handovers as history where a later card or PR has changed them.
+3. If a recommendation would undo a recent decision, say so plainly and name the decision; never offer it as new.
+
 ---
 
 ## 1. The idea
+
+**The direction** (Erlend, 11 Dec 2026): "we want a streamlined, art deco - inspired look. Friendly, easier to
+navigate by an novice user than Windows or Linux. We want a distinct seperate graphical identity to Windows."
+
+Three tests follow for every part:
+
+- **Streamlined, art deco.** Strong symmetry, clean geometry, few and deliberate ornaments, a dark ground with a warm
+  metal accent.
+- **Friendly to a novice.** Someone who has never used Roda finds things without hovering to learn what an icon means,
+  and reads plain words, not Windows' or a technician's terms.
+- **Not Windows.** A person who sees a screenshot knows it is Roda, not a Windows skin: its own type, its own shapes,
+  its own icons.
+
+What already fits: the menu bar is symmetrical round the desktop button at the screen's middle (2612B); the eight-spoke
+wheel is Roda's mark; the volume controls use a stepped edge and a stepped line (3ag); the Dark palette is slate with
+amber. What pulls against it today: the type is Microsoft's (Calibri, then Segoe UI); the menu bar's left side is icons
+only (2616A); the Settings menu follows Windows' own tree and words (3u). How the direction is made concrete is open
+(section 11).
+
+The rest of the idea, as decided:
 
 - **Two bars.** The menu bar at the top is for going somewhere and seeing the state of things (1924A). The window bar at
   the bottom is for what is open (2536A).
@@ -181,8 +210,9 @@ the review section or card that raised it.
 
 | Question | Source |
 |---|---|
+| The art deco look made concrete: Roda's own typeface (a geometric face with an open licence, shipped with Roda, in place of Calibri and Segoe UI), corners (stepped or cut, or rounded as in PR 108), the ornament (thin double lines, the wheel as a sunburst, stepped edges), the icon style. Mockups of the bars, a menu and the status panel side by side | The direction (section 1) |
+| Novice first: names beside the menu bar's icons on by default, and the words of the Settings menu (Windows' terms or Roda's) | The direction; 2680; 3u |
 | What amber means: one meaning ("you are here") or a short list, and which uses in section 5 move to the text colour or a new key | Review 2, item 6 of section 4 |
-| Names beside the menu bar's icon buttons, as a setting | 2680 (Erlend, 10 Dec 2026) |
 | One switcher: which of the window bar, Window list, Switch and Alt+Tab is primary, and whether Roda takes Alt+Tab | Review 3.2, goal 3; ROADMAP 4 (task switcher); 1611B |
 | One front door for search: the head's search, the status panel's box and Alt+Space (also Windows' window menu) | Review 2; 1629B; ROADMAP 5 |
 | Keys for every surface: opening the status panel and the program panel, reaching the bars without a mouse (Windows has Win+T and Win+B) | Review 3.3, 3.6 |
@@ -194,7 +224,7 @@ the review section or card that raised it.
 | The disabled state | This page |
 | High contrast: following Windows' contrast themes; text scaling | Review goal 4 |
 | A start-up budget: time to bars after sign-in | Review 3.8; 498; PR 109 (open) |
-| Rounded menu boxes: whether menus share the status panel's boxes | PR 108 (open) |
+| Rounded menu boxes: whether menus share the status panel's boxes; to be weighed against the corners in the first row before it is merged | PR 108 (open) |
 
 **Known gaps against this page today** (fixes, not choices):
 
