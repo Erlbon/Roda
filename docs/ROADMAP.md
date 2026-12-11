@@ -1217,6 +1217,29 @@ idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the 
 - An AI agent working inside a machine (1983A): an agent with computer use works in a virtual machine, Windows Sandbox or WSL, shown on the AI screen through Roda's own remote desktop window, where you can take over at any time. After that window (step 2 of 1942A).
 - Tools that act, for Roda's MCP server for users (1982C): open a program, move a window or bring it forward, post an alert. Each is off until it is ticked in Roda's settings.
 - A Linux virtual machine's desktop in Roda's own remote desktop window (xrdp on the Linux side), as for WSL (3r, 2101B-2104B). Ask again when the second step of 1810C is planned.
+- **Linux programs through WSL** (Erlend, 11 Dec 2026: "We hope to run android, obviously. But I would like to run
+  Linux programs via wsl too"). Asked for, not yet decided card by card. Single Linux programs as ordinary Roda
+  programs, next to the whole Linux desktop of 3r (2101B-2104B). WSLg, WSL's part for windows, shows each Linux window
+  as a window of its own on the Windows desktop; WSL and WSLg are Microsoft's, open source (MIT) and supported.
+  - **Already there:** the Machines menu lists WSL distributions and opens a terminal in one (3l, `Launchers.cs`).
+    The Programs menu reads the Start menu, where WSLg puts the Linux programs it finds, in a folder named after the
+    distribution (to check on a PC), and `ProgramFilter` already treats `wslg.exe` as a launcher, so the entries
+    should show today. Not seen on a PC yet.
+  - **Window bar (the first gap):** WSLg's windows belong to its remote-app client (`msrdc.exe`), so `ProgramNames`
+    would name every Linux window after that client, and they would all count as one program. The fix is a case like
+    the one for `ApplicationFrameHost.exe`: the Linux program's own name, matched to its Start-menu entry, with the
+    distribution's name. Check on a PC first which process and window class WSLg's windows have.
+  - **Where a program runs, said plainly:** a small tag in the Programs menu, "Linux (Ubuntu)", as the Machines menu
+    tags each machine with its engine (1947A); Android apps (3ad) get the same kind of tag, so a novice sees where a
+    program runs without learning the names.
+  - **Machines menu:** each WSL distribution's submenu lists its Linux programs, as well as the terminal.
+  - **Make it just work (MSJW):** on a PC with no WSL, the Programs menu's Linux line offers "Set up Linux programs",
+    which shows the download size and runs `wsl --install` only on a yes (411); a restart, if Windows asks for one,
+    is said before it starts. An older WSL without WSLg is updated the same way.
+  - **Android, by contrast:** Microsoft ended Windows Subsystem for Android on 5 March 2025, so there is no Microsoft
+    route for Android as there is for Linux; Android stays with WineDroid (3ad) and QEMU machines.
+  - **The free system (section 5):** on Route A the same Linux programs run without WSL, so the Programs menu entries
+    and tags carry over.
 - Roda on Linux (idea, 6 Dec 2026): Roda as the desktop on Linux too. Today it is built on parts that exist only on Windows: WPF for its windows, and ManagedShell for the taskbar, the tray and the space kept free at the screen edges. A Linux Roda needs a user interface that runs on both systems, such as Avalonia (MIT), and its own Linux side for the bars, the tray and the window list (Wayland's layer-shell, the StatusNotifierItem tray). The parts of Roda with no Windows code in them could be shared. Large. Ask again after the first release. Widened on 11 Dec 2026 into the goal of a free system under Roda (section 5, "A free Roda, the system under it included"), with Linux as one of three routes.
 - Screen recording with the screen grabber: an area, a window or a screen saved as a video file (MP4), with the mouse pointer if set (Erlend, 7 Dec 2026). Built on Windows' own screen capture (Windows.Graphics.Capture) and Media Foundation; ShareX and OBS are GPL, ideas only.
 - Sound recording: the PC's own sound, the microphone or both, saved as a sound file on its own or with a screen recording.
