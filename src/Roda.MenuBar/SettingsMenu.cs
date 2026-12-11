@@ -49,6 +49,7 @@ namespace Roda.MenuBar
         {
             _settings = settings;
             _root = new MenuItem { Name = "SettingsMenu" };
+            MenuBoxes.SetOn(_root, true);   // 11 Dec 2026: the pins, the categories and Control Panel each in a rounded box
             _root.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
             var header = new StackPanel { Orientation = Orientation.Horizontal };
             // a small cog, drawn like the other left-side menus' icons; shown when the theme shows them.
@@ -300,20 +301,50 @@ namespace Roda.MenuBar
 
         private MenuItem SearchLine(string typed)
         {
-            _search = new TextBox { MinWidth = 220, Padding = new Thickness(4, 3, 4, 3), Text = typed };
+            // Roda change (11 Dec 2026): a rounded box like the Programs menu's and the side panel's, not Windows' plain one
+            _search = new TextBox
+            {
+                MinWidth = 220, Text = typed, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            _search.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "RodaBarText");
+            _search.SetResourceReference(System.Windows.Controls.Primitives.TextBoxBase.CaretBrushProperty, "RodaBarText");
             System.Windows.Automation.AutomationProperties.SetName(_search, "Find a setting");
             _searchHint = new TextBlock
             {
-                Text = "Type to find a setting", IsHitTestVisible = false, Margin = new Thickness(8, 4, 0, 0),
+                Text = "Type to find a setting", IsHitTestVisible = false, Margin = new Thickness(3, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
                 Visibility = typed.Length == 0 ? Visibility.Visible : Visibility.Collapsed,
             };
-            _searchHint.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            _searchHint.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
+            var mark = new Path
+            {
+                Data = Geometry.Parse("M6.5,1.5 a5,5 0 1 1 -0.01,0 z M10.2,10.2 L14.5,14.5"), StrokeThickness = 1.5, Width = 16, Height = 16,
+                Stretch = Stretch.None, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0),
+            };
+            mark.SetResourceReference(Shape.StrokeProperty, "RodaBarMuted");
+            var text = new Grid();
+            text.Children.Add(_searchHint);
+            text.Children.Add(_search);
+            var inside = new DockPanel();
+            DockPanel.SetDock(mark, Dock.Left);
+            inside.Children.Add(mark);
+            inside.Children.Add(text);
+            var box = new Border
+            {
+                Child = inside, Height = 30, CornerRadius = new CornerRadius(15), Padding = new Thickness(11, 0, 11, 0), BorderThickness = new Thickness(1),
+                Margin = new Thickness(0, 1, 8, 4), Cursor = Cursors.IBeam,
+            };
+            box.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+            box.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            TextBox search = _search;
+            box.PreviewMouseLeftButtonDown += (s, e) => { if (!search.IsMouseOver) { search.Focus(); e.Handled = true; } };
             var grid = new Grid();
-            grid.Children.Add(_search);
-            grid.Children.Add(_searchHint);
+            grid.Children.Add(box);
             _search.TextChanged += (s, e) => ShowResults();
             _search.PreviewKeyDown += OnSearchKey;
             var line = new MenuItem { Header = grid, StaysOpenOnClick = true, Focusable = false };
+            MenuBoxes.SetPlain(line, true);
+            line.Margin = new Thickness(-9, 0, 0, 0);   // in line with the boxes' edge
             line.SetValue(TextBlock.FontWeightProperty, FontWeights.Normal);
             return line;
         }
@@ -639,7 +670,7 @@ namespace Roda.MenuBar
         {
             if (header is string s) return s;
             if (header is TextBlock tb) return tb.Text;
-            if (header is Panel panel) return panel.Children.OfType<TextBox>().Any() ? "(search line)" : string.Join(" ", panel.Children.OfType<TextBlock>().Select(t => t.Text));
+            if (header is Panel panel) return panel.Children.OfType<Border>().Any() ? "(search line)" : string.Join(" ", panel.Children.OfType<TextBlock>().Select(t => t.Text));
             return "";
         }
     }

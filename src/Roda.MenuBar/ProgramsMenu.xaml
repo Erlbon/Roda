@@ -129,8 +129,8 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="MenuItem">
-                            <Border x:Name="bd" Background="Transparent">
-                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
+                            <Border x:Name="bd" Background="Transparent" CornerRadius="5">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,4,0">
                                     <ContentPresenter ContentSource="Icon" Margin="8,0,6,0" VerticalAlignment="Center" />
                                     <ContentPresenter ContentSource="Header" Margin="0,3,0,0" />
                                 </StackPanel>
@@ -384,8 +384,11 @@
 
             <!-- One section: an amber heading with its icon, then its groups. -->
             <!-- Roda change (8 Dec 2026, 2385A 2389A): in edit mode a main heading gets a tick and takes dropped programs -->
+            <!-- Roda change (11 Dec 2026): each in a rounded box, as the side panel's cards -->
             <DataTemplate x:Key="ProgramsSectionTemplate">
-                <StackPanel Margin="0,0,0,8" AllowDrop="True" DragOver="programsDrop_DragOver" Drop="section_Drop" Background="Transparent">
+                <Border Margin="4,0,4,8" Padding="2,4" CornerRadius="8" BorderThickness="1"
+                        Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}">
+                <StackPanel AllowDrop="True" DragOver="programsDrop_DragOver" Drop="section_Drop" Background="Transparent">
                     <StackPanel Orientation="Horizontal" Margin="4,2,8,2" Background="Transparent" MouseLeftButtonUp="sectionHeading_MouseLeftButtonUp"
                                 Visibility="{Binding HeadingVisibility}" Cursor="Hand">
                         <StackPanel.Opacity>
@@ -410,6 +413,7 @@
                     </StackPanel>
                     <ItemsControl x:Name="groups" ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource ProgramsGroupTemplate}" />
                 </StackPanel>
+                </Border>
                 <DataTemplate.Triggers>
                     <!-- collapsed, its rows are not even made -->
                     <DataTrigger Binding="{Binding IsFolded}" Value="True">
@@ -423,8 +427,7 @@
             <!-- Roda change (8 Dec 2026, 2375B): one column holds one or more sections, stacked, the columns filled evenly
                  within the screen's height (ColumnPacker). -->
             <DataTemplate x:Key="ProgramsColumnTemplate">
-                <Border Width="250" BorderThickness="{Binding Divider}" BorderBrush="{DynamicResource ResourceKey=MenuBorderBrush}"
-                        Padding="0,4,0,0">
+                <Border Width="262" Padding="0,4,0,0">
                     <!-- Top: a column capped by MaxHeight would otherwise sit in the middle of a taller row (8 Dec 2026) -->
                     <ScrollViewer MaxHeight="{Binding MaxHeight}" VerticalAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl ItemsSource="{Binding Sections}" ItemTemplate="{StaticResource ProgramsSectionTemplate}" />
@@ -459,8 +462,8 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border Background="{TemplateBinding Background}" Padding="11,2">
-                                <ContentPresenter TextElement.FontWeight="SemiBold" TextElement.Foreground="{TemplateBinding Foreground}" />
+                            <Border Background="{TemplateBinding Background}" CornerRadius="12" Padding="12,3">
+                                <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                             </Border>
                         </ControlTemplate>
                     </Setter.Value>
@@ -480,14 +483,14 @@
         <!-- Roda addition (8 Dec 2026, 2383A): the Edit toggle, at the right of the top row (RodaPE too, without the
              search box and the bin) -->
         <DockPanel Grid.Row="0" LastChildFill="True">
-        <ToggleButton x:Name="editToggle" DockPanel.Dock="Right" Margin="0,6,8,4" Padding="10,2" VerticalAlignment="Center"
+        <ToggleButton x:Name="editToggle" DockPanel.Dock="Right" Margin="0,6,10,4" Padding="13,3" VerticalAlignment="Center"
                       Checked="editToggle_Changed" Unchecked="editToggle_Changed" PreviewMouseLeftButtonDown="editToggle_PreviewMouseLeftButtonDown" Focusable="False" Cursor="Hand"
                       AutomationProperties.Name="Edit the menu">
             <ToggleButton.Template>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="3" BorderThickness="1"
-                            BorderBrush="{DynamicResource RodaMuted}" Background="Transparent">
-                        <TextBlock x:Name="txt" Text="Edit" FontWeight="SemiBold" Foreground="{DynamicResource RodaMuted}" />
+                    <Border x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="13" BorderThickness="1"
+                            BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarActive}">
+                        <TextBlock x:Name="txt" Text="Edit" Foreground="{DynamicResource RodaBarText}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -504,14 +507,14 @@
         </ToggleButton>
         <!-- Roda addition (10 Dec 2026, Spoke-Capio slice 5): "Add recommended programs", left of Edit (desktop build;
              shown from code) -->
-        <Button x:Name="btnAddPrograms" DockPanel.Dock="Right" Margin="0,6,6,4" Padding="10,2" VerticalAlignment="Center"
+        <Button x:Name="btnAddPrograms" DockPanel.Dock="Right" Margin="0,6,6,4" Padding="13,3" VerticalAlignment="Center"
                 PreviewMouseLeftButtonDown="btnAddPrograms_PreviewMouseLeftButtonDown" Focusable="False" Cursor="Hand"
                 Visibility="Collapsed" ToolTip="Add recommended programs" AutomationProperties.Name="Add recommended programs">
             <Button.Template>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="3" BorderThickness="1"
-                            BorderBrush="{DynamicResource RodaMuted}" Background="Transparent">
-                        <TextBlock x:Name="txt" Text="Add" FontWeight="SemiBold" Foreground="{DynamicResource RodaMuted}" />
+                    <Border x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="13" BorderThickness="1"
+                            BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarActive}">
+                        <TextBlock x:Name="txt" Text="Add" Foreground="{DynamicResource RodaBarText}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -522,22 +525,31 @@
             </Button.Template>
         </Button>
         <!-- Roda addition (11 Dec 2026): by category, or one list A to Z (desktop build; shown from code) -->
-        <Border x:Name="viewSwitch" DockPanel.Dock="Right" Margin="0,6,24,4" VerticalAlignment="Center" BorderThickness="1" CornerRadius="3"
-                BorderBrush="{DynamicResource RodaMuted}" Visibility="Collapsed">
+        <Border x:Name="viewSwitch" DockPanel.Dock="Right" Margin="0,6,14,4" VerticalAlignment="Center" BorderThickness="1" CornerRadius="13"
+                BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarActive}" Visibility="Collapsed">
             <StackPanel Orientation="Horizontal">
                 <Button x:Name="btnGroups" Content="Groups" Style="{StaticResource ViewButton}" PreviewMouseLeftButtonDown="btnGroups_Click" />
                 <Button x:Name="btnAtoZ" Content="A to Z" Style="{StaticResource ViewButton}" PreviewMouseLeftButtonDown="btnAtoZ_Click" />
             </StackPanel>
         </Border>
-        <DockPanel x:Name="searchRow" HorizontalAlignment="Left" MaxWidth="330" Margin="8,6,8,4" Visibility="Collapsed">
-            <Path DockPanel.Dock="Left" Data="M6.5,1.5 a5,5 0 1 1 -0.01,0 z M10.2,10.2 L14.5,14.5" Stroke="{DynamicResource RodaMuted}"
-                  StrokeThickness="1.4" Width="16" Height="16" Stretch="None" VerticalAlignment="Center" Margin="0,0,6,0" />
-            <Grid>
-                <TextBox x:Name="txtSearch" MinWidth="234" Padding="4,3" TextChanged="txtSearch_TextChanged" PreviewKeyDown="txtSearch_PreviewKeyDown"
-                         AutomationProperties.Name="Find a program" />
-                <TextBlock x:Name="txtSearchHint" Text="Type to find a program" IsHitTestVisible="False" Margin="8,4,0,0"
-                           Foreground="{DynamicResource RodaMuted}" />
-            </Grid>
+        <DockPanel x:Name="searchRow" HorizontalAlignment="Left" MaxWidth="330" Margin="10,6,8,4" Visibility="Collapsed">
+            <!-- Roda change (11 Dec 2026): a rounded box like the side panel's app search (AppBarPanel's SearchPill); the
+                 plain Windows text box looked to be from a different program -->
+            <Border Height="30" CornerRadius="15" Padding="11,0" BorderThickness="1" Cursor="IBeam"
+                    Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}"
+                    PreviewMouseLeftButtonDown="searchBox_PreviewMouseLeftButtonDown">
+                <DockPanel>
+                    <Path DockPanel.Dock="Left" Data="M6.5,1.5 a5,5 0 1 1 -0.01,0 z M10.2,10.2 L14.5,14.5" Stroke="{DynamicResource RodaBarMuted}"
+                          StrokeThickness="1.5" Width="16" Height="16" Stretch="None" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Grid VerticalAlignment="Center">
+                        <TextBlock x:Name="txtSearchHint" Text="Type to find a program" IsHitTestVisible="False" Margin="3,0,0,0"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource RodaBarMuted}" />
+                        <TextBox x:Name="txtSearch" MinWidth="234" TextChanged="txtSearch_TextChanged" PreviewKeyDown="txtSearch_PreviewKeyDown"
+                                 Background="Transparent" BorderThickness="0" Foreground="{DynamicResource RodaBarText}"
+                                 CaretBrush="{DynamicResource RodaBarText}" VerticalAlignment="Center" AutomationProperties.Name="Find a program" />
+                    </Grid>
+                </DockPanel>
+            </Border>
         </DockPanel>
         </DockPanel>
         <!-- Roda addition (8 Dec 2026, 2383A 2387B): what edit mode does, and the one uninstall button -->
@@ -550,8 +562,8 @@
                        HorizontalAlignment="Left" VerticalAlignment="Center" />
         </DockPanel>
         <!-- Roda addition (11 Dec 2026): the programs of Windows' taskbar and the user's desktop, on top -->
-        <Border x:Name="topPanel" Grid.Row="2" HorizontalAlignment="Left" BorderThickness="0,1,0,1" BorderBrush="{DynamicResource MenuBorderBrush}"
-                Background="Transparent" Padding="8,2" Visibility="Collapsed" AllowDrop="True" DragOver="top_DragOver" Drop="top_Drop">
+        <Border x:Name="topPanel" Grid.Row="2" HorizontalAlignment="Left" Margin="8,4" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource RodaBarLine}"
+                Background="{DynamicResource RodaBarRise}" Padding="8,2" Visibility="Collapsed" AllowDrop="True" DragOver="top_DragOver" Drop="top_Drop">
             <StackPanel>
                 <ItemsControl x:Name="topList" ItemTemplate="{StaticResource TopTileTemplate}">
                     <ItemsControl.ItemsPanel>
@@ -565,14 +577,17 @@
         </Border>
         <ScrollViewer x:Name="resultsScroller" Grid.Row="3" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       Visibility="Collapsed">
-            <StackPanel Width="250">
+            <Border Margin="8,4,8,8" Padding="2,4" CornerRadius="8" BorderThickness="1" HorizontalAlignment="Left"
+                    Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}">
+            <StackPanel Width="248">
                 <ItemsControl x:Name="resultsList" ItemTemplate="{StaticResource ProgramItemTemplate}" />
                 <TextBlock x:Name="txtNoResults" Text="No program matches." Margin="12,6,8,8" Foreground="{DynamicResource RodaMuted}"
                            Visibility="Collapsed" />
             </StackPanel>
+            </Border>
         </ScrollViewer>
         <!-- RodaPE change (2 Dec 2026, card 429): MaxHeight is set in code from the work area (700 is only the start value) -->
-        <ScrollViewer x:Name="programsScroller" Grid.Row="3" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="programsScroller" Grid.Row="3" Margin="4,0" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
             <ItemsControl x:Name="groupedProgramsList" ItemTemplate="{StaticResource ProgramsColumnTemplate}">
                 <ItemsControl.ItemsPanel>
@@ -582,7 +597,8 @@
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
             <!-- Roda addition (11 Dec 2026): what the menu leaves out, in edit mode -->
-            <Border x:Name="leftOutPanel" HorizontalAlignment="Left" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource MenuBorderBrush}" Padding="14,8,0,10"
+            <Border x:Name="leftOutPanel" HorizontalAlignment="Left" Margin="4,0,4,8" CornerRadius="8" BorderThickness="1"
+                    Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" Padding="12,8,0,10"
                     Visibility="Collapsed">
                 <StackPanel>
                     <TextBlock Text="Left out of the menu" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource RodaAccent}" />
