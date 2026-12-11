@@ -382,7 +382,7 @@ namespace Roda.MenuBar
         public void AddApk()
         {
             if (Engine() == null) { OfferWineDroid(); if (Engine() == null) return; }
-            var dlg = new Microsoft.Win32.OpenFileDialog { Title = L("Add Android app"), Filter = $"{L("Android apps")} (*.apk)|*.apk", Multiselect = true };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Title = L("Add Android app"), Filter = $"{L("Android apps")} (*.apk;*.apks;*.apkm;*.xapk)|*.apk;*.apks;*.apkm;*.xapk", Multiselect = true };
             if (dlg.ShowDialog() != true) return;
             AddFiles(dlg.FileNames, ask: false);
         }
@@ -407,11 +407,44 @@ namespace Roda.MenuBar
 
         private void Install(WineDroid engine, string apk, bool ask)
         {
+            // The file itself names the app (ApkFile, ported from WSA-Next), with no WineDroid needed; WineDroid's
+            // inspect only when the file cannot be read that way.
+            ApkFileInfo file = ApkFile.Read(apk, _settings.Language);
             AndroidApp info = null;
-            try { info = engine.Inspect(apk); } catch { }
-            string name = info == null ? Path.GetFileNameWithoutExtension(apk)
-                : string.IsNullOrEmpty(info.VersionName) ? info.DisplayName : info.DisplayName + " " + info.VersionName;
-            if (ask && !Ui(() => MessageBox.Show(L("Add {0} to Roda?", name), L("Android apps"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes))
+            if (file == null) { try { info = engine.Inspect(apk); } catch { } }
+            string package = file?.Package ?? info?.Package;
+            string label = file?.DisplayName ?? info?.DisplayName;
+            string version = file != null ? file.VersionName : info?.VersionName;
+            long code = file?.VersionCode ?? info?.VersionCode ?? 0;
+            string name = label == null ? Path.GetFileNameWithoutExtension(apk)
+                : string.IsNullOrEmpty(version) ? label : label + " " + version;
+
+            // Split APKs (.apks, .apkm, .xapk): WineDroid takes one APK, so Roda says so before anything is added.
+            if (file != null && file.Kind != ApkFileKind.Apk)
+            {
+                Ui(() => RodaMessage.Show(L("{0} comes as several files (split APKs). Roda cannot add apps like that yet.", name),
+                    L("Android apps"), RodaMessageImage.Information));
+                return;
+            }
+
+            // Newer updates, the same version adds it again, an older one is refused: Android does not go back.
+            AndroidApp installed = null;
+            if (package != null) { try { installed = engine.List().FirstOrDefault(a => a.Package == package); } catch { } }
+            ApkVersionStanding standing = installed == null || installed.VersionCode <= 0 || code <= 0
+                ? ApkVersionStanding.NotInstalled : ApkFile.Compare(installed.VersionCode, code);
+            if (standing == ApkVersionStanding.Older)
+            {
+                Ui(() => RodaMessage.Show(L("{0} is older than the installed version {1}. Android does not go back to an older version of an app; remove the installed one first to use this file.",
+                    name, installed.VersionName ?? ""), L("Android apps"), RodaMessageImage.Information));
+                return;
+            }
+            string question = standing switch
+            {
+                ApkVersionStanding.Newer => L("Update {0} from {1} to {2}?", label, installed.VersionName ?? "", version ?? ""),
+                ApkVersionStanding.Same => L("{0} is already added. Add it again?", name),
+                _ => L("Add {0} to Roda?", name),
+            };
+            if (ask && !Ui(() => MessageBox.Show(question, L("Android apps"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes))
                 return;
             try
             {
@@ -434,7 +467,7 @@ namespace Roda.MenuBar
             }
             try
             {
-                AndroidApp added = engine.List().FirstOrDefault(a => info == null || a.Package == info.Package);
+                AndroidApp added = engine.List().FirstOrDefault(a => package == null || a.Package == package);
                 if (added != null) WriteShortcut(engine, added, EnsureIcon(engine, added.Package));
             }
             catch (Exception ex) { ShellLogger.Warning("Android room: after adding: " + ex.Message); }
