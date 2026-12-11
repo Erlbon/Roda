@@ -97,6 +97,7 @@ namespace Roda.MenuBarExtensions
             {
                 Text = Roda.Common.Localization.DisplayString.Translate("Machines"),
                 FontSize = 11,
+                FontFamily = Roda.Common.RodaFonts.Small,
                 FontWeight = FontWeights.Bold,
                 Opacity = 0.6,
                 Margin = new Thickness(12, 4, 12, 0),

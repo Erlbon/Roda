@@ -57,6 +57,25 @@ namespace Roda.Settings.Tests
             Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "Jost-OFL.txt"));
         }
 
+        // 2725 (11 Dec 2026): text at 11 px and below is in Atkinson Hyperlegible Next. Erlend: "2725: Atkinson
+        // Hyperlegible Next". Fails if the font goes missing, or a small text in the bars, menus or panel drops it.
+        [Fact]
+        public void Small_text_is_in_Atkinson_Hyperlegible_Next_2725()
+        {
+            Assert.Contains("<FontFamily x:Key=\"SmallFontFamily\">pack://application:,,,/Roda.Common;component/Fonts/#Atkinson Hyperlegible Next,", Src("Roda", "Themes", "Default.xaml"));
+            Assert.Contains("<Resource Include=\"Fonts\\AtkinsonHyperlegibleNext-*.ttf\" />", Src("Roda.Common", "Roda.Common.csproj"));
+            foreach (string weight in new[] { "Regular", "Medium", "SemiBold", "Bold", "Italic" })
+                Assert.True(File.Exists(SrcPath("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-" + weight + ".ttf")), weight);
+            Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-OFL.txt"));
+            Assert.Equal(11, Roda.Common.RodaFonts.SmallMax);
+
+            // Every 9 to 11 px text in these files names the small face on the same element.
+            var small = new System.Text.RegularExpressions.Regex("<TextBlock[^>]*FontSize=\"(9|10|10\\.5|11)\"[^>]*>");
+            foreach (var file in new[] { new[] { "Roda.Taskbar", "RodaBar.xaml" }, new[] { "Roda.ActionCentre", "PanelWindow.xaml" }, new[] { "Roda.MenuBar", "ProgramsMenu.xaml" } })
+                foreach (System.Text.RegularExpressions.Match m in small.Matches(Src(file)))
+                    Assert.True(m.Value.Contains("SmallFontFamily"), file[1] + ": " + m.Value);
+        }
+
         [Fact]
         public void The_window_bar_has_no_italics_2595A()
         {

@@ -14,6 +14,9 @@
          only for characters Jost lacks. Was Calibri (and Corbel for dialogs), Microsoft's, licensed only with Windows. -->
     <FontFamily x:Key="DialogFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Jost, Segoe UI, Tahoma</FontFamily>
     <FontFamily x:Key="GlobalFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Jost, Segoe UI, Tahoma</FontFamily>
+    <!-- Roda addition (11 Dec 2026, 2725): text at 11 px and below is in Atkinson Hyperlegible Next, made for reading
+         small (Erlend: "2725: Atkinson Hyperlegible Next"). The same as RodaFonts.Small for text built in code. -->
+    <FontFamily x:Key="SmallFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Atkinson Hyperlegible Next, Segoe UI, Tahoma</FontFamily>
 
     <system:Double x:Key="LargeTitleFontSize">33</system:Double>
     <system:Double x:Key="MediumTitleFontSize">20</system:Double>
@@ -4294,6 +4297,8 @@
                 Value="{DynamicResource MenuHeaderForeground}" />
         <Setter Property="FontSize"
                 Value="{DynamicResource SmallFontSize}" />
+        <Setter Property="FontFamily"
+                Value="{DynamicResource SmallFontFamily}" />
         <Setter Property="Margin"
                 Value="5,-1,5,2" />
         <Setter Property="MaxWidth"

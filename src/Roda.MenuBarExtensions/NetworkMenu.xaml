@@ -67,7 +67,7 @@
             <Setter Property="Margin" Value="15,8,15,2" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="Foreground" Value="{DynamicResource ResourceKey=SearchResultSubtext}" />
-            <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
+            <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=SmallFontFamily}" />
         </Style>
         <Style x:Key="TitleSmall" TargetType="TextBlock">
             <Setter Property="Margin" Value="15,0,15,4" />
