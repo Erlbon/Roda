@@ -718,6 +718,14 @@ namespace Roda.MenuBar
 
         private void txtSearch_TextChanged(object sender, TextChangedEventArgs e) => UpdateResults();
 
+        /// <summary>A click anywhere in the rounded box, the magnifier too, goes to the text.</summary>
+        private void searchBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (txtSearch.IsMouseOver) return;
+            txtSearch.Focus();
+            e.Handled = true;
+        }
+
         private void UpdateResults()
         {
             string query = (txtSearch.Text ?? "").Trim();
@@ -797,7 +805,6 @@ namespace Roda.MenuBar
         public sealed class ProgramsMenuColumn
         {
             public List<ProgramsMenuSection> Sections { get; } = new List<ProgramsMenuSection>();
-            public Thickness Divider { get; set; }
             public double MaxHeight { get; set; } = double.PositiveInfinity;
         }
 
@@ -844,13 +851,13 @@ namespace Roda.MenuBar
         }
 
         private const double WorkAreaMargin = 40; // room below the menu inside the work area
-        private const double ColumnWidth = 250;
+        private const double ColumnWidth = 262;
 
         // Roda addition (8 Dec 2026, 2375B): the rows' heights, to fill the columns evenly within the screen's height
         private const double SectionHeadingHeight = 30;
         private const double GroupHeadingHeight = 24;
         private const double ProgramHeight = 24;
-        private const double SectionGap = 8;
+        private const double SectionGap = 18;   // the box's own edges and the space under it
 
         /// <summary>2376C: a category's finer categories become grey group headings only when it has more than eight
         /// programs.</summary>
@@ -866,7 +873,7 @@ namespace Roda.MenuBar
                     workHeight = MenuBar.Screen.WorkingArea.Height / MenuBar.DpiScale;
                 }
                 // the top row (search box, Edit) and, in edit mode, the line that says what edit mode does
-                programsScroller.MaxHeight = Math.Max(200, workHeight - WorkAreaMargin - 36 - (_editing ? 34 : 0) -
+                programsScroller.MaxHeight = Math.Max(200, workHeight - WorkAreaMargin - 44 - (_editing ? 34 : 0) -
                     (string.IsNullOrEmpty(txtSearch.Text) ? _topHeight : 0));
             }
             catch
