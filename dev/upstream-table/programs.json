@@ -38,7 +38,7 @@
    "manifest_token": null,
    "ours_label": "v0.4.434 (fork point)",
    "patches": [
-    "Roda itself is the patch set: Cairo's history is kept, with Roda's own changes on top (own mark, renames, Roda.Find, Roda.Search, Roda.ScreenGrab, Settings, the RodaPE build for the Ianitor rescue stick).",
+    "Roda itself is the patch set: Cairo's history is kept, with Roda's own changes on top (own mark, renames, Roda.Find, Roda.Search, the screen grabber (in Spoke-Fanum since 11 Dec 2026), Settings, the RodaPE build for the Ianitor rescue stick).",
     "WinSparkle (Cairo's updater) is not used in RodaPE: the project reference is removed."
    ],
    "sent": [],
@@ -78,7 +78,7 @@
    },
    "ours_label": "that file as it was on 4 Dec 2026 (the port date; the exact commit was not recorded)",
    "patches": [
-    "Roda's version: src/Roda.ScreenGrab/ScreenSnapshot.cs."
+    "Roda's version: Spokes/Spoke-Fanum/src/Fanum.Engine/ScreenSnapshot.cs (src/Roda.ScreenGrab until 11 Dec 2026)."
    ],
    "sent": [],
    "issues_read": "No (no record found).",
@@ -99,7 +99,7 @@
    },
    "ours_label": "that file as it was on 4 Dec 2026 (the port date; the exact commit was not recorded)",
    "patches": [
-    "Roda's version: src/Roda.ScreenGrab/RegionPickerWindow.cs."
+    "Roda's version: Spokes/Spoke-Fanum/src/Fanum.Engine/RegionPickerWindow.cs (src/Roda.ScreenGrab until 11 Dec 2026)."
    ],
    "sent": [],
    "issues_read": "No (no record found).",

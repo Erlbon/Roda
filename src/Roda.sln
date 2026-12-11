@@ -39,9 +39,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Roda.Settings.Tests", "Roda
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Roda.Network.Tests", "Roda.Network.Tests\Roda.Network.Tests.csproj", "{5582A504-9F44-4FBE-A951-3D5C5D06AB7E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Roda.ScreenGrab", "Roda.ScreenGrab\Roda.ScreenGrab.csproj", "{7ABFC9C3-C3D0-4E0D-B1E0-AE70B082A9F2}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fanum.Engine", "..\Spokes\Spoke-Fanum\src\Fanum.Engine\Fanum.Engine.csproj", "{7ABFC9C3-C3D0-4E0D-B1E0-AE70B082A9F2}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Roda.ScreenGrab.Tests", "Roda.ScreenGrab.Tests\Roda.ScreenGrab.Tests.csproj", "{5E76D0C6-EE47-4987-A6E6-1005CC5C1A95}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fanum.Tests", "..\Spokes\Spoke-Fanum\tests\Fanum.Tests\Fanum.Tests.csproj", "{5E76D0C6-EE47-4987-A6E6-1005CC5C1A95}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Roda.ActionCentre", "Roda.ActionCentre\Roda.ActionCentre.csproj", "{BBABF62E-D625-42BC-BA67-99B60EFAC6B1}"
 EndProject

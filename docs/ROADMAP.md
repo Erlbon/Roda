@@ -1264,6 +1264,21 @@ Erlend, 11 Dec 2026, in order: "is there absolutely NO way to have a reliable cl
 
 Already settled before the cards (his words and rules, 8 and 11 Dec 2026): the dispatcher serves all AI agents; the Code room shows the 5-hour and the weekly quotas; an engine is its own program and process (so the dispatcher is not inside Roda; the Code room shows and controls it).
 
+## 3ai. Built: the screen grabber as Spoke-Fanum (11 Dec 2026)
+
+Erlend, 11 Dec 2026: "Turn fanum into a spoke". The screen grabber (3d) moves out of Roda into Spoke-Fanum
+(`github.com/Erlbon/Spoke-Fanum`, Apache 2.0, in `Spokes/Spoke-Fanum` as a git submodule), the name section 5 and
+2541 gave it. What the grabber does is unchanged.
+
+| What | Note |
+|---|---|
+| The code | `src/Roda.ScreenGrab` is now Spoke-Fanum's `src/Fanum.Engine`, and its tests `tests/Fanum.Tests`; the namespace `Roda.ScreenGrab` is now `Fanum.Engine`. Nothing else in the code changed. Roda's camera item, keys, settings and Send to AI stay in Roda (`ScreenGrabService.cs` and the files beside it) and call the engine as before |
+| How Roda uses the engine | In Roda's own process, through a project reference, as with Spoke-Capio (3ae): Spoke-Fanum is Apache 2.0 like Roda, so section 5's rule 3 (no project reference to an engine) does not apply. Roda's solution builds Fanum.Engine and runs Fanum.Tests, so the grabber's tests still run in Roda's build |
+| RodaPE | Built into the stick as before (2629A). Spoke-Fanum has its own switch for the text reader: `-p:RodaPE=true` (or `-p:FanumNoText=true`) leaves out the WinRT DLLs and the reader, as Roda's `RODAPE` symbol did |
+| Spokes page | A row "Spoke-Fanum", built into Roda (2670A): updated with Roda, no Add or Remove. Like Capio, it is not a separate download: Roda without its screen grabber would lose the Print Screen keys |
+| Notices | Captura's and PowerToys' MIT notices are in Spoke-Fanum's `THIRD-PARTY-NOTICES.md`; Roda's notices keep them, with the new paths, since Roda ships the code |
+| Still open | A program of its own (`fanum.exe`) for use without Roda (2540B: Spoke names carry over to separate programs), and the name check before its first release. Whether Spoke-Fanum ever becomes a separate download instead of built in (2622A). Screen recording (section 4) goes into Spoke-Fanum when it comes |
+
 ## 4. Later (ask again when this list is planned)
 
 - Code review and move to .NET 10 for Roda's older parts (Erlend, 9 Dec 2026, with 2509A): review the older code, and bring every part still on an older .NET (for example the .NET 6 helpers found in the Ianitor PE round of 4 Dec: RodaFind, RodaSearchHost) up to .NET 10. Today all 35 projects in the repository's `src` target net10.0-windows, so first check which parts are meant.
@@ -1495,7 +1510,7 @@ Already settled before the cards (his words and rules, 8 and 11 Dec 2026): the d
   - **What would tell the routes apart, when asked:** a LiberNT machine in Roda's own QEMU machines (PR 91), with Roda's current
     build started in it, shows how far Route C is today; a count of what in Roda is Windows-only, project by project,
     sizes the port for Routes A and B. Neither is planned yet.
-- Roda's engines are named Spoke-something (Erlend, 8 Dec 2026: "All the Roda engines will be named Spoke-something"): the spokes of Roda's wheel, one repository each, with one licence each (so group only code whose licences fit: a retooled Pidgin makes its whole Spoke GPL). On GitHub by 10 Dec 2026: Spoke-Vigil (private) and Spoke-Capio (public). The Spokes (Erlend, 8 Dec 2026):
+- Roda's engines are named Spoke-something (Erlend, 8 Dec 2026: "All the Roda engines will be named Spoke-something"): the spokes of Roda's wheel, one repository each, with one licence each (so group only code whose licences fit: a retooled Pidgin makes its whole Spoke GPL). On GitHub by 10 Dec 2026: Spoke-Vigil (private) and Spoke-Capio (public); Spoke-Fanum (public) since 11 Dec 2026. The Spokes (Erlend, 8 Dec 2026):
   The first five were renamed on 8 Dec 2026 (Erlend: "we need to rename the first spokes I started on, I think"; cards 2400A-2404A on page `roda-spoke-names`, outside the repo):
   - Spoke-Garrio (first Spoke-Interact; 2400A, "I chatter"): social media and messaging (the SoMe desktop).
   - Spoke-Fruor (first Spoke-Consume; 2401A, "I enjoy"): media, video, music and reading (the media desktop; the local player, 2158C).
@@ -1504,7 +1519,7 @@ Already settled before the cards (his words and rules, 8 and 11 Dec 2026): the d
   - Spoke-Struo (first Spoke-Code; 2404A, "I build, I arrange"): the Code room (first the AI desktop), with programming tools, Roda's MCP server for users (1982C) and the AI agent in a machine (1983A). Kept apart from Work.
   - Spoke-Quadrum (Erlend, 8 Dec 2026: "I think Spoke-Desktop handles the machines part. Everything happens through a desktop", then "spoke-Quadrum for Desktop"): the Machines menu, virtual machines, containers, WSL, Roda's own remote desktop window, VNC and QEMU later (3l, 3r). Every machine is reached through a desktop. Each remote session runs in its own Quadrum program (2560A, section 3aa).
   - Spoke-Sincere (Erlend, 8 Dec 2026: "Spoke-Sincere for hardware"): the hardware desktop's readings and the sensor helper with administrator rights (1967B, 1968A, 1770), carrying LibreHardwareMonitorLib (MPL-2.0); small USB sensor panels later (1973C).
-  - Spoke-Fanum: the screen grabber, with screen and sound recording later (Erlend, 8 Dec 2026: "Yes, Screen grabber is a spoke"). Named Percipio until 9 Dec 2026, when Erlend renamed it (2541, section 6): "Profanum?", then "In front of the shrine", then "We can ditch Pro, and call it Fanum instead". Fanum is Latin for "shrine"; the message still comes across: "we offer up our grabs to the shrine". Percipio clashed with Skillsoft's learning platform, and "Percy" with BrowserStack's screenshot-testing tool.
+  - Spoke-Fanum: the screen grabber, with screen and sound recording later (Erlend, 8 Dec 2026: "Yes, Screen grabber is a spoke"). Named Percipio until 9 Dec 2026, when Erlend renamed it (2541, section 6): "Profanum?", then "In front of the shrine", then "We can ditch Pro, and call it Fanum instead". Fanum is Latin for "shrine"; the message still comes across: "we offer up our grabs to the shrine". Percipio clashed with Skillsoft's learning platform, and "Percy" with BrowserStack's screenshot-testing tool. Its own repository since 11 Dec 2026, built into Roda as a submodule (3ai).
   - Spoke-Fingo: creative work, image and video editing (Erlend, 8 Dec 2026: "Spoke-Creo ?", then "Spoke-Fingo is fine"). Fingo is Latin for "I shape, I mould"; Creo is PTC's well-known CAD program.
   - Spoke-Indago: search (RodaFind, RodaSearchHost), which Erlend has plans for (8 Dec 2026: "in my head it is seeker", then "Spoke-Indago then"; "Seeker" is taken by other Windows search tools and Solana's phone). Indago is Latin for "I track down, I search out".
     Wanted for it (Erlend, 9 Dec 2026, no card yet): Alt+Space zooms the search toward the user: it takes the centre of the screen with a dropdown, for the more serious queries (the box in the status panel and menu bar stays for quick ones). "We also need to add a lot of logic to that search field" ("Det skal få kjørt seg"). First piece, decided 2558A: commands start with a space and the verb turns bold (see `docs/action-centre-handover.md`). Check before building: the launcher already answers Alt+Space (the "What is where" card 2012 names it), and Alt+Space is Windows' own window menu; one of them has to give way or the two share the key.
