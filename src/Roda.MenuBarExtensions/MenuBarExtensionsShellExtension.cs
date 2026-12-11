@@ -51,7 +51,7 @@ namespace Roda.MenuBarExtensions
                                 new FileSearchMenuBarExtension(_appGrabber, _settings));
             System.Threading.Tasks.Task.Run(() =>
             {
-                try { Roda.Search.HostControl.StartLocal(); }
+                try { Indago.Engine.HostControl.StartLocal(); }
                 catch (System.Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning($"Search helper: could not start: {ex.Message}"); }
             });
 #else

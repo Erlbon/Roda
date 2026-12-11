@@ -127,4 +127,37 @@ namespace Roda.Settings.Tests
             Assert.Equal("IanitorPE", new SettingsFile<RodaSettings>(file, new RodaSettings()).Settings.MenuBrandText);
         }
     }
+
+    // 11 Dec 2026: RodaFind moved to Spoke-Indago and keeps its own copy of the theme-name rules (it used to compile
+    // Roda's file in as a link). Everything from "public const string Dark" to the end must stay the same in both.
+    public class ThemeNamesCopyTests
+    {
+        private const string From = "        public const string Dark = \"Dark\";";
+
+        [Fact]
+        public void Spoke_Indago_has_the_same_theme_name_rules_as_Roda()
+        {
+            string src = SourceFolder();
+            string roda = Rules(Path.Combine(src, "Roda.Common", "ThemeNames.cs"));
+            string copy = Rules(Path.Combine(src, "..", "Spokes", "Spoke-Indago", "src", "Indago.Find", "ThemeNames.cs"));
+            Assert.True(roda == copy, "Spokes/Spoke-Indago/src/Indago.Find/ThemeNames.cs differs from Roda.Common/ThemeNames.cs " +
+                "from \"public const string Dark\" down: copy Roda's text there (RodaFind reads Roda's saved theme names)");
+        }
+
+        private static string Rules(string file)
+        {
+            Assert.True(File.Exists(file), file + " is missing (git submodule update --init)");
+            string text = File.ReadAllText(file).Replace("\r\n", "\n");
+            int at = text.IndexOf(From, System.StringComparison.Ordinal);
+            Assert.True(at >= 0, "\"public const string Dark\" not found in " + file);
+            return text.Substring(at);
+        }
+
+        private static string SourceFolder()
+        {
+            for (var d = new DirectoryInfo(System.AppContext.BaseDirectory); d != null; d = d.Parent)
+                if (File.Exists(Path.Combine(d.FullName, "Roda.sln"))) return d.FullName;
+            throw new System.InvalidOperationException("Roda.sln not found above " + System.AppContext.BaseDirectory);
+        }
+    }
 }

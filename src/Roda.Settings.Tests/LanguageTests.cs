@@ -136,7 +136,7 @@ namespace Roda.Settings.Tests
     /// comparison lines. A $"..." string has its holes turned into {0}, {1}, ...</summary>
     internal static class SourceTexts
     {
-        private static readonly HashSet<string> SkipDirs = new(StringComparer.OrdinalIgnoreCase) { "obj", "bin", "Roda.Interop", "Roda.Search.Host" };
+        private static readonly HashSet<string> SkipDirs = new(StringComparer.OrdinalIgnoreCase) { "obj", "bin", "Roda.Interop" };
         private static readonly Regex XamlAttr = new(@"\b(Text|Header|Content|ToolTip|Title|Description|PlaceholderText|Label)=""([^""{][^""]*)""");
         private static readonly Regex CsLiteral = new(@"(\$@|@\$|\$|@)?""((?:[^""\\]|\\.)*)""");
         private static readonly Regex NonUiLine = new(
