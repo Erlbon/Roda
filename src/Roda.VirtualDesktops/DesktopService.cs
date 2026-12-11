@@ -55,9 +55,34 @@ namespace Roda.VirtualDesktops
         {
             Connect();
             Read(force: true);
-            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(300) };
+            // 2692A (11 Dec 2026): the list is read when the window in front changes (a switch of desktop brings another
+            // window to the front) and after Roda's own actions (Try reads again), with a 2 s safety timer for what
+            // gives no event (a desktop made or renamed in Task View). It was every 300 ms. Windows' documented
+            // WinEvent only; the hook stays for the life of the process.
+            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
             _timer.Tick += (s, e) => Read(force: false);
             _timer.Start();
+            try
+            {
+                _foregroundProc = OnForegroundEvent;
+                _foregroundHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _foregroundProc, 0, 0, WINEVENT_OUTOFCONTEXT);
+            }
+            catch (Exception ex) { Debug.WriteLine("Virtual desktops: no foreground event, the 2 s timer only: " + ex.Message); }
+        }
+
+        private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
+        private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
+        private delegate void WinEventProc(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
+        private WinEventProc _foregroundProc;   // kept alive: Windows calls it
+        private IntPtr _foregroundHook;
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc proc, uint pid, uint thread, uint flags);
+
+        private void OnForegroundEvent(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
+        {
+            (AppDomain.CurrentDomain.GetData("RodaWakeCount") as Action<string>)?.Invoke("winevent DesktopService 0x" + evt.ToString("X4"));   // W10 diagnostic
+            Read(force: false);
         }
 
         private void Connect()
