@@ -31,6 +31,7 @@ namespace Roda.Common
             int parentPid, string parentName)
         {
             if (HasViaShellArg(args)) return false;           // already started by Explorer, or asked to stay
+            if (SignInStartTask.HasSignInArg(args)) return false;   // started by Roda's own sign-in task: not a child of anything that may end
             if (debuggerAttached) return false;
             if (shellPid == 0) return false;                  // no shell yet: a logon start (the watchdog's case)
             if (!"explorer".Equals(shellName, StringComparison.OrdinalIgnoreCase)) return false;   // Roda is the shell

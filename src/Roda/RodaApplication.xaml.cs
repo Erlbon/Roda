@@ -158,6 +158,9 @@ namespace Roda
                 Roda.Common.Logging.StartupMarks.Mark("queued work");
                 _logger.LogInformation("Roda ready in {Ready} ms; start-up detail: {Detail}",
                     Roda.Common.Logging.StartupMarks.ElapsedMs, Roda.Common.Logging.StartupMarks.TakeDetail());
+#if !RODAPE
+                SignInStart.MoveRunValue();   // 11 Dec 2026: an earlier Roda's Run value becomes the sign-in task
+#endif
             }));
 
 #if !DEBUG

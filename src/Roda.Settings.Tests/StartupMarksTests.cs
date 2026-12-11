@@ -6,7 +6,7 @@ namespace Roda.Settings.Tests
 {
     // Roda addition (8 Dec 2026, start time): the fine start-up laps behind "Roda ready in N ms; start-up detail: ...".
     // StartupMarks is static, so the tests run one after another in one class.
-    public class StartupMarksTests
+    public partial class StartupMarksTests
     {
         [Fact]
         public void Detail_lists_the_marks_in_order_with_their_milliseconds()
