@@ -162,7 +162,8 @@ fingerprint, written to `.part`, then moved into place; a failure deletes the `.
 | The previous release kept on the server; "Roll back" installs it on request; an older release is never taken as an update | Not there | **Yes** for Roda's own update: one "Go back to the previous version" |
 | A catalog signed by the publisher vouches for the manifest; Authenticode checked with WinVerifyTrust, the root keys pinned | SHA256SUMS, GitHub's fingerprint, and the package's signature (`PartSignature`, WinVerifyTrust) | Roda's checks already cover it |
 
-**The APK reader** (`src/apk/Zip.*`, `AppManifest.*`, `Bundle.*`, about 750 lines): reads an app file on Windows with
+**The APK reader** (`src/apk/Zip.*`, `AppManifest.*`, `Bundle.*`, about 750 lines; **ported 11 Dec 2026** as
+`src/Roda.Machines/ApkFile.cs`, used when an app is added): reads an app file on Windows with
 no Android and no WineDroid. Roda today asks WineDroid (`WineDroid.Inspect`), so before WineDroid is fetched, or
 with one too old to inspect, Roda cannot name the app it is about to add.
 
