@@ -372,7 +372,9 @@ namespace Roda.FeatureDesktops.Tests
         [Fact]
         public void Every_kind_ends_its_menu_with_its_own_stop_line() // 2300A
         {
-            Assert.Equal("Stop using this screen for AI", FeatureKinds.StopText(FeatureKinds.Ai));
+            Assert.Equal("Code", FeatureKinds.DisplayName(FeatureKinds.Ai));   // 11 Dec 2026: AI is called Code
+            Assert.Equal("ai", FeatureKinds.Ai);   // the saved id stays, so a screen set up as AI is still found
+            Assert.Equal("Stop using this screen for Code", FeatureKinds.StopText(FeatureKinds.Ai));
             Assert.Equal("Stop using this screen for Media", FeatureKinds.StopText(FeatureKinds.Media));
             Assert.Equal("Stop using this screen for Web page", FeatureKinds.StopText(FeatureKinds.Web));
         }
