@@ -61,7 +61,7 @@ More tests follow for every part:
 
 What already fits: the menu bar is symmetrical round the desktop button at the screen's middle (2612B); the eight-spoke
 wheel is Roda's mark; the volume controls use a stepped edge and a stepped line (3ag); the Dark palette is slate with
-amber. What pulls against it today: the type is Microsoft's (Calibri, then Segoe UI); the menu bar's left side is icons
+amber; the type is Jost, drawn after Futura (2720, 2721; PR #118). What pulls against it today: the menu bar's left side is icons
 only (2616A); the Settings menu follows Windows' own tree and words (3u). How the direction is made concrete is open
 (section 11).
 
@@ -207,7 +207,11 @@ there and here.
 | Program panel | 260; 440 while an Android app is docked | `AppBarPanel.PanelWidthDip` (1819A, 2665A) |
 | Borderline | 10 | `EdgeStrip.StripWidthDip` (1795A, 2545) |
 
-**Type.** Calibri, then Segoe UI, then Tahoma (`GlobalFontFamily`). Sizes from the theme: 33 large title, 20 medium
+**Type.** Jost, for text and titles alike (2720: Jost, 2721: same as text; Erlend, 11 Dec 2026; PR #118). It is built
+into Roda.Common (SIL Open Font License), so it ships with Roda on any system; Segoe UI and Tahoma stay behind it only
+for characters Jost lacks (`GlobalFontFamily`, `DialogFontFamily`; in code `RodaFonts.Text`). Was Calibri. Still
+Microsoft's and to be replaced before a free system (ROADMAP 5): Bahnschrift on the watch faces, Segoe Fluent Icons for
+glyphs, Consolas for code. Sizes from the theme: 33 large title, 20 medium
 title, 14.5 large, 13 medium (the bars' text), 10 small (`Default.xaml`).
 
 ## 5. Colours
@@ -312,7 +316,7 @@ the review section or card that raised it.
 
 | Question | Source |
 |---|---|
-| The art deco look made concrete. The typeface is on its own page, cards 2720 (text) and 2721 (titles): https://claude.ai/artifact/8Zc5DbdtQxYJoad9sGz9TH. The rest: Roda's own typeface (a geometric face with an open licence, shipped with Roda, in place of Calibri and Segoe UI, which are Microsoft's and would not come along to a free system under Roda, ROADMAP 5), corners (stepped or cut, or rounded as in PR 108), the ornament (thin double lines, the wheel as a sunburst, stepped edges), the icon style, and which parts to take from old desktops (section 1). Mockups of the bars, a menu and the status panel side by side | The direction (section 1) |
+| The art deco look made concrete. The typeface is decided: Jost for text and titles (2720, 2721; PR #118). The rest: corners (stepped or cut, or rounded as in PR 108), the ornament (thin double lines, the wheel as a sunburst, stepped edges), the icon style, and which parts to take from old desktops (section 1). Mockups of the bars, a menu and the status panel side by side | The direction (section 1) |
 | Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
 | Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
 | Depth beyond the menu bar: the menu bar's buttons are settled (flat at rest, raised on hover, pushed in while open; section 1). Open: whether the window bar's buttons, menus' rows, panels and windows follow the same way, the pressed state drawn the same everywhere, and the light's direction written as theme keys | The depth principle (section 1); PR #117 |
