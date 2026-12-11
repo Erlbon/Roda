@@ -123,8 +123,15 @@ person what they could press without reading or hovering. That serves the novice
 
 Already this way: Metal Light draws its buttons raised, lit from above (`#F2F3F5` at the top to `#D3D6DB` at the
 bottom, framed `#9AA0A8`). Free to take under the legal line: the principle. Staying out: Apple's own Aqua drawings,
-pinstripes and brushed-metal textures as Apple made them. Where this meets a decision already made (menu-bar items flat
-at rest, 2590A) is listed in section 11.
+pinstripes and brushed-metal textures as Apple made them.
+
+On the bars, depth and flat go together. Erlend, 11 Dec 2026: "The ux review said we should not have buttons in the top
+all the time. So I tried to do that, it only took the folders, but not the system menus. That was the flat part I
+referred to. When hovering, they should have depth". So the menu bar's buttons are flat at rest (2590A: no button shown
+all the time) and raised under the pointer; this is what 2590A meant, not a reversal of it. "They should be flat" (10 Dec)
+meant flat at rest. PR #117 fixes the system menus (Roda, Programs, Places, Machines, Settings), which came back boxed
+whenever the theme was loaded again, and draws the raised and pushed-in looks (theme keys `MenuHeaderButtonRaised` and
+`MenuHeaderButtonSunken`).
 
 The rest of the idea, as decided:
 
@@ -239,8 +246,8 @@ Which of these keep the accent is open (section 11).
 | State | How it looks | Card |
 |---|---|---|
 | Rest | Flat: no box, no border, on the menu bar and the window bar | 2590A |
-| Hover | A frame (amber line on the menu bar); the window button's close cross shows | 2590A, 2591A |
-| Open (its menu is open) | The same frame as hover, kept while open | 2590A |
+| Hover | Raised, lit from above, with the theme's hover frame (amber or blue line) on the menu bar; the window button's close cross shows | 2590A, Erlend 11 Dec 2026 (PR #117), 2591A |
+| Open (its menu is open) | Pushed in (darker at the top), with the open frame, kept while open | 2590A, the depth principle (PR #117) |
 | Active (the window in front) | Its window button gets the amber-topped box, and keeps its close cross | 2591A; `RodaBar.xaml` |
 | Minimised | The whole window button dimmed; no italics | 2595A |
 | Not responding, asking for attention, just opened | States of a window button | `RodaBar.xaml` (questions 110-120) |
@@ -306,7 +313,7 @@ the review section or card that raised it.
 | The art deco look made concrete. The typeface is on its own page, cards 2720 (text) and 2721 (titles): https://claude.ai/artifact/8Zc5DbdtQxYJoad9sGz9TH. The rest: Roda's own typeface (a geometric face with an open licence, shipped with Roda, in place of Calibri and Segoe UI, which are Microsoft's and would not come along to a free system under Roda, ROADMAP 5), corners (stepped or cut, or rounded as in PR 108), the ornament (thin double lines, the wheel as a sunburst, stepped edges), the icon style, and which parts to take from old desktops (section 1). Mockups of the bars, a menu and the status panel side by side | The direction (section 1) |
 | Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
 | Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
-| Depth on the bars: 2590A made menu-bar items flat at rest, and Erlend asked for the left side's icon buttons to be flat on 10 Dec 2026 ("they should be flat", 2616A as built). Whether the depth principle changes that, for some or all of the bars' buttons, or the bars stay flat while menus, panels and windows get depth. A reversal of 2590A if chosen. Also: the pressed state drawn the same everywhere, and the light's direction written as theme keys | The depth principle (section 1); 2590A |
+| Depth beyond the menu bar: the menu bar's buttons are settled (flat at rest, raised on hover, pushed in while open; section 1). Open: whether the window bar's buttons, menus' rows, panels and windows follow the same way, the pressed state drawn the same everywhere, and the light's direction written as theme keys | The depth principle (section 1); PR #117 |
 | Novice first: names beside the menu bar's icons on by default, and the words of the Settings menu (Windows' terms or Roda's) | The direction; 2680; 3u |
 | What the accent (amber, or blued steel in the Metal themes) means: one meaning ("you are here") or a short list, and which uses in section 5 move to the text colour or a new key | Review 2, item 6 of section 4 |
 | One switcher: which of the window bar, Window list, Switch and Alt+Tab is primary, and whether Roda takes Alt+Tab | Review 3.2, goal 3; ROADMAP 4 (task switcher); 1611B |

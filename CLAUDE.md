@@ -15,7 +15,7 @@ or Linux; a graphical identity of its own, distinct from Windows. Details and wh
 
 **Erlend's taste** (11 Dec 2026): a fan of old desktops and technology. Parts from BeOS and the likes are welcome (the
 volume control's stepped wedge is the model). Overlap with other systems, Apple's included, is fine; only what a company
-owns in law stays out (names, logos, registered designs, its icons, fonts and sounds). Depth shows what can be pressed (the old Mac OS X look's best idea, `docs/design.md`). Metal Light is the theme in daily use, so show it first in mockups.
+owns in law stays out (names, logos, registered designs, its icons, fonts and sounds). Depth shows what can be pressed (the old Mac OS X look's best idea, `docs/design.md`). On the bars that means flat at rest and raised under the pointer (2590A as Erlend meant it, 11 Dec 2026): not a box all the time, and not flat on hover. Metal Light is the theme in daily use, so show it first in mockups.
 
 **Choices, not fixes.** A change to what Roda looks like is Erlend's choice: a decision page with mockups first, then the
 build. Question numbers are claimed in `docs/action-centre-handover.md` before a page uses them.
