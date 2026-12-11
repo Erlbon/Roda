@@ -35,6 +35,9 @@ namespace Roda.ActionCentre
 
         public bool Any => Strips.Count > 0;
 
+        /// <summary>The pointer came into one of the strips (2690A): the host starts its fast edge check.</summary>
+        public event Action<EdgeStrip> StripEntered;
+
         public void Build(bool pinned, double panelWidthDip)
         {
             if (_shell == null) return;
@@ -62,6 +65,7 @@ namespace Roda.ActionCentre
                 {
                     var strip = new EdgeStrip(_shell.AppBarManager, _shell.ExplorerHelper, _shell.FullScreenHelper, s, Side);
                     _prepare?.Invoke(strip);
+                    strip.PointerEntered += s => StripEntered?.Invoke(s);
                     strip.Show();
                     Strips.Add(strip);
                 }
