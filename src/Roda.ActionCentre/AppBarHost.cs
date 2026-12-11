@@ -25,7 +25,10 @@ namespace Roda.ActionCentre
         private readonly IAppBarPrograms _programs;
         private readonly EdgeStripSet _edges;
         private readonly EdgeTrigger _trigger = new EdgeTrigger();
-        private readonly DispatcherTimer _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        // 2690A (11 Dec 2026): as in ActionCentreHost, the 100 ms edge check runs only while it has work (EdgePolling),
+        // and the slow jobs (the foreground note, the list while the fast check is off, the panel's place) run once a second.
+        private readonly DispatcherTimer _edgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        private readonly DispatcherTimer _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private readonly WindowWatcher _windows;
         private AppBarPanel _panel;
         private int _tick;
@@ -65,11 +68,14 @@ namespace Roda.ActionCentre
             _panel.PinChanged += OnPinChanged;
             _programs.PinnedChanged += OnPinnedChanged;
             _windows.IconsArrived += MarkDirty;
+            _edges.StripEntered += OnStripEntered;
             _edges.Build(_options.Pinned, AppBarPanel.PanelWidthDip);
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
-            _timer.Tick += OnTick;
-            _timer.Start();
+            _edgeTimer.Tick += OnTick;
+            _slowTimer.Tick += OnSlowTick;
+            _slowTimer.Start();
+            if (!_edges.Any) _edgeTimer.Start();   // no strips (the preview rig): the old check, all the time
             // 1845B, 2195A: the list follows the desktop you are on
             _desktops = Roda.VirtualDesktops.DesktopService.Start();
             _desktops.Changed += OnDesktopsChanged;
@@ -87,7 +93,9 @@ namespace Roda.ActionCentre
 
         private void End()
         {
-            _timer.Stop();
+            _edgeTimer.Stop();
+            _slowTimer.Stop();
+            _edges.StripEntered -= OnStripEntered;
             if (_desktops != null) _desktops.Changed -= OnDesktopsChanged;
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             ScreenRoles.Changed -= OnDisplaySettingsChanged;
@@ -170,6 +178,15 @@ namespace Roda.ActionCentre
             if (_panel == null) return;
             if (pinned) OpenPanel();
             _panel.SetPinned(pinned);
+            if (!pinned) StartEdgeCheck();   // an unpinned panel stays open until the pointer has been away a moment
+        }
+
+        /// <summary>The pointer came into a strip: start the fast check (2690A).</summary>
+        private void OnStripEntered(EdgeStrip strip) => StartEdgeCheck();
+
+        private void StartEdgeCheck()
+        {
+            if (_panel != null && !_edgeTimer.IsEnabled) _edgeTimer.Start();
         }
 
         private void OpenOnStrip(EdgeStrip strip)
@@ -182,8 +199,10 @@ namespace Roda.ActionCentre
         private void Open(bool manual)
         {
             if (manual) _trigger.OpenManually(DateTime.Now);
+            _windows.NoteForeground();   // the window in front before the panel came (it is no longer noted ten times a second)
             _listDirty = true;
             RefreshList();
+            StartEdgeCheck();
             if (_edges.Current != null) _panel.SlideIn(TargetFor(_edges.Current));
             else _panel.SlideIn();
         }
@@ -210,11 +229,29 @@ namespace Roda.ActionCentre
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("App bar: reading the programs: " + ex.Message); }
         }
 
+        /// <summary>Once a second (2690A): the foreground note, the list and the panel's place when the fast check is
+        /// off (a pinned panel), and a safety net for the edge check (a mouse-enter that was missed).</summary>
+        private void OnSlowTick(object sender, EventArgs e)
+        {
+            if (_panel == null) return;
+            _windows.NoteForeground();
+
+            if (_panel.IsShown)
+            {
+                // the list follows windows opening, closing and changing titles; the panel follows its work area
+                if (!_edgeTimer.IsEnabled) RefreshList();
+                if (_edges.Any && _edges.Current != null) _panel.MoveTo(TargetFor(_edges.Current));
+            }
+
+            if (!_edgeTimer.IsEnabled
+                && EdgePolling.NeedsFast(_edges.Any, _panel.IsShown, _options.Pinned, !_panel.IsShown && _edges.Hit(Cursor.Position) != null))
+                _edgeTimer.Start();
+        }
+
         private void OnTick(object sender, EventArgs e)
         {
             if (_panel == null) return;
             _tick++;
-            _windows.NoteForeground();
 
             // While shown, the list follows windows opening, closing and changing titles (twice a second).
             if (_panel.IsShown && (_listDirty || _tick % 5 == 0)) RefreshList();
@@ -227,7 +264,6 @@ namespace Roda.ActionCentre
                 EdgeStrip hit = _edges.Hit(p);
                 if (hit != null && hit != _edges.Current && !_panel.IsShown && !_options.Pinned) _edges.Current = hit;
                 nearEdge = hit != null && hit == _edges.Current;
-                if (_tick % 10 == 0 && _panel.IsShown && _edges.Current != null) _panel.MoveTo(TargetFor(_edges.Current));
             }
             else
             {
@@ -243,6 +279,9 @@ namespace Roda.ActionCentre
             EdgeAction a = _trigger.Update(DateTime.Now, nearEdge, overPanel, _options.Pinned, suppressed);
             if (a == EdgeAction.Open) Open(manual: false);
             else if (a == EdgeAction.Close) _panel.SlideOut();
+
+            // nothing left to watch: the pointer is away and the panel is shut (or pinned open)
+            if (EdgePolling.CanStop(_edges.Any, _panel.IsShown, _options.Pinned, _trigger.IsOpen, nearEdge)) _edgeTimer.Stop();
         }
     }
 }

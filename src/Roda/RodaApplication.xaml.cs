@@ -143,6 +143,8 @@ namespace Roda
 
             ShellHelper.SetShellReadyEvent();
 
+            WakeTrace.Start(Dispatcher);   // W10 diagnostic: off unless RODA_WAKE_TRACE=1
+
             // RodaPE change (2 Dec 2026, card 407): one start-time line, before Windows' login items are run
             // RodaPE change (2 Dec 2026, card 449): laps in the order they run, the bars after the desktop
             _logger.LogInformation("Roda started in {Total} ms (host {Host}, theme {Theme}, services {Services}, desktop {Desktop}, bars {Bars})",

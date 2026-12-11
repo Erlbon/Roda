@@ -1991,7 +1991,7 @@ corrected the same day: the first record wrongly kept the menus' names; next fre
 panel's clock block (claimed 10 Dec 2026 as 2630-2649 on branch claude/clock-retire-226cf1, which reached main later
 through pull request 89; page roda-clock-retire; answered 10 Dec: 2630C 2631A 2632A 2633A 2634A 2635A 2636A 2637B
 2638A 2639A 2640A 2641A, with notes on 2630 and 2631; RodaPE's bar clock stays, answered "A" in chat; 2642-2649 given
-up): say which thread when quoting 2630-2641. 2650-2669 Android apps in the program panel, with WineDroid as an outside engine (claimed 10 Dec 2026, branch claude/program-panel-android-apps-deaf0f; page roda-android-apps, outside the repo; widened the same day to the left bar as a room manager, with Android apps as its first room; all answered 10 Dec 2026: 2650A 2651A 2652B 2653C 2654B 2655A 2656A 2657A 2658A 2659A 2660B 2661B 2662A 2663A 2664C 2665A 2666A 2667A 2668A 2669A, see ROADMAP 3ad; the range is full). 2670-2679 the Spoke Manager's first slice (claimed 10 Dec 2026, branch claude/spoke-manager-slice1; page roda-spoke-manager-slice1, outside the repo; 2670-2672 answered 10 Dec 2026: 2670A 2671A 2672C, see ROADMAP 3ac; 2673-2677 the second slice, answered 11 Dec 2026: 2673A 2674A 2675A 2676B 2677A, page roda-spoke-slice2, branch claude/spoke-manager-slice2; next free in it 2678). 2680-2689 claimed 10 Dec 2026 for the desktop button and status panel build (branch claude/desktop-centre-build, ROADMAP 3ab): 2680 is the setting that shows names beside the left-side icon buttons. Next free 2690 for other threads.
+up): say which thread when quoting 2630-2641. 2650-2669 Android apps in the program panel, with WineDroid as an outside engine (claimed 10 Dec 2026, branch claude/program-panel-android-apps-deaf0f; page roda-android-apps, outside the repo; widened the same day to the left bar as a room manager, with Android apps as its first room; all answered 10 Dec 2026: 2650A 2651A 2652B 2653C 2654B 2655A 2656A 2657A 2658A 2659A 2660B 2661B 2662A 2663A 2664C 2665A 2666A 2667A 2668A 2669A, see ROADMAP 3ad; the range is full). 2670-2679 the Spoke Manager's first slice (claimed 10 Dec 2026, branch claude/spoke-manager-slice1; page roda-spoke-manager-slice1, outside the repo; 2670-2672 answered 10 Dec 2026: 2670A 2671A 2672C, see ROADMAP 3ac; 2673-2677 the second slice, answered 11 Dec 2026: 2673A 2674A 2675A 2676B 2677A, page roda-spoke-slice2, branch claude/spoke-manager-slice2; next free in it 2678). 2680-2689 claimed 10 Dec 2026 for the desktop button and status panel build (branch claude/desktop-centre-build, ROADMAP 3ab): 2680 is the setting that shows names beside the left-side icon buttons. 2690-2699 fewer wake-ups in an idle Roda (claimed 11 Dec 2026, worklist W10, branch claude/wake-fixes; page roda-timer-decisions, outside the repo; answered 11 Dec 2026 about 09:25: 2690A 2691A 2692A 2693A 2694B 2695B 2696B 2697A 2698A; on 2691 Erlend asked "Will these disappear if we run Roda as a shell?", answered in chat: the taskbar check does, the tray check does not; see ROADMAP 3af; 2699 free). Next free 2700 for other threads.
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
@@ -2113,3 +2113,22 @@ capture rectangles that hold other people's programs.
 Roda.Mcp (`dev/Roda.Mcp`, net10, never shipped) offers the same as MCP tools, plus roda_build, roda_start,
 roda_quit, roda_rebuild and roda_test. Claude Code starts it from the repository's `.mcp.json` after you approve the
 "roda" server once.
+
+## Counting what wakes an idle Roda (W10, 2697A; 11 Dec 2026)
+
+An idle program should sleep. The wake-up counter (`src/Roda.Common/WakeTrace.cs`) tells what wakes Roda's UI thread
+and how often. It is off by default and costs nothing then.
+
+- Switch it on with an empty file `wake-trace.on` beside Roda.exe (a Roda started from a terminal restarts itself through
+  Explorer and gets Explorer's environment, so an environment variable alone does not reach it), or with
+  `RODA_WAKE_TRACE=1` where the environment does reach the process. Restart Roda.
+- Every 20 seconds it writes one line to the log and to `wake-trace.txt` beside Roda.exe: posted and sent window
+  messages, dispatcher jobs, and WinEvent callbacks, each per second, with the top sources named. A timer tick is a
+  dispatcher job named after its handler (for example `ActionCentreHost.OnTick`). WinEvent hooks count themselves by
+  name ("winevent ..."); a new hook should add one `WakeTrace.Count` line to its callback (a part without a reference
+  to Roda.Common uses the `RodaWakeCount` entry of the app domain, as DesktopService does).
+- Measure with the laptop idle, about a minute or more, and read the reports after the first one (the start-up work
+  settles within a minute). Switch it off again by deleting the file.
+- The limit for an idle Roda is in ROADMAP 3af. Check it with the counter before each release.
+- Rules this work set: no timer under a second without a reason (use the control's own event, a WinEvent, or the
+  strip's mouse-enter); a reason and a note in the log for every one that stays.
