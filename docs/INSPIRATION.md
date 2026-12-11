@@ -504,15 +504,15 @@ look, mainly apple os."
 - Taken: the principles (design is how it works, concision, sane defaults, no manual needed, no
   setup before use, always saved, undo instead of a warning, bottom line first, icon rules).
   Written into `docs/design.md`, section 1.
-- Not taken: the look. elementary is often taken for a Mac; Roda's look is to be its own (art
-  deco, `docs/design.md`).
+- Not taken: the look. Roda's look is its own (art deco, `docs/design.md`).
 
 ## Old desktops (added 11 Dec 2026)
 
 Erlend, 11 Dec 2026: "Note that I am a fan of outdated and ancient os desktops and technology.
 Like the new stepped wedge volume control. Picking stuff from beos and the likes are on the
-table." The rule for how much to take is in `docs/design.md`, section 1: a part, made Roda's,
-never a whole look; Apple's line (NeXTSTEP included) is the one to watch most.
+table." The rule is in `docs/design.md`, section 1: take parts and make them Roda's.
+made Roda's. Overlap with any system is fine; what a company owns in law (names, logos,
+registered designs, its icons, fonts and sounds) stays out (Erlend, 11 Dec 2026).
 
 Licences below are from memory and are to be checked before any code is ported; until then,
 ideas only.
