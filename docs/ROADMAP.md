@@ -1337,7 +1337,8 @@ idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the 
   - **First checks, on a PC:** install it from its release; do its apps show in the Programs menu and on the window
     bar with their own names and icons; do its commands answer as the README says.
   - **Code to take** (read 11 Dec 2026, `INSPIRATION-VALUE.md`, "WSA-Next's updater and APK reader, read"): for
-    `ReleaseFetch`, resuming broken downloads, retries that wait for the network, and a size limit while downloading;
+    `ReleaseFetch`, resuming broken downloads, retries that wait for the network, and a size limit while downloading
+    (**built 11 Dec 2026**);
     for Roda's own update, going back to the previous version; for the Android room, reading an app's name and version
     from the file itself, `.apks`, `.apkm` and `.xapk` included, and the newer / same / older rule. MIT, ported to C#
     with its notice.

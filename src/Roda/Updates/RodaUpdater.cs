@@ -116,10 +116,16 @@ namespace Roda.Updates
                 {
                     if (TryDelete(f)) ShellLogger.Info($"Updates: deleted {f}, the setup of an earlier update");
                 }
-                // Spoke Manager (10 Dec 2026): a download that was cut off, and a part's package left by a failed Add
-                foreach (string f in Directory.GetFiles(folder, "*.part").Concat(Directory.GetFiles(folder, "*.zip")))
+                // Spoke Manager (10 Dec 2026): a part's package left by a failed Add
+                foreach (string f in Directory.GetFiles(folder, "*.zip"))
                 {
                     if (TryDelete(f)) ShellLogger.Info($"Updates: deleted {f}, left by an earlier download");
+                }
+                // A download that was cut off stays a week, so the next try goes on from where it stopped (DownloadRules)
+                foreach (string f in Directory.GetFiles(folder, "*.part"))
+                {
+                    if (DownloadRules.StalePartial(File.GetLastWriteTimeUtc(f), DateTime.UtcNow) && TryDelete(f))
+                        ShellLogger.Info($"Updates: deleted {f}, a download cut off more than a week ago");
                 }
             }
             catch (Exception e)
