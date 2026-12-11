@@ -10,11 +10,30 @@ namespace Roda.Settings.Tests
     {
         private static string Src(params string[] parts)
         {
+            return File.ReadAllText(SrcPath(parts));
+        }
+
+        private static string SrcPath(params string[] parts)
+        {
             string dir = AppContext.BaseDirectory;
             while (dir != null && !File.Exists(Path.Combine(dir, "Roda.sln")) && !Directory.Exists(Path.Combine(dir, "Roda.Taskbar")))
                 dir = Path.GetDirectoryName(dir);
             Assert.NotNull(dir);
-            return File.ReadAllText(Path.Combine(dir, Path.Combine(parts)));
+            return Path.Combine(dir, Path.Combine(parts));
+        }
+
+        // 2720 2721 (11 Dec 2026): Roda's typeface is Jost, for text and titles. Erlend: "2720: Jost · 2721: same as text".
+        [Fact]
+        public void Rodas_typeface_is_Jost_and_ships_with_Roda_2720()
+        {
+            string theme = Src("Roda", "Themes", "Default.xaml");
+            Assert.Contains("<FontFamily x:Key=\"GlobalFontFamily\">pack://application:,,,/Roda.Common;component/Fonts/#Jost,", theme);
+            Assert.Contains("<FontFamily x:Key=\"DialogFontFamily\">pack://application:,,,/Roda.Common;component/Fonts/#Jost,", theme);
+            Assert.DoesNotContain("Calibri", Src("Roda.Taskbar", "RodaBar.xaml"));
+            Assert.Contains("<Resource Include=\"Fonts\\Jost-*.ttf\" />", Src("Roda.Common", "Roda.Common.csproj"));
+            foreach (string weight in new[] { "Light", "Regular", "Medium", "SemiBold", "Bold", "Italic" })
+                Assert.True(File.Exists(SrcPath("Roda.Common", "Fonts", "Jost-" + weight + ".ttf")), weight);
+            Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "Jost-OFL.txt"));
         }
 
         [Fact]

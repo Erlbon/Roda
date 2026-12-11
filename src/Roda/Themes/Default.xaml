@@ -6,8 +6,12 @@
     <!-- Font resources -->
     <!-- RodaPE change (2 Dec 2026): fallbacks. WinPE has no Corbel; a TextBox whose fonts are all missing makes WPF
          call FailFast (the Restart... / Shut down... confirm box crashed Roda). Segoe UI and Tahoma are in every WinPE. -->
-    <FontFamily x:Key="DialogFontFamily">Corbel, Segoe UI, Tahoma</FontFamily>
-    <FontFamily x:Key="GlobalFontFamily">Calibri, Segoe UI, Tahoma</FontFamily>
+    <!-- Roda change (11 Dec 2026, 2720 2721): Roda's typeface is Jost, for text and titles alike (Erlend: "2720: Jost ·
+         2721: same as text"). Jost is drawn after Futura (1927), fits the art deco direction, is free to ship with
+         Roda on any system (SIL Open Font License) and is built into Roda.Common. Segoe UI and Tahoma stay behind it
+         only for characters Jost lacks. Was Calibri (and Corbel for dialogs), Microsoft's, licensed only with Windows. -->
+    <FontFamily x:Key="DialogFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Jost, Segoe UI, Tahoma</FontFamily>
+    <FontFamily x:Key="GlobalFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Jost, Segoe UI, Tahoma</FontFamily>
 
     <system:Double x:Key="LargeTitleFontSize">33</system:Double>
     <system:Double x:Key="MediumTitleFontSize">20</system:Double>
@@ -16,7 +20,7 @@
     <system:Double x:Key="SmallFontSize">10</system:Double>
 
     <!-- Roda change (6 Dec 2026, 1884A): this base layer is loaded under every theme and is Roda's own shape and the
-         Dark theme's colours (Ianitor's slate palette and amber, its boxed rounded bar buttons, drawn icons, Calibri).
+         Dark theme's colours (Ianitor's slate palette and amber, its boxed rounded bar buttons, drawn icons; Calibri until 11 Dec 2026, now Jost).
          Cairo's shape is gone. Dark.xaml adds nothing; Light, Glass, Metal Light and Metal Dark set their colours on top.
          Menu shadows stay here for the desktop; the PE build removes them in code (1890B, card 445A). -->
 
