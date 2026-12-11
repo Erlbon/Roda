@@ -159,6 +159,22 @@ namespace Roda.Common
             set => Set(ref _searchHotKey, value);
         }
 
+        // Roda addition (11 Dec 2026, 1629B): the search in the centre of the screen. Alt+Space is also Windows' own
+        // window menu (move, size, close); while Roda holds the key that menu is reached by right-clicking a title bar.
+        private bool _enableCentreSearchHotKey = true;
+        public bool EnableCentreSearchHotKey
+        {
+            get => _enableCentreSearchHotKey;
+            set => Set(ref _enableCentreSearchHotKey, value);
+        }
+
+        private string[] _centreSearchHotKey = { "Alt", "None", "Space" };
+        public string[] CentreSearchHotKey
+        {
+            get => _centreSearchHotKey;
+            set => Set(ref _centreSearchHotKey, value);
+        }
+
         private bool _enableActionCentreHotKey = false;
         public bool EnableActionCentreHotKey
         {

@@ -1,0 +1,208 @@
+<Window x:Class="Roda.Search.Shell.CentreSearchWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Roda.Search.Shell"
+        Title="Roda search"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        ShowActivated="True"
+        Topmost="True"
+        WindowStartupLocation="Manual"
+        UseLayoutRounding="True"
+        Deactivated="Window_Deactivated"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Closing="Window_Closing">
+    <!-- The search in the centre of the screen (1629B, 11 Dec 2026): Alt+Space brings the search toward the user, for
+         the more serious queries; the box in the menu bar stays for quick ones. The window covers the work area of the
+         screen with the mouse on it and dims it a little; the search sits in the middle, a little above centre, and its
+         list drops down under it. Esc, Alt+Space again, a click beside it or another window closes it. -->
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <DataTemplate x:Key="HeaderRowTemplate">
+            <TextBlock Margin="22,10,22,4"
+                       VerticalAlignment="Bottom"
+                       Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
+                       FontSize="{DynamicResource ResourceKey=MediumFontSize}"
+                       FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                       FontWeight="SemiBold"
+                       Text="{Binding Title}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="MessageRowTemplate">
+            <TextBlock Margin="22,0"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
+                       FontSize="{DynamicResource ResourceKey=LargeFontSize}"
+                       FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                       TextWrapping="Wrap"
+                       Text="{Binding Title}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="ItemRowTemplate">
+            <Border Background="Transparent"
+                    Cursor="Hand"
+                    Padding="22,6"
+                    ToolTip="{Binding ToolTip}"
+                    MouseLeftButtonUp="Row_MouseLeftButtonUp">
+                <DockPanel VerticalAlignment="Center">
+                    <Image DockPanel.Dock="Left"
+                           Source="{Binding Icon}"
+                           Height="32"
+                           Width="32"
+                           Margin="0,0,14,0"
+                           Visibility="{Binding HasIcon, Converter={StaticResource BoolToVisibility}}" />
+                    <StackPanel Orientation="Vertical"
+                                VerticalAlignment="Center">
+                        <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                                   FontSize="17"
+                                   FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                   Text="{Binding Title}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
+                                   FontSize="{DynamicResource ResourceKey=MediumFontSize}"
+                                   FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                   Text="{Binding Subtitle}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+
+        <local:SearchRowTemplateSelector x:Key="RowTemplateSelector"
+                                         Header="{StaticResource HeaderRowTemplate}"
+                                         Message="{StaticResource MessageRowTemplate}"
+                                         Item="{StaticResource ItemRowTemplate}" />
+    </Window.Resources>
+
+    <Grid x:Name="Backdrop"
+          Background="#33000000"
+          MouseLeftButtonDown="Backdrop_MouseLeftButtonDown">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="22*" />
+            <RowDefinition Height="78*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="1"
+                MaxWidth="760"
+                Margin="24,0,24,48"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Top"
+                Background="{DynamicResource ResourceKey=SearchResultBackground0}"
+                BorderBrush="{DynamicResource ResourceKey=MenuBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="12">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="28"
+                                  ShadowDepth="6"
+                                  Opacity="0.45" />
+            </Border.Effect>
+            <DockPanel>
+                <Border DockPanel.Dock="Top"
+                        Background="{DynamicResource ResourceKey=SearchTitleBackground}"
+                        CornerRadius="11,11,0,0"
+                        Padding="20,14,16,14">
+                    <DockPanel>
+                        <Image DockPanel.Dock="Left"
+                               Source="{DynamicResource SearchIcon}"
+                               Width="38"
+                               Height="22"
+                               Margin="0,0,12,0" />
+                        <!-- the name searchStr is used by the theme's clear-button style -->
+                        <Button DockPanel.Dock="Right"
+                                Style="{StaticResource SearchTextBoxClearButton}"
+                                Content="r"
+                                Name="btnClearSearch"
+                                VerticalAlignment="Center"
+                                Margin="8,0,0,0"
+                                Click="btnClearSearch_Click" />
+                        <Grid>
+                            <TextBlock x:Name="txtHint"
+                                       IsHitTestVisible="False"
+                                       VerticalAlignment="Center"
+                                       Margin="2,0,0,0"
+                                       FontSize="22"
+                                       FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                       Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
+                                       Text="Programs, files, machines and the clock" />
+                            <TextBox Name="searchStr"
+                                     FontSize="22"
+                                     FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                     Background="Transparent"
+                                     Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                                     CaretBrush="{DynamicResource ResourceKey=SearchResultText}"
+                                     BorderThickness="0"
+                                     Padding="0"
+                                     VerticalContentAlignment="Center"
+                                     TextChanged="searchStr_TextChanged"
+                                     PreviewKeyDown="searchStr_PreviewKeyDown" />
+                        </Grid>
+                    </DockPanel>
+                </Border>
+                <ListView BorderThickness="0"
+                          Background="{x:Null}"
+                          MinHeight="0"
+                          Margin="0,0,0,8"
+                          Name="lstResults"
+                          ItemTemplateSelector="{StaticResource RowTemplateSelector}"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem"
+                               BasedOn="{StaticResource RodaSearchResultsItemStyle}">
+                            <Setter Property="HorizontalContentAlignment"
+                                    Value="Stretch" />
+                            <Setter Property="Height"
+                                    Value="Auto" />
+                            <Setter Property="MinHeight"
+                                    Value="52" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="{x:Type ListViewItem}">
+                                        <Border x:Name="Border"
+                                                BorderThickness="0"
+                                                Background="{TemplateBinding Background}">
+                                            <ContentPresenter VerticalAlignment="Stretch" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected"
+                                                     Value="True">
+                                                <Setter TargetName="Border"
+                                                        Property="Background"
+                                                        Value="{DynamicResource ResourceKey=SearchResultHover}" />
+                                            </Trigger>
+                                            <Trigger Property="IsMouseOver"
+                                                     Value="True">
+                                                <Setter TargetName="Border"
+                                                        Property="Background"
+                                                        Value="{DynamicResource ResourceKey=SearchResultHover}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsHeader}"
+                                             Value="True">
+                                    <Setter Property="MinHeight"
+                                            Value="30" />
+                                    <Setter Property="IsHitTestVisible"
+                                            Value="False" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsMessage}"
+                                             Value="True">
+                                    <Setter Property="MinHeight"
+                                            Value="44" />
+                                    <Setter Property="IsHitTestVisible"
+                                            Value="False" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                </ListView>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

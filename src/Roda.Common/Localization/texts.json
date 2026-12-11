@@ -1990,6 +1990,7 @@
   "sKeys_RodaMenu": "Åpne Roda-menyen",
   "sKeys_Run": "Kjør en kommando",
   "sKeys_SearchBox": "Søkefeltet",
+  "sKeys_CentreSearch": "Søket midt på skjermen",
   "sKeys_ShowDesktop": "Vis skrivebordet",
   "sKeys_SystemProperties": "Systemegenskaper",
   "sKeys_ThisPC": "Åpne Denne PC-en",
@@ -3283,6 +3284,10 @@
   "No bar": "Ingen linje",
   "Calendar": "Kalender",
   "Search box": "Søkefelt",
+  "Search in the centre": "Søk midt på skjermen",
+  "Programs, files, machines and the clock": "Programmer, filer, maskiner og klokken",
+  "Programs, files and the clock": "Programmer, filer og klokken",
+  "Roda search": "Roda-søk",
   "Settings menu": "Innstillingsmenyen",
   "Windows or another program already uses this key; pick another.": "Windows eller et annet program bruker allerede denne hurtigtasten; velg en annen.",
   "How much of what is behind shows through the menu bar, the action centre, the app bar and RodaBar. Each theme keeps its own step; Glass starts at Strong.": "Hvor mye av det som ligger bak, som synes gjennom menylinjen, handlingssenteret, programlinjen og RodaBar. Hvert tema har sitt eget trinn; Glass starter på Sterk.",
@@ -5713,6 +5718,8 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Centre search": "log (names the centre search in the log, SearchSession)",
+  ": Programs list": "log (the name of the thread that reads the Programs list, SearchSession)",
   "Arrow": "name (a Windows cursor's registry value)",
   "Crosshair": "name (a Windows cursor's registry value)",
   "Hand": "name (a Windows cursor's registry value)",

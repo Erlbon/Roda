@@ -319,6 +319,7 @@ namespace Roda.Common.Localization
             { "sWhatIsWhere_RodaBar", "RodaBar: one button for each open window, with Show desktop at the end." },
             { "sWhatIsWhere_Overlay", "The desktop overlay: your desktop over your windows, without moving them." },
             { "sKeys_SearchBox", "The search box" },
+            { "sKeys_CentreSearch", "The search in the centre of the screen" },
             { "sKeys_Run", "Run a command" },
             { "sKeys_ShowDesktop", "Show the desktop" },
             { "sKeys_ThisPC", "Open This PC" },
