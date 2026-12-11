@@ -31,6 +31,7 @@ namespace Roda.Search.Shell
         private readonly int _maxFiles;
         private readonly string _logName;
         private readonly IAppGrabber _appGrabber;
+        private readonly ManagedShell.ShellManager _shell;
         private readonly TextBox _input;
         private readonly ListView _list;
         private readonly Func<bool> _isOpen;
@@ -47,10 +48,11 @@ namespace Roda.Search.Shell
         /// <param name="isOpen">Whether the host shows the field now.</param>
         /// <param name="close">Closes the host (a row was chosen).</param>
         /// <param name="logName">Names the host in the log ("Search box").</param>
-        public SearchSession(IAppGrabber appGrabber, TextBox input, ListView list, Func<bool> isOpen, Action close,
-                             int maxPrograms, int maxFiles, string logName)
+        public SearchSession(IAppGrabber appGrabber, ManagedShell.ShellManager shell, TextBox input, ListView list,
+                             Func<bool> isOpen, Action close, int maxPrograms, int maxFiles, string logName)
         {
             _appGrabber = appGrabber;
+            _shell = shell;
             _input = input;
             _list = list;
             _isOpen = isOpen;
@@ -103,6 +105,7 @@ namespace Roda.Search.Shell
             ClockRow(_input.Text);   // the leading space is what makes it a command (2558A), so not the trimmed text
             CalcRow(text);
             MachineRows(text);
+            WindowRows(text);
             if (programRows.Count > 0)
             {
                 _rows.Add(SearchRow.Header("Programs"));
@@ -177,6 +180,45 @@ namespace Roda.Search.Shell
         {
             try { Clipboard.SetText(copy); }
             catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not copy: " + ex.Message); }
+        }
+
+        // Roda addition (11 Dec 2026, 1629B; Erlend: "add switching to open windows by name"): open windows whose
+        // title or program name holds every word, the one used last first, as many as there are program rows. The
+        // first is chosen, so Enter switches to it (to its desktop first if it is on another).
+        private List<Roda.ActionCentre.OpenWindow> FindWindows(string text)
+        {
+            try { return Roda.ActionCentre.OpenWindows.Find(_shell, text, _maxPrograms); }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"{_logName}: could not read the open windows: {ex.Message}");
+                return new List<Roda.ActionCentre.OpenWindow>();
+            }
+        }
+
+        private void WindowRows(string text)
+        {
+            var found = FindWindows(text);
+            if (found.Count == 0) return;
+            _rows.Add(SearchRow.Header("Open windows"));
+            foreach (var w in found)
+            {
+                _rows.Add(new SearchRow
+                {
+                    Kind = SearchRowKind.Window,
+                    Title = w.Title,
+                    Subtitle = w.ProgramName,
+                    ToolTip = w.ExePath,
+                    Icon = w.Icon as System.Windows.Media.ImageSource,
+                    Payload = w
+                });
+            }
+        }
+
+        private void SwitchTo(Roda.ActionCentre.OpenWindow w)
+        {
+            _close();
+            try { Roda.ActionCentre.OpenWindows.GoTo(w.Handle); }
+            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not switch to {w.Title}: {ex.Message}"); }
         }
 
         // Roda addition (7 Dec 2026, 1813B, 2117A): machines and remote computers whose names match come next, under
@@ -444,6 +486,10 @@ namespace Roda.Search.Shell
                     CopyAnswer((string)row.Payload);   // the sum stays in the field, to change it
                     break;
 
+                case SearchRowKind.Window:
+                    SwitchTo((Roda.ActionCentre.OpenWindow)row.Payload);
+                    break;
+
                 case SearchRowKind.Web:
                     _close();
                     string address = WebSearchAddress + Uri.EscapeDataString((string)row.Payload);
@@ -519,6 +565,10 @@ namespace Roda.Search.Shell
                         {
                             ConnectMachine(machines[0]);   // 2117A: a matching machine first
                         }
+                        else if (FindWindows(_input.Text.Trim()) is { Count: > 0 } windows)
+                        {
+                            SwitchTo(windows[0]);   // 1629B: then a matching open window
+                        }
                         else OpenWindow(_input.Text.Trim());
                     }
                     else if (_list.SelectedItem is SearchRow row && row.CanActivate)
@@ -557,6 +607,11 @@ namespace Roda.Search.Shell
             foreach (SearchRow r in _rows)
             {
                 if (r.Kind == SearchRowKind.Machine) { _list.SelectedItem = r; return; }
+            }
+            // 1629B: otherwise the first matching open window, so Enter switches to it
+            foreach (SearchRow r in _rows)
+            {
+                if (r.Kind == SearchRowKind.Window) { _list.SelectedItem = r; return; }
             }
         }
 
