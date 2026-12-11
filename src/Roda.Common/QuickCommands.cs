@@ -55,6 +55,37 @@ namespace Roda.Common
             }
         }
 
+        /// <summary>A dark mode command (Erlend, 11 Dec 2026: "Add dark mode on/off too"), as a switch for dark: "dark
+        /// mode" alone switches it; "dark mode on", "dark on", "dark mode off", "dark off" turn it that way; "light mode"
+        /// (with "on", or alone) means dark off, "light mode off" dark on. Norwegian: "mørk modus", "mørkt", "lys
+        /// modus", with "på" and "av". A bare "dark" stays a search.</summary>
+        public static SwitchRequest? DarkMode(string text)
+        {
+            string[] parts = (text ?? "").Trim().ToLowerInvariant()
+                .Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) return null;
+
+            SwitchRequest request = SwitchRequest.Toggle;
+            string last = parts[parts.Length - 1];
+            if (last == "on" || last == "på") request = SwitchRequest.On;
+            else if (last == "off" || last == "av") request = SwitchRequest.Off;
+            int n = request == SwitchRequest.Toggle ? parts.Length : parts.Length - 1;
+            string name = string.Join(" ", parts.Take(n));
+
+            switch (name)
+            {
+                case "dark mode": case "mørk modus":
+                    return request;
+                case "dark": case "mørk": case "mørkt":
+                    return request == SwitchRequest.Toggle ? (SwitchRequest?)null : request;
+                case "light mode": case "lys modus":
+                    // light on = dark off, light off = dark on; "light mode" alone turns light on
+                    return request == SwitchRequest.Off ? SwitchRequest.On : SwitchRequest.Off;
+                default:
+                    return null;
+            }
+        }
+
         /// <summary>An airplane mode command, or null when the text is not one. "airplane mode" or "flight mode" (or
         /// "aeroplane mode", or the Norwegian "flymodus") alone switches it; with "on" or "off" ("på", "av") after it,
         /// or after a bare "airplane", it turns it that way. A bare "airplane" stays a search.</summary>

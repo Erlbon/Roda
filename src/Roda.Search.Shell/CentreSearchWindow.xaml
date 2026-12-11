@@ -206,6 +206,9 @@
                                    x:Name="txtHelpRadios"
                                    Text="wifi on, wifi off, bluetooth on and bluetooth off switch those radios." />
                         <TextBlock Style="{StaticResource HintText}"
+                                   x:Name="txtHelpDark"
+                                   Text="dark mode on and dark mode off switch Windows and Roda between dark and light." />
+                        <TextBlock Style="{StaticResource HintText}"
                                    Text="A space first makes it a command: &quot; timer 25&quot;, &quot; stopwatch&quot;, &quot; until 24.12&quot;, &quot; task Call the bank&quot;." />
                         <TextBlock Style="{StaticResource HintText}"
                                    Text="Up and Down choose a row. Alt+Space or a click outside closes the search." />

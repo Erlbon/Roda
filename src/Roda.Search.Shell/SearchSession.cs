@@ -107,6 +107,7 @@ namespace Roda.Search.Shell
             BrightnessRow(text);
             AirplaneRow(text);
             RadioRow(text);
+            DarkModeRow(text);
             CalcRow(text);
             MachineRows(text);
             WindowRows(text);
@@ -292,6 +293,35 @@ namespace Roda.Search.Shell
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
+        // Roda addition (11 Dec 2026, 1629B; Erlend: "Add dark mode on/off too"): "dark mode" switches it, "dark mode on"
+        // and "dark mode off" turn it that way. It is Roda's light/dark switch: Windows and Roda's theme go together.
+        private void DarkModeRow(string text)
+        {
+            SwitchRequest? request = QuickCommands.DarkMode(text);
+            if (request == null || !LightDarkSwitch.Available) return;
+            bool? isDark = null;
+            try { isDark = LightDarkSwitch.IsLight == null ? (bool?)null : !LightDarkSwitch.IsLight(); }
+            catch { /* unknown: said as no "now" */ }
+            bool dark = request == SwitchRequest.On || (request == SwitchRequest.Toggle && isDark != true);
+            _rows.Add(SearchRow.Header("Dark mode"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.DarkMode,
+                Title = dark ? "Turn dark mode on" : "Turn dark mode off",
+                Subtitle = isDark == null ? "Enter: do it" : isDark == true ? "Enter: do it (now on)" : "Enter: do it (now off)",
+                ToolTip = text,
+                Payload = dark
+            });
+        }
+
+        private void SetDarkMode(bool dark)
+        {
+            _close();
+            _input.Text = "";
+            try { LightDarkSwitch.Set?.Invoke(!dark); }
+            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not switch dark mode: {ex.Message}"); }
+        }
+
         // Roda addition (11 Dec 2026, 1629B): a sum's answer ("250*1,08" gives "= 270"), chosen so Enter copies it. No
         // space first: Calculator only answers what has an operator or a bracket, so names and bare numbers stay
         // searches.
@@ -458,7 +488,8 @@ namespace Roda.Search.Shell
         {
 #if !RODAPE
             if (_rows.Any(r => r.Kind == SearchRowKind.Calc || r.Kind == SearchRowKind.Clock || r.Kind == SearchRowKind.Volume
-                || r.Kind == SearchRowKind.Brightness || r.Kind == SearchRowKind.Airplane || r.Kind == SearchRowKind.Radio)) return;
+                || r.Kind == SearchRowKind.Brightness || r.Kind == SearchRowKind.Airplane || r.Kind == SearchRowKind.Radio
+                || r.Kind == SearchRowKind.DarkMode)) return;
             _rows.Add(SearchRow.Header("Web"));
             _rows.Add(new SearchRow
             {
@@ -639,6 +670,10 @@ namespace Roda.Search.Shell
                     SetRadio(((PcRadio, bool))row.Payload);
                     break;
 
+                case SearchRowKind.DarkMode:
+                    SetDarkMode((bool)row.Payload);
+                    break;
+
                 case SearchRowKind.Window:
                     SwitchTo((Roda.ActionCentre.OpenWindow)row.Payload);
                     break;
@@ -729,6 +764,11 @@ namespace Roda.Search.Shell
                             SetRadio(radio);   // 1629B: "wifi off"
                         }
 #endif
+                        else if (LightDarkSwitch.Available && QuickCommands.DarkMode(_input.Text) is SwitchRequest darkRequest)
+                        {
+                            SetDarkMode(darkRequest == SwitchRequest.On
+                                || (darkRequest == SwitchRequest.Toggle && LightDarkSwitch.IsLight?.Invoke() != false));   // 1629B
+                        }
                         else if (Calculator.Evaluate(_input.Text) is double sum)
                         {
                             CopyAnswer(Calculator.CopyText(sum, System.Globalization.CultureInfo.CurrentCulture));   // 1629B
@@ -774,7 +814,7 @@ namespace Roda.Search.Shell
             foreach (SearchRow r in _rows)
             {
                 if (r.Kind == SearchRowKind.Volume || r.Kind == SearchRowKind.Brightness || r.Kind == SearchRowKind.Airplane
-                    || r.Kind == SearchRowKind.Radio)
+                    || r.Kind == SearchRowKind.Radio || r.Kind == SearchRowKind.DarkMode)
                 {
                     _list.SelectedItem = r;
                     return;

@@ -83,6 +83,36 @@ namespace Roda.Settings.Tests
             Assert.Null(QuickCommands.Radio(text));
         }
 
+        [Theory]
+        [InlineData("dark mode", SwitchRequest.Toggle)]
+        [InlineData("Dark mode on", SwitchRequest.On)]
+        [InlineData("dark mode off", SwitchRequest.Off)]
+        [InlineData("dark on", SwitchRequest.On)]
+        [InlineData("dark off", SwitchRequest.Off)]
+        [InlineData("light mode", SwitchRequest.Off)]
+        [InlineData("light mode on", SwitchRequest.Off)]
+        [InlineData("light mode off", SwitchRequest.On)]
+        [InlineData("mørk modus på", SwitchRequest.On)]
+        [InlineData("mørkt av", SwitchRequest.Off)]
+        [InlineData("lys modus", SwitchRequest.Off)]
+        public void A_dark_mode_command_says_which_way_for_dark(string text, SwitchRequest request)
+        {
+            Assert.Equal(request, QuickCommands.DarkMode(text));
+        }
+
+        [Theory]
+        [InlineData("dark")]
+        [InlineData("light")]
+        [InlineData("dark souls")]
+        [InlineData("lys 60")]
+        [InlineData("mode on")]
+        [InlineData("")]
+        [InlineData(null)]
+        public void Other_text_is_no_dark_mode_command(string text)
+        {
+            Assert.Null(QuickCommands.DarkMode(text));
+        }
+
         [Fact]
         public void The_volume_command_still_works()
         {
