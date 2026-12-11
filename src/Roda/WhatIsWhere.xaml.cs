@@ -122,7 +122,7 @@ namespace Roda
 
         private void Text(double x, double y, string text, Brush brush, double size = 17, bool bold = false)
         {
-            var t = new TextBlock { Text = text, Foreground = brush, FontSize = size, FontFamily = new FontFamily("Segoe UI") };
+            var t = new TextBlock { Text = text, Foreground = brush, FontSize = size, FontFamily = Roda.Common.RodaFonts.Text };
             if (bold) t.FontWeight = FontWeights.SemiBold;
             Canvas.SetLeft(t, x);
             Canvas.SetTop(t, y);

@@ -110,7 +110,7 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Indago_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "indago", "wallpapers", "qemu", "winedroid" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "indago", "wallpapers", "qemu", "winedroid", "scrcpy" }, list.Select(p => p.Id).ToArray());
             Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A
             Assert.Equal(PartKind.BuiltIn, list[1].Kind);                       // Spoke-Fanum, carried inside Roda (11 Dec 2026)
             Assert.Equal("Erlbon/Spoke-Fanum", list[1].Repository);

@@ -297,7 +297,7 @@ namespace Roda.ActionCentre
             void Cell(string text, int col, string brush, Brush fixedBrush = null, Action<TextBlock> tick = null)
             {
                 var t = Label(text, col == 0 && row == 0 ? 11 : 13, brush, new Thickness(2, 3, 2, 3));
-                if (row == 0) t.FontSize = 11;
+                if (row == 0) { t.FontSize = 11; t.FontFamily = Roda.Common.RodaFonts.Small; }
                 if (fixedBrush != null) t.Foreground = fixedBrush;
                 t.HorizontalAlignment = col == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right;
                 Grid.SetRow(t, row);
