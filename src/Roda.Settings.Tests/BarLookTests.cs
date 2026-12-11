@@ -55,5 +55,30 @@ namespace Roda.Settings.Tests
             Assert.Contains("IsMouseOver", button);
             Assert.Contains("Value=\"Active\"", button);
         }
+
+        // Roda addition (11 Dec 2026). Erlend: "it only took the folders, but not the system menus ... When hovering, they
+        // should have depth". The flat buttons follow a new template (a theme loaded again) and are raised on hover.
+        [Fact]
+        public void Flat_buttons_stay_flat_after_a_theme_reload_and_are_raised_on_hover_2590A()
+        {
+            string cs = Src("Roda.Common", "FlatMenuButton.cs");
+            Assert.Contains("SetBinding(WatchedTemplateProperty", cs);
+            Assert.Contains("\"MenuHeaderButtonRaised\"", cs);
+            Assert.Contains("\"MenuHeaderButtonSunken\"", cs);
+            Assert.DoesNotContain("\"MenuHeaderHoverBackground\"", cs);   // the old flat hover fill
+        }
+
+        [Theory]
+        [InlineData("Default.xaml")]
+        [InlineData("Light.xaml")]
+        [InlineData("Glass.xaml")]
+        [InlineData("Metal Light.xaml")]
+        [InlineData("Metal Dark.xaml")]
+        public void Every_theme_has_its_own_raised_and_pushed_in_button(string theme)
+        {
+            string xaml = Src("Roda", "Themes", theme);
+            Assert.Contains("x:Key=\"MenuHeaderButtonRaised\"", xaml);
+            Assert.Contains("x:Key=\"MenuHeaderButtonSunken\"", xaml);
+        }
     }
 }
