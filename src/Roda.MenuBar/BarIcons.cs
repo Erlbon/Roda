@@ -37,13 +37,15 @@ namespace Roda.MenuBar
             StyleButton(item, name);
         }
 
-        /// <summary>The Roda menu's button: the wheel in the highlight colour.</summary>
+        /// <summary>The Roda menu's button: the wheel in the menu bar's text colour (MenuItemForeground), like the words. Roda change
+        /// (10 Dec 2026, 2593A, replacing 2593B): it was in the highlight colour; Erlend, "I thought the roda icon was
+        /// going to turn white?", then "Yes, white". Orange is kept for the things that matter.</summary>
         public static void MakeWheelButton(MenuItem item, string name)
         {
             if (item == null) return;
             var canvas = new Canvas { Width = 100, Height = 100 };
             var rim = new Ellipse { Width = 69, Height = 69, StrokeThickness = 9 };
-            rim.SetResourceReference(Shape.StrokeProperty, "RodaAccent");
+            rim.SetResourceReference(Shape.StrokeProperty, "MenuItemForeground");
             Canvas.SetLeft(rim, 15.5); Canvas.SetTop(rim, 15.5);
             var spokes = new Path
             {
@@ -53,9 +55,9 @@ namespace Roda.MenuBar
                 StrokeEndLineCap = PenLineCap.Round,
                 RenderTransform = new RotateTransform(45, 50, 50),
             };
-            spokes.SetResourceReference(Shape.StrokeProperty, "RodaAccent");
+            spokes.SetResourceReference(Shape.StrokeProperty, "MenuItemForeground");
             var hub = new Ellipse { Width = 14, Height = 14 };
-            hub.SetResourceReference(Shape.FillProperty, "RodaAccent");
+            hub.SetResourceReference(Shape.FillProperty, "MenuItemForeground");
             Canvas.SetLeft(hub, 43); Canvas.SetTop(hub, 43);
             canvas.Children.Add(rim); canvas.Children.Add(spokes); canvas.Children.Add(hub);
             item.Header = new Viewbox { Width = 21, Height = 21, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = canvas };
