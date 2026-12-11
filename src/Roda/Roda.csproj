@@ -87,6 +87,14 @@
     </None>
   </ItemGroup>
 
+  <!-- Roda addition (11 Dec 2026): Roda's mouse cursors, made by art\Make-RodaCursors.ps1, in the Cursors folder next to
+       Roda.exe (the published one too: Windows reads them from there). Not in RodaPE. -->
+  <ItemGroup Condition="'$(RodaPE)'!='true'">
+    <None Include="Cursors\**\*.cur;Cursors\**\*.ani">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
   <!-- Roda addition (7 Dec 2026, 1995D 1999A): Roda's wheel pictures and their list, compressed by
        art\Make-Wallpapers.py, in the Wallpapers folder next to Roda.exe. Not in RodaPE: its wallpaper is Ianitor's.
        Roda change (10 Dec 2026, 2672C): the wallpapers left the setup and are a part of their own, Roda-wallpapers.zip on
