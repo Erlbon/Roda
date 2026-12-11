@@ -111,6 +111,9 @@
                 </MenuItem>
                 <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_Rename)}" Click="programsMenu_Rename" />
                 <MenuItem Header="{Binding Path=(l10n:DisplayString.sProgramsMenu_RemoveFromMenu)}" Click="programsMenu_Remove" />
+                <!-- Roda addition (11 Dec 2026): uninstalling where Windows users look for it (not in the PE build) -->
+                <Separator Name="sepProgramsItemUninstall" />
+                <MenuItem Header="Uninstall..." Click="programsMenu_Uninstall" Name="miProgramsItemUninstall" />
                 <!-- RodaPE change (2 Dec 2026, card 443): named so the PE build can hide them (ProgramsMenu.xaml.cs) -->
                 <Separator Name="sepProgramsItemProperties" />
                 <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_Properties)}" Click="programsMenu_Properties" Name="miProgramsItemProperties" />

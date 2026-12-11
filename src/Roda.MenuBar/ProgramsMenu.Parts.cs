@@ -386,8 +386,9 @@ namespace Roda.MenuBar
             return columns;
         }
 
-        /// <summary>The menu's categories, with the folded ones last; the same for the groups in each.</summary>
-        private static List<ProgramsMenuSection> FoldedLast(List<ProgramsMenuSection> sections)
+        /// <summary>Marks the folded categories and groups and works out the heights. A folded one keeps its place in the
+        /// order (11 Dec 2026: gathered at the end they broke the menu's structure).</summary>
+        private static List<ProgramsMenuSection> MarkFolded(List<ProgramsMenuSection> sections)
         {
             var folded = new HashSet<string>(Settings.Instance.ProgramsMenuFolded ?? new string[0], StringComparer.Ordinal);
             foreach (ProgramsMenuSection s in sections)
@@ -398,13 +399,10 @@ namespace Roda.MenuBar
                     g.Key = s.Key + "/" + (g.Finer ?? g.Title);
                     g.IsFolded = g.TitleVisibility == Visibility.Visible && folded.Contains(g.Key);
                 }
-                var order = s.Groups.OrderBy(g => g.IsFolded ? 1 : 0).ToList();   // the folded ones last here too
-                s.Groups.Clear();
-                s.Groups.AddRange(order);
                 s.Height = SectionHeadingHeight + SectionGap + (s.IsFolded ? 0 : s.Groups.Sum(g =>
                     (g.TitleVisibility == Visibility.Visible ? GroupHeadingHeight : 0) + (g.IsFolded ? 0 : ProgramHeight * CountOf(g.Category))));
             }
-            return sections.OrderBy(s => s.IsFolded ? 1 : 0).ToList();
+            return sections;
         }
 
         private List<ProgramsMenuSection> Sections(bool editing, ISet<string> elsewhere)
@@ -471,7 +469,7 @@ namespace Roda.MenuBar
                     sections.Add(section);
                 }
             }
-            return FoldedLast(sections);
+            return MarkFolded(sections);
         }
         #endregion
     }

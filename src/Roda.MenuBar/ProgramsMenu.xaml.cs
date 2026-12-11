@@ -338,6 +338,86 @@ namespace Roda.MenuBar
         private IEnumerable<ApplicationInfo> EveryProgram() =>
             _installed.Concat(Grabber.CategoryList.FlatList).Where(a => a != null);
 
+        private UninstallPlan PlanOf(ApplicationInfo app)
+        {
+            try { return ProgramUninstaller.PlanFor(app, UninstallEntries(), EveryProgram()); }
+            catch (Exception ex)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning($"ProgramsMenu: could not look up how to uninstall {app.Name}: {ex.Message}");
+                return new UninstallPlan { App = app, Kind = UninstallKind.NoEntry };
+            }
+        }
+
+        /// <summary>A program that is part of a larger package: says so, and offers to hide it instead (2386C).</summary>
+        private void AskHideInstead(UninstallPlan plan)
+        {
+            ApplicationInfo app = plan.App;
+            int more = plan.Match.OtherPrograms.Count - 6;
+            string others = string.Join(", ", plan.Match.OtherPrograms.Take(6)) +
+                            (more > 0 ? " " + string.Format(AutoTranslate.Text("and {0} more"), more) : "");
+            string message = string.Format(AutoTranslate.Text("{0} is part of {1}, which also holds {2}. Uninstalling it would remove them all. Hide {0} in the menu instead?"),
+                                           app.Name, plan.Match.Entry.DisplayName, others);
+            AskInEditMode(message, AutoTranslate.Text("Part of a larger package"), AutoTranslate.Text("Hide"), result =>
+            {
+                if (result != true) return;
+                ApplicationInfo entry = MenuEntryOf(app);
+                if (entry == null) return;
+                entry.IsHidden = true;
+                if (!ReferenceEquals(entry, app)) app.IsHidden = true;
+                Grabber.Save();
+                ApplyMarks();
+            });
+        }
+
+        /// <summary>Roda addition (11 Dec 2026): right-click, "Uninstall...": one program, one question.</summary>
+        private void programsMenu_Uninstall(object sender, RoutedEventArgs e)
+        {
+            if (!(sender is FrameworkElement fe) || !(fe.DataContext is ApplicationInfo app)) return;
+            _uninstallEntries = null;   // read now: a program may have been installed since
+            UninstallPlan plan = PlanOf(app);
+            if (plan.Kind == UninstallKind.PartOfPackage)
+            {
+                AskHideInstead(plan);
+                return;
+            }
+
+            bool none = plan.Kind == UninstallKind.NoEntry;
+            string title = string.Format(AutoTranslate.Text("Uninstall {0}?"), app.Name);
+            string text;
+            if (none)
+                text = string.Format(AutoTranslate.Text("Roda found no uninstaller for {0}. Windows' Installed apps page opens instead."), app.Name);
+            else if (plan.Kind == UninstallKind.StoreApp)
+                text = AutoTranslate.Text("The app is removed for your account only.");
+            else
+                text = AutoTranslate.Text("The program is removed from this PC. Its own uninstaller may open.");
+            string entry = plan.Match?.Entry?.DisplayName;
+            if (!none && entry != null && !string.Equals(entry, app.Name, StringComparison.OrdinalIgnoreCase))
+                text += Environment.NewLine + Environment.NewLine + string.Format(AutoTranslate.Text("In Windows' list it is called {0}."), entry);
+
+            RodaMessage.ShowOkCancel(text, title, RodaMessageImage.Default,
+                                     none ? AutoTranslate.Text("Open Installed apps") : AutoTranslate.Text("Uninstall"), DisplayString.sInterface_Cancel, result =>
+            {
+                if (result != true)
+                {
+                    MenuBar.OpenProgramsMenu();   // back to where it was; after a yes the uninstaller has the screen
+                    return;
+                }
+                if (none)
+                {
+                    ProgramUninstaller.OpenInstalledApps();
+                    return;
+                }
+                string key = ProgramSorter.KeyOf(app);
+                _marked.Remove(key);
+                _markedKeys.Remove(key);
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    var results = new List<UninstallResult> { ProgramUninstaller.Run(plan) };
+                    Dispatcher.BeginInvoke(new Action(() => UninstallsFinished(results)));
+                });
+            });
+        }
+
         /// <summary>The bin: marks or unmarks a program; a part of a larger package is said so, and hiding is offered
         /// instead (2386C).</summary>
         private void programBin_Click(object sender, RoutedEventArgs e)
@@ -354,31 +434,10 @@ namespace Roda.MenuBar
                 return;
             }
 
-            UninstallPlan plan;
-            try { plan = ProgramUninstaller.PlanFor(app, UninstallEntries(), EveryProgram()); }
-            catch (Exception ex)
-            {
-                ManagedShell.Common.Logging.ShellLogger.Warning($"ProgramsMenu: could not look up how to uninstall {app.Name}: {ex.Message}");
-                plan = new UninstallPlan { App = app, Kind = UninstallKind.NoEntry };
-            }
-
+            UninstallPlan plan = PlanOf(app);
             if (plan.Kind == UninstallKind.PartOfPackage)
             {
-                int more = plan.Match.OtherPrograms.Count - 6;
-                string others = string.Join(", ", plan.Match.OtherPrograms.Take(6)) +
-                                (more > 0 ? " " + string.Format(AutoTranslate.Text("and {0} more"), more) : "");
-                string message = string.Format(AutoTranslate.Text("{0} is part of {1}, which also holds {2}. Uninstalling it would remove them all. Hide {0} in the menu instead?"),
-                                               app.Name, plan.Match.Entry.DisplayName, others);
-                AskInEditMode(message, AutoTranslate.Text("Part of a larger package"), AutoTranslate.Text("Hide"), result =>
-                {
-                    if (result != true) return;
-                    ApplicationInfo entry = MenuEntryOf(app);
-                    if (entry == null) return;
-                    entry.IsHidden = true;
-                    if (!ReferenceEquals(entry, app)) app.IsHidden = true;
-                    Grabber.Save();
-                    ApplyMarks();
-                });
+                AskHideInstead(plan);
                 return;
             }
 
@@ -481,6 +540,7 @@ namespace Roda.MenuBar
 #else
         private void programBin_Click(object sender, RoutedEventArgs e) => e.Handled = true;
         private void btnUninstall_Click(object sender, RoutedEventArgs e) { }
+        private void programsMenu_Uninstall(object sender, RoutedEventArgs e) { }
 #endif
 
         /// <summary>A question asked from edit mode: the menu closes for it and opens again, still in edit mode.</summary>
@@ -902,7 +962,8 @@ namespace Roda.MenuBar
                 // RodaPE change (2 Dec 2026, card 443): "Open as administrator", "Run as different user" and "Properties"
                 // need UAC and shell dialogs a PE does not have (everything already runs as SYSTEM): hidden in the PE build.
                 if (item.Name == "miProgramsItemAdmin" || item.Name == "miProgramsItemRunAs" ||
-                    item.Name == "miProgramsItemProperties" || item.Name == "sepProgramsItemProperties")
+                    item.Name == "miProgramsItemProperties" || item.Name == "sepProgramsItemProperties" ||
+                    item.Name == "miProgramsItemUninstall" || item.Name == "sepProgramsItemUninstall")
                 {
                     item.Visibility = Visibility.Collapsed;
                     continue;

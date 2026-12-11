@@ -486,7 +486,11 @@ namespace Roda.AppGrabber
                             app.IsHelper = true;
                         }
                         if (!ReferenceEquals(app, null))
+                        {
+                            // Roda addition (11 Dec 2026): which program a plain "Uninstall" or "Help" belongs to
+                            if (app.IsHelper) app.Name = ProgramClassifier.HelperName(app.Name, app.Path);
                             rval.Add(app);
+                        }
                     }
                 }
             }
