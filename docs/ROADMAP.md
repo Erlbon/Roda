@@ -1217,7 +1217,7 @@ idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the 
 - An AI agent working inside a machine (1983A): an agent with computer use works in a virtual machine, Windows Sandbox or WSL, shown on the AI screen through Roda's own remote desktop window, where you can take over at any time. After that window (step 2 of 1942A).
 - Tools that act, for Roda's MCP server for users (1982C): open a program, move a window or bring it forward, post an alert. Each is off until it is ticked in Roda's settings.
 - A Linux virtual machine's desktop in Roda's own remote desktop window (xrdp on the Linux side), as for WSL (3r, 2101B-2104B). Ask again when the second step of 1810C is planned.
-- Roda on Linux (idea, 6 Dec 2026): Roda as the desktop on Linux too. Today it is built on parts that exist only on Windows: WPF for its windows, and ManagedShell for the taskbar, the tray and the space kept free at the screen edges. A Linux Roda needs a user interface that runs on both systems, such as Avalonia (MIT), and its own Linux side for the bars, the tray and the window list (Wayland's layer-shell, the StatusNotifierItem tray). The parts of Roda with no Windows code in them could be shared. Large. Ask again after the first release.
+- Roda on Linux (idea, 6 Dec 2026): Roda as the desktop on Linux too. Today it is built on parts that exist only on Windows: WPF for its windows, and ManagedShell for the taskbar, the tray and the space kept free at the screen edges. A Linux Roda needs a user interface that runs on both systems, such as Avalonia (MIT), and its own Linux side for the bars, the tray and the window list (Wayland's layer-shell, the StatusNotifierItem tray). The parts of Roda with no Windows code in them could be shared. Large. Ask again after the first release. Widened on 11 Dec 2026 into the goal of a free system under Roda (section 5, "A free Roda, the system under it included"), with Linux as one of three routes.
 - Screen recording with the screen grabber: an area, a window or a screen saved as a video file (MP4), with the mouse pointer if set (Erlend, 7 Dec 2026). Built on Windows' own screen capture (Windows.Graphics.Capture) and Media Foundation; ShareX and OBS are GPL, ideas only.
 - Sound recording: the PC's own sound, the microphone or both, saved as a sound file on its own or with a screen recording.
 - A SoMe feature desktop (Erlend, 7 Dec 2026): a kind of its own (3m, built on the 3n template) for social media and messaging: Facebook, Messenger, Snapchat and WhatsApp. Its state on the bar: unread messages and calls, where the program shows them. "Send to" for pictures, links and files. Ask again when this list is planned.
@@ -1254,6 +1254,31 @@ idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the 
   3. Its code lives apart, in a repository of its own (Erlend, 8 Dec 2026: "Ok, we will add new repos"), with its own LICENSE file, and Roda's notices name it. Never a project reference from Roda's solution to an engine.
   4. Added through Roda's Spoke Manager (3ac, 2622A; Roda's setup carries Roda alone), or built into the RodaPE stick (2629A), as a separate program, with its source published as its licence asks.
   5. Roda works without it: a missing engine greys out that feature, as a missing program does today (2150B).
+- **A free Roda, the system under it included** (Erlend, 11 Dec 2026: "I want to make roda free, that includes the os,
+  if I have to make it from Linux, bsd or if we can evolve librent"). A goal, not a card: Roda itself is free already
+  (Apache 2.0); the aim is a whole desktop with no Microsoft part under it. Nothing below is decided; the route is
+  Erlend's choice.
+  - **Where Roda stands (11 Dec 2026, counted on main):** every project targets `net10.0-windows`. The windows are WPF
+    (39 XAML files), the bars stand on ManagedShell (the taskbar's space, the tray, Explorer's settings), and 65 files
+    in 16 projects call Windows directly (window events, virtual desktops, the NTFS table for RodaFind, Core Audio for
+    the volume). The rules, the settings, the language tables and much of the logic in the tested `*Logic` and `*Rules`
+    classes have no Windows code in them and could be shared.
+  - **Route A, Linux.** The "Roda on Linux" idea (section 4) made whole: a Linux system with Roda as its desktop. The
+    windows move to a toolkit that runs on both, such as Avalonia (MIT); the bars, the tray and the window list get a
+    Linux side (Wayland's layer-shell, the StatusNotifierItem tray); Windows programs run through Wine, Android apps
+    through WineDroid (3ad), machines through QEMU, which Roda already drives (PR 91, cards 2630A-2641A). The kernel's GPL does not reach
+    Roda, which stays a program of its own (the engine rule above). Best hardware support of the three.
+  - **Route B, BSD** (FreeBSD, for example). The same port as Route A, on a base system under a permissive licence, like
+    Roda's own. Weaker desktop hardware support than Linux (graphics drivers come by way of Linux's, Wi-Fi lags), and
+    fewer people to share the work with.
+  - **Route C, evolve LiberNT** (https://github.com/LiberNT/LiberNT). A free NT system: a fork of ReactOS, GPL-3.0,
+    started in 2026, aiming at programs and drivers written for Windows 11 24H2, for amd64, arm64 and riscv64. Only
+    debug pre-releases so far, and its own test results are not yet checked by others. The pull: Roda could keep its
+    Windows code if LiberNT runs .NET 10, WPF and the shell interfaces Roda uses; nobody has tried. Work on LiberNT
+    itself would be a GPL-3.0 repository of its own, as the engine rule says for any GPL engine.
+  - **What would tell the routes apart, when asked:** a LiberNT machine in Roda's own QEMU machines (PR 91), with Roda's current
+    build started in it, shows how far Route C is today; a count of what in Roda is Windows-only, project by project,
+    sizes the port for Routes A and B. Neither is planned yet.
 - Roda's engines are named Spoke-something (Erlend, 8 Dec 2026: "All the Roda engines will be named Spoke-something"): the spokes of Roda's wheel, one repository each, with one licence each (so group only code whose licences fit: a retooled Pidgin makes its whole Spoke GPL). On GitHub by 10 Dec 2026: Spoke-Vigil (private) and Spoke-Capio (public). The Spokes (Erlend, 8 Dec 2026):
   The first five were renamed on 8 Dec 2026 (Erlend: "we need to rename the first spokes I started on, I think"; cards 2400A-2404A on page `roda-spoke-names`, outside the repo):
   - Spoke-Garrio (first Spoke-Interact; 2400A, "I chatter"): social media and messaging (the SoMe desktop).
