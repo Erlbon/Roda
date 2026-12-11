@@ -1240,9 +1240,49 @@ idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the 
     which shows the download size and runs `wsl --install` only on a yes (411); a restart, if Windows asks for one,
     is said before it starts. An older WSL without WSLg is updated the same way.
   - **Android, by contrast:** Microsoft ended Windows Subsystem for Android on 5 March 2025, so there is no Microsoft
-    route for Android as there is for Linux; Android stays with WineDroid (3ad) and QEMU machines.
+    route for Android as there is for Linux; Android stays with WineDroid (3ad) and QEMU machines. An open route to
+    test is Waydroid in WSL (next idea).
   - **The free system (section 5):** on Route A the same Linux programs run without WSL, so the Programs menu entries
     and tags carry over.
+- **Android through Waydroid in WSL** (idea to test; Erlend, 11 Dec 2026, after asking whether WSABuilds and the WSA
+  kernel could serve Android in Roda: "yes, add it to the roadmap"). A real Android for the apps WineDroid cannot run
+  yet, with every part open. Nothing is decided; WineDroid stays the Android engine Roda offers (3ad).
+  - **Why not WSA:** Windows Subsystem for Android was Microsoft's and closed. Its GitHub repository `microsoft/WSA` is
+    an issue tracker only; Microsoft published only its kernel (`microsoft/WSA-Linux-Kernel`, GPL, as the GPL asks),
+    never the client that made Android windows, the graphics bridge or the setup, and ended WSA on 5 March 2025.
+    WSABuilds (MustardChef, AGPL-3.0 for its scripts) repackages Microsoft's closed WSA 2407 (Android 13), with Google's
+    Play services in some builds, and its README reports crashes with those builds on Windows 11 since June 2025. Roda
+    never fetches or ships either: they are Microsoft's and Google's (`docs/design.md`, what a company owns in law).
+  - **The route:** WSL 2 (MIT) with a kernel that has Android's binder switched on (built from Microsoft's WSL 2
+    kernel source with the binder and binderfs options; the WSA kernel shows that binder runs in a Hyper-V guest, and
+    serves as a reference only, GPL and frozen at 2024); Waydroid (GPL-3.0) in a WSL distribution, as an outside
+    engine by the engine rule (section 5); its app windows on the Windows desktop through WSLg, which speaks Wayland as
+    Waydroid does.
+  - **First checks, on a PC:** (1) the binder kernel builds and WSL boots with it; (2) Waydroid starts in a
+    distribution; (3) one app's window shows through WSLg, as a window of its own (Waydroid's multi-window mode);
+    (4) graphics: through WSLg's GPU path or only in software, and how fast; (5) sound; (6) the other Linux
+    distributions keep working on the custom kernel.
+  - **The cost, said plainly (MSJW):** a custom kernel is set for all of WSL (in `.wslconfig`), not for Android alone.
+    If it is ever offered, Roda sets it up and takes it away again itself, says first what changes, and asks.
+  - **The free system (section 5):** on Route A Waydroid runs on Linux itself, without WSL or a custom kernel, so this
+    route carries over.
+- **Android on Linux, the other routes** (Erlend, 11 Dec 2026: "Are there android on Linux software?", then "yes, add
+  them to the roadmap"; the projects are rows 60-66 of `INSPIRATION-VALUE.md`, from Claude's knowledge, licences to
+  check). Ideas, not decided:
+  - **Android apps without Android:** the Android Translation Layer (ATL, GPL-3.0) does on Linux what WineDroid does;
+    with WineDroid, the single-app engine for a free Roda (section 5, Route A).
+  - **Android in a machine:** BlissOS or Android-x86 as a QEMU machine in the Machines menu, which Roda can run today
+    with no new engine; a whole Android screen rather than app windows. The image is fetched only on a yes (411).
+  - **Not for Roda:** Anbox (ended 2023), Google's Android Emulator (its Play images are Google's), Genymotion
+    (commercial), Redroid (a server container, no app windows).
+- **Your phone's apps in Roda** (idea, 11 Dec 2026; scrcpy, Apache-2.0, row 66). The person's own phone, shown and
+  used on the PC: its apps, its store, its sign-ins and notifications, and apps that check the device work too, because
+  they run on a certified phone. The one route that is truly "as on the phone" (`docs/design.md`, section 1). scrcpy is a
+  separate program on Linux and Windows; newer versions can show a single app as a window of its own (to check).
+  - **The cost:** the phone must have USB or wireless debugging turned on, which is not a novice step. Under MSJW Roda
+    would lead the person through it once, with pictures, and remember the phone after that.
+  - **First checks:** one app as its own window, sound, typing, how it behaves when the phone locks or leaves the
+    network; Microsoft's Phone Link does part of this for some phones and is the thing to compare with.
 - Roda on Linux (idea, 6 Dec 2026): Roda as the desktop on Linux too. Today it is built on parts that exist only on Windows: WPF for its windows, and ManagedShell for the taskbar, the tray and the space kept free at the screen edges. A Linux Roda needs a user interface that runs on both systems, such as Avalonia (MIT), and its own Linux side for the bars, the tray and the window list (Wayland's layer-shell, the StatusNotifierItem tray). The parts of Roda with no Windows code in them could be shared. Large. Ask again after the first release. Widened on 11 Dec 2026 into the goal of a free system under Roda (section 5, "A free Roda, the system under it included"), with Linux as one of three routes.
 - Screen recording with the screen grabber: an area, a window or a screen saved as a video file (MP4), with the mouse pointer if set (Erlend, 7 Dec 2026). Built on Windows' own screen capture (Windows.Graphics.Capture) and Media Foundation; ShareX and OBS are GPL, ideas only.
 - Sound recording: the PC's own sound, the microphone or both, saved as a sound file on its own or with a screen recording.
