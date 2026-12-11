@@ -41,6 +41,9 @@ namespace Roda.Common.Updates
         /// <summary>GitHub's "latest release" for a repository: never a draft, never a pre-release.</summary>
         public static string LatestUrl(string repository) => $"https://api.github.com/repos/{repository}/releases/latest";
 
+        /// <summary>GitHub's list of a repository's releases, newest first (drafts only for its owners).</summary>
+        public static string ListUrl(string repository, int count = 30) => $"https://api.github.com/repos/{repository}/releases?per_page={count}";
+
         /// <summary>The release page people can open.</summary>
         public static string ReleasesPage(string repository) => $"https://github.com/{repository}/releases";
 
@@ -71,49 +74,73 @@ namespace Roda.Common.Updates
             try
             {
                 using var doc = JsonDocument.Parse(json);
-                var r = doc.RootElement;
-                if (r.ValueKind != JsonValueKind.Object) return null;
-                string tag = Str(r, "tag_name");
-                if (string.IsNullOrWhiteSpace(tag)) return null;
-
-                DateTime published = DateTime.MinValue;
-                string when = Str(r, "published_at");
-                if (when != null) DateTime.TryParse(when, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out published);
-
-                var files = new List<ReleaseFile>();
-                if (r.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var a in assets.EnumerateArray())
-                    {
-                        if (a.ValueKind != JsonValueKind.Object) continue;
-                        string name = Str(a, "name");
-                        if (string.IsNullOrEmpty(name)) continue;
-                        files.Add(new ReleaseFile
-                        {
-                            Name = name,
-                            Size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out long n) ? n : 0,
-                            Url = Str(a, "browser_download_url"),
-                            Sha256 = UpdateRules.DigestHex(Str(a, "digest")),
-                        });
-                    }
-                }
-
-                return new GitHubRelease
-                {
-                    Repository = repository,
-                    Tag = tag,
-                    Version = VersionFromAnyTag(tag),
-                    Draft = Bool(r, "draft"),
-                    Prerelease = Bool(r, "prerelease"),
-                    Published = published,
-                    PageUrl = Str(r, "html_url") ?? (repository != null ? ReleasesPage(repository) : null),
-                    Assets = files,
-                };
+                return Parse(doc.RootElement, repository);
             }
             catch (JsonException)
             {
                 return null;
             }
+        }
+
+        /// <summary>Reads GitHub's list of releases (<see cref="ListUrl"/>): each one Roda can read, in GitHub's order.
+        /// Empty when the answer cannot be read.</summary>
+        public static IReadOnlyList<GitHubRelease> ParseList(string json, string repository)
+        {
+            var list = new List<GitHubRelease>();
+            if (string.IsNullOrWhiteSpace(json)) return list;
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.Array) return list;
+                foreach (var e in doc.RootElement.EnumerateArray())
+                {
+                    var r = Parse(e, repository);
+                    if (r != null) list.Add(r);
+                }
+            }
+            catch (JsonException) { }
+            return list;
+        }
+
+        private static GitHubRelease Parse(JsonElement r, string repository)
+        {
+            if (r.ValueKind != JsonValueKind.Object) return null;
+            string tag = Str(r, "tag_name");
+            if (string.IsNullOrWhiteSpace(tag)) return null;
+
+            DateTime published = DateTime.MinValue;
+            string when = Str(r, "published_at");
+            if (when != null) DateTime.TryParse(when, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out published);
+
+            var files = new List<ReleaseFile>();
+            if (r.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var a in assets.EnumerateArray())
+                {
+                    if (a.ValueKind != JsonValueKind.Object) continue;
+                    string name = Str(a, "name");
+                    if (string.IsNullOrEmpty(name)) continue;
+                    files.Add(new ReleaseFile
+                    {
+                        Name = name,
+                        Size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out long n) ? n : 0,
+                        Url = Str(a, "browser_download_url"),
+                        Sha256 = UpdateRules.DigestHex(Str(a, "digest")),
+                    });
+                }
+            }
+
+            return new GitHubRelease
+            {
+                Repository = repository,
+                Tag = tag,
+                Version = VersionFromAnyTag(tag),
+                Draft = Bool(r, "draft"),
+                Prerelease = Bool(r, "prerelease"),
+                Published = published,
+                PageUrl = Str(r, "html_url") ?? (repository != null ? ReleasesPage(repository) : null),
+                Assets = files,
+            };
         }
 
         /// <summary>
