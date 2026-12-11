@@ -70,6 +70,15 @@ namespace Roda
             // Roda's log, and the first frame on screen is logged, so a window that freezes again names its step.
             Step("themes", loadThemes);
             Step("theme modes", loadThemeModes);   // Roda addition (6 Dec 2026, 1875B-1880A, 1887C): SettingsThemePanel.cs
+#if !RODAPE
+            // Roda addition (11 Dec 2026): Roda's mouse cursors
+            Step("mouse cursors", () =>
+            {
+                var cursors = new CursorPicker(_settings);
+                pnlCursors.Children.Add(cursors);
+                cursors.Attach(this);
+            });
+#endif
             Step("languages", loadLanguages);
             Step("radio groups", loadRadioGroups);
             Step("categories", loadCategories);
