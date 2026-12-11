@@ -68,7 +68,7 @@ namespace Roda.FeatureDesktops
             Web => "Stop using this screen for Web page",
             Ai => "Stop using this screen for AI",
             Games => "Stop using this screen for Games",
-            _ => "Stop using this screen as a feature desktop",
+            _ => "Stop using this screen as a room",
         };
     }
 
@@ -136,7 +136,7 @@ namespace Roda.FeatureDesktops
         public string WhyNot(string monitorId, IEnumerable<string> connectedMonitorIds, string mainMonitorId = null)
         {
             if (string.IsNullOrEmpty(monitorId)) return "not a screen Roda knows";
-            if (ForMonitor(monitorId) != null) return "already a feature desktop";
+            if (ForMonitor(monitorId) != null) return "already a room";
             if (!string.IsNullOrEmpty(mainMonitorId) && string.Equals(monitorId, mainMonitorId, StringComparison.OrdinalIgnoreCase))
                 return "not the main screen";
             int free = connectedMonitorIds.Count(id => ForMonitor(id) == null);
