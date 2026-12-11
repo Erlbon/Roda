@@ -36,6 +36,16 @@
     <SolidColorBrush Color="#FFC9D3DF" x:Key="MenuItemHoverGradient" />
     <SolidColorBrush Color="#FFB7C4D3" x:Key="MenuHeaderPressedGradient" />
     <SolidColorBrush Color="#FFEEF0F3" x:Key="MenuHeaderHoverBackground" />
+    <LinearGradientBrush x:Key="MenuHeaderButtonRaised" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFFFFFFF" Offset="0" />
+        <GradientStop Color="#FFF0F1F3" Offset="0.45" />
+        <GradientStop Color="#FFCDD1D7" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="MenuHeaderButtonSunken" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF9FAFC2" Offset="0" />
+        <GradientStop Color="#FFB2C0D0" Offset="0.35" />
+        <GradientStop Color="#FFC6D1DD" Offset="1" />
+    </LinearGradientBrush>
     <SolidColorBrush Color="#FFE4E6EA" x:Key="ProgramsMenuCategoryHoverBackground" />
     <SolidColorBrush Color="#FF1D2330" x:Key="MenuHeaderForeground" />
     <SolidColorBrush Color="#FF1D2330" x:Key="MenuItemForeground" />

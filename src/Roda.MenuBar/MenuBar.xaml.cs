@@ -378,8 +378,11 @@ namespace Roda.MenuBar
             }
 
             RodaMenu.Items.Clear();
+            MenuBoxes.SetOn(RodaMenu, true);
 
-            // RodaPE change (1 Dec 2026, 173B): entries from system-menu.txt first, then a separator.
+            // RodaPE change (1 Dec 2026, 173B): entries from system-menu.txt first, then your own entries (Settings, 6 Dec
+            // 2026, 1902B). Roda change (11 Dec 2026): the menu in titled boxes; a box with no visible entry is not drawn.
+            RodaMenu.Items.Add(RodaMenuTitle("Your own"));
             foreach (var entry in ReadMenuFile(SystemMenuFile))
             {
                 if (entry == null)
@@ -390,109 +393,65 @@ namespace Roda.MenuBar
 
                 var target = entry[1];
                 var arguments = entry[2];
-                var fileItem = new MenuItem { Header = entry[0].Replace("_", "__") };
+                MenuItem fileItem = RodaMenuLine(null, entry[0].Replace("_", "__"));
                 fileItem.Click += (_sender, _e) => LaunchMenuFileEntry("System menu", target, arguments);
                 RodaMenu.Items.Add(fileItem);
             }
-
-            if (RodaMenu.Items.Count > 0)
-            {
-                RodaMenu.Items.Add(new Separator());
-            }
-
-            // Roda change (6 Dec 2026, 1902B): your own entries (Settings) after system-menu.txt's, then Roda's
-            // commands, each with a tick in Settings (RodaMenuHidden). The command list is RodaMenuCommandIds
-            // (MenuBar.Items.cs), so the Settings page lists the same.
             AddOwnRodaMenuEntries();
 
-            var rodaMenuItems = RodaMenuCommandIds;
-
-            foreach (var identifier in rodaMenuItems)
+            // Roda's commands, each with a tick in Settings (RodaMenuHidden); RodaMenuBoxes (MenuBar.Items.cs) lists them
+            foreach (var box in RodaMenuBoxes)
             {
-                if (string.IsNullOrEmpty(identifier))
+                RodaMenu.Items.Add(RodaMenuTitle(box.Title));
+                foreach (string identifier in box.Ids)
                 {
-                    RodaMenu.Items.Add(new Separator());
-                    continue;
-                }
-
-                if (_settings.RodaMenuHidden.Contains(identifier))
-                {
-                    continue;
-                }
-
-                var command = _commandService.Commands.FirstOrDefault(cmd => cmd.Identifier == identifier);
-                if (command == null)
-                {
-                    continue;
-                }
-                var menuItem = new MenuItem
-                {
-                    Header = command.Label,
-                    Visibility = command.IsAvailable ? Visibility.Visible : Visibility.Collapsed
-                };
-                menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(command.Identifier);
-                if (command is INotifyPropertyChanged notifyPropertyChangedCommand)
-                {
-                    PropertyChangedEventHandler changeHandler = (_sender, _e) =>
+                    if (identifier.Length == 0)
                     {
-                        if (_e.PropertyName == "Label")
+                        // TODO: Extensions should instead define Commands, and the user can add them to the Roda menu
+                        foreach (var extension in _rodaApplication.RodaMenu)
                         {
-                            menuItem.Header = command.Label;
+                            if (_settings.RodaMenuHidden.Contains(extension.Header)) continue; // 1902B
+                            MenuItem extensionItem = RodaMenuLine(identifier, extension.Header);
+                            extensionItem.Click += extension.MenuItem_Click;
+                            RodaMenu.Items.Add(extensionItem);
                         }
-                        if (_e.PropertyName == "IsAvailable")
+                        continue;
+                    }
+
+                    if (_settings.RodaMenuHidden.Contains(identifier))
+                    {
+                        continue;
+                    }
+
+                    var command = _commandService.Commands.FirstOrDefault(cmd => cmd.Identifier == identifier);
+                    if (command == null)
+                    {
+                        continue;
+                    }
+                    MenuItem menuItem = RodaMenuLine(identifier, command.Label);
+                    menuItem.Visibility = command.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
+                    menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(command.Identifier);
+                    if (command is INotifyPropertyChanged notifyPropertyChangedCommand)
+                    {
+                        PropertyChangedEventHandler changeHandler = (_sender, _e) =>
                         {
-                            menuItem.Visibility = command.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
-                            DeduplicateSeparators();
-                        }
-                    };
-                    notifyPropertyChangedCommand.PropertyChanged += changeHandler;
-                    _commandPropertyChangedHandlers.Add(notifyPropertyChangedCommand, changeHandler);
-                }
-                RodaMenu.Items.Add(menuItem);
-            }
-
-            // Add RodaMenu MenuItems
-            // TODO: Extensions should instead define Commands, and the user can add them to the Roda menu
-            if (_rodaApplication.RodaMenu.Count > 0)
-            {
-                // RodaPE change: the anchor (OpenWindowsSettings) is gone; extension items go at the end.
-                var insertIndex = RodaMenu.Items.Count;
-                RodaMenu.Items.Insert(insertIndex, new Separator());
-                foreach (var rodaMenuItem in _rodaApplication.RodaMenu)
-                {
-                    if (_settings.RodaMenuHidden.Contains(rodaMenuItem.Header)) continue; // 1902B
-                    insertIndex += 1;
-                    var menuItem = new MenuItem { Header = rodaMenuItem.Header };
-                    menuItem.Click += rodaMenuItem.MenuItem_Click;
-                    RodaMenu.Items.Insert(insertIndex, menuItem);
+                            if (_e.PropertyName == "Label")
+                            {
+                                menuItem.Header = command.Label;
+                            }
+                            if (_e.PropertyName == "IsAvailable")
+                            {
+                                menuItem.Visibility = command.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
+                            }
+                        };
+                        notifyPropertyChangedCommand.PropertyChanged += changeHandler;
+                        _commandPropertyChangedHandlers.Add(notifyPropertyChangedCommand, changeHandler);
+                    }
+                    RodaMenu.Items.Add(menuItem);
                 }
             }
-
-            DeduplicateSeparators();
 
             isRodaMenuInitialized = true;
-        }
-
-        private void DeduplicateSeparators()
-        {
-            Type previousType = null;
-            foreach (UIElement item in RodaMenu.Items)
-            {
-                Type currentType = item.GetType();
-                if (previousType == typeof(Separator) && currentType == typeof(Separator))
-                {
-                    ((Separator)item).Visibility = Visibility.Collapsed;
-                }
-                else if (currentType == typeof(Separator))
-                {
-                    ((Separator)item).Visibility = Visibility.Visible;
-                }
-
-                if (item.Visibility == Visibility.Visible)
-                {
-                    previousType = currentType;
-                }
-            }
         }
 
         // RodaPE change: replaces PlacesMenu_Opened. Builds the About menu from about-menu.txt; each entry is started with

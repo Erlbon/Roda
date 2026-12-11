@@ -105,12 +105,18 @@ Section "Roda (required)" secRoda
 SectionEnd
 
 Section /o "Start Roda when I sign in (beside Explorer)" secStartup
-  WriteRegStr HKCU "${RUNKEY}" "Roda" "$INSTDIR\Roda.exe"
+  ; 11 Dec 2026: a sign-in task (Windows delays programs in the Run key by up to a minute and more); Roda.exe falls back to
+  ; the Run key itself where Windows refuses the task
+  ExecWait '"$INSTDIR\Roda.exe" /signin-start=on' $0
+  ${If} $0 != "0"
+    WriteRegStr HKCU "${RUNKEY}" "Roda" "$INSTDIR\Roda.exe"
+  ${EndIf}
 SectionEnd
 
 Section /o "Make Roda my logon shell (in place of Explorer)" secShell
   ; the same as the Start-menu item and Roda's settings: only the current user's Shell value
   WriteRegStr HKCU "${WINLOGON}" "Shell" "$INSTDIR\Roda.exe"
+  ExecWait '"$INSTDIR\Roda.exe" /signin-start=off'
   DeleteRegValue HKCU "${RUNKEY}" "Roda"
   DeleteRegValue HKCU "${RUNKEY}" "CairoShell"
 SectionEnd
@@ -193,6 +199,7 @@ Section "Uninstall"
   ; 2674A (11 Dec 2026): one question about what Roda's Spoke Manager added outside Roda's folder
   Call un.PartsOutside
 
+  ExecWait '"$INSTDIR\Roda.exe" /signin-start=off'   ; the sign-in task
   DeleteRegValue HKCU "${RUNKEY}" "Roda"
   DeleteRegKey HKCU "${UNINSTKEY}"
   DeleteRegKey HKCU "Software\Roda"
