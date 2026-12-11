@@ -71,7 +71,7 @@ namespace Roda
                 {
                     var box = new ComboBox { Width = 160, IsEditable = false };
                     box.Items.Add(new ComboBoxItem { Content = "Menu bar" });
-                    box.Items.Add(new ComboBoxItem { Content = "Action centre" });
+                    box.Items.Add(new ComboBoxItem { Content = "Status panel" });
                     box.SelectedIndex = sw.On ? 0 : 1;
                     box.SelectionChanged += (s, e) => captured.Set(box.SelectedIndex == 0);
                     row.Children.Add(box);
@@ -279,7 +279,7 @@ namespace Roda
             addKeyRow("Calendar", HotKeyStatus.Calendar, () => _settings.EnableCalendarHotKey, v => _settings.EnableCalendarHotKey = v, () => _settings.CalendarHotKey, v => _settings.CalendarHotKey = v);
             addKeyRow("Search box", HotKeyStatus.Search, () => _settings.EnableSearchHotKey, v => _settings.EnableSearchHotKey = v, () => _settings.SearchHotKey, v => _settings.SearchHotKey = v);
 #if !RODAPE
-            addKeyRow("Action centre", HotKeyStatus.ActionCentre, () => _settings.EnableActionCentreHotKey, v => _settings.EnableActionCentreHotKey = v, () => _settings.ActionCentreHotKey, v => _settings.ActionCentreHotKey = v);
+            addKeyRow("Status panel", HotKeyStatus.ActionCentre, () => _settings.EnableActionCentreHotKey, v => _settings.EnableActionCentreHotKey = v, () => _settings.ActionCentreHotKey, v => _settings.ActionCentreHotKey = v);
             // Roda addition (7 Dec 2026, 2040A): the Settings menu's key, off by default
             addKeyRow("Settings menu", HotKeyStatus.SettingsMenu, () => _settings.EnableSettingsMenuHotKey, v => _settings.EnableSettingsMenuHotKey = v, () => _settings.SettingsMenuHotKey, v => _settings.SettingsMenuHotKey = v);
             // Roda addition (7 Dec 2026, 2198B): the desktop keys; only the move pair starts on

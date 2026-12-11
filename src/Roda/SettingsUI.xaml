@@ -415,7 +415,7 @@
                     <StackPanel Name="pnlSeeThrough" Orientation="Horizontal" />
                     <CheckBox IsChecked="{Binding Path=EnableMenuBarBlur, UpdateSourceTrigger=PropertyChanged}"
                               Name="chkEnableMenuBarBlur" Margin="25,4,5,8">
-                        <Label Content="Blur behind the menu bar, the action centre, the app bar and RodaBar" />
+                        <Label Content="Blur behind the menu bar, the status panel, the program panel and the window bar" />
                     </CheckBox>
                     <!-- Roda change (6 Dec 2026, 1875B 1887C): follow Windows' light/dark setting with two lists, the
                          light/dark switch and the "Windows colours..." link (SettingsThemePanel.cs) -->
@@ -894,7 +894,7 @@
                     <CheckBox IsChecked="{Binding Path=EnableAppBar, UpdateSourceTrigger=PropertyChanged}"
                               Name="chkEnableAppBar"
                               ToolTip="Pinned and open programs in a panel that opens when the pointer rests at the left edge of a screen.">
-                        <Label Content="App bar" />
+                        <Label Content="Program panel" />
                     </CheckBox>
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Appearance)}"
                                Style="{StaticResource SettingGroupHeader}" />
@@ -973,15 +973,15 @@
                     <!-- Roda addition (3 Dec 2026, 841A and 842B): RodaBar's own switches. -->
                     <CheckBox IsChecked="{Binding Path=ShowRodaBarButtonNames, UpdateSourceTrigger=PropertyChanged}"
                               Name="chkShowRodaBarButtonNames">
-                        <Label Content="Show button names on RodaBar (Show desktop, Window list, Switch, On top)" />
+                        <Label Content="Show button names on the window bar (Show desktop, Window list, Switch, On top)" />
                     </CheckBox>
                     <!-- 8 Dec 2026: the Switch button, off by default until Roda's own task switcher is built -->
                     <CheckBox IsChecked="{Binding Path=ShowRodaBarSwitch, UpdateSourceTrigger=PropertyChanged}"
                               Name="chkShowRodaBarSwitch">
-                        <Label Content="Show the Switch button on RodaBar (all windows as big tiles)" />
+                        <Label Content="Show the Switch button on the window bar (all windows as big tiles)" />
                     </CheckBox>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Under each window title on RodaBar"
+                        <TextBlock Text="Under each window title on the window bar"
                                    MinWidth="160"
                                    VerticalAlignment="Center"
                                    Margin="5,3,10,4" />
@@ -1121,7 +1121,7 @@
                     <CheckBox IsChecked="{Binding Path=EnableDeveloperTools, UpdateSourceTrigger=PropertyChanged}"
                               Name="chkEnableDeveloperTools"
                               ToolTip="Lets scripts and AI assistants run by you control Roda through a private channel only your Windows user can open.">
-                        <Label Content="Developer tools" />
+                        <Label Content="Developer channel" />
                     </CheckBox>
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Appearance)}"
                                Style="{StaticResource SettingGroupHeader}" />

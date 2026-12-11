@@ -95,7 +95,7 @@ namespace Roda.ActionCentre
             element.PreviewMouseRightButtonUp += (s, e) =>
             {
                 BarPlace now = currentPlace();
-                var item = new MenuItem { Header = now == BarPlace.Panel ? "Move to the menu bar" : "Move to the action centre" };
+                var item = new MenuItem { Header = now == BarPlace.Panel ? "Move to the menu bar" : "Move to the status panel" };
                 item.Click += (s2, e2) => move(o, now == BarPlace.Panel ? BarPlace.MenuBar : BarPlace.Panel);
                 var menu = new ContextMenu();
                 menu.Items.Add(item);

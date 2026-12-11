@@ -35,10 +35,10 @@ namespace Roda.FeatureDesktops
             _header = groupHeader;
             Orientation = Orientation.Vertical;
 
-            Children.Add(new TextBlock { Text = "Feature desktops", Style = _header });
+            Children.Add(new TextBlock { Text = "Rooms", Style = _header });
             Children.Add(new TextBlock
             {
-                Text = "A feature desktop gives a whole screen to one kind of program, with a bar of its own, and keeps other windows off it. Click a screen to choose what it is.",
+                Text = "A room gives a whole screen to one kind of program, with a bar of its own, and keeps other windows off it. Click a screen to choose what it is.",
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(5, 0, 5, 0),
                 MaxWidth = DrawingWidth,   // the settings window is only about as wide as the drawing
@@ -156,7 +156,7 @@ namespace Roda.FeatureDesktops
             _details.Children.Add(new TextBlock { Text = "Screen " + s.Number + ", " + s.Name, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
 
             FeatureDesktop d = s.Desktop;
-            var tick = new CheckBox { Content = new Label { Content = "A feature desktop", Padding = new Thickness(2, 0, 0, 0) }, IsChecked = d != null, IsEnabled = d != null || s.WhyNot == null, VerticalAlignment = VerticalAlignment.Center };
+            var tick = new CheckBox { Content = new Label { Content = "A room", Padding = new Thickness(2, 0, 0, 0) }, IsChecked = d != null, IsEnabled = d != null || s.WhyNot == null, VerticalAlignment = VerticalAlignment.Center };
             var tickRow = new StackPanel { Orientation = Orientation.Horizontal };
             tickRow.Children.Add(tick);
             if (d == null && s.WhyNot != null)
