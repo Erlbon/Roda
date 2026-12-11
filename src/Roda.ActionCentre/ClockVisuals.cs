@@ -143,7 +143,7 @@ namespace Roda.ActionCentre
                 for (int k = 0; k < 4; k++)
                 {
                     double a = k * Math.PI / 2;
-                    var label = new TextBlock { Text = hours[k], FontSize = 11, Width = 30, Height = 18, TextAlignment = TextAlignment.Center };
+                    var label = new TextBlock { Text = hours[k], FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, Width = 30, Height = 18, TextAlignment = TextAlignment.Center };
                     label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                     SetLeft(label, Mid + 42 * Math.Sin(a) - 15);
                     SetTop(label, Mid - 42 * Math.Cos(a) - 9);
@@ -305,9 +305,9 @@ namespace Roda.ActionCentre
             _days.Children.Clear();
             if (_dayLine != null) _dayLine.Text = "";
 
-            Add(new TextBlock { Text = "Wk", Opacity = 0.55, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center }, 0, 0);
+            Add(new TextBlock { Text = "Wk", Opacity = 0.55, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center }, 0, 0);
             for (int i = 0; i < 7; i++)
-                Add(new TextBlock { Text = DayHeads[i], Opacity = 0.7, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center }, 0, i + 1);
+                Add(new TextBlock { Text = DayHeads[i], Opacity = 0.7, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center }, 0, i + 1);
 
             int offset = ((int)_month.DayOfWeek + 6) % 7;   // Monday first
             DateTime first = _month.AddDays(-offset);
@@ -316,7 +316,7 @@ namespace Roda.ActionCentre
             for (int r = 0; r < 6; r++)
             {
                 DateTime monday = first.AddDays(r * 7);
-                Add(new TextBlock { Text = IsoWeek.Of(monday).ToString(), Opacity = 0.55, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }, r + 1, 0);
+                Add(new TextBlock { Text = IsoWeek.Of(monday).ToString(), Opacity = 0.55, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }, r + 1, 0);
                 for (int c = 0; c < 7; c++)
                 {
                     DateTime d = monday.AddDays(c);

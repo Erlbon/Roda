@@ -136,7 +136,7 @@
                     <StackPanel x:Name="texts" Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" FontSize="13.5" />
                         <!-- Roda change (3 Dec 2026, 842B): nothing, the file name or the full path (Settings.RodaBarProgramText). -->
-                        <TextBlock x:Name="file" Text="{Binding ProgramText}" TextTrimming="CharacterEllipsis" FontSize="11"
+                        <TextBlock x:Name="file" Text="{Binding ProgramText}" TextTrimming="CharacterEllipsis" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
                                    Foreground="{DynamicResource RodaBarMuted}" Margin="0,-1,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -255,7 +255,7 @@
                     </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextWrapping="Wrap" FontSize="13.5" />
-                        <TextBlock FontSize="11" Foreground="{DynamicResource RodaBarMuted}">
+                        <TextBlock FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaBarMuted}">
                             <Run Text="{Binding ListProgramText, Mode=OneWay}" /><Run Text="  -  " /><Run Text="{Binding StateText, Mode=OneWay}" />
                         </TextBlock>
                     </StackPanel>
@@ -307,9 +307,9 @@
                         </Grid>
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                    MaxHeight="34" TextAlignment="Center" Margin="0,8,0,0" FontSize="13.5" />
-                        <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="11"
+                        <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
                                    Foreground="{DynamicResource RodaBarMuted}" />
-                        <TextBlock Text="{Binding StateText}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="11"
+                        <TextBlock Text="{Binding StateText}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
                                    Foreground="{DynamicResource RodaBarMuted}" />
                     </StackPanel>
                 </Grid>

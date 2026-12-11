@@ -103,7 +103,7 @@ namespace Roda.ActionCentre
                 Text = string.IsNullOrWhiteSpace(grab.Name) ? "Screen grab" : grab.Name,
                 FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = grab.Name
             });
-            var when = new TextBlock { Text = PanelGrabRules.WhenText(grab.Taken, now), FontSize = 11, Margin = new Thickness(0, 1, 0, 0) };
+            var when = new TextBlock { Text = PanelGrabRules.WhenText(grab.Taken, now), FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, Margin = new Thickness(0, 1, 0, 0) };
             when.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             text.Children.Add(when);
             // Save... and (9 Dec 2026, the text extractor) Copy text, side by side

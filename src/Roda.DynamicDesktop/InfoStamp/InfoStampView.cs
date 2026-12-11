@@ -81,7 +81,7 @@ namespace Roda.DynamicDesktop.InfoStamp
                         BorderBrush = rule,
                         BorderThickness = new Thickness(0, 0, 0, 1),
                         Margin = new Thickness(0, line == 0 ? 4 : 8, 0, 2),
-                        Child = new TextBlock { Text = group.ToUpperInvariant(), FontSize = 10.5, Opacity = 0.55, Margin = new Thickness(0, 0, 0, 1) },
+                        Child = new TextBlock { Text = group.ToUpperInvariant(), FontSize = 10.5, FontFamily = Roda.Common.RodaFonts.Small, Opacity = 0.55, Margin = new Thickness(0, 0, 0, 1) },
                     };
                     Grid.SetRow(heading, line);
                     Grid.SetColumnSpan(heading, 4);

@@ -112,7 +112,7 @@ namespace Roda.FeatureDesktops
                     : s.IsMain ? "Main screen" : "Ordinary";
                 var text = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
                 text.Children.Add(new TextBlock { Text = s.Number + " · " + s.Name, Foreground = Brushes.White, FontSize = 12, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-                text.Children.Add(new TextBlock { Text = what, Foreground = new SolidColorBrush(Color.FromRgb(0x9a, 0xa6, 0xc4)), FontSize = 11, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+                text.Children.Add(new TextBlock { Text = what, Foreground = new SolidColorBrush(Color.FromRgb(0x9a, 0xa6, 0xc4)), FontSize = 11, FontFamily = Application.Current?.TryFindResource("SmallFontFamily") as FontFamily ?? SystemFonts.MessageFontFamily, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
                 var box = new Border
                 {
                     Width = Math.Max(20, s.Bounds.Width * scale - 3),
