@@ -418,7 +418,7 @@
                             <ContentControl x:Name="BlockFace" DockPanel.Dock="Left" VerticalAlignment="Center" Focusable="False"
                                             Visibility="Collapsed"/>
                             <TextBlock x:Name="BlockDate" DockPanel.Dock="Left" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="BlockWeek" Margin="8,2,8,0" FontSize="11" VerticalAlignment="Center"
+                            <TextBlock x:Name="BlockWeek" Margin="8,2,8,0" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" VerticalAlignment="Center"
                                        Foreground="{DynamicResource RodaBarMuted}"/>
                         </DockPanel>
                         <!-- 10 Dec 2026 (2638A): how far the working day has come, under the top line, folded or open -->
@@ -470,13 +470,13 @@
                                             <deco:DecoBorder Grid.Column="0" Background="{Binding Stripe}" CornerRadius="5,0,0,5"/>
                                             <StackPanel Grid.Column="1" Margin="10,8,6,8">
                                                 <DockPanel>
-                                                    <TextBlock Text="{Binding Source}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11"/>
-                                                    <TextBlock Text="{Binding Badge}" Foreground="{DynamicResource RodaBarAmber}" FontSize="11" Margin="8,0,0,0"/>
+                                                    <TextBlock Text="{Binding Source}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"/>
+                                                    <TextBlock Text="{Binding Badge}" Foreground="{DynamicResource RodaBarAmber}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="8,0,0,0"/>
                                                 </DockPanel>
                                                 <TextBlock Text="{Binding Title}" Foreground="{DynamicResource RodaBarText}" FontSize="14" TextWrapping="Wrap"/>
                                                 <TextBlock Text="{Binding Message}" Foreground="{DynamicResource RodaBarMuted}" FontSize="12" TextWrapping="Wrap"
                                                            Visibility="{Binding MessageVisibility}"/>
-                                                <TextBlock Text="{Binding When}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" Margin="0,4,0,0"/>
+                                                <TextBlock Text="{Binding When}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,4,0,0"/>
                                                 <!-- 1877B (6 Dec 2026): the alert's own button, such as "Restart Roda" -->
                                                 <Button Style="{StaticResource AlertActionButton}" HorizontalAlignment="Left" Margin="0,6,0,2"
                                                         Content="{Binding ActionText}" Tag="{Binding Id}" Click="AlertAction_Click"
