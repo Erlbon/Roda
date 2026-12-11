@@ -27,6 +27,8 @@ namespace Roda.ActionCentre
         private void SetupRooms()
         {
             AndroidRooms.CurrentChanged += (s, e) => Dispatcher.BeginInvoke(new Action(AttachAndroid));
+            PhoneRooms.CurrentChanged += (s, e) => Dispatcher.BeginInvoke(new Action(AttachPhone));
+            SwapPhone();
             AttachAndroid();
             SearchBox.TextChanged += (s, e) =>
             {
@@ -59,7 +61,7 @@ namespace Roda.ActionCentre
             _android = AndroidRooms.Current;
             if (_android != null) _android.Changed += OnAndroidChanged;
             BuildTabs();
-            ShowRoom(PanelRooms.Pick(_options.Room, _android != null), remember: false);
+            ShowRoom(PanelRooms.Pick(_options.Room, _android != null, _phone != null), remember: false);
         }
 
         private void OnAndroidChanged(object sender, EventArgs e) =>
@@ -70,7 +72,7 @@ namespace Roda.ActionCentre
         private void BuildTabs()
         {
             Tabs.Children.Clear();
-            IReadOnlyList<string> tabs = PanelRooms.Tabs(_android != null);
+            IReadOnlyList<string> tabs = PanelRooms.Tabs(_android != null, _phone != null);
             Tabs.Visibility = tabs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             RoomTitle.Visibility = tabs.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
             foreach (string room in tabs)
@@ -104,12 +106,15 @@ namespace Roda.ActionCentre
         /// <summary>Shows a room (a tab click, or the control channel). Unknown rooms show Programs.</summary>
         public void ShowRoom(string room, bool remember = true)
         {
-            room = PanelRooms.Pick(room, _android != null);
+            room = PanelRooms.Pick(room, _android != null, _phone != null);
+            bool wasPhone = _room == PanelRooms.Phone;
             _room = room;
             if (remember) _options.Room = room;
-            bool android = room == PanelRooms.Android;
-            ProgramsView.Visibility = android ? Visibility.Collapsed : Visibility.Visible;
+            bool android = room == PanelRooms.Android, phone = room == PanelRooms.Phone;
+            ProgramsView.Visibility = android || phone ? Visibility.Collapsed : Visibility.Visible;
             AndroidView.Visibility = android ? Visibility.Visible : Visibility.Collapsed;
+            PhoneView.Visibility = phone ? Visibility.Visible : Visibility.Collapsed;
+            if (phone != wasPhone || phone) OnPhoneRoomShown(phone);
             UpdateDesktopsRow();
             MarkTabs();
             if (android)
@@ -124,6 +129,13 @@ namespace Roda.ActionCentre
         private void OnOpenedRooms()
         {
             if (_room == PanelRooms.Android) _android?.Refresh();
+            if (_room == PanelRooms.Phone) OnPhoneRoomShown(true);
+        }
+
+        /// <summary>The panel slid out: the Phone room looks for the phone less often.</summary>
+        private void OnClosedRooms()
+        {
+            if (_room == PanelRooms.Phone) _phone?.Watching(false);
         }
 
         // ---- The drawer ----
