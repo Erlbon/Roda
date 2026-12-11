@@ -30,25 +30,27 @@ namespace Roda.FeatureDesktops
 
     public static class ProgramFinder
     {
-        private static List<InstalledProgram> _cache;
-        private static DateTime _cachedAt;
+        private static Dictionary<string, string> _links, _packages;
+        private static DateTime _readAt;
 
         /// <summary>The installed programs of the list, in the list's order.</summary>
         public static IReadOnlyList<InstalledProgram> Installed(IEnumerable<KindProgram> list)
         {
-            if (_cache == null || DateTime.UtcNow - _cachedAt > TimeSpan.FromMinutes(1))
+            // what is on the PC is kept a minute, and any list is looked up in it (11 Dec 2026: the found programs of the
+            // Media list were kept instead, so no AI program was ever found)
+            if (_links == null || DateTime.UtcNow - _readAt > TimeSpan.FromMinutes(1))
             {
-                _cache = Find(KindPrograms.Media);
-                _cachedAt = DateTime.UtcNow;
+                _links = StartMenuTargets();
+                _packages = StorePackages();
+                _readAt = DateTime.UtcNow;
             }
-            var wanted = list.ToList();
-            return _cache.Where(i => wanted.Contains(i.Program)).ToList();
+            return Find(list, _links, _packages);
         }
 
-        private static List<InstalledProgram> Find(IEnumerable<KindProgram> list)
+        /// <param name="links">Program file name to full path.</param>
+        /// <param name="packages">Store package family name to its app's id.</param>
+        public static List<InstalledProgram> Find(IEnumerable<KindProgram> list, Dictionary<string, string> links, Dictionary<string, string> packages)
         {
-            Dictionary<string, string> links = StartMenuTargets();
-            Dictionary<string, string> packages = StorePackages();
             var found = new List<InstalledProgram>();
             foreach (KindProgram p in list)
             {

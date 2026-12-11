@@ -179,5 +179,23 @@ namespace Roda.FeatureDesktops
         }
 
         #endregion
+
+        /// <summary>11 Dec 2026, Erlend: Roda Settings (and Roda's other windows with a title bar) may be on a feature
+        /// desktop. One that was in front of the kind's windows before a layout is in front of them after it.</summary>
+        private static void KeepRodaWindowsInFront(FeatureDesktop d, List<IntPtr> topDownBefore, List<IntPtr> laidOut)
+        {
+            if (laidOut.Count == 0) return;
+            List<IntPtr> roda = topDownBefore.TakeWhile(w => !laidOut.Contains(w)).Where(w =>
+                WinApi.Pid(w) == (uint)Environment.ProcessId
+                && (Native.Style(w) & Native.WS_CAPTION) == Native.WS_CAPTION
+                && !Native.IsIconic(w)
+                && string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (roda.Count == 0) return;
+            List<IntPtr> now = TopWindows();
+            int firstLaidOut = now.FindIndex(laidOut.Contains);
+            if (firstLaidOut < 0 || roda.All(w => now.IndexOf(w) < firstLaidOut)) return;
+            for (int i = roda.Count - 1; i >= 0; i--)
+                Native.SetWindowPos(roda[i], IntPtr.Zero /* HWND_TOP */, 0, 0, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOMOVE | Native.SWP_NOACTIVATE);
+        }
     }
 }

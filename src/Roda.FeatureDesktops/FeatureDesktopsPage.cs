@@ -24,6 +24,10 @@ namespace Roda.FeatureDesktops
         private readonly StackPanel _details = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(5, 0, 5, 0) };
         private string _picked;   // the picked screen's monitor id
         private bool _filling;
+        private bool _menuOpen, _fillWaits;
+        /// <summary>The kind picked for a screen that is not a feature desktop yet, by monitor id: the tick makes it that
+        /// kind (11 Dec 2026; the tick made every screen Media at once, and the kind could only be changed afterwards).</summary>
+        private readonly Dictionary<string, string> _kinds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         public FeatureDesktopsPage(FeatureDesktopHost host, Style groupHeader)
         {
@@ -47,12 +51,31 @@ namespace Roda.FeatureDesktops
             Unloaded += (s, e) => { _host.Changed -= OnChanged; _host.DesktopsChanged -= OnChanged; };
         }
 
-        private void OnChanged(object sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(Fill));
+        private void OnChanged(object sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (_menuOpen) _fillWaits = true;   // the lines are built anew, which would close the list being picked from
+            else Fill();
+        }));
+
+        private ComboBox Menu(bool enabled)
+        {
+            var box = new ComboBox { Width = 220, IsEnabled = enabled };
+            box.DropDownOpened += (s, e) => _menuOpen = true;
+            box.DropDownClosed += (s, e) =>
+            {
+                _menuOpen = false;
+                if (!_fillWaits) return;
+                _fillWaits = false;
+                Dispatcher.BeginInvoke(new Action(Fill));
+            };
+            return box;
+        }
 
         private void Fill()
         {
             if (_filling) return;
             _filling = true;
+            _menuOpen = _fillWaits = false;   // the lists are made anew, closed
             try
             {
                 IReadOnlyList<FeatureDesktopHost.PageScreen> screens = _host.PageScreens();
@@ -140,35 +163,41 @@ namespace Roda.FeatureDesktops
                 tickRow.Children.Add(new TextBlock { Text = "(" + s.WhyNot + ")", Opacity = 0.7, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
             _details.Children.Add(tickRow);
             string device = s.DeviceName, monitor = s.MonitorId;
+            string kindNow = d?.Kind ?? (_kinds.TryGetValue(monitor, out string wanted) ? wanted : FeatureKinds.Media);
             tick.Click += (o, e) =>
             {
                 // 2166A: at once
-                if (tick.IsChecked == true) _host.Make(device, FeatureKinds.Media);
-                else _host.Unmake(monitor);
+                if (tick.IsChecked == true) _host.Make(device, kindNow);
+                else
+                {
+                    _kinds[monitor] = kindNow;
+                    _host.Unmake(monitor);
+                }
                 Fill();
             };
 
-            var kind = new ComboBox { Width = 220, IsEnabled = d != null };
+            ComboBox kind = Menu(d != null || s.WhyNot == null);
             foreach (string k in FeatureDesktopHost.AllKinds)
             {
                 bool built = FeatureDesktopHost.IsBuilt(k);
                 kind.Items.Add(new ComboBoxItem { Content = FeatureKinds.DisplayName(k) + (built ? "" : " (later)"), Tag = k, IsEnabled = built });
             }
-            kind.SelectedIndex = Math.Max(0, FeatureDesktopHost.AllKinds.ToList().IndexOf(d?.Kind ?? FeatureKinds.Media));
-#if !RODAPE
+            kind.SelectedIndex = Math.Max(0, FeatureDesktopHost.AllKinds.ToList().IndexOf(kindNow));
             kind.SelectionChanged += (o, e) =>
             {
-                if (_filling || d == null || !(kind.SelectedItem is ComboBoxItem item)) return;
-                _host.SetKind(d, (string)item.Tag);
+                if (_filling || !(kind.SelectedItem is ComboBoxItem item)) return;
+                if (d == null) _kinds[monitor] = (string)item.Tag;
+#if !RODAPE
+                else _host.SetKind(d, (string)item.Tag);
+#endif
                 Fill();
             };
-#endif
             _details.Children.Add(Row("Kind", kind));
 
-            var layout = new ComboBox { Width = 220, IsEnabled = d != null };
+            ComboBox layout = Menu(d != null);
             foreach (FeatureLayout l in new[] { FeatureLayout.Front, FeatureLayout.Grid, FeatureLayout.LargeWithStrip })
                 layout.Items.Add(new ComboBoxItem { Content = LayoutName(l), Tag = l });
-            layout.SelectedIndex = (int)(d?.Layout ?? FeatureKinds.DefaultLayout(FeatureKinds.Media));
+            layout.SelectedIndex = (int)(d?.Layout ?? FeatureKinds.DefaultLayout(kindNow));
             layout.SelectionChanged += (o, e) =>
             {
                 if (_filling || d == null || !(layout.SelectedItem is ComboBoxItem item)) return;
@@ -189,10 +218,19 @@ namespace Roda.FeatureDesktops
 #endif
             // the kind's list (2150B: a program that is not installed is greyed)
             IReadOnlyList<KindProgram> list = KindPrograms.Media;
+            string listKind = FeatureKinds.Media;
+#if !RODAPE
+            if (string.Equals(kindNow, FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase))
+            {
+                list = AiPrograms.List();
+                listKind = FeatureKinds.Ai;
+            }
+#endif
+            if (!string.Equals(kindNow, listKind, StringComparison.OrdinalIgnoreCase)) return;   // Games reads Steam; the others have no list
             IReadOnlyList<InstalledProgram> installed = ProgramFinder.Installed(list);
             var programs = new Expander
             {
-                Header = "The Media list (" + list.Count + " programs, " + installed.Count + " installed)",
+                Header = (listKind == FeatureKinds.Ai ? "The AI list (" : "The Media list (") + list.Count + " programs, " + installed.Count + " installed)",
                 IsExpanded = false,
             };
             var names = new WrapPanel { MaxWidth = 470, Margin = new Thickness(4, 4, 0, 0) };
@@ -205,7 +243,7 @@ namespace Roda.FeatureDesktops
             _details.Children.Add(Row("Programs", programs));
             _details.Children.Add(new TextBlock
             {
-                Text = "Changing the list comes later. Machine, Hardware and AI come in later builds.",
+                Text = "Changing the list comes later. Machine and Hardware come in later builds.",
                 Opacity = 0.65,
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = DrawingWidth,
