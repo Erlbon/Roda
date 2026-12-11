@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Xml;
 using Microsoft.Win32;
 using ManagedShell.Common.Logging;
@@ -149,7 +150,7 @@ namespace Roda.AppGrabber
                         var (file, args) = UninstallFinder.SplitCommand(plan.Match.Entry.UninstallString);
                         if (string.IsNullOrEmpty(file)) return Fail(plan, "no uninstaller");
                         file = Environment.ExpandEnvironmentVariables(file);
-                        int code = RunAndWait(new ProcessStartInfo(file, args) { UseShellExecute = true });
+                        int code = RunAndWaitForAll(new ProcessStartInfo(file, args) { UseShellExecute = true }, () => IsGone(plan.App), LongestWait);
                         return code == 0 ? Ok(plan) : Fail(plan, $"the uninstaller ended with {code}");
                     }
 
@@ -194,6 +195,70 @@ namespace Roda.AppGrabber
             p.WaitForExit();
             return p.ExitCode;
         }
+
+        // Roda addition (11 Dec 2026): many uninstallers copy themselves to the temp folder, start the copy and end at
+        // once. Waiting for the first one only made Roda say "still installed" while the copy was still on screen.
+        private static readonly TimeSpan LongestWait = TimeSpan.FromMinutes(10);
+
+        /// <summary>Runs a program and waits for it and for every program it started, but no longer than
+        /// <paramref name="isDone"/> says, or the longest wait, once the first has ended. The first one's exit code.</summary>
+        public static int RunAndWaitForAll(ProcessStartInfo info, Func<bool> isDone, TimeSpan longest)
+        {
+            ShellLogger.Info($"ProgramUninstaller: running {info.FileName} {info.Arguments}");
+            using Process p = Process.Start(info);
+            if (p == null) return -1;
+            var family = new HashSet<int> { p.Id };
+            while (!p.WaitForExit(250)) AnyAlive(family, p.Id);
+            int code = p.ExitCode;
+            var waited = Stopwatch.StartNew();
+            while (AnyAlive(family, p.Id) && waited.Elapsed < longest && !isDone()) System.Threading.Thread.Sleep(250);
+            return code;
+        }
+
+        /// <summary>Adds what the family has started since the last look; true when one other than the first runs.</summary>
+        private static bool AnyAlive(HashSet<int> family, int first)
+        {
+            var parents = RunningWithParents();
+            int before;
+            do
+            {
+                before = family.Count;
+                foreach (var (id, parent) in parents)
+                    if (id != 0 && family.Contains(parent)) family.Add(id);
+            } while (family.Count > before);
+            return parents.Any(x => x.Id != first && family.Contains(x.Id));
+        }
+
+        private static List<(int Id, int Parent)> RunningWithParents()
+        {
+            var list = new List<(int, int)>();
+            IntPtr snapshot = CreateToolhelp32Snapshot(2 /* TH32CS_SNAPPROCESS */, 0);
+            if (snapshot == new IntPtr(-1)) return list;
+            try
+            {
+                var entry = new ProcessEntry { Size = (uint)Marshal.SizeOf<ProcessEntry>() };
+                for (bool more = Process32FirstW(snapshot, ref entry); more; more = Process32NextW(snapshot, ref entry))
+                    list.Add(((int)entry.Id, (int)entry.ParentId));
+            }
+            finally { CloseHandle(snapshot); }
+            return list;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct ProcessEntry   // PROCESSENTRY32W
+        {
+            public uint Size, Usage, Id;
+            public UIntPtr HeapId;
+            public uint ModuleId, Threads, ParentId;
+            public int Priority;
+            public uint Flags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string File;
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint processId);
+        [DllImport("kernel32.dll")] private static extern bool Process32FirstW(IntPtr snapshot, ref ProcessEntry entry);
+        [DllImport("kernel32.dll")] private static extern bool Process32NextW(IntPtr snapshot, ref ProcessEntry entry);
+        [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
 
         private static UninstallResult Ok(UninstallPlan plan) => new UninstallResult { Plan = plan, Done = true };
 

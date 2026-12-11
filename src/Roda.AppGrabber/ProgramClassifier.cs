@@ -300,6 +300,32 @@ namespace Roda.AppGrabber
             return false;
         }
 
+        /// <summary>Roda addition (11 Dec 2026): a helper's name with its program's, so that the search does not list five
+        /// shortcuts all called "Uninstall": "Uninstall (AIMP)", after its Start Menu folder. Unchanged when the name
+        /// already says it, or when no folder of its own tells which program it belongs to.</summary>
+        public static string HelperName(string name, string shortcutPath)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return name;
+            try
+            {
+                for (string dir = Path.GetDirectoryName(shortcutPath ?? ""); !string.IsNullOrEmpty(dir); dir = Path.GetDirectoryName(dir))
+                {
+                    string folder = Path.GetFileName(dir).Trim();
+                    if (folder.Length == 0 || SharedFolders.Contains(folder)) return name;
+                    if (IsHelper(folder, null, null)) continue;   // a folder called "Uninstall" or "Help": the one above it says
+                    return name.IndexOf(folder, StringComparison.OrdinalIgnoreCase) >= 0 ? name : name.Trim() + " (" + folder + ")";
+                }
+            }
+            catch (ArgumentException) { }   // not a path
+            return name;
+        }
+
+        // Start Menu folders that belong to no one program
+        private static readonly HashSet<string> SharedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Programs", "Start Menu", "(Default)", "Accessories", "Administrative Tools", "Windows Tools", "Startup"
+        };
+
         /// <summary>Roda addition (11 Dec 2026): a program earlier versions took for a web link, so it was noted as seen
         /// but never put in the menu.</summary>
         public static bool WasTakenForLink(ApplicationInfo app) =>

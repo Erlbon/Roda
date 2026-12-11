@@ -135,6 +135,17 @@ namespace Roda.AppGrabber.Tests
         public void Shortcuts_that_are_not_programs_are_helpers(string name, string path, string target, bool helper) =>
             Assert.Equal(helper, ProgramClassifier.IsHelper(name, path, target));
 
+        [Theory]
+        [InlineData("Uninstall", @"C:\Start Menu\Programs\AIMP\Uninstall.lnk", "Uninstall (AIMP)")]
+        [InlineData("Uninstall", @"C:\Start Menu\Programs\FileZilla FTP Client\Uninstall.lnk", "Uninstall (FileZilla FTP Client)")]
+        [InlineData("Uninstall", @"C:\Start Menu\Programs\K-Lite Codec Pack\Uninstall\Uninstall.lnk", "Uninstall (K-Lite Codec Pack)")]
+        [InlineData("Readme", @"C:\Start Menu\Programs\Open-Shell\Readme.lnk", "Readme (Open-Shell)")]
+        [InlineData("Uninstall CPU-Z", @"C:\Start Menu\Programs\CPUID\CPU-Z\Uninstall CPU-Z.lnk", "Uninstall CPU-Z")]
+        [InlineData("Uninstall", @"C:\Start Menu\Programs\Uninstall.lnk", "Uninstall")]
+        [InlineData("Uninstall", null, "Uninstall")]
+        public void A_helper_says_which_program_it_belongs_to(string name, string path, string expected) =>
+            Assert.Equal(expected, ProgramClassifier.HelperName(name, path));
+
         [Fact]
         public void A_desktop_file_states_its_own_categories()
         {
