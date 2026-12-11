@@ -147,5 +147,8 @@ namespace Roda.FeatureDesktops
 
         public static long Style(IntPtr hwnd) => GetWindowLongPtr(hwnd, GWL_STYLE).ToInt64();
         public static long ExStyle(IntPtr hwnd) => GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
+
+        internal const uint WM_CLOSE = 0x0010;
+        [DllImport("user32.dll")] internal static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
     }
 }
