@@ -782,6 +782,45 @@ by id and source, never by name. W11PPI uses the same engine through `capio.exe`
 | Desktop build only | RodaPE has none of it (the projects are referenced only when `RodaPE` is not true) |
 | Still open | A live Chocolatey install through the UAC prompt (not tried yet); the program list grows by hand (every id checked against winget and Chocolatey on 10 Dec 2026; FileZilla is Chocolatey-only, winget no longer has it) |
 
+## 3af. Decided Yes: fewer wake-ups in an idle Roda (11 Dec 2026, cards 2690-2698, worklist W10)
+
+An idle Roda woke its UI thread about 200 to 290 times a second; Explorer wakes about 80. Timer ticks cause about 45 of
+the 50 to 55 causes a second, and four 100 ms timers make 36 of those (the two panels' edge checks, and two inside
+ManagedShell). The counter and how to use it: the build handover, "Counting what wakes an idle Roda".
+
+| Card | What | Status |
+|---|---|---|
+| 2690A | The panels open when the pointer enters their edge strip; the 100 ms check runs only while a panel is open. The slow jobs on the same timers go to one 1 s timer. Without edge strips the old check stays | in progress |
+| 2691A | At start Roda sets ManagedShell's two 100 ms timers (taskbar and tray check) to 1 s. A test names the two private fields, so a package update is noticed. Then an upstream suggestion to ManagedShell, posted only on Erlend's yes | in progress |
+| 2692A | The desktop list is read on foreground change and on Roda's own desktop switch, with a 2 s safety timer in place of the 300 ms one | in progress |
+| 2693A | The front program menu uses Windows' foreground and name-change events, no timer | in progress |
+| 2694B, 2695B | Keep as is | decided |
+| 2696B | Measure Explorer again after the fixes; look for the cause only if it is still about twice as busy | after the fixes |
+| 2697A | The wake-up counter stays in main, off by default (`WakeTrace.cs`; the build handover has the note for developers) | built |
+| 2698A | A limit for an idle Roda (wake-ups a second and processor share), set from the fixed Roda's numbers and checked with the counter before each release | written below |
+
+**Status 11 Dec 2026:** 2690A to 2693A and 2697A are built (branch claude/wake-fixes). Measured on one laptop, same build
+flavour, five minutes after start, mouse at rest: the UI thread was switched in 148 times a second before and 30 to 71
+after; the whole process 160 before and 61 to 86 after; processor share 1.2 percent before, 0.7 after. The counter
+showed about 20 wake-up causes a second left (posted messages 11, dispatcher jobs 7, WinEvents 0 to 2), against 50 to 55.
+2696B: Explorer measured 7.7 a second with Roda and 3.8 without, no clear difference, so no cause hunt.
+
+**The limit (2698A), an idle Roda** (desktop build, the mouse at rest, nothing open, measured five minutes or more after
+start, on a PC with the laptop's two screens or fewer):
+
+| What | Limit | Measured after the fixes |
+|---|---|---|
+| Wake-ups a second, all of Roda's threads (thread switches) | 100 | 61 to 86 |
+| Wake-ups a second, the UI thread | 80 | 30 to 71 |
+| Processor share of one core | 1.5 percent | 0.7 percent (the first three minutes after start run higher: update check, program list) |
+| Wake-up causes a second named by the counter (posted messages, dispatcher jobs, WinEvents) | 30 | about 20 |
+| Timers at 500 ms or faster running with no panel open | none | none |
+
+Check it with the counter (the build handover, "Counting what wakes an idle Roda") and a per-thread context-switch count over
+a minute, before each release. A figure above the limit is looked at before the release goes out; a cause that must stay
+(a timer under a second) gets a reason and a note in the log. The limit is a first one, set from two to three runs: change
+it when a better measurement shows it is wrong, and write why.
+
 ## 4. Later (ask again when this list is planned)
 
 - Code review and move to .NET 10 for Roda's older parts (Erlend, 9 Dec 2026, with 2509A): review the older code, and bring every part still on an older .NET (for example the .NET 6 helpers found in the Ianitor PE round of 4 Dec: RodaFind, RodaSearchHost) up to .NET 10. Today all 35 projects in the repository's `src` target net10.0-windows, so first check which parts are meant.

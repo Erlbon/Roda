@@ -27,7 +27,6 @@ namespace Roda.MenuBar
         private readonly MenuItem _root;
         private readonly TextBlock _name;
         private readonly string _deviceName;
-        private readonly DispatcherTimer _timer;
         private readonly int _ownPid = Process.GetCurrentProcess().Id;
         private bool _wanted = true;
         private IntPtr _front;
@@ -48,19 +47,40 @@ namespace Roda.MenuBar
             _root = new MenuItem { Name = "FrontProgramMenu", Header = _name, Visibility = Visibility.Collapsed };
             _root.Items.Add(new MenuItem());   // so it opens as a menu; filled on opening
             _root.SubmenuOpened += (s, e) => { if (e.OriginalSource == _root) Build(); };
-            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(400) };
-            _timer.Tick += (s, e) => Tick();
-            _timer.Start();
+            // a change that came while the menu was open was skipped: catch up when it closes (no timer to do it, 2693A)
+            _root.SubmenuClosed += (s, e) => { if (e.OriginalSource == _root) Tick(); };
+            // 2693A (11 Dec 2026): no timer. Windows tells us when the window in front, or its name, changes
+            // (ForegroundEvents); it was a look every 400 ms. The first look comes once the bar is built.
+            _handler = Tick;
+            Subscribe();
+            _root.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Tick));
         }
 
-        public void Detach() => _timer.Stop();
+        private readonly Action _handler;
+        private bool _subscribed;
+
+        private void Subscribe()
+        {
+            if (_subscribed) return;
+            ForegroundEvents.Subscribe(_handler);
+            _subscribed = true;
+        }
+
+        private void Unsubscribe()
+        {
+            if (!_subscribed) return;
+            ForegroundEvents.Unsubscribe(_handler);
+            _subscribed = false;
+        }
+
+        public void Detach() => Unsubscribe();
 
         /// <summary>The tick (EnableFrontProgramMenu).</summary>
         public void SetWanted(bool wanted)
         {
             _wanted = wanted;
-            if (wanted) { _timer.Start(); Tick(); }
-            else { _timer.Stop(); _root.Visibility = Visibility.Collapsed; }
+            if (wanted) { Subscribe(); Tick(); }
+            else { Unsubscribe(); _root.Visibility = Visibility.Collapsed; }
         }
 
         // ---- following the window in front ----

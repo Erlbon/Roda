@@ -737,6 +737,7 @@ namespace Roda.FeatureDesktops
 
         private void OnWinEvent(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
         {
+            (AppDomain.CurrentDomain.GetData("RodaWakeCount") as Action<string>)?.Invoke("winevent FeatureDesktopHost 0x" + evt.ToString("X4"));   // W10 diagnostic
             if (idObject != Native.OBJID_WINDOW || idChild != 0 || hwnd == IntPtr.Zero) return;
             try
             {

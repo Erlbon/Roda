@@ -46,7 +46,10 @@ namespace Roda.Infrastructure.Services
                 PinnedNotifyIcons = _settings.PinnedNotifyIcons
             };
 
-            return new ShellManager(config);
+            var shell = new ShellManager(config);
+            // 2691A (11 Dec 2026): ManagedShell's taskbar and tray checks tick every 100 ms; once a second is plenty
+            ShellTimers.Slow(shell);
+            return shell;
         }
 
         public void Dispose()

@@ -72,6 +72,17 @@ namespace Roda.ActionCentre
             };
         }
 
+        /// <summary>The pointer came into the strip (2690A, 11 Dec 2026). The host then runs its fast edge check while the
+        /// pointer stays or a panel is open; until then nothing polls the pointer. Raised only where the strip is
+        /// drawn: above and below the band the window is fully transparent and clicks (and the pointer) pass through.</summary>
+        public event Action<EdgeStrip> PointerEntered;
+
+        protected override void OnMouseEnter(System.Windows.Input.MouseEventArgs e)
+        {
+            base.OnMouseEnter(e);
+            PointerEntered?.Invoke(this);
+        }
+
         public void CloseStrip()
         {
             AllowClose = true;
