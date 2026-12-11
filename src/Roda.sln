@@ -25,13 +25,13 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Roda.MenuBar", "Roda.MenuBa
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Roda.DynamicDesktop", "Roda.DynamicDesktop\Roda.DynamicDesktop.csproj", "{398C71CE-8E39-430C-93D8-F28B67424E3D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Roda.Search", "Roda.Search\Roda.Search.csproj", "{E612518A-6928-4433-8E32-27F0DB4B455C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Indago.Engine", "..\Spokes\Spoke-Indago\src\Indago.Engine\Indago.Engine.csproj", "{E612518A-6928-4433-8E32-27F0DB4B455C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Roda.Search.Tests", "Roda.Search.Tests\Roda.Search.Tests.csproj", "{B1959FD2-FD17-4A98-B821-E6BD079D2660}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Indago.Tests", "..\Spokes\Spoke-Indago\tests\Indago.Tests\Indago.Tests.csproj", "{B1959FD2-FD17-4A98-B821-E6BD079D2660}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Roda.Search.Host", "Roda.Search.Host\Roda.Search.Host.csproj", "{DF3E68DA-6F9A-4798-B6E5-F98484297A6F}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Indago.Host", "..\Spokes\Spoke-Indago\src\Indago.Host\Indago.Host.csproj", "{DF3E68DA-6F9A-4798-B6E5-F98484297A6F}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Roda.Find", "Roda.Find\Roda.Find.csproj", "{CED77CFB-249B-4BF6-9B97-B1F9FAA2491D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Indago.Find", "..\Spokes\Spoke-Indago\src\Indago.Find\Indago.Find.csproj", "{CED77CFB-249B-4BF6-9B97-B1F9FAA2491D}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Roda.Search.Shell", "Roda.Search.Shell\Roda.Search.Shell.csproj", "{76B3EC2E-7AA3-43B3-B355-EED303A039F7}"
 EndProject

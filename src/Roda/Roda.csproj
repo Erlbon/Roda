@@ -134,9 +134,10 @@
     <ProjectReference Include="..\Roda.Taskbar\Roda.Taskbar.csproj" />
     <!-- Roda change (3 Dec 2026, 4c): the file search programs land beside Roda.exe in the publish folder.
          RodaFind.exe is the "Find files" window (both builds); RodaSearchHost.exe is the search helper: the desktop
-         build's elevated helper, and in the PE Roda starts it itself at startup (861A, MenuBarExtensionsShellExtension). -->
-    <ProjectReference Include="..\Roda.Find\Roda.Find.csproj" />
-    <ProjectReference Include="..\Roda.Search.Host\Roda.Search.Host.csproj" />
+         build's elevated helper, and in the PE Roda starts it itself at startup (861A, MenuBarExtensionsShellExtension).
+         Both are Spoke-Indago's since 11 Dec 2026 (Spokes/Spoke-Indago), under their old names. -->
+    <ProjectReference Include="..\..\Spokes\Spoke-Indago\src\Indago.Find\Indago.Find.csproj" />
+    <ProjectReference Include="..\..\Spokes\Spoke-Indago\src\Indago.Host\Indago.Host.csproj" />
   </ItemGroup>
 
   <!-- Roda addition (7 Dec 2026, 1977A, 1985C): the AI pieces and their client profiles (AiClients beside Roda.exe);
@@ -161,7 +162,15 @@
   <Target Name="RodaPublishHelperDepsJson" AfterTargets="ComputeResolvedFilesToPublishList">
     <Error Condition="!Exists('$(OutDir)RodaFind.deps.json')" Text="RodaFind.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)RodaSearchHost.deps.json')" Text="RodaSearchHost.deps.json is missing in $(OutDir)" />
+    <!-- 11 Dec 2026: since both programs come from Spoke-Indago's own folder (Spokes/Spoke-Indago), the SDK lists their
+         deps.json for publish itself, and a second entry stops the publish (NETSDK1152). So any entry already there is
+         taken out first and the one from $(OutDir) put in, which works either way. Spoke-Indago also carries Jost's
+         licence (Fonts\Jost-OFL.txt) for the search window, the same file as Roda.Common's: Roda's copy is the one kept. -->
     <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(Filename)%(Extension)'=='RodaFind.deps.json' or '%(Filename)%(Extension)'=='RodaSearchHost.deps.json'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(Filename)%(Extension)'=='Jost-OFL.txt' and $([System.String]::Copy('%(FullPath)').Contains('Spoke-Indago'))" />
       <ResolvedFileToPublish Include="$(OutDir)RodaFind.deps.json" RelativePath="RodaFind.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)RodaSearchHost.deps.json" RelativePath="RodaSearchHost.deps.json" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
