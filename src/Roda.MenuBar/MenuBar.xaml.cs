@@ -69,6 +69,9 @@ namespace Roda.MenuBar
             // Roda addition (10 Dec 2026, ROADMAP 3ad): the program panel's Android room, once per Roda
             try { AndroidRoomService.Start(settings, appGrabber); }
             catch (Exception ex) { ShellLogger.Warning($"MenuBar: the Android room did not start: {ex.Message}"); }
+            // Roda addition (11 Dec 2026, 2740A): the Phone room, next to it
+            try { PhoneRoomService.Start(settings); }
+            catch (Exception ex) { ShellLogger.Warning($"MenuBar: the Phone room did not start: {ex.Message}"); }
 #endif
 
             // RodaPE change (1 Dec 2026): log when the bar hides or shows, to tell a hidden bar (full-screen detection)
