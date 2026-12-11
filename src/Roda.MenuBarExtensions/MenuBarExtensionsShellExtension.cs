@@ -48,7 +48,7 @@ namespace Roda.MenuBarExtensions
                                 new ClockMenuBarExtension(_commandService, _settings, FullscreenWindows),
                                 // Roda change (3 Dec 2026, 861A): the file search box in the PE too, fed by the search
                                 // helper that Roda starts here (no logon task in the PE)
-                                new FileSearchMenuBarExtension(_appGrabber, _settings));
+                                new FileSearchMenuBarExtension(_appGrabber, _settings, _shellManager));
             System.Threading.Tasks.Task.Run(() =>
             {
                 try { Indago.Engine.HostControl.StartLocal(); }
@@ -78,7 +78,7 @@ namespace Roda.MenuBarExtensions
                                 // panel's clock block took its place (Roda.ActionCentre, PanelWindow.ClockMenu.cs)
                                 // Roda change (3 Dec 2026, 825B): Roda's file search box (NTFS file table, via
                                 // RodaSearchHost) instead of the Windows Search box (SearchMenuBarExtension).
-                                new FileSearchMenuBarExtension(_appGrabber, _settings));
+                                new FileSearchMenuBarExtension(_appGrabber, _settings, _shellManager));
 #endif
 
             // Roda change (4 Dec 2026, 920A): the Print Screen keys, both builds, registered once on the UI thread (hot

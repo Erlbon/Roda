@@ -37,13 +37,13 @@ namespace Roda.Search.Shell
         private Rect? _zoomFrom;   // where it zoomed in from, in this window's units; it zooms back there
         private bool _closing;
 
-        public CentreSearchWindow(IAppGrabber appGrabber)
+        public CentreSearchWindow(IAppGrabber appGrabber, ManagedShell.ShellManager shell)
         {
             InitializeComponent();
 #if RODAPE
             txtHint.Text = "Programs, files and the clock";   // the PE has no Machines
 #endif
-            _session = new SearchSession(appGrabber, searchStr, lstResults, () => IsOpen, HideView,
+            _session = new SearchSession(appGrabber, shell, searchStr, lstResults, () => IsOpen, HideView,
                                          MaxPrograms, MaxFiles, "Centre search");
             calc.Attach(searchStr);
             ShowHelp();

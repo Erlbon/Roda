@@ -21,12 +21,12 @@ namespace Roda.Search.Shell
 
         internal IMenuBar Host;
 
-        public FileSearchBox(IMenuBar host, IAppGrabber appGrabber)
+        public FileSearchBox(IMenuBar host, IAppGrabber appGrabber, ManagedShell.ShellManager shell)
         {
             InitializeComponent();
             Roda.Common.PanelColumn.Follow(RodaSearchMenu);   // 2360A (7 Dec 2026): opens in the action centre's column
             Host = host;
-            _session = new SearchSession(appGrabber, searchStr, lstResults, () => RodaSearchMenu.IsSubmenuOpen, Close,
+            _session = new SearchSession(appGrabber, shell, searchStr, lstResults, () => RodaSearchMenu.IsSubmenuOpen, Close,
                                          MaxPrograms, MaxFiles, "Search box");
         }
 

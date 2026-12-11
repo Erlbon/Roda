@@ -25,13 +25,15 @@ namespace Roda.Search.Shell
     {
         private readonly IAppGrabber _appGrabber;
         private readonly Settings _settings;
+        private readonly ManagedShell.ShellManager _shell;   // its window list: switching to a window by name (1629B)
         private readonly List<FileSearchBox> _boxes = new List<FileSearchBox>();
         private CentreSearchWindow _centre;
 
-        public FileSearchMenuBarExtension(IAppGrabber appGrabber, Settings settings)
+        public FileSearchMenuBarExtension(IAppGrabber appGrabber, Settings settings, ManagedShell.ShellManager shell)
         {
             _appGrabber = appGrabber;
             _settings = settings;
+            _shell = shell;
         }
 
         // 1901C (6 Dec 2026): the id in the saved order (MenuBarItemOrder)
@@ -42,7 +44,7 @@ namespace Roda.Search.Shell
             if (!RodaShellRole.FileSearchOn(_settings))   // 861A: always in the PE
                 return null;
 
-            var box = new FileSearchBox(host, _appGrabber);
+            var box = new FileSearchBox(host, _appGrabber, _shell);
             _boxes.Add(box);
             return box;
         }
@@ -104,7 +106,7 @@ namespace Roda.Search.Shell
                 }
             }
 
-            _centre ??= new CentreSearchWindow(_appGrabber);
+            _centre ??= new CentreSearchWindow(_appGrabber, _shell);
             _centre.ShowOn(screen, text, from);
         }
     }

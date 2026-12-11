@@ -193,6 +193,8 @@
                         <TextBlock Style="{StaticResource HintText}"
                                    Text="Type a few letters of a program, a file or a folder. Enter opens the chosen row, or the search window with every match." />
                         <TextBlock Style="{StaticResource HintText}"
+                                   Text="Type part of a window's title or its program's name to switch to it, on whichever desktop it is." />
+                        <TextBlock Style="{StaticResource HintText}"
                                    Text="Sums are worked out as you type: 250*1,08 or (2+3)^2 or sqrt(2). Enter copies the answer." />
                         <TextBlock Style="{StaticResource HintText}"
                                    Text="A space first makes it a command: &quot; timer 25&quot;, &quot; stopwatch&quot;, &quot; until 24.12&quot;, &quot; task Call the bank&quot;." />
