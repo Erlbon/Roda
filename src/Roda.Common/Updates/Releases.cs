@@ -25,7 +25,9 @@ namespace Roda.Common.Updates
         public IReadOnlyList<ReleaseFile> Assets { get; init; } = Array.Empty<ReleaseFile>();
 
         /// <summary>The release's SHA256SUMS file (SHA256SUMS, SHA256SUMS.txt); null when it has none.</summary>
-        public ReleaseFile Sums => Assets.FirstOrDefault(a => a.Name.StartsWith("SHA256SUMS", StringComparison.OrdinalIgnoreCase));
+        public ReleaseFile Sums =>
+            Assets.FirstOrDefault(a => a.Name.Equals("SHA256SUMS", StringComparison.OrdinalIgnoreCase) || a.Name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase))
+            ?? Assets.FirstOrDefault(a => a.Name.StartsWith("SHA256SUMS", StringComparison.OrdinalIgnoreCase) && !a.Name.EndsWith(".asc", StringComparison.OrdinalIgnoreCase) && !a.Name.EndsWith(".sig", StringComparison.OrdinalIgnoreCase));
 
         /// <summary>The first file whose name fits the pattern ("*" stands for any run of characters); null when none.</summary>
         public ReleaseFile Find(string pattern) => string.IsNullOrEmpty(pattern) ? null : Assets.FirstOrDefault(a => ReleaseRules.NameFits(a.Name, pattern));
