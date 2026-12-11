@@ -111,9 +111,9 @@ namespace Roda.Updates
             var (list, error) = await ReleaseFetch.ListAsync($"{UpdateRules.Owner}/{UpdateRules.Repo}", cancel).ConfigureAwait(false);
             if (list == null) return (null, error);
             var back = UpdateRules.GoBackTo(list, RunningVersion, UpdatedFrom);
-            ShellLogger.Info(back == null
-                ? $"Updates: no older release with a setup to go back to (this Roda is {RunningVersion})"
-                : $"Updates: going back would take {back.Tag}{(UpdatedFrom != null && back.Version.Equals(UpdatedFrom) ? ", the version this Roda was updated from" : "")}");
+            bool recorded = back != null && UpdatedFrom != null && back.Version.Equals(UpdatedFrom);
+            if (back == null) ShellLogger.Info($"Updates: no older release with a setup to go back to (this Roda is {RunningVersion})");
+            else ShellLogger.Info($"Updates: going back would take {back.Tag}{(recorded ? ", the version this Roda was updated from" : "")}");
             return (back, null);
         }
 
