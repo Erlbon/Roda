@@ -661,21 +661,9 @@ namespace Roda
 
             try
             {
-                RegistryKey rKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", false);
-                List<string> rKeyValueNames = rKey?.GetValueNames().ToList();
-
-                if (rKeyValueNames != null)
-                {
-                    // RodaPE change (2 Dec 2026, card 439A): Roda's Run value is "Roda"; the old "CairoShell" one still counts
-                    if (rKeyValueNames.Contains("Roda") || rKeyValueNames.Contains("CairoShell"))
-                    {
-                        chkRunAtLogOn.IsChecked = true;
-                    }
-                    else
-                    {
-                        chkRunAtLogOn.IsChecked = false;
-                    }
-                }
+#if !RODAPE
+                chkRunAtLogOn.IsChecked = SignInStart.IsOn();   // 11 Dec 2026: the sign-in task, or a Run value
+#endif
             }
             catch (Exception e)
             {
@@ -1005,23 +993,10 @@ namespace Roda
         {
             try
             {
-                RegistryKey rKey = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
-                var chkBox = (CheckBox)sender;
-
-                if (chkBox.IsChecked.Equals(false))
-                {
-                    //Delete SubKey
-                    // RodaPE change (2 Dec 2026, card 439A): removes the new "Roda" value and the old "CairoShell" one
-                    rKey.DeleteValue("Roda", false);
-                    rKey.DeleteValue("CairoShell", false);
-                }
-                else
-                {
-                    string exePath = ExePath.GetExecutablePath();
-                    //Write SubKey
-                    rKey.SetValue("Roda", exePath);
-                    rKey.DeleteValue("CairoShell", false);   // the old value pointed at CairoDesktop.exe
-                }
+#if !RODAPE
+                // Roda change (11 Dec 2026): a sign-in task in place of the Run value, which Windows delays
+                SignInStart.Set(((CheckBox)sender).IsChecked == true);
+#endif
             }
             catch (Exception exception)
             {
