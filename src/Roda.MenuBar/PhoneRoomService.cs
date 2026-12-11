@@ -2,7 +2,9 @@
 // The Phone room's work: Roda's side of the program panel's Phone room. It finds the phone through adb, pairs a new one
 // with a QR code (2743A), reconnects by itself when the phone comes back (2745A), and shows the phone's screen or one
 // app in a window of its own through scrcpy, with the sound on the PC (2742A, 2746A). adb and scrcpy come with the
-// scrcpy part on the Spokes page; nothing is fetched without a yes there (card 411). Desktop build only.
+// scrcpy part on the Spokes page; nothing is fetched without a yes there (card 411). A phone plugged in by cable
+// brings an offer in the status panel, "Use Pixel 8 in Roda?", once; Not now is remembered for that phone (2744A).
+// Desktop build only.
 #if !RODAPE
 using System;
 using System.Collections.Generic;
@@ -41,6 +43,11 @@ namespace Roda.MenuBar
         private readonly HashSet<string> _forgotten = new HashSet<string>();   // "Stop using this phone", this session
         private readonly Dictionary<string, Process> _windows = new Dictionary<string, Process>();   // "" = the screen; else an app
         private readonly Dictionary<string, int> _apiLevels = new Dictionary<string, int>();
+        private UsbWatch _usb;
+        private CancellationTokenSource _cableLook;
+        private readonly HashSet<string> _offered = new HashSet<string>();   // offered while plugged in (2744A)
+        private string _offerSerial;                                         // the phone the offer on screen is for
+        private const string OfferKey = "phone-cable";
 
         public event EventHandler Changed;
 
@@ -51,6 +58,13 @@ namespace Roda.MenuBar
             _instance = new PhoneRoomService(settings);
             PhoneRooms.Current = _instance;
             _instance.Refresh();
+            // 2744A: Windows tells when a USB device is plugged in; only then does Roda look for a phone on a cable
+            try
+            {
+                _instance._usb = UsbWatch.Start();
+                _instance._usb.Changed += _instance.OnUsb;
+            }
+            catch (Exception ex) { ShellLogger.Warning("Phone room: no USB watch, so no offer on a cable: " + ex.Message); }
             return _instance;
         }
 
@@ -139,10 +153,21 @@ namespace Roda.MenuBar
                 // 2745A: the phone was here; a phone on Wi-Fi gets a new address, so connect to the paired ones announced now
                 if (await adb.ReconnectAsync().ConfigureAwait(false)) pick = await PickAsync(adb).ConfigureAwait(false);
             }
+            // a phone Roda does not know yet is taken only while the person looks at the Phone room; otherwise a phone on
+            // a cable is offered first (2744A) and its Not now holds
+            bool shown;
+            lock (_gate) shown = _shown;
+            if (pick != null && !shown && !IsRemembered(pick)) pick = null;
 
             if (pick?.State == PhoneState.Ready)
             {
-                Ui(() => { _settings.PhoneSerial = pick.Serial; _settings.PhoneName = pick.DisplayName; });
+                Ui(() =>
+                {
+                    _settings.PhoneSerial = pick.Serial;
+                    _settings.PhoneName = pick.DisplayName;
+                    _settings.PhoneDeclined = PhoneOffer.Undecline(_settings.PhoneDeclined, pick.Serial);
+                });
+                Ui(() => { if (_offerSerial == pick.Serial) ActionCentreHost.Instance?.Center.DismissKey(OfferKey); });
                 Set(PhoneRoomStage.Ready, pick, pick.Wireless ? L("Connected over Wi-Fi") : L("Connected with a USB cable"));
                 bool read;
                 lock (_gate) read = _appsFor != pick.Serial && !_readingApps;
@@ -159,6 +184,119 @@ namespace Roda.MenuBar
             List<Phone> usable;
             lock (_gate) usable = phones.Where(p => !_forgotten.Contains(p.Serial)).ToList();
             return PhoneChoice.Pick(usable, _settings.PhoneSerial, _settings.PhoneName);
+        }
+
+        private bool IsRemembered(Phone p) =>
+            p.Serial == _settings.PhoneSerial || (!string.IsNullOrWhiteSpace(_settings.PhoneName) && p.DisplayName == _settings.PhoneName);
+
+        // ---- A phone on a cable (2744A) ----
+
+        /// <summary>A USB device came or went: the room looks again, and Roda looks for a phone to offer. adb needs a
+        /// moment, and a new phone first asks its owner to allow USB debugging, so Roda looks a few times over a minute
+        /// and stops at the first answer.</summary>
+        private void OnUsb(bool arrived)
+        {
+            Refresh();
+            CancellationToken token;
+            lock (_gate)
+            {
+                _cableLook?.Cancel();
+                _cableLook = new CancellationTokenSource();
+                token = _cableLook.Token;
+            }
+            int[] waits = arrived ? new[] { 2, 3, 5, 10, 20, 30 } : new[] { 1 };
+            Task.Run(async () =>
+            {
+                try
+                {
+                    foreach (int wait in waits)
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(wait), token).ConfigureAwait(false);
+                        if (await LookForCableAsync(token).ConfigureAwait(false)) return;
+                    }
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex) { ShellLogger.Warning("Phone room: looking for a phone on a cable: " + ex.Message); }
+            });
+        }
+
+        /// <summary>One look: forgets offers for phones taken out (and takes their offer away), then offers a new one.
+        /// True when an offer was made.</summary>
+        private async Task<bool> LookForCableAsync(CancellationToken token)
+        {
+            Adb adb = Adb.Find();
+            if (adb == null) return false;   // no part, no adb: nothing to offer with
+            IReadOnlyList<Phone> phones = await adb.PhonesAsync(token).ConfigureAwait(false);
+            bool offerGone;
+            List<string> offered;
+            lock (_gate)
+            {
+                _offered.RemoveWhere(serial => !phones.Any(p => p.Serial == serial));
+                offerGone = _offerSerial != null && !phones.Any(p => p.Serial == _offerSerial);
+                if (offerGone) _offerSerial = null;
+                offered = _offered.ToList();
+            }
+            if (offerGone) Ui(() => ActionCentreHost.Instance?.Center.DismissKey(OfferKey));
+
+            Phone phone = PhoneOffer.Pick(phones, _settings.PhoneSerial, _settings.PhoneName, PhoneOffer.Declined(_settings.PhoneDeclined), offered);
+            if (phone == null) return false;
+            Offer(phone);
+            return true;
+        }
+
+        private void Offer(Phone phone)
+        {
+            var center = Ui(() => ActionCentreHost.Instance?.Center);
+            if (center == null) { ShellLogger.Info("Phone room: a phone on a cable, but the status panel is off; no offer"); return; }
+            lock (_gate)
+            {
+                _offered.Add(phone.Serial);
+                _offerSerial = phone.Serial;
+            }
+            ShellLogger.Info("Phone room: offering a phone plugged in by cable");
+            Ui(() => center.Post(new Alert
+            {
+                Key = OfferKey,
+                Source = L("Your phone"),
+                Title = L("Use {0} in Roda?", phone.DisplayName),
+                Message = L("See its screen and use its apps on this PC, in the Phone room."),
+                Colour = AlertColour.Blue,
+                ActionText = L("Yes"),
+                Act = () => Accept(phone),
+                SecondText = L("Not now"),
+                SecondAct = () => Decline(phone),
+            }));
+        }
+
+        /// <summary>Yes: the phone becomes Roda's phone, and the Phone room opens on it.</summary>
+        private void Accept(Phone phone)
+        {
+            lock (_gate)
+            {
+                _forgotten.Remove(phone.Serial);
+                if (_offerSerial == phone.Serial) _offerSerial = null;
+            }
+            _settings.PhoneSerial = phone.Serial;
+            _settings.PhoneName = phone.DisplayName;
+            _settings.PhoneDeclined = PhoneOffer.Undecline(_settings.PhoneDeclined, phone.Serial);
+            ShellLogger.Info("Phone room: a phone on a cable was added");
+            Refresh();
+            AppBarHost bar = AppBarHost.Instance;
+            if (bar != null) bar.OpenRoom(PanelRooms.Phone);
+            else
+            {
+                // the program panel is off: show the phone's screen at once instead
+                string exe = Scrcpy.Find();
+                if (exe != null) Show("", exe, new PhoneView { Serial = phone.Serial, Title = phone.DisplayName, SoundOnPc = true }, phone.DisplayName);
+            }
+        }
+
+        /// <summary>Not now: remembered for this phone; Roda does not offer it again.</summary>
+        private void Decline(Phone phone)
+        {
+            lock (_gate) if (_offerSerial == phone.Serial) _offerSerial = null;
+            _settings.PhoneDeclined = PhoneOffer.Decline(_settings.PhoneDeclined, phone.Serial);
+            ShellLogger.Info("Phone room: Not now for a phone on a cable (remembered)");
         }
 
         private void Set(PhoneRoomStage stage, Phone phone, string status)
@@ -402,6 +540,13 @@ namespace Roda.MenuBar
             var d = System.Windows.Application.Current?.Dispatcher;
             if (d == null || d.CheckAccess()) a();
             else d.Invoke(a);
+        }
+
+        private static T Ui<T>(Func<T> f)
+        {
+            var d = System.Windows.Application.Current?.Dispatcher;
+            if (d == null || d.CheckAccess()) return f();
+            return d.Invoke(f);
         }
     }
 }

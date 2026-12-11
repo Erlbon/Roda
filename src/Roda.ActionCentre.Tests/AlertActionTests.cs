@@ -37,5 +37,36 @@ namespace Roda.ActionCentre.Tests
             alert.Act = () => { };
             Assert.Equal("Restart Roda", AlertItem.FromActive(alert, DateTime.Now).ActionText);
         }
+
+        [Fact]
+        public void An_offer_has_two_answers_and_each_runs_once()   // 2744A: "Use Pixel 8 in Roda?" Yes, Not now
+        {
+            var center = new AlertCenter();
+            int yes = 0, notNow = 0;
+            Alert alert = center.Post(new Alert { Title = "Use Pixel 8 in Roda?", ActionText = "Yes", Act = () => yes++,
+                                                  SecondText = "Not now", SecondAct = () => notNow++ });
+            AlertItem item = AlertItem.FromActive(alert, DateTime.Now);
+            Assert.Equal("Not now", item.SecondText);
+            Assert.Equal(System.Windows.Visibility.Visible, item.ButtonsVisibility);
+
+            Assert.True(center.RunSecond(alert.Id));
+            Assert.Equal(1, notNow);
+            Assert.Equal(0, yes);
+            Assert.Empty(center.Active);
+            Assert.False(center.RunSecond(alert.Id));
+            Assert.False(center.RunAction(alert.Id));   // gone: the other answer does not run either
+            Assert.Equal(0, yes);
+        }
+
+        [Fact]
+        public void An_alert_without_buttons_has_no_button_row()
+        {
+            var center = new AlertCenter();
+            Alert alert = center.Post(new Alert { Title = "t", SecondText = "Not now" });
+            Assert.False(center.RunSecond(alert.Id));
+            AlertItem item = AlertItem.FromActive(alert, DateTime.Now);
+            Assert.Null(item.SecondText);
+            Assert.Equal(System.Windows.Visibility.Collapsed, item.ButtonsVisibility);
+        }
     }
 }
