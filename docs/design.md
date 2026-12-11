@@ -59,10 +59,14 @@ More tests follow for every part:
 - **Nothing another company owns.** Overlap with other systems, Apple's included, is fine; what a company owns in law
   stays out (below).
 
+**Corners and ornament (2722, 2723).** Erlend, 11 Dec 2026: "2722: cut · 2723: double lines". Boxes have a small 45°
+cut on each corner (about 4 px on buttons, 6 px on menus and panels), and thin double lines mark structure: the top of
+a menu, a panel's headings, the bars' inner edges. Not rounded: rounded corners are Windows 11's and macOS's shape.
+
 **Circles where possible.** Erlend, 11 Dec 2026: "Also note a circular theme where possible". Roda is a wheel, so the
-circle is its own shape. Proposed on the corners page (2724): what shows only an icon or a mark is round (icon buttons
-under the pointer, status icons, the clock, the desktop button, the front window's mark); boxes holding words take the
-corner shape (2722).
+circle is its own shape. Round icon buttons were shown on the corners page (2724) and not taken for now: "2724: no
+circles", "I am not sold on round icons yet". The wheel, switches and dials stay round; icon buttons take the cut
+corners like every other box. Open to come back to.
 
 What already fits: the menu bar is symmetrical round the desktop button at the screen's middle (2612B); the eight-spoke
 wheel is Roda's mark; the volume controls use a stepped edge and a stepped line (3ag); the Dark palette is slate with
@@ -322,7 +326,7 @@ the review section or card that raised it.
 
 | Question | Source |
 |---|---|
-| The art deco look made concrete. The typeface is decided: Jost for text and titles (2720, 2721; PR #118). Corners and ornament are on their own page, cards 2722 and 2723: https://claude.ai/artifact/65Bj6GomPy41pRmoR6U5GX (corners: cut, stepped, stepped on menus and cut on buttons, rounded as in PR 108, or square; ornament: double lines, sunburst, stepped edges, or none; 2724: circles where possible). Still open after those: the icon style, and which parts to take from old desktops (section 1) | The direction (section 1) |
+| The art deco look made concrete. The typeface is decided: Jost for text and titles (2720, 2721; PR #118). Corners and ornament are decided (2722 cut, 2723 double lines, 2724 no round icons for now), from the page https://claude.ai/artifact/65Bj6GomPy41pRmoR6U5GX (corners: cut, stepped, stepped on menus and cut on buttons, rounded as in PR 108, or square; ornament: double lines, sunburst, stepped edges, or none; 2724: circles where possible). Still open after those: the icon style, and which parts to take from old desktops (section 1) | The direction (section 1) |
 | Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
 | Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
 | Depth beyond the menu bar: the menu bar's buttons are settled (flat at rest, raised on hover, pushed in while open; section 1). Open: whether the window bar's buttons, menus' rows, panels and windows follow the same way, the pressed state drawn the same everywhere, and the light's direction written as theme keys | The depth principle (section 1); PR #117 |
@@ -339,7 +343,7 @@ the review section or card that raised it.
 | The disabled state | This page |
 | High contrast: following Windows' contrast themes; text scaling | Review goal 4 |
 | A start-up budget: time to bars after sign-in | Review 3.8; 498; PR 109 (open) |
-| Rounded menu boxes: whether menus share the status panel's boxes; to be weighed against the corners in the first row before it is merged | PR 108 (open) |
+| Menu boxes: PR 108 puts menus in rounded boxes; with 2722 (cut corners) its boxes should take the cut shape before it is merged | PR 108 (open); 2722 |
 
 **Known gaps against this page today** (fixes, not choices):
 
