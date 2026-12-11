@@ -48,7 +48,7 @@ namespace Roda.FeatureDesktops
             Machine => "Machine",
             Hardware => "Hardware",
             Web => "Web page",
-            Ai => "AI",
+            Ai => "Code",   // shown as Code (Erlend, 11 Dec 2026); the saved id stays "ai"
             Games => "Games",
             _ => kind,
         };
@@ -66,7 +66,7 @@ namespace Roda.FeatureDesktops
             Machine => "Stop using this screen for Machine",
             Hardware => "Stop using this screen for Hardware",
             Web => "Stop using this screen for Web page",
-            Ai => "Stop using this screen for AI",
+            Ai => "Stop using this screen for Code",
             Games => "Stop using this screen for Games",
             _ => "Stop using this screen as a room",
         };

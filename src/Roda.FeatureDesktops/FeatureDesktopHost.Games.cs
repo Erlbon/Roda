@@ -288,7 +288,7 @@ namespace Roda.FeatureDesktops
                 });
             }
             list.AddRange(rest);
-            return list;
+            return TellApart(list);
         }
 
         #endregion

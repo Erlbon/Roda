@@ -230,7 +230,7 @@ namespace Roda.FeatureDesktops
             IReadOnlyList<InstalledProgram> installed = ProgramFinder.Installed(list);
             var programs = new Expander
             {
-                Header = (listKind == FeatureKinds.Ai ? "The AI list (" : "The Media list (") + list.Count + " programs, " + installed.Count + " installed)",
+                Header = (listKind == FeatureKinds.Ai ? "The Code list (" : "The Media list (") + list.Count + " programs, " + installed.Count + " installed)",
                 IsExpanded = false,
             };
             var names = new WrapPanel { MaxWidth = 470, Margin = new Thickness(4, 4, 0, 0) };
