@@ -310,8 +310,8 @@ namespace Roda.Settings.Tests
             check.Signers["a.exe"] = "Example Signer";
             string why = PartSignature.WhyNotSigned(Package("a.exe", "lib/b.dll"), "Example Signer", check);
             Assert.NotNull(why);
-            Assert.Contains("b.dll", why);
-            Assert.Contains("not signed", why);
+            Assert.Contains("b.dll", why);                 // the message is in the user's language; the file is named
+            Assert.DoesNotContain("a.exe", why);
         }
 
         [Fact]
