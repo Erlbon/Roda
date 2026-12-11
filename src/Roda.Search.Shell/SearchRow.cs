@@ -8,7 +8,8 @@ namespace Roda.Search.Shell
     // Calc: a sum's answer (1629B, 11 Dec 2026), Payload = the text to copy
     // Web: search the web for the text (1629B, 11 Dec 2026), Payload = the text
     // Window: an open window (1629B, 11 Dec 2026), Payload = Roda.ActionCentre.OpenWindow
-    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc, Web, Window }
+    // Volume: set the speaker's volume (1629B, 11 Dec 2026), Payload = the percent (0 mutes)
+    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc, Web, Window, Volume }
 
     /// <summary>One row in the search box's list.</summary>
     public sealed class SearchRow

@@ -6,6 +6,38 @@ namespace Roda.Settings.Tests
 {
     public class VolumeLogicTests
     {
+        // 1629B (11 Dec 2026): the search fields' volume command
+        [Theory]
+        [InlineData("vol 40", 40)]
+        [InlineData("vol 0", 0)]
+        [InlineData("vol 100", 100)]
+        [InlineData("Vol 55", 55)]
+        [InlineData(" volume 25", 25)]
+        [InlineData("volum 30", 30)]
+        [InlineData("vol 40%", 40)]
+        [InlineData("vol 40 %", 40)]
+        [InlineData("vol   7  ", 7)]
+        public void A_volume_command_gives_the_percent(string text, int percent)
+        {
+            Assert.Equal(percent, VolumeLogic.Command(text));
+        }
+
+        [Theory]
+        [InlineData("vol")]
+        [InlineData("vol 101")]
+        [InlineData("vol -5")]
+        [InlineData("vol 4.5")]
+        [InlineData("vol up")]
+        [InlineData("volcano 2")]
+        [InlineData("vol 40 50")]
+        [InlineData("40")]
+        [InlineData("")]
+        [InlineData(null)]
+        public void Other_text_is_no_volume_command(string text)
+        {
+            Assert.Null(VolumeLogic.Command(text));
+        }
+
         [Fact]
         public void A_wheel_notch_is_two_percent_and_shift_makes_it_one()
         {

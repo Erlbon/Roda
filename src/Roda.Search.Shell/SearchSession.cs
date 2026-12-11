@@ -103,6 +103,7 @@ namespace Roda.Search.Shell
 
             _rows.Clear();
             ClockRow(_input.Text);   // the leading space is what makes it a command (2558A), so not the trimmed text
+            VolumeRow(text);
             CalcRow(text);
             MachineRows(text);
             WindowRows(text);
@@ -154,6 +155,39 @@ namespace Roda.Search.Shell
             };
             _rows.Add(row);
             return row;
+        }
+
+        // Roda addition (11 Dec 2026, 1629B; Erlend: "Also add volume control. Vol 0 mutes, Vol 100 is full"): "vol 40"
+        // sets the speaker to 40 %, "vol 0" mutes it. Chosen, so Enter does it.
+        private void VolumeRow(string text)
+        {
+            int? percent = VolumeLogic.Command(text);
+            if (percent == null || !SpeakerVolume.Available) return;
+            string subtitle = "Enter: do it";
+            try
+            {
+                var current = SpeakerVolume.Current?.Invoke();
+                if (current != null)
+                    subtitle = current.Value.Muted ? "Enter: do it (now muted)" : $"Enter: do it (now {current.Value.Percent} %)";
+            }
+            catch { /* no speaker: the log says so when Enter is pressed */ }
+            _rows.Add(SearchRow.Header("Volume"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.Volume,
+                Title = percent == 0 ? "Mute the sound" : $"Set the volume to {percent} %",
+                Subtitle = subtitle,
+                ToolTip = text,
+                Payload = percent.Value
+            });
+        }
+
+        private void SetVolume(int percent)
+        {
+            _close();
+            _input.Text = "";   // done, like a clock command
+            try { SpeakerVolume.Set?.Invoke(percent); }
+            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not set the volume: {ex.Message}"); }
         }
 
         // Roda addition (11 Dec 2026, 1629B): a sum's answer ("250*1,08" gives "= 270"), chosen so Enter copies it. No
@@ -321,7 +355,7 @@ namespace Roda.Search.Shell
         private void WebRow(string text)
         {
 #if !RODAPE
-            if (_rows.Any(r => r.Kind == SearchRowKind.Calc || r.Kind == SearchRowKind.Clock)) return;
+            if (_rows.Any(r => r.Kind == SearchRowKind.Calc || r.Kind == SearchRowKind.Clock || r.Kind == SearchRowKind.Volume)) return;
             _rows.Add(SearchRow.Header("Web"));
             _rows.Add(new SearchRow
             {
@@ -486,6 +520,10 @@ namespace Roda.Search.Shell
                     CopyAnswer((string)row.Payload);   // the sum stays in the field, to change it
                     break;
 
+                case SearchRowKind.Volume:
+                    SetVolume((int)row.Payload);
+                    break;
+
                 case SearchRowKind.Window:
                     SwitchTo((Roda.ActionCentre.OpenWindow)row.Payload);
                     break;
@@ -557,6 +595,10 @@ namespace Roda.Search.Shell
                             RunClockRequest(quick);
                             _input.Text = "";
                         }
+                        else if (SpeakerVolume.Available && VolumeLogic.Command(_input.Text) is int level)
+                        {
+                            SetVolume(level);   // 1629B: "vol 40"
+                        }
                         else if (Calculator.Evaluate(_input.Text) is double sum)
                         {
                             CopyAnswer(Calculator.CopyText(sum, System.Globalization.CultureInfo.CurrentCulture));   // 1629B
@@ -597,6 +639,11 @@ namespace Roda.Search.Shell
                 if (r.Kind != SearchRowKind.Clock || !r.CanActivate) continue;
                 _list.SelectedItem = r;
                 return;
+            }
+            // 1629B: a volume command, so Enter sets it
+            foreach (SearchRow r in _rows)
+            {
+                if (r.Kind == SearchRowKind.Volume) { _list.SelectedItem = r; return; }
             }
             // 1629B: a sum's answer, so Enter copies it
             foreach (SearchRow r in _rows)
