@@ -1485,6 +1485,14 @@
   "{0} was saved": "{0}이(가) 저장되었습니다"
  },
  "nb_NO": {
+  "Mouse cursors": "Musepekere",
+  "Rest the mouse on a set to try it. A click uses it in every program.": "Hold musepekeren over et sett for å prøve det. Et klikk tar det i bruk i alle programmer.",
+  "Your own": "Dine egne",
+  "Selected": "Valgt",
+  "Wheel drop": "Hjuldråpe",
+  "Fat arrow": "Tykk pil",
+  "amber body": "ravgult fyll",
+  "amber border": "ravgul kant",
   "No room on the menu bar. Move something to the panel first.": "Det er ikke plass på menylinjen. Flytt noe til panelet først.",
   "Previous desktop": "Forrige skrivebord",
   "Next desktop": "Neste skrivebord",
@@ -5668,6 +5676,18 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Arrow": "name (a Windows cursor's registry value)",
+  "Crosshair": "name (a Windows cursor's registry value)",
+  "Hand": "name (a Windows cursor's registry value)",
+  "Help": "name (a Windows cursor's registry value)",
+  "No": "name (a Windows cursor's registry value)",
+  "Person": "name (a Windows cursor's registry value)",
+  "Pin": "name (a Windows cursor's registry value)",
+  "Wait": "name (a Windows cursor's registry value)",
+  "Scheme Source": "name (a registry value)",
+  "String": "name (a registry value kind)",
+  "Control Panel\\Cursors": "name (a registry key)",
+  "mouse cursors": "log",
   "Spokes": "name (Roda's engines are named Spoke-something; the page keeps the name)",
   "M1.5,3.5 h4.5 l1.5,1.5 h7 v8.5 h-13 z": "keep (icon path data)",
   "M2,10 h12 v3.5 h-12 z M2,10 l1.8,-5.5 h8.4 l1.8,5.5 M11.5,11.7 h.01": "keep (icon path data)",

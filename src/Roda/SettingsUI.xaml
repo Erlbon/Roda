@@ -420,6 +420,8 @@
                     <!-- Roda change (6 Dec 2026, 1875B 1887C): follow Windows' light/dark setting with two lists, the
                          light/dark switch and the "Windows colours..." link (SettingsThemePanel.cs) -->
                     <StackPanel Name="pnlFollowWindows" Orientation="Vertical" />
+                    <!-- Roda addition (11 Dec 2026): Roda's mouse cursors (CursorPicker.cs) -->
+                    <StackPanel Name="pnlCursors" Orientation="Vertical" />
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_General_FilesAndFolders)}"
                                Style="{StaticResource SettingGroupHeader}" />
                     <CheckBox IsChecked="{Binding Path=FoldersOpenDesktopOverlay, UpdateSourceTrigger=PropertyChanged}"
