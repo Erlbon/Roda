@@ -1,5 +1,5 @@
 // Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
-// The screen grabber's keys and its one ScreenGrabber (Roda.ScreenGrab), shared by the camera item on every menu bar
+// The screen grabber's keys and its one ScreenGrabber (Fanum.Engine), shared by the camera item on every menu bar
 // (920A): Print Screen = crop, Alt+Print Screen = the window in front, Ctrl+Print Screen = the whole screen the mouse
 // is on, Ctrl+Shift+Print Screen = all screens (2217A), Win+Shift+S = crop (2216A). Both builds (RodaPE since 4 Dec
 // 2026, Erlend: "Publish it to the RodaPE build too"); the "Screen grabber" tick in Settings turns the keys on and off
@@ -11,7 +11,7 @@
 
 using Roda.Common;
 using ManagedShell.Common.Logging;
-using Roda.ScreenGrab;
+using Fanum.Engine;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
