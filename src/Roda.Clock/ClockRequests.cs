@@ -57,7 +57,7 @@ namespace Roda.Clock
             string q = query.Trim();
 
             if (q.Equals("stopwatch", StringComparison.OrdinalIgnoreCase))
-                return new ClockRequest { Kind = ClockRequestKind.Stopwatch, Text = "Start the stopwatch in the action centre" };
+                return new ClockRequest { Kind = ClockRequestKind.Stopwatch, Text = "Start the stopwatch in the status panel" };
 
             Match m = TimerRx.Match(q);
             if (m.Success)
@@ -75,7 +75,7 @@ namespace Roda.Clock
                 return new ClockRequest
                 {
                     Kind = ClockRequestKind.Timer, Duration = length,
-                    Text = $"Start a {DurationText(length)} timer in the action centre"
+                    Text = $"Start a {DurationText(length)} timer in the status panel"
                 };
             }
 

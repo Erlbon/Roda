@@ -33,7 +33,7 @@ namespace Roda.FeatureDesktops
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
             BackColor = Back;
-            Text = "Roda feature desktop strip";
+            Text = "Roda room strip";
             DoubleBuffered = true;
             AutoScaleMode = AutoScaleMode.None;   // sizes are physical pixels, from the layout
             _refit.Tick += (s, e) => Fit();   // a window behind that changed its size gets its picture fitted again

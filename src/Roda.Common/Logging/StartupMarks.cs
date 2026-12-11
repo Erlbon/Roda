@@ -15,6 +15,10 @@ namespace Roda.Common.Logging
         private static readonly List<KeyValuePair<string, long>> _marks = new List<KeyValuePair<string, long>>();
         private static long _lastMark;
         private static bool _closed;
+        private static volatile string _last;
+
+        /// <summary>The step that ended last, or null (the start screen's wheel reads it, on its own thread).</summary>
+        public static string Last => _last;
 
         /// <summary>Milliseconds since Main started.</summary>
         public static long ElapsedMs => _watch.ElapsedMilliseconds;
@@ -25,6 +29,7 @@ namespace Roda.Common.Logging
             {
                 _marks.Clear();
                 _lastMark = 0;
+                _last = null;
                 _closed = false;
                 _watch.Restart();
             }
@@ -40,6 +45,7 @@ namespace Roda.Common.Logging
                 long now = _watch.ElapsedMilliseconds;
                 _marks.Add(new KeyValuePair<string, long>(name, now - _lastMark));
                 _lastMark = now;
+                _last = name;
             }
         }
 

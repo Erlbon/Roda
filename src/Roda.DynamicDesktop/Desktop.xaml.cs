@@ -631,7 +631,7 @@ namespace Roda.DynamicDesktop
                 builder.AddCommand(new ShellMenuCommand
                 {
                     Flags = MFT.BYCOMMAND,
-                    Label = "Make this screen a feature desktop...",
+                    Label = "Make this screen a room...",
                     UID = uid
                 });
             }

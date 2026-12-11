@@ -27,9 +27,12 @@ namespace Roda.Common
 
     public static class BarLayout
     {
-        /// <summary>The width of one icon button on the menu bar's left side with its gap (2616A: about 30 DIP).</summary>
+        /// <summary>The width of one icon button on the menu bar's left side (2616A: about 30 DIP). A minimum: flat buttons
+        /// need room. Erlend, 11 Dec 2026: "the first flat version had no distance between the icons. It gave me the
+        /// choice of box or bad. There needs to be a minimum width". When the buttons do not fit, folders fold into the
+        /// » menu (2612B); a button is never made narrower and the gap never smaller.</summary>
         public const double IconButtonWidth = 30;
-        /// <summary>Space between two buttons: 10 DIP (the first build had 2, which Erlend found too tight).</summary>
+        /// <summary>Space between two buttons: at least 10 DIP (the first build had 2, which Erlend found too tight).</summary>
         public const double IconButtonGap = 10;
         public const double IconButtonStep = IconButtonWidth + IconButtonGap;
 

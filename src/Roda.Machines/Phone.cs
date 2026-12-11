@@ -1,0 +1,457 @@
+// Roda addition (11 Dec 2026, Milestone A "Your phone in Roda", steps A1 and A2; cards 2740A-2746A). Licensed under the
+// Apache License 2.0, like the rest of this tree.
+//
+// The person's own phone on the PC: Roda finds it with adb and shows it with scrcpy (github.com/Genymobile/scrcpy,
+// Apache-2.0), both outside programs by section 5's rules. scrcpy's Windows release carries adb.exe (from Google's
+// Android platform tools), so one part, "scrcpy" on the Spokes page, brings both; Roda never ships either. Roda only
+// starts adb.exe and scrcpy.exe and reads what they print.
+//
+// Wireless pairing by QR code (2743A) works as Android's own "Pair device with QR code" expects: Roda makes a name and
+// a password and shows them as "WIFI:T:ADB;S:<name>;P:<password>;;"; the phone, having scanned it, announces a pairing
+// service of that name on the network (mDNS); Roda finds it with "adb mdns services" and runs "adb pair". After that
+// the phone is known, and adb connects to it by itself whenever both are on the same network.
+//
+// Nothing here runs by itself: each call follows something the person did (card 411).
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Roda.Machines
+{
+    /// <summary>What adb says about a phone.</summary>
+    public enum PhoneState
+    {
+        /// <summary>Connected and allowed: it can be shown.</summary>
+        Ready,
+
+        /// <summary>Connected, but "Allow USB debugging?" has not been answered on the phone yet.</summary>
+        Unauthorized,
+
+        /// <summary>Known, but not answering (asleep, out of range, or still connecting).</summary>
+        Offline,
+
+        /// <summary>Anything else adb says (recovery, sideload, bootloader...).</summary>
+        Other,
+    }
+
+    /// <summary>One phone, as "adb devices -l" lists it.</summary>
+    public sealed class Phone
+    {
+        /// <summary>adb's name for the connection: "R58M123ABC" by cable, "192.168.1.23:37123" or
+        /// "adb-1A2B3C4D-XyZ12a._adb-tls-connect._tcp" over the network.</summary>
+        public string Serial { get; init; }
+
+        public PhoneState State { get; init; }
+
+        /// <summary>The model, with adb's underscores as spaces ("Pixel 8 Pro"); null when adb does not say.</summary>
+        public string Model { get; init; }
+
+        public string Product { get; init; }
+        public string Device { get; init; }
+
+        /// <summary>True when the phone is connected over the network rather than a cable.</summary>
+        public bool Wireless { get; init; }
+
+        /// <summary>The name to show: the phone's own name when Roda has read it, else the model, else the serial.</summary>
+        public string Name { get; set; }
+
+        public string DisplayName => !string.IsNullOrWhiteSpace(Name) ? Name : !string.IsNullOrWhiteSpace(Model) ? Model : Serial;
+    }
+
+    /// <summary>A service a phone announces on the network ("adb mdns services").</summary>
+    public sealed class PhoneService
+    {
+        public string Instance { get; init; }
+
+        /// <summary>True for "_adb-tls-pairing._tcp" (waiting to be paired), false for "_adb-tls-connect._tcp".</summary>
+        public bool Pairing { get; init; }
+
+        /// <summary>"192.168.1.23:41234".</summary>
+        public string Address { get; init; }
+    }
+
+    /// <summary>One app on the phone, as "scrcpy --list-apps" prints it.</summary>
+    public sealed class PhoneApp
+    {
+        public string Name { get; init; }
+        public string Package { get; init; }
+
+        /// <summary>True for an app that came with the phone.</summary>
+        public bool System { get; init; }
+    }
+
+    /// <summary>Reading what adb and scrcpy print. Kept apart from running them, so it can be tested.</summary>
+    public static class PhoneParse
+    {
+        /// <summary>"adb devices -l".</summary>
+        public static IReadOnlyList<Phone> Devices(string output)
+        {
+            var list = new List<Phone>();
+            foreach (string raw in Lines(output))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("List of devices", StringComparison.OrdinalIgnoreCase) || line.StartsWith("*")) continue;
+                var parts = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length < 2) continue;
+                string serial = parts[0];
+                var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (string p in parts.Skip(2))
+                {
+                    int colon = p.IndexOf(':');
+                    if (colon > 0) fields[p.Substring(0, colon)] = p.Substring(colon + 1);
+                }
+                fields.TryGetValue("model", out string model);
+                fields.TryGetValue("product", out string product);
+                fields.TryGetValue("device", out string device);
+                list.Add(new Phone
+                {
+                    Serial = serial,
+                    State = StateOf(parts[1]),
+                    Model = model?.Replace('_', ' '),
+                    Product = product,
+                    Device = device,
+                    Wireless = IsWireless(serial),
+                });
+            }
+            return list;
+        }
+
+        public static PhoneState StateOf(string word) => word switch
+        {
+            "device" => PhoneState.Ready,
+            "unauthorized" => PhoneState.Unauthorized,
+            "offline" or "connecting" or "authorizing" => PhoneState.Offline,
+            _ => PhoneState.Other,
+        };
+
+        /// <summary>True for a network connection: "host:port", or a name adb found on the network.</summary>
+        public static bool IsWireless(string serial) =>
+            !string.IsNullOrEmpty(serial) && (serial.Contains("._adb-tls-connect.", StringComparison.Ordinal) || System.Net.IPEndPoint.TryParse(serial, out var ep) && ep.Port > 0);
+
+        /// <summary>"adb mdns services": instance, type and address, separated by tabs (newer adb ends the type with a dot).</summary>
+        public static IReadOnlyList<PhoneService> Services(string output)
+        {
+            var list = new List<PhoneService>();
+            foreach (string raw in Lines(output))
+            {
+                var parts = raw.Split('\t', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (parts.Length < 3) continue;
+                string type = parts[1].TrimEnd('.');
+                bool pairing = type == "_adb-tls-pairing._tcp";
+                if (!pairing && type != "_adb-tls-connect._tcp") continue;
+                list.Add(new PhoneService { Instance = parts[0], Pairing = pairing, Address = parts[2] });
+            }
+            return list;
+        }
+
+        /// <summary>"scrcpy --list-apps": after "List of apps:", one app a line, "* " for the phone's own apps and "- "
+        /// for the others; the name is padded to 30 characters, then the package. A longer name puts the package on
+        /// the next line.</summary>
+        public static IReadOnlyList<PhoneApp> Apps(string output)
+        {
+            var list = new List<PhoneApp>();
+            bool inList = false;
+            string pendingName = null;
+            bool pendingSystem = false;
+            foreach (string raw in Lines(output))
+            {
+                if (raw.Contains("List of apps:", StringComparison.Ordinal)) { inList = true; continue; }
+                if (!inList) continue;
+                string line = raw.Trim();
+                if (line.Length == 0) continue;
+                if (pendingName != null)
+                {
+                    if (LooksLikePackage(line)) list.Add(new PhoneApp { Name = pendingName, Package = line, System = pendingSystem });
+                    pendingName = null;
+                    continue;
+                }
+                if (!(line.StartsWith("* ") || line.StartsWith("- "))) { if (line.StartsWith("[")) inList = false; continue; }
+                bool system = line[0] == '*';
+                string rest = line.Substring(2).TrimEnd();
+                int space = rest.LastIndexOf(' ');
+                string last = space < 0 ? rest : rest.Substring(space + 1);
+                if (space > 0 && LooksLikePackage(last))
+                    list.Add(new PhoneApp { Name = rest.Substring(0, space).Trim(), Package = last, System = system });
+                else { pendingName = rest; pendingSystem = system; }
+            }
+            return list;
+        }
+
+        private static bool LooksLikePackage(string s) =>
+            !string.IsNullOrEmpty(s) && s.Contains('.') && !s.Contains(' ') && char.IsLetter(s[0]) && s.All(c => char.IsLetterOrDigit(c) || c == '.' || c == '_');
+
+        private static IEnumerable<string> Lines(string text) =>
+            (text ?? "").Replace("\r\n", "\n").Split('\n');
+    }
+
+    /// <summary>A wireless pairing by QR code (2743A): the name and password Roda shows, and the text of the QR code.</summary>
+    public sealed class PhonePairing
+    {
+        private const string Letters = "abcdefghijkmnpqrstuvwxyz23456789";
+
+        public string Name { get; init; }
+        public string Password { get; init; }
+
+        /// <summary>What the QR code holds, in the form Android's "Pair device with QR code" reads.</summary>
+        public string QrText => $"WIFI:T:ADB;S:{Name};P:{Password};;";
+
+        /// <summary>A new pairing: "roda-" and six letters, and a password of ten.</summary>
+        public static PhonePairing New() => new PhonePairing { Name = "roda-" + Random(6), Password = Random(10) };
+
+        /// <summary>The phone's pairing service, once it has scanned the code: the one with this pairing's name.</summary>
+        public PhoneService FindIn(IEnumerable<PhoneService> services) =>
+            services?.FirstOrDefault(s => s.Pairing && string.Equals(s.Instance, Name, StringComparison.Ordinal));
+
+        private static string Random(int n)
+        {
+            var chars = new char[n];
+            for (int i = 0; i < n; i++) chars[i] = Letters[RandomNumberGenerator.GetInt32(Letters.Length)];
+            return new string(chars);
+        }
+    }
+
+    /// <summary>How the phone is shown (2742A, 2746A).</summary>
+    public sealed class PhoneView
+    {
+        public string Serial { get; init; }
+
+        /// <summary>The window's title: the phone's name, or the app's.</summary>
+        public string Title { get; init; }
+
+        /// <summary>An app on its own (2742A, "Apps"): its package, started on a display of its own. Null: the whole phone.</summary>
+        public string App { get; init; }
+
+        /// <summary>2746A: the phone's sound plays on the PC (scrcpy's default, Android 11 or newer); false keeps it on the phone.</summary>
+        public bool SoundOnPc { get; init; } = true;
+
+        /// <summary>Where the window goes and how big, in pixels; null leaves it to scrcpy.</summary>
+        public int? X { get; init; }
+        public int? Y { get; init; }
+        public int? Width { get; init; }
+        public int? Height { get; init; }
+
+        /// <summary>No title bar or frame: for the phone docked in the Phone room (2740A).</summary>
+        public bool Borderless { get; init; }
+    }
+
+    /// <summary>scrcpy's command line for a <see cref="PhoneView"/>. Kept apart from starting it, so it can be tested.</summary>
+    public static class ScrcpyCommand
+    {
+        public static IReadOnlyList<string> Arguments(PhoneView v)
+        {
+            if (v == null || string.IsNullOrWhiteSpace(v.Serial)) throw new ArgumentException("a phone is needed");
+            var a = new List<string> { "--serial=" + v.Serial };
+            if (!string.IsNullOrWhiteSpace(v.Title)) a.Add("--window-title=" + v.Title);
+            if (!string.IsNullOrWhiteSpace(v.App))
+            {
+                if (!IsPackage(v.App)) throw new ArgumentException("not an app's package name: " + v.App);
+                a.Add("--new-display");
+                a.Add("--start-app=" + v.App);
+            }
+            if (!v.SoundOnPc) a.Add("--no-audio");
+            if (v.X != null) a.Add("--window-x=" + v.X.Value);
+            if (v.Y != null) a.Add("--window-y=" + v.Y.Value);
+            if (v.Width != null) a.Add("--window-width=" + v.Width.Value);
+            if (v.Height != null) a.Add("--window-height=" + v.Height.Value);
+            if (v.Borderless) a.Add("--window-borderless");
+            return a;
+        }
+
+        /// <summary>"org.mozilla.firefox": letters, digits, underscores and dots, starting with a letter. Never scrcpy's
+        /// "?" or "+" prefixes, which would search for an app or stop it first.</summary>
+        public static bool IsPackage(string s) =>
+            !string.IsNullOrEmpty(s) && s.Contains('.') && char.IsLetter(s[0]) && s.All(c => char.IsLetterOrDigit(c) || c == '.' || c == '_');
+    }
+
+    /// <summary>Where adb.exe and scrcpy.exe are: the scrcpy part's folder (C:\Roda\scrcpy) first, then PATH.</summary>
+    public static class PhoneTools
+    {
+        public const string ScrcpyExe = "scrcpy.exe";
+        public const string AdbExe = "adb.exe";
+
+        public static IEnumerable<string> Candidates(string exe, string partFolder, string pathVariable)
+        {
+            if (!string.IsNullOrWhiteSpace(partFolder)) yield return Path.Combine(partFolder, exe);
+            foreach (string dir in (pathVariable ?? "").Split(';'))
+            {
+                string f = null;
+                try { if (!string.IsNullOrWhiteSpace(dir)) f = Path.Combine(dir.Trim(), exe); } catch (ArgumentException) { }
+                if (f != null) yield return f;
+            }
+        }
+
+        public static string Find(string exe, Func<string, bool> exists = null) =>
+            Candidates(exe, RodaDrive.Scrcpy, Environment.GetEnvironmentVariable("PATH")).FirstOrDefault(exists ?? File.Exists);
+    }
+
+    /// <summary>Talks to phones through adb.exe. Every method runs adb once and reads what it prints.</summary>
+    public sealed class Adb
+    {
+        public string Exe { get; }
+
+        public Adb(string exe) { Exe = exe; }
+
+        /// <summary>adb from the scrcpy part, or on PATH; null when there is none (the part is not added yet).</summary>
+        public static Adb Find()
+        {
+            string exe = PhoneTools.Find(PhoneTools.AdbExe);
+            return exe == null ? null : new Adb(exe);
+        }
+
+        /// <summary>The phones adb knows, each with its own name when it is ready (Settings → About phone → Device name).</summary>
+        public async Task<IReadOnlyList<Phone>> PhonesAsync(CancellationToken cancel = default)
+        {
+            var (ok, output) = await RunAsync(new[] { "devices", "-l" }, 15000, cancel).ConfigureAwait(false);
+            if (!ok) return Array.Empty<Phone>();
+            var phones = PhoneParse.Devices(output);
+            foreach (var p in phones.Where(p => p.State == PhoneState.Ready))
+            {
+                var (named, name) = await RunAsync(new[] { "-s", p.Serial, "shell", "settings", "get", "global", "device_name" }, 8000, cancel).ConfigureAwait(false);
+                name = name?.Trim();
+                if (named && !string.IsNullOrEmpty(name) && name != "null") p.Name = name;
+            }
+            return phones;
+        }
+
+        public async Task<IReadOnlyList<PhoneService>> ServicesAsync(CancellationToken cancel = default)
+        {
+            var (ok, output) = await RunAsync(new[] { "mdns", "services" }, 10000, cancel).ConfigureAwait(false);
+            return ok ? PhoneParse.Services(output) : Array.Empty<PhoneService>();
+        }
+
+        /// <summary>
+        /// Waits for the phone to scan <paramref name="pairing"/>'s QR code, then pairs with it. Looks every two seconds
+        /// until <paramref name="timeout"/>. Null when paired, else why not.
+        /// </summary>
+        public async Task<string> PairAsync(PhonePairing pairing, TimeSpan timeout, CancellationToken cancel = default)
+        {
+            var until = DateTime.UtcNow + timeout;
+            while (DateTime.UtcNow < until)
+            {
+                var service = pairing.FindIn(await ServicesAsync(cancel).ConfigureAwait(false));
+                if (service != null)
+                {
+                    var (ok, output) = await RunAsync(new[] { "pair", service.Address, pairing.Password }, 30000, cancel).ConfigureAwait(false);
+                    if (ok && output.Contains("Successfully paired", StringComparison.OrdinalIgnoreCase)) return null;
+                    return "the phone did not accept the pairing";
+                }
+                await Task.Delay(2000, cancel).ConfigureAwait(false);
+            }
+            return "the phone did not scan the code in time";
+        }
+
+        /// <summary>Asks adb to connect to a phone it has paired with ("host:port" from its connect service).</summary>
+        public async Task<bool> ConnectAsync(string address, CancellationToken cancel = default)
+        {
+            var (ok, output) = await RunAsync(new[] { "connect", address }, 20000, cancel).ConfigureAwait(false);
+            return ok && (output.Contains("connected to", StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>The phone's Android version as its API level (30 is Android 11); 0 when it cannot be read.</summary>
+        public async Task<int> ApiLevelAsync(string serial, CancellationToken cancel = default)
+        {
+            var (ok, output) = await RunAsync(new[] { "-s", serial, "shell", "getprop", "ro.build.version.sdk" }, 8000, cancel).ConfigureAwait(false);
+            return ok && int.TryParse(output?.Trim(), out int level) ? level : 0;
+        }
+
+        private async Task<(bool ok, string output)> RunAsync(IEnumerable<string> args, int timeoutMs, CancellationToken cancel)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo(Exe)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    StandardOutputEncoding = Encoding.UTF8,
+                    WorkingDirectory = Path.GetDirectoryName(Exe),
+                };
+                foreach (string a in args) psi.ArgumentList.Add(a);
+                using var p = Process.Start(psi);
+                if (p == null) return (false, null);
+                var output = p.StandardOutput.ReadToEndAsync(cancel);
+                var error = p.StandardError.ReadToEndAsync(cancel);
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+                timeout.CancelAfter(timeoutMs);
+                try { await p.WaitForExitAsync(timeout.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException)
+                {
+                    try { p.Kill(true); } catch (InvalidOperationException) { }
+                    cancel.ThrowIfCancellationRequested();
+                    return (false, null);
+                }
+                string text = await output.ConfigureAwait(false) + await error.ConfigureAwait(false);
+                return (p.ExitCode == 0, text);
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is IOException || e is InvalidOperationException)
+            {
+                return (false, null);
+            }
+        }
+    }
+
+    /// <summary>Starts scrcpy for a <see cref="PhoneView"/>, with the adb beside it.</summary>
+    public static class Scrcpy
+    {
+        /// <summary>scrcpy from the scrcpy part, or on PATH; null when there is none.</summary>
+        public static string Find() => PhoneTools.Find(PhoneTools.ScrcpyExe);
+
+        public static Process Start(string exe, PhoneView view)
+        {
+            var psi = new ProcessStartInfo(exe)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WorkingDirectory = Path.GetDirectoryName(exe),
+            };
+            foreach (string a in ScrcpyCommand.Arguments(view)) psi.ArgumentList.Add(a);
+            string adb = Path.Combine(Path.GetDirectoryName(exe), PhoneTools.AdbExe);
+            if (File.Exists(adb)) psi.Environment["ADB"] = adb;   // the adb that came with it, as Roda's Adb uses
+            return Process.Start(psi);
+        }
+
+        /// <summary>The phone's apps ("scrcpy --list-apps"), for the Phone room's "Apps" (2742A).</summary>
+        public static async Task<IReadOnlyList<PhoneApp>> AppsAsync(string exe, string serial, CancellationToken cancel = default)
+        {
+            var psi = new ProcessStartInfo(exe)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                WorkingDirectory = Path.GetDirectoryName(exe),
+            };
+            psi.ArgumentList.Add("--serial=" + serial);
+            psi.ArgumentList.Add("--list-apps");
+            try
+            {
+                using var p = Process.Start(psi);
+                if (p == null) return Array.Empty<PhoneApp>();
+                var output = p.StandardOutput.ReadToEndAsync(cancel);
+                var error = p.StandardError.ReadToEndAsync(cancel);
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+                timeout.CancelAfter(60000);
+                try { await p.WaitForExitAsync(timeout.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException)
+                {
+                    try { p.Kill(true); } catch (InvalidOperationException) { }
+                    cancel.ThrowIfCancellationRequested();
+                    return Array.Empty<PhoneApp>();
+                }
+                return PhoneParse.Apps(await output.ConfigureAwait(false) + "\n" + await error.ConfigureAwait(false));
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is IOException || e is InvalidOperationException)
+            {
+                return Array.Empty<PhoneApp>();
+            }
+        }
+    }
+}
