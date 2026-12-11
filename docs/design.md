@@ -352,7 +352,7 @@ the review section or card that raised it.
 | The disabled state | This page |
 | High contrast: following Windows' contrast themes; text scaling | Review goal 4 |
 | A start-up budget: time to bars after sign-in | Review 3.8; 498; PR 109 (open) |
-| Menu boxes: PR 108 puts menus in rounded boxes; with 2722 (cut corners) its boxes should take the cut shape before it is merged | PR 108 (open); 2722 |
+| Menu boxes: PR 108 put menus in rounded boxes and was merged; its boxes, search field and switches took the cut corners in PR #119. Done | PR 108, PR #119; 2722 |
 
 **Known gaps against this page today** (fixes, not choices):
 
