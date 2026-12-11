@@ -1,0 +1,238 @@
+<UserControl x:Class="Roda.Search.Shell.PocketCalculator"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Roda.Search.Shell"
+             Width="260"
+             Height="440">
+    <!-- The pocket calculator in the centre search (1629B, 11 Dec 2026; Erlend: "This one is better for me. I had one
+         of these"): a white pocket calculator of the 1980s kind, with black keys, red clear keys, blue memory keys, a
+         grey-green LCD and a red corner. Roda's own drawing of that kind of calculator, with Roda's name on it, not a
+         copy of any maker's model. Drawn at 260 by 440 and scaled by the Viewbox around it. -->
+    <UserControl.Resources>
+        <Style x:Key="Key"
+               TargetType="Button">
+            <Setter Property="Focusable"
+                    Value="False" />
+            <Setter Property="Cursor"
+                    Value="Hand" />
+            <Setter Property="Foreground"
+                    Value="White" />
+            <Setter Property="Background"
+                    Value="#FF262626" />
+            <Setter Property="BorderBrush"
+                    Value="#FF050505" />
+            <Setter Property="FontFamily"
+                    Value="Arial" />
+            <Setter Property="FontSize"
+                    Value="17" />
+            <Setter Property="FontWeight"
+                    Value="Bold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Margin="5,6">
+                            <!-- the key's side, seen under it -->
+                            <Border CornerRadius="6"
+                                    Background="{TemplateBinding BorderBrush}" />
+                            <Border x:Name="cap"
+                                    CornerRadius="6"
+                                    Margin="0,0,0,3"
+                                    Background="{TemplateBinding Background}">
+                                <Border CornerRadius="6"
+                                        BorderThickness="0,1,0,0"
+                                        BorderBrush="#30FFFFFF">
+                                    <TextBlock Text="{TemplateBinding Content}"
+                                               Foreground="{TemplateBinding Foreground}"
+                                               FontFamily="{TemplateBinding FontFamily}"
+                                               FontSize="{TemplateBinding FontSize}"
+                                               FontWeight="{TemplateBinding FontWeight}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                </Border>
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <!-- pressed: the cap goes down onto its side -->
+                            <Trigger Property="IsPressed"
+                                     Value="True">
+                                <Setter TargetName="cap"
+                                        Property="Margin"
+                                        Value="0,2,0,1" />
+                            </Trigger>
+                            <!-- the same when the key on the keyboard is pressed (PocketCalculator.Flash) -->
+                            <Trigger Property="Tag"
+                                     Value="down">
+                                <Setter TargetName="cap"
+                                        Property="Margin"
+                                        Value="0,2,0,1" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="RedKey"
+               TargetType="Button"
+               BasedOn="{StaticResource Key}">
+            <Setter Property="Background"
+                    Value="#FFD3302C" />
+            <Setter Property="BorderBrush"
+                    Value="#FF861B18" />
+            <Setter Property="FontSize"
+                    Value="14" />
+        </Style>
+        <Style x:Key="BlueKey"
+               TargetType="Button"
+               BasedOn="{StaticResource Key}">
+            <Setter Property="Background"
+                    Value="#FF2F6FD2" />
+            <Setter Property="BorderBrush"
+                    Value="#FF1A4489" />
+            <Setter Property="FontSize"
+                    Value="13" />
+        </Style>
+        <Style x:Key="SmallKey"
+               TargetType="Button"
+               BasedOn="{StaticResource Key}">
+            <Setter Property="FontSize"
+                    Value="12" />
+        </Style>
+    </UserControl.Resources>
+
+    <Border CornerRadius="18"
+            BorderBrush="#FFCBC5B6"
+            BorderThickness="1">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0"
+                                 EndPoint="1,1">
+                <GradientStop Color="#FFF6F3EC"
+                              Offset="0" />
+                <GradientStop Color="#FFE6E1D5"
+                              Offset="1" />
+            </LinearGradientBrush>
+        </Border.Background>
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="22"
+                              ShadowDepth="5"
+                              Opacity="0.45" />
+        </Border.Effect>
+        <Grid Margin="16,16,16,12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- the red corner and the black band with the name -->
+            <Grid Height="22">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="58" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Background="#FFD3302C"
+                        CornerRadius="4,0,0,0" />
+                <Border Grid.Column="1"
+                        Background="#FF1B1B1B"
+                        Padding="10,0">
+                    <TextBlock Text="RODA"
+                               Foreground="#FFEDEDED"
+                               FontFamily="Arial"
+                               FontStyle="Italic"
+                               FontWeight="Bold"
+                               FontSize="12"
+                               VerticalAlignment="Center" />
+                </Border>
+            </Grid>
+
+            <!-- the LCD -->
+            <Border Grid.Row="1"
+                    Height="72"
+                    Margin="0,12,0,0"
+                    CornerRadius="4"
+                    BorderBrush="#FF7A8270"
+                    BorderThickness="2">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0"
+                                         EndPoint="0,1">
+                        <GradientStop Color="#FFB9C1A9"
+                                      Offset="0" />
+                        <GradientStop Color="#FFA4AD93"
+                                      Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Grid>
+                    <TextBlock x:Name="txtMemory"
+                               Text="M"
+                               FontFamily="Arial"
+                               FontSize="10"
+                               FontWeight="Bold"
+                               Foreground="#FF1E241A"
+                               Margin="7,4,0,0"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Top"
+                               Visibility="Collapsed" />
+                    <local:SegmentDisplay x:Name="lcd"
+                                          Margin="10,12,8,10" />
+                </Grid>
+            </Border>
+
+            <TextBlock Grid.Row="2"
+                       Text="AUTO POWER-OFF"
+                       FontFamily="Arial"
+                       FontSize="8"
+                       FontWeight="Bold"
+                       Foreground="#FF4A4A4A"
+                       HorizontalAlignment="Right"
+                       Margin="0,5,2,6" />
+
+            <!-- the keys, as on the real thing -->
+            <Grid Grid.Row="3"
+                  x:Name="keys">
+                <Grid.RowDefinitions>
+                    <RowDefinition />
+                    <RowDefinition />
+                    <RowDefinition />
+                    <RowDefinition />
+                    <RowDefinition />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition />
+                    <ColumnDefinition />
+                    <ColumnDefinition />
+                    <ColumnDefinition />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Row="0" Grid.Column="0" Style="{StaticResource SmallKey}" Content="OFF" CommandParameter="OFF" Click="Key_Click" />
+                <Button Grid.Row="0" Grid.Column="1" Style="{StaticResource BlueKey}" Content="MR" CommandParameter="MR" Click="Key_Click" />
+                <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource BlueKey}" Content="M−" CommandParameter="M-" Click="Key_Click" />
+                <Button Grid.Row="0" Grid.Column="3" Style="{StaticResource BlueKey}" Content="M+" CommandParameter="M+" Click="Key_Click" />
+
+                <Button Grid.Row="1" Grid.Column="0" Style="{StaticResource Key}" Content="%" CommandParameter="%" Click="Key_Click" />
+                <Button Grid.Row="1" Grid.Column="1" Style="{StaticResource Key}" Content="7" CommandParameter="7" Click="Key_Click" />
+                <Button Grid.Row="1" Grid.Column="2" Style="{StaticResource Key}" Content="8" CommandParameter="8" Click="Key_Click" />
+                <Button Grid.Row="1" Grid.Column="3" Style="{StaticResource Key}" Content="9" CommandParameter="9" Click="Key_Click" />
+                <Button Grid.Row="1" Grid.Column="4" Style="{StaticResource Key}" Content="÷" CommandParameter="/" Click="Key_Click" />
+
+                <Button Grid.Row="2" Grid.Column="0" Style="{StaticResource Key}" Content="√" CommandParameter="√" Click="Key_Click" />
+                <Button Grid.Row="2" Grid.Column="1" Style="{StaticResource Key}" Content="4" CommandParameter="4" Click="Key_Click" />
+                <Button Grid.Row="2" Grid.Column="2" Style="{StaticResource Key}" Content="5" CommandParameter="5" Click="Key_Click" />
+                <Button Grid.Row="2" Grid.Column="3" Style="{StaticResource Key}" Content="6" CommandParameter="6" Click="Key_Click" />
+                <Button Grid.Row="2" Grid.Column="4" Style="{StaticResource Key}" Content="×" CommandParameter="*" Click="Key_Click" />
+
+                <Button Grid.Row="3" Grid.Column="0" Style="{StaticResource RedKey}" Content="C" CommandParameter="C" Click="Key_Click" />
+                <Button Grid.Row="3" Grid.Column="1" Style="{StaticResource Key}" Content="1" CommandParameter="1" Click="Key_Click" />
+                <Button Grid.Row="3" Grid.Column="2" Style="{StaticResource Key}" Content="2" CommandParameter="2" Click="Key_Click" />
+                <Button Grid.Row="3" Grid.Column="3" Style="{StaticResource Key}" Content="3" CommandParameter="3" Click="Key_Click" />
+                <Button Grid.Row="3" Grid.Column="4" Style="{StaticResource Key}" Content="−" CommandParameter="-" Click="Key_Click" />
+
+                <Button Grid.Row="4" Grid.Column="0" Style="{StaticResource RedKey}" Content="AC" CommandParameter="AC" Click="Key_Click" />
+                <Button Grid.Row="4" Grid.Column="1" Style="{StaticResource Key}" Content="0" CommandParameter="0" Click="Key_Click" />
+                <Button Grid.Row="4" Grid.Column="2" Style="{StaticResource Key}" Content="·" CommandParameter="." Click="Key_Click" />
+                <Button Grid.Row="4" Grid.Column="3" Style="{StaticResource Key}" Content="=" CommandParameter="=" Click="Key_Click" />
+                <Button Grid.Row="4" Grid.Column="4" Style="{StaticResource Key}" Content="+" CommandParameter="+" Click="Key_Click" FontSize="20" />
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

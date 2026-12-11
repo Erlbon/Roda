@@ -5724,6 +5724,7 @@
  },
  "_keep": {
   "Centre search": "log (names the centre search in the log, SearchSession)",
+  "AUTO POWER-OFF": "name (printed on the pocket calculator in the centre search, as on the real ones)",
   ": Programs list": "log (the name of the thread that reads the Programs list, SearchSession)",
   "Arrow": "name (a Windows cursor's registry value)",
   "Crosshair": "name (a Windows cursor's registry value)",

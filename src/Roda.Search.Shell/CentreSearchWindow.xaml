@@ -159,11 +159,32 @@
                                      Padding="0"
                                      VerticalContentAlignment="Center"
                                      TextChanged="searchStr_TextChanged"
-                                     PreviewKeyDown="searchStr_PreviewKeyDown" />
+                                     PreviewKeyDown="searchStr_PreviewKeyDown"
+                                     PreviewTextInput="searchStr_PreviewTextInput" />
                         </Grid>
                     </DockPanel>
                 </Border>
                 <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- the pocket calculator, shown while the field holds a sum (and after, while it is still only
+                         numbers and operators) -->
+                    <Viewbox x:Name="calcBox"
+                             Grid.Column="1"
+                             Stretch="Uniform"
+                             StretchDirection="Both"
+                             MaxWidth="290"
+                             Margin="4,22,30,22"
+                             VerticalAlignment="Top"
+                             Visibility="Collapsed"
+                             RenderTransformOrigin="0.5,0.5">
+                        <Viewbox.RenderTransform>
+                            <TranslateTransform x:Name="CalcMove" />
+                        </Viewbox.RenderTransform>
+                        <local:PocketCalculator x:Name="calc" />
+                    </Viewbox>
                     <!-- shown while the field is empty: what can be typed here -->
                     <StackPanel x:Name="pnlHelp"
                                 Margin="36,30,36,20"
