@@ -5,14 +5,16 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Roda.Common;
 
 namespace Roda.Taskbar
 {
     /// <summary>The box of a window-bar entry, a list row or a tile. A plain Border is invisible to a screen reader, and
     /// these boxes are the window bar: they act on a mouse click only. This one is a button to Narrator and other
     /// readers: it has a name (AutomationProperties.Name, the window's title) and can be invoked, which does what a
-    /// left click does. A mouse still works the same way.</summary>
-    public class AccessibleBorder : Border
+    /// left click does. A mouse still works the same way. Since 11 Dec 2026 (2722) it is Roda's DecoBorder, so its corners
+    /// are cut like every other box on the bars.</summary>
+    public class AccessibleBorder : DecoBorder
     {
         protected override AutomationPeer OnCreateAutomationPeer() => new AccessibleBorderPeer(this);
 
