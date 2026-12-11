@@ -6,7 +6,8 @@ namespace Roda.Search.Shell
 {
     // Clock: a clock request (1923B, 6 Dec 2026), Payload = Roda.Clock.ClockRequest
     // Calc: a sum's answer (1629B, 11 Dec 2026), Payload = the text to copy
-    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc }
+    // Web: search the web for the text (1629B, 11 Dec 2026), Payload = the text
+    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc, Web }
 
     /// <summary>One row in the search box's list.</summary>
     public sealed class SearchRow

@@ -267,6 +267,33 @@ namespace Roda.Search.Shell
 
         private void ShowFiles(string text, PipeResponse response)
         {
+            ShowFileRows(text, response);
+            WebRow(text);
+        }
+
+        // Roda addition (11 Dec 2026, 1629B): the last row searches the web for the text, in the browser. Bing (Erlend:
+        // "Might as well use straight bing"). Not for a sum or a clock command, which are answered here, and not in the
+        // PE, which has no browser to open it in.
+        private const string WebSearchAddress = "https://www.bing.com/search?q=";
+
+        private void WebRow(string text)
+        {
+#if !RODAPE
+            if (_rows.Any(r => r.Kind == SearchRowKind.Calc || r.Kind == SearchRowKind.Clock)) return;
+            _rows.Add(SearchRow.Header("Web"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.Web,
+                Title = $"Search the web for \"{text}\"",
+                Subtitle = "Bing, in your browser",
+                ToolTip = WebSearchAddress + Uri.EscapeDataString(text),
+                Payload = text
+            });
+#endif
+        }
+
+        private void ShowFileRows(string text, PipeResponse response)
+        {
             // Drop the "Searching..." row, keep programs and the group title.
             for (int i = _rows.Count - 1; i >= 0; i--)
             {
@@ -415,6 +442,15 @@ namespace Roda.Search.Shell
                 case SearchRowKind.Calc:
                     _close();
                     CopyAnswer((string)row.Payload);   // the sum stays in the field, to change it
+                    break;
+
+                case SearchRowKind.Web:
+                    _close();
+                    string address = WebSearchAddress + Uri.EscapeDataString((string)row.Payload);
+                    if (!ShellHelper.StartProcess(address))
+                    {
+                        ShellLogger.Warning($"{_logName}: could not open the browser for {address}");
+                    }
                     break;
             }
         }
