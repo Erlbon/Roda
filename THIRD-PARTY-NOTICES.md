@@ -6,7 +6,8 @@ the notice of its licence here. Each entry names where the code went in Roda.
 ## Captura (MIT)
 
 Source: https://github.com/MathewSachin/Captura, `src/Captura/Windows/RegionPickerWindow.xaml.cs`.
-In Roda: `src/Roda.ScreenGrab/RegionPickerWindow.cs` (the screen grabber's crop picker, 4 Dec 2026).
+In Roda: `src/Roda.ScreenGrab/RegionPickerWindow.cs` (the screen grabber's crop picker, 4 Dec 2026); since 11 Dec 2026
+in Spoke-Fanum, `Spokes/Spoke-Fanum/src/Fanum.Engine/RegionPickerWindow.cs`, which Roda carries.
 
 ```
 MIT License
@@ -38,7 +39,8 @@ Source: https://github.com/microsoft/PowerToys, `src/modules/PowerOCR/PowerOCR/S
 (Text Extractor). In Roda: `src/Roda.ScreenGrab/ScreenSnapshot.cs` (the screen capture, 4 Dec 2026).
 Also `src/modules/PowerOCR/PowerOCR/Helpers/OcrExtensions.cs` and `ImageMethods.cs` (Text Extractor's reading with
 Windows.Media.Ocr: enlarging small grabs, joining Chinese and Japanese words without spaces). In Roda:
-`src/Roda.ScreenGrab/GrabText.cs` and the text extractor's rules in `GrabLogic.cs` (9 Dec 2026).
+`src/Roda.ScreenGrab/GrabText.cs` and the text extractor's rules in `GrabLogic.cs` (9 Dec 2026). Since 11 Dec 2026
+all three are in Spoke-Fanum, `Spokes/Spoke-Fanum/src/Fanum.Engine/`, which Roda carries.
 
 ```
 The MIT License
