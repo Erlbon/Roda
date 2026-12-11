@@ -202,6 +202,7 @@ namespace Roda.FeatureDesktops
                 {
                     Text = string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1).ToUpperInvariant(),
                     Foreground = Brushes.White, FontSize = 10, FontWeight = FontWeights.Bold,
+                    FontFamily = Application.Current?.TryFindResource("SmallFontFamily") as FontFamily ?? SystemFonts.MessageFontFamily,
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 },
             });

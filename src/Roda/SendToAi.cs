@@ -227,7 +227,7 @@ namespace Roda
                 var text = new StackPanel();
                 text.Children.Add(new TextBlock { Text = t.Label, FontWeight = t.BestGuess ? FontWeights.SemiBold : FontWeights.Normal });
                 if (t.BestGuess)
-                    text.Children.Add(new TextBlock { Text = "matches the window you grabbed", FontSize = 11, Opacity = 0.75 });
+                    text.Children.Add(new TextBlock { Text = "matches the window you grabbed", FontSize = 11, FontFamily = RodaFonts.Small, Opacity = 0.75 });
                 var item = new MenuItem { Header = text, ToolTip = t.Takes == SendTakes.Path ? "Types the file's path into it" : "Pastes the picture into it" };
                 SendTarget target = t;
                 item.Click += (s, e) => { chose = true; menu.IsOpen = false; picked(target); };

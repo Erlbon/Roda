@@ -2,13 +2,21 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/netfx/2009/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:l10n="clr-namespace:Roda.Common.Localization;assembly=Roda.Common"
+                    xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
                     xmlns:common="clr-namespace:Roda.Common;assembly=Roda.Common"
                     xmlns:system="clr-namespace:System;assembly=mscorlib">
     <!-- Font resources -->
     <!-- RodaPE change (2 Dec 2026): fallbacks. WinPE has no Corbel; a TextBox whose fonts are all missing makes WPF
          call FailFast (the Restart... / Shut down... confirm box crashed Roda). Segoe UI and Tahoma are in every WinPE. -->
-    <FontFamily x:Key="DialogFontFamily">Corbel, Segoe UI, Tahoma</FontFamily>
-    <FontFamily x:Key="GlobalFontFamily">Calibri, Segoe UI, Tahoma</FontFamily>
+    <!-- Roda change (11 Dec 2026, 2720 2721): Roda's typeface is Jost, for text and titles alike (Erlend: "2720: Jost ·
+         2721: same as text"). Jost is drawn after Futura (1927), fits the art deco direction, is free to ship with
+         Roda on any system (SIL Open Font License) and is built into Roda.Common. Segoe UI and Tahoma stay behind it
+         only for characters Jost lacks. Was Calibri (and Corbel for dialogs), Microsoft's, licensed only with Windows. -->
+    <FontFamily x:Key="DialogFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Jost, Segoe UI, Tahoma</FontFamily>
+    <FontFamily x:Key="GlobalFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Jost, Segoe UI, Tahoma</FontFamily>
+    <!-- Roda addition (11 Dec 2026, 2725): text at 11 px and below is in Atkinson Hyperlegible Next, made for reading
+         small (Erlend: "2725: Atkinson Hyperlegible Next"). The same as RodaFonts.Small for text built in code. -->
+    <FontFamily x:Key="SmallFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Atkinson Hyperlegible Next, Segoe UI, Tahoma</FontFamily>
 
     <system:Double x:Key="LargeTitleFontSize">33</system:Double>
     <system:Double x:Key="MediumTitleFontSize">20</system:Double>
@@ -17,7 +25,7 @@
     <system:Double x:Key="SmallFontSize">10</system:Double>
 
     <!-- Roda change (6 Dec 2026, 1884A): this base layer is loaded under every theme and is Roda's own shape and the
-         Dark theme's colours (Ianitor's slate palette and amber, its boxed rounded bar buttons, drawn icons, Calibri).
+         Dark theme's colours (Ianitor's slate palette and amber, its boxed rounded bar buttons, drawn icons; Calibri until 11 Dec 2026, now Jost).
          Cairo's shape is gone. Dark.xaml adds nothing; Light, Glass, Metal Light and Metal Dark set their colours on top.
          Menu shadows stay here for the desktop; the PE build removes them in code (1890B, card 445A). -->
 
@@ -71,7 +79,7 @@
     <SolidColorBrush Color="#FFE8A33D" x:Key="MenuHeaderButtonHoverBorder" />
     <SolidColorBrush Color="#FFE8A33D" x:Key="MenuHeaderButtonOpenBorder" />
     <Thickness x:Key="MenuHeaderButtonBorderThickness">1</Thickness>
-    <CornerRadius x:Key="MenuHeaderButtonCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="MenuHeaderButtonCornerRadius">4</CornerRadius><!-- 2722 (11 Dec 2026): a 4 DIP cut (DecoBorder), was rounded 8 -->
     <Thickness x:Key="MenuHeaderButtonMargin">3,2,0,2</Thickness><!-- 7 Dec 2026: 2 px above and below in the 29 px row (was 1 above, 3 below, the pills sat high) -->
     <Thickness x:Key="MenuHeaderButtonPadding">8,0,9,0</Thickness>
     <system:Double x:Key="MenuHeaderButtonHeight">25</system:Double><!-- 1803A: the menu bar is 29 px (was 23) -->
@@ -111,6 +119,19 @@
     <SolidColorBrush Color="#FF9AA4B5" x:Key="SysTrayExpanderColor" />
     <SolidColorBrush Color="#FF313B4F" x:Key="MenuBarBorder" />
     <SolidColorBrush Color="#FF26304A" x:Key="MenuHeaderHoverBackground" />
+    <!-- Roda addition (11 Dec 2026, the depth principle in docs/design.md): the menu bar's flat buttons
+         (FlatMenuButton) are raised, lit from above, under the pointer, and pushed in while their menu is
+         open. Erlend, 11 Dec 2026: "When hovering, they should have depth". Each theme sets its own pair. -->
+    <LinearGradientBrush x:Key="MenuHeaderButtonRaised" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF36415C" Offset="0" />
+        <GradientStop Color="#FF29334C" Offset="0.5" />
+        <GradientStop Color="#FF1F2739" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="MenuHeaderButtonSunken" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF1B2232" Offset="0" />
+        <GradientStop Color="#FF252E42" Offset="0.35" />
+        <GradientStop Color="#FF2E3850" Offset="1" />
+    </LinearGradientBrush>
     <DropShadowEffect x:Key="MenuShadow"
                       Color="Black"
                       ShadowDepth="4"
@@ -748,15 +769,21 @@
 		</Style.Triggers>
     </Style>
     <Style x:Key="RodaMenuInnerBorderStyle"
-           TargetType="{x:Type Border}">
+           TargetType="{x:Type deco:DecoBorder}">
         <Setter Property="Background"
                 Value="{DynamicResource ResourceKey=MenuBackgroundGradient}" />
         <Setter Property="BorderBrush"
                 Value="{DynamicResource ResourceKey=MenuBorderBrush}" />
         <Setter Property="BorderThickness"
                 Value="1,0,1,1" />
+        <!-- 2722 2723 (11 Dec 2026): the feet are cut, not rounded, and a second thin line runs under the accent line
+             on the bar side, so the menu's top edge is a double line -->
         <Setter Property="CornerRadius"
-                Value="0,0,5,5" />
+                Value="0,0,6,6" />
+        <Setter Property="ClipContent"
+                Value="True" />
+        <Setter Property="Rule"
+                Value="{DynamicResource ResourceKey=MenuTopBorderBrush}" />
         <Setter Property="Padding"
                 Value="0,3,0,3" />
 		<Style.Triggers>
@@ -766,7 +793,9 @@
 					<Setter Property="BorderThickness"
 							Value="1,1,1,0" />
 					<Setter Property="CornerRadius"
-							Value="5,5,0,0" />
+							Value="6,6,0,0" />
+					<Setter Property="RuleEdge"
+							Value="Bottom" />
 				</DataTrigger.Setters>
 			</DataTrigger>
 		</Style.Triggers>
@@ -788,7 +817,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type MenuItem}">
-                    <Border x:Name="Border"
+                    <deco:DecoBorder x:Name="Border"
                             Background="Transparent"
                             BorderBrush="Transparent">
                         <Grid>
@@ -853,7 +882,7 @@
                                    PopupAnimation="Fade"
                                    AllowsTransparency="True">
                                 <Border x:Name="SubMenuBorderTop" Style="{StaticResource ResourceKey=RodaMenuBorderStyle}">
-                                    <Border x:Name="SubMenuBorder" Style="{StaticResource ResourceKey=RodaMenuInnerBorderStyle}">
+                                    <deco:DecoBorder x:Name="SubMenuBorder" Style="{StaticResource ResourceKey=RodaMenuInnerBorderStyle}">
                                         <Grid x:Name="SubMenu"
                                               Grid.IsSharedSizeScope="True">
                                             <!-- Holds the children of the menu, in a plain stack or (11 Dec 2026, MenuBoxes.On) in
@@ -864,19 +893,19 @@
                                                         Line="{DynamicResource RodaBarLine}"
                                                         KeyboardNavigation.DirectionalNavigation="Cycle" />
                                         </Grid>
-                                    </Border>
+                                    </deco:DecoBorder>
                                 </Border>
                             </Popup>
                         </Grid>
-                    </Border>
+                    </deco:DecoBorder>
                     <!-- These triggers re-configure the four arrangements of MenuItem to show different levels of menu via Role -->
                     <ControlTemplate.Triggers>
-                        <!-- 11 Dec 2026: a menu in rounded boxes, and a line inside one -->
+                        <!-- 11 Dec 2026: a menu in boxes, and a line inside one (cut corners since 2722) -->
                         <Trigger Property="common:MenuBoxes.On"
                                  Value="True">
                             <Setter Property="CornerRadius"
                                     TargetName="SubMenuBorder"
-                                    Value="0,0,12,12" />
+                                    Value="0,0,6,6" />
                         </Trigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
@@ -887,13 +916,13 @@
                             </MultiDataTrigger.Conditions>
                             <Setter Property="CornerRadius"
                                     TargetName="SubMenuBorder"
-                                    Value="12,12,0,0" />
+                                    Value="6,6,0,0" />
                         </MultiDataTrigger>
                         <Trigger Property="common:MenuBoxes.InBox"
                                  Value="True">
                             <Setter Property="CornerRadius"
                                     TargetName="Border"
-                                    Value="5" />
+                                    Value="4" />
                             <Setter Property="TextElement.Foreground"
                                     TargetName="IGTHost"
                                     Value="{DynamicResource ResourceKey=RodaMuted}" />
@@ -1058,7 +1087,10 @@
                                     Value="1" />
                             <Setter Property="CornerRadius"
                                     TargetName="SubMenuBorder"
-                                    Value="5" />
+                                    Value="6" />
+                            <Setter Property="Rule"
+                                    TargetName="SubMenuBorder"
+                                    Value="{x:Null}" />
                             <Setter Property="VerticalOffset"
                                     TargetName="SubMenuPopup"
                                     Value="-4" />
@@ -1130,7 +1162,7 @@
                             BorderBrush="Transparent"
                             Padding="13,0,0,0">
 						<!-- RodaPE change (173B): the frame comes from the top-bar button resources (Cairo: none) -->
-						<Border x:Name="Border"
+						<deco:DecoBorder x:Name="Border"
                                 Background="{DynamicResource ResourceKey=MenuHeaderButtonBackground}"
                                 BorderBrush="{DynamicResource ResourceKey=MenuHeaderButtonBorder}"
                                 BorderThickness="{DynamicResource ResourceKey=MenuHeaderButtonBorderThickness}"
@@ -1157,7 +1189,7 @@
 									<Border x:Name="SubMenuBorderTop"
 											Style="{StaticResource ResourceKey=RodaMenuBorderStyle}"
 											Margin="11,0,5,11">
-										<Border x:Name="SubMenuBorder"
+										<deco:DecoBorder x:Name="SubMenuBorder"
 												Style="{StaticResource ResourceKey=RodaMenuInnerBorderStyle}">
 											<Grid x:Name="SubMenu"
 												  Grid.IsSharedSizeScope="True">
@@ -1167,20 +1199,20 @@
 															Line="{DynamicResource RodaBarLine}"
 															KeyboardNavigation.DirectionalNavigation="Cycle" />
 											</Grid>
-										</Border>
+										</deco:DecoBorder>
 									</Border>
 								</Popup>
 							</Grid>
-						</Border>
+						</deco:DecoBorder>
 					</Border>
 					<!-- These triggers re-configure the four arrangements of MenuItem to show different levels of menu via Role -->
 					<ControlTemplate.Triggers>
-						<!-- 11 Dec 2026: a menu in rounded boxes -->
+						<!-- 11 Dec 2026: a menu in boxes (cut corners since 2722) -->
 						<Trigger Property="common:MenuBoxes.On"
 								 Value="True">
 							<Setter Property="CornerRadius"
 									TargetName="SubMenuBorder"
-									Value="0,0,12,12" />
+									Value="0,0,6,6" />
 						</Trigger>
 						<MultiDataTrigger>
 							<MultiDataTrigger.Conditions>
@@ -1191,7 +1223,7 @@
 							</MultiDataTrigger.Conditions>
 							<Setter Property="CornerRadius"
 									TargetName="SubMenuBorder"
-									Value="12,12,0,0" />
+									Value="6,6,0,0" />
 						</MultiDataTrigger>
 						<DataTrigger Binding="{Binding Path=AppBarEdge, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type Window}}}"
 									 Value="Bottom">
@@ -1461,7 +1493,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ContextMenu}">
-                    <Border>
+                    <deco:DecoBorder x:Name="ContextMenuBorder">
                         <Border.Style>
                             <Style TargetType="{x:Type Border}">
                                 <Setter Property="Background"
@@ -1471,7 +1503,7 @@
                                 <Setter Property="BorderThickness"
                                         Value="1" />
                                 <Setter Property="CornerRadius"
-                                        Value="5" />
+                                        Value="6" /><!-- 2722: cut, was rounded 5 -->
                                 <Setter Property="Padding"
                                         Value="0,3,0,3" />
                                 <Setter Property="Margin"
@@ -1486,7 +1518,7 @@
                             <StackPanel IsItemsHost="True"
                                         KeyboardNavigation.DirectionalNavigation="Cycle" />
                         </Grid>
-                    </Border>
+                    </deco:DecoBorder>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -2538,7 +2570,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type MenuItem}">
-                    <Border x:Name="Border"
+                    <deco:DecoBorder x:Name="Border"
                             Background="Transparent"
                             BorderBrush="Transparent">
                         <Grid>
@@ -2603,9 +2635,9 @@
 												</Style.Triggers>
                                             </Style>
                                         </Border.Style>
-                                        <Border x:Name="SubMenuBorder">
+                                        <deco:DecoBorder x:Name="SubMenuBorder">
                                             <Border.Style>
-                                                <Style TargetType="{x:Type Border}">
+                                                <Style TargetType="{x:Type deco:DecoBorder}">
                                                     <Setter Property="Background"
                                                             Value="{DynamicResource ResourceKey=MenuBackgroundGradient}" />
                                                     <Setter Property="BorderBrush"
@@ -2614,12 +2646,17 @@
                                                             Value="0,0,0,1" />
                                                     <Setter Property="Padding"
                                                             Value="0" />
+                                                    <!-- 2723 (11 Dec 2026): the double line along the top -->
+                                                    <Setter Property="Rule"
+                                                            Value="{DynamicResource ResourceKey=MenuTopBorderBrush}" />
 													<Style.Triggers>
 														<DataTrigger Binding="{Binding Path=AppBarEdge, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type Window}}}"
 																	 Value="Bottom">
 															<DataTrigger.Setters>
 																<Setter Property="BorderThickness"
 																		Value="0,1,0,0" />
+																<Setter Property="RuleEdge"
+																		Value="Bottom" />
 															</DataTrigger.Setters>
 														</DataTrigger>
 													</Style.Triggers>
@@ -2631,12 +2668,12 @@
                                                 <StackPanel IsItemsHost="True"
                                                             KeyboardNavigation.DirectionalNavigation="Cycle" />
                                             </Grid>
-                                        </Border>
+                                        </deco:DecoBorder>
                                     </Border>
                                 </DockPanel>
                             </Popup>
                         </Grid>
-                    </Border>
+                    </deco:DecoBorder>
                     <!-- These triggers re-configure the four arrangements of MenuItem to show different levels of menu via Role -->
                     <ControlTemplate.Triggers>
                         <!-- Role = TopLevelHeader : this is the root menu item in a menu; the Popup expands down -->
@@ -4065,7 +4102,7 @@
                 <ControlTemplate TargetType="{x:Type ToggleButton}">
                     <!-- 2594A (10 Dec 2026): a bordered button with a chevron in the full text colour (was a small dim
                          triangle nobody could find); the box is the same frame as the menu-bar buttons. -->
-                    <Border x:Name="Border"
+                    <deco:DecoBorder x:Name="Border"
                             BorderThickness="1"
                             Margin="0,1,0,1"
                             Background="Transparent"
@@ -4081,7 +4118,7 @@
                               StrokeEndLineCap="Round"
                               StrokeLineJoin="Round"
                               Data="M 5 1 L 1 5 L 5 9" />
-                    </Border>
+                    </deco:DecoBorder>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver"
                                  Value="true">
@@ -4260,6 +4297,8 @@
                 Value="{DynamicResource MenuHeaderForeground}" />
         <Setter Property="FontSize"
                 Value="{DynamicResource SmallFontSize}" />
+        <Setter Property="FontFamily"
+                Value="{DynamicResource SmallFontFamily}" />
         <Setter Property="Margin"
                 Value="5,-1,5,2" />
         <Setter Property="MaxWidth"

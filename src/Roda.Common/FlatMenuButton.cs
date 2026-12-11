@@ -1,7 +1,10 @@
 // Roda addition (7 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Roda.Common
 {
@@ -11,6 +14,13 @@ namespace Roda.Common
     /// "Better to keep all flat default, and then show as pushed when they are selected". The left menus (Roda,
     /// Programs, Places, Machines, Settings, Desktop and the stacks) were left framed on 7 Dec; since 10 Dec 2026
     /// (2590A, the UX review) they are flat at rest too.
+    /// Roda change (11 Dec 2026): flat at rest, raised under the pointer, pushed in while open. Erlend, 11 Dec 2026: "The
+    /// ux review said we should not have buttons in the top all the time. So I tried to do that, it only took the
+    /// folders, but not the system menus. That was the flat part I referred to. When hovering, they should have depth".
+    /// The system menus lost the flat look whenever the theme was loaded again (a theme change, the light/dark switch,
+    /// Windows' accent colour): the reload gives an item a new template, whose frame came back boxed, and nothing
+    /// set it flat again until the pointer passed over. The folders are built again on a reload, so they stayed flat.
+    /// Now a new template is set flat as soon as it is applied.
     /// </summary>
     public static class FlatMenuButton
     {
@@ -27,6 +37,22 @@ namespace Roda.Common
             item.MouseLeave += (s, e) => Update(item);
             item.SubmenuOpened += (s, e) => Update(item);
             item.SubmenuClosed += (s, e) => Update(item);
+            item.SetBinding(WatchedTemplateProperty, new Binding(nameof(Control.Template)) { RelativeSource = RelativeSource.Self });
+        }
+
+        /// <summary>Follows the item's template: a theme loaded again gives it a new one, with the template's boxed frame.</summary>
+        private static readonly DependencyProperty WatchedTemplateProperty = DependencyProperty.RegisterAttached(
+            "WatchedTemplate", typeof(ControlTemplate), typeof(FlatMenuButton), new PropertyMetadata(null, OnTemplateChanged));
+
+        private static void OnTemplateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (!(d is MenuItem item)) return;
+            // after the new template's parts exist: Loaded priority runs once layout has applied it
+            item.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                item.ApplyTemplate();
+                Update(item);
+            }));
         }
 
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MenuItem, object> _boxed = new();
@@ -56,14 +82,15 @@ namespace Roda.Common
                 b.CornerRadius = new CornerRadius(4);
                 b.SnapsToDevicePixels = true;
             }
+            // the depth principle (docs/design.md): raised, lit from above, under the pointer; pushed in while open
             if (item.IsSubmenuOpen)
             {
-                b.SetResourceReference(Border.BackgroundProperty, "MenuHeaderPressedGradient");
+                b.SetResourceReference(Border.BackgroundProperty, "MenuHeaderButtonSunken");
                 b.SetResourceReference(Border.BorderBrushProperty, "MenuHeaderButtonOpenBorder");
             }
             else if (item.IsMouseOver)
             {
-                b.SetResourceReference(Border.BackgroundProperty, "MenuHeaderHoverBackground");
+                b.SetResourceReference(Border.BackgroundProperty, "MenuHeaderButtonRaised");
                 b.SetResourceReference(Border.BorderBrushProperty, "MenuHeaderButtonHoverBorder");
             }
             else

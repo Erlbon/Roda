@@ -111,7 +111,7 @@ public static class RodaTools
             if (last.Contains("\"ready\":true")) return "Started and ready.\n" + last;
         }
         return RunningExe() != null
-            ? "Started, but the control channel does not answer: is Developer tools ticked in Roda Settings (Advanced)?\n" + last
+            ? "Started, but the control channel does not answer: is Developer channel ticked in Roda settings (Advanced)?\n" + last
             : "Roda did not stay running. Newest log lines:\n" + TailLog(30);
     }
 
@@ -210,7 +210,7 @@ public static class RodaTools
         {
             string why = RunningExe() == null
                 ? "Roda is not running (roda_start)."
-                : "Roda is running, but its control channel is off: tick Developer tools in Roda Settings, Advanced.";
+                : "Roda is running, but its control channel is off: tick Developer channel in Roda settings, Advanced.";
             return JsonSerializer.Serialize(new { ok = false, error = why });
         }
     }

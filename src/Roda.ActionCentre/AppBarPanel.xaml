@@ -5,7 +5,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
         Width="260" Height="600" Background="{DynamicResource RodaSurfaceBack}"
-        Focusable="False" AllowDrop="True" Title="Roda app bar">
+        Focusable="False" AllowDrop="True" Title="Roda program panel">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -48,7 +48,7 @@
 
             <!-- The strip at the top, as in the action centre: the title and the pin. -->
             <DockPanel Grid.Row="0" Margin="12,12,10,6">
-                <Button x:Name="PinButton" DockPanel.Dock="Right" Style="{StaticResource StripButton}" Click="Pin_Click" ToolTip="Keep the app bar open">
+                <Button x:Name="PinButton" DockPanel.Dock="Right" Style="{StaticResource StripButton}" Click="Pin_Click" ToolTip="Keep the program panel open">
                     <!-- 10 Dec 2026: the pushpin stuck in the cork, as in the status panel (IconPin) -->
                     <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}"/>
                 </Button>

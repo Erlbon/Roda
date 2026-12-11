@@ -1,9 +1,9 @@
 // Roda addition (new file, 7 Dec 2026, 2157A, 2192A, 2193A, 2194B, 2169A). Licensed under the Apache License 2.0.
 // The feature desktop's own wallpaper: Roda's window at the bottom of the feature screen, just above the desktop (Roda's,
 // or Windows' when Roda's desktop is off), so it shows wherever no program covers the screen. Windows' wallpaper is not
-// touched, and it goes when Roda quits or the screen stops being a feature desktop (2192A). Drawn by Roda in the theme's
-// colours: a large amber mark for the kind and its name (2193A), and one line: the installed players of the Media list,
-// a click starts one (2194B). Nothing is started by itself (2157A). A right-click opens the desktop's own menu (2169A).
+// touched, and it goes when Roda quits or the screen stops being a feature desktop (2192A). Since 11 Dec 2026
+// a poster for the kind (FeaturePoster) on the top 40% of the screen, with the kind's name on it (2193A had a mark and the
+// name in the theme's colours), and one line: the installed players of the Media list, a click starts one (2194B). Nothing is started by itself (2157A). A right-click opens the desktop's own menu (2169A).
 
 using System;
 using System.Collections.Generic;
@@ -20,8 +20,6 @@ namespace Roda.FeatureDesktops
 {
     public sealed class FeatureWallpaper : Window
     {
-        private static readonly Color Amber = Color.FromRgb(0xe0, 0xa0, 0x40);
-
         private readonly AppBarScreen _screen;
         private IntPtr _hwnd;
         private bool _allowClose;
@@ -57,87 +55,42 @@ namespace Roda.FeatureDesktops
 
         private UIElement Build(IReadOnlyList<InstalledProgram> players)
         {
-            Color field = FieldColour(Application.Current?.TryFindResource("RodaBarBack") as Brush);
-            bool light = (0.299 * field.R + 0.587 * field.G + 0.114 * field.B) > 140;
-            // the text follows the field, not the bar's text colour: a theme's bar may be a gradient (Metal), and the
-            // field is one colour taken from it (live test, 7 Dec 2026: dark text on a dark field under Metal Light)
-            Brush text = new SolidColorBrush(light ? Color.FromRgb(0x22, 0x24, 0x2a) : Color.FromRgb(0xe8, 0xec, 0xf6));
+            Brush text = new SolidColorBrush(Color.FromRgb(0xf4, 0xf6, 0xfb));
             text.Freeze();
-            var back = new RadialGradientBrush(Lighter(field, light ? 0.0 : 0.04), Darker(field, light ? 0.10 : 0.55)) { RadiusX = 0.75, RadiusY = 0.75 };
-            back.Freeze();
 
-            var root = new Grid { Background = back };
-            var middle = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            root.Children.Add(middle);
-
-            middle.Children.Add(new TextBlock
-            {
-                Text = DesktopMark(Desktop.Kind),
-                FontSize = 96,
-                Foreground = new SolidColorBrush(Amber),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, -6),
-            });
-            middle.Children.Add(new TextBlock
-            {
-                Text = FeatureKinds.DisplayName(Desktop.Kind),
-                FontSize = 22,
-                Foreground = text,
-                Opacity = 0.85,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 22),
-            });
+            var root = new Grid();
+            StackPanel under = FeaturePoster.Fill(root, Desktop.Kind);
 
             // the one line (2194B)
-            var line = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            var line = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Left };
             if (string.Equals(Desktop.Kind, FeatureKinds.Web, StringComparison.OrdinalIgnoreCase))
             {
                 // the pages cover the field once they are open; until the first one is added it says how
                 if (Desktop.Pages.Count == 0)
-                    line.Children.Add(new TextBlock { Text = "No pages yet. Add one from the Web page menu on the bar, or right-click here.", Foreground = text, Opacity = 0.7, FontSize = 14 });
+                    line.Children.Add(new TextBlock { Text = "No pages yet. Add one from the Web page menu on the bar, or right-click here.", Foreground = text, Opacity = 0.85, FontSize = 15, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 });
             }
-            else if (players.Count == 0)
-                line.Children.Add(new TextBlock { Text = "No program from the " + FeatureKinds.DisplayName(Desktop.Kind) + " list is installed on this PC.", Foreground = text, Opacity = 0.7, FontSize = 14 });
+            else if (players.Count == 0 && HasList(Desktop.Kind))
+                line.Children.Add(new TextBlock { Text = "No program from the " + FeatureKinds.DisplayName(Desktop.Kind) + " list is installed on this PC.", Foreground = text, Opacity = 0.85, FontSize = 15, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 });
             foreach (InstalledProgram p in players)
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
                 ImageSource icon = ProgramFinder.Icon(p, 32);
                 if (icon != null) row.Children.Add(new Image { Source = icon, Width = 24, Height = 24, Margin = new Thickness(0, 0, 7, 0) });
                 row.Children.Add(new TextBlock { Text = p.Program.Name, FontSize = 15, Foreground = text, VerticalAlignment = VerticalAlignment.Center });
-                var b = new Button { Content = row, Padding = new Thickness(10, 6, 12, 6), Margin = new Thickness(6, 0, 6, 0), Focusable = false, Cursor = Cursors.Hand, ToolTip = "Start " + p.Program.Name };
+                var b = new Button { Content = row, Padding = new Thickness(10, 6, 12, 6), Margin = new Thickness(-10, 0, 22, 0), Focusable = false, Cursor = Cursors.Hand, ToolTip = "Start " + p.Program.Name };
                 b.Template = FlatButton();
                 InstalledProgram captured = p;
                 b.Click += (s, e) => ProgramFinder.Start(captured);
                 line.Children.Add(b);
             }
-            middle.Children.Add(line);
+            under.Children.Add(line);
             return root;
         }
 
-        private static string DesktopMark(string kind) => kind == FeatureKinds.Media ? "▶" : "▣";
-
-        /// <summary>One colour for the field from the theme's bar: the bar's own colour, or the middle of its gradient.</summary>
-        private static Color FieldColour(Brush bar)
-        {
-            switch (bar)
-            {
-                case SolidColorBrush s:
-                    return Color.FromRgb(s.Color.R, s.Color.G, s.Color.B);
-                case GradientBrush g when g.GradientStops.Count > 0:
-                    int r = 0, gr = 0, b = 0;
-                    foreach (GradientStop stop in g.GradientStops) { r += stop.Color.R; gr += stop.Color.G; b += stop.Color.B; }
-                    int n = g.GradientStops.Count;
-                    return Color.FromRgb((byte)(r / n), (byte)(gr / n), (byte)(b / n));
-                default:
-                    return Color.FromRgb(0x1c, 0x25, 0x41);
-            }
-        }
-
-        private static Color Darker(Color c, double by) =>
-            Color.FromRgb((byte)(c.R * (1 - by)), (byte)(c.G * (1 - by)), (byte)(c.B * (1 - by)));
-
-        private static Color Lighter(Color c, double by) =>
-            Color.FromRgb((byte)(c.R + (255 - c.R) * by), (byte)(c.G + (255 - c.G) * by), (byte)(c.B + (255 - c.B) * by));
+        /// <summary>The kinds with a list of programs today; the others have none to say anything about.</summary>
+        private static bool HasList(string kind) =>
+            string.Equals(kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(kind, FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase);
 
         private static ControlTemplate FlatButton()
         {

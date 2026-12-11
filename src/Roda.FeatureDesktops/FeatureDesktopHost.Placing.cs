@@ -129,11 +129,11 @@ namespace Roda.FeatureDesktops
             bool admin = WinApi.IsElevated(WinApi.Pid(h)) == true;
             try
             {
-                Note?.Invoke(NoteKey(h), "Feature desktops",
+                Note?.Invoke(NoteKey(h), "Rooms",
                     string.Format(System.Globalization.CultureInfo.CurrentCulture, "\"{0}\" stays on the {1} screen", title, kind),
                     admin
-                        ? "It runs as administrator, so Windows does not let Roda move it. Drag it to another screen or minimise it; the feature desktop's windows stay in front of it meanwhile."
-                        : "Windows did not let Roda move it. Drag it to another screen or minimise it; the feature desktop's windows stay in front of it meanwhile.");
+                        ? "It runs as administrator, so Windows does not let Roda move it. Drag it to another screen or minimise it; the room's windows stay in front of it meanwhile."
+                        : "Windows did not let Roda move it. Drag it to another screen or minimise it; the room's windows stay in front of it meanwhile.");
             }
             catch (Exception ex) { Debug.WriteLine("Feature desktops: note: " + ex.Message); }
         }
