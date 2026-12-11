@@ -45,6 +45,7 @@ namespace Roda.Search.Shell
 #endif
             _session = new SearchSession(appGrabber, searchStr, lstResults, () => IsOpen, HideView,
                                          MaxPrograms, MaxFiles, "Centre search");
+            calc.Attach(searchStr);
             ShowHelp();
         }
 
@@ -76,6 +77,7 @@ namespace Roda.Search.Shell
 
             _zoomFrom = zoomFrom.HasValue ? ToWindow(zoomFrom.Value) : (Rect?)null;
             ZoomIn();
+            UpdateCalculator();   // the text left from last time may be a sum
 
             _session.Opened();
             Dispatcher.BeginInvoke(new Action(FocusField), DispatcherPriority.Input);
@@ -216,7 +218,73 @@ namespace Roda.Search.Shell
         private void searchStr_TextChanged(object sender, TextChangedEventArgs e)
         {
             ShowHelp();
+            UpdateCalculator();
             _session.TextChanged();
+        }
+
+        // ---- the pocket calculator ----
+
+        private bool CalculatorShown => calcBox.Visibility == Visibility.Visible;
+
+        // It comes when the field holds a sum, and stays while the field is only numbers and operators ("2", "2+",
+        // empty after AC), so it can be used key by key; a letter makes it step aside for the search.
+        private void UpdateCalculator()
+        {
+            string text = searchStr.Text;
+            bool show = Roda.Common.Calculator.Evaluate(text) != null
+                        || (CalculatorShown && Roda.Common.CalculatorKeys.IsArithmetic(text));
+            if (show)
+            {
+                calc.Update(text);
+                if (!CalculatorShown) ShowCalculator();
+            }
+            else if (CalculatorShown)
+            {
+                calcBox.BeginAnimation(OpacityProperty, null);
+                calcBox.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private void ShowCalculator()
+        {
+            calcBox.Visibility = Visibility.Visible;
+            if (!Animate || !IsOpen) return;
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var time = new Duration(TimeSpan.FromMilliseconds(200));
+            Run(calcBox, OpacityProperty, 0, 1, time, null);
+            Run(CalcMove, TranslateTransform.XProperty, 40, 0, time, ease);
+        }
+
+        // The key typed on the keyboard is pressed on the calculator too; % and = are the calculator's own keys
+        // while it is shown (a typed "%" would otherwise end up in the field, where it is not part of a sum).
+        private void searchStr_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        {
+            if (!CalculatorShown || string.IsNullOrEmpty(e.Text)) return;
+            string id = KeyFor(e.Text[e.Text.Length - 1]);
+            if (id == null) return;
+            calc.Flash(id);
+            if (id == "%" || id == "=")
+            {
+                e.Handled = true;
+                calc.Press(id);
+            }
+        }
+
+        private static string KeyFor(char c)
+        {
+            if (c >= '0' && c <= '9') return c.ToString();
+            switch (c)
+            {
+                case '.': case ',': return ".";
+                case '+': return "+";
+                case '-': case '−': return "-";
+                case '*': case '×': return "*";
+                case '/': case '÷': return "/";
+                case '=': return "=";
+                case '%': return "%";
+                case '√': return "√";
+                default: return null;
+            }
         }
 
         // The hint in the field and the help in the list area show while nothing is typed.
@@ -227,7 +295,11 @@ namespace Roda.Search.Shell
             pnlHelp.Visibility = string.IsNullOrWhiteSpace(searchStr.Text) ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        private void searchStr_PreviewKeyDown(object sender, KeyEventArgs e) => _session.PreviewKeyDown(e);
+        private void searchStr_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Return && CalculatorShown) calc.Flash("=");
+            _session.PreviewKeyDown(e);
+        }
 
         private void Row_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
@@ -252,6 +324,7 @@ namespace Roda.Search.Shell
             if (e.Key == Key.Escape)
             {
                 e.Handled = true;
+                if (CalculatorShown) calc.Flash("AC");
                 searchStr.Clear();
                 FocusField();
             }
