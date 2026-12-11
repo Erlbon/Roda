@@ -39,28 +39,28 @@ namespace Roda.MenuBar
 
         /// <summary>The Roda menu's button: the wheel in the menu bar's text colour (MenuItemForeground), like the words. Roda change
         /// (10 Dec 2026, 2593A, replacing 2593B): it was in the highlight colour; Erlend, "I thought the roda icon was
-        /// going to turn white?", then "Yes, white". Orange is kept for the things that matter.</summary>
+        /// going to turn white?", then "Yes, white". Orange is kept for the things that matter. 11 Dec 2026: the
+        /// loading screen's wheel with eight spokes, as large as the icons beside it.</summary>
         public static void MakeWheelButton(MenuItem item, string name)
         {
             if (item == null) return;
-            var canvas = new Canvas { Width = 100, Height = 100 };
-            var rim = new Ellipse { Width = 69, Height = 69, StrokeThickness = 9 };
+            var canvas = new Canvas { Width = 69, Height = 69 };
+            var rim = new Ellipse { Width = 69, Height = 69, StrokeThickness = 7 };   // rim's middle at 31
             rim.SetResourceReference(Shape.StrokeProperty, "MenuItemForeground");
-            Canvas.SetLeft(rim, 15.5); Canvas.SetTop(rim, 15.5);
-            var spokes = new Path
+            var lines = new GeometryGroup();
+            for (int i = 0; i < 8; i++)
             {
-                Data = Geometry.Parse("M50,43 L50,22 M50,57 L50,78 M43,50 L22,50 M57,50 L78,50"),
-                StrokeThickness = 5,
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round,
-                RenderTransform = new RotateTransform(45, 50, 50),
-            };
+                double a = (i + 0.5) * Math.PI / 4;
+                lines.Children.Add(new LineGeometry(new Point(34.5 + 5 * Math.Cos(a), 34.5 + 5 * Math.Sin(a)),
+                                                    new Point(34.5 + 29 * Math.Cos(a), 34.5 + 29 * Math.Sin(a))));
+            }
+            var spokes = new Path { Data = lines, StrokeThickness = 4.2 };
             spokes.SetResourceReference(Shape.StrokeProperty, "MenuItemForeground");
-            var hub = new Ellipse { Width = 14, Height = 14 };
+            var hub = new Ellipse { Width = 16, Height = 16 };
             hub.SetResourceReference(Shape.FillProperty, "MenuItemForeground");
-            Canvas.SetLeft(hub, 43); Canvas.SetTop(hub, 43);
+            Canvas.SetLeft(hub, 26.5); Canvas.SetTop(hub, 26.5);
             canvas.Children.Add(rim); canvas.Children.Add(spokes); canvas.Children.Add(hub);
-            item.Header = new Viewbox { Width = 21, Height = 21, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = canvas };
+            item.Header = new Viewbox { Width = 19, Height = 19, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = canvas };
             StyleButton(item, name);
         }
 
