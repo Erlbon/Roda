@@ -140,6 +140,44 @@ Judged from each project's purpose and licence; nobody has read the code yet, an
   how it shows each app as a window, if the WSL route is tested).
 - **Nothing useful:** Redroid, Anbox, Google's Android Emulator, Genymotion, WSABuilds.
 
+### WSA-Next's updater and APK reader, read (11 Dec 2026)
+
+Erlend: "At least it sounded like we could use a lot of the good bits", then "yes, read the updater and apk reader".
+Read from wesmar/wsa-next at commit `fad5007` (11 Dec 2026). Its own code is MIT ("WSA-Next © 2026 Marek Wesołowski -
+wesmar"), so Roda may port it to C# with that notice in the file and in `THIRD-PARTY-NOTICES.md`. It is C++23 on
+WinHTTP and Win32; nothing is copied as it is.
+
+**The updater** (`src/net/Downloader.cpp`, `src/core/Manifest.h`, `Install.cpp`, `src/install/Unpack.*`), next to
+Roda's `ReleaseFetch.DownloadCheckedAsync` (one file of a GitHub release, checked against SHA256SUMS and GitHub's
+fingerprint, written to `.part`, then moved into place; a failure deletes the `.part`):
+
+| WSA-Next does | Roda today | Worth taking |
+|---|---|---|
+| Resumes a broken download: the `.part` is kept, its bytes hashed again, and the rest asked for with an HTTP `Range` (200 means start over, 416 means done) | Starts over; the `.part` is deleted | **Yes.** Small, and MSJW: a dropped Wi-Fi costs nothing. A `.part` whose digest fails is still deleted |
+| Up to N attempts with a growing pause; an attempt during which the network changed is not counted, and it waits for a network to come back (Windows' network notifications, nothing polls) | One attempt | **Yes**, with .NET's `NetworkChange` events |
+| Refuses a body bigger than the size the release lists, while it downloads | Checks only after | **Yes**, one line |
+| HTTPS only; no redirect from HTTPS to HTTP; after a network error, tries HTTP/1.1, since some proxies break HTTP/2 | HttpClient's defaults | The HTTPS rules yes; the HTTP/2 fallback only if it is ever seen |
+| A release manifest: many parts, each with its packed and unpacked SHA-256; only the parts whose digest changed are downloaded | One file per part (a zip) | **Later**, if a part grows large (Android images, a WineDroid prefix) |
+| Every part unpacked to `<name>.new`; only when all are complete are they renamed into place, so a failure leaves the old release running. The rename itself goes file by file | `PartState` already unpacks into a `.new-` folder before moving | Roda has the idea; nothing to add for single-zip parts |
+| The previous release kept on the server; "Roll back" installs it on request; an older release is never taken as an update | Not there | **Yes** for Roda's own update: one "Go back to the previous version" |
+| A catalog signed by the publisher vouches for the manifest; Authenticode checked with WinVerifyTrust, the root keys pinned | SHA256SUMS, GitHub's fingerprint, and the package's signature (`PartSignature`, WinVerifyTrust) | Roda's checks already cover it |
+
+**The APK reader** (`src/apk/Zip.*`, `AppManifest.*`, `Bundle.*`, about 750 lines): reads an app file on Windows with
+no Android and no WineDroid. Roda today asks WineDroid (`WineDroid.Inspect`), so before WineDroid is fetched, or
+with one too old to inspect, Roda cannot name the app it is about to add.
+
+| WSA-Next does | Worth taking |
+|---|---|
+| ZIP central directory, ZIP64 included, stored and deflated entries (with Mark Adler's `puff`, zlib licence) | Not needed: .NET's `ZipArchive` does this |
+| Android's binary XML (`AndroidManifest.xml`): package, split name, versionName, versionCode (with versionCodeMajor above 32 bits), the app's label | **Yes**: a C# port, bounds-checked as the original is |
+| The label from `resources.arsc` when the manifest names a string resource: the default configuration, else English, else the first | **Yes**, with the same order; Norwegian first when there is one would be Roda's own addition |
+| Recognises a plain APK, `.apks` and `.apkm` (split APKs) and `.xapk` (splits and OBB game data) by their content; picks the base APK, the splits of the same app and only the best ABI's native split | **Yes** for recognising and naming them; installing splits needs WineDroid to take them, a WineDroid question |
+| Compares versions before installing: newer offers Update, the same Reinstall, older only a warning (Android refuses to go back) | **Yes**: the rule for Roda's "Add … to Roda?" dialog (2652B) |
+| No signer and no icon | Roda keeps asking WineDroid for those (2667A, 2659A) |
+
+Not read yet: its Start menu handling of Android apps (`src/apk/AppsInWindows.cpp`) and its transfer of an APK into a
+running Android (`Transfer.cpp`); the second is WSA-specific.
+
 ## Feature gaps
 
 Things these projects do that Roda neither has nor plans in `ROADMAP.md`.
