@@ -21,6 +21,10 @@ Next at 11 px and below (2725).
 volume control's stepped wedge is the model). Overlap with other systems, Apple's included, is fine; only what a company
 owns in law stays out (names, logos, registered designs, its icons, fonts and sounds). Depth shows what can be pressed (the old Mac OS X look's best idea, `docs/design.md`). On the bars that means flat at rest and raised under the pointer (2590A as Erlend meant it, 11 Dec 2026): not a box all the time, and not flat on hover. Flat needs room: keep the minimum width and gap (`BarLayout`), fold what does not fit, never squeeze or box instead. Corners are cut (45°), not rounded; ornament is thin double lines (2722, 2723). Round icon buttons were not taken ("I am not sold on round icons yet", 2724); circles stay for the wheel, switches and dials. Metal Light is the theme in daily use, so show it first in mockups.
 
+**Android as on the phone** (11 Dec 2026): "We need to keep the android experience the same as on the phone. Msjw".
+Apps found, installed, updated and used as on the person's phone; no engine words; an app that cannot run is said so
+before install. Gaps: ROADMAP 3ad, "As on the phone".
+
 **Choices, not fixes.** A change to what Roda looks like is Erlend's choice: a decision page with mockups first, then the
 build. Question numbers are claimed in `docs/action-centre-handover.md` before a page uses them.
 

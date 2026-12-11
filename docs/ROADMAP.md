@@ -1071,6 +1071,21 @@ Erlend, 10 Dec 2026, on Android apps in the program panel: "I think we might hav
 
 Not choices, written down so they are not asked: a running app's button brings it forward instead of starting it again; a newer APK of an installed app updates it and keeps its data; nothing downloads without a yes (411).
 
+**As on the phone** (Erlend, 11 Dec 2026: "We need to keep the android experience the same as on the phone. Msjw"; the
+rule is in `docs/design.md`, section 1). What it asks of the room, against what is decided or built. Not yet cards:
+
+| On the phone | In Roda today | The gap |
+|---|---|---|
+| Apps come from a store: search, tap Install | "Add APK..." (built); a "Get apps" view over F-Droid, open-source apps only (2669A, not built) | Most phone apps are only in Google Play, which is Google's and cannot ship with Roda. Open options to look at: microG (Apache-2.0, an open stand-in for Google's Play services) and a Play client such as Aurora Store (GPL; Google's terms to check first). Not decided |
+| Google's services behind the apps: push notifications, sign-in, maps | None in WineDroid; none planned | Many apps fail or never notify without them. microG is the open candidate; how much of it WineDroid can carry is not known |
+| Apps that check the device (banks, ID apps, some streaming and games) | - | These refuse any device Google has not certified: WineDroid, Waydroid and WSA without Google's apps alike. They will not run in Roda. MSJW: Roda says so before installing, from the app's store page, not by a crash later |
+| The app's own name and icon | Decided (2658A, 2659A, WineDroid changes) | Inside WineDroid; not checked in this repository |
+| Phone-shaped window | Phone, Large phone and Tablet sizes (2661B, built); docked in the left bar (2664C, not built) | Rotation when the app asks for it |
+| Back, home, recent apps | Not found | Back on the mouse's back button and Esc, home and recent apps from the window's own controls: to be decided on a page |
+| Notifications in one place | Not found | Each Android notification as a notice in Roda's status panel, with its actions |
+| Updates happen by themselves | F-Droid updates join Roda's one "Check for updates" (2669A) | On the phone they happen without asking: by themselves, as MSJW asks, with a setting to turn that off |
+| Nothing to set up | No setup window (2666A, built); WineDroid fetched on the first app (2657A) | Holds for WineDroid. The Waydroid route (section 4) needs a custom WSL kernel, so it only fits if Roda does all of it itself |
+
 Erlend's four questions, answered on the page: what the room manages (the apps, their data, sizes, icons, the store), whether a harness is needed (no setup window, 2666A; WineDroid's own test harness is its headless mode), what to borrow from the Android project (the app drawer's layout, the signer rule 2667A, the App info page 2668A; ideas and Apache-2.0 code only), and an F-Droid installer (2653C, in WineDroid).
 
 ## 3ae. Built: programs through Spoke-Capio (10 Dec 2026, slice 5)
