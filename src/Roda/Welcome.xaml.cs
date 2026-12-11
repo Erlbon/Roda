@@ -99,7 +99,74 @@ namespace Roda
             chkWheelWallpaper.IsChecked = DayCycle.IsOn(_settings.WheelWallpaper, shell);
             chkWheelWallpaper.Click += (s, e) => _settings.WheelWallpaper = chkWheelWallpaper.IsChecked == true;
             txtWheelNote.Text = shell ? DisplayString.sSetup_WheelShell : DisplayString.sSetup_WheelBeside;
+#if !RODAPE
+            AddGetWallpapers();
+#endif
         }
+
+#if !RODAPE
+        /// <summary>
+        /// 2672C (10 Dec 2026): Roda's wallpapers are a part of their own, no longer in the setup, so a Roda without them
+        /// offers "Get Roda's wallpapers" first; the tick waits until they are here. Fetched as the Spokes page's Add
+        /// does: looked up, one question with the size, then downloaded and checked (SpokeManager). An install that has
+        /// them keeps them and sees nothing new.
+        /// </summary>
+        private void AddGetWallpapers()
+        {
+            if (Roda.DynamicDesktop.Wallpaper.WheelPictureFiles.AreThere) return;
+            var manager = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            var part = manager.Find("wallpapers");
+            if (part == null) return;
+
+            chkWheelWallpaper.IsEnabled = false;
+            var get = new Button { Content = DisplayString.Translate("Get Roda's wallpapers"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 0, 6) };
+            var status = new TextBlock { Style = TryFindResource("SetupNote") as Style, Text = DisplayString.Translate("Roda's wheel needs its pictures (about 4 MB from github.com/Erlbon/Roda); nothing is downloaded until you press the button.") };
+            pnlWallpaper.Children.Insert(0, status);
+            pnlWallpaper.Children.Insert(0, get);
+            get.Click += async (s, e) =>
+            {
+                get.IsEnabled = false;
+                try
+                {
+                    status.Text = DisplayString.Translate("Asking GitHub...");
+                    var lookup = await manager.LookUpAsync(part);
+                    if (lookup.Error != null)
+                    {
+                        status.Text = string.Format(DisplayString.Translate("Could not look it up: {0}."), DisplayString.Translate(lookup.Error));
+                        return;
+                    }
+                    if (lookup.Release == null || lookup.File == null)
+                    {
+                        status.Text = DisplayString.Translate("Roda's wallpapers are not released yet. Roda's Spokes page can get them later.");
+                        return;
+                    }
+                    var answer = new System.Threading.Tasks.TaskCompletionSource<bool>();
+                    RodaMessage.ShowOkCancel(this,
+                        string.Format(DisplayString.Translate("Download {0} {1} ({2}) from github.com/{3} and put it in {4}?"),
+                            part.ShownName, lookup.Release.Version?.ToString() ?? lookup.Release.Tag, Roda.Common.Updates.UpdateRules.SizeText(lookup.File.Size), lookup.Release.Repository, manager.FolderOf(part)),
+                        DisplayString.Translate("Add a part"), RodaMessageImage.Default, DisplayString.Translate("Download"), DisplayString.Translate("Cancel"),
+                        result => answer.TrySetResult(result == true));
+                    if (!await answer.Task) { status.Text = ""; return; }
+                    string what = string.Format(DisplayString.Translate("Downloading {0}"), part.ShownName);
+                    var progress = new Progress<double>(p => status.Text = $"{what}... {Math.Round(p * 100)} %");
+                    string error = await manager.InstallAsync(part, progress);
+                    if (error != null)
+                    {
+                        status.Text = string.Format(DisplayString.Translate("Not put in place: {0}."), DisplayString.Translate(error));
+                        return;
+                    }
+                    Roda.DynamicDesktop.Wallpaper.WheelPictureFiles.Reset();
+                    pnlWallpaper.Children.Remove(get);
+                    status.Text = DisplayString.Translate("Roda's wallpapers are in place.");
+                    chkWheelWallpaper.IsEnabled = true;
+                }
+                finally
+                {
+                    get.IsEnabled = true;
+                }
+            };
+        }
+#endif
 
         /// <summary>2014: the Windows taskbar's pins are copied into the app bar's pins on the first start (the Programs
         /// list does it when it has no file yet); the line says so when there were any.</summary>

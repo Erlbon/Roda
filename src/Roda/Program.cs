@@ -143,6 +143,7 @@ namespace Roda
                     services.AddHostedService<FirstRunService>();
                     services.AddSingleton<IRodaCommand, ShowWhatIsWhereCommand>();   // Roda addition (6 Dec 2026, 2012)
                     services.AddSingleton<IRodaCommand, CheckForUpdatesCommand>();   // Roda addition (7 Dec 2026, 2315C)
+                    services.AddSingleton<IRodaCommand, OpenSpokesCommand>();        // Roda addition (10 Dec 2026, 2621A)
                     services.AddHostedService<ProgramsMenuFillService>();   // Roda addition (6 Dec 2026, 2026A 2031B)
 #endif
 

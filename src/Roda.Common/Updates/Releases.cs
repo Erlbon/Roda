@@ -1,0 +1,139 @@
+// Roda addition (10 Dec 2026, Spoke Manager first slice, 2623B 2627A). Licensed under the Apache License 2.0, like the
+// rest of this tree. One GitHub release of any of our repositories, read the same way for Roda's own update, the Spoke
+// Manager's parts (Spokes, Roda's wallpapers, Roda's QEMU) and Roda's WineDroid. Pure: no network, no windows.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Roda.Common.Updates
+{
+    /// <summary>One release of a GitHub repository, with all its files.</summary>
+    public sealed class GitHubRelease
+    {
+        public string Repository { get; init; }
+        public string Tag { get; init; }
+        /// <summary>The version in the tag ("roda-0.4.770", "v9.2.0", "qemu-9.2.0-roda.1" give 0.4.770, 9.2.0, 9.2.0); null
+        /// when the tag has none.</summary>
+        public Version Version { get; init; }
+        public bool Draft { get; init; }
+        public bool Prerelease { get; init; }
+        public DateTime Published { get; init; }
+        public string PageUrl { get; init; }
+        public IReadOnlyList<ReleaseFile> Assets { get; init; } = Array.Empty<ReleaseFile>();
+
+        /// <summary>The release's SHA256SUMS file (SHA256SUMS, SHA256SUMS.txt); null when it has none.</summary>
+        public ReleaseFile Sums => Assets.FirstOrDefault(a => a.Name.StartsWith("SHA256SUMS", StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>The first file whose name fits the pattern ("*" stands for any run of characters); null when none.</summary>
+        public ReleaseFile Find(string pattern) => string.IsNullOrEmpty(pattern) ? null : Assets.FirstOrDefault(a => ReleaseRules.NameFits(a.Name, pattern));
+    }
+
+    public static class ReleaseRules
+    {
+        private static readonly Regex RepositoryName = new Regex(@"^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9_.-]+$", RegexOptions.CultureInvariant);
+
+        /// <summary>True for "Owner/name" as GitHub writes it, and nothing that could make another address.</summary>
+        public static bool IsRepository(string text) => !string.IsNullOrEmpty(text) && RepositoryName.IsMatch(text) && !text.Contains("..");
+
+        /// <summary>GitHub's "latest release" for a repository: never a draft, never a pre-release.</summary>
+        public static string LatestUrl(string repository) => $"https://api.github.com/repos/{repository}/releases/latest";
+
+        /// <summary>The release page people can open.</summary>
+        public static string ReleasesPage(string repository) => $"https://github.com/{repository}/releases";
+
+        /// <summary>The version in a tag: from its first digit ("roda-0.4.770", "v9.2.0", "qemu-9.2.0-roda.1"); null
+        /// when there is none.</summary>
+        public static Version VersionFromAnyTag(string tag)
+        {
+            if (string.IsNullOrWhiteSpace(tag)) return null;
+            int first = tag.IndexOfAny("0123456789".ToCharArray());
+            return first < 0 ? null : UpdateRules.ParseVersion(tag.Substring(first));
+        }
+
+        /// <summary>True when a file name fits a pattern with "*" for any run of characters (case ignored).</summary>
+        public static bool NameFits(string name, string pattern)
+        {
+            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(pattern)) return false;
+            string rx = "^" + string.Join(".*", pattern.Split('*').Select(Regex.Escape)) + "$";
+            return Regex.IsMatch(name, rx, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        }
+
+        /// <summary>
+        /// Reads GitHub's answer for one release (api.github.com/repos/{repository}/releases/...). Null when the answer
+        /// cannot be read or names no tag. Drafts and pre-releases are read as they are; the caller decides.
+        /// </summary>
+        public static GitHubRelease Parse(string json, string repository)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                var r = doc.RootElement;
+                if (r.ValueKind != JsonValueKind.Object) return null;
+                string tag = Str(r, "tag_name");
+                if (string.IsNullOrWhiteSpace(tag)) return null;
+
+                DateTime published = DateTime.MinValue;
+                string when = Str(r, "published_at");
+                if (when != null) DateTime.TryParse(when, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out published);
+
+                var files = new List<ReleaseFile>();
+                if (r.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var a in assets.EnumerateArray())
+                    {
+                        if (a.ValueKind != JsonValueKind.Object) continue;
+                        string name = Str(a, "name");
+                        if (string.IsNullOrEmpty(name)) continue;
+                        files.Add(new ReleaseFile
+                        {
+                            Name = name,
+                            Size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out long n) ? n : 0,
+                            Url = Str(a, "browser_download_url"),
+                            Sha256 = UpdateRules.DigestHex(Str(a, "digest")),
+                        });
+                    }
+                }
+
+                return new GitHubRelease
+                {
+                    Repository = repository,
+                    Tag = tag,
+                    Version = VersionFromAnyTag(tag),
+                    Draft = Bool(r, "draft"),
+                    Prerelease = Bool(r, "prerelease"),
+                    Published = published,
+                    PageUrl = Str(r, "html_url") ?? (repository != null ? ReleasesPage(repository) : null),
+                    Assets = files,
+                };
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 2319A, 2627A: a downloaded file may be used only if its fingerprint is the one in the release's SHA256SUMS,
+        /// and also the one GitHub shows when GitHub shows one. Returns null when it may be used, else the reason.
+        /// </summary>
+        public static string WhyNotSafe(string actualHex, string sumsHex, string githubHex)
+        {
+            if (string.IsNullOrEmpty(actualHex)) return "the downloaded file could not be read";
+            if (string.IsNullOrEmpty(sumsHex)) return "the release's SHA256SUMS does not list the file";
+            if (!string.Equals(actualHex, sumsHex, StringComparison.OrdinalIgnoreCase)) return "the downloaded file does not match the release's SHA256SUMS";
+            if (!string.IsNullOrEmpty(githubHex) && !string.Equals(actualHex, githubHex, StringComparison.OrdinalIgnoreCase))
+                return "the downloaded file does not match GitHub's fingerprint";
+            return null;
+        }
+
+        private static string Str(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+        private static bool Bool(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
+    }
+}

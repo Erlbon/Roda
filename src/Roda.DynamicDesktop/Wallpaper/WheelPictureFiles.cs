@@ -8,8 +8,9 @@ using Roda.Common;
 namespace Roda.DynamicDesktop.Wallpaper
 {
     /// <summary>
-    /// Roda addition (7 Dec 2026, 1999A 2001A): where Roda's wheel pictures are. The installer puts them in the
-    /// Wallpapers folder next to Roda.exe, with a list (wallpapers.json) naming the file for each key
+    /// Roda addition (7 Dec 2026, 1999A 2001A): where Roda's wheel pictures are. They are in the Wallpapers folder next
+    /// to Roda.exe (put there by the Spoke Manager since 10 Dec 2026, 2672C; by the setup before), with a list
+    /// (wallpapers.json) naming the file for each key
     /// ({"dark": "Roda_desktop_dark.jpg", ...}). The code knows only the keys: new pictures (the 4K versions) replace the
     /// files and the list, nothing else.
     /// </summary>
@@ -35,6 +36,13 @@ namespace Roda.DynamicDesktop.Wallpaper
 
         /// <summary>True when the path is one of Roda's own pictures (in the Wallpapers folder).</summary>
         public static bool IsWheelPicture(string path) => DayCycle.IsUnder(path, Folder);
+
+        /// <summary>True when Roda's wallpapers are here (2672C: since 10 Dec 2026 a part of their own, fetched on the Spokes
+        /// page or the setup page, no longer in the setup).</summary>
+        public static bool AreThere => File.Exists(Path.Combine(Folder, ListName));
+
+        /// <summary>Reads the list again at the next look (after the Spokes page added, updated or removed the pictures).</summary>
+        public static void Reset() => _list = null;
 
         private static Dictionary<string, string> List()
         {

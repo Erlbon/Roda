@@ -573,18 +573,33 @@ namespace Roda.MenuBar
             Status(L("Looking up the latest release of Roda's WineDroid..."));
             try
             {
-                QemuReleaseInfo release = await QemuRelease.LatestAsync(AndroidRoomService.Repository);
-                if (release == null)
+                // Spoke Manager (10 Dec 2026): the shared release code (ReleaseFetch), which checks the package against
+                // the release's SHA256SUMS and GitHub's fingerprint before it is unpacked (2657A)
+                var answer = await Roda.Common.Updates.ReleaseFetch.LatestAsync(AndroidRoomService.Repository);
+                if (answer.Error != null) throw new InvalidOperationException(answer.Error);
+                var release = answer.Release;
+                var package = release == null ? null : release.Find("*win64*.zip") ?? release.Find("*windows*.zip") ?? release.Find("*.zip");
+                if (package == null)
                 {
                     Status(L("Roda's WineDroid is not published yet. Use one you have meanwhile."));
                     return;
                 }
-                string size = release.Size > 0 ? L("{0} MB", Math.Round(release.Size / 1048576.0)) : L("unknown size");
+                string size = package.Size > 0 ? L("{0} MB", Math.Round(package.Size / 1048576.0)) : L("unknown size");
                 bool yes = MessageBox.Show(this, L("Download Roda's WineDroid {0} ({1}) from github.com/{2} into {3}?", release.Tag, size, AndroidRoomService.Repository, RodaDrive.WineDroid),
                     Title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
                 if (!yes) { Status(null); return; }
                 var progress = new Progress<double>(p => Status(L("Downloading: {0} %", Math.Round(p * 100))));
-                await QemuRelease.DownloadAsync(release, progress, RodaDrive.WineDroid, WineDroidFinder.ExeName, requireSums: true);
+                var (zip, error) = await Roda.Common.Updates.ReleaseFetch.DownloadCheckedAsync(release, package, Roda.MenuBar.Spokes.SpokeManager.DownloadFolder, progress);
+                if (zip == null) throw new InvalidOperationException(error);
+                try
+                {
+                    string folder = RodaDrive.EnsureProgramFolder(RodaDrive.WineDroid);
+                    await System.Threading.Tasks.Task.Run(() => Roda.Common.Spokes.PartFiles.UnpackInto(zip, folder, WineDroidFinder.ExeName));
+                }
+                finally
+                {
+                    Roda.Common.Updates.ReleaseFetch.TryDelete(zip);
+                }
                 _settings.WineDroidPath = "";
                 DialogResult = true;
             }

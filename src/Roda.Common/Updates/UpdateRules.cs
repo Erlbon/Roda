@@ -3,9 +3,8 @@
 // updates" asks GitHub, and only "Update now" downloads. An update is the newer setup run silently over the old Roda
 // (453A); the setup is checked against the release's SHA256SUMS.txt and GitHub's own fingerprint first (2319A).
 using System;
-using System.Globalization;
 using System.IO;
-using System.Text.Json;
+using System.Linq;
 
 namespace Roda.Common.Updates
 {
@@ -30,6 +29,9 @@ namespace Roda.Common.Updates
         public ReleaseFile Setup { get; init; }
         /// <summary>SHA256SUMS.txt; null when the release has none.</summary>
         public ReleaseFile Sums { get; init; }
+        /// <summary>The whole release (Spoke Manager, 10 Dec 2026): Roda's own parts, spokes.json and the wallpapers,
+        /// are files of the same release.</summary>
+        public GitHubRelease Release { get; init; }
     }
 
     public static class UpdateRules
@@ -76,57 +78,25 @@ namespace Roda.Common.Updates
         /// Reads GitHub's answer for the latest release. Returns null for a draft, a pre-release, a tag that is not
         /// "roda-x.y.z", or an answer that cannot be read.
         /// </summary>
-        public static ReleaseInfo ParseLatest(string json)
+        public static ReleaseInfo ParseLatest(string json) => FromRelease(ReleaseRules.Parse(json, $"{Owner}/{Repo}"));
+
+        /// <summary>The same for a release read by ReleaseRules.Parse (the shared fetch, 10 Dec 2026).</summary>
+        public static ReleaseInfo FromRelease(GitHubRelease r)
         {
-            if (string.IsNullOrWhiteSpace(json)) return null;
-            try
+            if (r == null || r.Draft || r.Prerelease) return null;
+            var version = VersionFromTag(r.Tag);
+            if (version == null) return null;
+            string setupName = SetupName(version);
+            return new ReleaseInfo
             {
-                using var doc = JsonDocument.Parse(json);
-                var r = doc.RootElement;
-                if (r.ValueKind != JsonValueKind.Object) return null;
-                if (Bool(r, "draft") || Bool(r, "prerelease")) return null;
-                string tag = Str(r, "tag_name");
-                var version = VersionFromTag(tag);
-                if (version == null) return null;
-
-                DateTime published = DateTime.MinValue;
-                string when = Str(r, "published_at");
-                if (when != null) DateTime.TryParse(when, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out published);
-
-                ReleaseFile setup = null, sums = null;
-                string setupName = SetupName(version);
-                if (r.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var a in assets.EnumerateArray())
-                    {
-                        string name = Str(a, "name");
-                        if (name == null) continue;
-                        var file = new ReleaseFile
-                        {
-                            Name = name,
-                            Size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out long n) ? n : 0,
-                            Url = Str(a, "browser_download_url"),
-                            Sha256 = DigestHex(Str(a, "digest")),
-                        };
-                        if (string.Equals(name, setupName, StringComparison.OrdinalIgnoreCase)) setup = file;
-                        else if (string.Equals(name, SumsName, StringComparison.OrdinalIgnoreCase)) sums = file;
-                    }
-                }
-
-                return new ReleaseInfo
-                {
-                    Tag = tag,
-                    Version = version,
-                    Published = published,
-                    PageUrl = Str(r, "html_url") ?? ReleasesPage,
-                    Setup = setup,
-                    Sums = sums,
-                };
-            }
-            catch (JsonException)
-            {
-                return null;
-            }
+                Tag = r.Tag,
+                Version = version,
+                Published = r.Published,
+                PageUrl = r.PageUrl ?? ReleasesPage,
+                Setup = r.Assets.FirstOrDefault(a => string.Equals(a.Name, setupName, StringComparison.OrdinalIgnoreCase)),
+                Sums = r.Assets.FirstOrDefault(a => string.Equals(a.Name, SumsName, StringComparison.OrdinalIgnoreCase)),
+                Release = r,
+            };
         }
 
         /// <summary>GitHub's "sha256:ABC..." as lower-case hex; null for anything else.</summary>
@@ -164,15 +134,7 @@ namespace Roda.Common.Updates
         /// 2319A: the downloaded setup may run only if its fingerprint is the one in SHA256SUMS.txt, and also the one
         /// GitHub shows when GitHub shows one. Returns null when it may run, else the reason in plain words.
         /// </summary>
-        public static string WhyNotSafe(string actualHex, string sumsHex, string githubHex)
-        {
-            if (string.IsNullOrEmpty(actualHex)) return "the downloaded file could not be read";
-            if (string.IsNullOrEmpty(sumsHex)) return "the release does not list the setup in SHA256SUMS.txt";
-            if (!string.Equals(actualHex, sumsHex, StringComparison.OrdinalIgnoreCase)) return "the downloaded file does not match SHA256SUMS.txt";
-            if (!string.IsNullOrEmpty(githubHex) && !string.Equals(actualHex, githubHex, StringComparison.OrdinalIgnoreCase))
-                return "the downloaded file does not match GitHub's fingerprint";
-            return null;
-        }
+        public static string WhyNotSafe(string actualHex, string sumsHex, string githubHex) => ReleaseRules.WhyNotSafe(actualHex, sumsHex, githubHex);
 
         /// <summary>
         /// 2320A: true when this Roda runs from the folder the setup recorded (HKCU\Software\Roda, Install_Dir);
@@ -207,11 +169,5 @@ namespace Roda.Common.Updates
             foreach (char c in s) if (!Uri.IsHexDigit(c)) return false;
             return true;
         }
-
-        private static string Str(JsonElement e, string name) =>
-            e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-
-        private static bool Bool(JsonElement e, string name) =>
-            e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
     }
 }

@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "parts": [
+    {
+      "id": "capio",
+      "name": "Spoke-Capio",
+      "kind": "builtin",
+      "about": "Gets other people's programs from Pinget, winget and Chocolatey.",
+      "repository": "Erlbon/Spoke-Capio",
+      "licence": "Apache-2.0",
+      "neededBy": "The Programs menu: Add recommended programs, install and remove programs"
+    },
+    {
+      "id": "wallpapers",
+      "name": "Roda's wallpapers",
+      "kind": "roda",
+      "about": "Roda's wheel pictures for the time of day: dark, bright, dawn, night and black.",
+      "repository": "Erlbon/Roda",
+      "asset": "Roda-wallpapers*.zip",
+      "folder": "roda:Wallpapers",
+      "check": "wallpapers.json",
+      "licence": "Apache-2.0, like Roda",
+      "neededBy": "Roda's wheel as the wallpaper (Settings, Desktop)"
+    },
+    {
+      "id": "qemu",
+      "name": "Roda's QEMU",
+      "kind": "program",
+      "about": "Our QEMU build, with the fixes that let Windows save machines and take snapshots of running ones.",
+      "repository": "Erlbon/qemu",
+      "asset": "*win64*.zip",
+      "folder": "drive:QEMU",
+      "check": "qemu-system-x86_64.exe",
+      "licence": "GPL-2.0, a program of its own; its source is beside it on the release",
+      "neededBy": "QEMU machines (Machines menu)"
+    }
+  ]
+}

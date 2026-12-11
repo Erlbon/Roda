@@ -12,8 +12,7 @@ using Roda.Common.Updates;
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Net.Http;
-using System.Security.Cryptography;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -21,8 +20,6 @@ namespace Roda.Updates
 {
     public static class RodaUpdater
     {
-        private static readonly HttpClient Http = MakeClient();
-
         /// <summary>Where "Update now" puts the setup it downloads; emptied at Roda's next start.</summary>
         public static string DownloadFolder =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roda", "Updates");
@@ -63,90 +60,30 @@ namespace Roda.Updates
         /// <summary>"Check for updates": the latest release, or null with the reason in <paramref name="error"/>.</summary>
         public static async Task<(ReleaseInfo release, string error)> CheckAsync(CancellationToken cancel = default)
         {
-            ShellLogger.Info($"Updates: asking {UpdateRules.LatestUrl} for the latest release (this Roda is {RunningVersion})");
-            try
+            ShellLogger.Info($"Updates: asking GitHub for the latest release (this Roda is {RunningVersion})");
+            // Spoke Manager (10 Dec 2026): the shared fetch (ReleaseFetch), also used by the Spokes page
+            var answer = await ReleaseFetch.LatestAsync($"{UpdateRules.Owner}/{UpdateRules.Repo}", cancel).ConfigureAwait(false);
+            if (answer.Error != null) return (null, answer.Error);
+            var release = UpdateRules.FromRelease(answer.Release);
+            if (release == null)
             {
-                using var request = new HttpRequestMessage(HttpMethod.Get, UpdateRules.LatestUrl);
-                request.Headers.Accept.ParseAdd("application/vnd.github+json");
-                using var response = await Http.SendAsync(request, cancel).ConfigureAwait(false);
-                string body = await response.Content.ReadAsStringAsync(cancel).ConfigureAwait(false);
-                if (!response.IsSuccessStatusCode)
-                {
-                    ShellLogger.Warning($"Updates: GitHub answered {(int)response.StatusCode} {response.ReasonPhrase}");
-                    return (null, $"GitHub answered {(int)response.StatusCode} {response.ReasonPhrase}");
-                }
-                var release = UpdateRules.ParseLatest(body);
-                if (release == null)
-                {
-                    ShellLogger.Warning("Updates: GitHub's answer has no Roda release Roda can read");
-                    return (null, "GitHub's answer has no Roda release Roda can read");
-                }
-                ShellLogger.Info($"Updates: the latest release is {release.Tag} ({release.Published:yyyy-MM-dd}); setup {release.Setup?.Name ?? "missing"}, {UpdateRules.SumsName} {(release.Sums != null ? "present" : "missing")}");
-                return (release, null);
+                ShellLogger.Warning("Updates: GitHub's answer has no Roda release Roda can read");
+                return (null, "GitHub's answer has no Roda release Roda can read");
             }
-            catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is IOException)
-            {
-                ShellLogger.Warning($"Updates: could not reach GitHub: {e.Message}");
-                return (null, $"could not reach GitHub: {e.Message}");
-            }
+            ShellLogger.Info($"Updates: the latest release is {release.Tag} ({release.Published:yyyy-MM-dd}); setup {release.Setup?.Name ?? "missing"}, {UpdateRules.SumsName} {(release.Sums != null ? "present" : "missing")}");
+            return (release, null);
         }
 
         /// <summary>
-        /// "Update now", first half: downloads the setup and checks it. Returns the checked file, or null with the
-        /// reason. A file that fails the check is deleted at once.
+        /// "Update now", first half: downloads the setup and checks it (ReleaseFetch). Returns the checked file, or null
+        /// with the reason. A file that fails the check is deleted at once.
         /// </summary>
         public static async Task<(string path, string error)> DownloadAsync(ReleaseInfo release, IProgress<int> percent, CancellationToken cancel = default)
         {
             if (release?.Setup == null) return (null, "the release has no setup");
             if (release.Sums == null) return (null, $"the release has no {UpdateRules.SumsName}");
-
-            string folder = DownloadFolder;
-            string path = Path.Combine(folder, release.Setup.Name);
-            try
-            {
-                Directory.CreateDirectory(folder);
-                ShellLogger.Info($"Updates: downloading {release.Sums.Url}");
-                string sums = await Http.GetStringAsync(release.Sums.Url, cancel).ConfigureAwait(false);
-                string sumsHex = UpdateRules.HashFromSums(sums, release.Setup.Name);
-
-                ShellLogger.Info($"Updates: downloading {release.Setup.Url} ({release.Setup.Size} bytes) to {path}");
-                using (var response = await Http.GetAsync(release.Setup.Url, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false))
-                {
-                    response.EnsureSuccessStatusCode();
-                    long total = response.Content.Headers.ContentLength ?? release.Setup.Size;
-                    using var from = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
-                    using var to = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
-                    var buffer = new byte[81920];
-                    long done = 0;
-                    int last = -1, n;
-                    while ((n = await from.ReadAsync(buffer, cancel).ConfigureAwait(false)) > 0)
-                    {
-                        await to.WriteAsync(buffer.AsMemory(0, n), cancel).ConfigureAwait(false);
-                        done += n;
-                        int p = total > 0 ? (int)(done * 100 / total) : 0;
-                        if (p != last) { last = p; percent?.Report(p); }
-                    }
-                }
-
-                string actual;
-                using (var file = File.OpenRead(path))
-                    actual = Convert.ToHexString(SHA256.HashData(file)).ToLowerInvariant();
-                string why = UpdateRules.WhyNotSafe(actual, sumsHex, release.Setup.Sha256);
-                if (why != null)
-                {
-                    ShellLogger.Warning($"Updates: {release.Setup.Name} refused: {why} (file {actual}, {UpdateRules.SumsName} {sumsHex ?? "none"}, GitHub {release.Setup.Sha256 ?? "none"}); deleted");
-                    TryDelete(path);
-                    return (null, why);
-                }
-                ShellLogger.Info($"Updates: {release.Setup.Name} matches {UpdateRules.SumsName}{(release.Setup.Sha256 != null ? " and GitHub's fingerprint" : "")} ({actual})");
-                return (path, null);
-            }
-            catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is IOException || e is UnauthorizedAccessException)
-            {
-                ShellLogger.Warning($"Updates: the download failed: {e.Message}");
-                TryDelete(path);
-                return (null, cancel.IsCancellationRequested ? "cancelled" : $"the download failed: {e.Message}");
-            }
+            var progress = percent == null ? null : new Progress<double>(p => percent.Report((int)(p * 100)));
+            return await ReleaseFetch.DownloadCheckedAsync(release.Release, release.Setup, DownloadFolder, progress, cancel).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -179,6 +116,11 @@ namespace Roda.Updates
                 {
                     if (TryDelete(f)) ShellLogger.Info($"Updates: deleted {f}, the setup of an earlier update");
                 }
+                // Spoke Manager (10 Dec 2026): a download that was cut off, and a part's package left by a failed Add
+                foreach (string f in Directory.GetFiles(folder, "*.part").Concat(Directory.GetFiles(folder, "*.zip")))
+                {
+                    if (TryDelete(f)) ShellLogger.Info($"Updates: deleted {f}, left by an earlier download");
+                }
             }
             catch (Exception e)
             {
@@ -186,19 +128,7 @@ namespace Roda.Updates
             }
         }
 
-        private static bool TryDelete(string path)
-        {
-            try { if (File.Exists(path)) { File.Delete(path); return true; } } catch (Exception) { }
-            return false;
-        }
-
-        private static HttpClient MakeClient()
-        {
-            var c = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
-            // GitHub's API wants a User-Agent; this one names only the program
-            c.DefaultRequestHeaders.UserAgent.ParseAdd("Roda-update-check");
-            return c;
-        }
+        private static bool TryDelete(string path) => ReleaseFetch.TryDelete(path);
     }
 }
 #endif
