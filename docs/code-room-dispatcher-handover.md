@@ -66,6 +66,18 @@ Claude app is running; run `install.ps1`, enqueue it, close the app, read the fi
 (`SendMessage` exists only inside the app: an outside program may not be able to; the fallback is a result file the session
 reads on its next turn); any other agent than Claude; any quota read from outside the app.
 
+## Quota measurement for card 2751A (12 Dec 2026, 00:02 to 00:08; Windows 11 x64, Claude Code 2.1.303)
+
+Read-only: no credential file opened, no API call, no change to the user settings (the test used a separate settings file passed with `--settings`).
+
+- **No command line route.** `claude` has no usage or quota command (agents, attach, auth, auto-mode, doctor, gateway, import, install, logs, mcp, plugin).
+- **The app's own file `plan-usage-history.json`** (in the Claude app's data folder): 107 samples, 11 Nov to 11 Dec 2026, each with the five-hour and seven-day percent (fields `fh` and `sd`; the reading is ours, not documented). No reset times, no per-model figure, sampled rarely (last write 11 Dec 12:22). Stale, not live.
+- **The app's `get_usage` session tool** gives the 5-hour, weekly and per-model weekly limits with percent and reset time, live, but only to a session running inside the app.
+- **A status-line script gets the numbers, but only in an interactive terminal `claude`.** Measured: the script ran twice in a terminal session (Haiku, one prompt) and received `rate_limits.five_hour` and `rate_limits.seven_day`, each with `used_percentage` and `resets_at` (Unix seconds); no per-model weekly field. It did NOT run in print mode (`claude -p`) or in a Code-tab session started after the setting was added. The documented side (read by an agent from the Claude Code docs, not re-read by us): https://code.claude.com/docs/en/statusline.
+- **Two accounts.** The terminal `claude` was signed in to a Max plan; the app's tool reports a Team plan. At 00:07 the terminal feed said 5-hour 45% and weekly 27%; at 00:08 the app said 5-hour 10% and weekly 58%, with other reset times. A status-line feed therefore shows the quota of the account the `claude` command uses, which is not necessarily the account the Code tab uses.
+- **Not done, not recommended:** reading usage with the OAuth token from the credentials file (undocumented, handles a credential).
+- **Open for 2751A:** which account the strip should show (the app's, the terminal's, or both labelled), and whether to use the terminal status-line feed (needs a `statusLine` entry in the user settings and an open terminal session) or the app's stale file. The script used is `docs/code-room-dispatcher-prototype/statusline-dump.ps1` (writes its stdin JSON to a file next to itself and prints nothing).
+
 ## Decided (11 Dec 2026, 23:4x; ROADMAP section 3ah, cards 2750-2755), not built
 
 - **Before the cards (his words and rules):** a test dispatcher first (done); the dispatcher serves all AI agents; the Code room shows the 5-hour and weekly quotas.
@@ -83,7 +95,7 @@ reads on its next turn); any other agent than Claude; any quota read from outsid
 
 1. Ask Erlend to close the app once for the closed-app proof, or accept the measurement as it stands.
 2. One real headless test: a tiny prompt through `claude -p` as a queued job (tell him the quota cost first).
-3. 2751A: measure how a program outside the app can read the quota, then build the strip.
+3. 2751A: measured (section above); decide the account and the feed with Erlend, then build the strip.
 4. Numbers 2750-2759 are claimed. Next: create the Spoke-Struo repo (2750A) and build the queue panel (2754B).
 
 ## Notes for the next instance
