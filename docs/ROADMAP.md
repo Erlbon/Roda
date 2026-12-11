@@ -24,10 +24,24 @@ shows black, and some refuse to start while developer options are on (correction
 |---|---|---|---|
 | A1 | adb in Roda: find phones over USB and the network | Roda (C#) | AdvancedSharpAdbClient (row 67) talks to an adb server; adb itself comes with scrcpy's Windows release. Both licences to check first (adb's binary is Google's) |
 | A2 | scrcpy as a part, as QEMU and WineDroid are: a row on the Spokes page, fetched on a yes (411), updated with the one "Check for updates" | Roda | A separate program by the engine rule (section 5) |
-| A3 | Pairing without a manual (MSJW): Roda shows the steps with pictures, turning on wireless debugging and pairing by QR code where the phone offers it, once; then it knows the phone | Roda | The novice step of this milestone. Page: 2740-2746, https://claude.ai/artifact/X6nFv8HoNtyFcrPuF4vhbU |
-| A4 | The phone's apps as programs: listed with their names and icons, each opened in a window of its own (scrcpy's single-app display, to check) | Roda | Where they show (the Android room, the Programs menu's Android stop, 2731) is on the page |
-| A5 | When the phone leaves: locked, out of range, battery low; Roda says so plainly and reconnects by itself | Roda | MSJW |
+| A3 | Pairing without a manual (MSJW): Roda shows the steps with pictures, turning on wireless debugging and pairing by QR code where the phone offers it, once; then it knows the phone | Roda | The novice step of this milestone. QR code (2743A); a phone on a cable is offered once (2744A) |
+| A4 | The phone's apps as programs: listed with their names and icons, each opened in a window of its own (scrcpy's single-app display, to check) | Roda | In the Phone room (2740A), as "Screen · Apps" (2742A); the Programs menu's Android stop waits on 2731 |
+| A5 | When the phone leaves: locked, out of range, battery low; Roda says so plainly and reconnects by itself | Roda | MSJW; 2745A. Sound on the PC: 2746A |
 | A6 | Later: Roda's own client in C#, the phone's video in a Roda window, sharing work with Roda's planned VNC window | Roda | After A1-A5 work with scrcpy's own window |
+
+**Answered 11 Dec 2026** (page https://claude.ai/artifact/X6nFv8HoNtyFcrPuF4vhbU; Erlend: "Roda phone: 2740: a phone room
+· 2741: three buttons under the screen · 2742: both · 2743: qr code · 2744: roda offers, once · 2745: keep it, reconnect
+by itself · 2746: on the pc"):
+
+| Card | Decided |
+|---|---|
+| 2740A | **A Phone room**: a Phone tab in the left bar beside Programs and Android. The phone docks there as an Android app does (2664C), the bar widening to 440 DIP; "Open in its own window" on the right-click menu |
+| 2741A | **Three buttons under the screen**: Android's back, home and recent apps, drawn as Roda's raised buttons under the phone's screen |
+| 2742A | **Both**: the room shows the whole phone first, with a switch "Screen · Apps"; in Apps, Roda lists the phone's apps in a grid, each opening in a window of its own beside PC programs (Android 10 or newer) |
+| 2743A | **QR code**: Roda shows a QR code that the phone scans from its Wireless debugging settings; the steps with pictures before it, once (A3). Android 11 or newer, same network |
+| 2744A | **Roda offers, once**: a phone plugged in by cable brings a notice, "Use Pixel 8 in Roda?", Yes and Not now; Not now is remembered for that phone |
+| 2745A | **Keep it, reconnect by itself**: the picture stays, dimmed, with one plain line (locked, out of range or low on battery); Roda reconnects by itself when the phone is back |
+| 2746A | **On the PC**: while the phone is open in Roda its sound plays on the PC and shows as one line in the volume popup (Android 11 or newer) |
 
 ### Milestone B: Google's services, openly (microG in WineDroid)
 
@@ -300,6 +314,7 @@ Detail rows: [section 3ad](#3ad-decided-yes-the-left-bar-as-a-room-manager-andro
 | 2664C | A running Android app docked in the left bar | large | Not built | Only the constant `WineDroid.Docked`; no docking code | "Needs a docked (borderless) window in WineDroid" |
 | 2669A | "Get apps" view (F-Droid) drawn by Roda | medium | Not built | Only the constant `WineDroid.FDroid` | "Needs 2653C built in WineDroid" |
 | 2652B (part) | Roda opens .apk files from Explorer ("Add X to Roda?") | small | Not built | Drop on the panel is built; no file association found in `Installer` or `src` | - |
+| 2740A-2746A | Your phone in Roda (Milestone A): a Phone room, three buttons under the screen, screen and apps, QR pairing, an offer on a cable, reconnect by itself, sound on the PC | large | Not built | Everything; Milestone A, steps A1-A5 | A1 (adb) and A2 (scrcpy as a part) first |
 
 ### Section 4: Later (decided "Later", not built; listed in short)
 
