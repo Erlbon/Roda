@@ -506,3 +506,33 @@ look, mainly apple os."
   Written into `docs/design.md`, section 1.
 - Not taken: the look. elementary is often taken for a Mac; Roda's look is to be its own (art
   deco, `docs/design.md`).
+
+## Old desktops (added 11 Dec 2026)
+
+Erlend, 11 Dec 2026: "Note that I am a fan of outdated and ancient os desktops and technology.
+Like the new stepped wedge volume control. Picking stuff from beos and the likes are on the
+table." The rule for how much to take is in `docs/design.md`, section 1: a part, made Roda's,
+never a whole look; Apple's line (NeXTSTEP included) is the one to watch most.
+
+Licences below are from memory and are to be checked before any code is ported; until then,
+ideas only.
+
+- BeOS and Haiku (https://www.haiku-os.org; Haiku's own code is mostly MIT, to check per
+  file): the yellow title tab only as wide as the title, which slides along the window's top;
+  the Deskbar, one corner box holding the programs menu, the tray, the clock and the running
+  programs (worth a look for the one-switcher question); stacked windows as tabs; vector icons
+  in a small format of their own (HVIF) with a fixed light and angle; Tracker's live queries
+  (Roda's file finder already reads the NTFS table directly).
+- Amiga Workbench (proprietary): screens that slide down to show the one behind; the drawer
+  as a folder; strong, few colours.
+- OS/2 Warp, the Workplace Shell (proprietary): everything is an object with a settings
+  notebook; drag a colour or a font onto any part to change it.
+- RISC OS (Apache-2.0 since 2018, to check): the icon bar along the bottom, devices on the
+  left and running programs on the right; the middle mouse button for menus.
+- SGI IRIX, 4Dwm and the Indigo Magic desktop (proprietary): desks (virtual desktops) with
+  names; bevelled, sculpted controls.
+- CDE (LGPL since 2012, to check): the front panel with its workspace switch in the middle,
+  which matches Roda's desktop button in the middle of the menu bar.
+- GEM (FreeGEM, GPL, to check) and QNX Photon (proprietary): looked at for ideas only.
+- Old hardware: hi-fi level meters, stepped attenuators and dials, as the volume control's
+  stepped wedge already does (3ag).
