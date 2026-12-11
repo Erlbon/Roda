@@ -4,7 +4,7 @@ Erlend, 11 Dec 2026: "We need a small Linux game or something graphical with sou
 own, so it tests exactly what Roda needs from a Linux program run through WSL: an entry in the Programs menu, a window
 with its own name and icon on the window bar, and sound.
 
-Roda's wheel turns; press Space (or click) when a spoke passes the amber notch at the top. A hit rings a chime and
+A wheel turns; press Space (or click) when a spoke passes the amber notch at the top. A hit rings a chime and
 speeds the wheel up; three misses end the game. **Sound test** plays a tone on the left, then the right, then both,
 and says at the bottom of the window whether the sound could be played. F11 toggles full screen, Esc closes.
 
@@ -31,11 +31,11 @@ PulseAudio). Apache 2.0, like Roda.
 
 | What | Where | Expected | Seen |
 |---|---|---|---|
-| The game is listed | Programs menu, probably under a folder named after the distribution ("Ubuntu") | "Roda test game" with the amber eight-spoke wheel (not Roda's own four-spoke mark) | |
+| The game is listed | Programs menu, probably under a folder named after the distribution ("Ubuntu") | "Roda test game" with a white target on teal (deliberately not a wheel: Roda's own mark is the eight-spoke wheel) | |
 | It starts | Click it in the Programs menu | The window opens; the first start of the distribution can take a few seconds | |
 | Window bar, first line | The window's button | "Roda test game" | |
 | Window bar, second line | The program name under the title | Today probably the name of WSLg's remote-app client, not the game (roadmap: "Linux programs through WSL") | |
-| Window bar, icon | The button's icon | The eight-spoke wheel | |
+| Window bar, icon | The button's icon | The white target on teal, not Roda's wheel | |
 | Sound | Press Sound test | Left, right, both; the status line says "Sound test done" | |
 | Volume | Roda's volume popup while the sound plays | Which program the sound is listed under | |
 | Minimise, restore, close | From the window bar and the window list | All work like a Windows program | |
