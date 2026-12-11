@@ -216,7 +216,8 @@ there and here.
 into Roda.Common (SIL Open Font License), so it ships with Roda on any system; Segoe UI and Tahoma stay behind it only
 for characters Jost lacks (`GlobalFontFamily`, `DialogFontFamily`; in code `RodaFonts.Text`). Was Calibri. Still
 Microsoft's and to be replaced before a free system (ROADMAP 5): Bahnschrift on the watch faces, Segoe Fluent Icons for
-glyphs, Consolas for code. Sizes from the theme: 33 large title, 20 medium
+glyphs, Consolas for code. Open: 2725, a second face for text at 11 px and below (Atkinson Hyperlegible Next, made for
+legibility, or Jost throughout), on the typeface page https://claude.ai/artifact/8Zc5DbdtQxYJoad9sGz9TH. Sizes from the theme: 33 large title, 20 medium
 title, 14.5 large, 13 medium (the bars' text), 10 small (`Default.xaml`).
 
 ## 5. Colours
