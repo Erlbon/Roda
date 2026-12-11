@@ -3288,6 +3288,10 @@
   "Programs, files, machines and the clock": "Programmer, filer, maskiner og klokken",
   "Programs, files and the clock": "Programmer, filer og klokken",
   "Roda search": "Roda-søk",
+  "Turn Wi-Fi off": "Slå av Wi-Fi",
+  "Turn Bluetooth on": "Slå på Bluetooth",
+  "Turn Bluetooth off": "Slå av Bluetooth",
+  "wifi on, wifi off, bluetooth on and bluetooth off switch those radios.": "wifi på, wifi av, bluetooth på og bluetooth av slår de radioene av og på.",
   "bri 60 sets the screen brightness.": "lys 60 setter lysstyrken.",
   "Screen brightness": "Lysstyrke",
   "Set the screen brightness to {0} %": "Sett lysstyrken til {0} %",
@@ -5743,6 +5747,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Wi-Fi": "name (the same in Norwegian; the search fields' header for the Wi-Fi command)",
   "Centre search": "log (names the centre search in the log, SearchSession)",
   "AUTO POWER-OFF": "name (printed on the pocket calculator in the centre search, as on the real ones)",
   ": Programs list": "log (the name of the thread that reads the Programs list, SearchSession)",

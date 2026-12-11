@@ -30,16 +30,16 @@ namespace Roda.Settings.Tests
         }
 
         [Theory]
-        [InlineData("airplane mode", AirplaneRequest.Toggle)]
-        [InlineData("Flight mode", AirplaneRequest.Toggle)]
-        [InlineData("flymodus", AirplaneRequest.Toggle)]
-        [InlineData("airplane on", AirplaneRequest.On)]
-        [InlineData("airplane off", AirplaneRequest.Off)]
-        [InlineData("aeroplane mode on", AirplaneRequest.On)]
-        [InlineData(" flight mode off ", AirplaneRequest.Off)]
-        [InlineData("flymodus på", AirplaneRequest.On)]
-        [InlineData("fly av", AirplaneRequest.Off)]
-        public void An_airplane_command_says_what_it_wants(string text, AirplaneRequest request)
+        [InlineData("airplane mode", SwitchRequest.Toggle)]
+        [InlineData("Flight mode", SwitchRequest.Toggle)]
+        [InlineData("flymodus", SwitchRequest.Toggle)]
+        [InlineData("airplane on", SwitchRequest.On)]
+        [InlineData("airplane off", SwitchRequest.Off)]
+        [InlineData("aeroplane mode on", SwitchRequest.On)]
+        [InlineData(" flight mode off ", SwitchRequest.Off)]
+        [InlineData("flymodus på", SwitchRequest.On)]
+        [InlineData("fly av", SwitchRequest.Off)]
+        public void An_airplane_command_says_what_it_wants(string text, SwitchRequest request)
         {
             Assert.Equal(request, QuickCommands.Airplane(text));
         }
@@ -56,6 +56,31 @@ namespace Roda.Settings.Tests
         public void Other_text_is_no_airplane_command(string text)
         {
             Assert.Null(QuickCommands.Airplane(text));
+        }
+
+        [Theory]
+        [InlineData("wifi on", PcRadio.WiFi, true)]
+        [InlineData("Wi-Fi off", PcRadio.WiFi, false)]
+        [InlineData("wlan på", PcRadio.WiFi, true)]
+        [InlineData(" bluetooth off ", PcRadio.Bluetooth, false)]
+        [InlineData("bt on", PcRadio.Bluetooth, true)]
+        [InlineData("Bluetooth av", PcRadio.Bluetooth, false)]
+        public void A_radio_command_says_which_radio_and_which_way(string text, PcRadio radio, bool on)
+        {
+            Assert.Equal((radio, on), QuickCommands.Radio(text));
+        }
+
+        [Theory]
+        [InlineData("wifi")]
+        [InlineData("bluetooth")]
+        [InlineData("bluetooth headset")]
+        [InlineData("wifi on now")]
+        [InlineData("airplane on")]
+        [InlineData("")]
+        [InlineData(null)]
+        public void Other_text_is_no_radio_command(string text)
+        {
+            Assert.Null(QuickCommands.Radio(text));
         }
 
         [Fact]
