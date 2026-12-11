@@ -60,7 +60,7 @@ namespace Roda
             pnlSeeThrough.Children.Add(new TextBlock
             {
                 Text = "See-through:",
-                ToolTip = "How much of what is behind shows through the menu bar, the action centre, the app bar and RodaBar. Each theme keeps its own step; Glass starts at Strong."
+                ToolTip = "How much of what is behind shows through the menu bar, the status panel, the program panel and the window bar. Each theme keeps its own step; Glass starts at Strong."
             });
             _cboSeeThrough = new ComboBox { IsEditable = false };
             foreach (SeeThroughStep step in Enum.GetValues(typeof(SeeThroughStep))) _cboSeeThrough.Items.Add(step);

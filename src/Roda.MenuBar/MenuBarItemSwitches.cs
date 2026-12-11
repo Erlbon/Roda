@@ -54,7 +54,7 @@ namespace Roda.MenuBar
                 case MenuBarItemOrder.Battery: return "Battery";
                 case MenuBarItemOrder.Bluetooth: return "Bluetooth";
                 case MenuBarItemOrder.Brightness: return "Brightness";
-                case MenuBarItemOrder.ActionCentre: return "Action centre button";
+                case MenuBarItemOrder.ActionCentre: return "Status panel button";
                 case MenuBarItemOrder.WiFi: return "Wi-Fi";
                 case MenuBarItemOrder.Keyboard: return "Keyboard layout";
                 case MenuBarItemOrder.Clock: return "Clock";
@@ -116,7 +116,7 @@ namespace Roda.MenuBar
                         }
                         else
                         {
-                            sw.Available = false; sw.Note = "needs the action centre";
+                            sw.Available = false; sw.Note = "needs the status panel";
                         }
                         break;
                 }
