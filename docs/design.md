@@ -109,7 +109,7 @@ the licence allows more
 IRIX desktop, CDE, GEM, QNX Photon, and old hardware itself (hi-fi meters, dials, stepped controls).
 
 **Depth shows what can be pressed** (Erlend, 11 Dec 2026: "The osx look was always the very best they had, I cannot
-fathom why they threw It away", then "yes, add the depth principle"). What the old Mac OS X look did best was tell a
+fathom why they threw It away", then "yes, add the depth principle" and "I love the depth"). What the old Mac OS X look did best was tell a
 person what they could press without reading or hovering. That serves the novice test above, so Roda keeps it:
 
 - **What can be pressed looks raised;** pressed, it looks pushed in. What cannot be pressed (text, readouts, labels)
@@ -303,7 +303,7 @@ the review section or card that raised it.
 
 | Question | Source |
 |---|---|
-| The art deco look made concrete: Roda's own typeface (a geometric face with an open licence, shipped with Roda, in place of Calibri and Segoe UI, which are Microsoft's and would not come along to a free system under Roda, ROADMAP 5), corners (stepped or cut, or rounded as in PR 108), the ornament (thin double lines, the wheel as a sunburst, stepped edges), the icon style, and which parts to take from old desktops (section 1). Mockups of the bars, a menu and the status panel side by side | The direction (section 1) |
+| The art deco look made concrete. The typeface is on its own page, cards 2720 (text) and 2721 (titles): https://claude.ai/artifact/8Zc5DbdtQxYJoad9sGz9TH. The rest: Roda's own typeface (a geometric face with an open licence, shipped with Roda, in place of Calibri and Segoe UI, which are Microsoft's and would not come along to a free system under Roda, ROADMAP 5), corners (stepped or cut, or rounded as in PR 108), the ornament (thin double lines, the wheel as a sunburst, stepped edges), the icon style, and which parts to take from old desktops (section 1). Mockups of the bars, a menu and the status panel side by side | The direction (section 1) |
 | Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
 | Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
 | Depth on the bars: 2590A made menu-bar items flat at rest, and Erlend asked for the left side's icon buttons to be flat on 10 Dec 2026 ("they should be flat", 2616A as built). Whether the depth principle changes that, for some or all of the bars' buttons, or the bars stay flat while menus, panels and windows get depth. A reversal of 2590A if chosen. Also: the pressed state drawn the same everywhere, and the light's direction written as theme keys | The depth principle (section 1); 2590A |
