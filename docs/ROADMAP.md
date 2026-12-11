@@ -63,7 +63,7 @@ insides.
 
 Every card Erlend has decided that is not built yet, or only partly built, is in the tables below, never left to a passing mention in a review. When a card is built, its row leaves this list and its detailed row (in the section linked above each table) is marked built; when a card is decided, its row is added here. Detailed rows are never deleted.
 
-First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 122 rows: 102 not built, 20 part built (887 and 888 left the list when PR 106 built them; 2530A and 2533A, 2534A, 2535A and 2597, 2536A, 2537B and 2539A when the renaming of 11 Dec 2026 built them). A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
+First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 128 rows: 107 not built, 21 part built (887 and 888 left the list when PR 106 built them; 2530A and 2533A, 2534A, 2535A and 2597, 2536A, 2537B and 2539A when the renaming of 11 Dec 2026 built them). 2750A to 2755A were added on 11 Dec 2026 when decided (section 3ah). A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
 
 Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
 
@@ -316,6 +316,19 @@ Detail rows: [section 3ad](#3ad-decided-yes-the-left-bar-as-a-room-manager-andro
 | 2652B (part) | Roda opens .apk files from Explorer ("Add X to Roda?") | small | Not built | Drop on the panel is built; no file association found in `Installer` or `src` | - |
 | 2730A-2735A | The Programs menu's slider between Windows, Linux and Android: three stops, "Windows · Linux · Android", a set-up offer where Linux is missing, opens where left, search everywhere with tags | medium | Not built | Everything; which programs are Linux ones (WSLg's Start-menu entries) to check on a PC first | - |
 | 2740A-2746A | Your phone in Roda (Milestone A): a Phone room, three buttons under the screen, screen and apps, QR pairing, an offer on a cable, reconnect by itself, sound on the PC | large | Not built | Everything; Milestone A, steps A1-A5 | A1 (adb) and A2 (scrcpy as a part) first |
+
+### Section 3ah: The Code room's job dispatcher and quota strip
+
+Detail rows: [section 3ah](#3ah-decided-yes-the-code-rooms-job-dispatcher-and-quota-strip-11-dec-2026-cards-2750-2755).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 2750A | The dispatcher's code lives inside Spoke-Struo, created when the build starts | - | Not built | The Spoke-Struo repo; only a prototype exists as scripts in `docs/code-room-dispatcher-prototype` | - |
+| 2751A | Quota numbers: measure first what a program outside the Claude app can read; then build the strip | - | Not built | The measurement and the strip | - |
+| 2752B | A job may carry a quota limit ("do not start while the 5-hour limit is above 80%", or "wait for the reset") | - | Not built | Everything | 2751A (the quota source) |
+| 2753A | Claude Code gets the first adapter; other agents run as plain commands until asked | - | Not built | The adapter file; the prototype runs plain commands only | - |
+| 2754B | An agent prompt job waits for your OK in the Code room; scripts start on their own | - | Not built | The queue panel with Allow and Cancel | - |
+| 2755A | The scheduled task runs only while the user is logged on | - | Part built | The prototype's `install.ps1` registers it that way; the real dispatcher is not built | - |
 
 ### Section 4: Later (decided "Later", not built; listed in short)
 
@@ -1235,6 +1248,21 @@ per-program volume, a 2 s polling timer, the popup stale while open, two differe
 
 The meter's timer (about 20 a second) exists only while the popup is open. It is the one timer under a second this work adds, with that reason; the
 idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the meter) are in the review folder outside the repository.
+
+## 3ah. Decided Yes: the Code room's job dispatcher and quota strip (11 Dec 2026, cards 2750-2755)
+
+Erlend, 11 Dec 2026, in order: "is there absolutely NO way to have a reliable claude job dispatcher demon going?"; "I meant this as a general Claude watcher, not just LiberNT"; "I want the test dispatcher to work in Roda, for the Code room"; "ideally, not just for Claude, but for all AI agents"; "the Code room also needs an indicator of the weekly and 5h quotas". A test dispatcher was built first (11 Dec, 15:33 to 15:37, Windows 11 x64, PowerShell 5.1) and its scheduled task removed at his word. What it measured and what is not tested: [code-room-dispatcher-handover.md](code-room-dispatcher-handover.md). He answered the six cards on 11 Dec 2026, all as recommended: 2750A 2751A 2752B 2753A 2754B 2755A. The decision page is kept outside the repository.
+
+| Card | What | Size | Note |
+|---|---|---|---|
+| 2750A | The dispatcher's code lives inside Spoke-Struo: one repo for the Code room's engine, with the dispatcher as its first part, created when the build starts | - | Not built. Spoke-Struo has no repo yet |
+| 2751A | Where the quota numbers come from: measure first what a program outside the Claude app can read (a command, a status-line feed, a file); the quota strip is built after, from what works. Until then the strip says "unknown", never a guessed number | - | Not built |
+| 2752B | A job may carry a limit: "do not start while the 5-hour limit is above 80%", or "wait for the reset". Jobs without a limit start as today | - | Not built; needs a quota source (2751A) |
+| 2753A | Claude Code gets the first adapter. Other agents run as plain commands until they are installed and an adapter is asked for | - | Not built |
+| 2754B | A real agent prompt job waits in the queue until Erlend presses Allow; scripts (a build check, a VM test) start on their own | - | Not built |
+| 2755A | The scheduled task runs only while the user is logged on (what the test used): no stored password, nothing runs at the sign-in screen | - | Part built: the prototype is registered that way |
+
+Already settled before the cards (his words and rules, 8 and 11 Dec 2026): the dispatcher serves all AI agents; the Code room shows the 5-hour and the weekly quotas; an engine is its own program and process (so the dispatcher is not inside Roda; the Code room shows and controls it).
 
 ## 4. Later (ask again when this list is planned)
 

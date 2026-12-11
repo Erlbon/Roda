@@ -18,7 +18,7 @@ Why it started: a thread's background watcher on his PC died when Git Bash could
 finished CI build never triggered the VM tests that were meant to follow. A job that belongs to a thread ends with the
 thread (see the taskbar note in ROADMAP and CLAUDE.md rule A about programs a thread starts).
 
-## Design (proposed by Claude, agreed in outline by Erlend, no card yet)
+## Design (proposed by Claude; the choices were answered on 11 Dec 2026, cards 2750-2755, see below)
 
 - **Agent-neutral job:** a condition plus a command line. Claude Code, Codex, Gemini CLI or a plain script differ only in
   the command line. One small adapter file per agent later (how to start it headless, where its answer is, where its
@@ -66,26 +66,25 @@ Claude app is running; run `install.ps1`, enqueue it, close the app, read the fi
 (`SendMessage` exists only inside the app: an outside program may not be able to; the fallback is a result file the session
 reads on its next turn); any other agent than Claude; any quota read from outside the app.
 
-## Decided, not built, and open (nothing here has a question number yet)
+## Decided (11 Dec 2026, 23:4x; ROADMAP section 3ah, cards 2750-2755), not built
 
-- **Decided by Erlend (11 Dec):** a test dispatcher first (done), then the Code room card. The dispatcher serves all AI
-  agents, and the Code room shows the 5-hour and weekly quotas.
-- **Not built:** the Roda card and its question numbers, the Code-room queue panel, the quota strip, agent adapters,
-  Spoke-Struo as the home of the dispatcher.
-- **Open, Erlend's to decide (put them on a decision page, his rule for two or more choices):**
-  1. Where the dispatcher code lives: its own Spoke-Struo repo (his rule: engines get repos of their own), or a folder here first.
-  2. Where Roda reads the Claude quota from (needs a measurement first: what an outside program can read).
-  3. Whether jobs wait on quota (a quota-aware scheduler) or the strip only shows it.
-  4. Which agents get an adapter first, and whether the dispatcher may start a real agent prompt.
-  5. Task Scheduler "only when logged on" (what the test used) against "whether logged on or not" (needs his password stored).
+- **Before the cards (his words and rules):** a test dispatcher first (done); the dispatcher serves all AI agents; the Code room shows the 5-hour and weekly quotas.
+- **Erlend answered all six cards as recommended:** 2750A, 2751A, 2752B, 2753A, 2754B, 2755A.
+  1. 2750A: the dispatcher's code lives inside Spoke-Struo (the repo does not exist yet).
+  2. 2751A: measure first what a program outside the Claude app can read of the quotas; build the strip after, from what works; "unknown" until then.
+  3. 2752B: a job may carry a quota limit; jobs without one start as today.
+  4. 2753A: Claude Code gets the first adapter; other agents run as plain commands for now.
+  5. 2754B: an agent prompt job waits for his OK (Allow) in the Code room; scripts start on their own.
+  6. 2755A: the scheduled task runs only while the user is logged on.
+- **Not built:** everything above except the prototype and the registered-while-logged-on mode of the test: the Spoke-Struo repo, the quota measurement, the strip, the adapter, the queue panel with Allow and Cancel.
+- **Question numbers:** 2750-2759 are claimed in `docs/action-centre-handover.md`; 2756-2759 are unused.
 
 ## Recommended next steps for the next instance
 
 1. Ask Erlend to close the app once for the closed-app proof, or accept the measurement as it stands.
 2. One real headless test: a tiny prompt through `claude -p` as a queued job (tell him the quota cost first).
-3. Measure how a program outside the app can read the quota; only then write the card.
-4. Claim question numbers in `docs/action-centre-handover.md` (section "Threads: write your claim here before you use a
-   number") and write the Code-room card: queue panel, quota strip, adapters, the five open choices above.
+3. 2751A: measure how a program outside the app can read the quota, then build the strip.
+4. Numbers 2750-2759 are claimed. Next: create the Spoke-Struo repo (2750A) and build the queue panel (2754B).
 
 ## Notes for the next instance
 
