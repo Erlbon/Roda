@@ -187,6 +187,9 @@ Section "Uninstall"
     ExecShellWait "runas" "$INSTDIR\Roda.exe" "/w11ppi-panel on"
   panelDone:
 
+  ; 11 Dec 2026: one's own mouse cursors come back, if Roda's are in use (their files go with Roda's folder)
+  ExecWait '"$INSTDIR\Roda.exe" /cursors-back'
+
   ; 2674A (11 Dec 2026): one question about what Roda's Spoke Manager added outside Roda's folder
   Call un.PartsOutside
 

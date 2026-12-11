@@ -199,7 +199,12 @@ namespace Roda.Services
             CheckForDynamicColor();
             SetDarkMode();
             // Roda change (7 Dec 2026, 2170B): the window icon is the light or dark Roda mark, as the theme is
-            RodaMark.Apply(RodaApplication.Current.TryFindResource("EnableDarkMode") as bool? != false);
+            bool dark = RodaApplication.Current.TryFindResource("EnableDarkMode") as bool? != false;
+            RodaMark.Apply(dark);
+#if !RODAPE
+            // Roda addition (11 Dec 2026): Roda's mouse cursors, the light or dark ones as the theme is
+            RodaCursorService.Apply(_settings, dark, picked: false);
+#endif
         }
 
         /// <summary>
@@ -488,6 +493,10 @@ namespace Roda.Services
                     break;
                 case "BarsFollowDay":
                     FollowDay();
+                    break;
+                // 11 Dec 2026: another set of Roda's mouse cursors, or one's own back
+                case "CursorSet":
+                    RodaCursorService.Apply(_settings, RodaApplication.Current.TryFindResource("EnableDarkMode") as bool? != false, picked: true);
                     break;
 #endif
             }
