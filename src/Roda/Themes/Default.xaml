@@ -111,6 +111,19 @@
     <SolidColorBrush Color="#FF9AA4B5" x:Key="SysTrayExpanderColor" />
     <SolidColorBrush Color="#FF313B4F" x:Key="MenuBarBorder" />
     <SolidColorBrush Color="#FF26304A" x:Key="MenuHeaderHoverBackground" />
+    <!-- Roda addition (11 Dec 2026, the depth principle in docs/design.md): the menu bar's flat buttons
+         (FlatMenuButton) are raised, lit from above, under the pointer, and pushed in while their menu is
+         open. Erlend, 11 Dec 2026: "When hovering, they should have depth". Each theme sets its own pair. -->
+    <LinearGradientBrush x:Key="MenuHeaderButtonRaised" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF36415C" Offset="0" />
+        <GradientStop Color="#FF29334C" Offset="0.5" />
+        <GradientStop Color="#FF1F2739" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="MenuHeaderButtonSunken" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF1B2232" Offset="0" />
+        <GradientStop Color="#FF252E42" Offset="0.35" />
+        <GradientStop Color="#FF2E3850" Offset="1" />
+    </LinearGradientBrush>
     <DropShadowEffect x:Key="MenuShadow"
                       Color="Black"
                       ShadowDepth="4"

@@ -83,6 +83,7 @@ namespace Roda.MenuBar
             item.ToolTip = name;
             AutomationProperties.SetName(item, name);
             item.Width = BarLayout.IconButtonWidth;
+            item.MinWidth = BarLayout.IconButtonWidth;   // a minimum: flat needs room (Erlend, 11 Dec 2026)
             item.Height = ButtonHeight;
             item.Padding = new Thickness(0);
             item.Margin = ButtonMargin;
