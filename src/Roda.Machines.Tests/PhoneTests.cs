@@ -136,5 +136,59 @@ namespace Roda.Machines.Tests
             Assert.Equal(System.IO.Path.Combine(@"C:\Roda\scrcpy", "adb.exe"), c[0]);
             Assert.Equal(3, c.Count);
         }
+    
+        // ---- The Phone room (2740A-2746A) ----
+
+        private static Phone P(string serial, PhoneState state, string name = null) => new Phone { Serial = serial, State = state, Name = name };
+
+        [Fact]
+        public void Choice_PrefersTheRememberedPhone()
+        {
+            var phones = new[] { P("A1", PhoneState.Ready, "Work phone"), P("B2", PhoneState.Ready, "Pixel 8") };
+            Assert.Equal("B2", PhoneChoice.Pick(phones, "B2", "Pixel 8").Serial);
+        }
+
+        [Fact]
+        public void Choice_FindsAPhoneOnWiFiByItsNameAfterItsAddressChanged()
+        {
+            var phones = new[] { P("A1", PhoneState.Ready, "Work phone"), P("192.168.1.40:41233", PhoneState.Ready, "Pixel 8") };
+            Assert.Equal("192.168.1.40:41233", PhoneChoice.Pick(phones, "192.168.1.40:37011", "Pixel 8").Serial);
+        }
+
+        [Fact]
+        public void Choice_TakesAReadyPhoneBeforeOneWaitingToBeAllowed()
+        {
+            var phones = new[] { P("A1", PhoneState.Unauthorized), P("B2", PhoneState.Ready, "Pixel 8") };
+            Assert.Equal("B2", PhoneChoice.Pick(phones, null, null).Serial);
+            Assert.Equal("A1", PhoneChoice.Pick(new[] { P("A1", PhoneState.Unauthorized) }, null, null).Serial);
+        }
+
+        [Fact]
+        public void Choice_NeverOffersAPhoneThatCannotBeUsed()
+        {
+            Assert.Null(PhoneChoice.Pick(new[] { P("A1", PhoneState.Offline), P("B2", PhoneState.Other) }, "A1", null));
+            Assert.Null(PhoneChoice.Pick(null, null, null));
+        }
+
+        [Fact]
+        public void Keys_AreAndroidsOwnKeyCodes()
+        {
+            Assert.Equal(4, (int)PhoneKey.Back);
+            Assert.Equal(3, (int)PhoneKey.Home);
+            Assert.Equal(187, (int)PhoneKey.Recent);
+        }
+
+        [Fact]
+        public void Pairing_QrCodeIsSquareWithItsFinderPatternsAndBorder()
+        {
+            bool[,] m = PhonePairing.New().QrModules();
+            int n = m.GetLength(0);
+            Assert.Equal(n, m.GetLength(1));
+            Assert.True(n >= 21 + 8);
+            // the four-module light border
+            for (int i = 0; i < n; i++) { Assert.False(m[0, i]); Assert.False(m[i, 0]); Assert.False(m[n - 1, i]); Assert.False(m[i, n - 1]); }
+            // the finder patterns' dark rings start just inside the border, at three corners
+            Assert.True(m[4, 4]); Assert.True(m[4, n - 5]); Assert.True(m[n - 5, 4]);
+        }
     }
 }
