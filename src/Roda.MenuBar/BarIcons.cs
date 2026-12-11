@@ -126,6 +126,7 @@ namespace Roda.MenuBar
                     {
                         Text = mark.Letter,
                         FontSize = 11,
+                        FontFamily = RodaFonts.Small,
                         FontWeight = FontWeights.Bold,
                         HorizontalAlignment = HorizontalAlignment.Center,
                         VerticalAlignment = VerticalAlignment.Center,

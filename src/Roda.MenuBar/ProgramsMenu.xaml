@@ -183,7 +183,7 @@
                         <MenuItem.Header>
                             <StackPanel Width="78" Height="66" Margin="3,0">
                                 <Image Source="{Binding Icon}" Width="32" Height="32" Margin="0,5,0,1" />
-                                <TextBlock Text="{Binding Name}" FontSize="11" LineHeight="13" LineStackingStrategy="BlockLineHeight" MaxHeight="26"
+                                <TextBlock Text="{Binding Name}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" LineHeight="13" LineStackingStrategy="BlockLineHeight" MaxHeight="26"
                                            TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </MenuItem.Header>
@@ -196,7 +196,7 @@
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="+" FontSize="22" LineHeight="26" LineStackingStrategy="BlockLineHeight" HorizontalAlignment="Center"
                                        Foreground="{DynamicResource MenuItemForeground}" />
-                            <TextBlock Text="Add icon" FontSize="11" HorizontalAlignment="Center" Foreground="{DynamicResource RodaMuted}" />
+                            <TextBlock Text="Add icon" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" HorizontalAlignment="Center" Foreground="{DynamicResource RodaMuted}" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -311,7 +311,7 @@
                                        TextDecorations="{Binding Path=IsMarkedForRemoval, Converter={StaticResource Strike}}" />
                             <Border Grid.Column="2" Style="{StaticResource OftenRemovedTag}" Margin="4,0,0,0" Padding="4,0,4,1" CornerRadius="6"
                                     Background="#332F7FED" VerticalAlignment="Center">
-                                <TextBlock Text="often removed" FontSize="10" FontWeight="Normal" Foreground="{DynamicResource RodaMuted}" />
+                                <TextBlock Text="often removed" FontSize="10" FontFamily="{DynamicResource SmallFontFamily}" FontWeight="Normal" Foreground="{DynamicResource RodaMuted}" />
                             </Border>
                             <Ellipse Grid.Column="3" Width="7" Height="7" Margin="6,0,2,0" VerticalAlignment="Center" Fill="#FF2F7FED">
                                 <Ellipse.Style>

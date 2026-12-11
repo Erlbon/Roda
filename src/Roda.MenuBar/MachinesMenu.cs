@@ -207,7 +207,7 @@ namespace Roda.MenuBar
         private void Section(string title) =>
             _root.Items.Add(new MenuItem
             {
-                Header = new TextBlock { Text = title, FontWeight = FontWeights.Bold, Opacity = 0.65, FontSize = 11 },
+                Header = new TextBlock { Text = title, FontWeight = FontWeights.Bold, Opacity = 0.65, FontSize = 11, FontFamily = RodaFonts.Small },
                 IsEnabled = false,
                 Focusable = false,
             });
@@ -468,7 +468,7 @@ namespace Roda.MenuBar
         private readonly Ellipse _dot = new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _name = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _state = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Opacity = 0.6, Margin = new Thickness(10, 0, 0, 0), FontWeight = FontWeights.Normal };
-        private readonly Button _stop = new Button { Content = L("Stop"), Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(10, 0, 0, 0), FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Focusable = false };
+        private readonly Button _stop = new Button { Content = L("Stop"), Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(10, 0, 0, 0), FontSize = 11, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center, Focusable = false };
         private Machine _m;
 
         public MenuItem Item { get; }
@@ -484,7 +484,7 @@ namespace Roda.MenuBar
             {
                 header.Children.Add(new Border
                 {
-                    Child = new TextBlock { Text = m.Engine, FontSize = 10, FontWeight = FontWeights.Normal },
+                    Child = new TextBlock { Text = m.Engine, FontSize = 10, FontFamily = RodaFonts.Small, FontWeight = FontWeights.Normal },
                     BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Padding = new Thickness(4, 0, 4, 0),
                     Margin = new Thickness(8, 0, 0, 0), Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center,
                     BorderBrush = new SolidColorBrush(Color.FromArgb(0x99, 0x99, 0x99, 0x99)),

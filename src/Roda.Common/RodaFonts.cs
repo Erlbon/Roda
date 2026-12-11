@@ -10,5 +10,15 @@ namespace Roda.Common
         public const string Family = "pack://application:,,,/Roda.Common;component/Fonts/#Jost, Segoe UI, Tahoma";
 
         public static readonly FontFamily Text = new FontFamily(Family);
+
+        // Roda addition (11 Dec 2026, 2725). Erlend: "2725: Atkinson Hyperlegible Next" ("I think that is a sensible
+        // approach"). Jost's round letters blur at small sizes (its I and l are the same plain stroke), so text at
+        // SmallMax and below uses Atkinson Hyperlegible Next, built so I, l and 1 and 0 and O can't be mixed up. The same
+        // as the themes' SmallFontFamily.
+        public const double SmallMax = 11;
+
+        public const string SmallFamily = "pack://application:,,,/Roda.Common;component/Fonts/#Atkinson Hyperlegible Next, Segoe UI, Tahoma";
+
+        public static readonly FontFamily Small = new FontFamily(SmallFamily);
     }
 }

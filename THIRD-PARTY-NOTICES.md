@@ -11,6 +11,15 @@ Source: https://github.com/indestructible-type/Jost, version 3.710, the static w
 `src/Roda.Common/Fonts/Jost-OFL.txt`, which is also copied beside the program. The fonts are not changed and are not sold
 on their own; the name Jost is the font's, not Roda's.
 
+## Atkinson Hyperlegible Next (SIL Open Font License 1.1)
+
+Source: https://github.com/googlefonts/atkinson-hyperlegible-next, version 2.001, the static weights as Google Fonts
+serves them (Regular, Medium, SemiBold, Bold, Italic). Made by the Braille Institute of America. Roda's face for text at
+11 px and below since 11 Dec 2026 (2725): in `src/Roda.Common/Fonts`, built into Roda.Common.dll. Copyright 2020-2024 The
+Atkinson Hyperlegible Next Project Authors. The licence's full text is `src/Roda.Common/Fonts/AtkinsonHyperlegibleNext-OFL.txt`,
+which is also copied beside the program. The fonts are not changed and are not sold on their own; the name is the font's,
+not Roda's.
+
 ## Captura (MIT)
 
 Source: https://github.com/MathewSachin/Captura, `src/Captura/Windows/RegionPickerWindow.xaml.cs`.
