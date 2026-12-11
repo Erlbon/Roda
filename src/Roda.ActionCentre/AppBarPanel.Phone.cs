@@ -1,0 +1,347 @@
+// Roda addition (11 Dec 2026, Milestone A, 2740A-2746A). Licensed under the Apache License 2.0.
+// The Phone room (2740A): the phone's name, a Screen · Apps switch (2742A), the phone with Android's three buttons
+// under its screen (2741A), its apps, and the steps to add a phone with a QR code (2743A). While the phone is away its
+// picture stays, dimmed, and Roda reconnects by itself (2745A). The work is done by PhoneRooms.Current; this file only
+// draws and passes clicks on.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using Roda.Common;
+
+namespace Roda.ActionCentre
+{
+    public partial class AppBarPanel
+    {
+        private IPhoneRoom _phone;
+        private string _phoneView = PhoneRoomRules.Screen;
+
+        /// <summary>The Phone room's stage now (for the control channel's state); null when there is no Phone room.</summary>
+        public string PhoneStage => _phone?.Stage.ToString();
+
+        private void SwapPhone()
+        {
+            if (_phone != null) _phone.Changed -= OnPhoneChanged;
+            _phone = PhoneRooms.Current;
+            if (_phone != null) _phone.Changed += OnPhoneChanged;
+        }
+
+        private void AttachPhone()
+        {
+            SwapPhone();
+            BuildTabs();
+            ShowRoom(PanelRooms.Pick(_options.Room, _android != null, _phone != null), remember: false);
+        }
+
+        private void OnPhoneChanged(object sender, EventArgs e) =>
+            Dispatcher.BeginInvoke(new Action(RebuildPhone), DispatcherPriority.Background);
+
+        /// <summary>The Phone room came on screen (or went): it looks for the phone now, and more often while shown.</summary>
+        private void OnPhoneRoomShown(bool shown)
+        {
+            if (_phone == null) return;
+            bool watching = shown && IsShown;
+            try
+            {
+                _phone.Watching(watching);
+                if (watching) _phone.Refresh();
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Phone room: " + ex.Message); }
+            if (shown) RebuildPhone();
+        }
+
+        private void PhoneDo(string what, Action action)
+        {
+            try { action(); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Phone room: " + what + ": " + ex.Message); }
+        }
+
+        // ---- Drawing ----
+
+        private void RebuildPhone()
+        {
+            if (_room != PanelRooms.Phone || _phone == null || MenuOpen) return;
+            PhoneRoomStage stage = _phone.Stage;
+            _phoneView = PhoneRoomRules.View(_phoneView, stage);
+
+            PhoneHead.Children.Clear();
+            PhoneSwitch.Children.Clear();
+            PhoneBody.Children.Clear();
+            PhoneFootLines.Children.Clear();
+
+            switch (stage)
+            {
+                case PhoneRoomStage.NoTools: DrawNoTools(); break;
+                case PhoneRoomStage.NoPhone: DrawNoPhone(); break;
+                case PhoneRoomStage.Pairing: DrawPairing(); break;
+                case PhoneRoomStage.Unauthorized: DrawUnauthorized(); break;
+                default: DrawPhone(stage); break;
+            }
+            PhoneSwitch.Visibility = PhoneSwitch.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            PhoneFoot.Visibility = PhoneFootLines.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private TextBlock PhoneTitle(string text)
+        {
+            var t = Plain(text, 16);
+            t.FontWeight = FontWeights.SemiBold;
+            return t;
+        }
+
+        private void HeadLines(string title, string status)
+        {
+            PhoneHead.Children.Add(PhoneTitle(title));
+            if (!string.IsNullOrEmpty(status)) { var s = Muted(status, 12); s.Margin = new Thickness(0, 2, 0, 0); PhoneHead.Children.Add(s); }
+        }
+
+        /// <summary>A plain paragraph in the room's body.</summary>
+        private void Para(string text, bool muted = false)
+        {
+            TextBlock t = muted ? Muted(text, 12) : Plain(text, 13);
+            t.Margin = new Thickness(2, 0, 2, 10);
+            PhoneBody.Children.Add(t);
+        }
+
+        /// <summary>The room's main button, in the theme's accent, as the Programs menu's chosen view.</summary>
+        private Button MainButton(string text, Action action)
+        {
+            var label = new TextBlock { Text = text, FontSize = 13, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "MenuBackgroundGradient");
+            var box = new DecoBorder { CornerRadius = new CornerRadius(4), Padding = new Thickness(14, 7, 14, 7), Child = label };
+            box.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
+            var b = new Button { Style = (Style)FindResource("LineButton"), Content = box, Padding = new Thickness(0), Margin = new Thickness(0, 2, 0, 12),
+                                 HorizontalAlignment = HorizontalAlignment.Left };
+            b.Click += (s, e) => PhoneDo(text, action);
+            return b;
+        }
+
+        private Button FootLine(string text, string detail, Action action)
+        {
+            Button b = InfoLine(text, detail, true, action);
+            b.Margin = new Thickness(-6, 6, -6, 0);
+            return b;
+        }
+
+        private void DrawNoTools()
+        {
+            HeadLines("Your phone in Roda", null);
+            Para("See your phone here and use its apps with the mouse and keyboard, with its sound on the PC.");
+            Para("Roda needs one more part for this: scrcpy, a free program. Nothing is downloaded until you say yes on the next page.", muted: true);
+            PhoneBody.Children.Add(MainButton("Get the part...", () => _phone.GetTools()));
+        }
+
+        private void DrawNoPhone()
+        {
+            HeadLines("Your phone in Roda", null);
+            Para("See your phone here and use its apps with the mouse and keyboard, with its sound on the PC.");
+            if (!string.IsNullOrEmpty(_phone.Status)) Para(_phone.Status, muted: true);
+            PhoneBody.Children.Add(MainButton("Add your phone...", () => _phone.StartPairing()));
+            Para("An Android phone with Android 11 or newer, on the same Wi-Fi as this PC. Or plug it in with a USB cable.", muted: true);
+        }
+
+        /// <summary>One numbered step: the number in the accent, then what to do and where.</summary>
+        private void Step(int n, string text, string detail)
+        {
+            var row = new Grid { Margin = new Thickness(2, 0, 2, 10) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var number = Styled(new TextBlock { Text = n.ToString(System.Globalization.CultureInfo.CurrentCulture), FontSize = 15, FontWeight = FontWeights.SemiBold }, "RodaBarAmber");
+            row.Children.Add(number);
+            var stack = new StackPanel();
+            var head = Plain(text, 13);
+            head.FontWeight = FontWeights.SemiBold;
+            stack.Children.Add(head);
+            stack.Children.Add(Muted(detail, 12));
+            Grid.SetColumn(stack, 1);
+            row.Children.Add(stack);
+            PhoneBody.Children.Add(row);
+        }
+
+        private void DrawPairing()
+        {
+            HeadLines("Add your phone", null);
+            Step(1, "Turn on Developer options", "In the phone's Settings, open About phone and tap Build number seven times.");
+            Step(2, "Turn on Wireless debugging", "Settings, System, Developer options, Wireless debugging. The phone and this PC must be on the same Wi-Fi.");
+            Step(3, "Scan this code", "In Wireless debugging, tap Pair device with QR code.");
+
+            bool[,] code = _phone.PairingCode;
+            if (code != null)
+            {
+                var picture = new Border { Background = Brushes.White, Width = 196, Height = 196, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 10),
+                                           Child = QrPicture(code), ToolTip = "The phone scans this code to pair with Roda" };
+                PhoneBody.Children.Add(picture);
+            }
+            var wait = Muted("Waiting for your phone...", 12);
+            wait.HorizontalAlignment = HorizontalAlignment.Center;
+            wait.Margin = new Thickness(0, 0, 0, 10);
+            PhoneBody.Children.Add(wait);
+            PhoneFootLines.Children.Add(FootLine("Cancel", null, () => _phone.CancelPairing()));
+        }
+
+        /// <summary>The QR code as one shape on an n-by-n canvas (its light border included), scaled to fit: a square per
+        /// dark module, each row's runs joined, drawn sharp.</summary>
+        private static Viewbox QrPicture(bool[,] modules)
+        {
+            int n = modules.GetLength(0);
+            var geometry = new GeometryGroup { FillRule = FillRule.Nonzero };
+            for (int y = 0; y < n; y++)
+            {
+                int x = 0;
+                while (x < n)
+                {
+                    if (!modules[y, x]) { x++; continue; }
+                    int start = x;
+                    while (x < n && modules[y, x]) x++;
+                    geometry.Children.Add(new RectangleGeometry(new Rect(start, y, x - start, 1)));
+                }
+            }
+            geometry.Freeze();
+            var path = new Path { Data = geometry, Fill = Brushes.Black };
+            RenderOptions.SetEdgeMode(path, EdgeMode.Aliased);
+            var canvas = new Canvas { Width = n, Height = n, Background = Brushes.White };
+            canvas.Children.Add(path);
+            return new Viewbox { Stretch = Stretch.Uniform, Child = canvas };
+        }
+
+        private void DrawUnauthorized()
+        {
+            HeadLines(_phone.PhoneName ?? "Your phone", _phone.Status);
+            Para("Allow USB debugging on the phone");
+            Para("A question is waiting on the phone's screen. Tick Always allow from this computer, then tap Allow.", muted: true);
+        }
+
+        private void DrawPhone(PhoneRoomStage stage)
+        {
+            HeadLines(_phone.PhoneName ?? "Your phone", _phone.Status);
+            DrawSwitch();
+            if (_phoneView == PhoneRoomRules.AppsView) DrawApps(stage);
+            else DrawScreen(stage);
+            if (stage == PhoneRoomStage.Away) PhoneFootLines.Children.Add(FootLine("Try now", "Roda also tries by itself", () => _phone.Refresh()));
+            if (_phoneView == PhoneRoomRules.AppsView && stage == PhoneRoomStage.Ready) PhoneFootLines.Children.Add(FootLine("Read the apps again", null, () => _phone.RefreshApps()));
+            PhoneFootLines.Children.Add(FootLine("Stop using this phone", "Roda forgets it; add it again at any time", () => _phone.Forget()));
+        }
+
+        // 2742A: Screen · Apps, drawn as the Programs menu's Groups · A to Z switch
+        private void DrawSwitch()
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (string view in new[] { PhoneRoomRules.Screen, PhoneRoomRules.AppsView })
+            {
+                bool on = view == _phoneView;
+                var text = new TextBlock { Text = view, FontSize = 13 };
+                text.SetResourceReference(TextBlock.ForegroundProperty, on ? "MenuBackgroundGradient" : "RodaBarText");
+                var box = new DecoBorder { CornerRadius = new CornerRadius(4), Padding = new Thickness(14, 3, 14, 3), Child = text };
+                if (on) box.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
+                else box.Background = Brushes.Transparent;
+                var b = new Button { Style = (Style)FindResource("LineButton"), Content = box, Padding = new Thickness(0), Margin = new Thickness(0) };
+                string chosen = view;
+                b.Click += (s, e) =>
+                {
+                    _phoneView = chosen;
+                    if (chosen == PhoneRoomRules.AppsView && _phone.Apps.Count == 0 && !_phone.ReadingApps) PhoneDo("apps", () => _phone.RefreshApps());
+                    RebuildPhone();
+                };
+                row.Children.Add(b);
+            }
+            var frame = new DecoBorder { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Child = row };
+            frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            frame.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
+            PhoneSwitch.Children.Add(frame);
+        }
+
+        // The whole phone (2742A): a phone-shaped picture; a click shows its screen in a window of its own (docking it
+        // in the room comes later). Under it Android's three buttons (2741A).
+        private void DrawScreen(PhoneRoomStage stage)
+        {
+            var inner = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+            var name = Plain(_phone.PhoneName ?? "", 14);
+            name.FontWeight = FontWeights.SemiBold;
+            name.TextAlignment = TextAlignment.Center;
+            inner.Children.Add(name);
+            var hint = Muted(stage == PhoneRoomStage.Away ? "Away" : "Show the screen", 12);
+            hint.TextAlignment = TextAlignment.Center;
+            hint.Margin = new Thickness(0, 4, 0, 0);
+            inner.Children.Add(hint);
+
+            var body = new DecoBorder { Width = 150, Height = 280, CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(2), Padding = new Thickness(8), Child = inner };
+            body.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+            body.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+
+            var picture = new Button { Style = (Style)FindResource("LineButton"), Content = body, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Center,
+                                       HorizontalContentAlignment = HorizontalAlignment.Center, IsEnabled = stage == PhoneRoomStage.Ready,
+                                       Opacity = PhoneRoomRules.PictureOpacity(stage), Margin = new Thickness(0, 0, 0, 6) };
+            picture.Click += (s, e) => PhoneDo("screen", () => _phone.ShowScreen());
+            picture.MouseRightButtonUp += (s, e) =>
+            {
+                e.Handled = true;
+                if (stage == PhoneRoomStage.Ready) ShowMenu(picture, new List<object> { Item("Open in its own window", true, () => PhoneDo("screen", () => _phone.ShowScreen())) });
+            };
+            PhoneBody.Children.Add(picture);
+            PhoneBody.Children.Add(NavButtons(stage));
+        }
+
+        /// <summary>Back, Home and Recent apps, drawn as Android draws them: a triangle, a ring and a square.</summary>
+        private FrameworkElement NavButtons(PhoneRoomStage stage)
+        {
+            bool works = PhoneRoomRules.ButtonsWork(stage);
+            var row = new UniformGrid { Columns = 3, Width = 150, HorizontalAlignment = HorizontalAlignment.Center, Opacity = works ? 1.0 : 0.45 };
+            row.Children.Add(NavButton(new Polygon { Points = new PointCollection { new Point(11, 0), new Point(11, 12), new Point(1, 6) }, StrokeThickness = 1.6, StrokeLineJoin = PenLineJoin.Round },
+                                       "Back", PhoneButton.Back, works));
+            row.Children.Add(NavButton(new Ellipse { Width = 12, Height = 12, StrokeThickness = 1.6 }, "Home", PhoneButton.Home, works));
+            row.Children.Add(NavButton(new Rectangle { Width = 11, Height = 11, StrokeThickness = 1.6 }, "Recent apps", PhoneButton.Recent, works));
+            return row;
+        }
+
+        private Button NavButton(Shape glyph, string name, PhoneButton key, bool works)
+        {
+            glyph.SetResourceReference(Shape.StrokeProperty, "RodaBarText");
+            var holder = new Grid { Width = 14, Height = 14, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            glyph.HorizontalAlignment = HorizontalAlignment.Center;
+            glyph.VerticalAlignment = VerticalAlignment.Center;
+            holder.Children.Add(glyph);
+            var b = new Button { Style = (Style)FindResource("LineButton"), Content = holder, Padding = new Thickness(0, 8, 0, 8), HorizontalContentAlignment = HorizontalAlignment.Center,
+                                 ToolTip = name, IsEnabled = works };
+            System.Windows.Automation.AutomationProperties.SetName(b, name);
+            b.Click += (s, e) => PhoneDo(name, () => _phone.Press(key));
+            return b;
+        }
+
+        // The phone's apps (2742A): Android's drawer, as the Android room's; each opens in a window of its own.
+        private void DrawApps(PhoneRoomStage stage)
+        {
+            IReadOnlyList<AndroidTile> apps = _phone.Apps;
+            if (apps.Count == 0)
+            {
+                Para(_phone.ReadingApps ? "Reading the phone's apps..." : stage == PhoneRoomStage.Away ? "The apps show when the phone is back." : "No apps found on the phone.", muted: true);
+                return;
+            }
+            var grid = new UniformGrid { Columns = 4, VerticalAlignment = VerticalAlignment.Top, Opacity = PhoneRoomRules.PictureOpacity(stage), IsEnabled = stage == PhoneRoomStage.Ready };
+            foreach (AndroidTile app in AndroidDrawer.Filter(apps, null)) grid.Children.Add(PhoneTile(app));
+            PhoneBody.Children.Add(grid);
+        }
+
+        private Button PhoneTile(AndroidTile app)
+        {
+            var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            FrameworkElement icon = IconFor(app, AndroidDrawer.IconDip);
+            icon.HorizontalAlignment = HorizontalAlignment.Center;
+            stack.Children.Add(icon);
+            var name = new TextBlock
+            {
+                Text = app.Name, FontSize = 11, FontFamily = RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxWidth = AndroidDrawer.CellDip - 4, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
+            };
+            name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            stack.Children.Add(name);
+            var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
+                                 HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name };
+            b.Click += (s, e) => PhoneDo("open " + app.Package, () => _phone.OpenApp(app));
+            return b;
+        }
+    }
+}
