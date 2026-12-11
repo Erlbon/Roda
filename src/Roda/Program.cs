@@ -75,6 +75,11 @@ namespace Roda
             {
                 return panelExit;
             }
+            // 11 Dec 2026: "/cursors-back" (the uninstaller) puts one's own mouse cursors back and starts nothing
+            if (RodaCursorService.TryRunFromCommandLine(args))
+            {
+                return 0;
+            }
             // Roda change (2 Dec 2026, card 482, question 455C): the watchdog copy never becomes a shell; a logon start
             // with Shift held starts Explorer instead; otherwise a logon start starts the watchdog first.
             if (Watchdog.TryRunAsWatchdog(args, out int watchdogExit))
