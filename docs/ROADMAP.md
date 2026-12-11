@@ -1229,6 +1229,9 @@ idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the 
     would name every Linux window after that client, and they would all count as one program. The fix is a case like
     the one for `ApplicationFrameHost.exe`: the Linux program's own name, matched to its Start-menu entry, with the
     distribution's name. Check on a PC first which process and window class WSLg's windows have.
+  - **A switch in the Programs menu** (Erlend, 11 Dec 2026: "I think we need a switch or a slider from the pc
+    program menu to linux"): cards 2730-2735 on the page https://claude.ai/artifact/1gqnkfu9SBkeGJMEZi4qGr (the
+    control, its stops, the words, a PC without Linux, where it opens, what search covers). Not yet answered.
   - **Where a program runs, said plainly:** a small tag in the Programs menu, "Linux (Ubuntu)", as the Machines menu
     tags each machine with its engine (1947A); Android apps (3ad) get the same kind of tag, so a novice sees where a
     program runs without learning the names.
