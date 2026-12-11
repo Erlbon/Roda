@@ -63,7 +63,7 @@ insides.
 
 Every card Erlend has decided that is not built yet, or only partly built, is in the tables below, never left to a passing mention in a review. When a card is built, its row leaves this list and its detailed row (in the section linked above each table) is marked built; when a card is decided, its row is added here. Detailed rows are never deleted.
 
-First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 130 rows: 108 not built, 22 part built (887 and 888 left the list when PR 106 built them; 2530A and 2533A, 2534A, 2535A and 2597, 2536A, 2537B and 2539A when the renaming of 11 Dec 2026 built them). 2750A to 2755A were added on 11 Dec 2026 when decided (section 3ah). A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
+First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 130 rows: 107 not built, 23 part built (2750A became part built when the Spoke-Struo repo was made on 12 Dec 2026; 887 and 888 left the list when PR 106 built them; 2530A and 2533A, 2534A, 2535A and 2597, 2536A, 2537B and 2539A when the renaming of 11 Dec 2026 built them). 2750A to 2755A were added on 11 Dec 2026 when decided (section 3ah). A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
 
 Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
 
@@ -323,7 +323,7 @@ Detail rows: [section 3ah](#3ah-decided-yes-the-code-rooms-job-dispatcher-and-qu
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 2750A | The dispatcher's code lives inside Spoke-Struo, created when the build starts | - | Not built | The Spoke-Struo repo; only a prototype exists as scripts in `docs/code-room-dispatcher-prototype` | - |
+| 2750A | The dispatcher's code lives inside Spoke-Struo, created when the build starts | - | Part built | The repo exists (12 Dec 2026, github.com/Erlbon/Spoke-Struo, Apache 2.0) with the test scripts; the dispatcher proper is not built | - |
 | 2751A | Quota numbers: measure first what a program outside the Claude app can read; then build the strip | - | Not built | The measurement and the strip | - |
 | 2752B | A job may carry a quota limit ("do not start while the 5-hour limit is above 80%", or "wait for the reset") | - | Not built | Everything | 2751A (the quota source) |
 | 2753A | Claude Code gets the first adapter; other agents run as plain commands until asked | - | Not built | The adapter file; the prototype runs plain commands only | - |
@@ -1255,8 +1255,8 @@ Erlend, 11 Dec 2026, in order: "is there absolutely NO way to have a reliable cl
 
 | Card | What | Size | Note |
 |---|---|---|---|
-| 2750A | The dispatcher's code lives inside Spoke-Struo: one repo for the Code room's engine, with the dispatcher as its first part, created when the build starts | - | Not built. Spoke-Struo has no repo yet |
-| 2751A | Where the quota numbers come from: measure first what a program outside the Claude app can read (a command, a status-line feed, a file); the quota strip is built after, from what works. Until then the strip says "unknown", never a guessed number | - | Not built |
+| 2750A | The dispatcher's code lives inside Spoke-Struo: one repo for the Code room's engine, with the dispatcher as its first part, created when the build starts | - | Part built: the repo was made on 12 Dec 2026 (github.com/Erlbon/Spoke-Struo, Apache 2.0, public) with the test dispatcher scripts and a design note; the dispatcher proper is not built |
+| 2751A | Where the quota numbers come from: measure first what a program outside the Claude app can read (a command, a status-line feed, a file); the quota strip is built after, from what works. Until then the strip says "unknown", never a guessed number | - | Measured 12 Dec 2026; account answered A (12 Dec, about 00:10): the strip shows the terminal account, labelled "Claude Code CLI (Max)", from the status-line file with its age; the app's Team account can come later. The strip itself is not built |
 | 2752B | A job may carry a limit: "do not start while the 5-hour limit is above 80%", or "wait for the reset". Jobs without a limit start as today | - | Not built; needs a quota source (2751A) |
 | 2753A | Claude Code gets the first adapter. Other agents run as plain commands until they are installed and an adapter is asked for | - | Not built |
 | 2754B | A real agent prompt job waits in the queue until Erlend presses Allow; scripts (a build check, a VM test) start on their own | - | Not built |
