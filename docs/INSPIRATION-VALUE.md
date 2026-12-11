@@ -95,7 +95,7 @@ Sorted by value, then by the lowest effort.
 | 51 | Bruno (MIT, JavaScript, 48.8k stars) | An API tester whose collections are plain files in git | low: not daily work | large | ideas only (JavaScript) | Struo |
 | 52 | Univer (Apache-2.0, TypeScript, 32.6k stars, pushed 9 Dec 2026) | A full Excel-like sheet in a web page, inside Roda's WebView2 | low: the sheet direction is ReoGrid | large | port code | the sheet (fallback) |
 | 53 | Everything (voidtools, closed) | Instant name search | low: RodaFind already does it (4c) | - | ideas only | Indago |
-| 54 | WSA-Next (wesmar) | A revived Windows Subsystem for Android | low | repo link not found | not found | Quadrum |
+| 54 | WSA-Next (wesmar, https://github.com/wesmar/wsa-next; MIT for its own code, read 11 Dec 2026) | Android 15 built from AOSP on Microsoft's WSA 2407 Windows host: apps as Windows windows, Start menu entries, notifications as Windows toasts, .apk files by double-click, Google Play in the main release (a variant without Google's apps can be built), Windows Hello as the fingerprint sensor, Bluetooth, a 6.18 kernel; an installer with a full command line (`status`, `apps`, `install-apk`, `launch`, `stop`) | high as an engine Roda uses when the person has installed it: the fullest Android on Windows today. Its own code is MIT, but it runs Microsoft's closed WSA host and vendor image, keeps Microsoft's package identity, and its Google Play release carries Google's apps; part of its Android side (`vendor/wsa`) is not published | large | engine, used if present; its MIT installer and host code (C++) to read | Android, ROADMAP section 4 "WSA-Next, used if present" |
 | 55 | Uncorked (grubwire/Uncorked) | not found: GitHub answers 404 for the repo | low | - | not found | - |
 | 56 | Soft Serve (MIT, Go, 7.3k stars) | A small command-line git server | low: archived on GitHub since the INSPIRATION entry (checked 9 Dec 2026) | - | engine | Struo |
 | 57 | AmviBackUp, FileHistoryClone | Versioned copies as plain files | low: not looked at; FileHistoryClone's licence not found | - | not found | versions engine |
@@ -133,6 +133,9 @@ Judged from each project's purpose and licence; nobody has read the code yet, an
 - **For WineDroid:** the Android Translation Layer (row 62: the same problem solved on Linux; its versions of Android's
   interfaces and its list of working apps, to compare with WineDroid's insides) and microG (row 68: Google's services,
   openly).
+- **To read, MIT:** WSA-Next (row 54): its installer and background host (C++) solve install, update by manifest,
+  .apk files from Windows, and app windows, toasts and Start menu entries on Windows, which Roda's Android room also
+  needs. Its Android images and the WSA host it runs on are not MIT and are not for Roda to ship.
 - **Settings to copy, no code:** BlissOS and Android-x86 (row 63: the QEMU settings they recommend), Waydroid (row 50:
   how it shows each app as a window, if the WSL route is tested).
 - **Nothing useful:** Redroid, Anbox, Google's Android Emulator, Genymotion, WSABuilds.

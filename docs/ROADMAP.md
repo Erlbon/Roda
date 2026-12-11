@@ -1320,6 +1320,24 @@ idle Roda has none (limit in 3af). The mockups (the stepped edge, the line, the 
     If it is ever offered, Roda sets it up and takes it away again itself, says first what changes, and asks.
   - **The free system (section 5):** on Route A Waydroid runs on Linux itself, without WSL or a custom kernel, so this
     route carries over.
+- **WSA-Next, used if present** (Erlend, 11 Dec 2026: "Did we note this? https://github.com/wesmar/wsa-next"; read
+  that day, row 54 of `INSPIRATION-VALUE.md`). The fullest Android on Windows today, and the nearest to "as on the
+  phone" for apps that need Google: Android 15 built from AOSP, apps as Windows windows with Start menu entries,
+  notifications as Windows toasts, .apk files opened by double-click, Google Play (after registering the PC with
+  Google once, which it walks the person through), Windows Hello as the fingerprint sensor, Bluetooth.
+  - **Why only if present:** its own code (installer, host, device configuration) is MIT, but it runs Microsoft's
+    closed WSA 2407 host and vendor image under Microsoft's package identity, and its main release carries Google's
+    apps. Part of its Android side (`vendor/wsa`) is not published. So Roda never fetches or ships it (what a company
+    owns in law), as with WSABuilds; the person installs it from its own releases.
+  - **What Roda would do with it:** find it, list its apps in the Android room beside WineDroid's (tagged by engine),
+    and drive it through its command line (`status`, `apps`, `install-apk`, `launch`, `stop`) for Add APK, App info
+    and Remove. Its apps already get Start menu entries, so the Programs menu finds them today.
+  - **Against "as on the phone":** apps that check the device still depend on Google's verdict for an uncertified
+    device; its README says banking apps may ask to sign in again. To check on a PC.
+  - **First checks, on a PC:** install it from its release; do its apps show in the Programs menu and on the window
+    bar with their own names and icons; do its commands answer as the README says.
+  - **Its future depends on Microsoft's host:** it works because WSA 2407's Windows side still runs on Windows 11.
+    If a Windows update breaks that, there is no fix from outside.
 - **Android on Linux, the other routes** (Erlend, 11 Dec 2026: "Are there android on Linux software?", then "yes, add
   them to the roadmap"; the projects are rows 60-66 of `INSPIRATION-VALUE.md`, from Claude's knowledge, licences to
   check). Ideas, not decided:
