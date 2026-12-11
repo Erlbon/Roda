@@ -149,14 +149,15 @@ WinHTTP and Win32; nothing is copied as it is.
 
 **The updater** (`src/net/Downloader.cpp`, `src/core/Manifest.h`, `Install.cpp`, `src/install/Unpack.*`), next to
 Roda's `ReleaseFetch.DownloadCheckedAsync` (one file of a GitHub release, checked against SHA256SUMS and GitHub's
-fingerprint, written to `.part`, then moved into place; a failure deletes the `.part`):
+fingerprint, written to `.part`, then moved into place; a failure deleted the `.part`). The first three rows were
+**ported 11 Dec 2026** as `src/Roda.Common/Updates/DownloadRules.cs` and the download in `ReleaseFetch.cs`:
 
 | WSA-Next does | Roda today | Worth taking |
 |---|---|---|
-| Resumes a broken download: the `.part` is kept, its bytes hashed again, and the rest asked for with an HTTP `Range` (200 means start over, 416 means done) | Starts over; the `.part` is deleted | **Yes.** Small, and MSJW: a dropped Wi-Fi costs nothing. A `.part` whose digest fails is still deleted |
-| Up to N attempts with a growing pause; an attempt during which the network changed is not counted, and it waits for a network to come back (Windows' network notifications, nothing polls) | One attempt | **Yes**, with .NET's `NetworkChange` events |
-| Refuses a body bigger than the size the release lists, while it downloads | Checks only after | **Yes**, one line |
-| HTTPS only; no redirect from HTTPS to HTTP; after a network error, tries HTTP/1.1, since some proxies break HTTP/2 | HttpClient's defaults | The HTTPS rules yes; the HTTP/2 fallback only if it is ever seen |
+| Resumes a broken download: the `.part` is kept, its bytes hashed again, and the rest asked for with an HTTP `Range` (200 means start over, 416 means done) | Starts over; the `.part` is deleted | **Ported.** Small, and MSJW: a dropped Wi-Fi costs nothing. A `.part` whose digest fails is still deleted |
+| Up to N attempts with a growing pause; an attempt during which the network changed is not counted, and it waits for a network to come back (Windows' network notifications, nothing polls) | One attempt | **Ported**, with .NET's `NetworkChange` events: 5 counted tries, a 60-second stall counts as a break |
+| Refuses a body bigger than the size the release lists, while it downloads | Checks only after | **Ported** |
+| HTTPS only; no redirect from HTTPS to HTTP; after a network error, tries HTTP/1.1, since some proxies break HTTP/2 | HttpClient's defaults | HTTPS only: **ported**; the HTTP/2 fallback only if it is ever seen |
 | A release manifest: many parts, each with its packed and unpacked SHA-256; only the parts whose digest changed are downloaded | One file per part (a zip) | **Later**, if a part grows large (Android images, a WineDroid prefix) |
 | Every part unpacked to `<name>.new`; only when all are complete are they renamed into place, so a failure leaves the old release running. The rename itself goes file by file | `PartState` already unpacks into a `.new-` folder before moving | Roda has the idea; nothing to add for single-zip parts |
 | The previous release kept on the server; "Roll back" installs it on request; an older release is never taken as an update | Not there | **Yes** for Roda's own update: one "Go back to the previous version" |
