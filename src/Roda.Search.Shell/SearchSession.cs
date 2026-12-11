@@ -101,6 +101,7 @@ namespace Roda.Search.Shell
 
             _rows.Clear();
             ClockRow(_input.Text);   // the leading space is what makes it a command (2558A), so not the trimmed text
+            CalcRow(text);
             MachineRows(text);
             if (programRows.Count > 0)
             {
@@ -150,6 +151,32 @@ namespace Roda.Search.Shell
             };
             _rows.Add(row);
             return row;
+        }
+
+        // Roda addition (11 Dec 2026, 1629B): a sum's answer ("250*1,08" gives "= 270"), chosen so Enter copies it. No
+        // space first: Calculator only answers what has an operator or a bracket, so names and bare numbers stay
+        // searches.
+        private void CalcRow(string text)
+        {
+            double? value = Calculator.Evaluate(text);
+            if (value == null) return;
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            string copy = Calculator.CopyText(value.Value, culture);
+            _rows.Add(SearchRow.Header("Calculator"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.Calc,
+                Title = Calculator.Display(value.Value, culture),
+                Subtitle = "Enter: copy " + copy,
+                ToolTip = text,
+                Payload = copy
+            });
+        }
+
+        private void CopyAnswer(string copy)
+        {
+            try { Clipboard.SetText(copy); }
+            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not copy: " + ex.Message); }
         }
 
         // Roda addition (7 Dec 2026, 1813B, 2117A): machines and remote computers whose names match come next, under
@@ -384,6 +411,11 @@ namespace Roda.Search.Shell
                 case SearchRowKind.Machine:
                     ConnectMachine((Roda.Machines.Machine)row.Payload);
                     break;
+
+                case SearchRowKind.Calc:
+                    _close();
+                    CopyAnswer((string)row.Payload);   // the sum stays in the field, to change it
+                    break;
             }
         }
 
@@ -443,6 +475,10 @@ namespace Roda.Search.Shell
                             RunClockRequest(quick);
                             _input.Text = "";
                         }
+                        else if (Calculator.Evaluate(_input.Text) is double sum)
+                        {
+                            CopyAnswer(Calculator.CopyText(sum, System.Globalization.CultureInfo.CurrentCulture));   // 1629B
+                        }
                         else if (FindMachines(_input.Text.Trim()) is { Count: > 0 } machines)
                         {
                             ConnectMachine(machines[0]);   // 2117A: a matching machine first
@@ -475,6 +511,11 @@ namespace Roda.Search.Shell
                 if (r.Kind != SearchRowKind.Clock || !r.CanActivate) continue;
                 _list.SelectedItem = r;
                 return;
+            }
+            // 1629B: a sum's answer, so Enter copies it
+            foreach (SearchRow r in _rows)
+            {
+                if (r.Kind == SearchRowKind.Calc) { _list.SelectedItem = r; return; }
             }
             // 2117A: otherwise the first matching machine, so Enter connects to it
             foreach (SearchRow r in _rows)

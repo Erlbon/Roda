@@ -103,7 +103,7 @@ Detail rows: [section 3g](#3g-from-the-feature-go-through-5-dec-2026-cards-1611-
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1629B | Menu-bar search box becomes the launcher: programs, files, sums, commands; Alt+Space grows it | large | Part built | Alt+Space opens the search in the centre of the screen (3aj). Missing: sums, learning what you pick (Launchy's feel), and saying which program holds Alt+Space when another one does | - |
+| 1629B | Menu-bar search box becomes the launcher: programs, files, sums, commands; Alt+Space grows it | large | Part built | Alt+Space opens the search in the centre of the screen, and sums are worked out (3aj). Missing: learning what you pick (Launchy's feel), and saying which program holds Alt+Space when another one does | - |
 | 1643A | Roda's own clipboard history | medium | Not built | Not found | "First a GitHub survey of open-source clipboard managers" |
 | 1653A | Screen readers and keyboard-only use | medium | Part built | Some work exists (`AccessibleNames.cs`, `AccessibleBorder.cs`, names on controls); no full pass | "before a release that is called finished" |
 | 1611B | Alt+Tab: check in the VM what Windows shows without Explorer, then decide | small | Not built | Test only | VM round |
@@ -1199,7 +1199,8 @@ a visual transition".
 | The box grows into it | When the menu-bar box is open with text in it, Alt+Space moves the text over to the centre and closes the box |
 | Closing | Only a click outside it (on the dimmed screen, the menu bar, RodaBar or another screen) or Alt+Space again; a window that comes forward by itself, or Alt+Tab, leaves it open. Esc empties the field. Choosing a result also closes it, so what it opened is not left under it. It keeps its text, chosen whole when it opens again: typing starts a new search, Enter repeats the last one |
 | The code | `Roda.Search.Shell`: `CentreSearchWindow` (the window) and `SearchSession` (the searching, moved out of `FileSearchBox` so the box and the centre search the same way). It stays in Roda, not in Spoke-Indago: it searches Roda's Programs list, clock and machines as well as files. The key goes through the ToggleSearch command with `("centre", true)` |
-| Still open | The rest of 1629B: sums, learning what you pick, and naming the program that holds Alt+Space when Roda cannot have it (Windows does not say which program holds a key, so this needs another way). The "What is where" card (2012) lists the key by itself through its description; its picture has no label for the centre search yet. Not yet tried on Windows |
+| Sums | Erlend, 11 Dec 2026: "I am thinking calc is a given". In both search fields, typed straight in: "250*1,08", "(2+3)^2", "sqrt(2)", "=17/4". The answer is the first row ("= 270", in the user's way of writing numbers) and is chosen, so Enter copies it without digit grouping; the sum stays in the field. A decimal point or comma; + - * / × ÷ ^ and brackets; pi and e; sqrt, abs, round, floor, ceil, ln, log. Left out on purpose: percent and sin/cos/tan, which each mean two things. A bare number or a name is never a sum. Roda's own code (`Roda.Common/Calculator.cs`, CalculatorTests) |
+| Still open | The rest of 1629B: learning what you pick, and naming the program that holds Alt+Space when Roda cannot have it (Windows does not say which program holds a key, so this needs another way). The "What is where" card (2012) lists the key by itself through its description; its picture has no label for the centre search yet. Not yet tried on Windows |
 
 ## 4. Later (ask again when this list is planned)
 

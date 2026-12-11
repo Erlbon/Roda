@@ -3288,6 +3288,8 @@
   "Programs, files, machines and the clock": "Programmer, filer, maskiner og klokken",
   "Programs, files and the clock": "Programmer, filer og klokken",
   "Roda search": "Roda-søk",
+  "Calculator": "Kalkulator",
+  "Sums are worked out as you type: 250*1,08 or (2+3)^2 or sqrt(2). Enter copies the answer.": "Regnestykker regnes ut mens du skriver: 250*1,08 eller (2+3)^2 eller sqrt(2). Enter kopierer svaret.",
   "Type a few letters of a program, a file or a folder. Enter opens the chosen row, or the search window with every match.": "Skriv noen bokstaver av et program, en fil eller en mappe. Enter åpner den valgte raden, eller søkevinduet med alle treff.",
   "A space first makes it a command: \" timer 25\", \" stopwatch\", \" until 24.12\", \" task Call the bank\".": "Et mellomrom først gjør det til en kommando: \" timer 25\", \" stopwatch\", \" until 24.12\", \" task Ring banken\".",
   "Up and Down choose a row. Alt+Space or a click outside closes the search.": "Opp og Ned velger en rad. Alt+Mellomrom eller et klikk utenfor lukker søket.",
