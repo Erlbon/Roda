@@ -127,11 +127,24 @@ namespace Roda.AppGrabber.Tests
         [InlineData("Foo Licence", @"C:\Start\Foo\Foo Licence.lnk", @"C:\Program Files\Foo\licence.rtf", true)]
         [InlineData("Python 3.12 Module Docs (64-bit)", @"C:\Start\Python 3.12\Python 3.12 Module Docs (64-bit).lnk", @"C:\Python312\python.exe", true)]
         [InlineData("Sample Desktop Apps", @"C:\Start\Kits\Sample Desktop Apps.lnk", @"C:\Kits\Shortcuts\DesktopAppsSamples.url", true)]
+        [InlineData("Foo Website", @"C:\Start\Foo\Foo Website.lnk", @"C:\Program Files\Foo\foo.exe", true)]
+        [InlineData("WinHTTrack Website Copier", @"C:\Start\WinHTTrack\WinHTTrack Website Copier.lnk", @"C:\Program Files\WinHTTrack\WinHTTrack.exe", false)]
         [InlineData("Foo", @"C:\Start\Foo\Foo.lnk", @"C:\Program Files\Foo\foo.exe", false)]
         [InlineData("Visual Studio Installer", @"C:\Start\VS\Visual Studio Installer.lnk", @"C:\Program Files\VS\setup.exe", false)]
         [InlineData("Get Help", "appx:Microsoft.GetHelp_8wekyb3d8bbwe!App", "Microsoft.GetHelp_8wekyb3d8bbwe!App", false)]
         public void Shortcuts_that_are_not_programs_are_helpers(string name, string path, string target, bool helper) =>
             Assert.Equal(helper, ProgramClassifier.IsHelper(name, path, target));
+
+        [Theory]
+        [InlineData("Uninstall", @"C:\Start Menu\Programs\AIMP\Uninstall.lnk", "Uninstall (AIMP)")]
+        [InlineData("Uninstall", @"C:\Start Menu\Programs\FileZilla FTP Client\Uninstall.lnk", "Uninstall (FileZilla FTP Client)")]
+        [InlineData("Uninstall", @"C:\Start Menu\Programs\K-Lite Codec Pack\Uninstall\Uninstall.lnk", "Uninstall (K-Lite Codec Pack)")]
+        [InlineData("Readme", @"C:\Start Menu\Programs\Open-Shell\Readme.lnk", "Readme (Open-Shell)")]
+        [InlineData("Uninstall CPU-Z", @"C:\Start Menu\Programs\CPUID\CPU-Z\Uninstall CPU-Z.lnk", "Uninstall CPU-Z")]
+        [InlineData("Uninstall", @"C:\Start Menu\Programs\Uninstall.lnk", "Uninstall")]
+        [InlineData("Uninstall", null, "Uninstall")]
+        public void A_helper_says_which_program_it_belongs_to(string name, string path, string expected) =>
+            Assert.Equal(expected, ProgramClassifier.HelperName(name, path));
 
         [Fact]
         public void A_desktop_file_states_its_own_categories()

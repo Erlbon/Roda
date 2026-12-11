@@ -226,7 +226,7 @@ vmware workstation pro	System;Emulator	hand
 oracle virtualbox	System;Emulator	hand
 oracle vm virtualbox	System;Emulator	hand
 virtualbox	System;Emulator	hand
-docker desktop	Development	hand
+docker desktop	System	hand
 wsl	System;Emulator	hand
 nvidia control panel	Settings;HardwareSettings	hand
 geforce experience	Settings;HardwareSettings	hand

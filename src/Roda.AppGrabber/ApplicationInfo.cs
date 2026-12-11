@@ -275,6 +275,10 @@ namespace Roda.AppGrabber
         /// readme, a web link). Hidden from the Programs menu; the search still finds it. Not saved.</summary>
         public bool IsHelper { get; set; }
 
+        /// <summary>Roda addition (11 Dec 2026): what the shortcut passes to its program, so the menu can tell a program
+        /// from a text file or a settings panel opened through one (ProgramFilter). Read from the shortcut; not saved.</summary>
+        public string Arguments { get; set; }
+
         /// <summary>Roda addition (10 Dec 2026, 2650A): an Android app, made by the Android room as a shortcut in a
         /// Start menu folder "Android apps" (2651A). Its icon gets a small green mark.</summary>
         public bool IsAndroid => IsAndroidShortcut(path);
