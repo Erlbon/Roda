@@ -24,6 +24,16 @@ namespace Roda.MenuBar
             set => SetValue(InkProperty, value);
         }
 
+        /// <summary>The hub's own colour, for an icon set that gives it one; else the hub is drawn in the ink.</summary>
+        public static readonly DependencyProperty HubProperty = DependencyProperty.Register(
+            nameof(Hub), typeof(Brush), typeof(WheelMark), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public Brush Hub
+        {
+            get => (Brush)GetValue(HubProperty);
+            set => SetValue(HubProperty, value);
+        }
+
         public WheelMark()
         {
             UseLayoutRounding = true;
@@ -32,7 +42,7 @@ namespace Roda.MenuBar
 
         protected override Size MeasureOverride(Size available) => new Size(MarkSize, MarkSize);
 
-        protected override void OnRender(DrawingContext dc) => Draw(dc, VisualTreeHelper.GetDpi(this).DpiScaleX, Ink);
+        protected override void OnRender(DrawingContext dc) => Draw(dc, VisualTreeHelper.GetDpi(this).DpiScaleX, Ink, Hub);
 
         protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
         {
@@ -41,7 +51,7 @@ namespace Roda.MenuBar
         }
 
         /// <summary>Draws the wheel from (0, 0) at a scaling (1 = 100 %). Worked out in screen pixels.</summary>
-        public static void Draw(DrawingContext dc, double dpi, Brush ink)
+        public static void Draw(DrawingContext dc, double dpi, Brush ink, Brush hubInk = null)
         {
             double size = Math.Round(MarkSize * dpi), centre = size / 2;
             double line = IconLine.LinePixels(dpi);
@@ -58,7 +68,9 @@ namespace Roda.MenuBar
                 double x = Math.Cos(a), y = Math.Sin(a);
                 dc.DrawLine(pen, new Point(centre + start * x, centre + start * y), new Point(centre + rim * x, centre + rim * y));
             }
-            dc.DrawEllipse(ink, null, new Point(centre, centre), hub, hub);
+            // a coloured hub is a little larger, so the colour is seen
+            if (hubInk != null) hub = size * 11 / 69;
+            dc.DrawEllipse(hubInk ?? ink, null, new Point(centre, centre), hub, hub);
             dc.Pop();
         }
     }

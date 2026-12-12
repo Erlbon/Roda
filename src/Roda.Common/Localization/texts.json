@@ -3344,6 +3344,10 @@
   "Windows or another program already uses this key; pick another.": "Windows eller et annet program bruker allerede denne hurtigtasten; velg en annen.",
   "How much of what is behind shows through the menu bar, the status panel, the program panel and the window bar. Each theme keeps its own step; Glass starts at Strong.": "Hvor mye av det som ligger bak, som synes gjennom menylinjen, statuspanelet, programpanelet og vinduslinjen. Hvert tema har sitt eget trinn; Glass starter på Sterk.",
   "Follow Windows' light/dark setting": "Følg Windows-innstillingen for lys/mørk",
+  "Icons:": "Ikoner:",
+  "Thin lines": "Tynne streker",
+  "Colour and brass": "Farger og messing",
+  "Thin lines, or colour with brass buttons for sleep, sign out, restart and shut down.": "Tynne streker, eller farger med messingknapper for hvilemodus, logg av, start på nytt og slå av.",
   "Roda changes theme when Windows changes between light and dark (Windows mode: the taskbar and Start).": "Roda bytter tema når Windows bytter mellom lys og mørk (Windows-modus: oppgavelinjen og Start).",
   "When Windows is dark:": "Når Windows er i mørk modus:",
   "When Windows is light:": "Når Windows er i lys modus:",
@@ -5819,7 +5823,9 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Colour": "keep (icon set name, saved in settings)",
   "Thin": "name (the attached property IconLine.Thin, set in XAML; never shown)",
+  "Icon.": "resource key prefix (IconSets.Key; never shown)",
   "Wi-Fi": "name (the same in Norwegian; the search fields' header for the Wi-Fi command)",
   "Centre search": "log (names the centre search in the log, SearchSession)",
   "AUTO POWER-OFF": "name (printed on the pocket calculator in the centre search, as on the real ones)",
