@@ -35,6 +35,9 @@
     <ProjectReference Include="..\Roda.Ai\Roda.Ai.csproj" />
     <!-- The screen grabber (Spoke-Fanum, Spokes/Spoke-Fanum, since 11 Dec 2026) -->
     <ProjectReference Include="..\..\Spokes\Spoke-Fanum\src\Fanum.Engine\Fanum.Engine.csproj" />
+    <!-- Console games in the Games room, started with ares (Spoke-Otium, Spokes/Spoke-Otium, since 12 Dec 2026;
+         roadmap 3ao, step E4) -->
+    <ProjectReference Include="..\..\Spokes\Spoke-Otium\src\Otium.Engine\Otium.Engine.csproj" />
   </ItemGroup>
 
 </Project>
