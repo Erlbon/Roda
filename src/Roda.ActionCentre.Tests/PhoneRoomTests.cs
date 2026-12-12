@@ -65,6 +65,25 @@ namespace Roda.ActionCentre.Tests
         private const double AppBarPanelWidth = 260;
 
         [Fact]
+        public void ThePanelIsWideForAppsAndTheDockedScreen_AndNarrowOtherwise()
+        {
+            double Width(string room, PhoneRoomStage stage, string view, bool own = false) => PhoneRoomRules.PanelWidth(room, stage, view, own, AppBarPanelWidth);
+            const double wide = PhoneRoomRules.DockedWidthDip;
+            Assert.Equal(wide, Width(PanelRooms.Android, PhoneRoomStage.NoPhone, PhoneRoomRules.Screen));
+            Assert.Equal(wide, Width(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.Screen));
+            Assert.Equal(wide, Width(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.AppsView));
+            Assert.Equal(wide, Width(PanelRooms.Phone, PhoneRoomStage.Away, PhoneRoomRules.AppsView));
+            Assert.Equal(wide, Width(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.AppsView, own: true));
+            // the phone's picture (its own window, or away) and the cards keep the narrow panel, as Programs does
+            Assert.Equal(AppBarPanelWidth, Width(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.Screen, own: true));
+            Assert.Equal(AppBarPanelWidth, Width(PanelRooms.Phone, PhoneRoomStage.Away, PhoneRoomRules.Screen));
+            Assert.Equal(AppBarPanelWidth, Width(PanelRooms.Phone, PhoneRoomStage.NoPhone, PhoneRoomRules.AppsView));
+            Assert.Equal(AppBarPanelWidth, Width(PanelRooms.Phone, PhoneRoomStage.Pairing, PhoneRoomRules.Screen));
+            Assert.Equal(AppBarPanelWidth, Width(PanelRooms.Programs, PhoneRoomStage.Ready, PhoneRoomRules.AppsView));
+            Assert.Equal(7, AndroidDrawer.Columns(wide - 24));
+        }
+
+        [Fact]
         public void DockedScreenKeepsThePhonesShapeAndIsCentred()
         {
             // a tall spot: the width decides

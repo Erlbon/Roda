@@ -76,6 +76,41 @@ namespace Roda.Machines
 
         /// <summary>Or the string resource that holds it (0x7fTTEEEE).</summary>
         public uint LabelResource { get; set; }
+
+        /// <summary>&lt;application android:icon&gt;: the resource that holds the app's icon; 0 when it names none.</summary>
+        public uint IconResource { get; set; }
+    }
+
+    /// <summary>One value of a resource in resources.arsc, with what its configuration says about the screen.</summary>
+    public sealed class ResourceValue
+    {
+        /// <summary>The configuration's density in dots per inch (160, 240, 320, 480, 640); 0 for none given.</summary>
+        public int Density { get; init; }
+
+        /// <summary>The configuration's lowest Android version (26 for "-v26"); 0 for none given.</summary>
+        public int Sdk { get; init; }
+
+        /// <summary>Android's value type: 3 a string (a file's path for a picture), 0x1c to 0x1f a colour.</summary>
+        public byte Type { get; init; }
+
+        public uint Data { get; init; }
+
+        /// <summary>The string, when the value is one; else null.</summary>
+        public string Text { get; init; }
+
+        public bool IsColour => Type >= 0x1c && Type <= 0x1f;
+    }
+
+    /// <summary>An adaptive icon's two layers (Android 8 and newer), as its XML names them.</summary>
+    public sealed class AdaptiveIcon
+    {
+        /// <summary>The background's resource; 0 when it is a colour written in the XML.</summary>
+        public uint BackgroundResource { get; init; }
+
+        /// <summary>The background's colour (AARRGGBB), when the XML writes one.</summary>
+        public uint? BackgroundColour { get; init; }
+
+        public uint ForegroundResource { get; init; }
     }
 
     public static class ApkFile
@@ -251,6 +286,7 @@ namespace Roda.Machines
         private const ushort XmlStartElement = 0x0102, XmlEndElement = 0x0103, XmlResourceMap = 0x0180;
         private const ushort TablePackage = 0x0200, TableTypeChunk = 0x0201;
         private const byte TypeReference = 0x01, TypeString = 0x03, TypeIntFirst = 0x10, TypeIntLast = 0x1f;
+        private const uint AttrIcon = 0x01010002, AttrDrawable = 0x01010199;
         private const uint AttrLabel = 0x01010001, AttrVersionCode = 0x0101021b, AttrVersionName = 0x0101021c, AttrVersionCodeMajor = 0x01010576;
         private const uint None = 0xFFFFFFFF;
 
@@ -380,6 +416,7 @@ namespace Roda.Machines
                                 if (dataType == TypeReference) info.LabelResource = data;
                                 else info.Label = Text();
                             }
+                            else if ((id == AttrIcon || (id == 0 && name == "icon")) && dataType == TypeReference) info.IconResource = data;
                         }
                     }
                     if (application) break;  // all that is needed
@@ -491,6 +528,195 @@ namespace Roda.Machines
                 p += size;
             }
             return best;
+        }
+
+        /// <summary>
+        /// Every value a resource (0x7fTTEEEE) has in resources.arsc, one per configuration, with references to other
+        /// resources followed. Empty when there is none, or the table cannot be read.
+        /// </summary>
+        public static IReadOnlyList<ResourceValue> ResourceValues(byte[] arsc, uint id)
+        {
+            var list = new List<ResourceValue>();
+            if (arsc != null) Values(new Bytes(arsc), id, list, 0);
+            return list;
+        }
+
+        private static void Values(Bytes b, uint id, List<ResourceValue> list, int depth)
+        {
+            if (depth > 4 || b.U16(0) != TableType) return;
+            var values = new StringPool();
+            uint packageId = id >> 24, typeId = (id >> 16) & 0xFF, entryIndex = id & 0xFFFF;
+            for (long p = b.U16(2); b.Has(p, 8);)
+            {
+                ushort type = b.U16(p);
+                uint size = b.U32(p + 4);
+                if (size < 8 || !b.Has(p, size)) break;
+                if (type == StringPoolType) values.Load(b, p, size);
+                if (type == TablePackage && b.U32(p + 8) == packageId)
+                {
+                    for (long q = p + b.U16(p + 2); q + 8 <= p + size;)
+                    {
+                        uint chunkSize = b.U32(q + 4);
+                        if (chunkSize < 8 || q + chunkSize > p + size) break;
+                        if (b.U16(q) == TableTypeChunk && b.U8(q + 8) == typeId)
+                        {
+                            byte flags = b.U8(q + 9);
+                            uint count = b.U32(q + 12), entries = b.U32(q + 16);
+                            long offsets = q + b.U16(q + 2);
+                            uint offset = None;
+                            if ((flags & 0x01) != 0)
+                            {
+                                long end = q + chunkSize, pairs = offsets < end ? Math.Min(count, (end - offsets) / 4) : 0;
+                                for (long i = 0; i < pairs; i++)
+                                    if (b.U16(offsets + i * 4) == entryIndex)
+                                    {
+                                        offset = b.U16(offsets + i * 4 + 2) * 4u;
+                                        break;
+                                    }
+                            }
+                            else if (entryIndex < count)
+                            {
+                                if ((flags & 0x02) != 0)
+                                {
+                                    ushort v = b.U16(offsets + entryIndex * 2);
+                                    if (v != 0xFFFF) offset = v * 4u;
+                                }
+                                else offset = b.U32(offsets + entryIndex * 4);
+                            }
+                            if (offset != None)
+                            {
+                                long entry = q + entries + offset;
+                                ushort entryFlags = b.U16(entry + 2);
+                                byte dataType = 0;
+                                uint data = 0;
+                                bool has = false;
+                                if ((entryFlags & 0x0008) != 0)
+                                {
+                                    dataType = (byte)(entryFlags >> 8);
+                                    data = b.U32(entry + 4);
+                                    has = true;
+                                }
+                                else if ((entryFlags & 0x0001) == 0)
+                                {
+                                    long value = entry + b.U16(entry);
+                                    dataType = b.U8(value + 3);
+                                    data = b.U32(value + 4);
+                                    has = true;
+                                }
+                                long config = q + 20;
+                                int density = b.U16(config + 14), sdk = b.U16(config + 24);
+                                if (density >= 0xFFFE) density = 0;   // "anydpi" and "nodpi" name no density
+                                if (has && dataType == TypeReference)
+                                {
+                                    if (data != id) Values(b, data, list, depth + 1);
+                                }
+                                else if (has)
+                                {
+                                    list.Add(new ResourceValue
+                                    {
+                                        Density = density, Sdk = sdk, Type = dataType, Data = data,
+                                        Text = dataType == TypeString ? values.Get(data) : null,
+                                    });
+                                }
+                            }
+                        }
+                        q += chunkSize;
+                    }
+                }
+                p += size;
+            }
+        }
+
+        /// <summary>
+        /// An adaptive icon's XML (res/mipmap-anydpi-v26/ic_launcher.xml, in Android's binary form): the drawables its
+        /// background and foreground name. Null when it is not an adaptive icon, or a layer is built from more than
+        /// one drawable (an inset, a layer list): Roda does not draw those.
+        /// </summary>
+        public static AdaptiveIcon ParseAdaptiveIcon(byte[] axml)
+        {
+            if (axml == null) return null;
+            var b = new Bytes(axml);
+            if (b.U16(0) != XmlType || b.U32(4) > axml.Length) return null;
+            var strings = new StringPool();
+            var resourceIds = new List<uint>();
+            uint background = 0, foreground = 0;
+            uint? colour = null;
+            bool adaptive = false, hasBackground = false, hasForeground = false;
+            int depth = 0;
+            for (long p = b.U16(2); b.Has(p, 8);)
+            {
+                ushort type = b.U16(p), header = b.U16(p + 2);
+                uint size = b.U32(p + 4);
+                if (size < 8 || !b.Has(p, size)) break;
+                if (type == StringPoolType) strings.Load(b, p, size);
+                else if (type == XmlResourceMap)
+                {
+                    for (long i = p + header; i + 4 <= p + size; i += 4) resourceIds.Add(b.U32(i));
+                }
+                else if (type == XmlEndElement) depth--;
+                else if (type == XmlStartElement)
+                {
+                    depth++;
+                    long ext = p + header;
+                    string element = strings.Get(b.U32(ext + 4));
+                    if (depth == 1)
+                    {
+                        if (element != "adaptive-icon") return null;
+                        adaptive = true;
+                    }
+                    else if (depth > 2) return null;   // a layer made of other drawables
+                    else if (element == "background" || element == "foreground")
+                    {
+                        bool isBackground = element == "background";
+                        long start = ext + b.U16(ext + 8), step = b.U16(ext + 10), count = b.U16(ext + 12);
+                        for (long i = 0; i < count && step >= 20; i++)
+                        {
+                            long a = start + i * step;
+                            uint nameIndex = b.U32(a + 4), data = b.U32(a + 16);
+                            byte dataType = b.U8(a + 15);
+                            uint id = nameIndex < resourceIds.Count ? resourceIds[(int)nameIndex] : 0;
+                            if (id != AttrDrawable && !(id == 0 && strings.Get(nameIndex) == "drawable")) continue;
+                            if (dataType == TypeReference)
+                            {
+                                if (isBackground) { background = data; hasBackground = true; }
+                                else { foreground = data; hasForeground = true; }
+                            }
+                            else if (isBackground && dataType >= 0x1c && dataType <= 0x1f)
+                            {
+                                colour = data;
+                                hasBackground = true;
+                            }
+                        }
+                    }
+                }
+                p += size;
+            }
+            if (!adaptive || !hasBackground || !hasForeground) return null;
+            return new AdaptiveIcon { BackgroundResource = background, BackgroundColour = colour, ForegroundResource = foreground };
+        }
+
+        /// <summary>
+        /// Cuts bytes that hold Android's binary files one after the other (as "unzip -p" prints several) into the
+        /// manifest and the resource table, whichever comes first. A part that is not there is null.
+        /// </summary>
+        public static (byte[] Manifest, byte[] Table) SplitManifestAndTable(byte[] data)
+        {
+            byte[] manifest = null, table = null;
+            if (data == null) return (null, null);
+            var b = new Bytes(data);
+            for (long p = 0; b.Has(p, 8);)
+            {
+                ushort type = b.U16(p);
+                uint size = b.U32(p + 4);
+                if (size < 8 || !b.Has(p, size)) break;
+                byte[] part = new byte[size];
+                Array.Copy(data, p, part, 0, size);
+                if (type == XmlType && manifest == null) manifest = part;
+                else if (type == TableType && table == null) table = part;
+                else break;
+                p += size;
+            }
+            return (manifest, table);
         }
     }
 }

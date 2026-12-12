@@ -333,6 +333,10 @@ namespace Roda.ActionCentre
             PhoneBody.Children.Add(_dockSpot);
         }
 
+        /// <summary>The panel's width for the room and view shown now (PhoneRoomRules.PanelWidth).</summary>
+        private double RoomWidth() =>
+            PhoneRoomRules.PanelWidth(_room, _phone?.Stage ?? PhoneRoomStage.NoPhone, _phoneView, _phone?.OwnWindow ?? false, PanelWidthDip);
+
         private bool DockWanted => _phone != null && IsShown && !_sliding && PhoneRoomRules.Docks(_room, _phone.Stage, _phoneView, _phone.OwnWindow);
 
         /// <summary>
@@ -342,7 +346,7 @@ namespace Roda.ActionCentre
         private void UpdateDock()
         {
             bool docks = _phone != null && PhoneRoomRules.Docks(_room, _phone.Stage, _phoneView, _phone.OwnWindow);
-            SetWidth(docks ? PhoneRoomRules.DockedWidthDip : PanelWidthDip);
+            SetWidth(RoomWidth());
             if (_phone == null) return;
             if (docks && IsShown)
             {
@@ -428,12 +432,13 @@ namespace Roda.ActionCentre
         private void DrawApps(PhoneRoomStage stage)
         {
             IReadOnlyList<AndroidTile> apps = _phone.Apps;
+            if (stage == PhoneRoomStage.Ready && apps.Count > 0) PhoneDo("icons", () => _phone.WantIcons());
             if (apps.Count == 0)
             {
                 Para(_phone.ReadingApps ? "Reading the phone's apps..." : stage == PhoneRoomStage.Away ? "The apps show when the phone is back." : "No apps found on the phone.", muted: true);
                 return;
             }
-            var grid = new UniformGrid { Columns = 4, VerticalAlignment = VerticalAlignment.Top, Opacity = PhoneRoomRules.PictureOpacity(stage), IsEnabled = stage == PhoneRoomStage.Ready };
+            var grid = new UniformGrid { Columns = AndroidDrawer.Columns(RoomWidth() - 24), VerticalAlignment = VerticalAlignment.Top, Opacity = PhoneRoomRules.PictureOpacity(stage), IsEnabled = stage == PhoneRoomStage.Ready };
             foreach (AndroidTile app in AndroidDrawer.Filter(apps, null)) grid.Children.Add(PhoneTile(app));
             PhoneBody.Children.Add(grid);
         }

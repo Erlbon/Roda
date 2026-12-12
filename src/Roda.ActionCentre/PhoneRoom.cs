@@ -81,6 +81,10 @@ namespace Roda.ActionCentre
         /// <summary>Reads the apps again.</summary>
         void RefreshApps();
 
+        /// <summary>The Apps view is on screen: reads the icons that are missing, in the background (Changed follows
+        /// as they come). Does nothing when they are read, or being read.</summary>
+        void WantIcons();
+
         /// <summary>Stops using this phone: Roda forgets it (the phone keeps its own pairing until it is removed there).</summary>
         void Forget();
 
@@ -146,6 +150,20 @@ namespace Roda.ActionCentre
         /// not sent to a window of its own.</summary>
         public static bool Docks(string room, PhoneRoomStage stage, string view, bool ownWindow) =>
             room == PanelRooms.Phone && stage == PhoneRoomStage.Ready && view == Screen && !ownWindow;
+
+        /// <summary>
+        /// The panel's width in DIP for what it shows (12 Dec 2026, Erlend: "can we make the android panel wider?"):
+        /// wide (as with the docked screen, 2665A) for the Android room and for the Phone room while it shows a phone,
+        /// on Screen docked or on Apps, so the apps get seven columns and the Phone room keeps one width between
+        /// Screen and Apps; else <paramref name="narrow"/> (Programs, and the Phone room's cards).
+        /// </summary>
+        public static double PanelWidth(string room, PhoneRoomStage stage, string view, bool ownWindow, double narrow)
+        {
+            if (room == PanelRooms.Android) return DockedWidthDip;
+            if (room != PanelRooms.Phone) return narrow;
+            if (Docks(room, stage, view, ownWindow)) return DockedWidthDip;
+            return HasSwitch(stage) && View(view, stage) == AppsView ? DockedWidthDip : narrow;
+        }
 
         /// <summary>
         /// Where the docked screen goes inside its spot: as large as fits with the phone's shape (height over width),

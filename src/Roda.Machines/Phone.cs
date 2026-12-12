@@ -202,6 +202,23 @@ namespace Roda.Machines
             return list;
         }
 
+        /// <summary>"pm list packages -f": "package:/data/app/~~x==/org.example-y==/base.apk=org.example" a line; each
+        /// app's package and where its APK is on the phone.</summary>
+        public static IReadOnlyDictionary<string, string> PackagePaths(string output)
+        {
+            var map = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (string raw in Lines(output))
+            {
+                string line = raw.Trim();
+                if (!line.StartsWith("package:", StringComparison.Ordinal)) continue;
+                int cut = line.LastIndexOf('=');
+                if (cut <= 8 || cut == line.Length - 1) continue;
+                string path = line.Substring(8, cut - 8), package = line.Substring(cut + 1);
+                if (path.EndsWith(".apk", StringComparison.OrdinalIgnoreCase) && LooksLikePackage(package)) map[package] = path;
+            }
+            return map;
+        }
+
         private static bool LooksLikePackage(string s) =>
             !string.IsNullOrEmpty(s) && s.Contains('.') && !s.Contains(' ') && char.IsLetter(s[0]) && s.All(c => char.IsLetterOrDigit(c) || c == '.' || c == '_');
 
@@ -281,6 +298,9 @@ namespace Roda.Machines
     /// <summary>scrcpy's command line for a <see cref="PhoneView"/>. Kept apart from starting it, so it can be tested.</summary>
     public static class ScrcpyCommand
     {
+        /// <summary>How much sound scrcpy keeps in hand for a phone on Wi-Fi, in milliseconds (its own default is 50).</summary>
+        public const int WirelessSoundBufferMs = 200;
+
         public static IReadOnlyList<string> Arguments(PhoneView v)
         {
             if (v == null || string.IsNullOrWhiteSpace(v.Serial)) throw new ArgumentException("a phone is needed");
@@ -293,6 +313,9 @@ namespace Roda.Machines
                 a.Add("--start-app=" + v.App);
             }
             if (!v.SoundOnPc) a.Add("--no-audio");
+            // Over Wi-Fi the sound arrives unevenly, and scrcpy's own 50 ms of buffer runs dry, heard as cut-outs: keep
+            // more in hand there. A cable is steady, so it keeps scrcpy's short delay.
+            else if (PhoneParse.IsWireless(v.Serial)) a.Add("--audio-buffer=" + WirelessSoundBufferMs);
             if (v.X != null) a.Add("--window-x=" + v.X.Value);
             if (v.Y != null) a.Add("--window-y=" + v.Y.Value);
             if (v.Width != null) a.Add("--window-width=" + v.Width.Value);
@@ -428,6 +451,92 @@ namespace Roda.Machines
         {
             var (ok, output) = await RunAsync(new[] { "-s", serial, "shell", "getprop", "ro.build.version.sdk" }, 8000, cancel).ConfigureAwait(false);
             return ok && int.TryParse(output?.Trim(), out int level) ? level : 0;
+        }
+
+        /// <summary>Where each app's APK is on the phone; empty when the phone does not say.</summary>
+        public async Task<IReadOnlyDictionary<string, string>> PackagePathsAsync(string serial, CancellationToken cancel = default)
+        {
+            var (ok, output) = await RunAsync(new[] { "-s", serial, "shell", "pm", "list", "packages", "-f" }, 30000, cancel).ConfigureAwait(false);
+            return ok ? PhoneParse.PackagePaths(output) : new Dictionary<string, string>();
+        }
+
+        /// <summary>
+        /// Entries of an APK on the phone, read there with the phone's own unzip (Android 11 and newer) and sent as
+        /// they are, one after the other; the APK is not copied. Null when it cannot be read, a name is not a plain
+        /// path, or it is larger than <paramref name="limit"/> bytes.
+        /// </summary>
+        public async Task<byte[]> ReadFromApkAsync(string serial, string apk, IReadOnlyList<string> entries, int limit = 64 << 20, CancellationToken cancel = default)
+        {
+            if (!ApkIcon.IsPlainPath(apk) || entries == null || entries.Count == 0 || !entries.All(ApkIcon.IsPlainPath)) return null;
+            string command = "unzip -p '" + apk + "' " + string.Join(" ", entries.Select(e => "'" + e + "'"));
+            return await ExecOutAsync(serial, command, limit, 60000, cancel).ConfigureAwait(false);
+        }
+
+        /// <summary>Sends Roda's helper (PhoneHelper) to the phone's temporary folder. True when it is there.</summary>
+        public async Task<bool> SendHelperAsync(string serial, CancellationToken cancel = default)
+        {
+            string local = PhoneHelper.LocalFile();
+            if (local == null) return false;
+            var (ok, _) = await RunAsync(new[] { "-s", serial, "push", local, PhoneHelper.OnPhone }, 30000, cancel).ConfigureAwait(false);
+            return ok;
+        }
+
+        /// <summary>
+        /// The icons of these apps as Android itself draws them, through Roda's helper on the phone (send it first):
+        /// a PNG per package, none for a package Android has no icon for. Null when the helper did not run to its end.
+        /// </summary>
+        public async Task<IReadOnlyDictionary<string, byte[]>> HelperIconsAsync(string serial, IReadOnlyList<string> packages, CancellationToken cancel = default)
+        {
+            if (packages == null || packages.Count == 0 || !packages.All(ScrcpyCommand.IsPackage)) return null;
+            byte[] output = await ExecOutAsync(serial, PhoneHelper.Command(packages), 32 << 20, 90000, cancel).ConfigureAwait(false);
+            return PhoneHelper.Parse(output);
+        }
+
+        /// <summary>Runs a command on the phone and returns what it prints, as bytes ("adb exec-out"); null when it
+        /// fails, prints nothing, or prints more than <paramref name="limit"/> bytes.</summary>
+        private async Task<byte[]> ExecOutAsync(string serial, string command, int limit, int timeoutMs, CancellationToken cancel)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo(Exe)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    WorkingDirectory = Path.GetDirectoryName(Exe),
+                };
+                foreach (string a in new[] { "-s", serial, "exec-out", command }) psi.ArgumentList.Add(a);
+                using var p = Process.Start(psi);
+                if (p == null) return null;
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+                timeout.CancelAfter(timeoutMs);
+                var error = p.StandardError.ReadToEndAsync(timeout.Token);
+                var memory = new MemoryStream();
+                var buffer = new byte[81920];
+                try
+                {
+                    int n;
+                    while ((n = await p.StandardOutput.BaseStream.ReadAsync(buffer, timeout.Token).ConfigureAwait(false)) > 0)
+                    {
+                        if (memory.Length + n > limit) { try { p.Kill(true); } catch (InvalidOperationException) { } return null; }
+                        memory.Write(buffer, 0, n);
+                    }
+                    await p.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+                    await error.ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    try { p.Kill(true); } catch (InvalidOperationException) { }
+                    cancel.ThrowIfCancellationRequested();
+                    return null;
+                }
+                return p.ExitCode == 0 && memory.Length > 0 ? memory.ToArray() : null;
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is IOException || e is InvalidOperationException)
+            {
+                return null;
+            }
         }
 
         private async Task<(bool ok, string output)> RunAsync(IEnumerable<string> args, int timeoutMs, CancellationToken cancel)
