@@ -2,7 +2,7 @@
 
 Written 12 Dec 2026. A design and a plan, not a build: no product code changes with this page. The work cards are in
 `ROADMAP.md`, section 3an (cards 2820-2854); the questions for Erlend are 2810-2817 (claimed in
-`action-centre-handover.md`).
+`action-centre-handover.md`), all answered on 12 Dec 2026.
 
 What started it (Erlend, 12 Dec 2026): the screen grabber's picker closed twice, and that one error showed a "Restart
 Roda?" box for the whole shell. "We need applications to close a lot nicer than this. If it is not system threatening,
@@ -17,22 +17,25 @@ So two requirements frame everything below:
 2. **A minimum part is always left.** Whatever fails, the user can still start a program, reach their windows, sign
    out or shut down, get Explorer or Task Manager, and see what went wrong.
 
-## Questions for Erlend
+## Questions for Erlend: answered
 
-Each changes what Roda looks like or does for the user, so each is a choice (CLAUDE.md, "Choices, not fixes"). The
-first option is the recommendation. A decision page with mockups comes before 2810, 2811 and 2813 are built. None is
-answered yet.
+Each changes what Roda looks like or does for the user, so each was a choice (CLAUDE.md, "Choices, not fixes").
 
-| No | Question | Options |
+**Answered 12 Dec 2026: option A on all eight** (2810A to 2817A), picked by Erlend from the options below, as worded
+here. He chose the direction and has not seen mockups. So how the rescue panel (2810A), safe mode's line (2811A), the
+mark on the panel button (2812A), the "Presenting" switch (2813A) and the developer channel's mark (2815A) are drawn
+is still his choice: a decision page with mockups comes before each of those is built. The option taken is in bold.
+
+| No | Question | Options (A was taken) |
 |---|---|---|
-| 2810 | **When Roda cannot stay up, what is left on the screen?** Today Explorer starts and a Windows message box says why | **A** Roda's own rescue panel, drawn by the watchdog: Start Roda again, Start with extras off, Run a program, Task Manager, Explorer for now, Sign out, Restart, Shut down, Show what happened; Explorer starts by itself after half a minute with no choice made. **B** As today: Explorer by itself and a message. **C** The rescue panel only; Explorer is a button and never starts by itself |
-| 2811 | **What does safe mode (Roda with its extras off) look like?** | **A** Roda's own two bars as usual, the extras missing, and one plain line on the menu bar ("Extras are off") that opens "Start everything again" and "Show what happened". **B** A look of its own that cannot be taken for the normal Roda (one bar, no theme). **C** No safe mode: straight from a second failure to 2810 |
-| 2812 | **What does an error in a part say, and may it interrupt?** Today the alert carries the technical message; an alert with do not disturb off only sits in a closed panel, and nothing on the menu bar shows that one is waiting | **A** One plain sentence and a button ("The screen grabber stopped and is ready again", "Show what happened"); the technical text only behind the button. A waiting alert puts a mark on the panel button. "Switched off" and "Roda started again" count as urgent, so they pass the manual do not disturb. **B** As A, but nothing passes do not disturb. **C** As today |
-| 2813 | **While the screen is shared or presented, what happens to alerts?** Roda has the switch (`SetScreenSharing`) but nothing turns it on | **A** Roda holds the text by itself when Windows reports a presentation or a fullscreen program, and a "Presenting" switch in the panel does it by hand; only the mark on the panel button shows. **B** Only the switch by hand. **C** Leave it |
-| 2814 | **Roda fell back to Explorer at the last two sign-ins. What happens at the third?** Today Roda tries again every time | **A** Roda starts with its extras off and says so (2811). **B** The watchdog asks first: "Try Roda" or "Use Explorer". **C** As today |
-| 2815 | **The developer channel, while it is on.** Any program running as the user can then read the log, take pictures of the screen and change settings through it | **A** A mark on the menu bar while it is on, and it is off again at the next start unless "Keep on" is ticked. **B** The mark only. **C** As today |
-| 2816 | **`Roda.exe /quit` (and the developer channel's quit) while Roda is the shell.** Today it leaves an empty screen: no bars, no Explorer, nothing watching | **A** Roda ends and the rescue panel of 2810 takes its place. **B** Refused while Roda is the shell ("Roda is the shell here; sign out instead"). **C** Roda ends and Explorer starts |
-| 2817 | **RodaPE.** It keeps its own bars unless a card says otherwise. Do the watchdog, the ladder and safe mode go into RodaPE too? There Roda runs as SYSTEM, has no status panel, and nothing in this repository restarts it | **A** Yes, the watchdog and safe mode, with Ianitor's own tools in place of Explorer as the last step; Ianitor is told. **B** Only the fixes that are not choices (stick trust, themes). **C** Leave RodaPE as it is |
+| 2810A | **When Roda cannot stay up, what is left on the screen?** Today Explorer starts and a Windows message box says why | **A, taken: Roda's own rescue panel, drawn by the watchdog: Start Roda again, Start with extras off, Run a program, Task Manager, Explorer for now, Sign out, Restart, Shut down, Show what happened; Explorer starts by itself after half a minute with no choice made.** **B** As today: Explorer by itself and a message. **C** The rescue panel only; Explorer is a button and never starts by itself |
+| 2811A | **What does safe mode (Roda with its extras off) look like?** | **A, taken: Roda's own two bars as usual, the extras missing, and one plain line on the menu bar ("Extras are off") that opens "Start everything again" and "Show what happened".** **B** A look of its own that cannot be taken for the normal Roda (one bar, no theme). **C** No safe mode: straight from a second failure to 2810 |
+| 2812A | **What does an error in a part say, and may it interrupt?** Today the alert carries the technical message; an alert with do not disturb off only sits in a closed panel, and nothing on the menu bar shows that one is waiting | **A, taken: one plain sentence and a button ("The screen grabber stopped and is ready again", "Show what happened"); the technical text only behind the button. A waiting alert puts a mark on the panel button. "Switched off" and "Roda started again" count as urgent, so they pass the manual do not disturb.** **B** As A, but nothing passes do not disturb. **C** As today |
+| 2813A | **While the screen is shared or presented, what happens to alerts?** Roda has the switch (`SetScreenSharing`) but nothing turns it on | **A, taken: Roda holds the text by itself when Windows reports a presentation or a fullscreen program, and a "Presenting" switch in the panel does it by hand; only the mark on the panel button shows.** **B** Only the switch by hand. **C** Leave it |
+| 2814A | **Roda fell back to Explorer at the last two sign-ins. What happens at the third?** Today Roda tries again every time | **A, taken: Roda starts with its extras off and says so (2811A).** **B** The watchdog asks first: "Try Roda" or "Use Explorer". **C** As today |
+| 2815A | **The developer channel, while it is on.** Any program running as the user can then read the log, take pictures of the screen and change settings through it | **A, taken: a mark on the menu bar while it is on, and it is off again at the next start unless "Keep on" is ticked.** **B** The mark only. **C** As today |
+| 2816A | **`Roda.exe /quit` (and the developer channel's quit) while Roda is the shell.** Today it leaves an empty screen: no bars, no Explorer, nothing watching | **A, taken: Roda ends and the rescue panel of 2810A takes its place.** **B** Refused while Roda is the shell ("Roda is the shell here; sign out instead"). **C** Roda ends and Explorer starts |
+| 2817A | **RodaPE.** It keeps its own bars unless a card says otherwise. Do the watchdog, the ladder and safe mode go into RodaPE too? There Roda runs as SYSTEM, has no status panel, and nothing in this repository restarts it | **A, taken: yes, the watchdog and safe mode, with Ianitor's own tools in place of Explorer as the last step; Ianitor is told.** **B** Only the fixes that are not choices (stick trust, themes). **C** Leave RodaPE as it is |
 
 ## 1. How this was made
 
@@ -190,10 +193,12 @@ button) and Shift at sign-in. The rescue panel and the fallback message name the
 | Explorer, Task Manager | Roda menu | Buttons | Ctrl+Alt+Del |
 | What went wrong | The "extras are off" line | "Show what happened" | The log folder |
 
-### What needs deciding
+### What is decided, and what is still open
 
-How the rescue panel and safe mode look, and whether Explorer starts by itself, are Erlend's (2810, 2811, 2814,
-2816). One thing is technical and is settled by the VM round (card 2820): whether the watchdog should be the program
+Decided 12 Dec 2026: the rescue panel with Explorer starting by itself after half a minute (2810A), safe mode as
+Roda's normal bars with one line (2811A), safe mode at the third sign-in after two fallbacks (2814A), and the rescue
+panel after an end on purpose (2816A). How the panel and the line are drawn is open until Erlend has seen mockups.
+One thing is technical and is settled by the VM round (card 2820): whether the watchdog should be the program
 Windows starts as the shell, starting Roda itself, instead of the other way round as today. That would mean no start
 of Roda is ever unwatched and Windows' own shell restart never meets Roda's exit codes; it is only worth it if the
 round shows Windows reacting badly to today's order.
@@ -224,7 +229,8 @@ Notes on the rungs:
   them there is nothing to show an alert in.
 - **Numbers** (three in ten minutes, twenty seconds, five minutes) are starting values to be tried in the VM, kept in
   one place in the code.
-- **Every sentence above goes through the language tables** and is Erlend's to word (2812).
+- **Every sentence above goes through the language tables.** Plain words and a button are decided (2812A); the
+  exact sentences are Erlend's to word.
 
 What already fails gracefully and stays as it is: a part that is missing is greyed with the reason (2150B); a failed
 download says so; settings fall back to the backup.
@@ -240,7 +246,7 @@ set-up. "Card" is the roadmap card that fixes it.
 | # | Scenario | Evidence | Severity | Fix | Card |
 |---|---|---|---|---|---|
 | A1 | The user restarts Roda while it is the shell (Shift on Exit, the "Restart Roda" button, the developer channel). The old copy ends with code 1, the watchdog reads "on purpose" and stops before it looks for a new Roda; the new copy was started with `/restart=true`, which starts no watchdog. The rest of the session is unwatched | `RodaApplication.xaml.cs:244-249`, `:397`; `Watchdog.cs:120` before `:122`; `Watchdog.cs:71` [V]; not run | High | An ordinary restart ends with the "restarting" code, so the watchdog follows the new copy | 2821 |
-| A2 | `Roda.exe /quit`, or the developer channel's `quit`, while Roda is the shell: Roda ends with code 1, nothing takes its place. "Exit Roda" is hidden as the shell, but these two are not | `QuitSignal.cs:52-56`, `Program.cs:242`, `ControlChannel.cs:184`, `ExitRodaCommand.cs:55` [V] | High | 2816: the rescue panel, a refusal, or Explorer | 2842 |
+| A2 | `Roda.exe /quit`, or the developer channel's `quit`, while Roda is the shell: Roda ends with code 1, nothing takes its place. "Exit Roda" is hidden as the shell, but these two are not | `QuitSignal.cs:52-56`, `Program.cs:242`, `ControlChannel.cs:184`, `ExitRodaCommand.cs:55` [V] | High | Roda ends and the rescue panel takes its place (2816A) | 2842 |
 | A3 | A first start as the shell cannot take its single-instance name (another program made a mutex called "Roda" in the session; the name is that plain). It waits ten seconds and ends with code 1; the watchdog it had just started stops | `Program.cs:30`, `:105`, `:119-122`, `:326`; `Watchdog.cs:120` [V] | Medium | A name of Roda's own; a start as the shell that finds no other Roda ends as "gave up", not "on purpose" | 2823 |
 | A4 | Another program holds the name `Roda.Watchdog`: the watchdog ends at once and Roda runs unwatched. The quit and APK events are opened without checking they are new, so one made first with other rights can make the start fail | `Watchdog.cs:27`, `:97-98`; `QuitSignal.cs:55`; `ApkSignal.cs` Listen [V]; the failing start [I] | Low | Names of Roda's own, a check that each was made new, a try around each | 2823 |
 | A5 | Roda hangs (a deadlock on the UI thread, a shell extension that never returns). The watchdog only waits for the process to end, so the bars stay frozen for ever | `Watchdog.cs:108` [V]; card 934 not built | High | The watchdog asks Roda's windows whether they answer; after about twenty seconds it writes a note, ends Roda and applies the crash rule | 2827 |
