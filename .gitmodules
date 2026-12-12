@@ -10,3 +10,6 @@
 [submodule "Spokes/Spoke-Otium"]
 	path = Spokes/Spoke-Otium
 	url = https://github.com/Erlbon/Spoke-Otium.git
+[submodule "Spokes/Spoke-Struo"]
+	path = Spokes/Spoke-Struo
+	url = https://github.com/Erlbon/Spoke-Struo.git
