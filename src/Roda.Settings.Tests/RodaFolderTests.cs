@@ -30,6 +30,7 @@ namespace Roda.Settings.Tests
             Assert.Equal(Path.Combine(Local, "Roda", "AiPictures"), RodaFolder.AiPictures);
             Assert.Equal(Path.Combine(Local, "Roda", "Web"), RodaFolder.Web);
             Assert.Equal(Path.Combine(Local, "Roda", "AiClients"), RodaFolder.InLocalData("AiClients"));
+            Assert.Equal(Path.Combine(RodaFolder.Root, "Spokes"), RodaFolder.Spokes);   // 2771B
         }
 
         [Fact]
