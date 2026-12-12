@@ -1,7 +1,7 @@
 ﻿using Roda.Application.Interfaces;
 using Roda.Application.Structs;
 using Roda.Common.Localization;
-using ManagedShell.Common.Helpers;
+using Roda.Common;
 using System.Collections.Generic;
 
 namespace Roda.Commands
@@ -14,7 +14,8 @@ namespace Roda.Commands
 
         public bool Execute(params (string name, object value)[] parameters)
         {
-            PowerHelper.Sleep();
+            // Roda change (12 Dec 2026, MSJW): when Windows cannot sleep, say why and offer hibernation
+            SystemPower.SleepOrExplain();
 
             return true;
         }
@@ -28,7 +29,8 @@ namespace Roda.Commands
 
         public string Label => DisplayString.sRodaMenu_Sleep;
 
-        public bool IsAvailable => PowerHelper.CanSleep();
+        // Roda change (12 Dec 2026): always available, so a click reaches SleepOrExplain instead of doing nothing
+        public bool IsAvailable => true;
 
         public IReadOnlyCollection<RodaCommandParameter> Parameters => null;
     }

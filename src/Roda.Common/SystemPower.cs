@@ -36,6 +36,73 @@ namespace Roda.Common
                 , PowerHelper.Reboot);
         }
 
+        /// <summary>Roda addition (12 Dec 2026, MSJW): what a click on Sleep does. Windows can offer no sleep state at
+        /// all (the BIOS has S3 off, or the hypervisor hides it); the click used to do nothing then.</summary>
+        public enum SleepPlan
+        {
+            /// <summary>Windows can sleep: sleep.</summary>
+            Sleep,
+            /// <summary>No sleep, but hibernation is on: say so and offer to hibernate.</summary>
+            OfferHibernate,
+            /// <summary>Neither: say so and offer to turn hibernation on (administrator rights, once).</summary>
+            OfferTurnOnHibernation
+        }
+
+        public static SleepPlan PlanSleep(bool canSleep, bool canHibernate) =>
+            canSleep ? SleepPlan.Sleep : canHibernate ? SleepPlan.OfferHibernate : SleepPlan.OfferTurnOnHibernation;
+
+        public const string NoSleepTitle = "This PC cannot sleep";
+        public const string NoSleepHibernateInfo =
+            "Windows offers no sleep on this PC (often sleep is off in the BIOS). Hibernate instead: the PC turns off and comes back with everything as you left it.";
+        public const string NoSleepTurnOnInfo =
+            "Windows offers no sleep on this PC (often sleep is off in the BIOS), and hibernation is off. Turn hibernation on and hibernate: the PC turns off and comes back with everything as you left it. Windows asks for administrator rights once.";
+        public const string HibernateButton = "Hibernate";
+        public const string TurnOnHibernateButton = "Turn on and hibernate";
+
+        /// <summary>Sleep, or, when Windows cannot sleep, say why and offer the fix as a button.</summary>
+        public static void SleepOrExplain()
+        {
+            switch (PlanSleep(PowerHelper.CanSleep(), PowerHelper.CanHibernate()))
+            {
+                case SleepPlan.Sleep:
+                    PowerHelper.Sleep();
+                    break;
+                case SleepPlan.OfferHibernate:
+                    RodaMessage.ShowOkCancel(NoSleepHibernateInfo, NoSleepTitle, RodaMessageImage.Information,
+                        HibernateButton, DisplayString.sInterface_Cancel,
+                        result => { if (result == true) PowerHelper.Hibernate(); });
+                    break;
+                case SleepPlan.OfferTurnOnHibernation:
+                    RodaMessage.ShowOkCancel(NoSleepTurnOnInfo, NoSleepTitle, RodaMessageImage.Information,
+                        TurnOnHibernateButton, DisplayString.sInterface_Cancel,
+                        result => { if (result == true) System.Threading.Tasks.Task.Run(TurnOnHibernationAndHibernate); });
+                    break;
+            }
+        }
+
+        private static void TurnOnHibernationAndHibernate()
+        {
+            try
+            {
+                var info = new System.Diagnostics.ProcessStartInfo("powercfg", "/hibernate on")
+                {
+                    UseShellExecute = true, Verb = "runas", WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
+                };
+                using (var p = System.Diagnostics.Process.Start(info)) p?.WaitForExit(30000);
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+            {
+                return;   // Windows' box was answered no
+            }
+            catch (Exception ex)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning($"SystemPower: could not turn hibernation on: {ex.Message}");
+                return;
+            }
+            if (PowerHelper.CanHibernate()) PowerHelper.Hibernate();
+            else ManagedShell.Common.Logging.ShellLogger.Warning("SystemPower: hibernation is still off after powercfg /hibernate on.");
+        }
+
         public static void ShowLogOffConfirmation()
         {
             ShowActionConfirmation(DisplayString.sLogoff_Info
