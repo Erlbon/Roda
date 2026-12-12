@@ -26,6 +26,7 @@ using DataFormats = System.Windows.DataFormats;
 using DragDropEffects = System.Windows.DragDropEffects;
 using DragEventArgs = System.Windows.DragEventArgs;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Roda.DynamicDesktop
 {
@@ -71,7 +72,7 @@ namespace Roda.DynamicDesktop
                 AllowsTransparency = false;
             }
 
-            setBackground();
+            setBackground(waitBriefly: true);
 
             _settings.PropertyChanged += Settings_PropertyChanged;
             // Roda change (5 Dec 2026, 1649A, Erlend): no video wallpaper, so nothing to pause for full-screen programs
@@ -330,44 +331,84 @@ namespace Roda.DynamicDesktop
         #endregion
 
         #region Background
-        private void setBackground()
-        {
-            if (_desktopManager.ShellWindow != null)
-            {
-                try
-                {
-                    if (BackgroundBrush == null)
-                    {
-                        BackgroundBrush = GetRodaBackgroundBrush();
-                    }
+        // 2833 (B7, 12 Dec 2026): the background is made off the UI thread (a wallpaper is read and decoded there, at
+        // the size the screen needs, with a time limit), so a huge, broken or unreachable picture can no longer stall
+        // the desktop. Each request has a turn number; an answer to an older request is dropped. When it cannot be
+        // made, the plain ground (the Windows background colour) is shown, as before for a picture that would not load.
+        private int _backgroundTurn;
 
-                    Background = BackgroundBrush;
-                }
-                catch
-                {
-                    ShellLogger.Error("Failed setting desktop background.");
-                }
-            }
-            else
+        /// <summary>At start the desktop waits this long for its background before it shows the plain ground and lets
+        /// the picture follow, so an ordinary picture is there from the first frame, as before.</summary>
+        private static readonly TimeSpan BackgroundStartWait = TimeSpan.FromSeconds(2);
+
+        private void setBackground(Action applied = null, bool waitBriefly = false)
+        {
+            if (_desktopManager.ShellWindow == null)
             {
                 Background = new SolidColorBrush(Color.FromArgb(0x01, 0, 0, 0));
+                applied?.Invoke();
+                return;
             }
+
+            if (BackgroundBrush != null)
+            {
+                Background = BackgroundBrush;
+                applied?.Invoke();
+                return;
+            }
+
+            int turn = ++_backgroundTurn;
+            var area = SystemInformation.VirtualScreen.Size;
+            Task<Brush> making = Task.Run(() =>
+            {
+                try { return GetRodaBackgroundBrush(area); }
+                catch (Exception ex)
+                {
+                    ShellLogger.Error($"Failed setting desktop background: {ex.Message}");
+                    return null;
+                }
+            });
+
+            if (waitBriefly && making.Wait(BackgroundStartWait))
+            {
+                ApplyBackground(turn, making.Result, applied);
+                return;
+            }
+
+            making.ContinueWith(done => Dispatcher.BeginInvoke(new Action(() =>
+                ApplyBackground(turn, done.Result, applied))), TaskScheduler.Default);
         }
 
-        private Brush GetRodaBackgroundBrush()
+        private void ApplyBackground(int turn, Brush brush, Action applied)
+        {
+            if (turn != _backgroundTurn) return;   // a newer request took over
+            try
+            {
+                brush ??= GetRodaBackgroundBrush_Color();
+                BackgroundBrush = brush;
+                Background = brush;
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Error($"Failed setting desktop background: {ex.Message}");
+            }
+            applied?.Invoke();
+        }
+
+        private Brush GetRodaBackgroundBrush(System.Drawing.Size area)
         {
             // 1995D 2032: Roda's wheel through the day, while it is on (its picture fills the screen)
             string wheel = _desktopManager.Wheel?.DrawnPicture;
             if (!string.IsNullOrEmpty(wheel))
             {
-                Brush brush = GetRodaBackgroundBrush_Image(wheel, RodaWallpaperStyle.Fill);
+                Brush brush = GetRodaBackgroundBrush_Image(wheel, RodaWallpaperStyle.Fill, area);
                 if (brush != null) return brush;
             }
 
             switch (_settings.DesktopBackgroundType)
             {
                 case "imageWallpaper":
-                    return GetRodaBackgroundBrush_Image();
+                    return GetRodaBackgroundBrush_Image(area);
                 // RodaPE change (5 Dec 2026, Erlend): the Bing picture of the day is removed from both builds; a saved
                 // "bingWallpaper" falls through to the Windows background.
                 // Roda change (5 Dec 2026, 1649A, Erlend): Cairo's video wallpaper is removed too; a saved
@@ -376,11 +417,11 @@ namespace Roda.DynamicDesktop
                     return GetRodaBackgroundBrush_Color();
                 case "windowsDefaultBackground":
                 default:
-                    return GetRodaBackgroundBrush_Windows();
+                    return GetRodaBackgroundBrush_Windows(area);
             }
         }
 
-        private Brush GetRodaBackgroundBrush_Windows()
+        private Brush GetRodaBackgroundBrush_Windows(System.Drawing.Size area)
         {
             string wallpaper = string.Empty;
             RodaWallpaperStyle style = RodaWallpaperStyle.Stretch;
@@ -420,10 +461,10 @@ namespace Roda.DynamicDesktop
                 ShellLogger.Debug("Problem loading Windows background", ex);
             }
 
-            return GetRodaBackgroundBrush_Image(wallpaper, style) ?? GetRodaBackgroundBrush_Color();
+            return GetRodaBackgroundBrush_Image(wallpaper, style, area) ?? GetRodaBackgroundBrush_Color();
         }
 
-        private Brush GetRodaBackgroundBrush_Image()
+        private Brush GetRodaBackgroundBrush_Image(System.Drawing.Size area)
         {
             string wallpaper = _settings.BackgroundImagePath;
 
@@ -431,7 +472,7 @@ namespace Roda.DynamicDesktop
             if (Enum.IsDefined(typeof(RodaWallpaperStyle), _settings.BackgroundImageStyle))
                 wallpaperStyle = (RodaWallpaperStyle)_settings.BackgroundImageStyle;
 
-            return GetRodaBackgroundBrush_Image(wallpaper, wallpaperStyle) ?? GetRodaBackgroundBrush_Windows();
+            return GetRodaBackgroundBrush_Image(wallpaper, wallpaperStyle, area) ?? GetRodaBackgroundBrush_Windows(area);
         }
 
         private Brush GetRodaBackgroundBrush_Color()
@@ -455,10 +496,12 @@ namespace Roda.DynamicDesktop
                 }
             });
 
-            return new SolidColorBrush(Color.FromRgb((byte)regRgb[0], (byte)regRgb[1], (byte)regRgb[2]));
+            var plain = new SolidColorBrush(Color.FromRgb((byte)regRgb[0], (byte)regRgb[1], (byte)regRgb[2]));
+            plain.Freeze();   // made off the UI thread (2833)
+            return plain;
         }
 
-        private Brush GetRodaBackgroundBrush_Image(string wallpaper, RodaWallpaperStyle wallpaperStyle)
+        private Brush GetRodaBackgroundBrush_Image(string wallpaper, RodaWallpaperStyle wallpaperStyle, System.Drawing.Size area)
         {
             ImageBrush backgroundImageBrush = null;
             if (!string.IsNullOrWhiteSpace(wallpaper) && ShellHelper.Exists(wallpaper))
@@ -466,8 +509,14 @@ namespace Roda.DynamicDesktop
                 try
                 {
                     Uri backgroundImageUri = new Uri(wallpaper, UriKind.Absolute);
-                    BitmapImage backgroundBitmapImage = new BitmapImage(backgroundImageUri);
-                    backgroundBitmapImage.Freeze();
+                    bool scaled = wallpaperStyle != RodaWallpaperStyle.Tile && wallpaperStyle != RodaWallpaperStyle.Center;
+                    Task<BitmapImage> decoding = Task.Run(() => DecodeWallpaper(backgroundImageUri, scaled, area));
+                    if (!decoding.Wait(WallpaperDecode.Limit))
+                    {
+                        ShellLogger.Warning($"Desktop: the wallpaper {wallpaper} did not load in {WallpaperDecode.Limit.TotalSeconds:0} s; the plain ground is shown");
+                        return null;
+                    }
+                    BitmapImage backgroundBitmapImage = decoding.Result;
                     backgroundImageBrush = new ImageBrush(backgroundBitmapImage);
 
                     switch (wallpaperStyle)
@@ -515,18 +564,40 @@ namespace Roda.DynamicDesktop
 
                     backgroundImageBrush.Freeze();
                 }
-                catch
+                catch (Exception ex)
                 {
+                    ShellLogger.Warning($"Desktop: the wallpaper {wallpaper} could not be loaded: {(ex as AggregateException)?.InnerException?.Message ?? ex.Message}");
                     backgroundImageBrush = null;
                 }
             }
             return backgroundImageBrush;
         }
 
-        internal void ReloadBackground()
+        /// <summary>2833 (B7): reads the picture once, no larger than the screen area needs in a scaled style (fill,
+        /// fit, stretch); centre and tile show it at its own size, so it is decoded whole there.</summary>
+        private static BitmapImage DecodeWallpaper(Uri uri, bool scaled, System.Drawing.Size area)
+        {
+            int width = 0;
+            if (scaled)
+            {
+                var frame = BitmapDecoder.Create(uri, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+                width = WallpaperDecode.Width(frame.PixelWidth, frame.PixelHeight, area.Width, area.Height, scaled);
+            }
+
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;   // read whole now, off the UI thread; the file is let go
+            image.UriSource = uri;
+            if (width > 0) image.DecodePixelWidth = width;
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+
+        internal void ReloadBackground(Action applied = null)
         {
             BackgroundBrush = null;
-            setBackground();
+            setBackground(applied);
         }
 
         /// <summary>
@@ -537,7 +608,11 @@ namespace Roda.DynamicDesktop
         {
             if (_desktopManager.ShellWindow == null) return;
             Brush old = Background;
-            ReloadBackground();
+            ReloadBackground(() => FadeFrom(old));   // 2833: the new picture is made off the UI thread
+        }
+
+        private void FadeFrom(Brush old)
+        {
             if (old == null || ReferenceEquals(old, Background)) return;
 
             fadeLayer.BeginAnimation(OpacityProperty, null);
