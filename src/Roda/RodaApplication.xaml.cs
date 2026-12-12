@@ -68,6 +68,10 @@ namespace Roda
         // rodape-crash.old.txt (replacing an older one) and a new file is started; one note is cut at 64 KB.
         private const long CrashNoteMaxBytes = 256 * 1024;
         private const int CrashNoteMaxChars = 64 * 1024;
+
+        // Card 2824: "Roda could not go on": to the watchdog anything but 1 is an unexpected end. The same number as
+        // ExitCodes.GaveUp on the branch fix/errors-in-panel; use that name here once both are merged.
+        private const int GaveUpExitCode = 3;
         private static bool _crashHooksSet;
 
         /// <summary>RodaPE: hooks AppDomain.UnhandledException and TaskScheduler.UnobservedTaskException to the crash
@@ -139,7 +143,20 @@ namespace Roda
 
             base.OnStartup(e);
 
-            _initializationService.SetupWindowServices(); // takes the services, desktop and bars laps (cards 407, 449)
+            try
+            {
+                _initializationService.SetupWindowServices(); // takes the services, desktop and bars laps (cards 407, 449)
+            }
+            catch (Roda.Common.CorePartFailedException ex) when (EnvironmentHelper.IsAppRunningAsShell)
+            {
+                // 12 Dec 2026, card 2824: a bar that cannot start. As the shell, Roda ends as "gave up" (not 1, "on
+                // purpose"), so the watchdog's rule applies: one more try, then Explorer. Before, this was the error
+                // box, whose "Yes" restarted Roda into the same error. Beside Explorer there is no watchdog yet
+                // (card 2828), so there the error still goes to the box.
+                WriteCrashNote("Start: " + ex.Part, ex.InnerException ?? ex);
+                _logger.LogCritical(ex, "Start: {Part} failed; Roda ends so the watchdog can act.", ex.Part);
+                Environment.Exit(GaveUpExitCode);
+            }
 
             ShellHelper.SetShellReadyEvent();
 
