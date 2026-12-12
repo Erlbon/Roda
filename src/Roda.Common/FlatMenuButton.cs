@@ -78,6 +78,13 @@ namespace Roda.Common
                 if (item.Template.FindName("ContainerBorder", item) is Border outer) outer.Padding = new Thickness(0);
                 b.Padding = new Thickness(0);
                 b.Margin = new Thickness(0);
+                // the icon in the middle of the box (12 Dec 2026): the templates' columns and padding, made for a word
+                // and its arrow, held it left of centre
+                if (item.Template.FindName("HeaderHost", item) is FrameworkElement header)
+                {
+                    header.Margin = new Thickness(0);
+                    if (VisualTreeHelper.GetParent(header) is FrameworkElement cells) cells.HorizontalAlignment = HorizontalAlignment.Center;
+                }
                 b.BorderThickness = new Thickness(1);
                 b.CornerRadius = new CornerRadius(4);
                 b.SnapsToDevicePixels = true;

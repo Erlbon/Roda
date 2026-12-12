@@ -56,7 +56,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Menu Style="{StaticResource RodaMenuBarMainContainerStyle}" DataContext="{Binding}" AllowDrop="True" DragOver="StackMenu_DragOver" Drop="StackMenu_Drop" PreviewMouseLeftButtonDown="StackMenu_PreviewMouseLeftButtonDown" PreviewMouseMove="StackMenu_PreviewMouseMove" Name="StackMenu" PreviewMouseLeftButtonUp="StackMenu_PreviewMouseLeftButtonUp">
+                    <Menu Style="{StaticResource RodaMenuBarMainContainerStyle}" DataContext="{Binding}" AllowDrop="True" Drop="StackMenu_Drop" PreviewMouseLeftButtonDown="StackMenu_PreviewMouseLeftButtonDown" PreviewMouseMove="StackMenu_PreviewMouseMove" Name="StackMenu" PreviewMouseLeftButtonUp="StackMenu_PreviewMouseLeftButtonUp">
                         <Menu.ContextMenu>
                             <ContextMenu Opened="ContextMenu_Opened" Closed="ContextMenu_Closed">
                                 <MenuItem Header="{Binding Path=(l10n:DisplayString.sStacks_OpenInNewWindow)}" Click="Open_Click" CommandParameter="{Binding Path=Path}" />
@@ -72,21 +72,5 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <!-- Roda addition (10 Dec 2026, 2612B): when the folders do not all fit, the last ones fold into this » menu (the
-             desktop build; shown by Refold, never in RodaPE) -->
-        <Menu x:Name="MoreHost" Style="{StaticResource RodaMenuBarMainContainerStyle}" Visibility="Collapsed">
-            <MenuItem x:Name="MoreMenu"
-                      Style="{StaticResource RodaStacksStyle}"
-                      ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}"
-                      TextBlock.FontWeight="SemiBold"
-                      ToolTip="More folders"
-                      AutomationProperties.Name="More folders"
-                      SubmenuOpened="MoreMenu_Opened">
-                <MenuItem.Header>
-                    <TextBlock Text="&#187;" FontSize="17" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-3,0,0" />
-                </MenuItem.Header>
-                <MenuItem />
-            </MenuItem>
-        </Menu>
     </StackPanel>
 </UserControl>

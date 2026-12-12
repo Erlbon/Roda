@@ -196,8 +196,10 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, ToggleDesktopOverlayCommand>();
                     services.AddSingleton<IRodaCommand, OpenLocationCommand>();
                     services.AddSingleton<IRodaCommand, OpenLocationInWindowCommand>();
+#if RODAPE
                     services.AddSingleton<IRodaCommand, AddStackCommand>();
                     services.AddSingleton<IRodaCommand, RemoveStackCommand>();
+#endif
                     services.AddSingleton<IRodaCommand, CopyFileCommand>();
                     services.AddSingleton<IRodaCommand, DeleteFileCommand>();
                     services.AddSingleton<IRodaCommand, OpenFileCommand>();
