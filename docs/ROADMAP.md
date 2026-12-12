@@ -350,6 +350,14 @@ Erlend, 12 Dec 2026, on seeing the Spokes page offer `%LOCALAPPDATA%\Programs\Sp
 | 2773 | The folder is checked and set in three places: Roda's installer, the first time Roda puts something in it, and a line in Roda's Settings ("Roda's folder: C:\Roda", Change... with Windows' folder picker). Each place checks first: once the folder is set (in any of the three), the installer and the first-download point do not ask again (Erlend: "if it is set, we don't have to bring up the question again"); Settings always shows it and can change it (then 2772A moves the contents) | medium | Not built | Everything | 2770A |
 | 2774B | Everything goes in, not only the large files: Roda's settings and logs (now `%LOCALAPPDATA%\Roda`, `%APPDATA%\Roda`) and Roda itself (now `%LOCALAPPDATA%\Programs\Roda`). Only a pointer to the folder stays where Windows needs it (to be decided in the build) | large | Not built | The installer, the per-user install, the sign-in start and where Roda finds its settings before it has read them | 2770A |
 
+### Section 3an: Emulators in the Games room
+
+Detail rows: section 3an, "Questions for Erlend".
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 2805C, then B | Console games in a library of their own in the Games room, behind a "Steam · Consoles" switch, with a shelf per console | medium | Not built | Everything | 2800-2802 (the engine, where the games are, which cores); steps E1 and E3 |
+
 ### Section 4: Later (decided "Later", not built; listed in short)
 
 Detail rows: [section 4](#4-later-ask-again-when-this-list-is-planned).
@@ -1361,6 +1369,142 @@ The icon buttons, chosen from mockups the same day: D, 36 DIP wide (was 30), the
 |---|---|
 | Drive access | Roda's own, not Cairo's: how a USB stick or another drive is reached from the bar or elsewhere. Not designed yet |
 | Partitions | Erlend might want the PC's partitions shown in the space the folders left. A possibility, not decided; mockups first |
+
+## 3an. Proposed, one question answered: emulators in the Games room, Spoke-Otium (12 Dec 2026, questions 2800-2806)
+
+Erlend, 7 Dec 2026, on the games desktop (2236B): "Also keep emulators in mind." Then, 12 Dec 2026: "Emulatorjs
+should be a pretty low-hanging fruit", with a request to check whether it is the right project and which others to
+look at. This section is that check and the plan it leads to. Only 2805 is decided (below): the other questions at the end are
+Erlend's, and what the Games room looks like with console games in it is decided on a page with mockups first.
+
+### The check of EmulatorJS
+
+EmulatorJS (github.com/EmulatorJS/EmulatorJS, GPL-3.0) is RetroArch and its libretro cores compiled to WebAssembly,
+with an interface in JavaScript on top. A page sets a few values and loads one script. Read on 12 Dec 2026: latest
+stable 4.2.3, two maintainers, 121 open issues. Its last change was on 1 Dec 2026. Not checked: the year of that release. The cores' licences are under "Licences" below.
+
+| Point | What was found | For Roda |
+|---|---|---|
+| Speed | WebAssembly has no recompiler at run time and limited access to the graphics card | 8- and 16-bit consoles and the handhelds of that time run well; PlayStation acceptably; N64, PSP, Saturn and 3DS poorly. GameCube, Wii and PlayStation 2 not at all (its own documents give Dolphin as one frame per five seconds) |
+| Hosting | It must run in a frame of its own inside a web view; cores that use threads need two cross-origin headers on every file | Roda has WebView2 in the Web page room, but would have to serve the files itself with those headers |
+| Cores | Fetched from EmulatorJS's own server unless copied; cores of one version do not work with another | A dependency on someone else's server at play time, or a copy of their builds to keep current |
+| Saves and games | Saves are kept in the browser's store or handed over as downloads; a game is given as a web address | Against MSJW for files that are on the PC already: Roda would have to carry them in and out |
+| Input and picture | The browser's gamepad support; no exclusive full screen, no variable refresh, no low-delay sound | A native program does all of these better |
+| Licence | GPL-3.0 | Never in Roda's process; only as a part fetched on a yes (411), as the engine rule says |
+
+**Conclusion:** EmulatorJS is quick to try and fine for old consoles, but it is a web wrapper around RetroArch, and
+Roda can use RetroArch or its cores directly. It is not the base for Spoke-Otium. Its one use here would be a short
+trial in the Web page room (2806).
+
+### The other projects
+
+| Project | Licence | What it would be in Roda |
+|---|---|---|
+| RetroArch (libretro) | GPL-3.0 | The first engine: a part fetched on a yes, as QEMU and scrcpy are, started by Roda with a core and a game (`retroarch -L <core> <game>`). Full speed, shaders, save states, play over the network. Roda writes its settings file, so the person never meets RetroArch's own menu |
+| libretro cores, hosted by Spoke-Otium itself | One licence per core | The later step: the libretro interface is a small C interface, so Otium could be the front end and show the game in the Games room's own look. Otium then does picture, sound, gamepads and save states itself, and takes a licence that fits the cores it loads |
+| ares | ISC | An accurate emulator for many consoles under a permissive licence: the one whose code could sit close to Roda |
+| Dolphin, PCSX2, PPSSPP, RPCS3, mGBA | Mostly GPL | The only way to GameCube and newer. Roda finds them on the PC and starts games through them, as it does with Steam (2236B); fetching them as parts is a question (2803) |
+| Playnite | MIT, C# and WPF | Not an emulator. A model for reading the Epic, GOG and Xbox libraries (2236B's Later line) and for the start line of each emulator |
+| libretro-database and libretro-thumbnails | To check before use | Names a game file from its checksum and gives its cover, so console games look like the Steam ones in the library |
+
+### Licences, checked 12 Dec 2026
+
+Read on 12 Dec 2026 from each project's own repository (GitHub's licence record and, where GitHub could not name the
+licence, the licence file itself) and, for the cores, from the licence line in libretro's own core list
+(libretro/libretro-core-info, MIT). This is a reading of the texts, not legal advice. What was said from memory
+earlier the same day held: Snes9x, Genesis Plus GX and FBNeo do not allow commercial use, and DuckStation allows no
+changed copies. Roda never ships game files or a console's own system files (BIOS); those are the person's.
+
+**The programs.** Free to fetch and start as a part: every row except DuckStation.
+
+| Program | Licence | Note |
+|---|---|---|
+| RetroArch | GPL-3.0 | The engine proposed in 2800A. Own process only |
+| ares | ISC | Permissive: the one multi-console emulator whose code may sit inside an Apache project |
+| mGBA | MPL-2.0 | Usable as a library with its notice, as LibreHardwareMonitorLib is in Spoke-Sincere |
+| Cemu (Wii U) | MPL-2.0 | The same |
+| Dolphin (GameCube, Wii) | GPL-2.0 or later; the whole fits GPL-3.0 | Per-file licences |
+| PCSX2 (PlayStation 2) | GPL-3.0 | |
+| PPSSPP (PSP) | GPL-2.0 or later | With a BSD notice for parts of the PSPSDK |
+| RPCS3 (PlayStation 3) | GPL-2.0 | |
+| melonDS (DS) | GPL-3.0 | |
+| Azahar (3DS) | GPL-3.0 | |
+| Flycast (Dreamcast) | GPL-2.0 | |
+| xemu (Xbox) | GPL-2.0 | Built on QEMU |
+| Xenia (Xbox 360) | BSD 3-clause | Last change February 2026 |
+| Vita3K, shadPS4 | GPL-2.0 | |
+| MAME | GPL-2.0 or later as a whole | "MAME" is a registered trademark |
+| Mesen 2 | GPL-3.0 | Its repository was archived (read-only) when read; last change June 2026 |
+| DuckStation (PlayStation) | CC BY-NC-ND 4.0 | **Not for Roda to pass on.** No commercial use, no changed copies; its README counts "pre-configured settings and packages" as changes. Roda may start a copy the person installed themselves, and nothing more. SwanStation (below) is the fork from before this licence |
+| EmulatorJS | GPL-3.0 | The check above |
+| Sunshine, Moonlight | GPL-3.0 | Game streaming (2578A) |
+| Playnite | MIT | Code may be used with its notice |
+
+**The libretro cores, one or two per console.** "Free" means free to use, share and change, also for money.
+
+| Console | Free cores | Cores that do not allow commercial use |
+|---|---|---|
+| NES | Mesen (GPL-3.0), FCEUmm and Nestopia (GPL-2.0) | - |
+| Super Nintendo | bsnes (GPL-3.0) | Snes9x ("for non-commercial purposes"; "freeware for PERSONAL USE only") |
+| Game Boy, Game Boy Color | SameBoy (MIT/Expat), Gambatte (GPL-2.0) | - |
+| Game Boy Advance | mGBA (MPL-2.0) | - |
+| Master System, Game Gear, Mega Drive, Mega CD, 32X | BlastEm (GPL-3.0) | Genesis Plus GX and PicoDrive ("may not be sold, nor ... used in a commercial product or activity") |
+| Nintendo 64 | Mupen64Plus-Next, ParaLLEl N64 (GPL-2.0) | - |
+| PlayStation | Beetle PSX HW, PCSX ReARMed (GPL-2.0), SwanStation (GPL-3.0) | - |
+| Saturn | Beetle Saturn, Kronos, YabaSanshiro (GPL-2.0) | - |
+| Nintendo DS | melonDS DS (GPL-3.0 or later), DeSmuME (GPL-2.0) | - |
+| PSP | PPSSPP (GPL-2.0 or later) | - |
+| Dreamcast | Flycast (GPL-2.0) | - |
+| Arcade | MAME (GPL-2.0 or later) | FBNeo (no profit, and no asking for donations for a project that uses its code); MAME 2003-Plus (the old MAME licence) |
+| PC Engine | Beetle PCE (GPL-2.0) | - |
+| Atari 2600, 5200, 7800, Lynx, Jaguar | Stella, a5200, ProSystem (GPL-2.0), Handy (zlib), Virtual Jaguar (GPL-3.0) | - |
+| 3DO | - | Opera (LGPL with non-commercial parts) |
+| Neo Geo Pocket, WonderSwan, Virtual Boy | Beetle NeoPop, Beetle WonderSwan, Beetle VB (GPL-2.0) | - |
+| DOS, Amiga, C64, MSX, ZX Spectrum, ScummVM | DOSBox-Pure, PUAE, VICE, blueMSX (GPL-2.0), Fuse, ScummVM (GPL-3.0) | - |
+
+**The lists of games and covers.**
+
+| List | Licence | For Roda |
+|---|---|---|
+| libretro-database | CC BY-SA 4.0 | Usable with credit; a changed copy of the list must be shared under the same licence. Roda's code is not touched by that |
+| libretro-thumbnails | None stated | The pictures are the publishers' cover art. Roda can fetch a cover for a game the person has, on their yes; it never ships them |
+
+**What follows.**
+
+- Every console in the plan has a free core except 3DO, so 2802A (only cores whose licence allows free use and
+  sharing) costs little: bsnes in place of Snes9x, BlastEm in place of Genesis Plus GX, MAME in place of FBNeo. Not
+  tried: how well BlastEm handles Mega CD and 32X games.
+- The non-commercial cores are not forbidden to a free Roda that fetches them on a yes, but they would bind Roda
+  later: no paid version or paid support with them inside, and FBNeo's licence also forbids asking for donations.
+- GPL engines stay programs of their own (the engine rule). Only ares, mGBA, SameBoy, Handy, Cemu, Xenia and Playnite
+  have licences that let their code sit in an Apache-licensed Spoke; a Spoke-Otium that loads GPL cores itself (step
+  E6) would take the GPL.
+- DuckStation is out as a fetched part (2803); PlayStation goes through the libretro cores.
+
+### The plan (steps, not cards)
+
+| Step | What | Where | Notes |
+|---|---|---|---|
+| E1 | Find the games: one or more folders the person names; each file named from its checksum, with its console and cover | Spoke-Otium | Needs 2801 and the licence check of the two libretro lists |
+| E2 | Console games in a library of their own in the Games room, behind a "Steam · Consoles" switch, with a shelf per console (2805C, then B); a game is selected and started as a Steam one is (2240B) | Roda | Decided 12 Dec 2026 from mockups |
+| E3 | RetroArch as a part on the Spokes page, fetched on a yes, with the cores for the consoles found in E1 | Roda | Needs 2800 and 2802. MSJW: the right core is chosen by Roda; a console that needs its own system file is said so before the game starts, with a button to point at the file |
+| E4 | Starting a game: full screen on the Games room's screen, the gamepad working without setup, saves kept in the Roda folder (2770A) | Spoke-Otium | Not tried: how RetroArch's window behaves on a room's screen |
+| E5 | Newer consoles: find Dolphin, PCSX2 and the like on the PC and start games through them | Spoke-Otium | Needs 2803 |
+| E6 | Later: Otium loads libretro cores itself and draws the game in Roda's own window | Spoke-Otium | Only after E1-E5 work; decides Otium's licence |
+
+### Questions for Erlend (2800-2806; 2805 answered)
+
+The recommended option is A in each.
+
+| Question | Options |
+|---|---|
+| 2800 The first engine | **A** RetroArch as a fetched part · B EmulatorJS in a web view · C Otium's own libretro front end from the start |
+| 2801 Where the games are | **A** Roda asks once for a games folder and remembers it, more can be added · B a fixed `Games` folder in the Roda folder · C Roda searches the whole PC |
+| 2802 Which cores Roda offers | **A** only cores whose licence allows free use and sharing, one chosen per console by Roda · B every core RetroArch offers, the person chooses |
+| 2803 Newer consoles (GameCube and later) | **A** found and started when the person has the emulator, one Later line for fetching them as parts · B fetched as parts now · C left out |
+| 2804 A console's own system files | **A** Roda says before the first start which file is missing and takes it from a button, checked by checksum · B a settings page listing all of them |
+| 2805 In the library | **Answered 12 Dec 2026: C, then B** (Erlend: "This should be relatively simple it is C - then B."). Console games get a library of their own beside Steam's, behind a "Steam · Consoles" switch; inside it, a shelf per console. Read as: C for where they live, B for how they are laid out there. The options were A the same library as Steam with the console's name on each · B a shelf per console · C a library of their own. Mockups: https://claude.ai/artifact/WWfFmxVSBR29m716NiZC8g (the recommendation was A) |
+| 2806 A trial of EmulatorJS in the Web page room | **A** no, go straight to E1 · B yes, a short trial to see old games in a room, thrown away after |
 
 ## 4. Later (ask again when this list is planned)
 
