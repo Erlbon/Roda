@@ -40,9 +40,38 @@ namespace Roda.FeatureDesktops
         public FrameworkElement Picture { get; set; }
     }
 
+    /// <summary>One limit on the quota strip: its short name ("5 h", "Week") and the percent used, or null for none.</summary>
+    public sealed class BarQuotaWindow
+    {
+        public string Name { get; set; }
+        public double? Percent { get; set; }
+        public string Text { get; set; }
+    }
+
+    /// <summary>What the Code room's quota strip shows (2751A, answer A of 12 Dec 2026): the windows, how old the
+    /// numbers are, and the hover box's lines. <see cref="Unknown"/> set = a dim "Quota unknown" and no windows.</summary>
+    public sealed class BarQuota
+    {
+        public bool Unknown { get; set; }
+        public bool Dim { get; set; }
+        public IReadOnlyList<BarQuotaWindow> Windows { get; set; } = Array.Empty<BarQuotaWindow>();
+
+        /// <summary>"read 3 h ago", shown after the numbers of a stale reading; null for a fresh one.</summary>
+        public string AgeNote { get; set; }
+
+        public IReadOnlyList<string> Lines { get; set; } = Array.Empty<string>();
+
+        /// <summary>What is drawn, so the bar can tell that nothing changed and leave the strip alone.</summary>
+        public string Key => (Unknown ? "u" : "k") + "|" + Dim + "|" + AgeNote + "|"
+            + string.Join(";", Windows.Select(w => w.Name + "=" + w.Text + "/" + w.Percent)) + "|" + string.Join("\n", Lines);
+    }
+
     public sealed class FeatureBar : AppBarWindow
     {
         public const double BarHeightDip = 30;
+
+        /// <summary>The quota strip (right side, before the layout button); shown only when a kind sets it.</summary>
+        private readonly QuotaStrip _quota = new QuotaStrip();
 
         private readonly TextBlock _playing = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
         private readonly TextBlock _note = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
@@ -97,6 +126,10 @@ namespace Roda.FeatureDesktops
             _layoutButton.Click += (s, e) => OpenLayoutMenu();
             DockPanel.SetDock(_layoutButton, Dock.Right);
             dock.Children.Add(_layoutButton);
+
+            // the quota strip, left of the layout button (hidden until the Code room's host sets it)
+            DockPanel.SetDock(_quota, Dock.Right);
+            dock.Children.Add(_quota);
 
             // left: the desktop's menu, what is playing, the programs
             var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -244,6 +277,9 @@ namespace Roda.FeatureDesktops
             _playing.Text = string.IsNullOrEmpty(title) ? "" : (playing ? "▶ " : "⏸ ") + title;
             _playing.Visibility = string.IsNullOrEmpty(title) ? Visibility.Collapsed : Visibility.Visible;
         }
+
+        /// <summary>The Code room's quota strip (2751A, <see cref="QuotaStrip"/>); null hides it.</summary>
+        public void SetQuota(BarQuota q) => _quota.Show(q);
 
         /// <summary>A dim line after the programs, such as a game Steam is updating (2247B); null hides it.</summary>
         public void SetNote(string text)
