@@ -112,6 +112,16 @@ namespace Roda.Machines.Tests
             Assert.Equal(new[] { "--serial=R58M123ABC", "--window-title=Pixel 8" }, a);
         }
 
+        [Theory]
+        [InlineData("192.168.1.23:37123")]
+        [InlineData("adb-1A2B3C4D-XyZ12a._adb-tls-connect._tcp")]
+        public void Scrcpy_OverWiFi_TheSoundGetsMoreBuffer(string serial)
+        {
+            Assert.Contains("--audio-buffer=200", ScrcpyCommand.Arguments(new PhoneView { Serial = serial }));
+            // no sound on the PC, no buffer for it
+            Assert.DoesNotContain("--audio-buffer=200", ScrcpyCommand.Arguments(new PhoneView { Serial = serial, SoundOnPc = false }));
+        }
+
         [Fact]
         public void Scrcpy_AnAppOnItsOwn_SoundOnThePhone_Docked()
         {
