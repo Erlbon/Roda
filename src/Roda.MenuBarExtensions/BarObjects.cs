@@ -53,6 +53,21 @@ namespace Roda.MenuBarExtensions
         }
     }
 
+    /// <summary>Roda addition (12 Dec 2026, 1761): which of Windows' own tray icons double an item Roda shows now.</summary>
+    internal static class TrayDoublesNow
+    {
+        private static readonly Lazy<bool> _hasBattery = new Lazy<bool>(BatteryItem.HasBattery);
+
+        public static bool IsDouble(ManagedShell.WindowsTray.NotifyIcon icon)
+        {
+            Settings s = Settings.Instance;
+            if (icon == null || s == null) return false;
+            var roda = TrayDoubles.FromSettings(s, BarObjects.InMenuBar(s, BarObject.WiFi), _hasBattery.Value,
+                                                ManagedShell.Common.Helpers.EnvironmentHelper.IsWindows10OrBetter);
+            return TrayDoubles.IsDouble(icon.GUID.ToString(), roda);
+        }
+    }
+
     /// <summary>Roda addition (5 Dec 2026): a movable object that sits in the menu bar because the user moved it there.</summary>
     internal sealed class PlacedMenuBarExtension : UserControlMenuBarExtension
     {
