@@ -11,7 +11,7 @@ namespace Roda.Ai
     {
         /// <summary>%LOCALAPPDATA%\Roda\AiClients: the user's own profiles (made when first needed, not at start).</summary>
         public static string UserProfilesFolder =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roda", ProfileStore.FolderName);
+            Roda.Places.RodaFolder.InLocalData(ProfileStore.FolderName);
 
         /// <summary>AiClients beside Roda.exe: the profiles Roda ships.</summary>
         public static string ShippedProfilesFolder => Path.Combine(AppContext.BaseDirectory, ProfileStore.FolderName);

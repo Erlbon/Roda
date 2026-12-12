@@ -13,4 +13,8 @@
     <None Include="AiClients\*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="AiClients" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Roda.Places\Roda.Places.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -28,7 +28,7 @@ namespace Roda.FeatureDesktops
         private static Task<CoreWebView2Environment> _environment;
 
         /// <summary>2278A: one engine and one profile for all of Roda's web pages, kept in Roda's own folder.</summary>
-        public static string DataFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roda", "Web");
+        public static string DataFolder => Roda.Places.RodaFolder.Web;
 
         private static Task<CoreWebView2Environment> Engine() =>
             _environment ??= CoreWebView2Environment.CreateAsync(null, DataFolder, new CoreWebView2EnvironmentOptions());
