@@ -111,6 +111,14 @@ namespace Roda.Common
             set => Set(ref _theme, value);
         }
 
+        // Roda addition (12 Dec 2026): the icon set in use (IconSets): "Thin", or the name of a file in IconSets
+        private string _iconSet = IconSets.Thin;
+        public string IconSet
+        {
+            get => _iconSet;
+            set => Set(ref _iconSet, value);
+        }
+
         public const string DefaultLanguage = "en_US";
 
         private string _language = "";
