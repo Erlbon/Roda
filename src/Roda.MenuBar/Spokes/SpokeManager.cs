@@ -81,6 +81,8 @@ namespace Roda.MenuBar.Spokes
         {
             RodaFolder = AppContext.BaseDirectory,
             DriveRoot = RodaDrive.Root,
+            SpokesFolder = Roda.Places.RodaFolder.Spokes,
+            // where Spokes went before 2771B: looked in, never put in
             ProgramsFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"),
             DataRoot = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         };
@@ -92,7 +94,8 @@ namespace Roda.MenuBar.Spokes
         public string DataFolderOf(PartEntry e) => e?.Data == null ? null : SpokeList.ResolveFolder(e.Data, Places, data: true);
 
         /// <summary>Where a part is (2625B): a Spoke by its registry record first, then by its own folder.</summary>
-        public PartPlace PlaceOf(PartEntry e) => SpokeRecords.Locate(e, FolderOf(e), Registry);
+        public PartPlace PlaceOf(PartEntry e) => e == null ? new PartPlace()
+            : SpokeRecords.Locate(e, FolderOf(e), Registry, SpokeList.OldSpokeFolder(e.Folder, Places));
 
         public bool IsThere(PartEntry e) => e != null && e.IsSeparate && PlaceOf(e).There;
 
@@ -189,7 +192,9 @@ namespace Roda.MenuBar.Spokes
         {
             if (ReadOnly) return "Roda's parts are changed on the PC that builds the stick";
             if (part == null || !part.IsSeparate) return "this part is built into Roda";
-            if (PlaceOf(part).OwnSetup) return "its own setup put it on this PC and updates it";
+            var before = PlaceOf(part);
+            if (before.OwnSetup) return "its own setup put it on this PC and updates it";
+            bool rodaPutIt = Records.Get(part.Id) != null;   // only a copy Roda put there may be taken away after a move
             var lookup = LookupOf(part);
             if (lookup == null || lookup.Error != null) lookup = await LookUpAsync(part, cancel).ConfigureAwait(false);
             if (lookup.Error != null) return lookup.Error;
@@ -205,8 +210,9 @@ namespace Roda.MenuBar.Spokes
                 var (path, error) = await ReleaseFetch.DownloadCheckedAsync(lookup.Release, lookup.File, DownloadFolder, progress, cancel).ConfigureAwait(false);
                 if (path == null) return error;
                 zip = path;
-                // C:\Roda\QEMU gets Roda's permissions (2642B); the other places are the account's own folders
-                if (part.Folder.StartsWith("drive:", StringComparison.Ordinal)) RodaDrive.EnsureProgramFolder(folder);
+                // C:\Roda\QEMU and the Spokes get Roda's permissions (2642B, 2771B); Roda's own folder keeps its own
+                if (part.Folder.StartsWith("drive:", StringComparison.Ordinal) || part.Folder.StartsWith("programs:", StringComparison.Ordinal))
+                    RodaDrive.EnsureProgramFolder(folder);
                 // 2675A: a part with a signer is put in place only when every .exe and .dll in it is signed by that name
                 Func<string, string> vet = part.Signer == null ? null : root => PartSignature.WhyNotSigned(root, part.Signer, Signatures);
                 await Task.Run(() => PartFiles.UnpackInto(zip, folder, part.Check, vet), cancel).ConfigureAwait(false);
@@ -224,6 +230,8 @@ namespace Roda.MenuBar.Spokes
                 // 2625B 2673A: a Spoke's registry record says where it is and that Roda put it there
                 string spoke = SpokeRecords.NameOf(part);
                 if (spoke != null) TryRegistry(() => Registry.Write(spoke, SpokeRecords.ByManager(folder, version)), part.Id);
+                // 2771B: a Spoke Roda put in the old place has moved with this update; the old copy goes
+                if (rodaPutIt && before.There && before.Folder != null && !SamePath(before.Folder, folder)) RemoveOldCopy(part, before.Folder);
                 WriteOutsideList();
                 ShellLogger.Info($"Spokes: {part.Id} {lookup.Release.Tag} is in {folder}");
                 return null;
@@ -261,6 +269,24 @@ namespace Roda.MenuBar.Spokes
             }
         }
 
+        private static bool SamePath(string a, string b) =>
+            string.Equals(Path.GetFullPath(a).TrimEnd('\\'), Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>2771B: takes away the copy left in the old place after the part was put in its new folder. Its
+        /// settings and data stay. A failure is logged, never shown: the part works from its new folder.</summary>
+        private static void RemoveOldCopy(PartEntry part, string oldFolder)
+        {
+            try
+            {
+                PartFiles.Remove(oldFolder, null, alsoData: false);
+                ShellLogger.Info($"Spokes: {part.Id} moved from {oldFolder}");
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                ShellLogger.Warning($"Spokes: {part.Id}: the old copy in {oldFolder} could not be removed: {e.Message}");
+            }
+        }
+
         private static void TryRegistry(Action write, string id)
         {
             try { write(); }
@@ -276,8 +302,10 @@ namespace Roda.MenuBar.Spokes
         {
             if (ReadOnly) return "Roda's parts are changed on the PC that builds the stick";
             if (part == null || !part.IsSeparate) return "this part is built into Roda";
-            if (PlaceOf(part).OwnSetup) return "its own setup put it on this PC: remove it in Windows' Installed apps";
-            string folder = FolderOf(part);
+            var place = PlaceOf(part);
+            if (place.OwnSetup) return "its own setup put it on this PC: remove it in Windows' Installed apps";
+            // where it is, which for a Spoke Roda put there before 2771B is the old place
+            string folder = place.There && place.Folder != null ? place.Folder : FolderOf(part);
             try
             {
                 PartFiles.Remove(folder, DataFolderOf(part), alsoData);
