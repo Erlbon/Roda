@@ -22,7 +22,7 @@ namespace Roda.Ai
         private const string StampFormat = "yyyy-MM-dd HHmmss";
 
         public static string DefaultFolder =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roda", "AiPictures");
+            Roda.Places.RodaFolder.AiPictures;
 
         /// <summary>The setting, or the default folder when it is empty.</summary>
         public static string FolderOr(string setting) => string.IsNullOrWhiteSpace(setting) ? DefaultFolder : setting.Trim();
