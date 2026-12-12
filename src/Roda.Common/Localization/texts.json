@@ -2191,6 +2191,8 @@
   "Windows offers no sleep on this PC (often sleep is off in the BIOS). Hibernate instead: the PC turns off and comes back with everything as you left it.": "Windows tilbyr ikke hvilemodus på denne PC-en (ofte er hvilemodus slått av i BIOS). Bruk dvalemodus i stedet: PC-en slår seg av og kommer tilbake med alt slik du forlot det.",
   "Windows offers no sleep on this PC (often sleep is off in the BIOS), and hibernation is off. Turn hibernation on and hibernate: the PC turns off and comes back with everything as you left it. Windows asks for administrator rights once.": "Windows tilbyr ikke hvilemodus på denne PC-en (ofte er hvilemodus slått av i BIOS), og dvalemodus er av. Slå på dvalemodus og gå i dvale: PC-en slår seg av og kommer tilbake med alt slik du forlot det. Windows ber om administratorrettigheter én gang.",
   "Turn on and hibernate": "Slå på og gå i dvale",
+  "Run as administrator": "Kjør som administrator",
+  "Start a new copy as administrator": "Start en ny kopi som administrator",
   "Unpin from the program panel": "Løsne fra programpanelet",
   "Move up": "Flytt opp",
   "Move down": "Flytt ned",

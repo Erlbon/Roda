@@ -522,6 +522,12 @@ namespace Roda.Taskbar
             var entry = EntryOf(sender);
             if (entry == null) return;
             e.Handled = true;
+            // 868: Ctrl+Shift+click starts a new copy as administrator, as on Windows' own taskbar
+            if (RunAsAdministrator.IsRequested(Keyboard.Modifiers) && RunAsAdministrator.CanRun(entry.ExePath))
+            {
+                RunAsAdministrator.Start(entry.ExePath);
+                return;
+            }
             // As in Windows: a click on the window in front minimises it; any other click brings it to the front.
             if (entry.State == RodaBarState.Active)
             {
@@ -597,6 +603,10 @@ namespace Roda.Taskbar
             menu.Items.Add(MenuEntry("Restore", "IconRestore", iconic || zoomed, () => RodaBarNative.Restore(entry.Handle)));
             bool onTop = RodaBarNative.IsTopmost(entry.Handle);
             menu.Items.Add(MenuEntry(onTop ? "Stop keeping on top" : "Keep on top", onTop ? "IconPin" : "IconPinOff", true, () => SetKeepOnTop(entry, !onTop)));
+            menu.Items.Add(new Separator());
+            // Roda addition (12 Dec 2026): a new copy as administrator (Windows asks; also Ctrl+Shift+click, 868)
+            menu.Items.Add(MenuEntry("Start a new copy as administrator", "IconApp", RunAsAdministrator.CanRun(entry.ExePath),
+                () => RunAsAdministrator.Start(entry.ExePath)));
             menu.Items.Add(new Separator());
             menu.Items.Add(MenuEntry("Close", "IconClose", true, () => RodaBarNative.Close(entry.Handle)));
             menu.Placement = PlacementMode.MousePoint;
