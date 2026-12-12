@@ -19,7 +19,8 @@
 //         "repository": "Erlbon/Roda",     whose releases hold it (2623B)
 //         "asset": "Roda-wallpapers*.zip", the release file to fetch; "*" for any run of characters
 //         "folder": "roda:Wallpapers",     where it goes (see PartPlaces): roda:<name> next to Roda.exe, drive:<name>
-//                                          in C:\Roda (QEMU, 2642B), programs:Spoke-<name> in %LOCALAPPDATA%\Programs
+//                                          in C:\Roda (QEMU, 2642B), programs:Spoke-<name> in the Roda folder's
+//                                          Spokes\<name> (2771B; was %LOCALAPPDATA%\Programs\Spoke-<name>, 2625B)
 //         "check": "wallpapers.json",      a file that is there when the part is (and that the package must hold)
 //         "data": "data:Spoke-Vigil",      optional: its settings and data, taken only with the tick (2630A)
 //         "licence": "...", "neededBy": "...", optional, for the row's short page (2621A)
@@ -74,7 +75,10 @@ namespace Roda.Common.Spokes
         public string RodaFolder { get; init; }
         /// <summary>C:\Roda: drive:&lt;name&gt; (QEMU, 2642B).</summary>
         public string DriveRoot { get; init; }
-        /// <summary>%LOCALAPPDATA%\Programs: programs:Spoke-&lt;name&gt; (2625B).</summary>
+        /// <summary>The Roda folder's Spokes folder: programs:Spoke-&lt;name&gt; goes in SpokesFolder\&lt;name&gt; (2771B).</summary>
+        public string SpokesFolder { get; init; }
+        /// <summary>%LOCALAPPDATA%\Programs, where Spokes went before 2771B (and where their own setups may still put
+        /// them): looked in, never put in.</summary>
         public string ProgramsFolder { get; init; }
         /// <summary>%LOCALAPPDATA%: data:Spoke-&lt;name&gt;, a Spoke's settings and data (2630A).</summary>
         public string DataRoot { get; init; }
@@ -221,11 +225,21 @@ namespace Roda.Common.Spokes
             {
                 "roda" => places.RodaFolder,
                 "drive" => places.DriveRoot,
-                "programs" => places.ProgramsFolder,
+                "programs" => places.SpokesFolder,
                 "data" => places.DataRoot,
                 _ => null,
             };
+            if (place == "programs")
+                return string.IsNullOrEmpty(places.SpokesFolder) ? null : Path.Combine(places.SpokesFolder, name.Substring("Spoke-".Length));
             return string.IsNullOrEmpty(root) ? null : Path.Combine(root, name);
+        }
+
+        /// <summary>2771B: where a Spoke went before, %LOCALAPPDATA%\Programs\Spoke-&lt;name&gt;; null for any other part.</summary>
+        public static string OldSpokeFolder(string token, PartPlaces places)
+        {
+            if (places == null || string.IsNullOrEmpty(places.ProgramsFolder) || !FolderTokenOk(token, data: false)) return null;
+            if (!token.StartsWith("programs:", StringComparison.Ordinal)) return null;
+            return Path.Combine(places.ProgramsFolder, token.Substring("programs:".Length));
         }
 
         /// <summary>2623B: true when the list says the part fits this Roda (no limits: every Roda).</summary>
