@@ -83,45 +83,47 @@ namespace Roda.ActionCentre
                 || name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
         }
 
-        // The part's name in plain words, by the namespace its code is in. First match wins, so the narrow ones are first.
-        private static readonly (string Namespace, string Part)[] Parts =
+        // What the alert says, by the namespace the failing code is in. First match wins. Whole sentences, not a name
+        // put into a sentence: the language tables translate a text as one piece (LanguageTests, BarTextsTests).
+        private static readonly (string Namespace, string Title)[] Parts =
         {
-            ("Fanum.", "The screen grabber"),
-            ("Roda.ScreenGrab", "The screen grabber"),
-            ("Roda.Search", "Search"),
-            ("Roda.Machines", "Machines"),
-            ("Roda.FeatureDesktops", "A feature desktop"),
-            ("Roda.DynamicDesktop", "The desktop"),
-            ("Roda.ActionCentre", "The panel"),
-            ("Roda.MenuBar", "The menu bar"),
-            ("Roda.Taskbar", "The window bar"),
+            ("Fanum.Engine", "The screen grabber had an error"),
+            ("Roda.ScreenGrab", "The screen grabber had an error"),
+            ("Roda.Search", "Search had an error"),
+            ("Roda.Machines", "Machines had an error"),
+            ("Roda.DynamicDesktop", "The desktop had an error"),
+            ("Roda.ActionCentre", "The status panel had an error"),
+            ("Roda.MenuBar", "The menu bar had an error"),
+            ("Roda.Taskbar", "The window bar had an error"),
         };
 
+        public const string UnknownPart = "A part of Roda had an error";
+
         /// <summary>
-        /// Which part the error came from: the first known namespace in the error's own stack, then in the stack of
-        /// the code that was running (an error thrown inside WPF, as the picker's was, names no Roda code itself).
-        /// Null when neither names a part.
+        /// The alert's sentence for the part the error came from: the first known namespace in the error's own stack,
+        /// then in the stack of the code that was running (an error thrown inside WPF, as the picker's was, names no
+        /// Roda code itself). <see cref="UnknownPart"/> when neither names a part.
         /// </summary>
-        public static string PartName(string errorStack, string runningStack)
+        public static string PartTitle(string errorStack, string runningStack)
         {
-            return FirstPart(errorStack) ?? FirstPart(runningStack);
+            return FirstPart(errorStack) ?? FirstPart(runningStack) ?? UnknownPart;
         }
 
         private static string FirstPart(string stack)
         {
             if (string.IsNullOrEmpty(stack)) return null;
             int best = int.MaxValue;
-            string part = null;
-            foreach (var (ns, name) in Parts)
+            string found = null;
+            foreach (var (ns, sentence) in Parts)
             {
                 int at = stack.IndexOf(" " + ns, StringComparison.Ordinal);   // " at Fanum.Engine...": not inside another name
                 if (at >= 0 && at < best)
                 {
                     best = at;
-                    part = name;
+                    found = sentence;
                 }
             }
-            return part;
+            return found;
         }
 
         /// <summary>
@@ -129,13 +131,14 @@ namespace Roda.ActionCentre
         /// happened"; the technical text is only behind the button. One key per part: the same part's next error
         /// replaces its last one instead of piling up, and another part's error does not hide it.
         /// </summary>
-        public static Alert ToAlert(string part, Action showWhatHappened)
+        public static Alert ToAlert(string partTitle, Action showWhatHappened)
         {
+            string sentence = partTitle ?? UnknownPart;
             return new Alert
             {
-                Key = AlertKey + ":" + (part ?? ""),
+                Key = AlertKey + ":" + sentence,
                 Source = "Roda",
-                Title = (part ?? "A part of Roda") + " had an error",
+                Title = sentence,
                 Message = "Roda carried on.",
                 Colour = AlertColour.Yellow,
                 ActionText = showWhatHappened == null ? null : "Show what happened",
@@ -143,13 +146,17 @@ namespace Roda.ActionCentre
             };
         }
 
-        /// <summary>The technical text behind "Show what happened": when, which part, which Roda, and the error.</summary>
-        public static string Details(Exception ex, string part, string version, DateTime when)
+        /// <summary>The technical text behind "Show what happened": when, which part, which Roda, and the error. In
+        /// English always, like the log.</summary>
+        public static string Details(Exception ex, string partTitle, string version, DateTime when)
         {
-            return when.ToString("yyyy-MM-dd HH:mm:ss") + Environment.NewLine
-                 + (part ?? "A part of Roda") + " had an error. Roda carried on." + Environment.NewLine
-                 + "Roda " + (version ?? "") + Environment.NewLine + Environment.NewLine
-                 + (ex == null ? "(no error object)" : ex.ToString()) + Environment.NewLine;
+            var text = new System.Text.StringBuilder();
+            text.AppendLine(when.ToString("yyyy-MM-dd HH:mm:ss"));
+            text.AppendLine(partTitle ?? UnknownPart);
+            text.AppendLine(version ?? "");
+            text.AppendLine();
+            text.AppendLine(ex == null ? "" : ex.ToString());
+            return text.ToString();
         }
     }
 }
