@@ -120,14 +120,27 @@ namespace Roda.Ai
         public static string Percent(QuotaWindow w) =>
             w?.UsedPercent == null ? "-" : Math.Round(w.UsedPercent.Value, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture) + "%";
 
-        /// <summary>"just now", "12 min ago", "3 h ago", "2 days ago".</summary>
-        public static string Age(TimeSpan age)
+        // Every text below is a whole English sentence with {0}-style holes, as texts.json keeps them, so Roda's
+        // translation (AutoTranslate) finds each one as it is shown.
+
+        /// <summary>The strip's age note: "read just now", "read 12 min ago", "read 3 h ago", "read 2 days ago".</summary>
+        public static string AgeNote(TimeSpan age)
         {
-            if (age < TimeSpan.FromMinutes(1)) return "just now";
-            if (age < TimeSpan.FromHours(1)) return (int)age.TotalMinutes + " min ago";
-            if (age < TimeSpan.FromDays(1)) return (int)age.TotalHours + " h ago";
+            if (age < TimeSpan.FromMinutes(1)) return "read just now";
+            if (age < TimeSpan.FromHours(1)) return $"read {(int)age.TotalMinutes} min ago";
+            if (age < TimeSpan.FromDays(1)) return $"read {(int)age.TotalHours} h ago";
             int days = (int)age.TotalDays;
-            return days + (days == 1 ? " day ago" : " days ago");
+            return days == 1 ? $"read {days} day ago" : $"read {days} days ago";
+        }
+
+        /// <summary>The hover box's last line: "Read 12 min ago, from a terminal session".</summary>
+        public static string ReadLine(TimeSpan age)
+        {
+            if (age < TimeSpan.FromMinutes(1)) return "Read just now, from a terminal session";
+            if (age < TimeSpan.FromHours(1)) return $"Read {(int)age.TotalMinutes} min ago, from a terminal session";
+            if (age < TimeSpan.FromDays(1)) return $"Read {(int)age.TotalHours} h ago, from a terminal session";
+            int days = (int)age.TotalDays;
+            return days == 1 ? $"Read {days} day ago, from a terminal session" : $"Read {days} days ago, from a terminal session";
         }
 
         /// <summary>The reset time in local time: "01:40" when it is within a day, else "Thu 17 Dec 23:00".</summary>
@@ -138,13 +151,16 @@ namespace Roda.Ai
             return local.ToString(soon ? "HH:mm" : "ddd d MMM HH:mm", CultureInfo.InvariantCulture);
         }
 
-        private static string WindowLine(string name, QuotaWindow w, DateTimeOffset now)
+        private static string WindowLine(bool week, QuotaWindow w, DateTimeOffset now)
         {
-            if (w == null) return name + ": not reported";
-            if (w.ResetPassed) return name + ": reset since the last reading, no number until a terminal session reports";
-            string line = name + ": " + Percent(w) + " used";
-            if (w.ResetsAt != null) line += ", resets " + Reset(w.ResetsAt.Value, now);
-            return line;
+            if (w == null) return week ? "Week: not reported" : "5-hour: not reported";
+            if (w.ResetPassed)
+                return week ? "Week: reset since the last reading, no number until a terminal session reports"
+                            : "5-hour: reset since the last reading, no number until a terminal session reports";
+            string used = Percent(w);
+            if (w.ResetsAt == null) return week ? $"Week: {used} used" : $"5-hour: {used} used";
+            string reset = Reset(w.ResetsAt.Value, now);
+            return week ? $"Week: {used} used, resets {reset}" : $"5-hour: {used} used, resets {reset}";
         }
 
         /// <summary>The hover box: the label, the two windows, and how old the numbers are (or why there are none).</summary>
@@ -157,9 +173,9 @@ namespace Roda.Ai
                 if (!string.IsNullOrEmpty(r.Note)) lines.Add(r.Note);
                 return lines;
             }
-            lines.Add(WindowLine("5-hour", r.FiveHour, now));
-            lines.Add(WindowLine("Week", r.SevenDay, now));
-            lines.Add("Read " + Age(r.Age) + ", from a terminal session");
+            lines.Add(WindowLine(false, r.FiveHour, now));
+            lines.Add(WindowLine(true, r.SevenDay, now));
+            lines.Add(ReadLine(r.Age));
             return lines;
         }
     }
