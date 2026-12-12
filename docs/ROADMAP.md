@@ -1381,8 +1381,7 @@ Erlend's, and what the Games room looks like with console games in it is decided
 
 EmulatorJS (github.com/EmulatorJS/EmulatorJS, GPL-3.0) is RetroArch and its libretro cores compiled to WebAssembly,
 with an interface in JavaScript on top. A page sets a few values and loads one script. Read on 12 Dec 2026: latest
-stable 4.2.3, two maintainers, 121 open issues. Not checked: the year of that release, how recent the commits are,
-and the licence of each core.
+stable 4.2.3, two maintainers, 121 open issues. Its last change was on 1 Dec 2026. Not checked: the year of that release. The cores' licences are under "Licences" below.
 
 | Point | What was found | For Roda |
 |---|---|---|
@@ -1408,9 +1407,79 @@ trial in the Web page room (2806).
 | Playnite | MIT, C# and WPF | Not an emulator. A model for reading the Epic, GOG and Xbox libraries (2236B's Later line) and for the start line of each emulator |
 | libretro-database and libretro-thumbnails | To check before use | Names a game file from its checksum and gives its cover, so console games look like the Steam ones in the library |
 
-To check before any core is offered: the licence of each. From memory, not checked on 12 Dec 2026: Snes9x, Genesis
-Plus GX and FBNeo do not allow commercial use, and DuckStation moved to a licence without derivatives. Roda never
-ships game files or a console's own system files (BIOS); those are the person's.
+### Licences, checked 12 Dec 2026
+
+Read on 12 Dec 2026 from each project's own repository (GitHub's licence record and, where GitHub could not name the
+licence, the licence file itself) and, for the cores, from the licence line in libretro's own core list
+(libretro/libretro-core-info, MIT). This is a reading of the texts, not legal advice. What was said from memory
+earlier the same day held: Snes9x, Genesis Plus GX and FBNeo do not allow commercial use, and DuckStation allows no
+changed copies. Roda never ships game files or a console's own system files (BIOS); those are the person's.
+
+**The programs.** Free to fetch and start as a part: every row except DuckStation.
+
+| Program | Licence | Note |
+|---|---|---|
+| RetroArch | GPL-3.0 | The engine proposed in 2800A. Own process only |
+| ares | ISC | Permissive: the one multi-console emulator whose code may sit inside an Apache project |
+| mGBA | MPL-2.0 | Usable as a library with its notice, as LibreHardwareMonitorLib is in Spoke-Sincere |
+| Cemu (Wii U) | MPL-2.0 | The same |
+| Dolphin (GameCube, Wii) | GPL-2.0 or later; the whole fits GPL-3.0 | Per-file licences |
+| PCSX2 (PlayStation 2) | GPL-3.0 | |
+| PPSSPP (PSP) | GPL-2.0 or later | With a BSD notice for parts of the PSPSDK |
+| RPCS3 (PlayStation 3) | GPL-2.0 | |
+| melonDS (DS) | GPL-3.0 | |
+| Azahar (3DS) | GPL-3.0 | |
+| Flycast (Dreamcast) | GPL-2.0 | |
+| xemu (Xbox) | GPL-2.0 | Built on QEMU |
+| Xenia (Xbox 360) | BSD 3-clause | Last change February 2026 |
+| Vita3K, shadPS4 | GPL-2.0 | |
+| MAME | GPL-2.0 or later as a whole | "MAME" is a registered trademark |
+| Mesen 2 | GPL-3.0 | Its repository was archived (read-only) when read; last change June 2026 |
+| DuckStation (PlayStation) | CC BY-NC-ND 4.0 | **Not for Roda to pass on.** No commercial use, no changed copies; its README counts "pre-configured settings and packages" as changes. Roda may start a copy the person installed themselves, and nothing more. SwanStation (below) is the fork from before this licence |
+| EmulatorJS | GPL-3.0 | The check above |
+| Sunshine, Moonlight | GPL-3.0 | Game streaming (2578A) |
+| Playnite | MIT | Code may be used with its notice |
+
+**The libretro cores, one or two per console.** "Free" means free to use, share and change, also for money.
+
+| Console | Free cores | Cores that do not allow commercial use |
+|---|---|---|
+| NES | Mesen (GPL-3.0), FCEUmm and Nestopia (GPL-2.0) | - |
+| Super Nintendo | bsnes (GPL-3.0) | Snes9x ("for non-commercial purposes"; "freeware for PERSONAL USE only") |
+| Game Boy, Game Boy Color | SameBoy (MIT/Expat), Gambatte (GPL-2.0) | - |
+| Game Boy Advance | mGBA (MPL-2.0) | - |
+| Master System, Game Gear, Mega Drive, Mega CD, 32X | BlastEm (GPL-3.0) | Genesis Plus GX and PicoDrive ("may not be sold, nor ... used in a commercial product or activity") |
+| Nintendo 64 | Mupen64Plus-Next, ParaLLEl N64 (GPL-2.0) | - |
+| PlayStation | Beetle PSX HW, PCSX ReARMed (GPL-2.0), SwanStation (GPL-3.0) | - |
+| Saturn | Beetle Saturn, Kronos, YabaSanshiro (GPL-2.0) | - |
+| Nintendo DS | melonDS DS (GPL-3.0 or later), DeSmuME (GPL-2.0) | - |
+| PSP | PPSSPP (GPL-2.0 or later) | - |
+| Dreamcast | Flycast (GPL-2.0) | - |
+| Arcade | MAME (GPL-2.0 or later) | FBNeo (no profit, and no asking for donations for a project that uses its code); MAME 2003-Plus (the old MAME licence) |
+| PC Engine | Beetle PCE (GPL-2.0) | - |
+| Atari 2600, 5200, 7800, Lynx, Jaguar | Stella, a5200, ProSystem (GPL-2.0), Handy (zlib), Virtual Jaguar (GPL-3.0) | - |
+| 3DO | - | Opera (LGPL with non-commercial parts) |
+| Neo Geo Pocket, WonderSwan, Virtual Boy | Beetle NeoPop, Beetle WonderSwan, Beetle VB (GPL-2.0) | - |
+| DOS, Amiga, C64, MSX, ZX Spectrum, ScummVM | DOSBox-Pure, PUAE, VICE, blueMSX (GPL-2.0), Fuse, ScummVM (GPL-3.0) | - |
+
+**The lists of games and covers.**
+
+| List | Licence | For Roda |
+|---|---|---|
+| libretro-database | CC BY-SA 4.0 | Usable with credit; a changed copy of the list must be shared under the same licence. Roda's code is not touched by that |
+| libretro-thumbnails | None stated | The pictures are the publishers' cover art. Roda can fetch a cover for a game the person has, on their yes; it never ships them |
+
+**What follows.**
+
+- Every console in the plan has a free core except 3DO, so 2802A (only cores whose licence allows free use and
+  sharing) costs little: bsnes in place of Snes9x, BlastEm in place of Genesis Plus GX, MAME in place of FBNeo. Not
+  tried: how well BlastEm handles Mega CD and 32X games.
+- The non-commercial cores are not forbidden to a free Roda that fetches them on a yes, but they would bind Roda
+  later: no paid version or paid support with them inside, and FBNeo's licence also forbids asking for donations.
+- GPL engines stay programs of their own (the engine rule). Only ares, mGBA, SameBoy, Handy, Cemu, Xenia and Playnite
+  have licences that let their code sit in an Apache-licensed Spoke; a Spoke-Otium that loads GPL cores itself (step
+  E6) would take the GPL.
+- DuckStation is out as a fetched part (2803); PlayStation goes through the libretro cores.
 
 ### The plan (steps, not cards)
 
