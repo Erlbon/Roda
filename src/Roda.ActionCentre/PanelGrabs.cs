@@ -24,8 +24,14 @@ namespace Roda.ActionCentre
         /// <summary>Opens the screen grabber's Save As box (923) for this grab.</summary>
         public Action Save { get; set; }
 
+        /// <summary>Opens Save As pre-selected to the given format ("jpg", "png" or "webp").</summary>
+        public Action<string> SaveAs { get; set; }
+
         /// <summary>Reads the text in this grab and copies it (the text extractor); null where Windows has no reader.</summary>
         public Action CopyText { get; set; }
+
+        /// <summary>Copies the uncompressed (lossless) picture to the clipboard.</summary>
+        public Action CopyUncompressed { get; set; }
 
         /// <summary>Called once when the entry leaves the panel (x, Clear, pushed out by a newer grab, Roda ends): the
         /// grabber frees its copy of the picture.</summary>

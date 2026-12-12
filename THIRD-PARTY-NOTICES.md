@@ -142,6 +142,13 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## Spoke-Fanum (Apache 2.0) and the libraries it brings
+
+Source: https://github.com/Erlbon/Spoke-Fanum, in `Spokes/Spoke-Fanum` (a git submodule). Provides the screen-grabbing
+engine (`Fanum.Engine`), carrying adapted Captura and PowerToys notices above and shipping `Sdcb.SimdCodecs.Png` and
+`Sdcb.SimdCodecs.Webp` (MIT, Copyright (c) 2026 sdcb, https://github.com/sdcb/SimdCodecs), which land beside `Roda.exe`.
+Their notices are in `Spokes/Spoke-Fanum/THIRD-PARTY-NOTICES.md`.
+
 ## Spoke-Capio (Apache 2.0) and the libraries it brings
 
 Source: https://github.com/Erlbon/Spoke-Capio, in `Spokes/Spoke-Capio` (a git submodule). Used by `src/Roda.Programs`
