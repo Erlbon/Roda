@@ -356,7 +356,12 @@ Detail rows: section 3an, "Questions for Erlend".
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 2805C, then B | Console games in a library of their own in the Games room, behind a "Steam · Consoles" switch, with a shelf per console | medium | Not built | Everything | 2800-2802 (the engine, where the games are, which cores); steps E1 and E3 |
+| 2800D | The engine is ares, coming with Roda, for the consoles it covers. RetroArch is skipped until further notice (12 Dec 2026) | large | Not built; ares tried in the test VM | Everything | A controller in ares and its speed on an ordinary PC are not tried: if either is bad, the engine is asked about again |
+| 2801A | Roda asks once for a games folder and remembers it; more can be added | small | Not built | Everything | - |
+| 2803A | Newer consoles (GameCube and later): found and started when the person has the emulator | medium | Not built | Everything | Fetching them as parts is a Later line |
+| 2804A | A console's own system file: Roda says before the first start which file is missing and takes it from a button, checked by checksum | small | Not built | Everything | 2800D |
+| 2805C, then B | Console games in a library of their own in the Games room, behind a "Steam · Consoles" switch, with a shelf per console | medium | Not built | Everything | Steps E1 and E3 |
+| 2806A | No trial of EmulatorJS | - | Nothing to build | - | - |
 
 ### Section 4: Later (decided "Later", not built; listed in short)
 
@@ -1370,12 +1375,12 @@ The icon buttons, chosen from mockups the same day: D, 36 DIP wide (was 30), the
 | Drive access | Roda's own, not Cairo's: how a USB stick or another drive is reached from the bar or elsewhere. Not designed yet |
 | Partitions | Erlend might want the PC's partitions shown in the space the folders left. A possibility, not decided; mockups first |
 
-## 3an. Proposed, one question answered: emulators in the Games room, Spoke-Otium (12 Dec 2026, questions 2800-2806)
+## 3an. Decided, not built: emulators in the Games room, Spoke-Otium (12 Dec 2026, questions 2800-2806, all answered)
 
 Erlend, 7 Dec 2026, on the games desktop (2236B): "Also keep emulators in mind." Then, 12 Dec 2026: "Emulatorjs
 should be a pretty low-hanging fruit", with a request to check whether it is the right project and which others to
-look at. This section is that check and the plan it leads to. Only 2805 is decided (below): the other questions at the end are
-Erlend's, and what the Games room looks like with console games in it is decided on a page with mockups first.
+look at. This section is that check and the plan it leads to. All seven questions at the end are answered (12 Dec
+2026); what the Games room looks like with console games in it (2805) was decided on a page with mockups.
 
 ### The check of EmulatorJS
 
@@ -1505,7 +1510,8 @@ games, and its speed on an ordinary PC.
 **Conclusion:** ares is the better first engine for the consoles it covers. It removes the licence puzzle (no cores to
 pick, no non-commercial ones, Mega CD and 32X included), it can come with Roda with nothing to fetch (MSJW), and it
 is the one engine whose code could later run inside Spoke-Otium under a permissive licence (step E6). RetroArch stays
-as the second part, fetched on a yes, for what ares lacks. This is option D of 2800.
+as the second part, fetched on a yes, for what ares lacks. This is option D of 2800. (Later the same day Erlend set
+RetroArch aside until further notice; see the questions below.)
 
 ### ares tried in the test VM (12 Dec 2026)
 
@@ -1540,31 +1546,37 @@ is no sound device. The keyboard is proven; a controller is the part of input st
 
 | Step | What | Where | Notes |
 |---|---|---|---|
-| E1 | Find the games: one or more folders the person names; each file named from its checksum, with its console and cover | Spoke-Otium | Needs 2801 and the licence check of the two libretro lists |
+| E1 | Find the games (2801A): Roda asks once for a games folder and remembers it, more can be added; each file named from its checksum, with its console and cover | Spoke-Otium | Covers are fetched on a yes, never shipped (the licence check above) |
 | E2 | Console games in a library of their own in the Games room, behind a "Steam · Consoles" switch, with a shelf per console (2805C, then B); a game is selected and started as a Steam one is (2240B) | Roda | Decided 12 Dec 2026 from mockups |
-| E3 | RetroArch as a part on the Spokes page, fetched on a yes, with the cores for the consoles found in E1 | Roda | Needs 2800 and 2802. MSJW: the right core is chosen by Roda; a console that needs its own system file is said so before the game starts, with a button to point at the file |
-| E4 | Starting a game: full screen on the Games room's screen, the gamepad working without setup, saves kept in the Roda folder (2770A) | Spoke-Otium | Not tried: how RetroArch's window behaves on a room's screen |
-| E5 | Newer consoles: find Dolphin, PCSX2 and the like on the PC and start games through them | Spoke-Otium | Needs 2803 |
+| E3 | The engine (2800D): ares, coming with Roda, for the consoles it covers. No RetroArch until further notice; a game for a console ares lacks is shown as one Roda cannot start yet | Roda | MSJW: a console that needs its own system file is said so before the game starts, with a button to point at the file (2804A) |
+| E4 | Starting a game: full screen on the Games room's screen, the gamepad working without setup, saves kept in the Roda folder (2770A) | Spoke-Otium | For ares, Roda writes the settings file, chooses the video driver, gives the focus, writes the bindings and holds the speed (the trial above). Not tried: a controller, and ares on a room's screen |
+| E5 | Newer consoles (2803A): find Dolphin, PCSX2 and the like on the PC and start games through them | Spoke-Otium | Fetching them as parts is a Later line |
 | E6 | Later: Otium loads libretro cores itself and draws the game in Roda's own window | Spoke-Otium | Only after E1-E5 work; decides Otium's licence |
 
-### Questions for Erlend (2800-2806; 2805 answered)
+### Questions for Erlend (2800-2806; all answered 12 Dec 2026)
 
-The recommended option is A in each, except 2800 (D).
+2805 was answered from the mockups. The other six: Erlend, 12 Dec 2026: "Yes, all recommended", to the recommended option of each, as listed to him.
+Then, on RetroArch: Erlend, 12 Dec 2026: "I think we can skip retroarch until further notice". So ares is the only engine for now; RetroArch as a second part, and
+with it the choice of cores (2802), is a Later line. The consoles ares lacks (Nintendo DS, PSP, Dreamcast, arcade, DOS,
+Amiga, C64) wait with it. Two things about ares are not tried, a controller and its speed on an ordinary PC; if either
+turns out badly, the engine is asked about again.
 
 | Question | Options |
 |---|---|
-| 2800 The first engine | A RetroArch as a fetched part · B EmulatorJS in a web view · C Otium's own libretro front end from the start · **D** (added 12 Dec 2026, now recommended) ares first, for the consoles it covers; RetroArch as a second part for the rest |
-| 2801 Where the games are | **A** Roda asks once for a games folder and remembers it, more can be added · B a fixed `Games` folder in the Roda folder · C Roda searches the whole PC |
-| 2802 Which cores Roda offers | **A** only cores whose licence allows free use and sharing, one chosen per console by Roda · B every core RetroArch offers, the person chooses |
-| 2803 Newer consoles (GameCube and later) | **A** found and started when the person has the emulator, one Later line for fetching them as parts · B fetched as parts now · C left out |
-| 2804 A console's own system files | **A** Roda says before the first start which file is missing and takes it from a button, checked by checksum · B a settings page listing all of them |
+| 2800 The first engine | **Answered: D, then without RetroArch until further notice: ares only.** A RetroArch as a fetched part · B EmulatorJS in a web view · C Otium's own libretro front end from the start · **D** (added 12 Dec 2026, now recommended) ares first, for the consoles it covers; RetroArch as a second part for the rest |
+| 2801 Where the games are | **Answered: A.** **A** Roda asks once for a games folder and remembers it, more can be added · B a fixed `Games` folder in the Roda folder · C Roda searches the whole PC |
+| 2802 Which cores Roda offers | **Answered: A, and set aside with RetroArch** (ares has no cores to choose). **A** only cores whose licence allows free use and sharing, one chosen per console by Roda · B every core RetroArch offers, the person chooses |
+| 2803 Newer consoles (GameCube and later) | **Answered: A.** **A** found and started when the person has the emulator, one Later line for fetching them as parts · B fetched as parts now · C left out |
+| 2804 A console's own system files | **Answered: A.** **A** Roda says before the first start which file is missing and takes it from a button, checked by checksum · B a settings page listing all of them |
 | 2805 In the library | **Answered 12 Dec 2026: C, then B** (Erlend: "This should be relatively simple it is C - then B."). Console games get a library of their own beside Steam's, behind a "Steam · Consoles" switch; inside it, a shelf per console. Read as: C for where they live, B for how they are laid out there. The options were A the same library as Steam with the console's name on each · B a shelf per console · C a library of their own. Mockups: https://claude.ai/artifact/WWfFmxVSBR29m716NiZC8g (the recommendation was A) |
-| 2806 A trial of EmulatorJS in the Web page room | **A** no, go straight to E1 · B yes, a short trial to see old games in a room, thrown away after |
+| 2806 A trial of EmulatorJS in the Web page room | **Answered: A, no** (the ares trial answered what it would have). **A** no, go straight to E1 · B yes, a short trial to see old games in a room, thrown away after |
 
 ## 4. Later (ask again when this list is planned)
 
 - Code review and move to .NET 10 for Roda's older parts (Erlend, 9 Dec 2026, with 2509A): review the older code, and bring every part still on an older .NET (for example the .NET 6 helpers found in the Ianitor PE round of 4 Dec: RodaFind, RodaSearchHost) up to .NET 10. Today all 35 projects in the repository's `src` target net10.0-windows, so first check which parts are meant.
 
+- RetroArch as a second engine in the Games room (Erlend, 12 Dec 2026: "I think we can skip retroarch until further notice"): a part fetched on a yes, for the consoles ares lacks (Nintendo DS, PSP, Dreamcast, arcade, DOS, Amiga, C64), with only cores free to use and share (2802A). Licences and the comparison with ares: section 3an.
+- From the emulators (2803A, 12 Dec 2026): fetch the emulators for the newer consoles (Dolphin, PCSX2 and the like) as parts on a yes, where today Roda only starts one the person already has. Licences: section 3an.
 - 930 jump lists: right-click a program on RodaBar for its recent files and its tasks (1624B; mockups first). Source: 1302.
 - 931 window previews on hover, with a full-size peek (1623B). Bring Cairo's own preview code (`TaskThumbWindow`, `TaskThumbnail`) back from the parent of `c968d87` (413).
 - 1766 sound effects on alerts (action centre).
