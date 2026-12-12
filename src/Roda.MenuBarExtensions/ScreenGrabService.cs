@@ -129,7 +129,9 @@ namespace Roda.MenuBarExtensions
                 Name = p.Name ?? "",
                 Taken = p.Taken,
                 Save = p.Save,
+                SaveAs = p.SaveAs,
                 CopyText = p.CopyText,
+                CopyUncompressed = p.CopyUncompressed,
                 Released = p.Release
             }, p.Mouse);
         }
