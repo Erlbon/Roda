@@ -18,11 +18,11 @@ namespace Roda.Machines
 {
     public static class RodaDrive
     {
-        /// <summary>For tests: a root of their own instead of C:\Roda.</summary>
+        /// <summary>For tests: a root of their own instead of the Roda folder.</summary>
         public static string RootOverride { get; set; }
 
-        /// <summary>C:\Roda (the system drive's root).</summary>
-        public static string Root => RootOverride ?? Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\", "Roda");
+        /// <summary>The Roda folder (C:\Roda by default; Roda.Places.RodaFolder, 2770A).</summary>
+        public static string Root => RootOverride ?? Roda.Places.RodaFolder.Root;
 
         public static string Machines => Path.Combine(Root, "Machines");
         public static string Qemu => Path.Combine(Root, "QEMU");

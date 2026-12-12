@@ -23,7 +23,7 @@ namespace Roda.Common
         private static string LocalAppData => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         private static string RoamingAppData => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
-        private static string NewDataFolder => Path.Combine(LocalAppData, Name);
+        private static string NewDataFolder => Roda.Places.RodaFolder.LocalData;
 
         /// <summary>%LOCALAPPDATA%\Roda: settings.json, Logs, user themes. The first use runs the one-time copy from
         /// the old folder, so whatever creates the folder first (the log, a crash note, settings) cannot skip it.</summary>
@@ -44,7 +44,7 @@ namespace Roda.Common
         public static string SettingsFile => Path.Combine(DataFolder, "settings.json");
 
         /// <summary>%APPDATA%\Roda: the Programs menu and stacks files.</summary>
-        public static string RoamingFolder => Path.Combine(RoamingAppData, Name);
+        public static string RoamingFolder => Roda.Places.RodaFolder.RoamingData;
 
         public static string AppConfigFile => Path.Combine(RoamingFolder, "AppConfig.xml");
 

@@ -20,7 +20,7 @@ namespace Roda
         private static EventWaitHandle _event;
         private static RegisteredWaitHandle _wait;
 
-        private static string QueueFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roda", "add-apk");
+        private static string QueueFolder => Roda.Places.RodaFolder.ApkQueue;
 
         /// <summary>True when the command line is "/add-apk &lt;file&gt;"; exitCode is then Main's exit code
         /// (0 handed over, 2 no Roda running, 1 no file given).</summary>
