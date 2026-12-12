@@ -116,3 +116,115 @@ the same patterns for what it owns itself. Observations, not decisions:
   by deleting it, with its own data kept apart from its program files.
 - **Show where things are.** Risk 6 applies: Settings' line "Roda's folder" (2773) is the place to show, in plain
   words, what is kept where.
+
+## 7. The Roda folder as a way out of Windows (analysis, 12 Dec 2026)
+
+Erlend, 12 Dec 2026: Roda is a Windows shell with ideas of becoming a cross-OS shell, or an OS far down the line; the
+Roda folder is how to break out from Windows' rules, since Roda already runs Linux, Android and Windows machines and
+its own Spokes. This section reads the folder in that light. Analysis only: the questions in 7.6 are Erlend's to
+decide, and no card numbers are claimed here.
+
+### 7.1 Where it stands
+
+- `Roda.Places.RodaFolder` (2770A step 1, on the folder branch) names every place once. Today that means three roots:
+  the Roda folder (`C:\Roda`: Machines, QEMU, Drivers, Android, WineDroid, scrcpy, named in `RodaDrive`), plus
+  `%LOCALAPPDATA%\Roda` and `%APPDATA%\Roda` for settings, logs, updates, web data and AI profiles.
+- 2771B to 2774B move Spokes, settings, logs and Roda itself into the one folder, anywhere the user chooses.
+- Inside, the folder is sorted **by part** (QEMU, scrcpy, Android), the pattern section 1 calls the root problem. That
+  works while everything runs on one Windows PC. It stops working as soon as the folder is to be copied, moved to
+  another PC, or read from another OS, because nothing says which files can travel and which only work on this host.
+
+### 7.2 The main point: portable versus bound to the host
+
+For a cross-OS future, the most important split is not system against user. It is **what keeps its meaning on
+another host** against **what only makes sense on this one**:
+
+| Travels (the user's world) | Bound to the host (can be rebuilt) |
+|---|---|
+| Machine disks (qcow2 and raw read the same on Windows, Linux and macOS) and engine-neutral machine definitions | `qemu-system-x86_64.exe`, scrcpy, WineDroid, drivers: Windows builds |
+| Roda's and the Spokes' settings, if stored as plain JSON with paths relative to the folder | Logs, caches, window places per monitor |
+| Android apps' data, the user's files | Windows ACLs, the registry pointer (2774B), Hyper-V's own machines (registered in Hyper-V, not in the folder) |
+
+If the folder is laid out along this line, copying it to a new PC, or later opening it from Roda on Linux, means
+"rebuild the host side, keep the rest". If it is not, every move becomes a migration.
+
+### 7.3 A layout for the folder
+
+The layout from section 3, shrunk into one folder:
+
+```
+<Roda folder>\
+    roda.json                 marks the folder: format version, folder id; lets any Roda recognise and adopt it
+    System\<platform>\<version>\     Roda itself (win-x64 today; linux-x64 one day); replaced whole on update
+    Parts\<name>\<platform>\<version>\   QEMU, scrcpy, WineDroid, drivers; fetched again on a new host
+    Spokes\<Name>\<platform>\<version>\  program files only (2771B, one level deeper)
+    Machines\<id>\            disks + machine.json, engine-neutral (the most valuable thing in the folder)
+    Users\<roda-user-id>\
+        Settings\             what the user changed, plain JSON, no absolute paths
+        Apps\<spoke-or-app>\{Settings,State,Cache}   Spokes' and Android apps' own data
+        Files\                (open question 7.6 a) the user's files, shared with every machine
+    Hosts\<host-id>\          logs, caches, per-monitor places, the host's ACL record; never travels
+```
+
+`<platform>` folders let one folder carry Roda for more than one OS, or simply be fetched again on arrival.
+`Hosts\<host-id>` holds everything that belongs to the PC and not to the user. Backup and moving (2772A) can then skip
+`Hosts` and `Cache` by name, and skip `System`, `Parts` and `Spokes` because they can be downloaded again.
+
+### 7.4 What breaking out of Windows really gives
+
+Roda cannot make other Windows programs use its folder. Word still saves to Documents, and Windows still owns
+`%USERPROFILE%`. So the folder does not replace Windows' world; it is **Roda's world, sitting next to it**: the
+Spokes, the Android apps, the machines, and Roda's own settings.
+
+The step that makes this worth having is **one set of user files seen everywhere**. `Users\<id>\Files` shared into
+every machine (virtiofs or 9p for QEMU Linux guests, SMB or virtiofs for Windows guests, a mapped folder for WineDroid
+and Android) means the user's work lives in Roda and every OS Roda runs is a view onto it. Windows itself becomes one
+of those views. No shared-folder code exists in `Roda.Machines` today, so this would be new work.
+
+### 7.5 Risks specific to Roda
+
+1. **Programs in a folder the user can write to.** 2774B puts Roda itself in the Roda folder, and Roda starts at
+   sign-in. If an ordinary account can write `System\` or `Parts\`, any program running as the user can replace
+   Roda's or QEMU's executables and survive restarts. `System\` and `Parts\` need the same protection as
+   `RodaDrive`'s program folders (SYSTEM and Administrators write, users read and run), or Roda has to check signatures
+   or hashes before it starts anything from there. This pulls against a per-user install without elevation; it
+   should be settled in the 2774B build.
+2. **Copying by hand loses ACLs.** A folder copied to a USB stick or another PC arrives without its permissions, so
+   `Machines\<id>` would be readable by every account. MSJW: when Roda meets a folder (by `roda.json`), it re-applies
+   its permissions itself, and says so only if it cannot.
+3. **The folder may be missing at sign-in.** A drive letter can change, a USB stick can be unplugged, a network drive
+   can be offline. The pointer (2774B) needs a fallback: Roda starts with defaults, says the folder is missing, and
+   offers to find it. A shell that will not start because a drive is missing breaks the watchdog's promise.
+4. **File systems.** exFAT and FAT32 have no ACLs, and FAT32 cannot hold files over 4 GB (machine disks). Linux is
+   case-sensitive and Windows is not, so names in the folder must stay unique regardless of case. Roda should check
+   the target in 2772A and 2773 before it moves anything there.
+5. **Absolute paths in settings.** One stored `D:\Roda\...` path breaks both moving and cross-OS use. The test from
+   2770A step 1 (no Roda folder built outside `Roda.Places`) can be extended to a second one: no absolute path
+   written into the folder's JSON.
+6. **User identity.** Windows SIDs do not travel to another PC or OS. `Users\<roda-user-id>` needs Roda's own user id,
+   mapped to the host account on each PC; the identity store planned as Spoke-Ego (section 3z) is a natural home.
+7. **The UI is WPF.** Roda's shell is WPF (from Cairo), which runs only on Windows. The folder can be made cross-OS
+   long before the shell can. That is fine, and even useful: Ianitor/RodaPE, or a small Linux tool, can read the same
+   folder first. But a cross-OS shell would mean a new UI layer, which is the largest single cost on that road.
+
+### 7.6 Open questions (Erlend's to decide)
+
+- a. Does the Roda folder hold the user's own files (`Users\<id>\Files`, shared into every machine), or only Roda's
+  parts, machines and settings?
+- b. One Roda folder per PC with a `Users` level inside, or one folder per user?
+- c. Should the folder carry Roda for more than one OS (`System\<platform>`), or fetch the right build on arrival?
+- d. Are machine definitions stored engine-neutral (a QEMU machine that opens on Linux with KVM as well as on Windows
+  with WHPX), with the engine's command line made at start (`QemuCommandLine`)?
+- e. When should `roda.json` and the `Hosts` split arrive: in the 2774B build (cheapest, since everything moves then
+  anyway) or later?
+
+### 7.7 A possible order
+
+1. Finish 2770A to 2774B, using the 7.3 layout as the target, so that files move only once.
+2. `roda.json` and adoption: Roda recognises a folder, re-applies permissions, rebuilds `Hosts`, and fetches missing
+   `Parts` (MSJW).
+3. Engine-neutral machine definitions and shared `Files` (if 7.6 a is yes).
+4. Keep `Roda.Places` free of references so it can be built for plain `net10.0`; a non-Windows reader of the folder
+   (RodaPE, Ianitor, or a Linux tool) is the first test that the folder really travels.
+5. Only then a cross-OS shell, and far later Roda as an OS: an immutable image (`System`) with the Roda folder as its
+   user partition. If the folder is designed now as if it were that partition, the OS step reuses it as it is.
