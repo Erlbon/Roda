@@ -2047,9 +2047,11 @@
         <Setter Property="Margin"
                 Value="5,0,5,0" />
     </Style>
+    <!-- 12 Dec 2026: RodaMenuInnerBorderStyle targets DecoBorder since 2722/2723, so a style based on it must too
+         (TargetType Border threw in a loop on every layout and crashed Roda 0.4.871) -->
     <Style x:Key="TaskThumbWindowInnerBorderStyle"
            BasedOn="{StaticResource RodaMenuInnerBorderStyle}"
-           TargetType="{x:Type Border}">
+           TargetType="{x:Type deco:DecoBorder}">
         <Setter Property="BorderThickness"
                 Value="1,1,1,0" />
         <Setter Property="CornerRadius"
@@ -2083,7 +2085,7 @@
     </Style>
     <Style x:Key="TaskThumbWindowInnerBorderTopStyle"
            BasedOn="{StaticResource TaskThumbWindowInnerBorderStyle}"
-           TargetType="{x:Type Border}">
+           TargetType="{x:Type deco:DecoBorder}">
         <Setter Property="BorderThickness"
                 Value="1,0,1,1" />
         <Setter Property="CornerRadius"
@@ -4333,8 +4335,10 @@
         <Setter Property="VerticalAlignment"
                 Value="Center" />
     </Style>
+    <!-- 12 Dec 2026: RodaMenuInnerBorderStyle targets DecoBorder since 2722/2723, so a style based on it must too
+         (TargetType Border threw in a loop on every layout and crashed Roda 0.4.871) -->
     <Style x:Key="NotifyIconBalloonPopupInnerBorder"
-           TargetType="Border"
+           TargetType="{x:Type deco:DecoBorder}"
            BasedOn="{StaticResource RodaMenuInnerBorderStyle}">
         <Setter Property="MaxWidth"
                 Value="260" />
