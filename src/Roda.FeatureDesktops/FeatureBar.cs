@@ -56,7 +56,7 @@ namespace Roda.FeatureDesktops
         public bool Dim { get; set; }
         public IReadOnlyList<BarQuotaWindow> Windows { get; set; } = Array.Empty<BarQuotaWindow>();
 
-        /// <summary>"read 3 h ago", shown after the numbers of a stale reading; null for a fresh one.</summary>
+        /// <summary>"read 3 h ago", shown to the right of the two rows of a stale reading; null for a fresh one.</summary>
         public string AgeNote { get; set; }
 
         public IReadOnlyList<string> Lines { get; set; } = Array.Empty<string>();
