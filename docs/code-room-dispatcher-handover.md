@@ -89,7 +89,8 @@ Read-only: no credential file opened, no API call, no change to the user setting
   5. 2754B: an agent prompt job waits for his OK (Allow) in the Code room; scripts start on their own.
   6. 2755A: the scheduled task runs only while the user is logged on.
 - **Built since (12 Dec 2026, in Spoke-Struo; the Roda copy of the prototype stays as the record of the test):** the Spoke-Struo repo (2750A); the Claude Code adapter (2753A: command line, answer, quota file from the status-line feed) and the dispatcher's Allow gate with `allow-job.ps1` (the start of 2754B), tested with a stand-in for claude, 41 checks, not run with a real prompt. The quota measurement is done (2751A).
-- **Not built:** the dispatcher proper (the test version runs), the quota strip in the Code room, the queue panel with Allow and Cancel buttons, quota limits on jobs (2752B), a real `claude -p` run through the adapter.
+- **Built 12 Dec 2026 (Roda):** the quota strip on the Code room's bar (2751A, his pick "A, on the bar"): `src/Roda.Ai/ClaudeQuota.cs` (reads the quota file the adapter writes), `src/Roda.FeatureDesktops/QuotaStrip.cs` (draws it), tests in `Roda.Ai.Tests` and `Roda.FeatureDesktops.Tests`. A real `claude -p` job ran once through the adapter (a Haiku "ok", his yes). Not seen yet: the strip in a running Roda, and the status line feeding the file from a live terminal (the `statusLine` entry is not in the user settings, so the strip says "Quota unknown").
+- **Not built:** the dispatcher proper (the test version runs), the queue panel with Allow and Cancel buttons, quota limits on jobs (2752B).
 - **Question numbers:** 2750-2759 are claimed in `docs/action-centre-handover.md`; 2756-2759 are unused.
 
 ## Recommended next steps for the next instance
