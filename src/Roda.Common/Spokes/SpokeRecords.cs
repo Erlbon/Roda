@@ -1,11 +1,13 @@
 // Roda addition (11 Dec 2026, Spoke Manager second slice: 2625B 2673A 2674A). Licensed under the Apache License 2.0, like
 // the rest of this tree. Where a Spoke is on this PC, and what Roda's uninstaller may take away.
 //
-// 2625B, 2673A: one copy of each Spoke per PC, in its own folder (%LOCALAPPDATA%\Programs\Spoke-<Name>), with a record
+// 2625B, 2673A: one copy of each Spoke per PC, in its own folder, with a record
 // in the registry: HKCU\Software\Spokes\<Name>, values Folder, Version and PutBy ("Roda" when the Spoke Manager put it
 // there; a Spoke's own setup writes its own value). The records sit under the family's name, not under Roda's own key,
 // which is deleted with Roda. Roda finds a Spoke by its record first, then by its folder, so a Spoke installed by its own
 // setup counts as installed; Roda offers no update for it and does not remove it (its own setup does).
+// 2771B (12 Dec 2026): the folder is the Roda folder's Spokes\<Name>. Roda still looks in the old place,
+// %LOCALAPPDATA%\Programs\Spoke-<Name>, after the new one; a Spoke Roda put there moves at its next update.
 //
 // 2674A: Roda's uninstaller asks once about everything the manager added outside Roda's folder. NSIS reads JSON badly,
 // so the manager keeps a plain list beside parts-installed.json, %LOCALAPPDATA%\Roda\parts-outside.txt (UTF-16LE, no
@@ -121,7 +123,7 @@ namespace Roda.Common.Spokes
         /// 2625B: finds a part. A Spoke is looked for in the folder its record names first, then in its own folder; its
         /// record says whether Roda or its own setup put it there. Other parts are in their folder or not at all.
         /// </summary>
-        public static PartPlace Locate(PartEntry e, string ownFolder, ISpokeRegistry registry)
+        public static PartPlace Locate(PartEntry e, string ownFolder, ISpokeRegistry registry, string oldFolder = null)
         {
             if (e == null || !e.IsSeparate) return new PartPlace();
             string name = NameOf(e);
@@ -131,6 +133,8 @@ namespace Roda.Common.Spokes
                 && PartFiles.IsThere(record.Folder, e.Check))
                 return new PartPlace { Folder = record.Folder, There = true, OwnSetup = ownSetup, OwnVersion = ownSetup ? record.Version : null };
             bool there = PartFiles.IsThere(ownFolder, e.Check);
+            if (!there && !string.IsNullOrEmpty(oldFolder) && PartFiles.IsThere(oldFolder, e.Check))
+                return new PartPlace { Folder = oldFolder, There = true, OwnSetup = ownSetup, OwnVersion = ownSetup ? record.Version : null };
             return new PartPlace { Folder = ownFolder, There = there, OwnSetup = there && ownSetup, OwnVersion = there && ownSetup ? record.Version : null };
         }
 

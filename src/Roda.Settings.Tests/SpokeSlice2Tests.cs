@@ -145,6 +145,27 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_Spoke_in_the_old_place_is_still_found_2771B()
+        {
+            var reg = new FakeSpokeRegistry();
+            string now = Folder("Vigil");                            // the Roda folder's Spokes\Vigil: empty
+            string old = Folder("Spoke-Vigil", "vigil.exe");         // %LOCALAPPDATA%\Programs\Spoke-Vigil
+            var place = SpokeRecords.Locate(Vigil, now, reg, old);
+            Assert.True(place.There);
+            Assert.Equal(old, place.Folder);
+            Assert.False(place.OwnSetup);
+
+            File.WriteAllText(Path.Combine(now, "vigil.exe"), "x");  // once it is in the new place, that one counts
+            Assert.Equal(now, SpokeRecords.Locate(Vigil, now, reg, old).Folder);
+
+            reg.Write("Vigil", new SpokeRecord { Folder = Path.Combine(_dir, "Gone"), Version = "2.0.0", PutBy = "Spoke-Vigil setup" });
+            File.Delete(Path.Combine(now, "vigil.exe"));
+            var own = SpokeRecords.Locate(Vigil, now, reg, old);    // its own setup's record, its files in the old place
+            Assert.True(own.OwnSetup);
+            Assert.Equal("2.0.0", own.OwnVersion);
+        }
+
+        [Fact]
         public void A_record_with_no_files_is_not_installed()
         {
             var reg = new FakeSpokeRegistry();
