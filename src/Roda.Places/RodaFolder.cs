@@ -1,0 +1,54 @@
+// Roda addition (12 Dec 2026, 2770A step 1). Licensed under the Apache License 2.0, like the rest of this tree.
+// Every place Roda keeps something, asked here and nowhere else (Erlend, 12 Dec 2026: one Roda folder for all content,
+// anywhere the user chooses, "less Windows-like, and more portable"; ROADMAP section 3al).
+//
+// Step 1 moves nothing: the places are the ones Roda used before, only named here once.
+//   Root           the Roda folder: C:\Roda (the system drive's root) by default; large files and parts (2642B)
+//   LocalData      %LOCALAPPDATA%\Roda: settings.json, Logs, updates and other small files (into Root with 2774B)
+//   RoamingData    %APPDATA%\Roda: the Programs menu and stacks files (into Root with 2774B)
+// Later steps change only this file: the chosen folder (2773), Spokes in Root\Spokes (2771B), and everything in Root
+// (2774B).
+using System;
+using System.IO;
+
+namespace Roda.Places
+{
+    public static class RodaFolder
+    {
+        public const string Name = "Roda";
+
+        /// <summary>For tests: a Roda folder of their own instead of C:\Roda.</summary>
+        public static string RootOverride { get; set; }
+
+        /// <summary>For tests: a folder of their own instead of %LOCALAPPDATA%\Roda and %APPDATA%\Roda.</summary>
+        public static string DataOverride { get; set; }
+
+        /// <summary>C:\Roda on the system drive, the default Roda folder.</summary>
+        public static string DefaultRoot => Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\", Name);
+
+        /// <summary>The Roda folder: machines, QEMU, drivers, Android, parts.</summary>
+        public static string Root => RootOverride ?? DefaultRoot;
+
+        /// <summary>%LOCALAPPDATA%\Roda today: settings.json, Logs, Updates, web data, AI profiles and pictures.</summary>
+        public static string LocalData => DataOverride != null ? Path.Combine(DataOverride, "Local")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);
+
+        /// <summary>%APPDATA%\Roda today: AppConfig.xml and StacksConfig.xml.</summary>
+        public static string RoamingData => DataOverride != null ? Path.Combine(DataOverride, "Roaming")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
+
+        // The Roda folder's own subfolders (Machines, QEMU, Drivers, Android, WineDroid, scrcpy) are named in
+        // Roda.Machines' RodaDrive, from Root.
+
+        // Roda's own small files
+        public static string Logs => Path.Combine(LocalData, "Logs");
+        public static string SettingsFile => Path.Combine(LocalData, "settings.json");
+        public static string Updates => Path.Combine(LocalData, "Updates");
+        public static string ApkQueue => Path.Combine(LocalData, "add-apk");
+        public static string AiPictures => Path.Combine(LocalData, "AiPictures");
+        public static string Web => Path.Combine(LocalData, "Web");
+
+        /// <summary>A named folder in Roda's small files, e.g. the AI client profiles.</summary>
+        public static string InLocalData(string name) => Path.Combine(LocalData, name);
+    }
+}

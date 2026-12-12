@@ -1,5 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
 
+  <ItemGroup>
+    <ProjectReference Include="..\Roda.Places\Roda.Places.csproj" />
+  </ItemGroup>
+
   <PropertyGroup>
 	<TargetFramework>net10.0-windows</TargetFramework> <!-- RodaPE change (2 Dec 2026, card 406): net471 target dropped -->
     <Platforms>x64;AnyCPU</Platforms>

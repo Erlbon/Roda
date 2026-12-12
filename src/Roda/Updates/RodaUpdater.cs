@@ -22,7 +22,7 @@ namespace Roda.Updates
     {
         /// <summary>Where "Update now" puts the setup it downloads; emptied at Roda's next start.</summary>
         public static string DownloadFolder =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roda", "Updates");
+            Roda.Places.RodaFolder.Updates;
 
         /// <summary>The running Roda's version (0.4.605 from "0.4.605+b12c0edb60").</summary>
         public static Version RunningVersion
