@@ -30,7 +30,8 @@ namespace Roda.ActionCentre
             if (!Placements.IsPanelButton(o)) throw new ArgumentException("Not one of the status panel's buttons: " + o, nameof(o));
             _object = o;
 
-            _icon = BarObjectUi.CreateIcon(o, 18, "MenuItemForeground");
+            // light/dark is drawn by the icon set (12 Dec 2026); the other two change colour, so they stay paths here
+            _icon = o == BarObject.LightDark ? null : BarObjectUi.CreateIcon(o, 18, "MenuItemForeground");
             _dot = new Ellipse
             {
                 Width = 5, Height = 5,
@@ -40,7 +41,7 @@ namespace Roda.ActionCentre
             };
             _dot.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
             var header = new Grid { Margin = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
-            header.Children.Add(_icon);
+            header.Children.Add((UIElement)_icon ?? Roda.Common.IconSets.Icon(Roda.Common.IconSets.LightDarkBar));
             header.Children.Add(_dot);
 
             _item = new MenuItem { Header = header };
@@ -133,7 +134,8 @@ namespace Roda.ActionCentre
                     break;
             }
 
-            if (amber) _icon.SetResourceReference(Shape.StrokeProperty, "RodaBarAmber");
+            if (_icon == null) { }
+            else if (amber) _icon.SetResourceReference(Shape.StrokeProperty, "RodaBarAmber");
             else _icon.SetBinding(Shape.StrokeProperty, new Binding(nameof(Foreground)) { Source = _item });
             _dot.Visibility = amber && _object == BarObject.Timers ? Visibility.Visible : Visibility.Collapsed;
         }
