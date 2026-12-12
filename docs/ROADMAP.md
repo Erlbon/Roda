@@ -67,6 +67,14 @@ First made on 11 Dec 2026 from a check of the roadmap against the code on main (
 
 Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
 
+### Section 3an: A second icon set (12 Dec 2026)
+
+Detail rows: [section 3an](#3an-decided-a-second-icon-set-the-user-can-choose-12-dec-2026).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| (chat) | A second icon set the user can choose | - | Part built | The drawings, the choice in Settings, most icons moved into the set | Erlend's approval, group by group |
+
 ### Section 3am: Drive access of Roda's own (12 Dec 2026)
 
 Detail rows: [section 3am](#3am-decided-no-folder-buttons-on-the-menu-bar-drive-access-is-rodas-own-12-dec-2026).
@@ -1361,6 +1369,58 @@ The icon buttons, chosen from mockups the same day: D, 36 DIP wide (was 30), the
 |---|---|
 | Drive access | Roda's own, not Cairo's: how a USB stick or another drive is reached from the bar or elsewhere. Not designed yet |
 | Partitions | Erlend might want the PC's partitions shown in the space the folders left. A possibility, not decided; mockups first |
+
+## 3an. Decided: a second icon set the user can choose (12 Dec 2026)
+
+Erlend, 12 Dec 2026: "We are going to build a second set." The thin set (today's drawings) stays; the user chooses.
+Erlend then showed two sheets of attempts made with another assistant: "Do not import all of these icons as-is. That is
+wrong. I want to suggest some of the impact here." So they are a reference for weight and presence (the second sheet:
+solid, high-contrast shapes that read at 16 to 24 px), never artwork to copy.
+
+Colour, the same day: "I think the use of colour can make us pop a bit more than other boring icons. Also very art deco".
+So the second set is in colour. Which colours, and how they sit with the thin set's rule that colour is kept for what
+matters (2593A, the wheel in the text colour), is decided with the first drawings; the thin set is unchanged.
+
+After the first drawings, the same day: "I think C works well as classic - coloured". C is solid shapes in the bar's
+text colour with one touch of colour each. Also from Erlend: a microphone with fins, a sun and moon sign for sleep or
+for light and dark, or a yin and yang for light and dark ("That would be art deco").
+Another idea, the same day: "A totally different idea for icons, which would be a different icon set, would be to have
+them as woodcuttings". Not drawn yet.
+
+Chosen so far, 12 Dec 2026. Microphone: leaning to fins cut into the body's own outline, the middle blinking while the
+microphone is in use; the plain body with stripes is the backup. Sleep, settled: a woodcut crescent with a face in
+profile, its eye closed, looking right, inside the circle of the whole moon; a second, heavier cut for small sizes.
+Light and dark: half sun and half moon ("L2 I think"). "With the new sleep icon, then the others - signout, restart
+and shut down icons need a little refresh": two families drawn, not picked yet.
+The full circle is for the moon only. The system buttons, being bigger, to be tried as faux brass, "like they were real
+signs made in 1920s"; sign out is an EXIT sign, "exit is universal, no need to translate". Picked: a brass sign with the word beneath, on the panel. It must visibly
+answer the pointer, "at least fill the text colour". Then: "Is it not better to light the signs from the inside out?
+Which is what they would have done?" Settled, 12 Dec 2026, not built: the four system buttons (Sleep, Sign out,
+Restart, Shut down) are brass plates with stepped corners, a cut double line, two screws and black enamel, the word
+beneath; sleep is the woodcut moon, sign out reads EXIT in every language. At rest plain engraved brass; under the
+pointer or keyboard focus the window inside the double line goes dark, the sign glows from within and the word turns
+gold; pressed, the plate goes in. Drawn in code, no picture files.
+
+"We are working on the coloured icon set. It should be the first selectable icon set, next to the old boring one"
+(12 Dec 2026). So everything chosen above belongs to the coloured set, the brass buttons included; with the thin set
+chosen, Roda looks as before.
+
+Built, 12 Dec 2026 ("Yes, build it"): Settings, "Icons:", Thin lines or Colour and brass. The coloured set
+(`Roda.Common/Icons/Colour.xaml`, and `Colour.Dark.xaml` over it on dark themes) holds the menu bar's four icons and
+the wheel's gold hub, the four brass buttons, and half sun and half moon for light and dark. Not in it: the microphone,
+since Roda has no microphone sign yet; the confirmation boxes' pictures; the other bar and panel icons.
+
+**Built, the groundwork** (desktop build): an icon is a named resource (`Icon.<name>`, a DataTemplate, so it may hold
+one line or many shapes, fills and colours); `IconSets` loads the thin set and lays the chosen one over it (a file
+`IconSets\<name>.xaml`, the `IconSet` setting); a missing icon or set falls back to thin. The menu bar's Programs,
+Places, Machines and Settings are in it; the wheel is Roda's mark and stays. No choice is shown in Settings while there
+is one set.
+
+| Open | What |
+|---|---|
+| The second set's drawings | Roda's own, one group at a time, each shown and approved first |
+| The other icons | Status icons, the action centre, the window bar and menus move into the set, group by group |
+| The choice in Settings | Added with the second set |
 
 ## 4. Later (ask again when this list is planned)
 
