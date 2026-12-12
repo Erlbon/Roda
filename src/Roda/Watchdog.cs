@@ -166,22 +166,26 @@ namespace Roda
             }
         }
 
-        /// <summary>Another Roda.exe in this session that is not this watchdog, waiting up to the given time.</summary>
+        /// <summary>
+        /// A Roda that restarted itself, waiting up to the given time; 0 when none came.
+        /// 12 Dec 2026, card 2822 (finding A7): only the process that holds Roda's single-instance name and runs from
+        /// the watchdog's own folder. Before, any process named Roda in the session was taken for it, so a copy that
+        /// only passes a message on (/ctl, /quit, /ai-state, /add-apk) could be followed instead; when that copy
+        /// ended with 1 the watchdog stopped and no shell was left. Those copies never hold the name (/quit takes it
+        /// for an instant, so the same holder must be seen twice running). The name lives in this session, so its
+        /// holder does too.
+        /// </summary>
         private static int WaitForOtherRoda(TimeSpan wait)
         {
             var until = DateTime.UtcNow + wait;
             int self = Environment.ProcessId;
-            int session = Process.GetCurrentProcess().SessionId;
-            string name = Path.GetFileNameWithoutExtension(ExePath ?? "Roda");
+            int seen = 0;
             do
             {
-                try
-                {
-                    var found = Process.GetProcessesByName(name)
-                        .FirstOrDefault(p => p.Id != self && p.SessionId == session && !p.HasExited);
-                    if (found != null) return found.Id;
-                }
-                catch { }
+                int owner = MutexOwner.ProcessId(Program.MutexName);
+                int real = MutexOwner.RealInstance(owner, self, owner == 0 ? null : MutexOwner.ProgramPath(owner), ExePath);
+                if (real != 0 && real == seen) return real;
+                seen = real;
                 Thread.Sleep(250);
             } while (DateTime.UtcNow < until);
             return 0;
