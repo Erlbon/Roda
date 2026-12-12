@@ -40,6 +40,28 @@ namespace Roda.Ai
         public DateTime? Created { get; set; }
     }
 
+    public enum JobStart { NextCheck, After, FileAppears }
+
+    public enum JobQuotaLimit { None, FiveHour, WaitForReset }
+
+    /// <summary>What the Jobs list's New job form asks for (card 2752B and the Code room's job form, 12 Dec 2026).</summary>
+    public sealed class NewJob
+    {
+        public string Name { get; set; }
+        public string Prompt { get; set; }
+        public string WorkDir { get; set; }
+        /// <summary>A claude --model value ("haiku", "sonnet", "opus"); empty = Claude's own default.</summary>
+        public string Model { get; set; }
+        public JobStart Start { get; set; }
+        public DateTime At { get; set; }
+        public string FilePath { get; set; }
+        public JobQuotaLimit Limit { get; set; }
+        public int FiveHourPercent { get; set; }
+        public int? WeekPercent { get; set; }
+        /// <summary>The form's "Allow it to start" box: the user's OK, so the job need not wait for Allow.</summary>
+        public bool AllowNow { get; set; }
+    }
+
     public sealed class JobQueueSnapshot
     {
         public bool FolderMissing { get; set; }
@@ -305,6 +327,83 @@ namespace Roda.Ai
             File.Delete(path);
             Log(root, "CANCEL " + id, now);
             return true;
+        }
+
+        // ------------------------------------------------------------------------------------------- a new job
+
+        /// <summary>The error to show for a New job form, as a whole English sentence; null when the job can be queued.
+        /// The form is the boundary: <see cref="Enqueue"/> trusts what passed here.</summary>
+        public static string Validate(NewJob j)
+        {
+            if (SafeName(j.Name).Length == 0) return "Enter a name for the job";
+            if (string.IsNullOrWhiteSpace(j.Prompt)) return "Enter the prompt";
+            if (!string.IsNullOrWhiteSpace(j.WorkDir) && !Directory.Exists(j.WorkDir.Trim())) return "That work folder does not exist";
+            if (j.Start == JobStart.FileAppears && string.IsNullOrWhiteSpace(j.FilePath)) return "Enter the path of the file to wait for";
+            if (j.Limit == JobQuotaLimit.FiveHour && !IsPercent(j.FiveHourPercent)) return "A limit must be a whole number from 0 to 100";
+            if (j.WeekPercent != null && !IsPercent(j.WeekPercent.Value)) return "A limit must be a whole number from 0 to 100";
+            return null;
+        }
+
+        private static bool IsPercent(int p) => p >= 0 && p <= 100;
+
+        /// <summary>"20:00" as the next time that clock shows after now (today, or tomorrow when it has passed); null when
+        /// the text is not a clock time.</summary>
+        public static DateTime? NextClock(string text, DateTime now)
+        {
+            if (!TimeSpan.TryParseExact(text?.Trim(), new[] { "h\\:mm", "hh\\:mm" }, CultureInfo.InvariantCulture, out TimeSpan t) || t >= TimeSpan.FromDays(1)) return null;
+            DateTime at = now.Date + t;
+            return at > now ? at : at.AddDays(1);
+        }
+
+        /// <summary>A whole number from 0 to 100 typed in a box; null when it is not one.</summary>
+        public static int? ParsePercent(string text) =>
+            int.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int p) && IsPercent(p) ? p : (int?)null;
+
+        private static string SafeName(string name)
+        {
+            string s = new string((name ?? "").Trim().Replace(' ', '-').Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_').ToArray());
+            return s.Length > 50 ? s.Substring(0, 50) : s;
+        }
+
+        /// <summary>Queues a Claude Code prompt job: the same file Spoke-Struo's enqueue-claude.ps1 writes, so the
+        /// dispatcher starts it like any other. With <see cref="NewJob.AllowNow"/> the file already carries allowedAt (the
+        /// form's checkbox is the user's OK); without it the job waits for Allow. Returns the job's id.</summary>
+        public static string Enqueue(string root, NewJob j, DateTime now)
+        {
+            string queue = Path.Combine(root, "queue");
+            Directory.CreateDirectory(queue);
+            string stamp = now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+            string baseId = now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + SafeName(j.Name), id = baseId;
+            for (int n = 2; File.Exists(Path.Combine(queue, id + ".json")); n++) id = baseId + "-" + n;
+
+            JsonNode condition = null;
+            if (j.Start == JobStart.After) condition = new JsonObject { ["type"] = "after", ["at"] = j.At.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) };
+            else if (j.Start == JobStart.FileAppears) condition = new JsonObject { ["type"] = "fileExists", ["path"] = j.FilePath.Trim() };
+
+            var args = new JsonArray { "-p", "--output-format", "json" };
+            if (!string.IsNullOrEmpty(j.Model)) { args.Add("--model"); args.Add(j.Model); }
+
+            var job = new JsonObject
+            {
+                ["id"] = id,
+                ["agent"] = "claude-code",
+                ["createdAt"] = stamp,
+                ["needsAllow"] = true,
+                ["allowedAt"] = j.AllowNow ? stamp : null,
+                ["condition"] = condition,
+                ["action"] = new JsonObject { ["command"] = "claude", ["args"] = args, ["workdir"] = string.IsNullOrWhiteSpace(j.WorkDir) ? null : j.WorkDir.Trim(), ["stdin"] = j.Prompt },
+            };
+            if (j.Limit != JobQuotaLimit.None || j.WeekPercent != null)
+            {
+                var limit = new JsonObject { ["source"] = "claude-code-cli" };
+                if (j.Limit == JobQuotaLimit.FiveHour) limit["fiveHourMaxPercent"] = j.FiveHourPercent;
+                if (j.WeekPercent != null) limit["weekMaxPercent"] = j.WeekPercent.Value;
+                if (j.Limit == JobQuotaLimit.WaitForReset) limit["waitForFiveHourReset"] = true;
+                job["quotaLimit"] = limit;
+            }
+            WriteAtomic(Path.Combine(queue, id + ".json"), job);
+            Log(root, "NEW " + id, now);
+            return id;
         }
 
         private static void WriteAtomic(string path, JsonNode n)

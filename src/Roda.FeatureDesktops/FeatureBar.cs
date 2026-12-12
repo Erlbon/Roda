@@ -292,7 +292,13 @@ namespace Roda.FeatureDesktops
         }
 
         /// <summary>The Code room's quota strip (2751A, <see cref="QuotaStrip"/>); null hides it.</summary>
-        public void SetQuota(BarQuota q) => _quota.Show(q);
+        public void SetQuota(BarQuota q)
+        {
+            _quota.Show(q);
+#if !RODAPE
+            _jobs.QuotaNote = q == null || q.Unknown ? null : string.Join("  ·  ", q.Windows.Select(w => w.Name + " " + w.Text));
+#endif
+        }
 
         /// <summary>The Code room's Jobs button (2754B, <see cref="JobsButton"/>): the queue to show; null hides the button.</summary>
 #if !RODAPE
@@ -306,6 +312,9 @@ namespace Roda.FeatureDesktops
 
         /// <summary>Allow (true) or Cancel (false) pressed for a job id in the Jobs list.</summary>
         public event Action<FeatureBar, string, bool> JobPicked;
+
+        /// <summary>Set by the host: queues the job the Jobs list's New job form describes; returns an error or null.</summary>
+        public Func<Roda.Ai.NewJob, string> JobCreate { get => _jobs.JobCreate; set => _jobs.JobCreate = value; }
 #endif
 
         /// <summary>A dim line after the programs, such as a game Steam is updating (2247B); null hides it.</summary>
