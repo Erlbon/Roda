@@ -348,15 +348,9 @@ namespace Roda.Common.Localization
 
         public static string sProgramsMenu_RemoveFromMenu => getString();
 
-        public static string sProgramsMenu_RemoveTitle => getString();
-
-        public static string sProgramsMenu_RemoveInfo => getString();
-
         public static string sProgramsMenu_AlwaysAdminTitle => getString();
 
         public static string sProgramsMenu_AlwaysAdminInfo => getString();
-
-        public static string sProgramsMenu_Remove => getString();
 
         public static string sProgramsMenu_UWPInfo => getString();
 
