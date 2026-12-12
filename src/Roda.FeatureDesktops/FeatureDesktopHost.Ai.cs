@@ -45,6 +45,32 @@ namespace Roda.FeatureDesktops
                 .ToList();
     }
 
+    /// <summary>2751A: the quota file's reading as the Code bar's strip draws it. Pure, so it is tested.</summary>
+    public static class AiQuotaBar
+    {
+        public static BarQuota From(QuotaReading r, DateTimeOffset now)
+        {
+            if (r.WrittenAt != null) r.Age = now - r.WrittenAt.Value < TimeSpan.Zero ? TimeSpan.Zero : now - r.WrittenAt.Value;
+            var windows = new List<BarQuotaWindow>();
+            if (r.State == QuotaState.Ok)
+            {
+                if (r.FiveHour != null) windows.Add(new BarQuotaWindow { Name = "5 h", Percent = r.FiveHour.UsedPercent, Text = QuotaText.Percent(r.FiveHour) });
+                if (r.SevenDay != null) windows.Add(new BarQuotaWindow { Name = "Week", Percent = r.SevenDay.UsedPercent, Text = QuotaText.Percent(r.SevenDay) });
+            }
+            bool unknown = r.State != QuotaState.Ok || windows.Count == 0;
+            if (unknown && string.IsNullOrEmpty(r.Note)) r.Note = "The quota file has no limits in it.";
+            if (unknown) r.State = QuotaState.Unknown;
+            return new BarQuota
+            {
+                Unknown = unknown,
+                Dim = r.IsStale,
+                Windows = windows,
+                AgeNote = r.IsStale ? QuotaText.AgeNote(r.Age) : null,
+                Lines = QuotaText.HoverLines(r, now),
+            };
+        }
+    }
+
     public sealed partial class FeatureDesktopHost
     {
         /// <summary>Opens the AI page of Roda's settings (2145A "AI settings..."); set by Roda.</summary>
@@ -59,12 +85,43 @@ namespace Roda.FeatureDesktops
         {
             AiHub.Sessions.Changed += OnAiSessionChanged;
             SendToAiHook.AiDesktopFront = AiFront;
+            // 2751A: the quota file is read again every 30 seconds (and its age drawn again) while a Code bar is up
+            _quotaTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromSeconds(30) };
+            _quotaTimer.Tick += (s, e) =>
+            {
+                try
+                {
+                    foreach (FeatureBar bar in _bars.Where(b => IsAi(b.Desktop))) bar.SetQuota(AiQuota(true));
+                }
+                catch (Exception ex) { Debug.WriteLine("Feature desktops: AI quota: " + ex.Message); }
+            };
+            _quotaTimer.Start();
         }
 
         private void EndAi()
         {
             AiHub.Sessions.Changed -= OnAiSessionChanged;
             if (SendToAiHook.AiDesktopFront == AiFront) SendToAiHook.AiDesktopFront = null;
+            _quotaTimer?.Stop();
+            _quotaTimer = null;
+        }
+
+        private System.Windows.Threading.DispatcherTimer _quotaTimer;
+        private QuotaReading _quotaReading;
+        private DateTime _quotaReadAt;
+
+        /// <summary>2751A: what the Code bar's quota strip shows now, from Spoke-Struo's quota file. The file is read at
+        /// most every 15 seconds, and always by the 30-second timer.</summary>
+        private BarQuota AiQuota(bool reread = false)
+        {
+            DateTime t = DateTime.UtcNow;
+            if (reread || _quotaReading == null || t - _quotaReadAt > TimeSpan.FromSeconds(15))
+            {
+                try { _quotaReading = ClaudeQuota.Read(); }
+                catch (Exception ex) { Debug.WriteLine("Feature desktops: quota file: " + ex.Message); _quotaReading = new QuotaReading { Note = "The quota file cannot be read." }; }
+                _quotaReadAt = t;
+            }
+            return AiQuotaBar.From(_quotaReading, DateTimeOffset.Now);
         }
 
         /// <summary>1981C: the AI desktop's large window takes a send, or 0 without an AI desktop.</summary>
