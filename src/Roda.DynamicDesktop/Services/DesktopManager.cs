@@ -147,8 +147,31 @@ namespace Roda.DynamicDesktop.Services
 
             ToggleDesktopIcons(false);
             CreateShellWindow();
-            CreateDesktopBrowser();
-            CreateDesktopWindow();
+            try
+            {
+                CreateDesktopBrowser();
+                CreateDesktopWindow();
+            }
+            catch (Exception ex)
+            {
+                // 12 Dec 2026, card 2824: a desktop that fails while starting (a broken wallpaper file, say) is taken
+                // down again, so nothing half-made stays on the screen, and Explorer's icons come back where Explorer
+                // runs. Roda's shell window stays: as the shell, Roda needs it with or without a desktop. The caller
+                // (the start's own guard) is told, and carries on without the desktop.
+                _logger.LogError(ex, "Desktop: could not start; it is left off for this run: {Message}", ex.Message);
+                try
+                {
+                    DestroyDesktopBrowser();
+                    DestroyDesktopWindow();
+                    ToggleDesktopIcons(true);
+                }
+                catch (Exception tidy)
+                {
+                    _logger.LogError("Desktop: could not tidy up after the failed start: {Message}", tidy.Message);
+                }
+                StartWheel();
+                throw;
+            }
             StartWheel();
         }
 

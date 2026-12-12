@@ -71,3 +71,21 @@ round only shows whether the plain routes work.
    drop the ⚠ where Windows' own feature works with Roda as the shell.
 3. New cards for what the round finds missing and wanted; the Active Setup list goes to Erlend as its own page
    (1861B).
+
+## Making Roda fail on purpose (card 2826)
+
+With the Developer channel ticked, `Roda.exe /ctl fault` makes Roda fail in one named way, so a test does not have to
+wait for a real fault. Each is made after the command has answered. The command does not exist with the Developer
+channel off, and never in RodaPE.
+
+| Command | What happens |
+|---|---|
+| `Roda.exe /ctl fault kind=ui` | An error nothing catches, on the UI thread |
+| `Roda.exe /ctl fault kind=pool` | The same on a thread-pool thread |
+| `Roda.exe /ctl fault kind=timer` | The same in a timer's tick on the UI thread |
+| `Roda.exe /ctl fault kind=hang seconds=N` | The UI thread does nothing for N seconds (1 to 600) |
+| `Roda.exe /ctl fault kind=exit code=N` | Roda ends at once with exit code N (0 to 255), with no tidying up |
+| `Roda.exe /ctl fault kind=kill` | Roda is ended as Task Manager would end it |
+
+`part=<name>` (the fault inside one named part) comes with the list of parts, card 2830. Never use these on a PC in
+use: `kill`, `exit` and `pool` end Roda.

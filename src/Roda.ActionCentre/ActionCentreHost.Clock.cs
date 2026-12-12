@@ -177,7 +177,14 @@ namespace Roda.ActionCentre
             }
         }
 
+        // 12 Dec 2026, card 2833: an async void's error goes to nobody, so each of these three has its own guard
         private async void CheckTimeSync()
+        {
+            try { await CheckTimeSyncCore(); }
+            catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Error($"Clock: the time-sync check failed: {ex}"); }
+        }
+
+        private async Task CheckTimeSyncCore()
         {
             string text = await Task.Run(ReadTimeStatus);
             TimeSyncStatus status = TimeSyncStatus.Parse(text);
@@ -209,6 +216,12 @@ namespace Roda.ActionCentre
         /// an alert says why, with the button again.</summary>
         private async void SetTimeFromAlert()
         {
+            try { await SetTimeFromAlertCore(); }
+            catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Error($"Clock: setting the time from the alert failed: {ex}"); }
+        }
+
+        private async Task SetTimeFromAlertCore()
+        {
             var result = await TimeCheck.SetTimeNowAsync();
             if (result == null || _instance != this) return;   // the administrator question was answered No
             if (result.Value.Ok)
@@ -231,6 +244,12 @@ namespace Roda.ActionCentre
         /// <summary>"Set the time now" in the clock block's menu (1914A, 2631A; was the menu bar clock's): "w32tm /resync"
         /// with administrator rights (Windows asks). The answer is an alert; the time-sync check looks again.</summary>
         internal async void SetTimeNowFromMenu()
+        {
+            try { await SetTimeNowFromMenuCore(); }
+            catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Error($"Clock: setting the time from the menu failed: {ex}"); }
+        }
+
+        private async Task SetTimeNowFromMenuCore()
         {
             var result = await TimeCheck.SetTimeNowAsync();
             if (result == null || _instance != this) return;   // the administrator question was answered No

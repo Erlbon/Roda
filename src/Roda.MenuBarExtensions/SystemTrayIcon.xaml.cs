@@ -148,72 +148,98 @@ namespace Roda.MenuBarExtensions
         }
 
         #region Notify icon image mouse events
+        // 12 Dec 2026, card 2833 (B3): each handler passes the mouse on to another program's icon, which may have
+        // gone, and the icon's place on the screen is asked of a window that may be closing. An error here costs that
+        // one click or move, not an error box for the whole of Roda.
+        private static void Guarded(string what, Action handler)
+        {
+            try
+            {
+                handler();
+            }
+            catch (Exception ex)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning($"SystemTrayIcon: {what} failed: {ex.Message}");
+            }
+        }
+
+        private static NotifyIcon IconOf(object sender) => (sender as FrameworkElement)?.DataContext as NotifyIcon;
+
         private void Image_MouseDown(object sender, MouseButtonEventArgs e)
         {
             e.Handled = true;
-            var trayIcon = (sender as Decorator).DataContext as NotifyIcon;
+            Guarded(nameof(Image_MouseDown), () =>
+            {
+                var trayIcon = IconOf(sender);
 
-            // set current menu bar to return placement for ABM_GETTASKBARPOS message
-            Host?.SetTrayHostSizeData();
+                // set current menu bar to return placement for ABM_GETTASKBARPOS message
+                Host?.SetTrayHostSizeData();
 
-            trayIcon?.IconMouseDown(e.ChangedButton, MouseHelper.GetCursorPositionParam(), System.Windows.Forms.SystemInformation.DoubleClickTime);
+                trayIcon?.IconMouseDown(e.ChangedButton, MouseHelper.GetCursorPositionParam(), System.Windows.Forms.SystemInformation.DoubleClickTime);
+            });
         }
 
         private void Image_MouseUp(object sender, MouseButtonEventArgs e)
         {
             e.Handled = true;
-            var trayIcon = (sender as Decorator).DataContext as NotifyIcon;
-
-            trayIcon?.IconMouseUp(e.ChangedButton, MouseHelper.GetCursorPositionParam(), System.Windows.Forms.SystemInformation.DoubleClickTime);
+            Guarded(nameof(Image_MouseUp), () =>
+                IconOf(sender)?.IconMouseUp(e.ChangedButton, MouseHelper.GetCursorPositionParam(), System.Windows.Forms.SystemInformation.DoubleClickTime));
         }
 
         private void Image_MouseEnter(object sender, MouseEventArgs e)
         {
-            Decorator sendingDecorator = sender as Decorator;
-            var trayIcon = sendingDecorator.DataContext as NotifyIcon;
-
-            if (trayIcon == null)
+            Guarded(nameof(Image_MouseEnter), () =>
             {
-                return;
-            }
+                var sendingDecorator = sender as FrameworkElement;
+                var trayIcon = IconOf(sender);
 
-            // update icon position for Shell_NotifyIconGetRect
-            Point location = sendingDecorator.PointToScreen(new Point(0, 0));
-            double dpiScale = PresentationSource.FromVisual(this).CompositionTarget.TransformToDevice.M11;
+                if (trayIcon == null)
+                {
+                    return;
+                }
 
-            trayIcon.Placement = new NativeMethods.Rect { Top = (int)location.Y, Left = (int)location.X, Bottom = (int)(sendingDecorator.ActualHeight * dpiScale), Right = (int)(sendingDecorator.ActualWidth * dpiScale) };
-            trayIcon.IconMouseEnter(MouseHelper.GetCursorPositionParam());
+                // update icon position for Shell_NotifyIconGetRect; without a window on the screen (the bar is
+                // closing) there is no place to report, and the icon keeps the one it had
+                PresentationSource source = PresentationSource.FromVisual(this);
+                if (source?.CompositionTarget != null)
+                {
+                    Point location = sendingDecorator.PointToScreen(new Point(0, 0));
+                    double dpiScale = source.CompositionTarget.TransformToDevice.M11;
+
+                    trayIcon.Placement = new NativeMethods.Rect { Top = (int)location.Y, Left = (int)location.X, Bottom = (int)(sendingDecorator.ActualHeight * dpiScale), Right = (int)(sendingDecorator.ActualWidth * dpiScale) };
+                }
+                trayIcon.IconMouseEnter(MouseHelper.GetCursorPositionParam());
+            });
         }
 
         private void Image_MouseLeave(object sender, MouseEventArgs e)
         {
-            var trayIcon = (sender as Decorator).DataContext as NotifyIcon;
-
-            trayIcon?.IconMouseLeave(MouseHelper.GetCursorPositionParam());
+            Guarded(nameof(Image_MouseLeave), () => IconOf(sender)?.IconMouseLeave(MouseHelper.GetCursorPositionParam()));
         }
 
         private void Image_MouseMove(object sender, MouseEventArgs e)
         {
-            var trayIcon = (sender as Decorator).DataContext as NotifyIcon;
-
-            trayIcon?.IconMouseMove(MouseHelper.GetCursorPositionParam());
+            Guarded(nameof(Image_MouseMove), () => IconOf(sender)?.IconMouseMove(MouseHelper.GetCursorPositionParam()));
         }
         #endregion
 
         #region Notify icon balloon notifications
         private void TrayIcon_NotificationBalloonShown(object sender, NotificationBalloonEventArgs e)
         {
-            if (Host != null && Host.Host != null && !Host.Host.GetIsPrimaryDisplay())
+            Guarded(nameof(TrayIcon_NotificationBalloonShown), () =>
             {
-                return;
-            }
+                if (e?.Balloon == null || (Host != null && Host.Host != null && !Host.Host.GetIsPrimaryDisplay()))
+                {
+                    return;
+                }
 
-            showBalloon(e.Balloon);
+                showBalloon(e.Balloon);
 
-            if (_notifyIcon.IsPinned || (Host != null && Host.UnpinnedItems.Visibility == Visibility.Visible))
-            {
-                e.Handled = true;
-            }
+                if (_notifyIcon?.IsPinned == true || (Host != null && Host.UnpinnedItems.Visibility == Visibility.Visible))
+                {
+                    e.Handled = true;
+                }
+            });
         }
 
         private void showBalloon(NotificationBalloon balloon)
@@ -250,21 +276,27 @@ namespace Roda.MenuBarExtensions
 
         private void BalloonTimer_Tick(object sender, EventArgs e)
         {
-            closeBalloon();
-            Balloon?.SetVisibility(BalloonVisibility.TimedOut);
+            Guarded(nameof(BalloonTimer_Tick), () =>
+            {
+                closeBalloon();
+                Balloon?.SetVisibility(BalloonVisibility.TimedOut);
+            });
         }
 
         private void Button_Click(object sender, RoutedEventArgs e)
         {
-            closeBalloon();
-            Balloon?.SetVisibility(BalloonVisibility.Hidden);
             e.Handled = true;
+            Guarded(nameof(Button_Click), () =>
+            {
+                closeBalloon();
+                Balloon?.SetVisibility(BalloonVisibility.Hidden);
+            });
         }
 
         private void TextBlock_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
-            Balloon?.Click();
             e.Handled = true;
+            Guarded(nameof(TextBlock_MouseLeftButtonUp), () => Balloon?.Click());
         }
 
         internal static int GetAdjustedBalloonTimeout(NotificationBalloon balloon)

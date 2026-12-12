@@ -1,0 +1,9 @@
+﻿<!-- Roda addition (12 Dec 2026): the coloured set's colours on a dark theme, over Colour.xaml. The touches of colour
+     sit inside light text-coloured shapes there, so the gold is deeper; the word under a lit sign is lighter. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Icon.Gold" Color="#A66F08" />
+    <SolidColorBrush x:Key="Icon.Carnelian" Color="#E0563A" />
+    <SolidColorBrush x:Key="Icon.WheelHub" Color="#A66F08" />
+    <SolidColorBrush x:Key="Icon.Lit" Color="#F2C96B" />
+</ResourceDictionary>

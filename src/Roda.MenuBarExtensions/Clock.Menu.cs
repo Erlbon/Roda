@@ -141,6 +141,13 @@ namespace Roda.MenuBarExtensions
         /// the clock alert's button since 10 Dec 2026). The answer is shown when it is done.</summary>
         private async void SetTimeNow()
         {
+            // 12 Dec 2026, card 2833: an async void's error goes to nobody, so it has its own guard
+            try { await SetTimeNowCore(); }
+            catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Error($"Clock: setting the time failed: {ex}"); }
+        }
+
+        private async System.Threading.Tasks.Task SetTimeNowCore()
+        {
             var result = await Roda.Clock.TimeCheck.SetTimeNowAsync();
             if (result == null) return;   // the administrator question was answered No
             Roda.Clock.ClockHub.RecheckTimeSync?.Invoke();   // 8 Dec 2026: the clock alert clears itself when right
