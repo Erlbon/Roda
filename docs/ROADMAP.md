@@ -63,9 +63,17 @@ insides.
 
 Every card Erlend has decided that is not built yet, or only partly built, is in the tables below, never left to a passing mention in a review. When a card is built, its row leaves this list and its detailed row (in the section linked above each table) is marked built; when a card is decided, its row is added here. Detailed rows are never deleted.
 
-First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 130 rows: 104 not built, 26 part built (2750A became part built when the Spoke-Struo repo was made on 12 Dec 2026, and 2753A and 2754B when the Claude Code adapter was merged into it the same day; 887 and 888 left the list when PR 106 built them; 2530A and 2533A, 2534A, 2535A and 2597, 2536A, 2537B and 2539A when the renaming of 11 Dec 2026 built them). 2750A to 2755A were added on 11 Dec 2026 when decided (section 3ah). 1629B became part built on 11 Dec 2026 (3ak). A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
+First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 130 rows: 103 not built, 27 part built (2751A became part built when the quota strip was built on 12 Dec 2026; 2750A became part built when the Spoke-Struo repo was made on 12 Dec 2026, and 2753A and 2754B when the Claude Code adapter was merged into it the same day; 887 and 888 left the list when PR 106 built them; 2530A and 2533A, 2534A, 2535A and 2597, 2536A, 2537B and 2539A when the renaming of 11 Dec 2026 built them). 2750A to 2755A were added on 11 Dec 2026 when decided (section 3ah). 2810A to 2817A were added on 12 Dec 2026 when decided (section 3ap). 1629B became part built on 11 Dec 2026 (3ak). A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
 
 Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
+
+### Section 3an: A second icon set (12 Dec 2026)
+
+Detail rows: [section 3an](#3an-decided-a-second-icon-set-the-user-can-choose-12-dec-2026).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| (chat) | A second icon set the user can choose | - | Part built | The drawings, the choice in Settings, most icons moved into the set | Erlend's approval, group by group |
 
 ### Section 3am: Drive access of Roda's own (12 Dec 2026)
 
@@ -332,9 +340,9 @@ Detail rows: [section 3ah](#3ah-decided-yes-the-code-rooms-job-dispatcher-and-qu
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 2750A | The dispatcher's code lives inside Spoke-Struo, created when the build starts | - | Part built | The repo exists (12 Dec 2026, github.com/Erlbon/Spoke-Struo, Apache 2.0) with the test scripts; the dispatcher proper is not built | - |
-| 2751A | Quota numbers: measure first what a program outside the Claude app can read; then build the strip | - | Not built | The measurement and the strip | - |
+| 2751A | Quota numbers: measure first what a program outside the Claude app can read; then build the strip | - | Part built | Measured, and the strip is built on the Code room's bar (12 Dec 2026, see section 3ah). Missing: the status-line feed is not switched on in the user settings, so the strip reads "Quota unknown" until it is; the app's own Team account (not read); per-model weekly numbers (no source) | - |
 | 2752B | A job may carry a quota limit ("do not start while the 5-hour limit is above 80%", or "wait for the reset") | - | Not built | Everything | 2751A (the quota source) |
-| 2753A | Claude Code gets the first adapter; other agents run as plain commands until asked | - | Part built | Built in Spoke-Struo (12 Dec 2026), tested with a stand-in for claude: not yet run with a real prompt (it costs quota; needs a yes), and the status-line script not yet seen in a live terminal | - |
+| 2753A | Claude Code gets the first adapter; other agents run as plain commands until asked | - | Part built | Built in Spoke-Struo (12 Dec 2026), tested with a stand-in for claude and run once with a real prompt (a Haiku "ok", Erlend's yes). Not yet seen: the status-line script in a live terminal, and a job started from Task Scheduler | - |
 | 2754B | An agent prompt job waits for your OK in the Code room; scripts start on their own | - | Part built | The dispatcher skips a Claude Code job until `allow-job.ps1` has set Allow (Spoke-Struo, 12 Dec 2026). Missing: the queue panel in Roda's Code room with the Allow and Cancel buttons, and a Cancel for jobs | - |
 | 2755A | The scheduled task runs only while the user is logged on | - | Part built | The prototype's `install.ps1` registers it that way; the real dispatcher is not built | - |
 
@@ -345,18 +353,38 @@ Erlend, 12 Dec 2026, on seeing the Spokes page offer `%LOCALAPPDATA%\Programs\Sp
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 2770A | One Roda folder holds everything Roda keeps. The user chooses where, on any drive and at any path; `C:\Roda` (the system drive's root) is only the default. Roda keeps nothing of its own in the user profile, so the folder can be copied by hand and taken to another PC | large | Part built | Step 1 built (12 Dec 2026): every place is asked of `Roda.Places.RodaFolder` (`src/Roda.Places`), and a test fails when code builds a Roda folder in the profile itself. Still fixed: the root is C:\Roda, and settings, logs and Roda itself are in `%LOCALAPPDATA%` (2773, 2774B) | - |
-| 2771B | Spokes go in the Roda folder's `Spokes` subfolder: `<Roda folder>\Spokes\<Name>` (e.g. `D:\Roda\Spokes\Generalmajor`); Spoke-Sincere moves there from `%LOCALAPPDATA%\Programs` | medium | Not built | `programs:Spoke-<Name>` in `spokes.json` and `SpokeRecords`; the record in `HKCU\Software\Spokes` points at the new place | 2770A |
+| 2771B | Spokes go in the Roda folder's `Spokes` subfolder: `<Roda folder>\Spokes\<Name>` (e.g. `D:\Roda\Spokes\Generalmajor`); Spoke-Sincere moves there from `%LOCALAPPDATA%\Programs` | medium | Part built | Built (12 Dec 2026, step 2): the list's `programs:Spoke-<Name>` now means `<Roda folder>\Spokes\<Name>` (older Rodas reading the same list keep the old place), with Roda's permissions as QEMU's folder; the old place is still looked in, and a Spoke Roda put there moves at its next update. Left: moving Spoke-Sincere (put there by its own setup, which is not on Roda's list) and Spoke setups of their own defaulting to the new place (in each Spoke's repository); a Spoke's settings and data (`data:Spoke-<Name>`) stay in `%LOCALAPPDATA%` until 2774B | - |
 | 2772A | Changing the folder: Roda moves everything there itself (MSJW), checks there is room first and shows progress; machines can be large | medium | Not built | Everything | 2770A |
 | 2773 | The folder is checked and set in three places: Roda's installer, the first time Roda puts something in it, and a line in Roda's Settings ("Roda's folder: C:\Roda", Change... with Windows' folder picker). Each place checks first: once the folder is set (in any of the three), the installer and the first-download point do not ask again (Erlend: "if it is set, we don't have to bring up the question again"); Settings always shows it and can change it (then 2772A moves the contents) | medium | Not built | Everything | 2770A |
 | 2774B | Everything goes in, not only the large files: Roda's settings and logs (now `%LOCALAPPDATA%\Roda`, `%APPDATA%\Roda`) and Roda itself (now `%LOCALAPPDATA%\Programs\Roda`). Only a pointer to the folder stays where Windows needs it (to be decided in the build) | large | Not built | The installer, the per-user install, the sign-in start and where Roda finds its settings before it has read them | 2770A |
 
-### Section 3an: Emulators in the Games room
+### Section 3ao: Emulators in the Games room
 
-Detail rows: section 3an, "Questions for Erlend".
+Detail rows: section 3ao, "Questions for Erlend".
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 2805C, then B | Console games in a library of their own in the Games room, behind a "Steam · Consoles" switch, with a shelf per console | medium | Not built | Everything | 2800-2802 (the engine, where the games are, which cores); steps E1 and E3 |
+| 2800D | The engine is ares, coming with Roda, for the consoles it covers. RetroArch is skipped until further notice (12 Dec 2026) | large | Not built; ares tried in the test VM | Everything | A controller in ares and its speed on an ordinary PC are not tried: if either is bad, the engine is asked about again |
+| 2801A | Roda asks once for a games folder and remembers it; more can be added | small | Not built | Everything | - |
+| 2803A | Newer consoles (GameCube and later): found and started when the person has the emulator | medium | Not built | Everything | Fetching them as parts is a Later line |
+| 2804A | A console's own system file: Roda says before the first start which file is missing and takes it from a button, checked by checksum | small | Not built | Everything | 2800D |
+| 2805C, then B | Console games in a library of their own in the Games room, behind a "Steam · Consoles" switch, with a shelf per console | medium | Not built | Everything | Steps E1 and E3 |
+| 2806A | No trial of EmulatorJS | - | Nothing to build | - | - |
+
+### Section 3ap: Roda as the shell fails gracefully (12 Dec 2026, cards 2810-2817)
+
+Detail rows: [section 3ap](#3ap-decided-roda-as-the-shell-fails-gracefully-12-dec-2026-cards-2810-2854). The design and its evidence: `docs/shell-robustness.md`.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 2810A | Roda's own rescue panel when Roda cannot stay up, drawn by the watchdog; Explorer starts by itself after half a minute | medium | Not built | Everything: today the watchdog starts Explorer and shows a Windows message box (`Watchdog.cs:138-147`) | Work cards 2839, 2840, 2841; a decision page with mockups of the panel |
+| 2811A | Safe mode: Roda's normal bars with the extras off and one plain line that says so | medium | Not built | No `/safe` start, no list of parts | Work cards 2830, 2838; a decision page with mockups of the line |
+| 2812A | An error in a part is one plain sentence and a button; a mark on the panel button while an alert waits; "switched off" and "Roda started again" pass the manual do not disturb | small | Not built | The alert carries the error's own text (branch `fix/errors-in-panel`, not merged); no mark on the panel button | Work cards 2832, 2835, 2836; `fix/errors-in-panel` merged; a decision page with mockups of the mark |
+| 2813A | Alert text held while the screen is presented, by itself and by a "Presenting" switch | medium | Not built | `AlertCenter.SetScreenSharing` exists and nothing calls it | Work card 2850; 2836; a decision page with mockups of the switch |
+| 2814A | After two sign-ins that ended in Explorer, Roda starts with its extras off | small | Not built | The watchdog keeps nothing between sign-ins | Work cards 2838, 2839 |
+| 2815A | The developer channel shows a mark while on, and is off again at the next start unless "Keep on" is ticked | small | Not built | No mark; the tick stays on | Work card 2851; the mark's drawing, on the same page as 2812A's |
+| 2816A | `/quit` as the shell leaves the rescue panel, not an empty screen | small | Not built | Roda ends with code 1 and nothing takes its place | Work cards 2841, 2842 |
+| 2817A | RodaPE gets the watchdog and safe mode, with Ianitor's tools as the last step | medium | Not built | The watchdog is compiled out of RodaPE (`Watchdog.cs:13`) | Work cards 2838, 2840, 2852; Ianitor |
 
 ### Section 4: Later (decided "Later", not built; listed in short)
 
@@ -1284,9 +1312,9 @@ Erlend, 11 Dec 2026, in order: "is there absolutely NO way to have a reliable cl
 | Card | What | Size | Note |
 |---|---|---|---|
 | 2750A | The dispatcher's code lives inside Spoke-Struo: one repo for the Code room's engine, with the dispatcher as its first part, created when the build starts | - | Part built: the repo was made on 12 Dec 2026 (github.com/Erlbon/Spoke-Struo, Apache 2.0, public) with the test dispatcher scripts and a design note; the dispatcher proper is not built |
-| 2751A | Where the quota numbers come from: measure first what a program outside the Claude app can read (a command, a status-line feed, a file); the quota strip is built after, from what works. Until then the strip says "unknown", never a guessed number | - | Measured 12 Dec 2026; account answered A (12 Dec, about 00:10): the strip shows the terminal account, labelled "Claude Code CLI (Max)", from the status-line file with its age; the app's Team account can come later. The strip itself is not built |
+| 2751A | Where the quota numbers come from: measure first what a program outside the Claude app can read (a command, a status-line feed, a file); the quota strip is built after, from what works. Until then the strip says "unknown", never a guessed number | - | Measured 12 Dec 2026; account answered A (12 Dec, about 00:10): the strip shows the terminal account, labelled "Claude Code CLI (Max)", from the status-line file with its age; the app's Team account can come later. **Built 12 Dec 2026 (strip on the Code room's bar, his pick "A, on the bar" from the mockups):** `src/Roda.Ai/ClaudeQuota.cs` reads Spoke-Struo's quota file (`%USERPROFILE%\.spoke-struo\quota\claude-code-cli.json`, the folder `STRUO_HOME` replaces) and words it; `src/Roda.FeatureDesktops/QuotaStrip.cs` draws "5 h [bar] 45% Week [bar] 27%" on the right of the Code bar, before the layout button (`FeatureBar.SetQuota`, `AiQuotaBar` in `FeatureDesktopHost.Ai.cs`; the file is read again every 30 seconds). A reading older than an hour is drawn dim with "read 3 h ago"; no file is "Quota unknown"; a window that has reset since the file was written shows "-"; a bar turns amber from 80%. The hover box gives the label, both reset times and the age. Tests: `QuotaTests` (Roda.Ai.Tests) and `QuotaBarTests` (Roda.FeatureDesktops.Tests); the drawing was rendered and looked at in a scratch harness, not yet in a running Roda. The feed needs a `statusLine` entry in the user settings (see `docs/ADAPTER-CLAUDE-CODE.md` in Spoke-Struo): not switched on |
 | 2752B | A job may carry a limit: "do not start while the 5-hour limit is above 80%", or "wait for the reset". Jobs without a limit start as today | - | Not built; needs a quota source (2751A) |
-| 2753A | Claude Code gets the first adapter. Other agents run as plain commands until they are installed and an adapter is asked for | - | Part built: merged into Spoke-Struo on 12 Dec 2026 (`docs/ADAPTER-CLAUDE-CODE.md` there): the command line, the answer, the quota feed. Tested with a stand-in for claude, not yet with a real prompt |
+| 2753A | Claude Code gets the first adapter. Other agents run as plain commands until they are installed and an adapter is asked for | - | Part built: merged into Spoke-Struo on 12 Dec 2026 (`docs/ADAPTER-CLAUDE-CODE.md` there): the command line, the answer, the quota feed. Tested with a stand-in for claude and run once with a real prompt (a Haiku "ok"); the status-line script is not yet seen in a live terminal |
 | 2754B | A real agent prompt job waits in the queue until Erlend presses Allow; scripts (a build check, a VM test) start on their own | - | Part built: the dispatcher's Allow gate and `allow-job.ps1` are in Spoke-Struo (12 Dec 2026). The queue panel with Allow and Cancel buttons in the Code room is not built |
 | 2755A | The scheduled task runs only while the user is logged on (what the test used): no stored password, nothing runs at the sign-in screen | - | Part built: the prototype is registered that way |
 
@@ -1370,12 +1398,73 @@ The icon buttons, chosen from mockups the same day: D, 36 DIP wide (was 30), the
 | Drive access | Roda's own, not Cairo's: how a USB stick or another drive is reached from the bar or elsewhere. Not designed yet |
 | Partitions | Erlend might want the PC's partitions shown in the space the folders left. A possibility, not decided; mockups first |
 
-## 3an. Proposed, one question answered: emulators in the Games room, Spoke-Otium (12 Dec 2026, questions 2800-2806)
+## 3an. Decided: a second icon set the user can choose (12 Dec 2026)
+
+Erlend, 12 Dec 2026: "We are going to build a second set." The thin set (today's drawings) stays; the user chooses.
+Erlend then showed two sheets of attempts made with another assistant: "Do not import all of these icons as-is. That is
+wrong. I want to suggest some of the impact here." So they are a reference for weight and presence (the second sheet:
+solid, high-contrast shapes that read at 16 to 24 px), never artwork to copy.
+
+Colour, the same day: "I think the use of colour can make us pop a bit more than other boring icons. Also very art deco".
+So the second set is in colour. Which colours, and how they sit with the thin set's rule that colour is kept for what
+matters (2593A, the wheel in the text colour), is decided with the first drawings; the thin set is unchanged.
+
+After the first drawings, the same day: "I think C works well as classic - coloured". C is solid shapes in the bar's
+text colour with one touch of colour each. Also from Erlend: a microphone with fins, a sun and moon sign for sleep or
+for light and dark, or a yin and yang for light and dark ("That would be art deco").
+Another idea, the same day: "A totally different idea for icons, which would be a different icon set, would be to have
+them as woodcuttings". Not drawn yet.
+
+Chosen so far, 12 Dec 2026. Microphone: leaning to fins cut into the body's own outline, the middle blinking while the
+microphone is in use; the plain body with stripes is the backup. Sleep, settled: a woodcut crescent with a face in
+profile, its eye closed, looking right, inside the circle of the whole moon; a second, heavier cut for small sizes.
+Light and dark: half sun and half moon ("L2 I think"). "With the new sleep icon, then the others - signout, restart
+and shut down icons need a little refresh": two families drawn, not picked yet.
+The full circle is for the moon only. The system buttons, being bigger, to be tried as faux brass, "like they were real
+signs made in 1920s"; sign out is an EXIT sign, "exit is universal, no need to translate". Picked: a brass sign with the word beneath, on the panel. It must visibly
+answer the pointer, "at least fill the text colour". Then: "Is it not better to light the signs from the inside out?
+Which is what they would have done?" Settled, 12 Dec 2026, not built: the four system buttons (Sleep, Sign out,
+Restart, Shut down) are brass plates with stepped corners, a cut double line, two screws and black enamel, the word
+beneath; sleep is the woodcut moon, sign out reads EXIT in every language. At rest plain engraved brass; under the
+pointer or keyboard focus the window inside the double line goes dark, the sign glows from within and the word turns
+gold; pressed, the plate goes in. Drawn in code, no picture files.
+
+"We are working on the coloured icon set. It should be the first selectable icon set, next to the old boring one"
+(12 Dec 2026). So everything chosen above belongs to the coloured set, the brass buttons included; with the thin set
+chosen, Roda looks as before.
+
+Built, 12 Dec 2026 ("Yes, build it"): Settings, "Icons:", Thin lines or Colour and brass. The coloured set
+(`Roda.Common/Icons/Colour.xaml`, and `Colour.Dark.xaml` over it on dark themes) holds the menu bar's four icons and
+the wheel's gold hub, the four brass buttons, and half sun and half moon for light and dark. Not in it: the microphone,
+since Roda has no microphone sign yet; the confirmation boxes' pictures; the other bar and panel icons.
+
+Smaller, the same day: "I thought the system buttons were oversized as they were" and "the double border reads badly at
+lower sizes". So the panel's plates are 28 high (row 54, was 62 with the thin icons), with the stepped edge only, no cut
+lines or screws ("L2 at 28"). The double line stays for larger plates.
+
+Later the same day, on photoreal pictures of the signs: "Yes, brushed", "No double lines, no screws", "Cut corners please",
+then "Perfect. Use these". Tried as rendered pictures first, then drawn beside them: "Drawn is good, isn't it?" So the four
+signs are drawn (brass with cut corners and a bevel, no lines or screws at any size), with one small repeating picture
+for the brushing (`Icons/Brass/grain.png`). Not yet seen in the running panel.
+
+**Built, the groundwork** (desktop build): an icon is a named resource (`Icon.<name>`, a DataTemplate, so it may hold
+one line or many shapes, fills and colours); `IconSets` loads the thin set and lays the chosen one over it (a file
+`IconSets\<name>.xaml`, the `IconSet` setting); a missing icon or set falls back to thin. The menu bar's Programs,
+Places, Machines and Settings are in it; the wheel is Roda's mark and stays. No choice is shown in Settings while there
+is one set.
+
+| Open | What |
+|---|---|
+| The second set's drawings | Roda's own, one group at a time, each shown and approved first |
+| The other icons | Status icons, the action centre, the window bar and menus move into the set, group by group |
+| The choice in Settings | Added with the second set |
+
+## 3ao. Decided, not built: emulators in the Games room, Spoke-Otium (12 Dec 2026, questions 2800-2806, all answered)
 
 Erlend, 7 Dec 2026, on the games desktop (2236B): "Also keep emulators in mind." Then, 12 Dec 2026: "Emulatorjs
 should be a pretty low-hanging fruit", with a request to check whether it is the right project and which others to
-look at. This section is that check and the plan it leads to. Only 2805 is decided (below): the other questions at the end are
-Erlend's, and what the Games room looks like with console games in it is decided on a page with mockups first.
+look at. This section is that check and the plan it leads to. All seven questions at the end are answered (12 Dec
+2026); what the Games room looks like with console games in it (2805) was decided on a page with mockups.
 
 ### The check of EmulatorJS
 
@@ -1481,35 +1570,187 @@ changed copies. Roda never ships game files or a console's own system files (BIO
   E6) would take the GPL.
 - DuckStation is out as a fetched part (2803); PlayStation goes through the libretro cores.
 
+### ares against RetroArch (checked 12 Dec 2026)
+
+Erlend, 12 Dec 2026: "check if an ares libretro core exists- Or if Ares is the better choice".
+
+**No ares libretro core exists.** libretro's core list has none (only bsnes and higan cores for the Super Nintendo),
+no repository for one was found on GitHub, and the request in ares's own tracker (issue 1375, "libretro target
+support") has been open since 2024 with no work on it. ares does not need one to be used: it is a program that can be
+started with a game.
+
+| Point | ares | RetroArch with cores |
+|---|---|---|
+| Licence | ISC for the whole, with BSD notices for a few parts. May be shipped inside Roda's installer, and its code may sit in a Spoke | GPL-3.0, and one licence per core. A fetched part only |
+| Consoles | NES, Super Nintendo, Game Boy, Game Boy Color, Game Boy Advance, Master System, Game Gear, Mega Drive, Mega CD, 32X, N64, PlayStation, Saturn, PC Engine, Neo Geo, Neo Geo Pocket, WonderSwan, Atari 2600, ColecoVision, MSX, ZX Spectrum and a few more | The same and more: Nintendo DS, PSP, Dreamcast, arcade, DOS, Amiga, C64 |
+| Started by Roda | `ares --kiosk --fullscreen --system <name> --settings-file <path> <game>`; any setting can be given on the line. One program, one settings file | `retroarch -L <core> <game>`, a settings file, and a core to fetch and choose per console |
+| Speed | Its README: it trades speed for clear code. Heavier on the processor, most of all for N64, PlayStation and Saturn | Faster cores to choose from for weak PCs |
+| Extras | Save states, shaders. Not found: play over the network, achievements | Play over the network, achievements, rewind, many shaders |
+| State | Release v148 of 30 May 2026, builds for Windows x64 and ARM64, about 520 open issues | Changed daily |
+
+A first trial is below. Still not tried: ares on a room's screen, how well its PlayStation and Saturn parts run
+games, and its speed on an ordinary PC.
+
+**Conclusion:** ares is the better first engine for the consoles it covers. It removes the licence puzzle (no cores to
+pick, no non-commercial ones, Mega CD and 32X included), it can come with Roda with nothing to fetch (MSJW), and it
+is the one engine whose code could later run inside Spoke-Otium under a permissive licence (step E6). RetroArch stays
+as the second part, fetched on a yes, for what ares lacks. This is option D of 2800. (Later the same day Erlend set
+RetroArch aside until further notice; see the questions below.)
+
+### ares tried in the test VM (12 Dec 2026)
+
+ares v148 (x64) in the Hyper-V VM `Roda-Test`: Windows 11 IoT Enterprise LTSC, 4 processor cores, 4 GB, no graphics
+card (Hyper-V's basic video, OpenGL 1.1 only), no sound device, Explorer as the shell (Roda is not installed in it).
+The games were the 240p Test Suite v0.23 (GPL-2.0) for NES, Game Boy and Game Boy Advance. ares was started by a
+script, as Roda would start it; the screen was read from the host.
+
+| Point | What happened | What Roda must do |
+|---|---|---|
+| Start | The window was up 0.1 to 1.7 s after the start (0.2 s most times) | Nothing |
+| Kiosk and full screen | The picture fills the screen with no title bar, menu or status bar, and covers the taskbar. An ordinary ares window with a title bar sits hidden behind it | Keep the hidden window out of the window list |
+| Focus | ares does not take the focus when another program starts it. Given the focus by the starter, it keeps it | Give ares the focus after the start |
+| Video | With its own choice (OpenGL 3.2) ares crashed on this PC (0xC0000005) and did not fall back. With Direct3D 9.0 it ran | Choose the video driver; start again with Direct3D when the first start dies |
+| Sound | No sound device: one line of warning, and ares ran on | Nothing |
+| Settings file | `--settings-file` is read and is written at a clean exit; its folder must exist. A file written from outside, with the video driver in it, was obeyed. `--setting` on the line holds for that run only. ares also writes a small file of window positions beside `ares.exe` | Write the settings file; keep ares in a folder it may write to |
+| Keys and buttons | Nothing is mapped from the start: every button of every pad is empty. Keyboard bindings written into the file (`0x1/0/<key number>` on the pad's lines, the key's number being its place in the key list of ares's source) work: the arrow keys and two buttons reached the game in kiosk and full screen, and moved the test's menu. A first try failed because the numbers were counted wrongly, not because of ares | Write the bindings for the keyboard. A controller's bindings carry the controller's own name and are not tried |
+| Closing | A close message to the window with the title ends ares cleanly (exit code 0, settings saved). A close message to the picture's window does nothing | Close the titled window; kill only after a wait |
+| The console's name | Without `--system`, a `.gb` file gave "Multiple possible game types detected" and ares ended | Always name the console |
+| A missing system file | Game Boy Advance: "firmware is missing or invalid. Game Boy Advance - BIOS (World) is required to play this game", written to its output; no window stays up | Check for the file before the start (2804A) |
+| Exit code | 0 in both failures above | Read ares's output, never the exit code |
+| Speed | The NES test ran at about 230 pictures a second, close to four times too fast, using 140 to 150 % of one core, 88 MB and 15 threads. With no sound device nothing held it to the console's own speed | Make sure the speed is held when there is no sound device; measure the heavier consoles on an ordinary PC |
+
+Not tried: a controller, sound, saves and save states, any console past the NES running a game (Game Boy needs its
+name given, Game Boy Advance its system file), and ares on a room's screen.
+
+**What it means:** Roda can start and stop ares as planned, and kiosk mode shows nothing of ares's own interface.
+Four things ares leaves to Roda: the video driver, the focus, every key and button binding, and the speed when there
+is no sound device. The keyboard is proven; a controller is the part of input still to try.
+
 ### The plan (steps, not cards)
 
 | Step | What | Where | Notes |
 |---|---|---|---|
-| E1 | Find the games: one or more folders the person names; each file named from its checksum, with its console and cover | Spoke-Otium | Needs 2801 and the licence check of the two libretro lists |
+| E1 | Find the games (2801A): Roda asks once for a games folder and remembers it, more can be added; each file named from its checksum, with its console and cover | Spoke-Otium | Covers are fetched on a yes, never shipped (the licence check above) |
 | E2 | Console games in a library of their own in the Games room, behind a "Steam · Consoles" switch, with a shelf per console (2805C, then B); a game is selected and started as a Steam one is (2240B) | Roda | Decided 12 Dec 2026 from mockups |
-| E3 | RetroArch as a part on the Spokes page, fetched on a yes, with the cores for the consoles found in E1 | Roda | Needs 2800 and 2802. MSJW: the right core is chosen by Roda; a console that needs its own system file is said so before the game starts, with a button to point at the file |
-| E4 | Starting a game: full screen on the Games room's screen, the gamepad working without setup, saves kept in the Roda folder (2770A) | Spoke-Otium | Not tried: how RetroArch's window behaves on a room's screen |
-| E5 | Newer consoles: find Dolphin, PCSX2 and the like on the PC and start games through them | Spoke-Otium | Needs 2803 |
+| E3 | The engine (2800D): ares, coming with Roda, for the consoles it covers. No RetroArch until further notice; a game for a console ares lacks is shown as one Roda cannot start yet | Roda | MSJW: a console that needs its own system file is said so before the game starts, with a button to point at the file (2804A) |
+| E4 | Starting a game: full screen on the Games room's screen, the gamepad working without setup, saves kept in the Roda folder (2770A) | Spoke-Otium | For ares, Roda writes the settings file, chooses the video driver, gives the focus, writes the bindings and holds the speed (the trial above). Not tried: a controller, and ares on a room's screen |
+| E5 | Newer consoles (2803A): find Dolphin, PCSX2 and the like on the PC and start games through them | Spoke-Otium | Fetching them as parts is a Later line |
 | E6 | Later: Otium loads libretro cores itself and draws the game in Roda's own window | Spoke-Otium | Only after E1-E5 work; decides Otium's licence |
 
-### Questions for Erlend (2800-2806; 2805 answered)
+### Questions for Erlend (2800-2806; all answered 12 Dec 2026)
 
-The recommended option is A in each.
+2805 was answered from the mockups. The other six: Erlend, 12 Dec 2026: "Yes, all recommended", to the recommended option of each, as listed to him.
+Then, on RetroArch: Erlend, 12 Dec 2026: "I think we can skip retroarch until further notice". So ares is the only engine for now; RetroArch as a second part, and
+with it the choice of cores (2802), is a Later line. The consoles ares lacks (Nintendo DS, PSP, Dreamcast, arcade, DOS,
+Amiga, C64) wait with it. Two things about ares are not tried, a controller and its speed on an ordinary PC; if either
+turns out badly, the engine is asked about again.
 
 | Question | Options |
 |---|---|
-| 2800 The first engine | **A** RetroArch as a fetched part · B EmulatorJS in a web view · C Otium's own libretro front end from the start |
-| 2801 Where the games are | **A** Roda asks once for a games folder and remembers it, more can be added · B a fixed `Games` folder in the Roda folder · C Roda searches the whole PC |
-| 2802 Which cores Roda offers | **A** only cores whose licence allows free use and sharing, one chosen per console by Roda · B every core RetroArch offers, the person chooses |
-| 2803 Newer consoles (GameCube and later) | **A** found and started when the person has the emulator, one Later line for fetching them as parts · B fetched as parts now · C left out |
-| 2804 A console's own system files | **A** Roda says before the first start which file is missing and takes it from a button, checked by checksum · B a settings page listing all of them |
+| 2800 The first engine | **Answered: D, then without RetroArch until further notice: ares only.** A RetroArch as a fetched part · B EmulatorJS in a web view · C Otium's own libretro front end from the start · **D** (added 12 Dec 2026, now recommended) ares first, for the consoles it covers; RetroArch as a second part for the rest |
+| 2801 Where the games are | **Answered: A.** **A** Roda asks once for a games folder and remembers it, more can be added · B a fixed `Games` folder in the Roda folder · C Roda searches the whole PC |
+| 2802 Which cores Roda offers | **Answered: A, and set aside with RetroArch** (ares has no cores to choose). **A** only cores whose licence allows free use and sharing, one chosen per console by Roda · B every core RetroArch offers, the person chooses |
+| 2803 Newer consoles (GameCube and later) | **Answered: A.** **A** found and started when the person has the emulator, one Later line for fetching them as parts · B fetched as parts now · C left out |
+| 2804 A console's own system files | **Answered: A.** **A** Roda says before the first start which file is missing and takes it from a button, checked by checksum · B a settings page listing all of them |
 | 2805 In the library | **Answered 12 Dec 2026: C, then B** (Erlend: "This should be relatively simple it is C - then B."). Console games get a library of their own beside Steam's, behind a "Steam · Consoles" switch; inside it, a shelf per console. Read as: C for where they live, B for how they are laid out there. The options were A the same library as Steam with the console's name on each · B a shelf per console · C a library of their own. Mockups: https://claude.ai/artifact/WWfFmxVSBR29m716NiZC8g (the recommendation was A) |
-| 2806 A trial of EmulatorJS in the Web page room | **A** no, go straight to E1 · B yes, a short trial to see old games in a room, thrown away after |
+| 2806 A trial of EmulatorJS in the Web page room | **Answered: A, no** (the ares trial answered what it would have). **A** no, go straight to E1 · B yes, a short trial to see old games in a room, thrown away after |
+
+## 3ap. Decided: Roda as the shell fails gracefully (12 Dec 2026, cards 2810-2854)
+
+Erlend, 12 Dec 2026, after the screen grabber's picker showed "Restart Roda?" for the whole shell: "if a screen grabber
+fails, why should the system panic?", and "I want actionable tasks to make it more robust, for when we use it as a
+shell. It has to fail gracefully, and there must be a minimum viable part left." The design, with the inventory of
+parts, the minimum part, the failure ladder and the threat model with its evidence, is in `docs/shell-robustness.md`;
+"A1", "E1" and the like below are its findings.
+
+**Decided 12 Dec 2026** (Erlend picked option A on each of the eight questions, as worded at the top of
+`docs/shell-robustness.md`; he chose the direction and has not seen mockups, so how each new thing is drawn still
+goes on a decision page with mockups before it is built):
+
+| Card | Decided | Built by |
+|---|---|---|
+| 2810A | When Roda cannot stay up, **Roda's own rescue panel** takes the screen, drawn by the watchdog: Start Roda again, Start with extras off, Run a program, Task Manager, Explorer for now, Sign out, Restart, Shut down, Show what happened. Explorer starts by itself after half a minute with no choice made | 2839, 2840, 2841 |
+| 2811A | Safe mode is **Roda's own two bars as usual with the extras missing**, and one plain line on the menu bar ("Extras are off") that opens "Start everything again" and "Show what happened" | 2838 |
+| 2812A | An error in a part is **one plain sentence and a button** ("Show what happened"); the technical text only behind the button. A waiting alert puts a mark on the panel button. "Switched off" and "Roda started again" count as urgent, so they pass the manual do not disturb | 2832, 2835, 2836 |
+| 2813A | While the screen is presented, **Roda holds alert text by itself** when Windows reports a presentation or a fullscreen program, and a "Presenting" switch in the panel does it by hand; only the mark on the panel button shows | 2850 |
+| 2814A | After two sign-ins in a row that ended in Explorer, **Roda starts with its extras off** and says so | 2839 |
+| 2815A | The developer channel shows **a mark on the menu bar while it is on**, and is off again at the next start unless "Keep on" is ticked | 2851 |
+| 2816A | `Roda.exe /quit` and the developer channel's quit, while Roda is the shell: **Roda ends and the rescue panel takes its place** | 2842 |
+| 2817A | **RodaPE gets the watchdog and safe mode too**, with Ianitor's own tools in place of Explorer as the last step; Ianitor is told | 2852 |
+
+**The work cards (2820-2854) are in build order.** The first cards give the most safety for the least work. The ones
+that build an answer above are decided with it; the rest are fixes found by the review, proposed in this order and
+not scheduled until Erlend says so. Every card builds on the branch
+`fix/errors-in-panel` (errors told in the status panel, named exit codes), which must be merged first. Sizes: small is
+about a day, medium a few days, large a week or more. Every test is run in the `Roda-Test` VM with Roda as the shell
+(`docs/vm-shell-test.md`), never on a PC in use.
+
+### First: make what exists true
+
+| Card | What to build | Where | Size | Waits on | Test in the VM |
+|---|---|---|---|---|---|
+| 2820 | **The VM round for the exit paths.** No code. Run round Z as written, then add and run: Roda ending with each exit code (0, 1, 3, 4) and what Windows' own shell restart does with each; a kill during a restart; an ordinary restart (A1); `/quit` as the shell (A2); a quoted `Shell` value (E8). Write the results into `shell-gap-analysis.md` and correct the cards below where Windows behaves otherwise | `dev/vm-shell-test/Test-RodaShell.ps1` (round Z), `docs/vm-shell-test.md` | small | The `Roda-Test` VM; `fix/errors-in-panel` merged | It is the test. Done when each row of round Z and each added case has a verdict |
+| 2821 | **An ordinary restart keeps its watchdog** (A1). A restart on purpose ends with the "restarting" code, as a restart after an error does, so the watchdog follows the new copy instead of stopping | `RodaApplication.RestartRoda` and `OnExit`, `ExitCodes`, `Watchdog.Run` (`src/Roda`) | small | 2820 (what Windows does with a code other than 1) | Restart Roda from the menu with Shift, then kill the new copy: it comes back. Before the fix it does not |
+| 2822 | **The watchdog follows only a real Roda** (A7). After an unexpected end it follows only a process that runs from its own folder and holds Roda's single-instance name; `/ctl`, `/quit`, `/ai-state` and `/add-apk` copies are never taken for Roda | `Watchdog.WaitForOtherRoda` (`src/Roda/Watchdog.cs:170-188`) | small | - | Run `Roda.exe /ctl nosuch` in a loop, kill Roda: Roda comes back and stays watched (kill it again after a minute: it comes back again) |
+| 2823 | **No end "on purpose" that leaves no shell** (A3, A4, E8). Names of Roda's own for the mutex and the events; each checked to be newly made, each in a try. A start as the shell that cannot take the name while no other Roda runs ends as "gave up". The `Shell` value is written quoted | `src/Roda/Program.cs:30`, `:119-122`, `:326`; `Watchdog.cs:27`, `:97-98`; `QuitSignal.cs`; `ApkSignal.cs`; `ShellSwitch.cs:53-55`; `Installer/Roda.nsi:118` | small | 2820 for the quoted value | A test program holds a mutex named "Roda", then sign in: today an empty screen; after the fix Roda starts, or the ladder runs |
+| 2824 | **Each bar and the desktop start in their own guard** (A8, A9). An optional part that fails at start is left off with an alert; a core part that fails ends Roda as "gave up", so the watchdog's rule applies instead of an error box in a loop. A settings file that reads as nothing counts as unreadable | `RodaApplicationInitializationService.SetupWindowServices` (`src/Roda/RodaApplicationInitializationService.InitializationRoutines.cs:93-108`); `MenuBarWindowService.OpenWindow`; `TaskbarWindowService.OpenWindow`; `src/Roda.Common/SettingsFile.cs:94-117` | small | - | Set the wallpaper to a broken file and sign in: bars come up, the desktop is off with an alert. Write `null` into settings.json: Roda starts with the backup or defaults |
+| 2825 | **The search helper no longer runs as administrator from a folder the user's programs can write** (E1, the most serious finding). The step that already asks for administrator rights copies `RodaSearchHost.exe` to a folder only administrators can write, checks the copy, and points the sign-in task there; an update of Roda offers to renew it the same way | `Spokes/Spoke-Indago/src/Indago.Host/LogonTask.cs`, `Indago.Engine/HostControl.cs`; `Installer/Roda.nsi` (uninstall removes it) | medium | - | Turn fast search on, replace the helper in Roda's folder with another program, sign out and in: the replacement must not run elevated |
+| 2826 | **A fault switch for tests.** In the developer channel only: `fault kind=ui` (an error on the UI thread), `pool`, `timer`, `hang seconds=N`, `exit code=N`, `kill`, and later `part=<name>`. Every later card is tested with it | `src/Roda/ControlCommands.cs`; never in RodaPE | small | - | Each kind does what it says; with Developer channel off the command does not exist |
+| 2827 | **A hung Roda is noticed** (A5, B1; builds card 934). The watchdog asks Roda's bar windows for an answer every five seconds, with a time limit; no answer for about twenty seconds, outside the first minute after a start, and it writes which window was silent, ends Roda and applies the crash rule | `src/Roda/Watchdog.cs`; the windows are found by class and process | medium | 2826 | `fault kind=hang seconds=60`: within half a minute Roda is back, and the watchdog's log names the hang. A 10 s hang is left alone |
+| 2828 | **The watchdog runs beside Explorer too** (A10). There it puts Explorer's taskbar back at once and starts Roda again once; a second end within five minutes leaves Explorer alone with one message | `Watchdog.BeforeShellStart` (`Watchdog.cs:68-93`); `TaskbarNote` | small | 2822 | Roda beside Explorer, `fault kind=kill`: the taskbar is back within seconds and Roda returns |
+| 2829 | **The watchdog remembers the session** (A6, A11). The times of unexpected ends are kept in the watchdog's memory; a second within five minutes, or five in one session, is the next rung. `RestartGuard`'s file in the temp folder goes | `Watchdog.Run`; `src/Roda/RestartGuard.cs` (removed); `RodaApplication.xaml.cs:313-323` | small | 2821 | `fault kind=kill` every two minutes: the third time Roda does not simply restart again (Explorer today, safe mode after 2839) |
+
+### The parts and the ladder
+
+| Card | What to build | Where | Size | Waits on | Test in the VM |
+|---|---|---|---|---|---|
+| 2830 | **A list of parts, and a guard.** Each optional part registers a name in plain words, `Start`, `Stop` and `Recover` (close its windows, let go of capture and hooks, reset its state), and has a state: on, off after errors, off in safe mode. `Part.Guard(...)` wraps a handler, a timer tick, a task and an `async void`, and reports to the part. First parts: the screen grabber, the tray, the desktop, the status panel, search, rooms, machines, the AI states | New in `src/Roda.Application` (no WPF, tested); registered from `MenuBarExtensionsShellExtension`, `DesktopManager`, `AiStateChannel`; replaces the namespace table in `ErrorReport` | medium | `fix/errors-in-panel` merged | Unit tests for the states. In the VM: `/ctl parts` lists every part and its state |
+| 2831 | **An error nobody caught goes back to its part** (rung 2; C2, C3). The global handlers find the part (the guard's own mark first, then the stack) and call its `Recover` before any alert is posted. The grabber's Recover closes the picker and the frozen picture, clears its busy mark and checks its keyboard hook | `RodaApplication.xaml.cs` (both handlers on the in-flight branch); `src/Roda.MenuBarExtensions/ScreenGrabService.cs`; `Spokes/Spoke-Fanum/src/Fanum.Engine/ScreenGrabber.cs`, `GrabKeyWatcher.cs` | medium | 2830, 2826 | `fault part=grabber kind=ui` while the picker is open: the picture goes away, an alert says the grabber is ready again, and the next Print Screen works |
+| 2832 | **A part that keeps failing is switched off** (rung 3). Three unhandled errors from one part in ten minutes, or a failed Recover: the part is stopped, its menu line greyed with the reason, and an alert that stays offers "Start again" | The part list (2830); the status panel's alert | small | 2831 (2812A answered; the sentences are Erlend's to word) | `fault part=grabber kind=timer` three times: the grabber is off, the rest of Roda untouched; "Start again" brings it back |
+| 2833 | **The known unguarded places.** One guard in the hot-key dispatch (B4); the tray's handlers, with the null check and text cut to a length (B3); the six `async void` methods with no try; clipboard writes (B6); the Places menu built off the UI thread with a time limit (B5); a time limit per icon and a fresh worker after a miss (B2); the wallpaper decoded at screen size off the UI thread (B7); time limits on choco, winget and the elevated helper (E6) | `src/Roda.Common/HotKeyManager.cs:19-37`; `src/Roda.MenuBarExtensions/SystemTray.xaml.cs:79-123`, `SystemTrayIcon.xaml.cs:151-217`; `src/Roda/SendToAi.cs:240`, `:291`; `src/Roda.ActionCentre/ActionCentreHost.Clock.cs:180`, `:210`, `:233`; `src/Roda.MenuBar/MenuBar.xaml.cs:553`; `src/Roda.AppGrabber/ApplicationInfo.cs:194-226`; `src/Roda.DynamicDesktop/Desktop.xaml.cs:465-470`; `src/Roda.Programs/ProgramsService.cs:195` | medium (can be split by file) | 2830 | A program that holds the clipboard open, then Copy on a desktop file: a plain line, no error. A mapped drive that is gone: the menu bar still comes up at sign-in |
+| 2834 | **A lock that fails says so** (F1). Roda calls Windows' lock itself, checks the answer, and on a failure shows it at once in the middle of the screen with what to do (Ctrl+Alt+Del) | `src/Roda/Commands/LockCommand.cs:15-19` | small | - | Switch locking off by policy (`DisableLockWorkstation`), press Lock: the message shows. With it on: the PC locks |
+| 2835 | **Error alerts in plain words** (G1, G5). One sentence and "Show what happened"; the technical text, with the account folder shown as `~`, only behind the button. Window titles leave the log's warnings | `ErrorReport.ToAlert` (in-flight branch); `RodaApplication.xaml.cs:286-302`; `src/Roda.Taskbar/RodaBar.xaml.cs:624` | small | - (2812A answered) | `fault kind=ui`: the alert shows no path and no stack; the button shows both |
+| 2836 | **A waiting alert shows on the menu bar** (G3). A mark on the panel button while an alert has not been seen; "switched off" and "Roda started again" count as urgent | `src/Roda.MenuBarExtensions/ActionCenter.xaml`, `BarButtonItem.cs`; `src/Roda.ActionCentre/DndPolicy.cs` | small | A decision page with mockups of the mark (2812A answered) | With the panel closed, `fault kind=pool`: the mark appears and goes when the panel is opened |
+| 2837 | **Alerts outlive a restart** (G4). Roda's own error alerts are written to a small file as they are posted and shown again by the next copy, with "Roda started again after an error" on top. With the panel off, the error goes to the box as today | `src/Roda.ActionCentre/AlertCenter.cs`; the Roda folder's data place (`Roda.Places.RodaFolder`) | small | 2831 | `fault kind=ui`, then `fault kind=kill`: after the restart both alerts are in the panel |
+
+### The minimum part
+
+| Card | What to build | Where | Size | Waits on | Test in the VM |
+|---|---|---|---|---|---|
+| 2838 | **Safe mode: Roda with its extras off.** `Roda.exe /safe` starts only the core: the menu bar with the Roda and Programs menus, the window bar, the clock, Win+R, the built-in theme, software drawing. No tray, desktop icons, panels, Spokes, rooms, hooks or pipes. One line says so and offers "Start everything again" and "Show what happened" | `src/Roda/Program.cs` (what is registered); the part list (2830); `RodaApplicationThemeService` | medium | 2830; a decision page with mockups of the line (2811A answered) | `Roda.exe /safe` as the shell: both bars, programs start, windows switch, sign out works; `/ctl parts` shows every extra off |
+| 2839 | **The ladder in the watchdog** (rungs 5 and 6). A second unexpected end within five minutes starts Roda with `/safe`; safe mode ending within five minutes goes to the last step. Two sign-ins in a row that ended in Explorer: the third starts with `/safe` (2814A) | `Watchdog.Run` | small | 2829, 2838 (2810A, 2814A answered) | `fault kind=kill` twice: safe mode. Kill it again: the last step. Sign out and in twice with a Roda that cannot start: the third sign-in is safe mode |
+| 2840 | **The watchdog as a small program of its own.** No WPF, none of Roda's libraries, built to start in a blink; it survives Roda's setup (the setup ends `Roda.exe`, not the watchdog) and starts Roda again after an update. The VM round (2820) settles whether it also becomes the program Windows starts as the shell | New project `src/Roda.Watchdog`; `src/Roda/Watchdog.cs` shrinks to starting it; `Installer/Roda.nsi:154`, `:170`; `ShellSwitch` | medium | 2829; 2820 | Rename `Roda.Common.dll` away and sign in: the watchdog still runs and reaches the last step. Run an update as the shell: Roda is back and still watched |
+| 2841 | **The rescue panel** (F2). Drawn by the watchdog with Windows' own controls when no Roda is running: Start Roda again, Start with extras off, Run a program, a list of open windows, Task Manager, Explorer for now, Sign out, Restart, Shut down, Show what happened; Ctrl+Alt+Del is named. Explorer starts by itself after half a minute with no choice made (2810A) | `src/Roda.Watchdog` | medium | 2840; a decision page with mockups of the panel (2810A answered) | Reach the last step (2839): every button does what it says, with Roda's files renamed away |
+| 2842 | **An end on purpose as the shell** (A2, H3; 2816A). After `/quit` or the developer channel's quit, Roda ends and the watchdog shows the rescue panel | `src/Roda/QuitSignal.cs`; `ControlChannel.cs:184`; `Watchdog.Run` | small | 2841 | `Roda.exe /quit` as the shell: the rescue panel shows, never an empty screen |
+
+### Rights, pipes and updates
+
+| Card | What to build | Where | Size | Waits on | Test in the VM |
+|---|---|---|---|---|---|
+| 2843 | **The programs helper checks what it is asked** (E2). It accepts only a source and a package that Roda's own list or an installed program names, refuses names that begin with a dash, writes its result only into Roda's own folder, and lives in the administrator-only folder of 2825 | `src/Roda.Programs.Elevated/Program.cs:20-52`; `src/Roda.Programs/ProgramsService.cs:170-198` | medium | 2825 (the folder) | Start the helper by hand with a made-up package and a result path in the Windows folder, say yes: it refuses both |
+| 2844 | **Elevated starts by full path** (E3). Windows' own tools by their System32 path; choco and winget found in fixed places by the helper, not through the caller's environment; the W11PPI switch moves from an elevated `Roda.exe` into the helper | `src/Roda.Common/SystemPower.cs:87-90`; `src/Roda.Machines/HyperV.cs:246-248`, `Whpx.cs:35-42`; `Spokes/Spoke-Capio/src/Capio.Engine/Managers`; `src/Roda/W11ppiPanelSwitch.cs`; `src/Roda.DynamicDesktop/InfoStamp/InfoStampService.cs:314` | small | 2843 | A `powercfg.exe` planted in a folder early on the search path is not the one that runs elevated |
+| 2845 | **Limits on the pipes** (D1, D2, D4, D5, and D3's reader). AI states: a two-second read limit, eight connections at most, a rate limit per client. Developer channel: a read limit. Search: read limits both ways, "stop" only from an elevated caller, the helper claims its pipe name as the first instance, and Roda checks who serves the pipe | `src/Roda/AiStateChannel.cs:206-246`; `ControlChannel.cs:142-171`; `Spokes/Spoke-Indago/src/Indago.Host/Program.cs:95-160`, `Indago.Engine/SearchPipe.cs:56-66` | small to medium | - | A test client opens fifty connections to each pipe and says nothing: Roda's panel, search and AI marks keep working |
+| 2846 | **Roda's folder: a folder that is already there is checked** (E7). Before running a program from it, Roda checks that this user or an administrator owns it and that no other account may write there; otherwise it refuses and says why | `src/Roda.Machines/RodaDrive.cs:42-90`; `src/Roda.Common/Spokes/PartState.cs` | small | - | A second account makes the QEMU folder first and puts a program in it: Roda refuses to run it and names the folder |
+| 2847 | **Updates: checked at the moment of running, and a part's update can fail safely** (E4, E5). The setup is hashed again from a handle kept open until it starts; a part's old files are renamed aside, not deleted, until the new ones are in. The signer check is switched on when signing arrives (3x) | `src/Roda/Updates/RodaUpdater.cs:142`; `src/Roda/SettingsUpdatesPanel.cs:208-230`; `src/Roda.Common/Spokes/PartState.cs:214-239` | small | - | Swap the downloaded setup while the dialog is open: it does not run. Lock a file in a part during its update: the old part still works |
+| 2848 | **An update that can be undone** (A12). The new version is put in a folder of its own beside the old; the watchdog starts the new one, and goes back to the old one by itself if the new one cannot stay up; the old folder is removed after a day of running well | `Installer/Roda.nsi`; `src/Roda/Updates/RodaUpdater.cs`; `src/Roda.Watchdog`; card 2774B (Roda in its own folder) decides where | large | 2840; fits with 2774B | Install a build that fails at start over a good one, as the shell: the good one is running again within a minute, with an alert |
+| 2849 | **Themes only from where they belong** (C5, H1). The theme's name may hold no path; safe mode and RodaPE load themes only from beside `Roda.exe` | `src/Roda/Services/RodaApplicationThemeService.cs:292-322`; `Spokes/Spoke-Indago/src/Indago.Find/FindTheme.cs:52-71` | small | - | A `Theme` value with `..\` in settings.json is ignored and logged |
+| 2850 | **Alerts held while presenting** (G2; 2813A). Windows' presentation and fullscreen states set the switch that already exists; a "Presenting" switch in the panel | `src/Roda.ActionCentre/AlertCenter.cs:131`; `src/Roda.MenuBarExtensions/MenuBarExtensionsShellExtension.cs:144-152`; the panel | medium | 2836; a decision page with mockups of the switch (2813A answered) | In presentation mode, `/ctl alert` with a red alert: only the mark shows |
+| 2851 | **The developer channel shows that it is on** (D3; 2815A). A mark on the menu bar while the channel is on; the channel is off again at the next start unless "Keep on" is ticked | `src/Roda/ControlChannel.cs:111-140`; the menu bar | small | The mark's drawing, on the same page as 2836's | Tick Developer channel: the mark shows; after a restart the channel is off unless "Keep on" was ticked |
+| 2852 | **RodaPE** (H1, H2, H4). The stick is the drive RodaPE started from, never a fixed disk found by a file name; the watchdog and safe mode go into RodaPE, with Ianitor's own tools in place of Explorer as the last step (2817A); Ianitor is told, and what restarts Roda in the PE today is written down | `src/Roda.Common/RodaStick.cs:27-48`; `src/Roda.Common/Settings.cs:41-44`; the Ianitor handover | medium | 2838, 2840; Ianitor | In a RodaPE VM with a second disk that holds `ianitorpe\stick.id` and a settings file: that file is not read |
+
+### Out of the shell
+
+| Card | What to build | Where | Size | Waits on | Test in the VM |
+|---|---|---|---|---|---|
+| 2853 | **The screen grabber as a program of its own** (C1, C2). Roda keeps the grab keys' registration, the camera menu and the grabs' place in the status panel; the picker, the hook, the text reader and the clipboard work run in Fanum's own program, started on the key. A fault there never reaches the shell | Spoke-Fanum (a new executable beside `Fanum.Engine`); `src/Roda.MenuBarExtensions/ScreenGrabService.cs`, `ScreenGrabMenu.xaml.cs`; `src/Roda/SendToAi.cs` | large | 2831 (shows how often it is needed); Spoke-Fanum's own repository | End Fanum's process while its picker is open: Roda's bars never flinch, the picture goes away, the next grab works |
+| 2854 | **Other programs' shell extensions out of the shell** (B1, B2). First measure: the crash notes and hang notes (2827) say how often another program's module is named. Then a helper program that shows right-click menus and fetches file icons and thumbnails; the shell asks it, with a time limit, and starts a new one when it dies | New helper; `src/Roda.DynamicDesktop/Desktop.xaml.cs:223`, `DesktopIcons.xaml.cs:252`; `src/Roda.MenuBar/StacksScroller.xaml.cs:229`; `src/Roda.AppGrabber/ApplicationInfo.cs` | large | 2827; a month of notes | Install a shell extension made to crash and one made to hang; right-click a desktop icon: the menu fails or is late, Roda stays up |
 
 ## 4. Later (ask again when this list is planned)
 
 - Code review and move to .NET 10 for Roda's older parts (Erlend, 9 Dec 2026, with 2509A): review the older code, and bring every part still on an older .NET (for example the .NET 6 helpers found in the Ianitor PE round of 4 Dec: RodaFind, RodaSearchHost) up to .NET 10. Today all 35 projects in the repository's `src` target net10.0-windows, so first check which parts are meant.
 
+- RetroArch as a second engine in the Games room (Erlend, 12 Dec 2026: "I think we can skip retroarch until further notice"): a part fetched on a yes, for the consoles ares lacks (Nintendo DS, PSP, Dreamcast, arcade, DOS, Amiga, C64), with only cores free to use and share (2802A). Licences and the comparison with ares: section 3ao.
+- From the emulators (2803A, 12 Dec 2026): fetch the emulators for the newer consoles (Dolphin, PCSX2 and the like) as parts on a yes, where today Roda only starts one the person already has. Licences: section 3ao.
 - 930 jump lists: right-click a program on RodaBar for its recent files and its tasks (1624B; mockups first). Source: 1302.
 - 931 window previews on hover, with a full-size peek (1623B). Bring Cairo's own preview code (`TaskThumbWindow`, `TaskThumbnail`) back from the parent of `c968d87` (413).
 - 1766 sound effects on alerts (action centre).

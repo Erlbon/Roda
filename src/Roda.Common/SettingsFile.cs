@@ -78,7 +78,7 @@ namespace Roda.Common
                 if (!File.Exists(f)) continue;
                 try
                 {
-                    _settings = JsonSerializer.Deserialize<T>(File.ReadAllText(f));
+                    _settings = Read(f);
                     ShellLogger.Info($"SettingsFile: settings read from {f}");
                     return true;
                 }
@@ -90,12 +90,22 @@ namespace Roda.Common
             return false;
         }
 
+        // 12 Dec 2026, card 2824 (finding A9): a file that reads as nothing (the word null, or an empty value where
+        // the settings object should be) parses without an error and used to leave Roda with no settings at all. It
+        // now counts as unreadable, so the backup is tried next and then the defaults; the settings already held are
+        // not touched by a failed read.
+        private static T Read(string path)
+        {
+            T read = JsonSerializer.Deserialize<T>(File.ReadAllText(path));
+            if (read == null) throw new InvalidDataException("the file holds no settings (it reads as nothing)");
+            return read;
+        }
+
         private bool LoadFromFile()
         {
             try
             {
-                string jsonString = File.ReadAllText(_fileName);
-                _settings = JsonSerializer.Deserialize<T>(jsonString);
+                _settings = Read(_fileName);
 
                 return true;
             }
@@ -110,7 +120,7 @@ namespace Roda.Common
             {
                 try
                 {
-                    _settings = JsonSerializer.Deserialize<T>(File.ReadAllText(bak));
+                    _settings = Read(bak);
                     ShellLogger.Warning($"SettingsFile: using the backup {bak}");
                     return true;
                 }

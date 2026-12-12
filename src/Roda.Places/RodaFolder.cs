@@ -6,8 +6,8 @@
 //   Root           the Roda folder: C:\Roda (the system drive's root) by default; large files and parts (2642B)
 //   LocalData      %LOCALAPPDATA%\Roda: settings.json, Logs, updates and other small files (into Root with 2774B)
 //   RoamingData    %APPDATA%\Roda: the Programs menu and stacks files (into Root with 2774B)
-// Later steps change only this file: the chosen folder (2773), Spokes in Root\Spokes (2771B), and everything in Root
-// (2774B).
+//   Spokes         Root\Spokes\<Name>, one folder per Spoke (2771B, step 2)
+// Later steps change only this file: the chosen folder (2773) and everything in Root (2774B).
 using System;
 using System.IO;
 
@@ -37,7 +37,10 @@ namespace Roda.Places
         public static string RoamingData => DataOverride != null ? Path.Combine(DataOverride, "Roaming")
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
 
-        // The Roda folder's own subfolders (Machines, QEMU, Drivers, Android, WineDroid, scrcpy) are named in
+        /// <summary>The Roda folder's Spokes: one folder per Spoke, Spokes\&lt;Name&gt; (2771B).</summary>
+        public static string Spokes => Path.Combine(Root, "Spokes");
+
+        // The Roda folder's other subfolders (Machines, QEMU, Drivers, Android, WineDroid, scrcpy) are named in
         // Roda.Machines' RodaDrive, from Root.
 
         // Roda's own small files
