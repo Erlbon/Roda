@@ -43,6 +43,57 @@ namespace Roda.MenuBar
         private System.Collections.ObjectModel.ObservableCollection<FullScreenApp> _fullScreenApps;              // card 427
         private System.Collections.Specialized.NotifyCollectionChangedEventHandler _fullScreenAppsChanged; // card 427
 
+        #region Switching menus on the bar
+        // Roda change (12 Dec 2026, Erlend: "the program menu is super slippery"): while a menu is open, WPF opens the
+        // menu of every other button the pointer crosses on the bar; on the way from Programs to its right-hand columns
+        // that was Places, so Programs vanished. Another button's menu now opens only once the pointer rests on it.
+        private const int MenuSwitchDelayMs = 250;
+        private static readonly DispatcherTimer _menuSwitchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(MenuSwitchDelayMs) };
+        private static MenuItem _menuSwitchPending;
+        private static MenuItem _menuSwitchLetThrough;
+
+        static MenuBar()
+        {
+            _menuSwitchTimer.Tick += MenuSwitchTimer_Tick;
+            EventManager.RegisterClassHandler(typeof(MenuItem), Mouse.MouseEnterEvent, new MouseEventHandler(BarItem_MouseEnter));
+            EventManager.RegisterClassHandler(typeof(MenuItem), Mouse.MouseLeaveEvent, new MouseEventHandler(BarItem_MouseLeave));
+        }
+
+        /// <summary>Runs before WPF's own handling: a bar button entered while another button's menu is open waits.</summary>
+        private static void BarItem_MouseEnter(object sender, MouseEventArgs e)
+        {
+            if (!(sender is MenuItem item) || ReferenceEquals(item, _menuSwitchLetThrough)) return;
+            if (!(ItemsControl.ItemsControlFromItemContainer(item) is Menu menu) || !(GetWindow(menu) is MenuBar)) return;
+            bool otherOpen = false;
+            for (int i = 0; i < menu.Items.Count && !otherOpen; i++)
+                otherOpen = menu.ItemContainerGenerator.ContainerFromIndex(i) is MenuItem other && !ReferenceEquals(other, item) && other.IsSubmenuOpen;
+            if (!otherOpen) return;
+            e.Handled = true;
+            _menuSwitchPending = item;
+            _menuSwitchTimer.Stop();
+            _menuSwitchTimer.Start();
+        }
+
+        private static void BarItem_MouseLeave(object sender, MouseEventArgs e)
+        {
+            if (!ReferenceEquals(sender, _menuSwitchPending)) return;
+            _menuSwitchPending = null;
+            _menuSwitchTimer.Stop();
+        }
+
+        /// <summary>The pointer has rested on the button: WPF gets the mouse-enter it was kept from, and switches.</summary>
+        private static void MenuSwitchTimer_Tick(object sender, EventArgs e)
+        {
+            _menuSwitchTimer.Stop();
+            MenuItem item = _menuSwitchPending;
+            _menuSwitchPending = null;
+            if (item == null || !item.IsMouseOver) return;
+            _menuSwitchLetThrough = item;
+            try { item.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseEnterEvent }); }
+            finally { _menuSwitchLetThrough = null; }
+        }
+        #endregion
+
         public MenuBar(IRodaApplication rodaApplication, AppBarEventService appBarEventService, ShellManager shellManager, IWindowManager windowManager, IHost host, IAppGrabber appGrabber, IApplicationUpdateService applicationUpdateService, ISettingsUIService settingsUiService, ICommandService commandService, Settings settings, AppBarScreen screen, AppBarEdge edge, AppBarMode mode) : base(rodaApplication, shellManager, windowManager, screen, edge, mode, 29)   // 1803A: 29 px, was 23
         {
             _appBarEventService = appBarEventService;
