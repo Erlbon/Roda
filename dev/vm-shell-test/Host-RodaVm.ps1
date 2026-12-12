@@ -12,16 +12,26 @@
     -Action Collect   Copy C:\RodaTest\results back to the host, into .\results\<VM name>.
     -Action Restore   Revert the VM to the checkpoint Prepare made. Asks first: everything since Prepare is lost.
     -Action Explorer  Make Explorer the test user's shell again without reverting (Roda.exe /explorershell's change).
+    -Action Tailscaled
+                      For the tailscaled side-by-side test (docs/vm-tailscaled-test.md): checkpoint the VM as
+                      "Before tailscaled test", copy Test-Tailscaled.ps1 to C:\RodaTest and the -TailscaledFolder
+                      (tailscaled.exe, tailscale.exe, wintun.dll, the official Tailscale .msi) to C:\RodaTest\tailscaled.
+                      Roda itself is not copied and the shell is not changed. Restore with
+                      -Action Restore -CheckpointName 'Before tailscaled test'.
 
 .EXAMPLE
     .\Host-RodaVm.ps1 -Action Prepare -VMName Win11-Roda -RodaFolder C:\Code\Roda\publish\x64
+.EXAMPLE
+    .\Host-RodaVm.ps1 -Action Tailscaled -VMName Win11-Roda -TailscaledFolder C:\Temp\tailscaled-test
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('Prepare', 'Collect', 'Restore', 'Explorer')][string]$Action,
+    [Parameter(Mandatory)][ValidateSet('Prepare', 'Collect', 'Restore', 'Explorer', 'Tailscaled')][string]$Action,
     [Parameter(Mandatory)][string]$VMName,
     # The folder holding Roda.exe and its files (a publish folder); needed for Prepare only.
     [string]$RodaFolder,
+    # The folder with tailscaled.exe, tailscale.exe, wintun.dll and the official .msi; needed for Tailscaled only.
+    [string]$TailscaledFolder,
     # The test user in the VM; asked for when not given.
     [pscredential]$Credential,
     [string]$CheckpointName = 'Before Roda shell test',
@@ -73,6 +83,38 @@ switch ($Action) {
         Write-Host 'Next, in the VM: sign out, sign in (no Shift), then run in a PowerShell window:'
         Write-Host "  powershell -ExecutionPolicy Bypass -File $GuestRoot\Test-RodaShell.ps1"
         Write-Host '(Win+R works if the Programs menu does not; Ctrl+Shift+Esc > Run new task also works.)'
+    }
+    'Tailscaled' {
+        foreach ($f in 'tailscaled.exe', 'tailscale.exe', 'wintun.dll') {
+            if (-not $TailscaledFolder -or -not (Test-Path (Join-Path $TailscaledFolder $f))) {
+                throw "-TailscaledFolder must hold $f (see docs/vm-tailscaled-test.md)."
+            }
+        }
+        if (-not (Get-ChildItem $TailscaledFolder -Filter '*.msi')) {
+            Write-Warning "No official Tailscale .msi in -TailscaledFolder: stages Alone and User work, Beside and Remove need it."
+        }
+        $cpName = 'Before tailscaled test'
+        Write-Host "Checkpoint '$cpName' of $VMName ..."
+        Checkpoint-VM -VM $vm -SnapshotName $cpName
+
+        $s = Get-TestSession
+        try {
+            Invoke-Command -Session $s -ScriptBlock {
+                param($root) New-Item -ItemType Directory -Force -Path "$root\tailscaled", "$root\results" | Out-Null
+            } -ArgumentList $GuestRoot
+            Copy-Item -ToSession $s -Path (Join-Path $TailscaledFolder '*') -Destination "$GuestRoot\tailscaled" -Recurse -Force
+            Copy-Item -ToSession $s -Path (Join-Path $PSScriptRoot 'Test-Tailscaled.ps1') -Destination $GuestRoot -Force
+        }
+        finally { Remove-PSSession $s }
+
+        Write-Host ''
+        Write-Host 'Next, in the VM, one stage at a time (elevated window unless said otherwise):'
+        Write-Host "  powershell -ExecutionPolicy Bypass -File $GuestRoot\Test-Tailscaled.ps1 -Stage Alone"
+        Write-Host "  ... -Stage User      (in a NORMAL, not elevated, window)"
+        Write-Host "  ... -Stage Beside"
+        Write-Host "  ... -Stage User      (normal window again)"
+        Write-Host "  ... -Stage Remove"
+        Write-Host "Then: -Action Collect, and -Action Restore -CheckpointName '$cpName'."
     }
     'Collect' {
         $s = Get-TestSession
