@@ -51,23 +51,9 @@ namespace Roda.MenuBar
         public static void MakeWheelButton(MenuItem item, string name)
         {
             if (item == null) return;
-            var canvas = new Canvas { Width = 69, Height = 69 };
-            var rim = new Ellipse { Width = 69, Height = 69, StrokeThickness = 7 };   // rim's middle at 31
-            rim.SetResourceReference(Shape.StrokeProperty, "MenuItemForeground");
-            var lines = new GeometryGroup();
-            for (int i = 0; i < 8; i++)
-            {
-                double a = (i + 0.5) * Math.PI / 4;
-                lines.Children.Add(new LineGeometry(new Point(34.5 + 5 * Math.Cos(a), 34.5 + 5 * Math.Sin(a)),
-                                                    new Point(34.5 + 29 * Math.Cos(a), 34.5 + 29 * Math.Sin(a))));
-            }
-            var spokes = new Path { Data = lines, StrokeThickness = 4.2 };
-            spokes.SetResourceReference(Shape.StrokeProperty, "MenuItemForeground");
-            var hub = new Ellipse { Width = 16, Height = 16 };
-            hub.SetResourceReference(Shape.FillProperty, "MenuItemForeground");
-            Canvas.SetLeft(hub, 26.5); Canvas.SetTop(hub, 26.5);
-            canvas.Children.Add(rim); canvas.Children.Add(spokes); canvas.Children.Add(hub);
-            item.Header = new Viewbox { Width = 19, Height = 19, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = canvas };
+            var mark = new WheelMark { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            mark.SetResourceReference(WheelMark.InkProperty, "MenuItemForeground");   // the bar's text colour (2593A)
+            item.Header = mark;
             StyleButton(item, name);
         }
 
