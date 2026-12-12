@@ -136,8 +136,8 @@ namespace Roda.Settings.Tests
             Assert.Equal(1.1, Roda.Common.IconLine.For(1.9));
             Assert.Equal(1.1, Roda.Common.StatusIcons.StrokeThickness);
             string cs = Src("Roda.MenuBar", "BarIcons.cs");
-            Assert.Contains("icon.StrokeThickness = ThinLine", cs);
-            Assert.Contains("ThinLine = IconLine.Width / 1.4", cs);   // drawn on 16, shown 1.4 times as large
+            Assert.Contains("IconLine.Sharpen(icon, IconScale)", cs);   // drawn on 16, shown 1.4 times as large, on whole pixels
+            Assert.DoesNotContain("new ScaleTransform(1.4, 1.4)", cs);   // the enlargement that blurred
             foreach (string file in new[] { "Clock.xaml", "KeyboardLayoutMenu.xaml", "NetworkMenu.xaml", "ActionCenter.xaml", "ScreenGrabMenu.xaml", "Search.xaml", "Volume.xaml" })
                 Assert.Contains("deco:IconLine.Thin=\"True\"", Src("Roda.MenuBarExtensions", file));
             Assert.Contains("<Setter Property=\"deco:IconLine.Thin\" Value=\"True\" />", Src("Roda.ActionCentre", "EdgePanelStyles.xaml"));
