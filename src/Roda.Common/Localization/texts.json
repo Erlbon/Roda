@@ -3921,7 +3921,17 @@
   "its own setup put it on this PC: remove it in Windows' Installed apps": "dens eget installasjonsprogram la den på denne PC-en: fjern den under Installerte apper i Windows",
   "its signature could not be checked": "signaturen kunne ikke kontrolleres",
   "{0} is not signed, or Windows does not trust its signature": "{0} er ikke signert, eller Windows stoler ikke på signaturen",
-  "{0} is signed by {1}, not by {2}": "{0} er signert av {1}, ikke av {2}"
+  "{0} is signed by {1}, not by {2}": "{0} er signert av {1}, ikke av {2}",
+  "The screen grabber had an error": "Skjermbildeverktøyet fikk en feil",
+  "Search had an error": "Søk fikk en feil",
+  "Machines had an error": "Maskiner fikk en feil",
+  "The desktop had an error": "Skrivebordet fikk en feil",
+  "The status panel had an error": "Statuspanelet fikk en feil",
+  "The menu bar had an error": "Menylinjen fikk en feil",
+  "The window bar had an error": "Vinduslinjen fikk en feil",
+  "A part of Roda had an error": "En del av Roda fikk en feil",
+  "Roda carried on.": "Roda fortsatte.",
+  "Show what happened": "Vis hva som skjedde"
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",
@@ -6513,6 +6523,12 @@
   "M15.5 8.5a5 5 0 0 1 0 7": "keep (icon path data)",
   "M16 9.5l5 5 M21 9.5l-5 5": "keep (icon path data)",
   "M18.5 5.5a9 9 0 0 1 0 13": "keep (icon path data)",
-  "M6 15H3V9h3l5-4v14l-5-4z": "keep (icon path data)"
+  "M6 15H3V9h3l5-4v14l-5-4z": "keep (icon path data)",
+  "Background thread (Roda carried on)": "log (the heading of a crash note, RodaApplication)",
+  "Unhandled exception on a background thread (Roda carried on): {Message}": "log (RodaApplication)",
+  "Show what happened: the error text could not be shown.": "log (RodaApplication)",
+  "The error could not be told in the panel; the error box is shown instead.": "log (RodaApplication)",
+  "Automatically restarted Roda due to a render thread failure.": "log (the reason given to FailFast, RodaApplication)",
+  "User restarted Roda due to an exception.": "log (the reason given to FailFast, RodaApplication)"
  }
 }

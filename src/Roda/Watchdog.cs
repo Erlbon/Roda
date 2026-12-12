@@ -4,6 +4,7 @@
 // When Roda starts as the logon shell, it first starts a second copy of Roda.exe as a watchdog ("/watchdog=<pid>").
 // The watchdog has no window and only waits for the shell copy to end:
 //  - exit code 1 (Roda ended on purpose, see RodaApplication.OnExit) or Windows shutting down / signing out: done;
+//    any other code is not on purpose (ExitCodes, 12 Dec 2026: "gave up" and "restarting" no longer give 1);
 //  - another Roda appeared (Roda restarted itself, for example after a render-thread failure): watch that one;
 //  - another shell took over (someone started Explorer): done;
 //  - otherwise Roda crashed: start Roda again once; if it dies again within a minute, start Explorer as the shell
@@ -27,7 +28,7 @@ namespace Roda
         private const string MutexName = "Roda.Watchdog";
         private static readonly TimeSpan SecondCrashWindow = TimeSpan.FromMinutes(1);
         private static readonly TimeSpan TakeOverWait = TimeSpan.FromSeconds(5);
-        private const int IntentionalExitCode = 1;
+        private const int IntentionalExitCode = ExitCodes.Intentional;
 
         [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
         [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
