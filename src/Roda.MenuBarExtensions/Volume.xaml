@@ -1,6 +1,6 @@
 ﻿<UserControl x:Class="Roda.MenuBarExtensions.Volume"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
              xmlns:l10n="clr-namespace:Roda.Common.Localization;assembly=Roda.Common">
     <Menu Style="{StaticResource RodaMenuBarMainContainerStyle}">
         <MenuItem x:Name="miOpenVolume"
@@ -14,7 +14,7 @@
                      24 grid drawn at 24 DIP; the margin keeps the old 42 DIP slot. -->
                 <Path Name="imgOpenVolume"
                       Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
-                      StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                      StrokeThickness="1.9" deco:IconLine.Thin="True" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                       Width="24" Height="24" Stretch="None" SnapsToDevicePixels="True"
                       VerticalAlignment="Center" Margin="9,0" />
             </MenuItem.Header>

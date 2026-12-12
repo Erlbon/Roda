@@ -18,6 +18,10 @@ namespace Roda.MenuBar
         /// <summary>The bar is 29 DIP high; a button is 25 with 2 above and below.</summary>
         public const double ButtonHeight = 25;
 
+        /// <summary>The thin set (12 Dec 2026): these icons are drawn on a 16 grid and shown 1.4 times as large, so the
+        /// line is divided by the same to come out at IconLine.Width on the bar.</summary>
+        private const double ThinLine = IconLine.Width / 1.4;
+
         private static readonly Thickness ButtonMargin = new Thickness(BarLayout.IconButtonGap / 2, 2, BarLayout.IconButtonGap / 2, 2);
 
         /// <summary>Turns a left-side word menu into an icon button: its drawn icon alone (the icon the theme may have
@@ -31,6 +35,7 @@ namespace Roda.MenuBar
             icon.ClearValue(UIElement.VisibilityProperty);
             icon.Margin = new Thickness(0);
             icon.LayoutTransform = new ScaleTransform(1.4, 1.4);
+            icon.StrokeThickness = ThinLine;   // the thin set (12 Dec 2026)
             // round like the wheel and the gear beside them (11 Dec 2026)
             icon.StrokeLineJoin = PenLineJoin.Round;
             icon.StrokeStartLineCap = icon.StrokeEndLineCap = PenLineCap.Round;
@@ -114,7 +119,7 @@ namespace Roda.MenuBar
         private static UIElement FolderIcon(FolderMark mark)
         {
             var grid = new Grid { Width = 23, Height = 21, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var outline = new Path { Data = Geometry.Parse(FolderOutline), StrokeThickness = 1.2, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true, LayoutTransform = new ScaleTransform(1.4, 1.4), StrokeLineJoin = PenLineJoin.Round };
+            var outline = new Path { Data = Geometry.Parse(FolderOutline), StrokeThickness = ThinLine, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true, LayoutTransform = new ScaleTransform(1.4, 1.4), StrokeLineJoin = PenLineJoin.Round };
             BindStroke(outline);
             grid.Children.Add(outline);
             switch (mark.Kind)
@@ -148,7 +153,7 @@ namespace Roda.MenuBar
 
         private static Path MarkPath(string data, double thickness)
         {
-            var p = new Path { Data = Geometry.Parse(data), StrokeThickness = thickness, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true, LayoutTransform = new ScaleTransform(1.4, 1.4), StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+            var p = new Path { Data = Geometry.Parse(data), StrokeThickness = ThinLine, Width = 16, Height = 16, Stretch = Stretch.None, SnapsToDevicePixels = true, LayoutTransform = new ScaleTransform(1.4, 1.4), StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
             BindStroke(p);
             return p;
         }

@@ -1,6 +1,6 @@
 ﻿<UserControl x:Class="Roda.MenuBarExtensions.ActionCenter"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
              xmlns:l10n="clr-namespace:Roda.Common.Localization;assembly=Roda.Common">
     <Menu Style="{StaticResource RodaMenuBarMainContainerStyle}">
         <MenuItem x:Name="miOpenActionCenter"
@@ -17,7 +17,7 @@
                 <Path Name="ActionCenterIcon"
                       Data="M1.5,2.5 H16.5 V13.5 H1.5 Z M11,2.5 V13.5 M12.6,5 H15 M12.6,7.5 H15 M12.6,10 H15"
                       Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
-                      StrokeThickness="1.5" Width="23" Height="20" Stretch="Uniform" SnapsToDevicePixels="True"
+                      StrokeThickness="1.5" deco:IconLine.Thin="True" Width="23" Height="20" Stretch="Uniform" SnapsToDevicePixels="True"
                       VerticalAlignment="Center" Margin="10,0" />
             </MenuItem.Header>
         </MenuItem>

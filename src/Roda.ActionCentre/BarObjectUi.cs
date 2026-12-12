@@ -55,7 +55,7 @@ namespace Roda.ActionCentre
             var p = new Path
             {
                 Data = Geometry.Parse(IconData(o)),
-                StrokeThickness = 1.7,
+                StrokeThickness = Roda.Common.IconLine.For(1.7),   // the thin set (12 Dec 2026)
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round,
                 StrokeLineJoin = PenLineJoin.Round,
