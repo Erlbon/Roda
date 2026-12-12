@@ -29,6 +29,15 @@
       "neededBy": "The search box on the menu bar and Find files (RodaFind, RodaSearchHost)"
     },
     {
+      "id": "otium",
+      "name": "Spoke-Otium",
+      "kind": "builtin",
+      "about": "Starts console games with ares, in full screen, with the keys, settings and system files each game needs.",
+      "repository": "Erlbon/Spoke-Otium",
+      "licence": "Apache-2.0; ares, the program it starts, is ISC",
+      "neededBy": "Console games in the Games room (being built)"
+    },
+    {
       "id": "wallpapers",
       "name": "Roda's wallpapers",
       "kind": "roda",
