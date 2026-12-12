@@ -948,6 +948,18 @@ namespace Roda.MenuBar
         }
 
         #region Context menu
+        /// <summary>Roda change (12 Dec 2026): a program row is a MenuItem inside the open menu, and a MenuItem keeps the
+        /// right-click for itself, so the row's menu (Open, Open as administrator, ...) never showed. The row opens it.</summary>
+        private void programRow_RightClick(object sender, MouseButtonEventArgs e)
+        {
+            if (!(sender is MenuItem row) || row.ContextMenu == null) return;
+            e.Handled = true;
+            ContextMenu menu = row.ContextMenu;
+            menu.PlacementTarget = row;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+            menu.IsOpen = true;
+        }
+
         private void ctxProgramsItem_Opened(object sender, RoutedEventArgs e)
         {
             ContextMenu menu = sender as ContextMenu;

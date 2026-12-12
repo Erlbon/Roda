@@ -746,6 +746,16 @@ namespace Roda.AppGrabber
                 path = app.Target;
             }
 
+            // Roda change (12 Dec 2026): "Open as administrator" answered no in Windows' box is not "file not found"
+            if (verb == "runas" && !app.IsStoreApp)
+            {
+                if (!Roda.Common.RunAsAdministrator.Start(path, getAppParentDirectory(app)) && !ShellHelper.Exists(path))
+                {
+                    RodaMessage.Show(DisplayString.sError_FileNotFoundInfo, DisplayString.sError_OhNo, MessageBoxButton.OK, RodaMessageImage.Error);
+                }
+                return;
+            }
+
             if (!ShellHelper.StartProcess(path, "", verb, getAppParentDirectory(app)))
             {
                 RodaMessage.Show(DisplayString.sError_FileNotFoundInfo, DisplayString.sError_OhNo, MessageBoxButton.OK, RodaMessageImage.Error);
