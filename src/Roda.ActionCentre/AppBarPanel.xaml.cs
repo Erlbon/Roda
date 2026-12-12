@@ -21,6 +21,22 @@ namespace Roda.ActionCentre
     {
         public const double PanelWidthDip = 260;   // 1819A
 
+        // 2665A (11 Dec 2026): 260 DIP, or 440 while the phone's screen is docked in the Phone room
+        private double _widthDip = PanelWidthDip;
+
+        /// <summary>The panel's width now, in DIP.</summary>
+        public double WidthDip => _widthDip;
+
+        /// <summary>The width changed: the host places the panel again (and the space it keeps while pinned).</summary>
+        public event Action WidthChanged;
+
+        private void SetWidth(double dip)
+        {
+            if (_widthDip == dip) return;
+            _widthDip = dip;
+            WidthChanged?.Invoke();
+        }
+
         private readonly IAppBarOptions _options;
         private readonly IAppBarPrograms _programs;
         private readonly Func<ProgramLine, OpenWindow> _pickWindow;
@@ -93,14 +109,16 @@ namespace Roda.ActionCentre
         {
             System.Drawing.Rectangle wa = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea;
             double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-            SlideIn(new System.Drawing.Rectangle(wa.Left, wa.Top, (int)Math.Round(PanelWidthDip * scale), wa.Height));
+            SlideIn(new System.Drawing.Rectangle(wa.Left, wa.Top, (int)Math.Round(_widthDip * scale), wa.Height));
         }
 
         public void MoveTo(System.Drawing.Rectangle target)
         {
-            if (!IsShown || _sliding || target == _target) return;
-            _target = target;
+            if (!IsShown || target == _target) return;
+            _target = target;   // while sliding, the slide uses the new place
+            if (_sliding) return;
             Native.PlaceTopmost(_hwnd, _target.Left, _target.Top, _target.Width, _target.Height);
+            OnPanelPlaced();
         }
 
         public void SlideOut()
@@ -126,6 +144,7 @@ namespace Roda.ActionCentre
                 _slideTimer.Stop();
                 _sliding = false;
                 if (!_slideOpening) Hide();
+                else OnPanelPlaced();
             }
         }
 

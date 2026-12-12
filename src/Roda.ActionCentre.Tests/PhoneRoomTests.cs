@@ -52,6 +52,31 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void ScreenDocksOnlyOnTheScreenViewWithThePhoneHere()
+        {
+            Assert.True(PhoneRoomRules.Docks(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.Screen, ownWindow: false));
+            Assert.False(PhoneRoomRules.Docks(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.Screen, ownWindow: true));
+            Assert.False(PhoneRoomRules.Docks(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.AppsView, ownWindow: false));
+            Assert.False(PhoneRoomRules.Docks(PanelRooms.Phone, PhoneRoomStage.Away, PhoneRoomRules.Screen, ownWindow: false));
+            Assert.False(PhoneRoomRules.Docks(PanelRooms.Programs, PhoneRoomStage.Ready, PhoneRoomRules.Screen, ownWindow: false));
+            Assert.True(PhoneRoomRules.DockedWidthDip > AppBarPanelWidth);
+        }
+
+        private const double AppBarPanelWidth = 260;
+
+        [Fact]
+        public void DockedScreenKeepsThePhonesShapeAndIsCentred()
+        {
+            // a tall spot: the width decides
+            Assert.Equal((10, 45, 400, 889), PhoneRoomRules.Fit(10, 0, 400, 980, 2400.0 / 1080.0));
+            // a low spot: the height decides
+            Assert.Equal((155, 20, 270, 600), PhoneRoomRules.Fit(0, 20, 580, 600, 2400.0 / 1080.0));
+            // no shape known yet: a usual phone's
+            Assert.Equal(PhoneRoomRules.Fit(0, 0, 300, 2000, 20.0 / 9.0), PhoneRoomRules.Fit(0, 0, 300, 2000, 0));
+            Assert.Equal((5, 5, 0, 0), PhoneRoomRules.Fit(5, 5, 0, 100, 2));
+        }
+
+        [Fact]
         public void LooksOftenWhileShownNowAndThenWhileInUseNeverOtherwise()
         {
             Assert.Equal(TimeSpan.FromSeconds(5), PhoneRoomRules.LookEvery(PhoneRoomStage.NoPhone, shown: true));

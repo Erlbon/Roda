@@ -30,6 +30,15 @@ namespace Roda.Common
             set => Set(ref _phoneDeclined, value ?? "");
         }
 
+        // 2740A, 2664C: the phone's screen opens in a window of its own instead of docked in the Phone room ("Open in its
+        // own window" on the right-click menu, remembered). Off = docked, the default.
+        private bool _phoneOwnWindow;
+        public bool PhoneOwnWindow
+        {
+            get => _phoneOwnWindow;
+            set => Set(ref _phoneOwnWindow, value);
+        }
+
         #endregion
     }
 }
