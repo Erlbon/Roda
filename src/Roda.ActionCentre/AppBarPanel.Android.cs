@@ -162,6 +162,7 @@ namespace Roda.ActionCentre
             }
 
             Drawer.Children.Clear();
+            Drawer.Columns = AndroidDrawer.Columns(RoomWidth() - 24);
             List<AndroidTile> apps = AndroidDrawer.Filter(_android?.Apps, SearchBox.Text);
             foreach (AndroidTile app in apps) Drawer.Children.Add(MakeTile(app));
             DrawerEmpty.Text = (_android?.Apps.Count ?? 0) == 0

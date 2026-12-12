@@ -51,6 +51,9 @@ namespace Roda.MenuBar
         private IntPtr _dockedHwnd;
         private readonly Dictionary<string, double> _aspects = new Dictionary<string, double>();   // height over width, per phone
         private const string OfferKey = "phone-cable";
+        private PhoneIconStore _icons;                                       // Roda's copies of the apps' icons
+        private CancellationTokenSource _iconsCancel;
+        private string _iconsFor;                                            // the phone whose icons are read, or being read
 
         public event EventHandler Changed;
 
@@ -322,6 +325,7 @@ namespace Roda.MenuBar
             lock (_gate)
             {
                 changed = _stage != stage || _status != status || _phone?.Serial != phone?.Serial || _phone?.DisplayName != phone?.DisplayName;
+                if (stage != PhoneRoomStage.Ready) StopIcons();
                 _stage = stage;
                 _phone = phone;
                 _status = status;
@@ -518,12 +522,153 @@ namespace Roda.MenuBar
                                 .ToList();
                 }
                 catch (Exception ex) { ShellLogger.Warning("Phone room: the apps could not be read: " + ex.Message); }
+                if (tiles != null)
+                {
+                    // the icons Roda has from before show at once; the rest are read when the Apps view is shown
+                    PhoneIconStore store = Icons();
+                    foreach (AndroidTile tile in tiles) tile.Icon = LoadIcon(store.FileFor(tile.Package));
+                }
                 lock (_gate)
                 {
                     _readingApps = false;
-                    if (tiles != null) { _apps = tiles; _appsFor = phone.Serial; }
+                    if (tiles != null) { _apps = tiles; _appsFor = phone.Serial; StopIcons(); }
                 }
                 Raise();
+            });
+        }
+
+        // ---- The apps' icons (2742A) ----
+
+        private PhoneIconStore Icons()
+        {
+            lock (_gate)
+                return _icons ??= new PhoneIconStore(System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roda", "PhoneIcons"));
+        }
+
+        /// <summary>Stops reading icons; the next WantIcons starts again. Call with the gate held.</summary>
+        private void StopIcons()
+        {
+            _iconsCancel?.Cancel();
+            _iconsCancel = null;
+            _iconsFor = null;
+        }
+
+        private static System.Windows.Media.ImageSource LoadIcon(string png)
+        {
+            if (png == null || !System.IO.File.Exists(png)) return null;
+            try
+            {
+                var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;   // the file is not kept open
+                bmp.UriSource = new Uri(png);
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is NotSupportedException || ex is UnauthorizedAccessException || ex is ArgumentException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Reads the icons Roda does not have yet out of the apps' own files on the phone, one app at a time, and
+        /// keeps them. An app that was updated is read again; one without an icon Roda can draw keeps its letter and
+        /// is not asked again until it is updated.
+        /// </summary>
+        public void WantIcons()
+        {
+            var (phone, _) = Ready();
+            Adb adb = Adb.Find();
+            if (phone == null || adb == null) return;
+            List<AndroidTile> tiles;
+            CancellationToken token;
+            lock (_gate)
+            {
+                if (_iconsFor == phone.Serial || _apps.Count == 0) return;
+                StopIcons();
+                _iconsFor = phone.Serial;
+                _iconsCancel = new CancellationTokenSource();
+                token = _iconsCancel.Token;
+                tiles = _apps.ToList();
+            }
+            PhoneIconStore store = Icons();
+            Task.Run(async () =>
+            {
+                int asked = 0, read = 0, none = 0, failed = 0, inARow = 0;
+                bool news = false;
+                DateTime told = DateTime.UtcNow;
+                void Tell(bool now)
+                {
+                    if (!news || (!now && DateTime.UtcNow - told < TimeSpan.FromSeconds(2))) return;
+                    Raise();
+                    news = false;
+                    told = DateTime.UtcNow;
+                }
+                try
+                {
+                    IReadOnlyDictionary<string, string> paths = await adb.PackagePathsAsync(phone.Serial, token).ConfigureAwait(false);
+                    List<AndroidTile> wanted = tiles.Where(t => paths.TryGetValue(t.Package, out string apk) && store.Wants(t.Package, apk)).ToList();
+
+                    // First Android's own answer, through Roda's helper on the phone: the icons as the phone shows them.
+                    if (wanted.Count > 0 && await adb.SendHelperAsync(phone.Serial, token).ConfigureAwait(false))
+                    {
+                        const int AtATime = 24;
+                        for (int i = 0; i < wanted.Count; i += AtATime)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            List<AndroidTile> some = wanted.Skip(i).Take(AtATime).ToList();
+                            var icons = await adb.HelperIconsAsync(phone.Serial, some.Select(t => t.Package).ToList(), token).ConfigureAwait(false);
+                            if (icons == null)
+                            {
+                                ShellLogger.Info("Phone room: the helper on the phone did not answer; reading the apps' own files instead");
+                                break;
+                            }
+                            foreach (AndroidTile tile in some)
+                            {
+                                if (!icons.TryGetValue(tile.Package, out byte[] png)) continue;
+                                store.Keep(tile.Package, paths[tile.Package], png);
+                                tile.Icon = LoadIcon(store.FileFor(tile.Package));
+                                asked++;
+                                news = true;
+                            }
+                            Tell(false);
+                        }
+                    }
+
+                    // Then, for what is still missing, the icon out of the app's own file.
+                    foreach (AndroidTile tile in wanted)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string apk = paths[tile.Package];
+                        if (!store.Wants(tile.Package, apk)) continue;
+                        try
+                        {
+                            byte[] png = await ApkIcon.ReadAsync((entries, c) => adb.ReadFromApkAsync(phone.Serial, apk, entries, cancel: c), token).ConfigureAwait(false);
+                            store.Keep(tile.Package, apk, png);
+                            inARow = 0;
+                            if (png == null) { none++; continue; }
+                            read++;
+                            tile.Icon = LoadIcon(store.FileFor(tile.Package));
+                            news = true;
+                        }
+                        catch (System.IO.IOException)
+                        {
+                            // the phone did not hand the file over: not "no icon". Several in a row: the phone is
+                            // away, or it has no unzip (before Android 11); stop, and try again another time.
+                            failed++;
+                            if (++inARow >= 5) break;
+                        }
+                        Tell(false);
+                    }
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex) { ShellLogger.Warning("Phone room: the apps' icons: " + ex.Message); }
+                if (asked + read + none + failed > 0)
+                    ShellLogger.Info($"Phone room: {asked} app icons from the phone itself, {read} read from the apps' files, {none} apps without one Roda can draw, {failed} not read");
+                Tell(true);
             });
         }
 
@@ -649,6 +794,7 @@ namespace Roda.MenuBar
                 _phone = null;
                 _apps = new List<AndroidTile>();
                 _appsFor = null;
+                StopIcons();
                 _stage = PhoneRoomStage.NoPhone;
                 _status = null;
             }
