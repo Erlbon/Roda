@@ -39,6 +39,22 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void Texts_follow_the_language_Roda_started_in_not_the_saved_setting()
+        {
+            string before = AutoTranslate.LanguageShown;
+            try
+            {
+                AutoTranslate.LanguageShown = "nb_NO";
+                Assert.Equal("Innstillinger", AutoTranslate.Text("Settings"));
+                Assert.Equal("Innstillinger", DisplayString.Translate("Settings"));
+                Assert.Equal("Gjennomsiktighet:", AutoTranslate.Text("See-through:"));
+                AutoTranslate.LanguageShown = "en_US";
+                Assert.Equal("Settings", AutoTranslate.Text("Settings"));
+            }
+            finally { AutoTranslate.LanguageShown = before; }
+        }
+
+        [Fact]
         public void Every_text_Roda_shows_has_Norwegian()
         {
             string src = SourceFolder();

@@ -47,7 +47,7 @@ namespace Roda.Common.Localization
 
         private static string getString([CallerMemberName]string stringName = null)
         {
-            string key = Settings.Instance.Language;
+            string key = AutoTranslate.LanguageShown;
             TableChoice choice = _choice;
             if (choice == null || !string.Equals(choice.Key, key, System.StringComparison.Ordinal))
             {
@@ -75,7 +75,7 @@ namespace Roda.Common.Localization
         public static string Translate(string english)
         {
             if (string.IsNullOrEmpty(english)) return english;
-            return TextsFile.Translate(Settings.Instance.Language, english);
+            return TextsFile.Translate(AutoTranslate.LanguageShown, english);
         }
 
         /// <summary>Roda addition (8 Dec 2026, 2382C): a DisplayString key's text in every language Roda has (to know

@@ -50,14 +50,25 @@ namespace Roda.Common.Localization
 
         /// <summary>The text in the chosen language, or the text itself when there is no translation (or the language
         /// is English).</summary>
-        public static string Text(string english) => TextsFile.Translate(Settings.Instance.Language, english);
+        public static string Text(string english) => TextsFile.Translate(LanguageShown, english);
+
+        private static string _languageShown;
+
+        /// <summary>The language Roda's texts are shown in: the one it started with. Picking another language in Settings
+        /// saves it at once but does not change this, so no window shows two languages; the new one applies at the next
+        /// start (Settings shows "Restart Roda to apply"). Set by tests only.</summary>
+        public static string LanguageShown
+        {
+            get => _languageShown ?? (_languageShown = Settings.Instance.Language);
+            set => _languageShown = value;
+        }
 
         /// <summary>Roda addition (8 Dec 2026, 2377A): the translation of exactly this text in the chosen language, or
         /// null (no {0} patterns, no line-by-line). For a word that needs a different translation in one place, such
         /// as a Programs-menu category whose English is used elsewhere with another meaning.</summary>
-        public static string Exact(string key) => TextsFile.Lookup(Settings.Instance.Language, key);
+        public static string Exact(string key) => TextsFile.Lookup(LanguageShown, key);
 
-        private static bool Active => TextsFile.CodeFor(Settings.Instance.Language) != null;
+        private static bool Active => TextsFile.CodeFor(LanguageShown) != null;
 
         private static void OnLoaded(object sender, RoutedEventArgs e)
         {
