@@ -1,7 +1,7 @@
 # Roda as the shell: failing gracefully, and the part that is always left
 
 Written 12 Dec 2026. A design and a plan, not a build: no product code changes with this page. The work cards are in
-`ROADMAP.md`, section 3ao (cards 2820-2854); the questions for Erlend are 2810-2817 (claimed in
+`ROADMAP.md`, section 3ap (cards 2820-2854); the questions for Erlend are 2810-2817 (claimed in
 `action-centre-handover.md`), all answered on 12 Dec 2026.
 
 What started it (Erlend, 12 Dec 2026): the screen grabber's picker closed twice, and that one error showed a "Restart
@@ -359,7 +359,7 @@ after the ladder has shown in the crash notes how often they really happen.
 
 ## 8. The work
 
-ROADMAP section 3ao holds one card per task, 2820 to 2854, in the order to build them: what to build, where in the
+ROADMAP section 3ap holds one card per task, 2820 to 2854, in the order to build them: what to build, where in the
 code, its size, what it waits on, and how it is tested in the `Roda-Test` VM. The first cards make what already
 exists true (the watchdog tested and its gaps closed); then the administrator-rights gap; then the part list and the
 ladder; then the minimum part (safe mode, the watchdog as its own program, the rescue panel); then alerts, the
