@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Windows;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -59,7 +60,8 @@ namespace Roda.MenuBarExtensions
 
         private void PinnedItems_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
-            if (PinnedItems.Items.Count > 0)
+            // Roda change (12 Dec 2026, 1761): Windows' doubles of Roda's own items are hidden, so they do not count
+            if (PinnedItems.Items.OfType<NotifyIcon>().Any(i => !TrayDoublesNow.IsDouble(i)))
             {
                 PinnedItems.Margin = new Thickness(16, 0, 0, 0);
             }
@@ -141,7 +143,7 @@ namespace Roda.MenuBarExtensions
                 return;
             }
 
-            if (UnpinnedItems.Items.Count > 0)
+            if (UnpinnedItems.Items.OfType<NotifyIcon>().Any(i => !TrayDoublesNow.IsDouble(i)))
             {
                 btnToggle.Visibility = Visibility.Visible;
             }
@@ -172,6 +174,13 @@ namespace Roda.MenuBarExtensions
         {
             if (e == null || string.IsNullOrWhiteSpace(e.PropertyName))
             {
+                return;
+            }
+
+            if (TrayDoubles.Affects(e.PropertyName))
+            {
+                PinnedItems_CollectionChanged(null, null);
+                SetToggleVisibility();
                 return;
             }
 
