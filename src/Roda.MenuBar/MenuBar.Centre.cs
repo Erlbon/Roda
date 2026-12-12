@@ -63,7 +63,18 @@ namespace Roda.MenuBar
             _headSettingsHandler = (s, e) => { if (e.PropertyName == nameof(Roda.Common.Settings.EnableMenuExtraActionCenter)) updateHead(); };
             _settings.PropertyChanged += _headSettingsHandler;
             if (Screen.Primary) StatusColumn.HeadUsedWidth = () => MenuExtrasHost.ActualWidth;   // 2615A: how full the head is
+            ActionCentreHost.Started += OnPanelStarted;
         }
+
+        /// <summary>12 Dec 2026: the status panel starts from a queued step, after the menu bar has made its items (seen in
+        /// the Roda-Test VM: "menu bar shown", then "action centre" 3 s later). The panel's button is made only when the
+        /// panel is there, so it was left out; the right side is made again once the panel has started.</summary>
+        private void OnPanelStarted(object sender, System.EventArgs e) => Dispatcher.BeginInvoke(new System.Action(() =>
+        {
+            if (System.Windows.PresentationSource.FromVisual(this) == null) return;   // not shown yet: its own setup finds the panel
+            StopMenuBarExtensions();
+            SetupMenuBarExtensions();
+        }));
 
         private Border _head;
         private System.ComponentModel.PropertyChangedEventHandler _headSettingsHandler;
@@ -82,6 +93,7 @@ namespace Roda.MenuBar
         {
             if (_headSettingsHandler != null) _settings.PropertyChanged -= _headSettingsHandler;
             _headSettingsHandler = null;
+            ActionCentreHost.Started -= OnPanelStarted;
             if (Screen.Primary) StatusColumn.HeadUsedWidth = null;
         }
 
