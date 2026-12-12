@@ -323,6 +323,7 @@ namespace Roda.FeatureDesktops
 #if !RODAPE
                     bar.JobsOpening += b => b.SetJobs(AiJobs(true));                 // 2754B: the list is read again when it opens
                     bar.JobPicked += (b, id, allow) => AiJobAction(b, id, allow);   // 2754B: Allow and Cancel
+                    bar.JobCreate = AiJobCreate;                                     // the New job form
                     if (IsWeb(d))
                     {
                         bar.ShowWebButtons(true);   // 2279A: Back and Reload for the page in front
