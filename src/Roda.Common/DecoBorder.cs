@@ -1,4 +1,4 @@
-// Roda addition (11 Dec 2026, 2722 2723). Licensed under the Apache License 2.0, like the rest of this tree.
+﻿// Roda addition (11 Dec 2026, 2722 2723). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Collections.Generic;
 using System.Windows;
@@ -94,11 +94,10 @@ namespace Roda.Common
             {
                 if (ClipContent && Cutting)
                 {
+                    // 12 Dec 2026: the shape is made at the child's offset; Chamfer's geometry is frozen, so setting its
+                    // Transform threw on every layout of a box with ClipContent (Roda 0.4.873)
                     Vector at = VisualTreeHelper.GetOffset(child);
-                    Geometry clip = DecoGeometry.Chamfer(new Rect(size), CornerRadius, BorderThickness);
-                    clip.Transform = new TranslateTransform(-at.X, -at.Y);
-                    clip.Freeze();
-                    child.Clip = clip;
+                    child.Clip = DecoGeometry.Chamfer(new Rect(-at.X, -at.Y, size.Width, size.Height), CornerRadius, BorderThickness);
                     _clipped = true;
                 }
                 else if (_clipped)
