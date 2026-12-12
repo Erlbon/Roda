@@ -217,6 +217,25 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
+        public void ScreenSize_ReadsWmSize_AndTheOwnersOverrideWins()
+        {
+            Assert.Equal((1080, 2400), PhoneParse.ScreenSize("Physical size: 1080x2400\r\n").Value);
+            Assert.Equal((720, 1600), PhoneParse.ScreenSize("Physical size: 1080x2400\nOverride size: 720x1600\n").Value);
+            Assert.Null(PhoneParse.ScreenSize("error: closed"));
+            Assert.Null(PhoneParse.ScreenSize(null));
+        }
+
+        [Fact]
+        public void Docked_ScreenIsBorderlessAndOnTop()
+        {
+            var a = ScrcpyCommand.Arguments(new PhoneView { Serial = "R58M1", Borderless = true, AlwaysOnTop = true, X = 10, Y = 20, Width = 300, Height = 640 });
+            Assert.Contains("--window-borderless", a);
+            Assert.Contains("--always-on-top", a);
+            Assert.Contains("--window-width=300", a);
+            Assert.DoesNotContain("--always-on-top", ScrcpyCommand.Arguments(new PhoneView { Serial = "R58M1" }));
+        }
+
+        [Fact]
         public void Keys_AreAndroidsOwnKeyCodes()
         {
             Assert.Equal(4, (int)PhoneKey.Back);

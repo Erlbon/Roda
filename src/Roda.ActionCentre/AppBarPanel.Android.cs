@@ -115,6 +115,7 @@ namespace Roda.ActionCentre
             AndroidView.Visibility = android ? Visibility.Visible : Visibility.Collapsed;
             PhoneView.Visibility = phone ? Visibility.Visible : Visibility.Collapsed;
             if (phone != wasPhone || phone) OnPhoneRoomShown(phone);
+            UpdateDock();
             UpdateDesktopsRow();
             MarkTabs();
             if (android)
@@ -136,6 +137,7 @@ namespace Roda.ActionCentre
         private void OnClosedRooms()
         {
             if (_room == PanelRooms.Phone) _phone?.Watching(false);
+            UpdateDock();   // the docked phone screen hides with the panel, and stops after a while
         }
 
         // ---- The drawer ----

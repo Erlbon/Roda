@@ -78,6 +78,12 @@ namespace Roda.ActionCentre
         /// its task line, and given it back with <see cref="TakeFocus"/> on Esc.</summary>
         public static IntPtr FocusedWindow() => GetForegroundWindow();
 
+        [DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr hWnd, int cmd);
+
+        /// <summary>Hides a window (the docked phone screen while the panel is away, 2740A).</summary>
+        public static void HideWindow(IntPtr hwnd) => ShowWindow(hwnd, 0);   // SW_HIDE
+
         /// <summary>Places a window in device pixels, topmost, without activating it.</summary>
         public static void PlaceTopmost(IntPtr hwnd, int x, int y, int width, int height)
         {

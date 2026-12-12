@@ -83,6 +83,27 @@ namespace Roda.ActionCentre
 
         /// <summary>Stops using this phone: Roda forgets it (the phone keeps its own pairing until it is removed there).</summary>
         void Forget();
+
+        // ---- The screen docked in the room (2740A, 2664C) ----
+
+        /// <summary>The phone's screen, height over width (2400 / 1080 for most phones); used to fit the docked screen.</summary>
+        double ScreenAspect { get; }
+
+        /// <summary>True when the screen opens in a window of its own instead of docked ("Open in its own window").</summary>
+        bool OwnWindow { get; }
+
+        /// <summary>Remembers where the screen opens; going to its own window closes the docked one, and back.</summary>
+        void SetOwnWindow(bool own);
+
+        /// <summary>The docked screen's window (scrcpy's, borderless, kept out of the window bar) once it runs; else zero.
+        /// The panel places it over the room and hides it.</summary>
+        IntPtr DockedWindow { get; }
+
+        /// <summary>Starts the docked screen at this place on screen (device pixels), when it does not run yet.</summary>
+        void Dock(int x, int y, int width, int height);
+
+        /// <summary>Stops the docked screen (the panel has been closed a while, or the room left).</summary>
+        void Undock();
     }
 
     /// <summary>Where Roda registers its Phone room. Null = no Phone room (RodaPE, or not set up by Roda).</summary>
@@ -117,6 +138,31 @@ namespace Roda.ActionCentre
         /// <summary>The view to show: "Apps" only when remembered and there is a phone; else "Screen".</summary>
         public static string View(string remembered, PhoneRoomStage stage) =>
             remembered == AppsView && HasSwitch(stage) ? AppsView : Screen;
+
+        /// <summary>The panel's width while the phone's screen is docked in it (2665A).</summary>
+        public const double DockedWidthDip = 440;
+
+        /// <summary>The screen is docked in the room (2740A, 2664C): the Phone room on its Screen view, the phone here, and
+        /// not sent to a window of its own.</summary>
+        public static bool Docks(string room, PhoneRoomStage stage, string view, bool ownWindow) =>
+            room == PanelRooms.Phone && stage == PhoneRoomStage.Ready && view == Screen && !ownWindow;
+
+        /// <summary>
+        /// Where the docked screen goes inside its spot: as large as fits with the phone's shape (height over width),
+        /// centred. All in the same units (device pixels). A spot too small gives an empty size.
+        /// </summary>
+        public static (int X, int Y, int Width, int Height) Fit(int x, int y, int width, int height, double aspect)
+        {
+            if (width <= 0 || height <= 0) return (x, y, 0, 0);
+            if (aspect <= 0 || double.IsNaN(aspect)) aspect = 20.0 / 9.0;
+            int w = width, h = (int)Math.Round(width * aspect);
+            if (h > height) { h = height; w = (int)Math.Round(height / aspect); }
+            return (x + (width - w) / 2, y + (height - h) / 2, w, h);
+        }
+
+        /// <summary>How long the docked screen keeps running after the panel closes, so opening it again is quick; then
+        /// it stops, and its video no longer costs anything (the idle budget, ROADMAP 3af).</summary>
+        public static readonly TimeSpan DockGrace = TimeSpan.FromSeconds(30);
 
         /// <summary>How often Roda looks for the phone: often while the room is on screen, now and then while a phone is
         /// in use or away (2745A), never otherwise (the idle budget, ROADMAP 3af). Null = do not look.</summary>
