@@ -5819,6 +5819,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Thin": "name (the attached property IconLine.Thin, set in XAML; never shown)",
   "Wi-Fi": "name (the same in Norwegian; the search fields' header for the Wi-Fi command)",
   "Centre search": "log (names the centre search in the log, SearchSession)",
   "AUTO POWER-OFF": "name (printed on the pocket calculator in the centre search, as on the real ones)",

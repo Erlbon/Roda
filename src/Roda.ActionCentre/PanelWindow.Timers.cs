@@ -596,7 +596,7 @@ namespace Roda.ActionCentre
         {
             var path = new Path
             {
-                Data = (Geometry)FindResource(geometryKey), StrokeThickness = 1.7, StrokeStartLineCap = PenLineCap.Round,
+                Data = (Geometry)FindResource(geometryKey), StrokeThickness = Roda.Common.IconLine.For(1.7), StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round
             };
             path.SetResourceReference(Shape.StrokeProperty, brush);

@@ -29,7 +29,8 @@ namespace Roda.Common
         /// filled bitmap, so the icon is a step larger and the stroke a little thicker.</summary>
         public const double BarSize = 24;
 
-        public const double StrokeThickness = 1.9;
+        /// <summary>The thin set (12 Dec 2026): 1.1 in the desktop build; RodaPE keeps 1.9.</summary>
+        public static double StrokeThickness => IconLine.For(1.9);
 
         private const string Speaker = "M6 15H3V9h3l5-4v14l-5-4z";
         private const string WaveLow = "M15.5 8.5a5 5 0 0 1 0 7";
