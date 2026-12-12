@@ -96,7 +96,7 @@ Detail rows: [section 3b](#3b-decided-yes-from-the-shell-survey-4-dec-2026).
 |---|---|---|---|---|---|
 | 866 | Settings > Taskbar: hide Cairo's dock options RodaBar ignores | small | Not built | Not found | - |
 | 867 | RodaBar auto-hide; keep bar shown while its menu is open | medium | Not built | Only Cairo's menu-bar auto-hide strings; none for RodaBar | "Before 933" |
-| 868 | Middle-click a bar button: new copy / close; Ctrl+Shift+click as administrator | small | Not built | Middle-click exists only in the program panel (1817A, `AppBarPanel.xaml.cs:248`); none in `Roda.Taskbar` | - |
+| 868 | Middle-click a bar button: new copy / close; Ctrl+Shift+click as administrator | small | Part built | Ctrl+Shift+click as administrator **built 12 Dec 2026** in the program panel and the window bar (`RunAsAdministrator.cs`), with "Run as administrator" on the program panel's right-click menu and "Start a new copy as administrator" on the window bar's; the Programs menu's right-click menu (with "Open as administrator") opens again. Middle-click exists only in the program panel (1817A); none in `Roda.Taskbar` | - |
 | 869 | Drag a file over a bar button: that window comes forward | small | Not built | No drag-over handler in `Roda.Taskbar` | - |
 | 870 | Progress strip and badge on bar buttons | medium | Not built | Only Cairo's progress-bar styles in `Default.xaml`; no `ITaskbarList3` progress reading in `Roda.Taskbar` | "Soon" (1625, 5 Dec: "do it soon") |
 | 871 | End task, then Move and Size, on a bar button's menu | small | Not built | Not found | - |

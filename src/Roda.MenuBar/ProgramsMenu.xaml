@@ -127,6 +127,9 @@
                 <Setter Property="FontWeight" Value="Normal" />
                 <Setter Property="MinHeight" Value="24" />
                 <Setter Property="ContextMenu" Value="{StaticResource ProgramContextMenu}" />
+                <!-- Roda change (12 Dec 2026): a row is a menu item, which keeps the right-click for itself, so its menu
+                     never opened; the row opens it (programRow_RightClick) -->
+                <EventSetter Event="PreviewMouseRightButtonUp" Handler="programRow_RightClick" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="MenuItem">

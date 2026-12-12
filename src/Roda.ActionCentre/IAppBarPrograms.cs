@@ -20,6 +20,9 @@ namespace Roda.ActionCentre
         /// <summary>"Run as another user..." (1809C): Windows asks for the account and password; Roda never sees them.</summary>
         void StartAsOtherUser(PinnedProgram program);
 
+        /// <summary>"Run as administrator" and Ctrl+Shift+click (868): Windows asks its own question; a no is not an error.</summary>
+        void StartAsAdministrator(PinnedProgram program);
+
         void Unpin(PinnedProgram program);
 
         /// <summary>Moves a pin up (-1) or down (+1).</summary>

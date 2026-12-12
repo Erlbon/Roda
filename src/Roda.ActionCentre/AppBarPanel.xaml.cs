@@ -243,7 +243,12 @@ namespace Roda.ActionCentre
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = grid, Tag = line, Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 1, 0, 1) };
             if (active) b.SetResourceReference(BackgroundProperty, "RodaBarRise");
             b.ToolTip = ToolTipFor(line);
-            b.Click += (s, e) => ClickProgram(line, (Keyboard.Modifiers & ModifierKeys.Shift) != 0);
+            b.Click += (s, e) =>
+            {
+                // 868: Ctrl+Shift+click starts a copy as administrator, as on Windows' own taskbar
+                if (Roda.Common.RunAsAdministrator.IsRequested(Keyboard.Modifiers) && CanRunAsAdministrator(line)) StartAsAdministrator(line);
+                else ClickProgram(line, (Keyboard.Modifiers & ModifierKeys.Shift) != 0);
+            };
             b.PreviewMouseUp += (s, e) =>
             {
                 if (e.ChangedButton == MouseButton.Middle) { e.Handled = true; ClickProgram(line, newCopy: true); }
@@ -310,11 +315,26 @@ namespace Roda.ActionCentre
         private bool CanRunAsOtherUser(ProgramLine line) =>
             line.IsPinned ? !line.Pinned.IsStoreApp : string.IsNullOrEmpty(line.AppId) && !string.IsNullOrEmpty(line.ExePath);
 
+        /// <summary>868 and the "Run as administrator" line: Windows asks (UAC); answering no is not an error.</summary>
+        private void StartAsAdministrator(ProgramLine line)
+        {
+            try
+            {
+                if (line.IsPinned) _programs.StartAsAdministrator(line.Pinned);
+                else Roda.Common.RunAsAdministrator.Start(line.ExePath);
+            }
+            catch (Exception ex) { Debug.WriteLine("App bar: run as administrator, " + line.Name + ": " + ex.Message); }
+        }
+
+        private bool CanRunAsAdministrator(ProgramLine line) =>
+            line.IsPinned ? !line.Pinned.IsStoreApp : string.IsNullOrEmpty(line.AppId) && Roda.Common.RunAsAdministrator.CanRun(line.ExePath);
+
         private List<object> ProgramMenu(ProgramLine line)
         {
             var items = new List<object>();
             bool canStart = line.IsPinned || line.ExePath != null || line.AppId != null;
             items.Add(Item(line.IsRunning ? "Start a new copy" : "Start", canStart, () => Start(line)));
+            items.Add(Item("Run as administrator", CanRunAsAdministrator(line), () => StartAsAdministrator(line)));
             items.Add(Item("Run as another user...", CanRunAsOtherUser(line), () => StartAsOtherUser(line)));
             items.Add(new Separator());
             if (line.IsPinned)
