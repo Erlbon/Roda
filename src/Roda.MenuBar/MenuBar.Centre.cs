@@ -60,7 +60,11 @@ namespace Roda.MenuBar
             RodaMenuBarContainer.Children.Add(_barGrid);
 
             updateHead();
-            _headSettingsHandler = (s, e) => { if (e.PropertyName == nameof(Roda.Common.Settings.EnableMenuExtraActionCenter)) updateHead(); };
+            _headSettingsHandler = (s, e) =>
+            {
+                if (e.PropertyName == nameof(Roda.Common.Settings.EnableMenuExtraActionCenter)) updateHead();
+                else if (e.PropertyName == nameof(Roda.Common.Settings.ShowMenuBarButtonNames)) applyButtonNames();   // 2680A
+            };
             _settings.PropertyChanged += _headSettingsHandler;
             if (Screen.Primary) StatusColumn.HeadUsedWidth = () => MenuExtrasHost.ActualWidth;   // 2615A: how full the head is
             ActionCentreHost.Started += OnPanelStarted;
@@ -101,11 +105,24 @@ namespace Roda.MenuBar
         /// tooltip.</summary>
         private void iconifyLeftSide()
         {
-            BarIcons.MakeWheelButton(RodaMenu, "Roda menu");
-            BarIcons.MakeIconButton(ProgramsMenu, DisplayString.sProgramsMenu, IconSets.Programs);
-            BarIcons.MakeIconButton(PlacesMenu, DisplayString.sPlacesMenu, IconSets.Places);
-            if (_machinesMenu != null) BarIcons.MakeIconButton(_machinesMenu.Root, "Machines", IconSets.Machines);
-            if (_settingsMenu != null) BarIcons.MakeIconButton(_settingsMenu.Root, "Settings", IconSets.Settings);
+            bool names = _settings.ShowMenuBarButtonNames;   // 2680A: off by default
+            _leftButtons.Clear();
+            BarIcons.MakeWheelButton(RodaMenu, "Roda menu", names);
+            _leftButtons.Add(RodaMenu);
+            BarIcons.MakeIconButton(ProgramsMenu, DisplayString.sProgramsMenu, IconSets.Programs, names);
+            _leftButtons.Add(ProgramsMenu);
+            BarIcons.MakeIconButton(PlacesMenu, DisplayString.sPlacesMenu, IconSets.Places, names);
+            _leftButtons.Add(PlacesMenu);
+            if (_machinesMenu != null) { BarIcons.MakeIconButton(_machinesMenu.Root, "Machines", IconSets.Machines, names); _leftButtons.Add(_machinesMenu.Root); }
+            if (_settingsMenu != null) { BarIcons.MakeIconButton(_settingsMenu.Root, "Settings", IconSets.Settings, names); _leftButtons.Add(_settingsMenu.Root); }
+        }
+
+        private readonly System.Collections.Generic.List<MenuItem> _leftButtons = new System.Collections.Generic.List<MenuItem>();
+
+        /// <summary>2680A: the setting changed; the five buttons take or lose their names at once.</summary>
+        private void applyButtonNames()
+        {
+            foreach (var button in _leftButtons) BarIcons.ShowName(button, _settings.ShowMenuBarButtonNames);
         }
 #endif
     }
