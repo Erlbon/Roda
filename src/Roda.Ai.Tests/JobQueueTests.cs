@@ -73,6 +73,29 @@ namespace Roda.Ai.Tests
             Assert.Equal("Starts when process 4242 ends", s.Queued[2].Parts[1]);
         }
 
+        private static string Limited(string id, string limit, string hold) =>
+            Claude(id, true).Replace("\"action\"", "\"quotaLimit\": " + limit + (hold == null ? "" : ", \"quotaHold\": " + hold) + ", \"action\"");
+
+        [Fact]
+        public void AQuotaLimitAndWhyTheJobIsHeldAreShown()
+        {
+            Put("queue", "20261212-180000-a", Limited("20261212-180000-a", @"{ ""fiveHourMaxPercent"": 80, ""weekMaxPercent"": 90 }", @"{ ""reason"": ""over"", ""window"": ""fiveHour"", ""used"": 94.6, ""max"": 80 }"));
+            Put("queue", "20261212-180100-b", Limited("20261212-180100-b", @"{ ""fiveHourMaxPercent"": 80 }", @"{ ""reason"": ""over"", ""window"": ""week"", ""used"": 91, ""max"": 90 }"));
+            Put("queue", "20261212-180200-c", Limited("20261212-180200-c", @"{ ""fiveHourMaxPercent"": 80 }", @"{ ""reason"": ""unknown"", ""window"": null }"));
+            Put("queue", "20261212-180300-d", Limited("20261212-180300-d", @"{ ""fiveHourMaxPercent"": 80 }", @"{ ""reason"": ""stale"" }"));
+            Put("queue", "20261212-180400-e", Limited("20261212-180400-e", @"{ ""waitForFiveHourReset"": true }", @"{ ""reason"": ""reset"", ""window"": ""fiveHour"", ""resetsAt"": ""2026-12-12T23:15:00+00:00"" }"));
+            Put("queue", "20261212-180500-f", Limited("20261212-180500-f", @"{ ""fiveHourMaxPercent"": 70 }", null));
+            var q = JobQueue.Read(_root, Now).Queued;
+            Assert.Equal(6, q.Count);
+            Assert.Equal(new[] { "Claude Code, haiku", "Starts at the next check", "Limit: 5-hour at most 80%", "Limit: week at most 90%", "Held: 5-hour limit is at 95%, above 80%" }, q[0].Parts);
+            Assert.Equal("Held: week limit is at 91%, above 90%", q[1].Parts[3]);
+            Assert.Equal("Held: no quota reading yet", q[2].Parts[3]);
+            Assert.Equal("Held: the quota reading is more than an hour old", q[3].Parts[3]);
+            Assert.Equal("Limit: waits for the 5-hour reset", q[4].Parts[2]);
+            Assert.StartsWith("Held: waiting for the reset at ", q[4].Parts[3]);
+            Assert.Equal(new[] { "Claude Code, haiku", "Starts at the next check", "Limit: 5-hour at most 70%" }, q[5].Parts);   // no hold = nothing held
+        }
+
         [Fact]
         public void RunningAndDoneTodayAreListedDoneOtherDaysAreNot()
         {

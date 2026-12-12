@@ -157,7 +157,11 @@ namespace Roda.Ai
             }
             else e.Parts.Add("Script");
 
-            if (inQueue) e.Parts.Add(Condition(n["condition"]));
+            if (inQueue)
+            {
+                e.Parts.Add(Condition(n["condition"]));
+                AddQuotaParts(e.Parts, n);
+            }
             else if (inRunning)
             {
                 string since = ClockOf(Str(n["startedAt"]));
@@ -177,6 +181,42 @@ namespace Roda.Ai
             }
             return e;
         }
+
+        // A job's quota limit and why the dispatcher holds it (card 2752B, Spoke-Struo's quota-limit.ps1):
+        //   "quotaLimit": { "fiveHourMaxPercent": 80, "weekMaxPercent": 90, "waitForFiveHourReset": true }
+        //   "quotaHold":  { "reason": "unknown"|"stale"|"over"|"reset", "window": "fiveHour"|"week", "used": 95, "max": 80, "resetsAt": "<ISO 8601>" }
+        private static void AddQuotaParts(List<string> parts, JsonNode n)
+        {
+            JsonNode limit = n["quotaLimit"];
+            if (limit is JsonObject)
+            {
+                string five = Number(limit["fiveHourMaxPercent"]), week = Number(limit["weekMaxPercent"]);
+                if (five != null) parts.Add($"Limit: 5-hour at most {five}%");
+                if (week != null) parts.Add($"Limit: week at most {week}%");
+                if (limit["waitForFiveHourReset"] is JsonValue w && w.TryGetValue(out bool wait) && wait) parts.Add("Limit: waits for the 5-hour reset");
+            }
+            JsonNode hold = n["quotaHold"];
+            if (!(hold is JsonObject)) return;
+            string used = Number(hold["used"]), max = Number(hold["max"]);
+            bool week2 = Str(hold["window"]) == "week";
+            switch (Str(hold["reason"]))
+            {
+                case "unknown": parts.Add("Held: no quota reading yet"); break;
+                case "stale": parts.Add("Held: the quota reading is more than an hour old"); break;
+                case "over" when used != null && max != null:
+                    parts.Add(week2 ? $"Held: week limit is at {used}%, above {max}%" : $"Held: 5-hour limit is at {used}%, above {max}%");
+                    break;
+                case "reset":
+                    DateTimeOffset at;
+                    string clock = DateTimeOffset.TryParse(Str(hold["resetsAt"]), CultureInfo.InvariantCulture, DateTimeStyles.None, out at) ? at.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture) : "-";
+                    parts.Add($"Held: waiting for the reset at {clock}");
+                    break;
+            }
+        }
+
+        /// <summary>A JSON number as plain text, rounded to a whole percent; null when it is not a number.</summary>
+        private static string Number(JsonNode n) =>
+            n is JsonValue v && v.TryGetValue(out double d) ? Math.Round(d, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture) : null;
 
         private static string ReadAnswer(string root, string relative)
         {

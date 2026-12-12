@@ -3987,7 +3987,15 @@
   "Starts after {0}": "Starter etter {0}",
   "Starts when {0} appears": "Starter når {0} dukker opp",
   "Starts when process {0} ends": "Starter når prosess {0} avsluttes",
-  "Starts at the next check": "Starter ved neste sjekk"
+  "Starts at the next check": "Starter ved neste sjekk",
+  "Limit: 5-hour at most {0}%": "Grense: 5 timer høyst {0} %",
+  "Limit: week at most {0}%": "Grense: uke høyst {0} %",
+  "Limit: waits for the 5-hour reset": "Grense: venter på nullstillingen av 5-timersgrensen",
+  "Held: no quota reading yet": "Holdt tilbake: ingen kvoteavlesning ennå",
+  "Held: the quota reading is more than an hour old": "Holdt tilbake: kvoteavlesningen er mer enn en time gammel",
+  "Held: 5-hour limit is at {0}%, above {1}%": "Holdt tilbake: 5-timersgrensen er på {0} %, over {1} %",
+  "Held: week limit is at {0}%, above {1}%": "Holdt tilbake: ukegrensen er på {0} %, over {1} %",
+  "Held: waiting for the reset at {0}": "Holdt tilbake: venter på nullstillingen kl. {0}"
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",
