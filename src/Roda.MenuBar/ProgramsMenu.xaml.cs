@@ -56,9 +56,9 @@ namespace Roda.MenuBar
         private List<ProgramsMenuColumn> _columns = new List<ProgramsMenuColumn>();
         private Dictionary<string, ApplicationInfo> _menuByKey = new Dictionary<string, ApplicationInfo>(StringComparer.Ordinal);
 
-        private const string DragFormat = "RodaProgramsMenuMove";
         private Point _dragStart;
-        private ApplicationInfo _dragApp;
+        private ApplicationInfo _dragApp;    // pressed in edit mode: dragged once the pointer has moved far enough
+        private ApplicationInfo _dragging;
         private DateTime _suppressClickUntil = DateTime.MinValue;
 
         /// <summary>The menu item around the menu takes the mouse, so a button inside it never gets its click: the
@@ -262,42 +262,52 @@ namespace Roda.MenuBar
             if (Math.Abs(now.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
                 Math.Abs(now.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
 
-            ApplicationInfo app = _dragApp;
+            // Roda change (12 Dec 2026): dragged inside the menu, not with DragDrop.DoDragDrop. That takes the mouse from
+            // the open menu, and a menu that loses the mouse closes, with every place to drop in it.
+            _dragging = _dragApp;
             _dragApp = null;
-            try
-            {
-                DragDrop.DoDragDrop((DependencyObject)sender, new DataObject(DragFormat, app), DragDropEffects.Move);
-            }
-            catch (Exception ex)
-            {
-                ManagedShell.Common.Logging.ShellLogger.Debug($"ProgramsMenu: drag of {app.Name} failed: {ex.Message}");
-            }
+            Mouse.OverrideCursor = Cursors.SizeAll;
+        }
+
+        /// <summary>The end of a drag: the program goes to the group, main heading or strip on top under the pointer.</summary>
+        private void menu_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_dragging == null) return;
+            ApplicationInfo app = _dragging;
+            EndDrag();
+            e.Handled = true;
             _suppressClickUntil = DateTime.UtcNow.AddMilliseconds(400);
+            for (var d = InputHitTest(e.GetPosition(this)) as DependencyObject; d != null; d = VisualTreeHelper.GetParent(d))
+            {
+                if (ReferenceEquals(d, topPanel))
+                {
+                    PutOnTop(app);
+                    return;
+                }
+                if (!(d is FrameworkElement fe)) continue;
+                if (fe.DataContext is ProgramsMenuGroup group && group.Owner != null)
+                {
+                    MoveTo(app, group.Owner, group.Finer);
+                    return;
+                }
+                if (fe.DataContext is ProgramsMenuSection section)
+                {
+                    if (section.Owners.Count == 1) MoveTo(app, section.Owners[0], null);
+                    return;
+                }
+            }
         }
 
-        private void programsDrop_DragOver(object sender, DragEventArgs e)
+        /// <summary>A button let go outside the menu, or the menu closed, ends a drag without a move.</summary>
+        private void menu_PreviewMouseMove(object sender, MouseEventArgs e)
         {
-            if (!e.Data.GetDataPresent(DragFormat)) return;   // files from Explorer: the Programs menu's own drop
-            bool target = sender is FrameworkElement fe &&
-                          (fe.DataContext is ProgramsMenuGroup g && g.Owner != null ||
-                           fe.DataContext is ProgramsMenuSection s && s.Owners.Count == 1);
-            e.Effects = target ? DragDropEffects.Move : DragDropEffects.None;
-            e.Handled = true;
+            if (_dragging != null && e.LeftButton != MouseButtonState.Pressed) EndDrag();
         }
 
-        private void group_Drop(object sender, DragEventArgs e)
+        private void EndDrag()
         {
-            if (!e.Data.GetDataPresent(DragFormat) || !(sender is FrameworkElement fe) || !(fe.DataContext is ProgramsMenuGroup group) || group.Owner == null) return;
-            e.Handled = true;
-            MoveTo(e.Data.GetData(DragFormat) as ApplicationInfo, group.Owner, group.Finer);
-        }
-
-        private void section_Drop(object sender, DragEventArgs e)
-        {
-            if (!e.Data.GetDataPresent(DragFormat)) return;
-            e.Handled = true;
-            if (sender is FrameworkElement fe && fe.DataContext is ProgramsMenuSection section && section.Owners.Count == 1)
-                MoveTo(e.Data.GetData(DragFormat) as ApplicationInfo, section.Owners[0], null);
+            _dragging = null;
+            Mouse.OverrideCursor = null;
         }
         #endregion
 
@@ -595,6 +605,7 @@ namespace Roda.MenuBar
             {
                 // Roda (8 Dec 2026): edit mode ends when the menu closes, unless it closed for one of edit mode's questions
                 if (args.NewValue is bool shown && !shown && _editing && !_keepEditing) editToggle.IsChecked = false;
+                if (args.NewValue is bool open && !open) EndDrag();
                 // Roda (11 Dec 2026): opening shows what is right now, also when the start has not built the menu yet;
                 // after closing, the columns are filled anew when a category was folded (neither costs anything otherwise)
                 if (args.NewValue is bool now && now) RebuildGroups();
@@ -989,18 +1000,17 @@ namespace Roda.MenuBar
                 }
 #endif
                 // Roda change (2 Dec 2026, card 485): a program from "All programs" or a search is in no category of
-                // yours. It can be added to one (the "Change category" submenu, renamed), not renamed or removed.
+                // yours. It can be added to one (the "Change category" submenu, renamed), not renamed. Roda change
+                // (12 Dec 2026): it can be removed (hidden), as every program the menu shows can.
                 bool inCategory = app?.Category != null;
                 if (item is MenuItem mItem && item.Name == "miProgramsChangeCategory")
                     mItem.Header = inCategory ? DisplayString.sProgramsMenu_ChangeCategory : "Add to a category";
-                if (!inCategory && item is MenuItem rItem &&
-                    (Equals(rItem.Header, DisplayString.sInterface_Rename) || Equals(rItem.Header, DisplayString.sProgramsMenu_RemoveFromMenu)))
+                if (!inCategory && item is MenuItem rItem && Equals(rItem.Header, DisplayString.sInterface_Rename))
                 {
                     item.Visibility = Visibility.Collapsed;
                     continue;
                 }
-                if (inCategory && item is MenuItem sItem &&
-                    (Equals(sItem.Header, DisplayString.sInterface_Rename) || Equals(sItem.Header, DisplayString.sProgramsMenu_RemoveFromMenu)))
+                if (inCategory && item is MenuItem sItem && Equals(sItem.Header, DisplayString.sInterface_Rename))
                 {
                     item.Visibility = Visibility.Visible;
                 }
@@ -1056,15 +1066,19 @@ namespace Roda.MenuBar
             });
         }
 
+        /// <summary>Roda change (12 Dec 2026): hidden, not taken out, and with no question. Taken out, the menu showed the
+        /// program again from the installed programs and the desktop and taskbar pins, then with no "Remove"; hidden, it
+        /// stays out everywhere (2384B) and edit mode's tick brings it back (2383A). The question's window closed the
+        /// menu; a step that can be undone needs none. A program with no entry gets one, to hold that it is hidden.</summary>
         private void programsMenu_Remove(object sender, RoutedEventArgs e)
         {
-            MenuItem item = (MenuItem)sender;
-            ApplicationInfo app = item.DataContext as ApplicationInfo;
-
-            Grabber.RemoveAppConfirm(app, (bool? result) =>
-            {
-                MenuBar.OpenProgramsMenu();
-            });
+            if (!(((MenuItem)sender).DataContext is ApplicationInfo app)) return;
+            ApplicationInfo entry = MenuEntryOf(app) ?? app;
+            if (entry.Category == null) Grabber.CategoryList.GetSpecialCategory(AppCategoryType.Uncategorized).Add(entry);
+            entry.IsHidden = true;
+            if (!ReferenceEquals(entry, app)) app.IsHidden = true;
+            Grabber.Save();
+            RebuildSoon();   // hiding alone changes no list, so nothing else asks for it
         }
 
         private void programsMenu_Properties(object sender, RoutedEventArgs e)

@@ -122,20 +122,6 @@ namespace Roda.MenuBar
             RebuildGroups();
         }
 
-        private void top_DragOver(object sender, DragEventArgs e)
-        {
-            if (!e.Data.GetDataPresent(DragFormat)) return;
-            e.Effects = DragDropEffects.Move;
-            e.Handled = true;
-        }
-
-        private void top_Drop(object sender, DragEventArgs e)
-        {
-            if (!e.Data.GetDataPresent(DragFormat)) return;
-            e.Handled = true;
-            PutOnTop(e.Data.GetData(DragFormat) as ApplicationInfo);
-        }
-
         private static double TopWidthFor(int columns) => Math.Max(3, columns) * ColumnWidth;
 
         /// <summary>The height of the strip on top of a menu so many columns wide.</summary>
@@ -160,7 +146,15 @@ namespace Roda.MenuBar
             if (_editing) tiles.Add(_tiles.FirstOrDefault(t => t.IsPlus && t.IsAdding == _adding) ?? new ProgramsMenuTile(null) { IsAdding = _adding });
             if (tiles.SequenceEqual(_tiles)) return;
             _tiles = tiles;
+            KeepFocusOutOf(topList);
             topList.ItemsSource = tiles;
+        }
+
+        /// <summary>Roda (12 Dec 2026): a row pressed in the open menu has the keyboard; made anew, it is gone, the keyboard
+        /// leaves the menu and the menu closes (after a drag in edit mode). The search box takes it first.</summary>
+        private void KeepFocusOutOf(ItemsControl list)
+        {
+            if (Keyboard.FocusedElement is Visual focused && list.IsAncestorOf(focused)) txtSearch.Focus();
         }
         #endregion
 
@@ -329,6 +323,7 @@ namespace Roda.MenuBar
             {
                 _builtFrom = from;
                 _columns = columns;
+                KeepFocusOutOf(groupedProgramsList);
                 groupedProgramsList.ItemsSource = columns;
             }
             ApplyMarks();
