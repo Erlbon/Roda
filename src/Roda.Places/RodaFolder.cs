@@ -1,6 +1,6 @@
 // Roda addition (12 Dec 2026, 2770A step 1). Licensed under the Apache License 2.0, like the rest of this tree.
 // Every place Roda keeps something, asked here and nowhere else (Erlend, 12 Dec 2026: one Roda folder for all content,
-// anywhere the user chooses, "less Windows-like, and more portable"; ROADMAP section 3ai).
+// anywhere the user chooses, "less Windows-like, and more portable"; ROADMAP section 3al).
 //
 // Step 1 moves nothing: the places are the ones Roda used before, only named here once.
 //   Root           the Roda folder: C:\Roda (the system drive's root) by default; large files and parts (2642B)

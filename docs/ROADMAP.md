@@ -330,7 +330,7 @@ Detail rows: [section 3ah](#3ah-decided-yes-the-code-rooms-job-dispatcher-and-qu
 | 2754B | An agent prompt job waits for your OK in the Code room; scripts start on their own | - | Not built | The queue panel with Allow and Cancel | - |
 | 2755A | The scheduled task runs only while the user is logged on | - | Part built | The prototype's `install.ps1` registers it that way; the real dispatcher is not built | - |
 
-### Section 3ai: Roda's folder, anywhere you choose (12 Dec 2026, cards 2770-2774)
+### Section 3al: Roda's folder, anywhere you choose (12 Dec 2026, cards 2770-2774)
 
 Erlend, 12 Dec 2026, on seeing the Spokes page offer `%LOCALAPPDATA%\Programs\Spoke-Generalmajor`: "Did I not state I wanted a /Roda/ folder for all content like this?", "We should be able to choose whether it is C or D. We need to be able to put that folder anywhere the user asks", and why: "This is a change to make it less Windows-like, and more portable". It follows 2642B and 2654B ("Use Rodas folders. I hate %userprofile% from windows. We want to put stuff down to the root where we can copy it manually if we want to."). **It overrides 2625B** (Spokes in `%LOCALAPPDATA%\Programs\Spoke-<Name>`) and **2642B's last line** (settings and logs stay in `%LOCALAPPDATA%\Roda` and `%APPDATA%\Roda`). Answered in chat (no page), 12 Dec 2026.
 
