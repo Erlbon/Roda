@@ -76,11 +76,25 @@ namespace Roda.MenuBarExtensions
             SetToggleVisibility();
         }
 
+        // 12 Dec 2026, card 2833 (B3): a balloon comes from another program, so what it carries may be missing, and an
+        // error here costs that balloon, not an error box for the whole of Roda
         private void NotificationArea_NotificationBalloonShown(object sender, NotificationBalloonEventArgs e)
+        {
+            try
+            {
+                PromoteForBalloon(e);
+            }
+            catch (Exception ex)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning($"SystemTray: a balloon could not be shown: {ex.Message}");
+            }
+        }
+
+        private void PromoteForBalloon(NotificationBalloonEventArgs e)
         {
             // This is used to promote unpinned icons to show when the tray is collapsed.
 
-            if (_notificationArea == null)
+            if (_notificationArea == null || e?.Balloon?.NotifyIcon == null)
             {
                 return;
             }
