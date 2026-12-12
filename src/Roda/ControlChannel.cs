@@ -183,6 +183,13 @@ namespace Roda
 
                 if (cmd == "quit") { after = () => _app.Dispatch(_app.ExitRoda); return Ok(new { quitting = true }); }
                 if (cmd == "restart") { after = () => _app.Dispatch(() => _app.RestartRoda()); return Ok(new { restarting = true }); }
+                if (cmd == "fault")
+                {
+                    // 2826: Roda fails on purpose, for tests (Faults.cs); after the answer has gone out
+                    var fault = Common.FaultRequest.Parse(args, out string why) ?? throw new ControlException(why);
+                    after = Faults.Plan(fault, System.Windows.Application.Current.Dispatcher);
+                    return Ok(new { fault = fault.Kind.ToString().ToLowerInvariant(), seconds = fault.Seconds, code = fault.Code });
+                }
 
                 // everything else reads or changes Roda's windows: on the UI thread, with a time limit
                 object result = null;
