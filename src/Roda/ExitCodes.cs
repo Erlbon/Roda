@@ -1,0 +1,20 @@
+// Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
+// 12 Dec 2026: what Roda's exit code tells the watchdog (Watchdog.cs) and Windows. Only 1 means "ended on purpose,
+// start nothing". Before this, two ends that were not on purpose also gave 1, and the watchdog stopped with no shell
+// left: the error handler giving up, and a restarted copy that never got the old copy's place.
+
+namespace Roda
+{
+    internal static class ExitCodes
+    {
+        /// <summary>Roda ended on purpose (Quit, sign-out): the watchdog stops and Windows starts no shell.</summary>
+        public const int Intentional = 1;
+
+        /// <summary>Roda could not go on and could not restart itself: to the watchdog this is a crash (start Roda
+        /// again; Explorer after a second one within a minute).</summary>
+        public const int GaveUp = 3;
+
+        /// <summary>This copy started a new copy after an error and ended at once: the watchdog watches the new one.</summary>
+        public const int Restarting = 4;
+    }
+}
