@@ -88,6 +88,15 @@ namespace Roda.FeatureDesktops
             return _panel;
         }
 
+        /// <summary>The New job form as a plain element, like <see cref="ListForPreview"/>.</summary>
+        public FrameworkElement FormForPreview(JobQueueSnapshot s)
+        {
+            _shown = s;
+            ShowForm();
+            _popup.Child = null;
+            return _panel;
+        }
+
         /// <summary>Shows a queue: the badge and the tooltip, and the list when it is open. Null hides the button.</summary>
         public void Show(JobQueueSnapshot s)
         {
@@ -101,10 +110,169 @@ namespace Roda.FeatureDesktops
             _badge.Visibility = waiting > 0 ? Visibility.Visible : Visibility.Collapsed;
             _badgeText.Text = waiting.ToString(CultureInfo.InvariantCulture);
             _button.ToolTip = waiting > 0 ? (waiting == 1 ? "1 job is waiting for your OK" : $"{waiting} jobs are waiting for your OK") : "Jobs";
-            if (_popup.IsOpen) Build();
+            if (_popup.IsOpen && !_inForm) Build();   // never under a form being typed in
         }
 
         private string _key;
+        private bool _inForm;
+
+        /// <summary>Set by the host: queues the job the New job form describes; returns an error to show, or null when it is queued.</summary>
+        public Func<NewJob, string> JobCreate { get; set; }
+
+        /// <summary>The quota as the form shows it beside the tool ("5 h 45%  ·  Week 27%"); null when it is unknown.</summary>
+        public string QuotaNote { get; set; }
+
+        // ------------------------------------------------------------------------------------------- the New job form
+
+        private static readonly string[] Models = { "", "haiku", "sonnet", "opus" };
+
+        /// <summary>The New job form in the list's place: tool, model, name, prompt, work folder, when it starts, the quota
+        /// limit, and whether it may start without a second OK. Queue job asks the host (JobCreate), then shows the list.</summary>
+        private void ShowForm()
+        {
+            _inForm = true;
+            _body.Children.Clear();
+
+            var title = Text("New job");
+            title.FontWeight = FontWeights.SemiBold;
+            title.Margin = new Thickness(12, 8, 12, 4);
+            _body.Children.Add(title);
+
+            var grid = new Grid { Margin = new Thickness(12, 0, 12, 4) };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            _body.Children.Add(grid);
+            int row = 0;
+            void Add(string label, UIElement field)
+            {
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var l = Line(label, 0.7, new Thickness(0, 6, 8, 0));
+                l.VerticalAlignment = VerticalAlignment.Top;
+                l.TextWrapping = TextWrapping.Wrap;
+                Grid.SetRow(l, row);
+                Grid.SetRow(field, row);
+                Grid.SetColumn(field, 1);
+                grid.Children.Add(l);
+                grid.Children.Add(field);
+                row++;
+            }
+
+            var tool = new DockPanel { Margin = new Thickness(0, 4, 0, 2) };
+            if (!string.IsNullOrEmpty(QuotaNote)) { var q = Line(QuotaNote, 0.7, new Thickness(0)); DockPanel.SetDock(q, Dock.Right); tool.Children.Add(q); }
+            tool.Children.Add(Text("Claude Code CLI"));
+            Add("Tool", tool);
+
+            var model = new WrapPanel { Margin = new Thickness(0, 3, 0, 2) };
+            var modelRadios = new List<RadioButton>();
+            foreach (string m in Models)
+            {
+                RadioButton r = Radio(m.Length == 0 ? "Default" : char.ToUpperInvariant(m[0]) + m.Substring(1), "model", m.Length == 0);
+                r.Margin = new Thickness(0, 0, 14, 0);
+                modelRadios.Add(r);
+                model.Children.Add(r);
+            }
+            Add("Model", model);
+
+            TextBox name = Box(null), prompt = Box(null), folder = Box(null);
+            prompt.AcceptsReturn = true;
+            prompt.TextWrapping = TextWrapping.Wrap;
+            prompt.MinHeight = 56;
+            prompt.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            Add("Name", name);
+            Add("Prompt", prompt);
+            Add("Work folder (optional)", folder);
+
+            RadioButton next = Radio("At the next check", "start", true), after = Radio("After", "start", false), file = Radio("When a file appears", "start", false);
+            TextBox clock = Box(54), path = Box(250);
+            var starts = new StackPanel { Margin = new Thickness(0, 2, 0, 2) };
+            starts.Children.Add(next);
+            starts.Children.Add(Inline(after, clock, Text("(for example 20:00)")));
+            starts.Children.Add(Inline(file, path));
+            Add("Starts", starts);
+
+            RadioButton none = Radio("No limit", "limit", true), five = Radio("Not while the 5-hour limit is above", "limit", false), reset = Radio("Wait for the 5-hour reset", "limit", false);
+            TextBox fivePct = Box(44), weekPct = Box(44);
+            fivePct.Text = "80";
+            weekPct.Text = "90";
+            var weekOn = new CheckBox { Content = Text("Also not while the week is above"), VerticalAlignment = VerticalAlignment.Center };
+            var limits = new StackPanel { Margin = new Thickness(0, 2, 0, 2) };
+            limits.Children.Add(none);
+            limits.Children.Add(Inline(five, fivePct, Text("%")));
+            limits.Children.Add(reset);
+            limits.Children.Add(Inline(weekOn, weekPct, Text("%")));
+            Add("Quota limit", limits);
+
+            var allow = new CheckBox { Content = Text("Allow it to start (no second OK)"), IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
+            var error = new Border { Margin = new Thickness(12, 2, 12, 0) };
+
+            var foot = new DockPanel { Margin = new Thickness(12, 6, 12, 2), LastChildFill = false };
+            UIElement queue = Action("Queue job", true, () =>
+            {
+                var job = new NewJob
+                {
+                    Name = name.Text, Prompt = prompt.Text, WorkDir = folder.Text,
+                    Model = Models[modelRadios.FindIndex(r => r.IsChecked == true)],
+                    Start = file.IsChecked == true ? JobStart.FileAppears : after.IsChecked == true ? JobStart.After : JobStart.NextCheck,
+                    FilePath = path.Text,
+                    Limit = five.IsChecked == true ? JobQuotaLimit.FiveHour : reset.IsChecked == true ? JobQuotaLimit.WaitForReset : JobQuotaLimit.None,
+                    AllowNow = allow.IsChecked == true,
+                };
+                string problem = null;
+                if (job.Start == JobStart.After)
+                {
+                    DateTime? at = JobQueue.NextClock(clock.Text, DateTime.Now);
+                    if (at == null) problem = "Enter the time like 20:00"; else job.At = at.Value;
+                }
+                if (job.Limit == JobQuotaLimit.FiveHour)
+                {
+                    int? p = JobQueue.ParsePercent(fivePct.Text);
+                    if (p == null) problem = problem ?? "A limit must be a whole number from 0 to 100"; else job.FiveHourPercent = p.Value;
+                }
+                if (weekOn.IsChecked == true)
+                {
+                    int? p = JobQueue.ParsePercent(weekPct.Text);
+                    if (p == null) problem = problem ?? "A limit must be a whole number from 0 to 100"; else job.WeekPercent = p.Value;
+                }
+                problem = problem ?? JobQueue.Validate(job) ?? JobCreate?.Invoke(job);
+                if (problem == null) { Build(); return; }
+                TextBlock shown = Text(problem);
+                shown.Foreground = Frozen(Color.FromRgb(0xF2, 0x8B, 0x82));
+                shown.TextWrapping = TextWrapping.Wrap;
+                error.Child = shown;
+            });
+            UIElement cancel = Action("Cancel", false, () => Build());
+            DockPanel.SetDock(queue, Dock.Right);
+            DockPanel.SetDock(cancel, Dock.Right);
+            foot.Children.Add(queue);
+            foot.Children.Add(cancel);
+            foot.Children.Insert(0, new Border { Child = allow, VerticalAlignment = VerticalAlignment.Center });
+            _body.Children.Add(error);
+            _body.Children.Add(new Border { BorderBrush = Divider, BorderThickness = new Thickness(0, 1, 0, 0), Margin = new Thickness(0, 6, 0, 0), Child = foot });
+        }
+
+        private static UIElement Inline(UIElement first, params UIElement[] rest)
+        {
+            var p = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 1, 0, 1) };
+            p.Children.Add(first);
+            foreach (UIElement e in rest)
+            {
+                if (e is FrameworkElement f) { f.Margin = new Thickness(8, 0, 0, 0); f.VerticalAlignment = VerticalAlignment.Center; }
+                p.Children.Add(e);
+            }
+            return p;
+        }
+
+        private static RadioButton Radio(string label, string group, bool on) =>
+            new RadioButton { Content = Text(label), GroupName = group, IsChecked = on, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 2, 0, 2) };
+
+        private static TextBox Box(double? width)
+        {
+            var b = new TextBox { Padding = new Thickness(5, 2, 5, 2), BorderBrush = Edge, BorderThickness = new Thickness(1), Margin = new Thickness(0, 2, 0, 2), Background = Frozen(Color.FromRgb(0x14, 0x21, 0x3F)) };
+            b.SetResourceReference(TextBox.ForegroundProperty, "RodaBarText");
+            b.SetResourceReference(TextBox.CaretBrushProperty, "RodaBarText");
+            if (width != null) { b.Width = width.Value; b.HorizontalAlignment = HorizontalAlignment.Left; }
+            return b;
+        }
 
         /// <summary>What the list shows, as one text: the jobs by state, and the dispatcher's heartbeat to the minute.</summary>
         private static string Key(JobQueueSnapshot s) =>
@@ -116,9 +284,21 @@ namespace Roda.FeatureDesktops
 
         private void Build()
         {
+            _inForm = false;
             _body.Children.Clear();
             JobQueueSnapshot s = _shown;
             if (s == null) return;
+
+            var head = new Grid { Margin = new Thickness(12, 8, 12, 4) };
+            head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var title = Text("Jobs");
+            title.FontWeight = FontWeights.SemiBold;
+            head.Children.Add(title);
+            UIElement newJob = Action("New job", true, ShowForm);
+            Grid.SetColumn(newJob, 1);
+            head.Children.Add(newJob);
+            _body.Children.Add(head);
 
             if (s.FolderMissing)
                 _body.Children.Add(Line("There is no job queue yet. The dispatcher makes it when it first runs.", 0.75, new Thickness(12, 10, 12, 10)));

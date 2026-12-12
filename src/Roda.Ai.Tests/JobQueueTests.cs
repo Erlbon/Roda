@@ -224,6 +224,106 @@ namespace Roda.Ai.Tests
             Assert.Single(JobQueue.Read(_root, Now).Queued);
         }
 
+        private static NewJob Form(Action<NewJob> change = null)
+        {
+            var j = new NewJob { Name = "review", Prompt = "Read the README and list three problems.", Model = "haiku", AllowNow = true };
+            change?.Invoke(j);
+            return j;
+        }
+
+        [Fact]
+        public void ANewJobFromTheFormIsAJobTheListAndTheDispatcherRead()
+        {
+            string id = JobQueue.Enqueue(_root, Form(j => { j.Start = JobStart.After; j.At = new DateTime(2026, 12, 12, 20, 0, 0); j.Limit = JobQuotaLimit.FiveHour; j.FiveHourPercent = 80; j.WeekPercent = 90; }), Now);
+            Assert.Equal("20261212-193000-review", id);
+
+            var raw = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(_root, "queue", id + ".json")));
+            Assert.Equal("claude-code", (string)raw["agent"]);
+            Assert.Equal("claude", (string)raw["action"]["command"]);
+            Assert.Equal(new[] { "-p", "--output-format", "json", "--model", "haiku" }, raw["action"]["args"].AsArray().Select(a => (string)a));
+            Assert.Equal("Read the README and list three problems.", (string)raw["action"]["stdin"]);
+            Assert.Equal("2026-12-12T20:00:00", (string)raw["condition"]["at"]);
+            Assert.Equal(80, (int)raw["quotaLimit"]["fiveHourMaxPercent"]);
+            Assert.Equal(90, (int)raw["quotaLimit"]["weekMaxPercent"]);
+
+            JobEntry e = Assert.Single(JobQueue.Read(_root, Now).Queued);
+            Assert.Equal("review", e.Name);
+            Assert.Equal(new[] { "Claude Code, haiku", "Starts after 20:00", "Limit: 5-hour at most 80%", "Limit: week at most 90%" }, e.Parts);
+        }
+
+        [Fact]
+        public void WithoutTheAllowBoxANewJobWaitsForAllowAndASecondOneKeepsItsOwnFile()
+        {
+            string a = JobQueue.Enqueue(_root, Form(j => j.AllowNow = false), Now);
+            string b = JobQueue.Enqueue(_root, Form(j => j.AllowNow = false), Now);
+            Assert.NotEqual(a, b);
+            Assert.Equal(2, JobQueue.Read(_root, Now).Waiting.Count);
+            Assert.True(JobQueue.Allow(_root, a, Now));
+            Assert.Single(JobQueue.Read(_root, Now).Queued);
+        }
+
+        [Fact]
+        public void ANewJobWithNoConditionAndNoLimitHasNeitherInItsFile()
+        {
+            string id = JobQueue.Enqueue(_root, Form(j => j.Model = ""), Now);
+            var raw = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(_root, "queue", id + ".json")));
+            Assert.Null(raw["condition"]);
+            Assert.Null(raw["quotaLimit"]);
+            Assert.Equal(new[] { "-p", "--output-format", "json" }, raw["action"]["args"].AsArray().Select(a => (string)a));
+        }
+
+        [Fact]
+        public void WaitingForTheResetIsWrittenAsTheDispatcherReadsIt()
+        {
+            string id = JobQueue.Enqueue(_root, Form(j => j.Limit = JobQuotaLimit.WaitForReset), Now);
+            var raw = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(_root, "queue", id + ".json")));
+            Assert.True((bool)raw["quotaLimit"]["waitForFiveHourReset"]);
+            Assert.Null(raw["quotaLimit"]["fiveHourMaxPercent"]);
+        }
+
+        [Theory]
+        [InlineData("", "Read it", "Enter a name for the job")]
+        [InlineData("!!!", "Read it", "Enter a name for the job")]
+        [InlineData("review", "  ", "Enter the prompt")]
+        public void TheFormRefusesAJobWithNoNameOrPrompt(string name, string prompt, string error) =>
+            Assert.Equal(error, JobQueue.Validate(Form(j => { j.Name = name; j.Prompt = prompt; })));
+
+        [Fact]
+        public void TheFormRefusesAFolderThatIsNotThereAndALimitOutOfRange()
+        {
+            Assert.Equal("That work folder does not exist", JobQueue.Validate(Form(j => j.WorkDir = Path.Combine(_root, "no-such-folder"))));
+            Assert.Equal("Enter the path of the file to wait for", JobQueue.Validate(Form(j => j.Start = JobStart.FileAppears)));
+            Assert.Equal("A limit must be a whole number from 0 to 100", JobQueue.Validate(Form(j => { j.Limit = JobQuotaLimit.FiveHour; j.FiveHourPercent = 101; })));
+            Assert.Null(JobQueue.Validate(Form(j => { j.WorkDir = _root; j.Limit = JobQuotaLimit.FiveHour; j.FiveHourPercent = 80; j.WeekPercent = 100; })));
+        }
+
+        [Theory]
+        [InlineData("20:00", 2026, 12, 12, 20, 0)]
+        [InlineData("7:05", 2026, 12, 13, 7, 5)]
+        [InlineData("19:30", 2026, 12, 13, 19, 30)]
+        public void AClockTimeMeansTheNextTimeTheClockShowsIt(string text, int y, int mo, int d, int h, int mi) =>
+            Assert.Equal(new DateTime(y, mo, d, h, mi, 0), JobQueue.NextClock(text, Now));
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("8")]
+        [InlineData("25:00")]
+        [InlineData("20:61")]
+        public void ATextThatIsNotAClockTimeIsNone(string text) => Assert.Null(JobQueue.NextClock(text, Now));
+
+        [Theory]
+        [InlineData("80", 80)]
+        [InlineData(" 0 ", 0)]
+        [InlineData("100", 100)]
+        public void APercentIsAWholeNumberFromZeroToAHundred(string text, int expected) => Assert.Equal(expected, JobQueue.ParsePercent(text));
+
+        [Theory]
+        [InlineData("101")]
+        [InlineData("-1")]
+        [InlineData("8.5")]
+        [InlineData("")]
+        public void ATextThatIsNotAPercentIsNone(string text) => Assert.Null(JobQueue.ParsePercent(text));
+
         [Theory]
         [InlineData("20261212-184900-realrun", "realrun")]
         [InlineData("20261212-184900-a-b", "a-b")]
