@@ -321,6 +321,8 @@ namespace Roda.FeatureDesktops
                     bar.LayoutMenuOpening += (b, menu) => FillLayoutLines(b.Desktop, menu);   // 2299A
                     bar.HoverLines = hwnd => HoverLines(d, hwnd);
 #if !RODAPE
+                    bar.JobsOpening += b => b.SetJobs(AiJobs(true));                 // 2754B: the list is read again when it opens
+                    bar.JobPicked += (b, id, allow) => AiJobAction(b, id, allow);   // 2754B: Allow and Cancel
                     if (IsWeb(d))
                     {
                         bar.ShowWebButtons(true);   // 2279A: Back and Reload for the page in front
@@ -988,7 +990,7 @@ namespace Roda.FeatureDesktops
                     foreach (FeatureBar bar in _bars.Where(x => x.Desktop == d))
                     {
 #if !RODAPE
-                        if (IsAi(d)) { bar.SetPrograms(AiBarPrograms(d, windows, bar)); bar.SetQuota(AiQuota()); continue; }
+                        if (IsAi(d)) { bar.SetPrograms(AiBarPrograms(d, windows, bar)); bar.SetQuota(AiQuota()); bar.SetJobs(AiJobs()); continue; }
 #endif
                         if (IsGames(d))
                         {

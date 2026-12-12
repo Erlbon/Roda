@@ -90,7 +90,8 @@ Read-only: no credential file opened, no API call, no change to the user setting
   6. 2755A: the scheduled task runs only while the user is logged on.
 - **Built since (12 Dec 2026, in Spoke-Struo; the Roda copy of the prototype stays as the record of the test):** the Spoke-Struo repo (2750A); the Claude Code adapter (2753A: command line, answer, quota file from the status-line feed) and the dispatcher's Allow gate with `allow-job.ps1` (the start of 2754B), tested with a stand-in for claude, 41 checks, not run with a real prompt. The quota measurement is done (2751A).
 - **Built 12 Dec 2026 (Roda):** the quota strip on the Code room's bar (2751A, his pick "A, on the bar"): `src/Roda.Ai/ClaudeQuota.cs` (reads the quota file the adapter writes), `src/Roda.FeatureDesktops/QuotaStrip.cs` (draws it), tests in `Roda.Ai.Tests` and `Roda.FeatureDesktops.Tests`. A real `claude -p` job ran once through the adapter (a Haiku "ok", his yes). Not seen yet: the strip in a running Roda, and the status line feeding the file from a live terminal (the `statusLine` entry is not in the user settings, so the strip says "Quota unknown").
-- **Not built:** the dispatcher proper (the test version runs), the queue panel with Allow and Cancel buttons, quota limits on jobs (2752B).
+- **Built 12 Dec 2026 (Roda), the Jobs list (2754B, his pick "A, Jobs button"):** a Jobs button on the Code room's bar, left of the quota strip, with an amber badge for jobs waiting for Allow; a click opens the list (waiting, queued, running, done today) with Allow and Cancel buttons, and a line saying whether the dispatcher ran in the last 3 minutes. `src/Roda.Ai/JobQueue.cs` (reads the dispatcher folder, Allow, Cancel), `src/Roda.FeatureDesktops/JobsButton.cs` (draws it), tests in `Roda.Ai.Tests`. It needs Spoke-Struo's data folder `%USERPROFILE%\.spoke-struo\dispatcher` (Spoke-Struo PR 3, with `cancel-job.ps1`). Not seen yet in a running Roda; the dispatcher's scheduled task is not installed, so the list says "Dispatcher not running" until `install.ps1` is run again.
+- **Not built:** the dispatcher proper (the test version runs), quota limits on jobs (2752B).
 - **Question numbers:** 2750-2759 are claimed in `docs/action-centre-handover.md`; 2756-2759 are unused.
 
 ## Recommended next steps for the next instance
@@ -98,7 +99,7 @@ Read-only: no credential file opened, no API call, no change to the user setting
 1. Ask Erlend to close the app once for the closed-app proof, or accept the measurement as it stands.
 2. One real headless test: a tiny prompt through `claude -p` as a queued job (tell him the quota cost first).
 3. 2751A: measured and answered (A, section above); the strip is built after the Claude Code adapter (2753A) exists.
-4. Numbers 2750-2759 are claimed. The Spoke-Struo repo exists (2750A). The Claude Code adapter is merged in Spoke-Struo (2753A). Still to build, order not yet decided with Erlend: the queue panel (2754B), quota limits on jobs (2752B), the quota strip; and, with his yes (it costs quota), one real `claude -p` job through the adapter.
+4. Numbers 2750-2759 are claimed. The Spoke-Struo repo exists (2750A). The Claude Code adapter is merged in Spoke-Struo (2753A). Built since: the quota strip (2751A), the Jobs list (2754B), one real `claude -p` job. Still to build, order not yet decided with Erlend: quota limits on jobs (2752B) and the dispatcher proper.
 
 ## Notes for the next instance
 

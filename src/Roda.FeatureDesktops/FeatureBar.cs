@@ -73,6 +73,11 @@ namespace Roda.FeatureDesktops
         /// <summary>The quota strip (right side, before the layout button); shown only when a kind sets it.</summary>
         private readonly QuotaStrip _quota = new QuotaStrip();
 
+        /// <summary>The Code room's Jobs button (2754B, left of the quota strip); hidden until the host sets a queue.</summary>
+#if !RODAPE   // the AI kind (Roda.Ai) is not in RodaPE
+        private readonly JobsButton _jobs = new JobsButton { Visibility = Visibility.Collapsed };
+#endif
+
         private readonly TextBlock _playing = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
         private readonly TextBlock _note = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
         private readonly StackPanel _programs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -130,6 +135,14 @@ namespace Roda.FeatureDesktops
             // the quota strip, left of the layout button (hidden until the Code room's host sets it)
             DockPanel.SetDock(_quota, Dock.Right);
             dock.Children.Add(_quota);
+
+            // the Jobs button, left of the quota strip
+#if !RODAPE
+            DockPanel.SetDock(_jobs, Dock.Right);
+            dock.Children.Add(_jobs);
+            _jobs.Opening += () => JobsOpening?.Invoke(this);
+            _jobs.JobAction = (id, allow) => JobPicked?.Invoke(this, id, allow);
+#endif
 
             // left: the desktop's menu, what is playing, the programs
             var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -200,7 +213,7 @@ namespace Roda.FeatureDesktops
             return t;
         }
 
-        private static void StyleFlat(Control c)
+        internal static void StyleFlat(Control c)
         {
             c.Template = FlatTemplate(c.GetType());
             c.Background = Brushes.Transparent;
@@ -280,6 +293,20 @@ namespace Roda.FeatureDesktops
 
         /// <summary>The Code room's quota strip (2751A, <see cref="QuotaStrip"/>); null hides it.</summary>
         public void SetQuota(BarQuota q) => _quota.Show(q);
+
+        /// <summary>The Code room's Jobs button (2754B, <see cref="JobsButton"/>): the queue to show; null hides the button.</summary>
+#if !RODAPE
+        public void SetJobs(Roda.Ai.JobQueueSnapshot s) => _jobs.Show(s);
+
+        /// <summary>True while the Jobs list is open.</summary>
+        public bool JobsListOpen => _jobs.IsListOpen;
+
+        /// <summary>The Jobs list is about to open: the host reads the queue again.</summary>
+        public event Action<FeatureBar> JobsOpening;
+
+        /// <summary>Allow (true) or Cancel (false) pressed for a job id in the Jobs list.</summary>
+        public event Action<FeatureBar, string, bool> JobPicked;
+#endif
 
         /// <summary>A dim line after the programs, such as a game Steam is updating (2247B); null hides it.</summary>
         public void SetNote(string text)
