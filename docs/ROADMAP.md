@@ -350,6 +350,14 @@ Erlend, 12 Dec 2026, on seeing the Spokes page offer `%LOCALAPPDATA%\Programs\Sp
 | 2773 | The folder is checked and set in three places: Roda's installer, the first time Roda puts something in it, and a line in Roda's Settings ("Roda's folder: C:\Roda", Change... with Windows' folder picker). Each place checks first: once the folder is set (in any of the three), the installer and the first-download point do not ask again (Erlend: "if it is set, we don't have to bring up the question again"); Settings always shows it and can change it (then 2772A moves the contents) | medium | Not built | Everything | 2770A |
 | 2774B | Everything goes in, not only the large files: Roda's settings and logs (now `%LOCALAPPDATA%\Roda`, `%APPDATA%\Roda`) and Roda itself (now `%LOCALAPPDATA%\Programs\Roda`). Only a pointer to the folder stays where Windows needs it (to be decided in the build) | large | Not built | The installer, the per-user install, the sign-in start and where Roda finds its settings before it has read them | 2770A |
 
+### Section 3an: Emulators in the Games room
+
+Detail rows: section 3an, "Questions for Erlend".
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 2805C, then B | Console games in a library of their own in the Games room, behind a "Steam · Consoles" switch, with a shelf per console | medium | Not built | Everything | 2800-2802 (the engine, where the games are, which cores); steps E1 and E3 |
+
 ### Section 4: Later (decided "Later", not built; listed in short)
 
 Detail rows: [section 4](#4-later-ask-again-when-this-list-is-planned).
@@ -1362,11 +1370,11 @@ The icon buttons, chosen from mockups the same day: D, 36 DIP wide (was 30), the
 | Drive access | Roda's own, not Cairo's: how a USB stick or another drive is reached from the bar or elsewhere. Not designed yet |
 | Partitions | Erlend might want the PC's partitions shown in the space the folders left. A possibility, not decided; mockups first |
 
-## 3an. Proposed, not decided: emulators in the Games room, Spoke-Otium (12 Dec 2026, questions 2800-2806)
+## 3an. Proposed, one question answered: emulators in the Games room, Spoke-Otium (12 Dec 2026, questions 2800-2806)
 
 Erlend, 7 Dec 2026, on the games desktop (2236B): "Also keep emulators in mind." Then, 12 Dec 2026: "Emulatorjs
 should be a pretty low-hanging fruit", with a request to check whether it is the right project and which others to
-look at. This section is that check and the plan it leads to. Nothing here is decided: the questions at the end are
+look at. This section is that check and the plan it leads to. Only 2805 is decided (below): the other questions at the end are
 Erlend's, and what the Games room looks like with console games in it is decided on a page with mockups first.
 
 ### The check of EmulatorJS
@@ -1409,13 +1417,13 @@ ships game files or a console's own system files (BIOS); those are the person's.
 | Step | What | Where | Notes |
 |---|---|---|---|
 | E1 | Find the games: one or more folders the person names; each file named from its checksum, with its console and cover | Spoke-Otium | Needs 2801 and the licence check of the two libretro lists |
-| E2 | Console games in the Games room's library beside the Steam ones, sorted and started the same way (2238C, 2240B) | Roda | Look: a page with mockups first |
+| E2 | Console games in a library of their own in the Games room, behind a "Steam · Consoles" switch, with a shelf per console (2805C, then B); a game is selected and started as a Steam one is (2240B) | Roda | Decided 12 Dec 2026 from mockups |
 | E3 | RetroArch as a part on the Spokes page, fetched on a yes, with the cores for the consoles found in E1 | Roda | Needs 2800 and 2802. MSJW: the right core is chosen by Roda; a console that needs its own system file is said so before the game starts, with a button to point at the file |
 | E4 | Starting a game: full screen on the Games room's screen, the gamepad working without setup, saves kept in the Roda folder (2770A) | Spoke-Otium | Not tried: how RetroArch's window behaves on a room's screen |
 | E5 | Newer consoles: find Dolphin, PCSX2 and the like on the PC and start games through them | Spoke-Otium | Needs 2803 |
 | E6 | Later: Otium loads libretro cores itself and draws the game in Roda's own window | Spoke-Otium | Only after E1-E5 work; decides Otium's licence |
 
-### Questions for Erlend (2800-2806, none answered)
+### Questions for Erlend (2800-2806; 2805 answered)
 
 The recommended option is A in each.
 
@@ -1426,7 +1434,7 @@ The recommended option is A in each.
 | 2802 Which cores Roda offers | **A** only cores whose licence allows free use and sharing, one chosen per console by Roda · B every core RetroArch offers, the person chooses |
 | 2803 Newer consoles (GameCube and later) | **A** found and started when the person has the emulator, one Later line for fetching them as parts · B fetched as parts now · C left out |
 | 2804 A console's own system files | **A** Roda says before the first start which file is missing and takes it from a button, checked by checksum · B a settings page listing all of them |
-| 2805 In the library | **A** console games in the same library as Steam, with the console's name on each · B a shelf per console · C a library of their own beside Steam's. Mockups before this is answered |
+| 2805 In the library | **Answered 12 Dec 2026: C, then B** (Erlend: "This should be relatively simple it is C - then B."). Console games get a library of their own beside Steam's, behind a "Steam · Consoles" switch; inside it, a shelf per console. Read as: C for where they live, B for how they are laid out there. The options were A the same library as Steam with the console's name on each · B a shelf per console · C a library of their own. Mockups: https://claude.ai/artifact/WWfFmxVSBR29m716NiZC8g (the recommendation was A) |
 | 2806 A trial of EmulatorJS in the Web page room | **A** no, go straight to E1 · B yes, a short trial to see old games in a room, thrown away after |
 
 ## 4. Later (ask again when this list is planned)
