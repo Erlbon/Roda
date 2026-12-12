@@ -67,6 +67,14 @@ First made on 11 Dec 2026 from a check of the roadmap against the code on main (
 
 Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
 
+### Section 3am: Drive access of Roda's own (12 Dec 2026)
+
+Detail rows: [section 3am](#3am-decided-no-folder-buttons-on-the-menu-bar-drive-access-is-rodas-own-12-dec-2026).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| (chat) | Drive access built by Roda itself; perhaps the partitions in the menu bar's vacated space | - | Not built | All of it | Mockups and Erlend's choice |
+
 ### Section 2: Decided Yes, depends on the VM test first
 
 Detail rows: [section 2](#2-decided-yes-depends-on-the-vm-test-first).
@@ -1322,6 +1330,25 @@ a visual transition".
 | Wi-Fi and Bluetooth | Erlend, 11 Dec 2026: "Add Wi-Fi and Bluetooth on/off too". "wifi on", "wifi off" (also "wi-fi" and "wlan"), "bluetooth on", "bluetooth off" (also "bt"), and "på" and "av" for on and off. Always with on or off, so a bare "bluetooth" stays a search. Switched through Windows' own radio switches (Windows.Devices.Radios), the ones its quick settings use, which need no administrator rights; reached the way Spoke-Fanum reaches Windows' text reader, so no new DLLs ship. If a switch on the PC, airplane mode or a missing radio stops it, Windows' Wi-Fi or Bluetooth page opens instead. `Roda.ActionCentre/Radios.cs`; the rules are in `QuickCommands`, with tests. Not in RodaPE |
 | Dark mode | Erlend, 11 Dec 2026: "Add dark mode on/off too". "dark mode" alone switches it; "dark mode on", "dark on", "dark mode off", "dark off" turn it that way; "light mode" turns light on. Norwegian: "mørk modus", "mørkt", "lys modus", with "på" and "av". A bare "dark" stays a search. The row says whether it is on now. It is the light/dark switch (1887C): Windows mode and App mode go together and Roda takes the theme from its "when dark" or "when light" list. Roda's theme service fills in `LightDarkSwitch` (`Roda.Common/WindowsMode.cs`); the rules are `QuickCommands.DarkMode`, with tests. Not in RodaPE |
 | Still open | The rest of 1629B: learning what you pick, and naming the program that holds Alt+Space when Roda cannot have it (Windows does not say which program holds a key, so this needs another way). The "What is where" card (2012) lists the key by itself through its description; its picture has no label for the centre search yet. Not yet tried on Windows |
+
+## 3am. Decided: no folder buttons on the menu bar, drive access is Roda's own (12 Dec 2026)
+
+Erlend, 12 Dec 2026: "The documents and downloads icons are redundant when we have a user folders icon - and the code
+they open are legacy Cairo stuff anyway - all of that can go." Asked how far (only those two, all folder buttons but the
+drive buttons, or everything): "3 - but add that we want to build that ourselves, and I might want to show the
+partitions in the space we just vacated from the folders."
+
+**Built** (desktop build): no folder buttons, no drive buttons, no » overflow, no dragging of folders onto the bar, and
+the old folder pop-up is not compiled in. RodaPE keeps its own bars, folders included. This replaces 2616A's folder
+buttons and 2612B's fold into » (the desktop button stays in the middle).
+
+The icon buttons, chosen from mockups the same day: D, 36 DIP wide (was 30), the icons centred and drawn a size smaller
+(1.2 times their grid, was 1.4), the wheel unchanged.
+
+| Open | What |
+|---|---|
+| Drive access | Roda's own, not Cairo's: how a USB stick or another drive is reached from the bar or elsewhere. Not designed yet |
+| Partitions | Erlend might want the PC's partitions shown in the space the folders left. A possibility, not decided; mockups first |
 
 ## 4. Later (ask again when this list is planned)
 

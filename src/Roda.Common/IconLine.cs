@@ -80,6 +80,15 @@ namespace Roda.Common
                     return q;
                 }
                 Vector Moved(Point drawn, Point placed) => placed - Plain(drawn);
+                // a curve's control point, between ends that have moved to pixels. Where it was drawn between the two
+                // ends (a rounded corner) it stays in proportion between them; moved along with one end only, it could
+                // pass the other and give the corner a spur. Otherwise it moves with its own end.
+                double Axis(double c, double a0, double a1, double n0, double n1, double with) =>
+                    Math.Abs(a1 - a0) > 0.01 && c >= Math.Min(a0, a1) - 0.01 && c <= Math.Max(a0, a1) + 0.01
+                        ? n0 + (c - a0) * (n1 - n0) / (a1 - a0)
+                        : c * scale + with;
+                Point Control(Point c, Point from0, Point to0, Point from1, Point to1, Vector with) =>
+                    new Point(Axis(c.X, from0.X, to0.X, from1.X, to1.X, with.X), Axis(c.Y, from0.Y, to0.Y, from1.Y, to1.Y, with.Y));
                 foreach (PathSegment segment in figure.Segments)
                 {
                     bool stroked = segment.IsStroked;
@@ -103,14 +112,22 @@ namespace Roda.Common
                         case ArcSegment arc:
                         {
                             Point q = End(arc.Point);
-                            made.Segments.Add(new ArcSegment(q, new Size(R(arc.Size.Width), R(arc.Size.Height)), arc.RotationAngle, arc.IsLargeArc, arc.SweepDirection, stroked));
+                            var radii = new Size(R(arc.Size.Width), R(arc.Size.Height));
+                            // a quarter turn (a rounded corner): its ends can move by different amounts, so its radii are
+                            // taken from where they landed; the rounded radius alone bulged past the straight sides
+                            if (!arc.IsLargeArc && arc.RotationAngle == 0 && q.X != at.X && q.Y != at.Y
+                                && Math.Abs(Math.Abs(arc.Point.X - was.X) - arc.Size.Width) < 0.01
+                                && Math.Abs(Math.Abs(arc.Point.Y - was.Y) - arc.Size.Height) < 0.01)
+                                radii = new Size(Math.Abs(q.X - at.X), Math.Abs(q.Y - at.Y));
+                            made.Segments.Add(new ArcSegment(q, radii, arc.RotationAngle, arc.IsLargeArc, arc.SweepDirection, stroked));
                             was = arc.Point; at = q;
                             break;
                         }
                         case BezierSegment curve:
                         {
                             Point q = End(curve.Point3);
-                            made.Segments.Add(new BezierSegment(Plain(curve.Point1) + Moved(was, at), Plain(curve.Point2) + Moved(curve.Point3, q), q, stroked));
+                            made.Segments.Add(new BezierSegment(Control(curve.Point1, was, curve.Point3, at, q, Moved(was, at)),
+                                Control(curve.Point2, was, curve.Point3, at, q, Moved(curve.Point3, q)), q, stroked));
                             was = curve.Point3; at = q;
                             break;
                         }
@@ -118,14 +135,15 @@ namespace Roda.Common
                             for (int i = 0; i + 2 < curves.Points.Count; i += 3)
                             {
                                 Point q = End(curves.Points[i + 2]);
-                                made.Segments.Add(new BezierSegment(Plain(curves.Points[i]) + Moved(was, at), Plain(curves.Points[i + 1]) + Moved(curves.Points[i + 2], q), q, stroked));
+                                made.Segments.Add(new BezierSegment(Control(curves.Points[i], was, curves.Points[i + 2], at, q, Moved(was, at)),
+                                    Control(curves.Points[i + 1], was, curves.Points[i + 2], at, q, Moved(curves.Points[i + 2], q)), q, stroked));
                                 was = curves.Points[i + 2]; at = q;
                             }
                             break;
                         case QuadraticBezierSegment bend:
                         {
                             Point q = End(bend.Point2);
-                            made.Segments.Add(new QuadraticBezierSegment(Plain(bend.Point1) + (Moved(was, at) + Moved(bend.Point2, q)) / 2, q, stroked));
+                            made.Segments.Add(new QuadraticBezierSegment(Control(bend.Point1, was, bend.Point2, at, q, (Moved(was, at) + Moved(bend.Point2, q)) / 2), q, stroked));
                             was = bend.Point2; at = q;
                             break;
                         }
@@ -133,7 +151,7 @@ namespace Roda.Common
                             for (int i = 0; i + 1 < bends.Points.Count; i += 2)
                             {
                                 Point q = End(bends.Points[i + 1]);
-                                made.Segments.Add(new QuadraticBezierSegment(Plain(bends.Points[i]) + (Moved(was, at) + Moved(bends.Points[i + 1], q)) / 2, q, stroked));
+                                made.Segments.Add(new QuadraticBezierSegment(Control(bends.Points[i], was, bends.Points[i + 1], at, q, (Moved(was, at) + Moved(bends.Points[i + 1], q)) / 2), q, stroked));
                                 was = bends.Points[i + 1]; at = q;
                             }
                             break;

@@ -42,7 +42,9 @@ namespace Roda.MenuBar
             setupProgramsMenu();
             setupPlacesMenu();
             setupMachinesMenu();   // 2120
+#if RODAPE
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
+#endif
 #if !RODAPE
             updateHead();   // 2613A: a feature desktop's bar has no column
 #endif

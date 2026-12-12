@@ -150,13 +150,11 @@ namespace Roda.Settings.Tests
         [Fact]
         public void Flat_icon_buttons_keep_a_minimum_width_and_gap()
         {
-            Assert.True(Roda.Common.BarLayout.IconButtonWidth >= 30, "each icon button at least 30 DIP wide");
+            Assert.True(Roda.Common.BarLayout.IconButtonWidth >= 36, "each icon button at least 36 DIP wide");
             Assert.True(Roda.Common.BarLayout.IconButtonGap >= 10, "at least 10 DIP between two buttons");
             string cs = Src("Roda.MenuBar", "BarIcons.cs");
             Assert.Contains("item.MinWidth = BarLayout.IconButtonWidth", cs);
             Assert.Contains("new Thickness(BarLayout.IconButtonGap / 2, 2, BarLayout.IconButtonGap / 2, 2)", cs);
-            string stacks = Src("Roda.MenuBar", "StacksContainer.xaml.cs");
-            Assert.Contains("FoldedVisibleCount(buttons.Count, BarLayout.IconButtonStep", stacks);   // fold, never squeeze
         }
 
         [Theory]

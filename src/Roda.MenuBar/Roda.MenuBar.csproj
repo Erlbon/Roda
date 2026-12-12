@@ -20,6 +20,13 @@
 		<ProjectReference Include="..\Roda.VirtualDesktops\Roda.VirtualDesktops.csproj" />
 	</ItemGroup>
 
+	<!-- Roda change (12 Dec 2026): the folder and drive buttons and their pop-up are RodaPE's only. The desktop build has
+	     none; drive access is to be built as Roda's own. -->
+	<ItemGroup Condition="'$(RodaPE)'!='true'">
+		<Page Remove="StacksContainer.xaml;StacksScroller.xaml" />
+		<Compile Remove="StacksContainer.xaml.cs;StacksScroller.xaml.cs" />
+	</ItemGroup>
+
 	<!-- Roda addition (10 Dec 2026, Spoke-Capio slice 5): "Add recommended programs" in the Programs menu (desktop build) -->
 	<ItemGroup Condition="'$(RodaPE)'!='true'">
 		<ProjectReference Include="..\Roda.Programs\Roda.Programs.csproj" />
