@@ -125,6 +125,14 @@ namespace Roda.MenuBarExtensions
             }
         }
 
+        /// <summary>868: the same as "Open as administrator" in the Programs menu.</summary>
+        public void StartAsAdministrator(PinnedProgram program)
+        {
+            ApplicationInfo app = App(program);
+            if (app == null || app.IsStoreApp) return;
+            _appGrabber.LaunchProgramVerb(app, "runas");
+        }
+
         public void Unpin(PinnedProgram program)
         {
             ApplicationInfo app = App(program);
