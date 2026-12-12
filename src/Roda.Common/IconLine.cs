@@ -44,6 +44,25 @@ namespace Roda.Common
 #endif
         }
 
+        /// <summary>Set on a path in an icon set's XAML: the drawing is shown this many times as large, on whole screen
+        /// pixels and in the thin line (<see cref="Sharpen"/>). Does nothing in RodaPE.</summary>
+        public static readonly DependencyProperty DrawnAtProperty = DependencyProperty.RegisterAttached(
+            "DrawnAt", typeof(double), typeof(IconLine), new PropertyMetadata(0.0, OnDrawnAtChanged));
+
+        public static double GetDrawnAt(DependencyObject o) => (double)o.GetValue(DrawnAtProperty);
+
+        public static void SetDrawnAt(DependencyObject o, double value) => o.SetValue(DrawnAtProperty, value);
+
+        private static void OnDrawnAtChanged(DependencyObject o, DependencyPropertyChangedEventArgs e)
+        {
+#if !RODAPE
+            if (!(o is Path path) || !((double)e.NewValue > 0)) return;
+            // once loaded, when its Data and size have been read
+            path.Loaded -= SharpenDrawnAt;
+            path.Loaded += SharpenDrawnAt;
+#endif
+        }
+
         // ---- sharp: the drawing set on whole screen pixels (12 Dec 2026) ----
         // The bar's icons were drawn on a 16 grid and shown 1.4 times as large, so their lines fell between pixels and
         // blurred. Here the enlargement goes into the drawing itself: every point is moved to the middle of a screen
@@ -194,6 +213,13 @@ namespace Roda.Common
             System.ComponentModel.DependencyPropertyDescriptor.FromProperty(Path.DataProperty, typeof(Path));
 
         [ThreadStatic] private static bool _applying;
+
+        private static void SharpenDrawnAt(object sender, RoutedEventArgs e)
+        {
+            var path = (Path)sender;
+            path.Loaded -= SharpenDrawnAt;
+            Sharpen(path, GetDrawnAt(path));
+        }
 
         private static void SharpenWhenLoaded(object sender, RoutedEventArgs e)
         {
