@@ -167,6 +167,9 @@ namespace Roda.Programs
             }
         }
 
+        /// <summary>2833 (E6): how long Roda waits for RodaPrograms.exe: a little past the helper's own limit (4.25 hours).</summary>
+        internal static readonly TimeSpan HelperWaitLimit = TimeSpan.FromHours(4.5);
+
         internal static string HelperPath => Path.Combine(AppContext.BaseDirectory, "RodaPrograms.exe");
 
         internal static string HelperArguments(OperationKind kind, string source, string id, string resultFile, bool accept) =>
@@ -192,7 +195,20 @@ namespace Roda.Programs
                     WindowStyle = ProcessWindowStyle.Hidden,
                 };
                 using Process p = Process.Start(start);
-                await p.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+                // 2833 (E6): RodaPrograms.exe limits itself; this is the backstop, so the lock for program work is
+                // never held for ever. Roda cannot end an elevated program, so it is left to end on its own.
+                using (var overrun = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+                {
+                    overrun.CancelAfter(HelperWaitLimit);
+                    try
+                    {
+                        await p.WaitForExitAsync(overrun.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        throw new TimeoutException($"RodaPrograms.exe did not finish within {HelperWaitLimit.TotalHours:0.#} hours.");
+                    }
+                }
                 if (!File.Exists(resultFile))
                     return Fail(OperationOutcome.Failed, F("RodaPrograms.exe ended without a result (exit code {0}).", p.ExitCode));
                 return JsonSerializer.Deserialize<OperationResult>(File.ReadAllText(resultFile))
@@ -202,7 +218,7 @@ namespace Roda.Programs
             {
                 return Fail(OperationOutcome.Refused, L("Not done: Chocolatey needs administrator rights, and the prompt was answered no."));
             }
-            catch (Exception ex) when (ex is Win32Exception or IOException or JsonException)
+            catch (Exception ex) when (ex is Win32Exception or IOException or JsonException or TimeoutException)
             {
                 return Fail(OperationOutcome.Failed, ex.Message);
             }
