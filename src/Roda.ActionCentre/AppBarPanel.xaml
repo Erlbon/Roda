@@ -126,7 +126,7 @@
                 </Grid.RowDefinitions>
                 <StackPanel x:Name="PhoneHead" Grid.Row="0" Margin="2,4,2,10"/>
                 <StackPanel x:Name="PhoneSwitch" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12"/>
-                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <ScrollViewer x:Name="PhoneScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" Focusable="False">
                     <StackPanel x:Name="PhoneBody"/>
                 </ScrollViewer>
                 <Border x:Name="PhoneFoot" Grid.Row="3" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0" Margin="0,6,0,0">

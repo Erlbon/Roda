@@ -66,10 +66,11 @@ namespace Roda.ActionCentre
         {
             _panel = new AppBarPanel(_options, _programs, line => AppBarLines.PickWindow(line, _windows.LastUsed));
             _panel.PinChanged += OnPinChanged;
+            _panel.WidthChanged += OnWidthChanged;
             _programs.PinnedChanged += OnPinnedChanged;
             _windows.IconsArrived += MarkDirty;
             _edges.StripEntered += OnStripEntered;
-            _edges.Build(_options.Pinned, AppBarPanel.PanelWidthDip);
+            _edges.Build(_options.Pinned, _panel.WidthDip);
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
             _edgeTimer.Tick += OnTick;
@@ -119,7 +120,7 @@ namespace Roda.ActionCentre
             {
                 if (_panel == null) return;
                 _edges.Close();
-                _edges.Build(_options.Pinned, AppBarPanel.PanelWidthDip);
+                _edges.Build(_options.Pinned, _panel.WidthDip);
                 if (_panel.IsShown && _edges.Current != null) _panel.MoveTo(TargetFor(_edges.Current));
             }), DispatcherPriority.Background);
         }
@@ -127,12 +128,29 @@ namespace Roda.ActionCentre
         private void OnPinChanged()
         {
             if (_edges.Current == null) return;
-            _edges.SetPinned(_options.Pinned, AppBarPanel.PanelWidthDip);
+            _edges.SetPinned(_options.Pinned, _panel.WidthDip);
             _panel.Dispatcher.BeginInvoke(new Action(() => { if (_panel != null && _edges.Current != null) _panel.MoveTo(TargetFor(_edges.Current)); }),
                 DispatcherPriority.Background);
         }
 
-        private static System.Drawing.Rectangle TargetFor(EdgeStrip strip) => EdgeStripSet.TargetFor(strip, AppBarPanel.PanelWidthDip);
+        private System.Drawing.Rectangle TargetFor(EdgeStrip strip) => EdgeStripSet.TargetFor(strip, _panel?.WidthDip ?? AppBarPanel.PanelWidthDip);
+
+        /// <summary>2665A: the panel widened (the phone's screen docked) or narrowed again. It keeps its new width's
+        /// space while pinned, and moves to its new place when open.</summary>
+        private void OnWidthChanged()
+        {
+            if (_panel == null) return;
+            if (_options.Pinned && _edges.Current != null) _edges.SetPinned(true, _panel.WidthDip);
+            if (!_panel.IsShown) return;
+            if (_edges.Current != null) _panel.MoveTo(TargetFor(_edges.Current));
+            else
+            {
+                // no strips (the preview rig): the primary screen's left edge
+                System.Drawing.Rectangle wa = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea;
+                double scale = System.Windows.Media.VisualTreeHelper.GetDpi(_panel).DpiScaleX;
+                _panel.MoveTo(new System.Drawing.Rectangle(wa.Left, wa.Top, (int)Math.Round(_panel.WidthDip * scale), wa.Height));
+            }
+        }
 
         /// <summary>Called by the host application when full-screen programs start or stop: the app bar stays shut on
         /// a screen that has one (as the action centre).</summary>
