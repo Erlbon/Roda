@@ -20,6 +20,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Roda's helper on the phone (2742A, the apps' icons): built from PhoneHelper\src by PhoneHelper\build.ps1 and
+         kept as built, so Roda builds without a Java kit. Sent to the phone through adb; never installed there. -->
+    <EmbeddedResource Include="PhoneHelper\roda-phone-icons.jar" LogicalName="Roda.Machines.roda-phone-icons.jar" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Roda.Places\Roda.Places.csproj" />
   </ItemGroup>
 
