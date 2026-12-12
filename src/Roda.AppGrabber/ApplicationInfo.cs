@@ -191,18 +191,18 @@ namespace Roda.AppGrabber
                     _iconLoading = true;
                     _iconTries++;
 
-                    Task.Factory.StartNew(() =>
+                    // 2833 (B2, 12 Dec 2026): on Roda's icon worker, which has a time limit per icon and gives a kind of
+                    // file that missed twice the plain icon for the session (it used to be ManagedShell's icon thread,
+                    // which one hung icon handler stopped for good). A miss is logged there.
+                    IconWork.Shared.Run(IconKind, () =>
                     {
-                        ImageSource result = null;
+                        ImageSource loaded = GetAssociatedIcon();
+                        if (loaded != null && !loaded.IsFrozen && loaded.CanFreeze) loaded.Freeze();
+                        return loaded;
+                    }).ContinueWith(done =>
+                    {
+                        ImageSource result = done.Status == TaskStatus.RanToCompletion ? done.Result : null;
                         bool fallback = false;
-                        try
-                        {
-                            result = GetAssociatedIcon();
-                        }
-                        catch (Exception ex)
-                        {
-                            ShellLogger.Warning($"ApplicationInfo: no icon for {Name} ({Path}): {ex.Message}");
-                        }
 
                         if (result == null)
                         {
@@ -223,7 +223,7 @@ namespace Roda.AppGrabber
                         if (fallback) _iconFailedAt = DateTime.UtcNow;
                         if (result != null && (icon == null || !fallback)) Icon = result;
                         _iconLoading = false;
-                    }, CancellationToken.None, TaskCreationOptions.None, IconHelper.IconScheduler);
+                    }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
                 }
 
                 return icon;
@@ -234,6 +234,9 @@ namespace Roda.AppGrabber
                 OnPropertyChanged();
             }
         }
+
+        /// <summary>2833 (B2): what counts as one kind for the icon worker's misses.</summary>
+        public string IconKind => IsStoreApp ? nameof(IsStoreApp) : IconWork.KindOf(Path);
 
         public bool IsStoreApp
         {
