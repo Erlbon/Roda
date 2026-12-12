@@ -84,6 +84,17 @@ Section "Roda (required)" secRoda
   ; earlier setup put in $INSTDIR\Wallpapers where they are (File /r adds and replaces, it deletes nothing).
   File /r "${SRCDIR}\*.*"
 
+  ; 2825 (12 Dec 2026): the search helper's sign-in task runs with administrator rights, so it must not name a program
+  ; in this folder, which the user's own programs can write. A task made by an older Roda still does. The new helper,
+  ; run here as you, runs that task once; started that way it has the task's rights, copies itself to
+  ; %ProgramFiles%\Roda\SearchHost (administrators only), points the task there and carries on from the copy. No
+  ; prompt. With fast search off, or the task already moved, it does nothing. At most a minute.
+  IfFileExists "$INSTDIR\RodaSearchHost.exe" 0 helperDone
+    DetailPrint "Checking the file search helper"
+    nsExec::Exec /TIMEOUT=60000 '"$INSTDIR\RodaSearchHost.exe" --after-update'
+    Pop $0
+  helperDone:
+
   CreateDirectory "$SMPROGRAMS\Roda"
   CreateShortcut "$SMPROGRAMS\Roda\Roda.lnk" "$INSTDIR\Roda.exe"
   CreateShortcut "$SMPROGRAMS\Roda\Make Roda my shell.lnk" "$INSTDIR\Roda.exe" "/makeshell=true"
@@ -192,6 +203,22 @@ Section "Uninstall"
   IfFileExists "$2\Roda\w11ppi-panel-off.txt" 0 panelDone
     ExecShellWait "runas" "$INSTDIR\Roda.exe" "/w11ppi-panel on"
   panelDone:
+
+  ; 2825 (12 Dec 2026): the search helper's sign-in task and its copy in %ProgramFiles%\Roda\SearchHost go, with
+  ; administrator rights (Windows asks). A task left behind would start, as administrator, whatever is later put where
+  ; Roda was. Asked only when fast search was turned on.
+  StrCpy $3 "0"
+  IfFileExists "$PROGRAMFILES64\Roda\SearchHost\*.*" 0 +2
+    StrCpy $3 "1"
+  nsExec::Exec 'schtasks.exe /query /tn "Roda search"'
+  Pop $0
+  ${If} $0 == "0"
+    StrCpy $3 "1"
+  ${EndIf}
+  ${If} $3 == "1"
+  ${AndIf} ${FileExists} "$INSTDIR\RodaSearchHost.exe"
+    ExecShellWait "runas" "$INSTDIR\RodaSearchHost.exe" "--uninstall"
+  ${EndIf}
 
   ; 11 Dec 2026: one's own mouse cursors come back, if Roda's are in use (their files go with Roda's folder)
   ExecWait '"$INSTDIR\Roda.exe" /cursors-back'
