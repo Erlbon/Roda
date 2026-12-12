@@ -86,7 +86,7 @@ corners like every other box. Open to come back to.
 What already fits: the menu bar is symmetrical round the desktop button at the screen's middle (2612B); the eight-spoke
 wheel is Roda's mark; the volume controls use a stepped edge and a stepped line (3ag); the Dark palette is slate with
 amber; the type is Jost, drawn after Futura (2720, 2721; PR #118). What pulls against it today: the menu bar's left side is icons
-only (2616A; a setting for names beside them is decided, off by default, 2680A, not built); the Settings menu follows Windows' own tree and words (3u). How the direction is made concrete is open
+only (2616A; a setting for names beside them is built, off by default, 2680A); the Settings menu follows Windows' own tree and words (3u). How the direction is made concrete is open
 (section 11).
 
 **Borrowed from elementary OS** (Erlend, 11 Dec 2026: "We can steal, I mean borrow, some principles from elemental
@@ -349,7 +349,7 @@ the review section or card that raised it.
 | Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
 | Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
 | Depth beyond the menu bar: the menu bar's buttons are settled (flat at rest, raised on hover, pushed in while open; section 1). Open: whether the window bar's buttons, menus' rows, panels and windows follow the same way, the pressed state drawn the same everywhere, and the light's direction written as theme keys | The depth principle (section 1); PR #117 |
-| Novice first: the words of the Settings menu (Windows' terms or Roda's). Settled: names beside the menu bar's five fixed icons are a setting, off by default (2680A, Erlend 12 Dec 2026; not built) | The direction; 2680; 3u |
+| Novice first: the words of the Settings menu (Windows' terms or Roda's). Settled: names beside the menu bar's five fixed icons are a setting, off by default (2680A, Erlend 12 Dec 2026; built, PR #182) | The direction; 2680; 3u |
 | What the accent (amber, or blued steel in the Metal themes) means: one meaning ("you are here") or a short list, and which uses in section 5 move to the text colour or a new key | Review 2, item 6 of section 4 |
 | One switcher: which of the window bar, Window list, Switch and Alt+Tab is primary, and whether Roda takes Alt+Tab | Review 3.2, goal 3; ROADMAP 4 (task switcher); 1611B |
 | One front door for search: the head's search, the status panel's box and Alt+Space (also Windows' window menu) | Review 2; 1629B; ROADMAP 5 |
