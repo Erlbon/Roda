@@ -96,6 +96,18 @@ namespace Roda.FeatureDesktops
 
         private async void Done()
         {
+            // 12 Dec 2026, card 2833: an async void's error goes to nobody, so it has its own guard; the dialog stays
+            // open and usable
+            try { await DoneCore(); }
+            catch (System.Exception ex)
+            {
+                _checking = false;
+                System.Diagnostics.Trace.WriteLine("Web page dialog: " + ex);
+            }
+        }
+
+        private async System.Threading.Tasks.Task DoneCore()
+        {
             if (_checking) return;
             string address = WebRules.Normalise(_address.Text);
             if (address == null)
