@@ -27,7 +27,16 @@ namespace Roda.Common
                         if (hotKey.Action != null)
                         {
                             ShellLogger.Debug(string.Format("HotKey {0} pressed", hotKey.Key.ToString()));
-                            hotKey.Action.Invoke(hotKey);
+                            // 12 Dec 2026, card 2833 (B4): a key's action that fails (a menu toggled on a bar that
+                            // is closing) costs that one press, not an error box for the whole of Roda.
+                            try
+                            {
+                                hotKey.Action.Invoke(hotKey);
+                            }
+                            catch (Exception ex)
+                            {
+                                ShellLogger.Error($"HotKey {hotKey.Key}: its action failed: {ex}");
+                            }
                         }
 
                         handled = true;
