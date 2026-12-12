@@ -542,8 +542,7 @@ namespace Roda.MenuBar
         private PhoneIconStore Icons()
         {
             lock (_gate)
-                return _icons ??= new PhoneIconStore(System.IO.Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roda", "PhoneIcons"));
+                return _icons ??= new PhoneIconStore(Roda.Places.RodaFolder.InLocalData("PhoneIcons"));
         }
 
         /// <summary>Stops reading icons; the next WantIcons starts again. Call with the gate held.</summary>

@@ -170,9 +170,13 @@ namespace Roda.ActionCentre
         private void DrawPairing()
         {
             HeadLines("Add your phone", null);
-            Step(1, "Turn on Developer options", "In the phone's Settings, open About phone and tap Build number seven times.");
-            Step(2, "Turn on Wireless debugging", "Settings, System, Developer options, Wireless debugging. The phone and this PC must be on the same Wi-Fi.");
-            Step(3, "Scan this code", "In Wireless debugging, tap Pair device with QR code.");
+            // 12 Dec 2026 (Erlend: "We need more text ... how to enable developer mode, where the wireless developer
+            // mode is located"): each step says where the setting is, and the same Wi-Fi is a step of its own, as it
+            // is what a first try stumbles on
+            Step(1, "Turn on Developer options", "On the phone, open Settings, then About phone, and tap Build number seven times. On a Samsung, Build number is under Software information. The phone asks for your PIN and then says you are a developer.");
+            Step(2, "Put the phone on this PC's Wi-Fi", "The phone and this PC must be on the same network. Mobile data or a guest network does not work.");
+            Step(3, "Turn on Wireless debugging", "Open Settings, then System, then Developer options. On a Samsung, Developer options is at the bottom of Settings. Scroll down to Debugging, turn on Wireless debugging and tap Allow.");
+            Step(4, "Scan this code", "Tap the words Wireless debugging, not the switch, to open it. Tap Pair device with QR code and point the phone's camera at the code below.");
 
             bool[,] code = _phone.PairingCode;
             if (code != null)
@@ -185,6 +189,8 @@ namespace Roda.ActionCentre
             wait.HorizontalAlignment = HorizontalAlignment.Center;
             wait.Margin = new Thickness(0, 0, 0, 10);
             PhoneBody.Children.Add(wait);
+            Para("Nothing happens? Check that the phone is on the same Wi-Fi as this PC. Wireless debugging turns itself off when the phone leaves the Wi-Fi; turn it on again.", muted: true);
+            Para("Or use a USB cable: turn on USB debugging in Developer options and plug the phone in. Roda then offers to use it.", muted: true);
             PhoneFootLines.Children.Add(FootLine("Cancel", null, () => _phone.CancelPairing()));
         }
 
