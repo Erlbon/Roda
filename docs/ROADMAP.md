@@ -1481,6 +1481,61 @@ changed copies. Roda never ships game files or a console's own system files (BIO
   E6) would take the GPL.
 - DuckStation is out as a fetched part (2803); PlayStation goes through the libretro cores.
 
+### ares against RetroArch (checked 12 Dec 2026)
+
+Erlend, 12 Dec 2026: "check if an ares libretro core exists- Or if Ares is the better choice".
+
+**No ares libretro core exists.** libretro's core list has none (only bsnes and higan cores for the Super Nintendo),
+no repository for one was found on GitHub, and the request in ares's own tracker (issue 1375, "libretro target
+support") has been open since 2024 with no work on it. ares does not need one to be used: it is a program that can be
+started with a game.
+
+| Point | ares | RetroArch with cores |
+|---|---|---|
+| Licence | ISC for the whole, with BSD notices for a few parts. May be shipped inside Roda's installer, and its code may sit in a Spoke | GPL-3.0, and one licence per core. A fetched part only |
+| Consoles | NES, Super Nintendo, Game Boy, Game Boy Color, Game Boy Advance, Master System, Game Gear, Mega Drive, Mega CD, 32X, N64, PlayStation, Saturn, PC Engine, Neo Geo, Neo Geo Pocket, WonderSwan, Atari 2600, ColecoVision, MSX, ZX Spectrum and a few more | The same and more: Nintendo DS, PSP, Dreamcast, arcade, DOS, Amiga, C64 |
+| Started by Roda | `ares --kiosk --fullscreen --system <name> --settings-file <path> <game>`; any setting can be given on the line. One program, one settings file | `retroarch -L <core> <game>`, a settings file, and a core to fetch and choose per console |
+| Speed | Its README: it trades speed for clear code. Heavier on the processor, most of all for N64, PlayStation and Saturn | Faster cores to choose from for weak PCs |
+| Extras | Save states, shaders. Not found: play over the network, achievements | Play over the network, achievements, rewind, many shaders |
+| State | Release v148 of 30 May 2026, builds for Windows x64 and ARM64, about 520 open issues | Changed daily |
+
+A first trial is below. Still not tried: ares on a room's screen, how well its PlayStation and Saturn parts run
+games, and its speed on an ordinary PC.
+
+**Conclusion:** ares is the better first engine for the consoles it covers. It removes the licence puzzle (no cores to
+pick, no non-commercial ones, Mega CD and 32X included), it can come with Roda with nothing to fetch (MSJW), and it
+is the one engine whose code could later run inside Spoke-Otium under a permissive licence (step E6). RetroArch stays
+as the second part, fetched on a yes, for what ares lacks. This is option D of 2800.
+
+### ares tried in the test VM (12 Dec 2026)
+
+ares v148 (x64) in the Hyper-V VM `Roda-Test`: Windows 11 IoT Enterprise LTSC, 4 processor cores, 4 GB, no graphics
+card (Hyper-V's basic video, OpenGL 1.1 only), no sound device, Explorer as the shell (Roda is not installed in it).
+The games were the 240p Test Suite v0.23 (GPL-2.0) for NES, Game Boy and Game Boy Advance. ares was started by a
+script, as Roda would start it; the screen was read from the host.
+
+| Point | What happened | What Roda must do |
+|---|---|---|
+| Start | The window was up 0.1 to 1.7 s after the start (0.2 s most times) | Nothing |
+| Kiosk and full screen | The picture fills the screen with no title bar, menu or status bar, and covers the taskbar. An ordinary ares window with a title bar sits hidden behind it | Keep the hidden window out of the window list |
+| Focus | ares does not take the focus when another program starts it. Given the focus by the starter, it keeps it | Give ares the focus after the start |
+| Video | With its own choice (OpenGL 3.2) ares crashed on this PC (0xC0000005) and did not fall back. With Direct3D 9.0 it ran | Choose the video driver; start again with Direct3D when the first start dies |
+| Sound | No sound device: one line of warning, and ares ran on | Nothing |
+| Settings file | `--settings-file` is read and is written at a clean exit; its folder must exist. A file written from outside, with the video driver in it, was obeyed. `--setting` on the line holds for that run only. ares also writes a small file of window positions beside `ares.exe` | Write the settings file; keep ares in a folder it may write to |
+| Keys and buttons | Nothing is mapped from the start: every button of every pad is empty. Keyboard bindings written into the file (`0x1/0/<key number>` on the pad's lines, the key's number being its place in the key list of ares's source) work: the arrow keys and two buttons reached the game in kiosk and full screen, and moved the test's menu. A first try failed because the numbers were counted wrongly, not because of ares | Write the bindings for the keyboard. A controller's bindings carry the controller's own name and are not tried |
+| Closing | A close message to the window with the title ends ares cleanly (exit code 0, settings saved). A close message to the picture's window does nothing | Close the titled window; kill only after a wait |
+| The console's name | Without `--system`, a `.gb` file gave "Multiple possible game types detected" and ares ended | Always name the console |
+| A missing system file | Game Boy Advance: "firmware is missing or invalid. Game Boy Advance - BIOS (World) is required to play this game", written to its output; no window stays up | Check for the file before the start (2804A) |
+| Exit code | 0 in both failures above | Read ares's output, never the exit code |
+| Speed | The NES test ran at about 230 pictures a second, close to four times too fast, using 140 to 150 % of one core, 88 MB and 15 threads. With no sound device nothing held it to the console's own speed | Make sure the speed is held when there is no sound device; measure the heavier consoles on an ordinary PC |
+
+Not tried: a controller, sound, saves and save states, any console past the NES running a game (Game Boy needs its
+name given, Game Boy Advance its system file), and ares on a room's screen.
+
+**What it means:** Roda can start and stop ares as planned, and kiosk mode shows nothing of ares's own interface.
+Four things ares leaves to Roda: the video driver, the focus, every key and button binding, and the speed when there
+is no sound device. The keyboard is proven; a controller is the part of input still to try.
+
 ### The plan (steps, not cards)
 
 | Step | What | Where | Notes |
@@ -1494,11 +1549,11 @@ changed copies. Roda never ships game files or a console's own system files (BIO
 
 ### Questions for Erlend (2800-2806; 2805 answered)
 
-The recommended option is A in each.
+The recommended option is A in each, except 2800 (D).
 
 | Question | Options |
 |---|---|
-| 2800 The first engine | **A** RetroArch as a fetched part · B EmulatorJS in a web view · C Otium's own libretro front end from the start |
+| 2800 The first engine | A RetroArch as a fetched part · B EmulatorJS in a web view · C Otium's own libretro front end from the start · **D** (added 12 Dec 2026, now recommended) ares first, for the consoles it covers; RetroArch as a second part for the rest |
 | 2801 Where the games are | **A** Roda asks once for a games folder and remembers it, more can be added · B a fixed `Games` folder in the Roda folder · C Roda searches the whole PC |
 | 2802 Which cores Roda offers | **A** only cores whose licence allows free use and sharing, one chosen per console by Roda · B every core RetroArch offers, the person chooses |
 | 2803 Newer consoles (GameCube and later) | **A** found and started when the person has the emulator, one Later line for fetching them as parts · B fetched as parts now · C left out |
