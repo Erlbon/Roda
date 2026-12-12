@@ -20,6 +20,9 @@ namespace Roda.ActionCentre
     {
         private IPhoneRoom _phone;
         private string _phoneView = PhoneRoomRules.Screen;
+        private DecoBorder _dockSpot;        // where the docked screen goes (2740A), while it is drawn
+        private DispatcherTimer _dockGrace;  // stops the docked screen a while after the panel closed
+        private bool _phoneScrollHooked;
 
         /// <summary>The Phone room's stage now (for the control channel's state); null when there is no Phone room.</summary>
         public string PhoneStage => _phone?.Stage.ToString();
@@ -84,6 +87,8 @@ namespace Roda.ActionCentre
             }
             PhoneSwitch.Visibility = PhoneSwitch.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             PhoneFoot.Visibility = PhoneFootLines.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            UpdateDock();
+            Dispatcher.BeginInvoke(new Action(PlaceDocked), DispatcherPriority.Loaded);   // once the spot has its size
         }
 
         private TextBlock PhoneTitle(string text)
@@ -222,6 +227,11 @@ namespace Roda.ActionCentre
             if (_phoneView == PhoneRoomRules.AppsView) DrawApps(stage);
             else DrawScreen(stage);
             if (stage == PhoneRoomStage.Away) PhoneFootLines.Children.Add(FootLine("Try now", "Roda also tries by itself", () => _phone.Refresh()));
+            if (stage == PhoneRoomStage.Ready && _phoneView == PhoneRoomRules.Screen)
+            {
+                if (_phone.OwnWindow) PhoneFootLines.Children.Add(FootLine("Dock it in the room", "The screen shows here, in the panel", () => { _phone.SetOwnWindow(false); RebuildPhone(); }));
+                else PhoneFootLines.Children.Add(FootLine("Open in its own window", "Remembered; dock it here again at any time", OpenOwnWindow));
+            }
             if (_phoneView == PhoneRoomRules.AppsView && stage == PhoneRoomStage.Ready) PhoneFootLines.Children.Add(FootLine("Read the apps again", null, () => _phone.RefreshApps()));
             PhoneFootLines.Children.Add(FootLine("Stop using this phone", "Roda forgets it; add it again at any time", () => _phone.Forget()));
         }
@@ -254,10 +264,25 @@ namespace Roda.ActionCentre
             PhoneSwitch.Children.Add(frame);
         }
 
-        // The whole phone (2742A): a phone-shaped picture; a click shows its screen in a window of its own (docking it
-        // in the room comes later). Under it Android's three buttons (2741A).
+        private void OpenOwnWindow()
+        {
+            _phone.SetOwnWindow(true);
+            _phone.ShowScreen();
+            RebuildPhone();
+        }
+
+        // The whole phone (2742A): docked in the room (2740A, 2664C), or, sent to a window of its own or away, a
+        // phone-shaped picture; a click on it shows the screen in its own window. Under it Android's three buttons (2741A).
         private void DrawScreen(PhoneRoomStage stage)
         {
+            _dockSpot = null;
+            if (PhoneRoomRules.Docks(_room, stage, _phoneView, _phone.OwnWindow))
+            {
+                DrawDockSpot();
+                PhoneBody.Children.Add(NavButtons(stage));
+                return;
+            }
+
             var inner = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
             var name = Plain(_phone.PhoneName ?? "", 14);
             name.FontWeight = FontWeights.SemiBold;
@@ -279,11 +304,99 @@ namespace Roda.ActionCentre
             picture.MouseRightButtonUp += (s, e) =>
             {
                 e.Handled = true;
-                if (stage == PhoneRoomStage.Ready) ShowMenu(picture, new List<object> { Item("Open in its own window", true, () => PhoneDo("screen", () => _phone.ShowScreen())) });
+                if (stage == PhoneRoomStage.Ready) ShowMenu(picture, new List<object> { Item("Dock it in the room", true, () => { _phone.SetOwnWindow(false); RebuildPhone(); }) });
             };
             PhoneBody.Children.Add(picture);
             PhoneBody.Children.Add(NavButtons(stage));
         }
+
+        // ---- The docked screen (2740A, 2664C, 2665A) ----
+
+        /// <summary>A dark spot as tall as the room allows; scrcpy's borderless window is kept over it.</summary>
+        private void DrawDockSpot()
+        {
+            if (!_phoneScrollHooked)
+            {
+                _phoneScrollHooked = true;
+                PhoneScroll.SizeChanged += (s, e) => { if (_dockSpot != null && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) > 1) RebuildPhone(); };
+            }
+            var wait = Muted("Showing the screen...", 12);
+            wait.HorizontalAlignment = HorizontalAlignment.Center;
+            wait.VerticalAlignment = VerticalAlignment.Center;
+            _dockSpot = new DecoBorder
+            {
+                Height = Math.Max(240, PhoneScroll.ActualHeight - 52), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1),
+                Background = Brushes.Black, Margin = new Thickness(0, 0, 0, 6), Child = wait,
+            };
+            _dockSpot.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            _dockSpot.SizeChanged += (s, e) => PlaceDocked();
+            PhoneBody.Children.Add(_dockSpot);
+        }
+
+        private bool DockWanted => _phone != null && IsShown && !_sliding && PhoneRoomRules.Docks(_room, _phone.Stage, _phoneView, _phone.OwnWindow);
+
+        /// <summary>
+        /// Widens the panel while the screen is docked (2665A) and starts it; otherwise hides it, and stops it when the
+        /// panel stays closed a while (PhoneRoomRules.DockGrace).
+        /// </summary>
+        private void UpdateDock()
+        {
+            bool docks = _phone != null && PhoneRoomRules.Docks(_room, _phone.Stage, _phoneView, _phone.OwnWindow);
+            SetWidth(docks ? PhoneRoomRules.DockedWidthDip : PanelWidthDip);
+            if (_phone == null) return;
+            if (docks && IsShown)
+            {
+                _dockGrace?.Stop();
+                if (_phone.DockedWindow == IntPtr.Zero)
+                {
+                    var r = DockRect();
+                    if (r.Width > 0) PhoneDo("dock", () => _phone.Dock(r.X, r.Y, r.Width, r.Height));
+                }
+                PlaceDocked();
+                return;
+            }
+            HideDock();
+            if (_dockGrace == null)
+            {
+                _dockGrace = new DispatcherTimer { Interval = PhoneRoomRules.DockGrace };
+                _dockGrace.Tick += (s, e) =>
+                {
+                    _dockGrace.Stop();
+                    if (!DockWanted) PhoneDo("undock", () => _phone?.Undock());
+                };
+            }
+            if (!_dockGrace.IsEnabled) _dockGrace.Start();
+        }
+
+        /// <summary>The docked screen's place in device pixels: the spot, less its line, fitted to the phone's shape.</summary>
+        private (int X, int Y, int Width, int Height) DockRect()
+        {
+            if (_dockSpot == null || !_dockSpot.IsVisible || _dockSpot.ActualWidth < 10 || PresentationSource.FromVisual(_dockSpot) == null) return (0, 0, 0, 0);
+            Point corner = _dockSpot.PointToScreen(new Point(2, 2));
+            double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            return PhoneRoomRules.Fit((int)Math.Round(corner.X), (int)Math.Round(corner.Y),
+                                      (int)Math.Round((_dockSpot.ActualWidth - 4) * scale), (int)Math.Round((_dockSpot.ActualHeight - 4) * scale), _phone.ScreenAspect);
+        }
+
+        /// <summary>Puts the docked screen over its spot, above the panel (after the panel moved, slid in, or changed).</summary>
+        private void PlaceDocked()
+        {
+            if (!DockWanted) return;
+            IntPtr hwnd = _phone.DockedWindow;
+            if (hwnd == IntPtr.Zero) return;
+            var r = DockRect();
+            if (r.Width <= 0 || r.Height <= 0) return;
+            Native.PlaceTopmost(hwnd, r.X, r.Y, r.Width, r.Height);
+        }
+
+        private void HideDock()
+        {
+            IntPtr hwnd = _phone?.DockedWindow ?? IntPtr.Zero;
+            if (hwnd != IntPtr.Zero) Native.HideWindow(hwnd);
+        }
+
+        /// <summary>The panel is in place (slid in, or moved): the docked screen follows.</summary>
+        private void OnPanelPlaced() => PlaceDocked();
 
         /// <summary>Back, Home and Recent apps, drawn as Android draws them: a triangle, a ring and a square.</summary>
         private FrameworkElement NavButtons(PhoneRoomStage stage)

@@ -47,6 +47,9 @@ namespace Roda.MenuBar
         private CancellationTokenSource _cableLook;
         private readonly HashSet<string> _offered = new HashSet<string>();   // offered while plugged in (2744A)
         private string _offerSerial;                                         // the phone the offer on screen is for
+        private Process _docked;                                             // the screen docked in the room (2740A)
+        private IntPtr _dockedHwnd;
+        private readonly Dictionary<string, double> _aspects = new Dictionary<string, double>();   // height over width, per phone
         private const string OfferKey = "phone-cable";
 
         public event EventHandler Changed;
@@ -65,6 +68,8 @@ namespace Roda.MenuBar
                 _instance._usb.Changed += _instance.OnUsb;
             }
             catch (Exception ex) { ShellLogger.Warning("Phone room: no USB watch, so no offer on a cable: " + ex.Message); }
+            // the docked screen is hidden while the panel is closed; it must not outlive Roda
+            AppDomain.CurrentDomain.ProcessExit += (s, e) => _instance?.Undock();
             return _instance;
         }
 
@@ -169,9 +174,21 @@ namespace Roda.MenuBar
                 });
                 Ui(() => { if (_offerSerial == pick.Serial) ActionCentreHost.Instance?.Center.DismissKey(OfferKey); });
                 Set(PhoneRoomStage.Ready, pick, pick.Wireless ? L("Connected over Wi-Fi") : L("Connected with a USB cable"));
-                bool read;
-                lock (_gate) read = _appsFor != pick.Serial && !_readingApps;
+                bool read, sized;
+                lock (_gate)
+                {
+                    read = _appsFor != pick.Serial && !_readingApps;
+                    sized = _aspects.ContainsKey(pick.Serial);
+                }
                 if (read) RefreshApps();
+                if (!sized)
+                {
+                    // the phone's shape, for the docked screen: tall side over short side, as the phone is held
+                    var size = await adb.ScreenSizeAsync(pick.Serial).ConfigureAwait(false);
+                    double aspect = size == null ? 20.0 / 9.0 : Math.Max(size.Value.Width, size.Value.Height) / (double)Math.Min(size.Value.Width, size.Value.Height);
+                    lock (_gate) _aspects[pick.Serial] = aspect;
+                    Raise();
+                }
             }
             else if (pick?.State == PhoneState.Unauthorized) Set(PhoneRoomStage.Unauthorized, pick, null);
             else if (Remembered) Set(PhoneRoomStage.Away, null, L("Lost contact with the phone. Roda reconnects by itself when it is back."));
@@ -510,8 +527,120 @@ namespace Roda.MenuBar
             });
         }
 
+        // ---- The screen docked in the room (2740A, 2664C) ----
+
+        public double ScreenAspect
+        {
+            get
+            {
+                lock (_gate) return _phone != null && _aspects.TryGetValue(_phone.Serial, out double a) ? a : 20.0 / 9.0;
+            }
+        }
+
+        public bool OwnWindow => _settings.PhoneOwnWindow;
+
+        public void SetOwnWindow(bool own)
+        {
+            Ui(() => _settings.PhoneOwnWindow = own);
+            if (own) Undock();
+            else
+            {
+                // docked again: the screen's own window closes (one picture of the phone at a time)
+                Process own0;
+                lock (_gate) { _windows.TryGetValue("", out own0); _windows.Remove(""); }
+                Stop(own0);
+            }
+            ShellLogger.Info(own ? "Phone room: the screen opens in its own window" : "Phone room: the screen is docked in the room");
+            Raise();
+        }
+
+        public IntPtr DockedWindow
+        {
+            get { lock (_gate) return _docked != null && !_docked.HasExited ? _dockedHwnd : IntPtr.Zero; }
+        }
+
+        public void Dock(int x, int y, int width, int height)
+        {
+            var (phone, exe) = Ready();
+            if (phone == null || width <= 0 || height <= 0) return;
+            lock (_gate) if (_docked != null && !_docked.HasExited) return;   // runs, or is starting
+
+            Process p;
+            try
+            {
+                p = Scrcpy.Start(exe, new PhoneView
+                {
+                    Serial = phone.Serial, Title = phone.DisplayName, SoundOnPc = true,
+                    Borderless = true, AlwaysOnTop = true, X = x, Y = y, Width = width, Height = height,
+                });
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning("Phone room: the docked screen did not start: " + ex.Message);
+                return;
+            }
+            if (p == null) return;
+            p.EnableRaisingEvents = true;
+            p.Exited += (s, e) =>
+            {
+                lock (_gate) { if (_docked != p) return; _docked = null; _dockedHwnd = IntPtr.Zero; }
+                ShellLogger.Info("Phone room: the docked screen ended");
+                Raise();
+            };
+            lock (_gate) { _docked = p; _dockedHwnd = IntPtr.Zero; }
+            ShellLogger.Info("Phone room: the screen is starting, docked");
+
+            // scrcpy's window comes when the video starts; it is then kept out of the window bar and Alt+Tab
+            Task.Run(async () =>
+            {
+                for (int i = 0; i < 150; i++)
+                {
+                    await Task.Delay(100).ConfigureAwait(false);
+                    try
+                    {
+                        if (p.HasExited) return;
+                        p.Refresh();
+                        IntPtr h = p.MainWindowHandle;
+                        if (h == IntPtr.Zero) continue;
+                        ShowWindow(h, 0);   // hidden until the panel places it over the room
+                        long style = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
+                        SetWindowLongPtr(h, GWL_EXSTYLE, new IntPtr((style | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW));
+                        lock (_gate) { if (_docked == p) _dockedHwnd = h; }
+                        Raise();
+                        return;
+                    }
+                    catch (InvalidOperationException) { return; }
+                }
+                ShellLogger.Warning("Phone room: the docked screen showed no window in 15 seconds");
+            });
+        }
+
+        public void Undock()
+        {
+            Process p;
+            lock (_gate) { p = _docked; _docked = null; _dockedHwnd = IntPtr.Zero; }
+            if (p == null) return;
+            Stop(p);
+            ShellLogger.Info("Phone room: the docked screen stopped");
+            Raise();
+        }
+
+        private static void Stop(Process p)
+        {
+            if (p == null) return;
+            try { if (!p.HasExited) p.Kill(); }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception) { }
+            p.Dispose();
+        }
+
+        private const int GWL_EXSTYLE = -20;
+        private const long WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000;
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
+
         public void Forget()
         {
+            Undock();
             Phone phone;
             lock (_gate)
             {

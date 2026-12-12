@@ -153,6 +153,25 @@ namespace Roda.Machines
         /// <summary>"scrcpy --list-apps": after "List of apps:", one app a line, "* " for the phone's own apps and "- "
         /// for the others; the name is padded to 30 characters, then the package. A longer name puts the package on
         /// the next line.</summary>
+        /// <summary>
+        /// The phone's screen in pixels from "adb shell wm size": "Physical size: 1080x2400", and "Override size: ..."
+        /// when the owner changed it, which wins. Null when it cannot be read.
+        /// </summary>
+        public static (int Width, int Height)? ScreenSize(string output)
+        {
+            (int, int)? physical = null, over = null;
+            foreach (string line in (output ?? "").Split('\n'))
+            {
+                int colon = line.IndexOf(':');
+                if (colon < 0) continue;
+                string[] wh = line.Substring(colon + 1).Trim().Split('x');
+                if (wh.Length != 2 || !int.TryParse(wh[0], out int w) || !int.TryParse(wh[1], out int h) || w <= 0 || h <= 0) continue;
+                if (line.StartsWith("Override", StringComparison.OrdinalIgnoreCase)) over = (w, h);
+                else if (line.StartsWith("Physical", StringComparison.OrdinalIgnoreCase)) physical = (w, h);
+            }
+            return over ?? physical;
+        }
+
         public static IReadOnlyList<PhoneApp> Apps(string output)
         {
             var list = new List<PhoneApp>();
@@ -254,6 +273,9 @@ namespace Roda.Machines
 
         /// <summary>No title bar or frame: for the phone docked in the Phone room (2740A).</summary>
         public bool Borderless { get; init; }
+
+        /// <summary>Kept above other windows: the Phone room's docked screen sits over the topmost program panel.</summary>
+        public bool AlwaysOnTop { get; init; }
     }
 
     /// <summary>scrcpy's command line for a <see cref="PhoneView"/>. Kept apart from starting it, so it can be tested.</summary>
@@ -276,6 +298,7 @@ namespace Roda.Machines
             if (v.Width != null) a.Add("--window-width=" + v.Width.Value);
             if (v.Height != null) a.Add("--window-height=" + v.Height.Value);
             if (v.Borderless) a.Add("--window-borderless");
+            if (v.AlwaysOnTop) a.Add("--always-on-top");
             return a;
         }
 
@@ -387,6 +410,13 @@ namespace Roda.Machines
             foreach (var service in (await ServicesAsync(cancel).ConfigureAwait(false)).Where(s => !s.Pairing && !string.IsNullOrEmpty(s.Address)))
                 any |= await ConnectAsync(service.Address, cancel).ConfigureAwait(false);
             return any;
+        }
+
+        /// <summary>The phone's screen in pixels, upright (portrait as a phone holds it); null when it cannot be read.</summary>
+        public async Task<(int Width, int Height)?> ScreenSizeAsync(string serial, CancellationToken cancel = default)
+        {
+            var (ok, output) = await RunAsync(new[] { "-s", serial, "shell", "wm", "size" }, 8000, cancel).ConfigureAwait(false);
+            return ok ? PhoneParse.ScreenSize(output) : null;
         }
 
         /// <summary>Lets go of a phone on Wi-Fi ("Stop using this phone"); its pairing stays on the phone.</summary>
