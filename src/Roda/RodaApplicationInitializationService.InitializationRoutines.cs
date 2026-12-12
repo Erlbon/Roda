@@ -92,18 +92,32 @@ namespace Roda
 
         void IInitializationService.SetupWindowServices()
         {
-            foreach (var service in _host.Services.GetServices<IWindowService>())
+            // 12 Dec 2026, card 2824: each step in its own guard (Roda.Common.StartSteps). The bars are core: a failure
+            // stops the start with a CorePartFailedException, which RodaApplication.OnStartup turns into the "gave
+            // up" end when Roda is the shell. The desktop is optional: a failure is logged, the desktop is left off
+            // (DesktopManager.Initialize tidies up after itself) and the bars still come up. A bar on a screen other
+            // than the main one is guarded where it opens (AppBarWindowService.HandleScreenAdded).
+            var steps = new Roda.Common.StartSteps((part, ex) =>
+                _logger.LogError(ex, "Start: {Part} failed: {Message}", part, ex.Message));
+
+            steps.Core("the bars' services", () =>
             {
-                service.Register();
-            }
+                foreach (var service in _host.Services.GetServices<IWindowService>())
+                {
+                    service.Register();
+                }
+            });
             StartupTimer.ServicesMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, cards 407, 449)
             Roda.Common.Logging.StartupMarks.Mark("services");   // Roda addition (8 Dec 2026): fine laps
 
-            _host.Services.GetService<IDesktopManager>()?.Initialize();
+            if (!steps.Optional("the desktop", () => _host.Services.GetService<IDesktopManager>()?.Initialize()))
+            {
+                _logger.LogWarning("Start: the desktop is left off for this run.");
+            }
             StartupTimer.DesktopMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, cards 407, 449)
             Roda.Common.Logging.StartupMarks.Mark("desktop");
 
-            _host.Services.GetService<IWindowManager>()?.InitialSetup(); // opens the bars on each screen
+            steps.Core("the bars", () => _host.Services.GetService<IWindowManager>()?.InitialSetup()); // opens the bars on each screen
             StartupTimer.BarsMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, card 449)
             Roda.Common.Logging.StartupMarks.Mark("bars (rest)");
         }
