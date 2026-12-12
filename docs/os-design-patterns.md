@@ -162,6 +162,7 @@ The layout from section 3, shrunk into one folder:
     Users\<roda-user-id>\
         Settings\             what the user changed, plain JSON, no absolute paths
         Apps\<spoke-or-app>\{Settings,State,Cache}   Spokes' and Android apps' own data
+        Connections\          saved remote and tailnet machines, imported machines, paired phones; no secrets
     Hosts\<host-id>\          logs, caches, per-monitor places, the host's ACL record; never travels
 ```
 
@@ -180,6 +181,12 @@ user's work would live in Roda and every OS Roda runs would be a view onto it. *
 2026, 7.6 a): "No, Roda's stuff only".** The user's own files stay where the user keeps them; the Roda folder holds
 Roda's parts, Spokes, machines, Android apps' data and Roda's settings. Sharing a folder into a machine, if it comes,
 is a per-machine setting pointing at any folder, not a place inside the Roda folder.
+
+"Roda's stuff" means everything Roda makes or manages (Erlend confirmed, 12 Dec 2026): **machines** (disks and
+definitions in `Machines\<id>`; what the user saves inside a machine lives in its disk, so it is in the Roda folder
+too) and **connections** (saved remote and tailnet machines, imported machines, paired phones). Passwords and keys
+for those connections are the exception: they stay in a key store (Windows' Credential Manager today, perhaps
+Spoke-Ego later), never as plain files in a folder that is meant to be copied by hand.
 
 ### 7.5 Risks specific to Roda
 
@@ -211,6 +218,7 @@ is a per-machine setting pointing at any folder, not a place inside the Roda fol
 
 - a. ~~Does the Roda folder hold the user's own files, or only Roda's parts, machines and settings?~~ **Decided 12 Dec
   2026, Erlend: "No, Roda's stuff only".** No `Files` folder; the user's files stay outside the Roda folder.
+  Machines and connections are Roda's stuff and stay in; their secrets go in a key store (7.4).
 - b. One Roda folder per PC with a `Users` level inside, or one folder per user?
 - c. Should the folder carry Roda for more than one OS (`System\<platform>`), or fetch the right build on arrival?
 - d. Are machine definitions stored engine-neutral (a QEMU machine that opens on Linux with KVM as well as on Windows
