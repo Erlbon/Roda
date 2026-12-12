@@ -223,7 +223,8 @@ there and here.
 | Menu bar height | 29 | 1803A |
 | Window bar height | 44 | `RodaBar.BarHeight` (120B) |
 | Menu bar icon button | At least 30 wide, 25 high, at least 10 between buttons; the drawing about 21. Minimums: what does not fit folds into », nothing is squeezed (PR #117) | `BarLayout.IconButtonWidth`, `IconButtonGap`; `BarIcons.ButtonHeight` |
-| Status icons (volume, search and the rest) | 24, stroke 1.9, in the text colour | `StatusIcons.BarSize` (2594A) |
+| Status icons (volume, search and the rest) | 24, one thin line of 1.1 (RodaPE 1.9), in the text colour | `StatusIcons.BarSize` (2594A), `IconLine` (2790-2799) |
+| Menu bar wheel | 19, rim and spokes in the thin line | `WheelMark` (12 Dec 2026) |
 | Desktop button coin | 25, the number 15 bold, the name 14.5 bold | 2610C |
 | Status panel, and its head | 380 | `PanelWindow.PanelWidthDip`, `StatusColumn.HeadWidth` |
 | Window bar foot | 150 closed, 380 open or pinned | `StatusColumn` (2614B) |
@@ -343,7 +344,7 @@ the review section or card that raised it.
 
 | Question | Source |
 |---|---|
-| The art deco look made concrete. The typeface is decided: Jost for text and titles (2720, 2721; PR #118), Atkinson Hyperlegible Next at 11 px and below (2725; PR #120). Corners and ornament are decided (2722 cut, 2723 double lines, 2724 no round icons for now), from the page https://claude.ai/artifact/65Bj6GomPy41pRmoR6U5GX (corners: cut, stepped, stepped on menus and cut on buttons, rounded as in PR 108, or square; ornament: double lines, sunburst, stepped edges, or none; 2724: circles where possible). Still open after those: the icon style, and which parts to take from old desktops (section 1) | The direction (section 1) |
+| The art deco look made concrete. The typeface is decided: Jost for text and titles (2720, 2721; PR #118), Atkinson Hyperlegible Next at 11 px and below (2725; PR #120). Corners and ornament are decided (2722 cut, 2723 double lines, 2724 no round icons for now), from the page https://claude.ai/artifact/65Bj6GomPy41pRmoR6U5GX (corners: cut, stepped, stepped on menus and cut on buttons, rounded as in PR 108, or square; ornament: double lines, sunburst, stepped edges, or none; 2724: circles where possible). The icon style: today's drawings with one thin line (2790-2799, 12 Dec 2026); a set of Roda's own was looked for and not found. Still open: which parts to take from old desktops (section 1) | The direction (section 1) |
 | Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
 | Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
 | Depth beyond the menu bar: the menu bar's buttons are settled (flat at rest, raised on hover, pushed in while open; section 1). Open: whether the window bar's buttons, menus' rows, panels and windows follow the same way, the pressed state drawn the same everywhere, and the light's direction written as theme keys | The depth principle (section 1); PR #117 |
