@@ -18,7 +18,21 @@ try {
     Write-Log "Prepare as $env:USERNAME"
     New-Item -ItemType Directory -Force -Path (Join-Path $root 'results') | Out-Null
     $target = Join-Path $root 'Roda'
-    if (Test-Path $target) { Remove-Item -Recurse -Force $target }
+    if (Test-Path $target) {
+        # A second Prepare finds Roda running from this folder as the shell, and its files cannot be removed. A stopped
+        # Roda is started again (by its watchdog or by Windows, seen 12 Dec 2026), so stop and remove until it is gone.
+        for ($try = 1; Test-Path $target; $try++) {
+            $running = @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "$target\*" } |
+                Sort-Object { $_.CommandLine -notmatch '/watchdog=' })
+            foreach ($p in $running) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
+            if ($running) {
+                Wait-Process -Id $running.ProcessId -Timeout 30 -ErrorAction SilentlyContinue
+                Write-Log "Stopped $($running.Count) running from $target"
+            }
+            try { Remove-Item -Recurse -Force $target }
+            catch { if ($try -ge 20) { throw }; Start-Sleep -Milliseconds 500 }
+        }
+    }
     Expand-Archive -Path (Join-Path $root 'Roda.zip') -DestinationPath $target -Force
     Remove-Item (Join-Path $root 'Roda.zip') -Force
     Write-Log "Roda unpacked to $target"
