@@ -162,8 +162,7 @@
                     x:Name="MenuExtrasHost"
                     Margin="0,0,0,0">
         </StackPanel>
-        <!-- Last item added to DockPanel fills the remaining space! -->
-        <control:StacksContainer x:Name="stacksContainer" />
+        <!-- Last item added to DockPanel fills the remaining space! In RodaPE that is the folders, added in code. -->
     </DockPanel>
     </common:DecoBorder>
 </objectModel:RodaAppBarWindow>
