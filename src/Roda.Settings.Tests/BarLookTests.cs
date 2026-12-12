@@ -127,6 +127,24 @@ namespace Roda.Settings.Tests
             Assert.DoesNotContain("\"MenuHeaderHoverBackground\"", cs);   // the old flat hover fill
         }
 
+        // Erlend, 12 Dec 2026, closing cards 2790-2799: "build the thin set". Today's icons keep their drawings and get
+        // one thin line, in the desktop build; RodaPE keeps the lines it had.
+        [Fact]
+        public void The_bar_and_panel_icons_take_the_thin_line()
+        {
+            Assert.Equal(1.1, Roda.Common.IconLine.Width);
+            Assert.Equal(1.1, Roda.Common.IconLine.For(1.9));
+            Assert.Equal(1.1, Roda.Common.StatusIcons.StrokeThickness);
+            string cs = Src("Roda.MenuBar", "BarIcons.cs");
+            Assert.Contains("IconLine.Sharpen(icon, IconScale)", cs);   // drawn on 16, shown 1.4 times as large, on whole pixels
+            Assert.DoesNotContain("new ScaleTransform(1.4, 1.4)", cs);   // the enlargement that blurred
+            foreach (string file in new[] { "Clock.xaml", "KeyboardLayoutMenu.xaml", "NetworkMenu.xaml", "ActionCenter.xaml", "ScreenGrabMenu.xaml", "Search.xaml", "Volume.xaml" })
+                Assert.Contains("deco:IconLine.Thin=\"True\"", Src("Roda.MenuBarExtensions", file));
+            Assert.Contains("<Setter Property=\"deco:IconLine.Thin\" Value=\"True\" />", Src("Roda.ActionCentre", "EdgePanelStyles.xaml"));
+            Assert.Contains("<Setter Property=\"deco:IconLine.Thin\" Value=\"True\" />", Src("Roda.Taskbar", "RodaBar.xaml"));
+            Assert.Contains("#if RODAPE", Src("Roda.Common", "IconLine.cs"));   // RodaPE keeps its own bars
+        }
+
         // Erlend, 11 Dec 2026: "the first flat version had no distance between the icons. It gave me the choice of box or
         // bad. There needs to be a minimum width". Flat buttons keep their room; what does not fit folds into ».
         [Fact]
