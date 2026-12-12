@@ -1410,6 +1410,15 @@ Built, 12 Dec 2026 ("Yes, build it"): Settings, "Icons:", Thin lines or Colour a
 the wheel's gold hub, the four brass buttons, and half sun and half moon for light and dark. Not in it: the microphone,
 since Roda has no microphone sign yet; the confirmation boxes' pictures; the other bar and panel icons.
 
+Smaller, the same day: "I thought the system buttons were oversized as they were" and "the double border reads badly at
+lower sizes". So the panel's plates are 28 high (row 54, was 62 with the thin icons), with the stepped edge only, no cut
+lines or screws ("L2 at 28"). The double line stays for larger plates.
+
+Later the same day, on photoreal pictures of the signs: "Yes, brushed", "No double lines, no screws", "Cut corners please",
+then "Perfect. Use these". Tried as rendered pictures first, then drawn beside them: "Drawn is good, isn't it?" So the four
+signs are drawn (brass with cut corners and a bevel, no lines or screws at any size), with one small repeating picture
+for the brushing (`Icons/Brass/grain.png`). Not yet seen in the running panel.
+
 **Built, the groundwork** (desktop build): an icon is a named resource (`Icon.<name>`, a DataTemplate, so it may hold
 one line or many shapes, fills and colours); `IconSets` loads the thin set and lays the chosen one over it (a file
 `IconSets\<name>.xaml`, the `IconSet` setting); a missing icon or set falls back to thin. The menu bar's Programs,
