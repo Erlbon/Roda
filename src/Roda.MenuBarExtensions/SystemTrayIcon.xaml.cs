@@ -56,6 +56,7 @@ namespace Roda.MenuBarExtensions
             }
 
             applyEffects();
+            hideIfDouble();
 
             Settings.Instance.PropertyChanged += Settings_PropertyChanged;
             _notifyIcon.NotificationBalloonShown += TrayIcon_NotificationBalloonShown;
@@ -94,6 +95,18 @@ namespace Roda.MenuBarExtensions
             {
                 applyEffects();
             }
+
+            if (TrayDoubles.Affects(e.PropertyName))
+            {
+                hideIfDouble();
+            }
+        }
+
+        // Roda addition (12 Dec 2026, 1761): Windows' own volume, network or battery icon is hidden while Roda shows its
+        // own (menu bar or status panel), so there are never two volume icons.
+        private void hideIfDouble()
+        {
+            Visibility = _notifyIcon != null && TrayDoublesNow.IsDouble(_notifyIcon) ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void applyEffects()
