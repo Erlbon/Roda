@@ -65,7 +65,7 @@ namespace Roda.FeatureDesktops
                 Unknown = unknown,
                 Dim = r.IsStale,
                 Windows = windows,
-                AgeNote = r.IsStale ? "read " + QuotaText.Age(r.Age) : null,
+                AgeNote = r.IsStale ? QuotaText.AgeNote(r.Age) : null,
                 Lines = QuotaText.HoverLines(r, now),
             };
         }

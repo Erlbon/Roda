@@ -108,14 +108,17 @@ namespace Roda.Ai.Tests
         }
 
         [Theory]
-        [InlineData(10, "just now")]
-        [InlineData(90, "1 min ago")]
-        [InlineData(720, "12 min ago")]
-        [InlineData(3 * 3600 + 120, "3 h ago")]
-        [InlineData(2 * 86400 + 5, "2 days ago")]
-        [InlineData(86400 + 5, "1 day ago")]
-        public void AgeIsSaidInTheLargestUnit(int seconds, string said) =>
-            Assert.Equal(said, QuotaText.Age(TimeSpan.FromSeconds(seconds)));
+        [InlineData(10, "read just now", "Read just now, from a terminal session")]
+        [InlineData(90, "read 1 min ago", "Read 1 min ago, from a terminal session")]
+        [InlineData(720, "read 12 min ago", "Read 12 min ago, from a terminal session")]
+        [InlineData(3 * 3600 + 120, "read 3 h ago", "Read 3 h ago, from a terminal session")]
+        [InlineData(2 * 86400 + 5, "read 2 days ago", "Read 2 days ago, from a terminal session")]
+        [InlineData(86400 + 5, "read 1 day ago", "Read 1 day ago, from a terminal session")]
+        public void AgeIsSaidInTheLargestUnit(int seconds, string note, string line)
+        {
+            Assert.Equal(note, QuotaText.AgeNote(TimeSpan.FromSeconds(seconds)));
+            Assert.Equal(line, QuotaText.ReadLine(TimeSpan.FromSeconds(seconds)));
+        }
 
         [Fact]
         public void ResetIsAClockTimeWithinADayAndAFullDateLater()
