@@ -378,7 +378,7 @@ namespace Roda
                 if (center == null) return false;
 
                 // The error's own stack, then the code that was running: an error thrown inside WPF names no part.
-                string part = Roda.ActionCentre.ErrorReport.PartName(ex.StackTrace, runningStack);
+                string part = Roda.ActionCentre.ErrorReport.PartTitle(ex.StackTrace, runningStack);
                 DateTime when = DateTime.Now;
                 center.Post(Roda.ActionCentre.ErrorReport.ToAlert(part, () => ShowWhatHappened(ex, part, when)));
                 return true;

@@ -78,28 +78,28 @@ namespace Roda.ActionCentre.Tests
         [Fact]
         public void The_part_is_named_from_the_running_code_when_the_error_names_none()
         {
-            Assert.Equal("The screen grabber", ErrorReport.PartName(PickerErrorStack, PickerRunningStack));
+            Assert.Equal("The screen grabber had an error", ErrorReport.PartTitle(PickerErrorStack, PickerRunningStack));
         }
 
         [Fact]
         public void The_errors_own_stack_comes_first()
         {
             string own = "   at Roda.Search.Shell.CentreSearchWindow.Open()";
-            Assert.Equal("Search", ErrorReport.PartName(own, PickerRunningStack));
+            Assert.Equal("Search had an error", ErrorReport.PartTitle(own, PickerRunningStack));
         }
 
         [Fact]
-        public void No_known_part_gives_no_name()
+        public void No_known_part_gives_the_general_sentence()
         {
-            Assert.Null(ErrorReport.PartName(PickerErrorStack, "   at Roda.Program.Main(String[] args)"));
-            Assert.Null(ErrorReport.PartName(null, null));
+            Assert.Equal(ErrorReport.UnknownPart, ErrorReport.PartTitle(PickerErrorStack, "   at Roda.Program.Main(String[] args)"));
+            Assert.Equal(ErrorReport.UnknownPart, ErrorReport.PartTitle(null, null));
         }
 
         [Fact]
         public void The_alert_is_one_plain_sentence_and_one_button()   // 2812A
         {
             int shown = 0;
-            Alert alert = ErrorReport.ToAlert("The screen grabber", () => shown++);
+            Alert alert = ErrorReport.ToAlert("The screen grabber had an error", () => shown++);
             Assert.Equal("The screen grabber had an error", alert.Title);
             Assert.Equal("Roda carried on.", alert.Message);
             Assert.Equal("Show what happened", alert.ActionText);
@@ -115,10 +115,10 @@ namespace Roda.ActionCentre.Tests
         public void The_technical_text_is_only_behind_the_button()   // 2812A
         {
             var error = new InvalidOperationException("Cannot open C:\\Users\\someone\\file.txt");
-            Alert alert = ErrorReport.ToAlert("Search", () => { });
+            Alert alert = ErrorReport.ToAlert("Search had an error", () => { });
             Assert.DoesNotContain("someone", alert.Title + alert.Message);
 
-            string details = ErrorReport.Details(error, "Search", "0.4.889", new DateTime(2026, 12, 12, 13, 48, 48));
+            string details = ErrorReport.Details(error, "Search had an error", "0.4.889", new DateTime(2026, 12, 12, 13, 48, 48));
             Assert.Contains("2026-12-12 13:48:48", details);
             Assert.Contains("Search had an error", details);
             Assert.Contains("0.4.889", details);
@@ -130,8 +130,8 @@ namespace Roda.ActionCentre.Tests
         public void Another_parts_error_does_not_hide_the_first()
         {
             var center = new AlertCenter();
-            center.Post(ErrorReport.ToAlert("The screen grabber", () => { }));
-            center.Post(ErrorReport.ToAlert("Search", () => { }));
+            center.Post(ErrorReport.ToAlert("The screen grabber had an error", () => { }));
+            center.Post(ErrorReport.ToAlert("Search had an error", () => { }));
             Assert.Equal(2, center.Active.Count);
         }
 
