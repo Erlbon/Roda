@@ -105,7 +105,7 @@ The part most designs skip. If programs write fixed paths, the layout can never 
 Roda is a shell on Windows, not an OS, so it cannot make Windows immutable or sandbox other programs. It can follow
 the same patterns for what it owns itself. Observations, not decisions:
 
-- **One folder, split by policy.** Cards 2770A and 2774B already put everything Roda keeps in one folder the user
+- **One folder, split by policy, Roda's stuff only** (7.6 a). Cards 2770A and 2774B already put everything Roda keeps in one folder the user
   chooses. Inside it, the split in section 3 (settings apart from state, state apart from cache, large files such as
   machines apart from all three) lets backup, moving (2772A) and reset work from folder names alone.
 - **Ask for places, never build paths.** `Roda.Places.RodaFolder` (2770A step 1) is section 4 in practice: code asks
@@ -162,7 +162,6 @@ The layout from section 3, shrunk into one folder:
     Users\<roda-user-id>\
         Settings\             what the user changed, plain JSON, no absolute paths
         Apps\<spoke-or-app>\{Settings,State,Cache}   Spokes' and Android apps' own data
-        Files\                (open question 7.6 a) the user's files, shared with every machine
     Hosts\<host-id>\          logs, caches, per-monitor places, the host's ACL record; never travels
 ```
 
@@ -176,10 +175,11 @@ Roda cannot make other Windows programs use its folder. Word still saves to Docu
 `%USERPROFILE%`. So the folder does not replace Windows' world; it is **Roda's world, sitting next to it**: the
 Spokes, the Android apps, the machines, and Roda's own settings.
 
-The step that makes this worth having is **one set of user files seen everywhere**. `Users\<id>\Files` shared into
-every machine (virtiofs or 9p for QEMU Linux guests, SMB or virtiofs for Windows guests, a mapped folder for WineDroid
-and Android) means the user's work lives in Roda and every OS Roda runs is a view onto it. Windows itself becomes one
-of those views. No shared-folder code exists in `Roda.Machines` today, so this would be new work.
+The analysis suggested a further step: one set of user files (`Users\<id>\Files`) shared into every machine, so the
+user's work would live in Roda and every OS Roda runs would be a view onto it. **Erlend decided against it (12 Dec
+2026, 7.6 a): "No, Roda's stuff only".** The user's own files stay where the user keeps them; the Roda folder holds
+Roda's parts, Spokes, machines, Android apps' data and Roda's settings. Sharing a folder into a machine, if it comes,
+is a per-machine setting pointing at any folder, not a place inside the Roda folder.
 
 ### 7.5 Risks specific to Roda
 
@@ -209,8 +209,8 @@ of those views. No shared-folder code exists in `Roda.Machines` today, so this w
 
 ### 7.6 Open questions (Erlend's to decide)
 
-- a. Does the Roda folder hold the user's own files (`Users\<id>\Files`, shared into every machine), or only Roda's
-  parts, machines and settings?
+- a. ~~Does the Roda folder hold the user's own files, or only Roda's parts, machines and settings?~~ **Decided 12 Dec
+  2026, Erlend: "No, Roda's stuff only".** No `Files` folder; the user's files stay outside the Roda folder.
 - b. One Roda folder per PC with a `Users` level inside, or one folder per user?
 - c. Should the folder carry Roda for more than one OS (`System\<platform>`), or fetch the right build on arrival?
 - d. Are machine definitions stored engine-neutral (a QEMU machine that opens on Linux with KVM as well as on Windows
@@ -223,7 +223,7 @@ of those views. No shared-folder code exists in `Roda.Machines` today, so this w
 1. Finish 2770A to 2774B, using the 7.3 layout as the target, so that files move only once.
 2. `roda.json` and adoption: Roda recognises a folder, re-applies permissions, rebuilds `Hosts`, and fetches missing
    `Parts` (MSJW).
-3. Engine-neutral machine definitions and shared `Files` (if 7.6 a is yes).
+3. Engine-neutral machine definitions (7.6 d).
 4. Keep `Roda.Places` free of references so it can be built for plain `net10.0`; a non-Windows reader of the folder
    (RodaPE, Ianitor, or a Linux tool) is the first test that the folder really travels.
 5. Only then a cross-OS shell, and far later Roda as an OS: an immutable image (`System`) with the Roda folder as its
