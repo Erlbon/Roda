@@ -66,7 +66,19 @@ namespace Roda.Infrastructure.ObjectModel
         {
             if (EnableService && WantsScreen(screen))
             {
-                OpenWindow(screen);
+                try
+                {
+                    OpenWindow(screen);
+                }
+                catch (Exception ex) when (screen != null && !screen.Primary)
+                {
+                    // 12 Dec 2026, card 2824: a bar that cannot open on a screen other than the main one (the screen
+                    // went away mid-start, say) is left off there; the main screen's bars still come up. A failure on
+                    // the main screen is not caught here: that bar is core, and the start's guard deals with it.
+                    ManagedShell.Common.Logging.ShellLogger.Error($"{GetType().Name}: could not open on {screen.DeviceName}; left off there: {ex}");
+                    try { CloseScreenWindow(screen.DeviceName); }
+                    catch (Exception tidy) { ManagedShell.Common.Logging.ShellLogger.Warning($"{GetType().Name}: could not tidy up on {screen.DeviceName}: {tidy.Message}"); }
+                }
             }
         }
 
