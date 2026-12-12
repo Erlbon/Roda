@@ -65,26 +65,23 @@ namespace Roda.MenuBar
                     if (!_asked && !(App is null))
                     {
                         _asked = true;
-                        System.Threading.Tasks.Task.Factory.StartNew(LoadIcon, System.Threading.CancellationToken.None,
-                            System.Threading.Tasks.TaskCreationOptions.None, ManagedShell.Common.Helpers.IconHelper.IconScheduler);
+                        // 2833 (B2): on Roda's icon worker, with a time limit per icon
+                        Roda.Common.IconWork.Shared.Run(App.IconKind, LoadIcon).ContinueWith(done =>
+                        {
+                            if (done.Status != System.Threading.Tasks.TaskStatus.RanToCompletion || done.Result == null) return;
+                            _icon = done.Result;
+                            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
+                        }, System.Threading.Tasks.TaskScheduler.Default);
                     }
                     return _icon;
                 }
             }
 
-            private void LoadIcon()
+            private ImageSource LoadIcon()
             {
-                try
-                {
-                    ImageSource icon = App.GetIconImageSource(ManagedShell.Common.Enums.IconSize.Large);
-                    if (icon != null && !icon.IsFrozen && icon.CanFreeze) icon.Freeze();
-                    _icon = icon;
-                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
-                }
-                catch (Exception ex)
-                {
-                    ManagedShell.Common.Logging.ShellLogger.Debug($"ProgramsMenu: no icon for {App.Name}: {ex.Message}");
-                }
+                ImageSource icon = App.GetIconImageSource(ManagedShell.Common.Enums.IconSize.Large);
+                if (icon != null && !icon.IsFrozen && icon.CanFreeze) icon.Freeze();
+                return icon;
             }
         }
 
