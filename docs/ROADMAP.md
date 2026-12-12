@@ -63,9 +63,17 @@ insides.
 
 Every card Erlend has decided that is not built yet, or only partly built, is in the tables below, never left to a passing mention in a review. When a card is built, its row leaves this list and its detailed row (in the section linked above each table) is marked built; when a card is decided, its row is added here. Detailed rows are never deleted.
 
-First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 130 rows: 104 not built, 26 part built (2750A became part built when the Spoke-Struo repo was made on 12 Dec 2026, and 2753A and 2754B when the Claude Code adapter was merged into it the same day; 887 and 888 left the list when PR 106 built them; 2530A and 2533A, 2534A, 2535A and 2597, 2536A, 2537B and 2539A when the renaming of 11 Dec 2026 built them). 2750A to 2755A were added on 11 Dec 2026 when decided (section 3ah). 2810A to 2817A were added on 12 Dec 2026 when decided (section 3an). 1629B became part built on 11 Dec 2026 (3ak). A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
+First made on 11 Dec 2026 from a check of the roadmap against the code on main (merge of PR 105); the audit itself is kept outside the repository. 130 rows: 104 not built, 26 part built (2750A became part built when the Spoke-Struo repo was made on 12 Dec 2026, and 2753A and 2754B when the Claude Code adapter was merged into it the same day; 887 and 888 left the list when PR 106 built them; 2530A and 2533A, 2534A, 2535A and 2597, 2536A, 2537B and 2539A when the renaming of 11 Dec 2026 built them). 2750A to 2755A were added on 11 Dec 2026 when decided (section 3ah). 2810A to 2817A were added on 12 Dec 2026 when decided (section 3ao). 1629B became part built on 11 Dec 2026 (3ak). A row can hold several cards. The check searched the code by what each feature does, not only by card number, so a row that says "not found" means no hit for those words. "Waits on" is what the roadmap's own row says it waits on. The effort word is the roadmap's own; a dash means the row gives none.
 
 Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
+
+### Section 3an: A second icon set (12 Dec 2026)
+
+Detail rows: [section 3an](#3an-decided-a-second-icon-set-the-user-can-choose-12-dec-2026).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| (chat) | A second icon set the user can choose | - | Part built | The drawings, the choice in Settings, most icons moved into the set | Erlend's approval, group by group |
 
 ### Section 3am: Drive access of Roda's own (12 Dec 2026)
 
@@ -350,9 +358,9 @@ Erlend, 12 Dec 2026, on seeing the Spokes page offer `%LOCALAPPDATA%\Programs\Sp
 | 2773 | The folder is checked and set in three places: Roda's installer, the first time Roda puts something in it, and a line in Roda's Settings ("Roda's folder: C:\Roda", Change... with Windows' folder picker). Each place checks first: once the folder is set (in any of the three), the installer and the first-download point do not ask again (Erlend: "if it is set, we don't have to bring up the question again"); Settings always shows it and can change it (then 2772A moves the contents) | medium | Not built | Everything | 2770A |
 | 2774B | Everything goes in, not only the large files: Roda's settings and logs (now `%LOCALAPPDATA%\Roda`, `%APPDATA%\Roda`) and Roda itself (now `%LOCALAPPDATA%\Programs\Roda`). Only a pointer to the folder stays where Windows needs it (to be decided in the build) | large | Not built | The installer, the per-user install, the sign-in start and where Roda finds its settings before it has read them | 2770A |
 
-### Section 3an: Roda as the shell fails gracefully (12 Dec 2026, cards 2810-2817)
+### Section 3ao: Roda as the shell fails gracefully (12 Dec 2026, cards 2810-2817)
 
-Detail rows: [section 3an](#3an-decided-roda-as-the-shell-fails-gracefully-12-dec-2026-cards-2810-2854). The design and its evidence: `docs/shell-robustness.md`.
+Detail rows: [section 3ao](#3ao-decided-roda-as-the-shell-fails-gracefully-12-dec-2026-cards-2810-2854). The design and its evidence: `docs/shell-robustness.md`.
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
@@ -1377,7 +1385,68 @@ The icon buttons, chosen from mockups the same day: D, 36 DIP wide (was 30), the
 | Drive access | Roda's own, not Cairo's: how a USB stick or another drive is reached from the bar or elsewhere. Not designed yet |
 | Partitions | Erlend might want the PC's partitions shown in the space the folders left. A possibility, not decided; mockups first |
 
-## 3an. Decided: Roda as the shell fails gracefully (12 Dec 2026, cards 2810-2854)
+## 3an. Decided: a second icon set the user can choose (12 Dec 2026)
+
+Erlend, 12 Dec 2026: "We are going to build a second set." The thin set (today's drawings) stays; the user chooses.
+Erlend then showed two sheets of attempts made with another assistant: "Do not import all of these icons as-is. That is
+wrong. I want to suggest some of the impact here." So they are a reference for weight and presence (the second sheet:
+solid, high-contrast shapes that read at 16 to 24 px), never artwork to copy.
+
+Colour, the same day: "I think the use of colour can make us pop a bit more than other boring icons. Also very art deco".
+So the second set is in colour. Which colours, and how they sit with the thin set's rule that colour is kept for what
+matters (2593A, the wheel in the text colour), is decided with the first drawings; the thin set is unchanged.
+
+After the first drawings, the same day: "I think C works well as classic - coloured". C is solid shapes in the bar's
+text colour with one touch of colour each. Also from Erlend: a microphone with fins, a sun and moon sign for sleep or
+for light and dark, or a yin and yang for light and dark ("That would be art deco").
+Another idea, the same day: "A totally different idea for icons, which would be a different icon set, would be to have
+them as woodcuttings". Not drawn yet.
+
+Chosen so far, 12 Dec 2026. Microphone: leaning to fins cut into the body's own outline, the middle blinking while the
+microphone is in use; the plain body with stripes is the backup. Sleep, settled: a woodcut crescent with a face in
+profile, its eye closed, looking right, inside the circle of the whole moon; a second, heavier cut for small sizes.
+Light and dark: half sun and half moon ("L2 I think"). "With the new sleep icon, then the others - signout, restart
+and shut down icons need a little refresh": two families drawn, not picked yet.
+The full circle is for the moon only. The system buttons, being bigger, to be tried as faux brass, "like they were real
+signs made in 1920s"; sign out is an EXIT sign, "exit is universal, no need to translate". Picked: a brass sign with the word beneath, on the panel. It must visibly
+answer the pointer, "at least fill the text colour". Then: "Is it not better to light the signs from the inside out?
+Which is what they would have done?" Settled, 12 Dec 2026, not built: the four system buttons (Sleep, Sign out,
+Restart, Shut down) are brass plates with stepped corners, a cut double line, two screws and black enamel, the word
+beneath; sleep is the woodcut moon, sign out reads EXIT in every language. At rest plain engraved brass; under the
+pointer or keyboard focus the window inside the double line goes dark, the sign glows from within and the word turns
+gold; pressed, the plate goes in. Drawn in code, no picture files.
+
+"We are working on the coloured icon set. It should be the first selectable icon set, next to the old boring one"
+(12 Dec 2026). So everything chosen above belongs to the coloured set, the brass buttons included; with the thin set
+chosen, Roda looks as before.
+
+Built, 12 Dec 2026 ("Yes, build it"): Settings, "Icons:", Thin lines or Colour and brass. The coloured set
+(`Roda.Common/Icons/Colour.xaml`, and `Colour.Dark.xaml` over it on dark themes) holds the menu bar's four icons and
+the wheel's gold hub, the four brass buttons, and half sun and half moon for light and dark. Not in it: the microphone,
+since Roda has no microphone sign yet; the confirmation boxes' pictures; the other bar and panel icons.
+
+Smaller, the same day: "I thought the system buttons were oversized as they were" and "the double border reads badly at
+lower sizes". So the panel's plates are 28 high (row 54, was 62 with the thin icons), with the stepped edge only, no cut
+lines or screws ("L2 at 28"). The double line stays for larger plates.
+
+Later the same day, on photoreal pictures of the signs: "Yes, brushed", "No double lines, no screws", "Cut corners please",
+then "Perfect. Use these". Tried as rendered pictures first, then drawn beside them: "Drawn is good, isn't it?" So the four
+signs are drawn (brass with cut corners and a bevel, no lines or screws at any size), with one small repeating picture
+for the brushing (`Icons/Brass/grain.png`). Not yet seen in the running panel.
+
+**Built, the groundwork** (desktop build): an icon is a named resource (`Icon.<name>`, a DataTemplate, so it may hold
+one line or many shapes, fills and colours); `IconSets` loads the thin set and lays the chosen one over it (a file
+`IconSets\<name>.xaml`, the `IconSet` setting); a missing icon or set falls back to thin. The menu bar's Programs,
+Places, Machines and Settings are in it; the wheel is Roda's mark and stays. No choice is shown in Settings while there
+is one set.
+
+| Open | What |
+|---|---|
+| The second set's drawings | Roda's own, one group at a time, each shown and approved first |
+| The other icons | Status icons, the action centre, the window bar and menus move into the set, group by group |
+| The choice in Settings | Added with the second set |
+
+## 3ao. Decided: Roda as the shell fails gracefully (12 Dec 2026, cards 2810-2854)
 
 Erlend, 12 Dec 2026, after the screen grabber's picker showed "Restart Roda?" for the whole shell: "if a screen grabber
 fails, why should the system panic?", and "I want actionable tasks to make it more robust, for when we use it as a
