@@ -1,0 +1,219 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Roda.Ai;
+using Xunit;
+
+namespace Roda.Ai.Tests
+{
+    /// <summary>The Code room's Jobs list: reading the dispatcher's queue folder, Allow and Cancel (card 2754B, 12 Dec 2026).</summary>
+    public class JobQueueTests : IDisposable
+    {
+        private readonly string _root = Path.Combine(Path.GetTempPath(), "roda-jobs-" + Guid.NewGuid().ToString("N"));
+        private static readonly DateTime Now = new DateTime(2026, 12, 12, 19, 30, 0);
+
+        public JobQueueTests() => Directory.CreateDirectory(_root);
+        public void Dispose() { try { Directory.Delete(_root, true); } catch (IOException) { } }
+
+        private string Put(string folder, string id, string json)
+        {
+            string dir = Path.Combine(_root, folder);
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, id + ".json");
+            File.WriteAllText(path, json, new UTF8Encoding(false));
+            return path;
+        }
+
+        private static string Claude(string id, bool allowed, string prompt = "Read the README and list three problems.", string condition = "null") =>
+            @"{ ""id"": """ + id + @""", ""agent"": ""claude-code"", ""createdAt"": ""2026-12-12 18:00:00"", ""needsAllow"": true, ""allowedAt"": " +
+            (allowed ? @"""2026-12-12 18:01:00""" : "null") + @", ""condition"": " + condition +
+            @", ""action"": { ""command"": ""claude"", ""args"": [ ""-p"", ""--output-format"", ""json"", ""--model"", ""haiku"" ], ""workdir"": null, ""stdin"": " +
+            System.Text.Json.JsonSerializer.Serialize(prompt) + " } }";
+
+        private static string Script(string id, string condition = "null") =>
+            @"{ ""id"": """ + id + @""", ""agent"": ""script"", ""createdAt"": ""2026-12-12 18:00:00"", ""condition"": " + condition +
+            @", ""action"": { ""command"": ""powershell.exe"", ""args"": ""-NoProfile"", ""workdir"": null } }";
+
+        [Fact]
+        public void NoFolderIsNoDispatcherYet()
+        {
+            JobQueueSnapshot s = JobQueue.Read(Path.Combine(_root, "nothing"), Now);
+            Assert.True(s.FolderMissing);
+            Assert.False(s.DispatcherRunning);
+            Assert.Equal(0, s.Count);
+        }
+
+        [Fact]
+        public void AClaudeJobThatNeedsAllowIsWaitingWithModelPromptAndCondition()
+        {
+            Put("queue", "20261212-180000-review", Claude("20261212-180000-review", false, condition: @"{ ""type"": ""after"", ""at"": ""2026-12-12T20:00:00"" }"));
+            JobQueueSnapshot s = JobQueue.Read(_root, Now);
+            JobEntry e = Assert.Single(s.Waiting);
+            Assert.Empty(s.Queued);
+            Assert.Equal(JobState.Waiting, e.State);
+            Assert.Equal("review", e.Name);
+            Assert.True(e.IsClaude);
+            Assert.Equal(new[] { "Claude Code, haiku", "Starts after 20:00" }, e.Parts);
+            Assert.Equal("Read the README and list three problems.", e.Prompt);
+        }
+
+        [Fact]
+        public void AnAllowedJobAndAScriptJobAreQueuedNotWaiting()
+        {
+            Put("queue", "20261212-180000-a", Claude("20261212-180000-a", true));
+            Put("queue", "20261212-180100-vm-test", Script("20261212-180100-vm-test", @"{ ""type"": ""fileExists"", ""path"": ""builds\\roda.zip"" }"));
+            Put("queue", "20261212-180200-p", Script("20261212-180200-p", @"{ ""type"": ""processExited"", ""pid"": 4242 }"));
+            JobQueueSnapshot s = JobQueue.Read(_root, Now);
+            Assert.Empty(s.Waiting);
+            Assert.Equal(3, s.Queued.Count);
+            Assert.Equal("Starts at the next check", s.Queued[0].Parts[1]);
+            Assert.Equal(new[] { "Script", "Starts when roda.zip appears" }, s.Queued[1].Parts);   // the file's name only, never its folder
+            Assert.Equal("vm-test", s.Queued[1].Name);
+            Assert.Equal("Starts when process 4242 ends", s.Queued[2].Parts[1]);
+        }
+
+        [Fact]
+        public void RunningAndDoneTodayAreListedDoneOtherDaysAreNot()
+        {
+            Put("running", "20261212-184900-nightly", Script("20261212-184900-nightly").Replace("\"action\"", "\"startedAt\": \"2026-12-12 18:49:05\", \"action\""));
+            Put("done", "20261212-184900-realrun",
+                @"{ ""id"": ""20261212-184900-realrun"", ""agent"": ""claude-code"", ""state"": ""done"", ""endedAt"": ""2026-12-12 18:49:30"", ""note"": """",
+                    ""action"": { ""args"": [""-p"", ""--model"", ""haiku""], ""stdin"": ""Reply with the single word ok."" },
+                    ""result"": { ""costUsd"": 0.0056, ""resultFile"": ""logs\\20261212-184900-realrun.result.txt"" } }");
+            Directory.CreateDirectory(Path.Combine(_root, "logs"));
+            File.WriteAllText(Path.Combine(_root, "logs", "20261212-184900-realrun.result.txt"), "ok", new UTF8Encoding(false));
+            Put("done", "20261211-090000-old", @"{ ""id"": ""20261211-090000-old"", ""agent"": ""script"", ""state"": ""done"", ""endedAt"": ""2026-12-11 09:01:00"", ""action"": { } }");
+            JobQueueSnapshot s = JobQueue.Read(_root, Now);
+            Assert.Equal(new[] { "Script", "Started 18:49" }, Assert.Single(s.Running).Parts);
+            JobEntry d = Assert.Single(s.Today);
+            Assert.Equal(JobState.Done, d.State);
+            Assert.Equal(new[] { "Claude Code, haiku", "Done 18:49", "about 0.006 US dollars" }, d.Parts);
+            Assert.Equal("ok", d.Answer);
+        }
+
+        [Fact]
+        public void FailedAndLostShowTheirNoteAndCancelledShowsNone()
+        {
+            Put("done", "20261212-100000-f", @"{ ""id"": ""20261212-100000-f"", ""agent"": ""script"", ""state"": ""failed"", ""endedAt"": ""2026-12-12 10:00:30"", ""note"": ""command not found: nope"", ""action"": { } }");
+            Put("done", "20261212-110000-c", @"{ ""id"": ""20261212-110000-c"", ""agent"": ""script"", ""state"": ""cancelled"", ""endedAt"": ""2026-12-12 11:00:30"", ""note"": ""cancelled before it started"", ""action"": { } }");
+            Put("done", "20261212-120000-l", @"{ ""id"": ""20261212-120000-l"", ""agent"": ""script"", ""state"": ""lost"", ""endedAt"": ""2026-12-12 12:00:30"", ""note"": """", ""action"": { } }");
+            JobQueueSnapshot s = JobQueue.Read(_root, Now);
+            Assert.Equal(new[] { JobState.Lost, JobState.Cancelled, JobState.Failed }, s.Today.Select(e => e.State).ToArray());   // newest first
+            Assert.Equal("command not found: nope", s.Today[2].Answer);
+            Assert.Null(s.Today[1].Answer);
+            Assert.Equal("Failed 10:00", s.Today[2].Parts[1]);
+        }
+
+        [Fact]
+        public void DoneTodayIsLimitedToTheNewestFive()
+        {
+            for (int i = 0; i < 8; i++)
+                Put("done", "20261212-10000" + i + "-j" + i, @"{ ""id"": ""20261212-10000" + i + "-j" + i + @""", ""agent"": ""script"", ""state"": ""done"", ""endedAt"": ""2026-12-12 10:0" + i + @":00"", ""action"": { } }");
+            JobQueueSnapshot s = JobQueue.Read(_root, Now);
+            Assert.Equal(JobQueue.TodayLimit, s.Today.Count);
+            Assert.Equal("j7", s.Today[0].Name);
+        }
+
+        [Theory]
+        [InlineData("2026-12-12 19:29:10", true)]
+        [InlineData("2026-12-12 19:28:00", true)]
+        [InlineData("2026-12-12 19:26:00", false)]
+        [InlineData("2026-12-12 19:20:00", false)]
+        [InlineData("garbage", false)]
+        public void TheDispatcherRunsWhenItsHeartbeatIsRecent(string line, bool running)
+        {
+            File.WriteAllText(Path.Combine(_root, "heartbeat.txt"), line + "\r\nuser: me\r\n");
+            JobQueueSnapshot s = JobQueue.Read(_root, Now);
+            Assert.Equal(running, s.DispatcherRunning);
+            Assert.Equal(running || line.StartsWith("2026"), s.Heartbeat != null);
+        }
+
+        [Fact]
+        public void AllowSetsAllowedAtAndKeepsEverythingElse()
+        {
+            string prompt = "Hei " + "\u00e6\u00f8\u00e5" + " \"quoted\"";
+            string path = Put("queue", "20261212-180000-x", Claude("20261212-180000-x", false, prompt));
+            Assert.True(JobQueue.Allow(_root, "20261212-180000-x", Now));
+            string text = File.ReadAllText(path, Encoding.UTF8);
+            Assert.Contains("\"allowedAt\": \"2026-12-12 19:30:00\"", text);
+            JobQueueSnapshot s = JobQueue.Read(_root, Now);
+            Assert.Empty(s.Waiting);
+            JobEntry e = Assert.Single(s.Queued);
+            Assert.Equal(prompt, e.Prompt);
+            Assert.Contains("ALLOW 20261212-180000-x", File.ReadAllText(Path.Combine(_root, "dispatcher.log")));
+            Assert.False(File.Exists(path + ".tmp"));
+        }
+
+        [Fact]
+        public void AllowRefusesAScriptJobAMissingJobAndAnUnsafeId()
+        {
+            Put("queue", "20261212-180100-s", Script("20261212-180100-s"));
+            Assert.False(JobQueue.Allow(_root, "20261212-180100-s", Now));
+            Assert.False(JobQueue.Allow(_root, "20261212-999999-nope", Now));
+            Assert.False(JobQueue.Allow(_root, @"..\queue\20261212-180100-s", Now));
+            Assert.False(JobQueue.Allow(_root, "", Now));
+        }
+
+        [Fact]
+        public void CancelMovesAQueuedJobToDoneAsCancelledAndOnlyOnce()
+        {
+            string path = Put("queue", "20261212-180000-c", Claude("20261212-180000-c", false, "keep my prompt"));
+            Assert.True(JobQueue.Cancel(_root, "20261212-180000-c", Now));
+            Assert.False(File.Exists(path));
+            JobQueueSnapshot s = JobQueue.Read(_root, Now);
+            Assert.Empty(s.Waiting);
+            JobEntry e = Assert.Single(s.Today);
+            Assert.Equal(JobState.Cancelled, e.State);
+            Assert.Equal("keep my prompt", e.Prompt);
+            Assert.Equal("Cancelled 19:30", e.Parts[1]);
+            Assert.False(JobQueue.Cancel(_root, "20261212-180000-c", Now));   // not in the queue any more
+        }
+
+        [Fact]
+        public void AJobThatStartedCannotBeCancelled()
+        {
+            Put("running", "20261212-180000-r", Script("20261212-180000-r"));
+            Assert.False(JobQueue.Cancel(_root, "20261212-180000-r", Now));
+            Assert.Single(JobQueue.Read(_root, Now).Running);
+        }
+
+        [Fact]
+        public void AnAnswerFileOutsideTheDispatcherFolderIsNeverRead()
+        {
+            string outside = Path.Combine(Path.GetTempPath(), "roda-jobs-outside-" + Guid.NewGuid().ToString("N") + ".txt");
+            File.WriteAllText(outside, "secret");
+            try
+            {
+                Put("done", "20261212-100000-e", @"{ ""id"": ""20261212-100000-e"", ""agent"": ""claude-code"", ""state"": ""done"", ""endedAt"": ""2026-12-12 10:00:30"", ""action"": { }, ""result"": { ""resultFile"": " +
+                    System.Text.Json.JsonSerializer.Serialize(@"..\" + Path.GetFileName(outside)) + " } }");
+                Assert.Null(Assert.Single(JobQueue.Read(_root, Now).Today).Answer);
+            }
+            finally { File.Delete(outside); }
+        }
+
+        [Fact]
+        public void AFileThatIsNotAJobIsSkipped()
+        {
+            Put("queue", "broken", "{ not json");
+            Put("queue", "noid", @"{ ""agent"": ""script"" }");
+            Put("queue", "20261212-180100-ok", Script("20261212-180100-ok"));
+            Assert.Single(JobQueue.Read(_root, Now).Queued);
+        }
+
+        [Theory]
+        [InlineData("20261212-184900-realrun", "realrun")]
+        [InlineData("20261212-184900-a-b", "a-b")]
+        [InlineData("odd", "odd")]
+        public void TheNameIsTheIdWithoutItsStamp(string id, string name) => Assert.Equal(name, JobQueue.NameOf(id));
+
+        [Fact]
+        public void ALongPromptIsCutAtItsFirstLine()
+        {
+            Assert.Equal("first", JobQueue.Shorten("first\nsecond", 90));
+            Assert.Equal(90, JobQueue.Shorten(new string('x', 200), 90).Length);
+            Assert.EndsWith("...", JobQueue.Shorten(new string('x', 200), 90));
+            Assert.Null(JobQueue.Shorten("  ", 90));
+        }
+    }
+}
