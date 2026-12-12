@@ -4,11 +4,13 @@
 
 .DESCRIPTION
     Runs on the host, in an elevated Windows PowerShell or PowerShell 7 with the Hyper-V module.
-    Talks to the VM through PowerShell Direct (no network needed); the VM must be running and signed in to once.
+    Prepare needs no password: it copies with Copy-VMFile and restarts the VM. Collect, Explorer and Tailscaled talk to
+    the VM through PowerShell Direct, which needs the test user's password: Windows refuses it for a user without one.
 
-    -Action Prepare   Checkpoint the VM, copy Roda and the in-VM test script to C:\RodaTest, and make Roda the test
-                      user's logon shell (HKCU Winlogon "Shell", the value Roda.exe /makeshell writes). Nothing else
-                      in the VM changes. Then sign out and sign in again in the VM.
+    -Action Prepare   Checkpoint the VM, copy Roda and the in-VM scripts to C:\RodaTest with Copy-VMFile (no password),
+                      and restart it. At the test user's sign-in Prepare-InVm.ps1 unpacks Roda, makes it the user's
+                      logon shell (HKCU Winlogon "Shell", the value Roda.exe /makeshell writes) and restarts; the
+                      automatic sign-in after that starts Roda. Nothing else in the VM changes. -NoRestart leaves the restart to you.
     -Action Collect   Copy C:\RodaTest\results back to the host, into .\results\<VM name>.
     -Action Restore   Revert the VM to the checkpoint Prepare made. Asks first: everything since Prepare is lost.
     -Action Explorer  Make Explorer the test user's shell again without reverting (Roda.exe /explorershell's change).
@@ -35,10 +37,15 @@ param(
     # The test user in the VM; asked for when not given.
     [pscredential]$Credential,
     [string]$CheckpointName = 'Before Roda shell test',
-    [string]$ResultsFolder = (Join-Path $PSScriptRoot 'results')
+    # Default: .\results beside this script (set below: Windows PowerShell 5.1 leaves $PSScriptRoot empty in param defaults)
+    [string]$ResultsFolder,
+    # Prepare: the test user's name in the VM (its Startup folder is used), and whether to leave the VM running as it is
+    [string]$TestUser = 'rodatest',
+    [switch]$NoRestart
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $ResultsFolder) { $ResultsFolder = Join-Path $PSScriptRoot 'results' }
 $GuestRoot = 'C:\RodaTest'
 $WinlogonKey = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon'
 
@@ -55,32 +62,44 @@ switch ($Action) {
         if (-not $RodaFolder -or -not (Test-Path (Join-Path $RodaFolder 'Roda.exe'))) {
             throw "-RodaFolder must be a folder with Roda.exe in it."
         }
-        Write-Host "Checkpoint '$CheckpointName' of $VMName ..."
-        Checkpoint-VM -VM $vm -SnapshotName $CheckpointName
-
-        $s = Get-TestSession
-        try {
-            Invoke-Command -Session $s -ScriptBlock {
-                param($root)
-                New-Item -ItemType Directory -Force -Path "$root\Roda", "$root\results" | Out-Null
-            } -ArgumentList $GuestRoot
-            Write-Host "Copying Roda to $GuestRoot\Roda ..."
-            Copy-Item -ToSession $s -Path (Join-Path $RodaFolder '*') -Destination "$GuestRoot\Roda" -Recurse -Force
-            Copy-Item -ToSession $s -Path (Join-Path $PSScriptRoot 'Test-RodaShell.ps1') -Destination $GuestRoot -Force
-
-            $before = Invoke-Command -Session $s -ScriptBlock {
-                param($key, $exe)
-                $old = (Get-ItemProperty -Path $key -Name Shell -ErrorAction SilentlyContinue).Shell
-                Set-ItemProperty -Path $key -Name Shell -Value $exe
-                $old
-            } -ArgumentList $WinlogonKey, "$GuestRoot\Roda\Roda.exe"
-            Write-Host "Shell for this user was: $(if ($before) { $before } else { '(not set: explorer.exe for every user)' })"
-            Write-Host "Shell for this user is now: $GuestRoot\Roda\Roda.exe"
+        # A second Prepare keeps the first checkpoint: two of one name break Restore
+        if (Get-VMSnapshot -VM $vm -Name $CheckpointName -ErrorAction SilentlyContinue) {
+            Write-Host "Checkpoint '$CheckpointName' of $VMName is there already; kept."
+        } else {
+            Write-Host "Checkpoint '$CheckpointName' of $VMName ..."
+            Checkpoint-VM -VM $vm -SnapshotName $CheckpointName
         }
-        finally { Remove-PSSession $s }
 
-        Write-Host ''
-        Write-Host 'Next, in the VM: sign out, sign in (no Shift), then run in a PowerShell window:'
+        # No password (MSJW, 12 Dec 2026): Copy-VMFile goes through Hyper-V's guest services. Prepare-InVm.ps1 runs at the
+        # test user's next sign-in (a starter in their Startup folder), unpacks Roda and sets their Shell value.
+        Enable-VMIntegrationService -VM $vm -Name 'Guest Service Interface'
+        $zip = Join-Path ([IO.Path]::GetTempPath()) "Roda-$VMName.zip"
+        Write-Host "Packing $RodaFolder ..."
+        if (Test-Path $zip) { Remove-Item $zip -Force }
+        Compress-Archive -Path (Join-Path $RodaFolder '*') -DestinationPath $zip -CompressionLevel Fastest
+        $starter = Join-Path ([IO.Path]::GetTempPath()) 'Roda-test-prepare.cmd'
+        Set-Content -Path $starter -Encoding Ascii -Value "@powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File $GuestRoot\Prepare-InVm.ps1"
+        $startup = "C:\Users\$TestUser\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Roda-test-prepare.cmd"
+        $copies = @(
+            @{ From = $zip; To = "$GuestRoot\Roda.zip" },
+            @{ From = (Join-Path $PSScriptRoot 'Prepare-InVm.ps1'); To = "$GuestRoot\Prepare-InVm.ps1" },
+            @{ From = (Join-Path $PSScriptRoot 'Test-RodaShell.ps1'); To = "$GuestRoot\Test-RodaShell.ps1" },
+            @{ From = $starter; To = $startup })
+        foreach ($c in $copies) {
+            Write-Host "Copying to $($c.To) ..."
+            Copy-VMFile -VM $vm -SourcePath $c.From -DestinationPath $c.To -FileSource Host -CreateFullPath -Force
+        }
+        Remove-Item $zip, $starter -Force
+
+        if ($NoRestart) {
+            Write-Host 'Copied. At the test user''s next sign-in Roda is unpacked and made the shell; that sign-in ends by restarting Windows.'
+        } else {
+            Write-Host "Restarting ${VMName}: the sign-in after it prepares Roda and restarts, the one after that starts Roda."
+            # -Type Reboot asks Windows in the VM to restart; the default is a hard reset, which can lose the files just
+            # copied before the VM has written them to its disk.
+            Restart-VM -VM $vm -Type Reboot -Force
+        }
+        Write-Host "Log in the VM: $GuestRoot\prepare.log. Then run in a PowerShell window there:"
         Write-Host "  powershell -ExecutionPolicy Bypass -File $GuestRoot\Test-RodaShell.ps1"
         Write-Host '(Win+R works if the Programs menu does not; Ctrl+Shift+Esc > Run new task also works.)'
     }
