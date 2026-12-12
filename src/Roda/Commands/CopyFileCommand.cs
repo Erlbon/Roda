@@ -34,9 +34,15 @@ namespace Roda.Commands
                 return false;
             }
 
-            System.Windows.Forms.Clipboard.SetFileDropList(new StringCollection { path });
+            // 12 Dec 2026, card 2833 (B6): another program may hold the clipboard; try again briefly, then give up
+            // without an error (false: not copied)
+            bool copied = Roda.Common.ClipboardWrite.Try(() => System.Windows.Forms.Clipboard.SetFileDropList(new StringCollection { path }));
+            if (!copied)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning("CopyFile: the clipboard is held by another program; nothing was copied.");
+            }
 
-            return true;
+            return copied;
         }
     }
 

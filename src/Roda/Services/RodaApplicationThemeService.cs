@@ -200,6 +200,14 @@ namespace Roda.Services
             {
                 LoadThemeFile(display);
             }
+            // Roda addition (12 Dec 2026): the icons, after the theme, so a change of set shows with the next load
+#if RODAPE
+            string iconSet = IconSets.Thin;
+#else
+            string iconSet = _settings.IconSet;
+#endif
+            IconSets.Load(RodaApplication.Current.Resources, iconSet, THEME_LOCATIONS,
+                RodaApplication.Current.TryFindResource("EnableDarkMode") as bool? != false);
             ApplyCodeValues();
             CheckForDynamicColor();
             SetDarkMode();
@@ -483,6 +491,7 @@ namespace Roda.Services
                 // 1889A: a new MenuBrandText changes the menu bar's left-most button at once; 1879B 1880A: the
                 // see-through step and "Blur behind" too
                 case "Theme":
+                case "IconSet":
                 case "MenuBrandText":
                 case "SeeThroughSteps":
                 case "EnableMenuBarBlur":

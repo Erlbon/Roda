@@ -988,7 +988,7 @@ namespace Roda.FeatureDesktops
                     foreach (FeatureBar bar in _bars.Where(x => x.Desktop == d))
                     {
 #if !RODAPE
-                        if (IsAi(d)) { bar.SetPrograms(AiBarPrograms(d, windows, bar)); continue; }
+                        if (IsAi(d)) { bar.SetPrograms(AiBarPrograms(d, windows, bar)); bar.SetQuota(AiQuota()); continue; }
 #endif
                         if (IsGames(d))
                         {

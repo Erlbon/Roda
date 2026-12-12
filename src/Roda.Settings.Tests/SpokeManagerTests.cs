@@ -179,10 +179,13 @@ namespace Roda.Settings.Tests
         [Fact]
         public void Folder_tokens_resolve_under_their_roots()
         {
-            var places = new PartPlaces { RodaFolder = @"C:\P\Roda", DriveRoot = @"C:\Roda", ProgramsFolder = @"C:\L\Programs", DataRoot = @"C:\L" };
+            var places = new PartPlaces { RodaFolder = @"C:\P\Roda", DriveRoot = @"D:\Roda", SpokesFolder = @"D:\Roda\Spokes", ProgramsFolder = @"C:\L\Programs", DataRoot = @"C:\L" };
             Assert.Equal(@"C:\P\Roda\Wallpapers", SpokeList.ResolveFolder("roda:Wallpapers", places));
-            Assert.Equal(@"C:\Roda\QEMU", SpokeList.ResolveFolder("drive:QEMU", places));
-            Assert.Equal(@"C:\L\Programs\Spoke-Vigil", SpokeList.ResolveFolder("programs:Spoke-Vigil", places));
+            Assert.Equal(@"D:\Roda\QEMU", SpokeList.ResolveFolder("drive:QEMU", places));
+            // 2771B: a Spoke goes in the Roda folder's Spokes\<Name>; the old place is only looked in
+            Assert.Equal(@"D:\Roda\Spokes\Vigil", SpokeList.ResolveFolder("programs:Spoke-Vigil", places));
+            Assert.Equal(@"C:\L\Programs\Spoke-Vigil", SpokeList.OldSpokeFolder("programs:Spoke-Vigil", places));
+            Assert.Null(SpokeList.OldSpokeFolder("drive:QEMU", places));
             Assert.Equal(@"C:\L\Spoke-Vigil", SpokeList.ResolveFolder("data:Spoke-Vigil", places, data: true));
             Assert.Null(SpokeList.ResolveFolder("data:Spoke-Vigil", places));                 // data only where data is asked for
             Assert.Null(SpokeList.ResolveFolder("roda:..", places));

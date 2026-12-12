@@ -27,7 +27,7 @@ namespace Roda
 {
     internal sealed class Program
     {
-        private const string MutexName = "Roda";   // RodaPE change (2 Dec 2026, card 439A): was "CairoShell"
+        internal const string MutexName = "Roda";   // RodaPE change (2 Dec 2026, card 439A): was "CairoShell"
         private const int MutexAttempts = 10;
         private const int MutexWaitMs = 1000;
 
@@ -118,7 +118,10 @@ namespace Roda
             StartupMarks.Mark("checks");   // Roda addition (8 Dec 2026): fine start-up laps (StartupMarks)
             if (!SingleInstanceCheck())
             {
-                return 1;
+                // 12 Dec 2026: a second start beside a running Roda ends "on purpose" as before. A restarted copy
+                // that never got the old copy's place has not: with 1 the watchdog stopped and no shell was left.
+                bool restart = System.Linq.Enumerable.Any(args, a => a.TrimStart('/', '-').StartsWith("restart=true", StringComparison.OrdinalIgnoreCase));
+                return restart ? ExitCodes.GaveUp : ExitCodes.Intentional;
             }
             StartupMarks.Mark("single-instance");
 #if !RODAPE
@@ -319,6 +322,21 @@ namespace Roda
             TaskbarNote.AtCleanEnd();   // 1807A: Roda put Explorer's taskbar setting back itself
 #endif
             return exitCode;
+        }
+
+        /// <summary>12 Dec 2026: lets go of the single-instance mutex before this copy ends after an error, so the
+        /// new copy does not wait for it. Call it on the main thread (the one that took it); never throws.</summary>
+        internal static void ReleaseSingleInstance()
+        {
+            try
+            {
+                _rodaMutex?.ReleaseMutex();
+                _rodaMutex?.Dispose();
+            }
+            catch
+            {
+            }
+            _rodaMutex = null;
         }
 
         private static bool GetMutex()

@@ -68,6 +68,10 @@ namespace Roda
         // rodape-crash.old.txt (replacing an older one) and a new file is started; one note is cut at 64 KB.
         private const long CrashNoteMaxBytes = 256 * 1024;
         private const int CrashNoteMaxChars = 64 * 1024;
+
+        // Card 2824: "Roda could not go on": to the watchdog anything but 1 is an unexpected end. The same number as
+        // ExitCodes.GaveUp on the branch fix/errors-in-panel; use that name here once both are merged.
+        private const int GaveUpExitCode = 3;
         private static bool _crashHooksSet;
 
         /// <summary>RodaPE: hooks AppDomain.UnhandledException and TaskScheduler.UnobservedTaskException to the crash
@@ -78,6 +82,52 @@ namespace Roda
             _crashHooksSet = true;
             AppDomain.CurrentDomain.UnhandledException += (s, a) => WriteCrashNote("AppDomain.UnhandledException", a.ExceptionObject as Exception);
             TaskScheduler.UnobservedTaskException += (s, a) => WriteCrashNote("TaskScheduler.UnobservedTaskException", a.Exception);
+
+            // 12 Dec 2026: an error on a background thread (a pool item, a timer, a thread of Roda's own, an async void
+            // off the UI thread) never reached the UI thread's handler: it ended Roda at once, with only the note
+            // above. .NET's own hook (since .NET 9) lets Roda keep running; the error is told in the panel like one on
+            // the UI thread. Tried on .NET 10: all four kinds come here, and the pool goes on working.
+            _mainThreadId = Environment.CurrentManagedThreadId;
+            try
+            {
+                System.Runtime.ExceptionServices.ExceptionHandling.SetUnhandledExceptionHandler(OnBackgroundError);
+            }
+            catch (InvalidOperationException)
+            {
+                // a handler is set already: nothing to add
+            }
+        }
+
+        private static int _mainThreadId;
+
+        /// <summary>True = Roda carries on (the thread that failed ends); false = the error is unhandled, as before.</summary>
+        private static bool OnBackgroundError(Exception ex)
+        {
+            try
+            {
+                // Not the main thread (an error there before or after the message loop is a failed start or end), and
+                // not what threatens Roda or a run of errors: those end Roda as before, the note is written by the
+                // hook above, and the watchdog starts Roda again.
+                if (Environment.CurrentManagedThreadId == _mainThreadId) return false;
+                if (_errorReport.NeedsBox(ex)) return false;
+
+                WriteCrashNote("Background thread (Roda carried on)", ex);
+
+                string running = Environment.StackTrace;
+                if (Current is RodaApplication app)
+                {
+                    app.Dispatcher.BeginInvoke((Action)(() =>
+                    {
+                        app._logger?.LogError(ex, "Unhandled exception on a background thread (Roda carried on): {Message}", ex.Message);
+                        app.TellInPanel(ex, running);
+                    }));
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>RodaPE: appends the exception to rodape-crash.txt in Roda's log folder, synchronously, never throws.</summary>
@@ -139,7 +189,20 @@ namespace Roda
 
             base.OnStartup(e);
 
-            _initializationService.SetupWindowServices(); // takes the services, desktop and bars laps (cards 407, 449)
+            try
+            {
+                _initializationService.SetupWindowServices(); // takes the services, desktop and bars laps (cards 407, 449)
+            }
+            catch (Roda.Common.CorePartFailedException ex) when (EnvironmentHelper.IsAppRunningAsShell)
+            {
+                // 12 Dec 2026, card 2824: a bar that cannot start. As the shell, Roda ends as "gave up" (not 1, "on
+                // purpose"), so the watchdog's rule applies: one more try, then Explorer. Before, this was the error
+                // box, whose "Yes" restarted Roda into the same error. Beside Explorer there is no watchdog yet
+                // (card 2828), so there the error still goes to the box.
+                WriteCrashNote("Start: " + ex.Part, ex.InnerException ?? ex);
+                _logger.LogCritical(ex, "Start: {Part} failed; Roda ends so the watchdog can act.", ex.Part);
+                Environment.Exit(GaveUpExitCode);
+            }
 
             ShellHelper.SetShellReadyEvent();
 
@@ -241,11 +304,17 @@ namespace Roda
 
         protected override void OnExit(ExitEventArgs e)
         {
-            if (EnvironmentHelper.IsAppRunningAsShell)
+            if (_gaveUp)
+            {
+                // 12 Dec 2026: the error handler gave up. Not an end on purpose: with 1 the watchdog stopped and no
+                // shell was left. To the watchdog this code is a crash (ExitCodes).
+                e.ApplicationExitCode = ExitCodes.GaveUp;
+            }
+            else if (EnvironmentHelper.IsAppRunningAsShell)
             {
                 // WinLogon will automatically launch the local machine shell if AutoRestartShell is enabled and the shell window process exits with code 0.
                 // Setting the exit code to 1 indicates that we are shutting down intentionally and do not want the local machine shell to restart
-                e.ApplicationExitCode = 1;
+                e.ApplicationExitCode = ExitCodes.Intentional;
             }
 
             base.OnExit(e);
@@ -275,6 +344,68 @@ namespace Roda
         }
 
         private bool _errorVisible;
+        private bool _gaveUp;
+
+        // 12 Dec 2026: how this copy ends once the new copy has started after an error. Before, Environment.FailFast:
+        // Windows' error reporting could hold the dead copy, and with it Roda's single-instance mutex, longer than
+        // the new copy waits for it (10 s); the new copy then ended with "on purpose" and no shell was left. Now the
+        // mutex is let go first and the process ends plainly, with a code the watchdog reads as "watch the new copy".
+        // FailFast stays as the last resort, should the plain end hang.
+        private static void EndAfterRestart(string why)
+        {
+            Program.ReleaseSingleInstance();
+            new System.Threading.Thread(() =>
+            {
+                System.Threading.Thread.Sleep(5000);
+                Environment.FailFast(why);
+            }) { IsBackground = true }.Start();
+            Environment.Exit(ExitCodes.Restarting);
+        }
+
+        // 12 Dec 2026 (Erlend: "If it is not system threatening, showing the message in the panel is enough"): an
+        // error in one part (the screen grabber's picker closing twice) no longer stops Roda for the "Restart Roda?"
+        // box. It is logged as before, told in the panel in one plain sentence (2812A), and Roda carries on. The box
+        // stays for what threatens Roda itself, for a run of errors that does not stop, and for when the panel is
+        // not there to tell it (start-up, RodaPE). The rule is ErrorReport (Roda.ActionCentre).
+        private static readonly Roda.ActionCentre.ErrorReport _errorReport = new Roda.ActionCentre.ErrorReport();
+
+        // 2812A (Erlend, 12 Dec 2026): the alert is one plain sentence; the technical text is only behind its button,
+        // "Show what happened". The button writes this one error to last-error.txt in Roda's log folder and opens it.
+        private void ShowWhatHappened(Exception ex, string part, DateTime when)
+        {
+            try
+            {
+                string dir = RodaPaths.LogsFolder;
+                Directory.CreateDirectory(dir);
+                string path = Path.Combine(dir, "last-error.txt");
+                File.WriteAllText(path, Roda.ActionCentre.ErrorReport.Details(ex, part, ProductVersion?.ToString(), when));
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception inner)
+            {
+                _logger.LogError(inner, "Show what happened: the error text could not be shown.");
+            }
+        }
+
+        private bool TellInPanel(Exception ex, string runningStack)
+        {
+            try
+            {
+                Roda.ActionCentre.AlertCenter center = Roda.ActionCentre.ActionCentreHost.Instance?.Center;
+                if (center == null) return false;
+
+                // The error's own stack, then the code that was running: an error thrown inside WPF names no part.
+                string part = Roda.ActionCentre.ErrorReport.PartTitle(ex.StackTrace, runningStack);
+                DateTime when = DateTime.Now;
+                center.Post(Roda.ActionCentre.ErrorReport.ToAlert(part, () => ShowWhatHappened(ex, part, when)));
+                return true;
+            }
+            catch (Exception inner)
+            {
+                _logger.LogError(inner, "The error could not be told in the panel; the error box is shown instead.");
+                return false;
+            }
+        }
 
         private void Application_DispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
@@ -293,6 +424,12 @@ namespace Roda
             // RodaPE change (2 Dec 2026, card 423): the exception overload (the line gets the stack), and the message is
             // never used as a format string (braces in it broke the line).
             _logger.LogError(e.Exception, "Unhandled exception on the UI thread (version {Version}): {Message}", version, e.Exception.Message);
+
+            if (!_errorVisible && !_errorReport.NeedsBox(e.Exception) && TellInPanel(e.Exception, Environment.StackTrace))
+            {
+                e.Handled = true;
+                return;
+            }
 
             string dMsg;
 
@@ -318,7 +455,7 @@ namespace Roda
                     if (autoRestart)
                     {
                         if (RestartRoda())
-                            Environment.FailFast("Automatically restarted Roda due to a render thread failure.");
+                            EndAfterRestart("Automatically restarted Roda due to a render thread failure.");
                         _logger.LogError("Automatic restart after a render thread failure did not start a new copy; this copy keeps running.");
                     }
                     else
@@ -327,7 +464,7 @@ namespace Roda
                         {
                             // it's like getting a morning coffee.
                             if (RestartRoda())
-                                Environment.FailFast("User restarted Roda due to an exception.");
+                                EndAfterRestart("User restarted Roda due to an exception.");
                             _logger.LogError("Restart after an error did not start a new copy; this copy keeps running.");
                         }
                     }
@@ -338,7 +475,17 @@ namespace Roda
             catch
             {
                 // If this fails we're probably up the creek. Abandon ship!
-                ExitRoda();
+                // 12 Dec 2026: with the "gave up" code, so the watchdog starts Roda (or Explorer) again; and when even
+                // the tidy end fails, the process ends with that code anyway.
+                _gaveUp = true;
+                try
+                {
+                    ExitRoda();
+                }
+                catch
+                {
+                    Environment.Exit(ExitCodes.GaveUp);
+                }
             }
 
             e.Handled = true;

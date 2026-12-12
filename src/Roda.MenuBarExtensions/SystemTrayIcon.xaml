@@ -10,6 +10,8 @@
         <ResourceDictionary>
             <local:NotificationBalloonTitleConverter x:Key="balloonTitleConverter" />
             <local:NotificationBalloonWidthConverter x:Key="balloonWidthConverter" />
+            <!-- 12 Dec 2026, card 2833 (B3): texts from other programs, cut to Windows' own lengths for them -->
+            <local:TrayTextConverter x:Key="trayTextConverter" />
         </ResourceDictionary>
     </UserControl.Resources>
     <StackPanel Style="{DynamicResource NotifyIconPanel}">
@@ -19,7 +21,7 @@
                 MouseLeave="Image_MouseLeave" 
                 MouseMove="Image_MouseMove" 
                 Background="Transparent" 
-                ToolTip="{Binding Path=Title}" 
+                ToolTip="{Binding Path=Title, Converter={StaticResource trayTextConverter}, ConverterParameter=128}" 
                 ToolTipService.Placement="Bottom">
             <Image Source="{Binding Path=Icon, Mode=OneWay}"
                    Name="NotifyIconImage"
@@ -66,10 +68,10 @@
                             <Image Source="{Binding Path=Balloon.Icon, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}"
                                     Style="{DynamicResource NotifyIconBalloonImage}"
                                     DockPanel.Dock="Left" />
-                            <TextBlock Text="{Binding Path=Balloon.Title, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            <TextBlock Text="{Binding Path=Balloon.Title, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource trayTextConverter}, ConverterParameter=64}"
                                     Style="{DynamicResource NotifyIconBalloonTitle}" />
                         </DockPanel>
-                        <TextBlock Text="{Binding Path=Balloon.Info, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        <TextBlock Text="{Binding Path=Balloon.Info, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource trayTextConverter}, ConverterParameter=256}"
                                     Style="{DynamicResource NotifyIconBalloonContent}" />
                     </StackPanel>
                 </deco:DecoBorder>

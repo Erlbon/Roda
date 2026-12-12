@@ -90,10 +90,10 @@ namespace Roda.MenuBar
         private void iconifyLeftSide()
         {
             BarIcons.MakeWheelButton(RodaMenu, "Roda menu");
-            BarIcons.MakeIconButton(ProgramsMenu, DisplayString.sProgramsMenu);
-            BarIcons.MakeIconButton(PlacesMenu, DisplayString.sPlacesMenu);
-            if (_machinesMenu != null) BarIcons.MakeIconButton(_machinesMenu.Root, "Machines");
-            if (_settingsMenu != null) BarIcons.MakeIconButton(_settingsMenu.Root, "Settings");
+            BarIcons.MakeIconButton(ProgramsMenu, DisplayString.sProgramsMenu, IconSets.Programs);
+            BarIcons.MakeIconButton(PlacesMenu, DisplayString.sPlacesMenu, IconSets.Places);
+            if (_machinesMenu != null) BarIcons.MakeIconButton(_machinesMenu.Root, "Machines", IconSets.Machines);
+            if (_settingsMenu != null) BarIcons.MakeIconButton(_settingsMenu.Root, "Settings", IconSets.Settings);
         }
 #endif
     }
