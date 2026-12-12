@@ -84,6 +84,28 @@ namespace Roda.ActionCentre
             };
             frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             frame.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
+            if (grab.CopyUncompressed != null || grab.SaveAs != null)
+            {
+                var menu = new ContextMenu();
+                if (grab.CopyUncompressed != null)
+                {
+                    var copyRaw = new MenuItem { Header = "Copy uncompressed" };
+                    copyRaw.Click += (s, e) => grab.CopyUncompressed?.Invoke();
+                    menu.Items.Add(copyRaw);
+                }
+                if (grab.SaveAs != null)
+                {
+                    if (menu.Items.Count > 0) menu.Items.Add(new Separator());
+                    foreach (var (label, format) in new[] { ("Save as JPG...", "jpg"), ("Save as PNG...", "png"), ("Save as WebP...", "webp") })
+                    {
+                        string fmt = format;
+                        var item = new MenuItem { Header = label };
+                        item.Click += (s, e) => grab.SaveAs?.Invoke(fmt);
+                        menu.Items.Add(item);
+                    }
+                }
+                frame.ContextMenu = menu;
+            }
             RenderOptions.SetBitmapScalingMode(frame.Child, BitmapScalingMode.HighQuality);
             DockPanel.SetDock(frame, Dock.Left);
             row.Children.Add(frame);
