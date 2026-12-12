@@ -13,6 +13,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -153,6 +154,17 @@ namespace Roda.FeatureDesktops
             catch (Exception ex) { Debug.WriteLine("Feature desktops: job " + id + ": " + ex.Message); }
             JobQueueSnapshot s = AiJobs(true);
             foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+        }
+
+        /// <summary>The New job form's Queue job: writes the job's file (JobQueue.Enqueue), and every Code bar shows the queue
+        /// again. Returns an error for the form to show, or null.</summary>
+        private string AiJobCreate(NewJob job)
+        {
+            try { JobQueue.Enqueue(JobQueue.DefaultRoot(), job, DateTime.Now); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return $"The job could not be saved: {ex.Message}"; }
+            JobQueueSnapshot s = AiJobs(true);
+            foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+            return null;
         }
 
         /// <summary>1981C: the AI desktop's large window takes a send, or 0 without an AI desktop.</summary>
