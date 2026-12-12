@@ -1362,6 +1362,73 @@ The icon buttons, chosen from mockups the same day: D, 36 DIP wide (was 30), the
 | Drive access | Roda's own, not Cairo's: how a USB stick or another drive is reached from the bar or elsewhere. Not designed yet |
 | Partitions | Erlend might want the PC's partitions shown in the space the folders left. A possibility, not decided; mockups first |
 
+## 3an. Proposed, not decided: emulators in the Games room, Spoke-Otium (12 Dec 2026, questions 2800-2806)
+
+Erlend, 7 Dec 2026, on the games desktop (2236B): "Also keep emulators in mind." Then, 12 Dec 2026: "Emulatorjs
+should be a pretty low-hanging fruit", with a request to check whether it is the right project and which others to
+look at. This section is that check and the plan it leads to. Nothing here is decided: the questions at the end are
+Erlend's, and what the Games room looks like with console games in it is decided on a page with mockups first.
+
+### The check of EmulatorJS
+
+EmulatorJS (github.com/EmulatorJS/EmulatorJS, GPL-3.0) is RetroArch and its libretro cores compiled to WebAssembly,
+with an interface in JavaScript on top. A page sets a few values and loads one script. Read on 12 Dec 2026: latest
+stable 4.2.3, two maintainers, 121 open issues. Not checked: the year of that release, how recent the commits are,
+and the licence of each core.
+
+| Point | What was found | For Roda |
+|---|---|---|
+| Speed | WebAssembly has no recompiler at run time and limited access to the graphics card | 8- and 16-bit consoles and the handhelds of that time run well; PlayStation acceptably; N64, PSP, Saturn and 3DS poorly. GameCube, Wii and PlayStation 2 not at all (its own documents give Dolphin as one frame per five seconds) |
+| Hosting | It must run in a frame of its own inside a web view; cores that use threads need two cross-origin headers on every file | Roda has WebView2 in the Web page room, but would have to serve the files itself with those headers |
+| Cores | Fetched from EmulatorJS's own server unless copied; cores of one version do not work with another | A dependency on someone else's server at play time, or a copy of their builds to keep current |
+| Saves and games | Saves are kept in the browser's store or handed over as downloads; a game is given as a web address | Against MSJW for files that are on the PC already: Roda would have to carry them in and out |
+| Input and picture | The browser's gamepad support; no exclusive full screen, no variable refresh, no low-delay sound | A native program does all of these better |
+| Licence | GPL-3.0 | Never in Roda's process; only as a part fetched on a yes (411), as the engine rule says |
+
+**Conclusion:** EmulatorJS is quick to try and fine for old consoles, but it is a web wrapper around RetroArch, and
+Roda can use RetroArch or its cores directly. It is not the base for Spoke-Otium. Its one use here would be a short
+trial in the Web page room (2806).
+
+### The other projects
+
+| Project | Licence | What it would be in Roda |
+|---|---|---|
+| RetroArch (libretro) | GPL-3.0 | The first engine: a part fetched on a yes, as QEMU and scrcpy are, started by Roda with a core and a game (`retroarch -L <core> <game>`). Full speed, shaders, save states, play over the network. Roda writes its settings file, so the person never meets RetroArch's own menu |
+| libretro cores, hosted by Spoke-Otium itself | One licence per core | The later step: the libretro interface is a small C interface, so Otium could be the front end and show the game in the Games room's own look. Otium then does picture, sound, gamepads and save states itself, and takes a licence that fits the cores it loads |
+| ares | ISC | An accurate emulator for many consoles under a permissive licence: the one whose code could sit close to Roda |
+| Dolphin, PCSX2, PPSSPP, RPCS3, mGBA | Mostly GPL | The only way to GameCube and newer. Roda finds them on the PC and starts games through them, as it does with Steam (2236B); fetching them as parts is a question (2803) |
+| Playnite | MIT, C# and WPF | Not an emulator. A model for reading the Epic, GOG and Xbox libraries (2236B's Later line) and for the start line of each emulator |
+| libretro-database and libretro-thumbnails | To check before use | Names a game file from its checksum and gives its cover, so console games look like the Steam ones in the library |
+
+To check before any core is offered: the licence of each. From memory, not checked on 12 Dec 2026: Snes9x, Genesis
+Plus GX and FBNeo do not allow commercial use, and DuckStation moved to a licence without derivatives. Roda never
+ships game files or a console's own system files (BIOS); those are the person's.
+
+### The plan (steps, not cards)
+
+| Step | What | Where | Notes |
+|---|---|---|---|
+| E1 | Find the games: one or more folders the person names; each file named from its checksum, with its console and cover | Spoke-Otium | Needs 2801 and the licence check of the two libretro lists |
+| E2 | Console games in the Games room's library beside the Steam ones, sorted and started the same way (2238C, 2240B) | Roda | Look: a page with mockups first |
+| E3 | RetroArch as a part on the Spokes page, fetched on a yes, with the cores for the consoles found in E1 | Roda | Needs 2800 and 2802. MSJW: the right core is chosen by Roda; a console that needs its own system file is said so before the game starts, with a button to point at the file |
+| E4 | Starting a game: full screen on the Games room's screen, the gamepad working without setup, saves kept in the Roda folder (2770A) | Spoke-Otium | Not tried: how RetroArch's window behaves on a room's screen |
+| E5 | Newer consoles: find Dolphin, PCSX2 and the like on the PC and start games through them | Spoke-Otium | Needs 2803 |
+| E6 | Later: Otium loads libretro cores itself and draws the game in Roda's own window | Spoke-Otium | Only after E1-E5 work; decides Otium's licence |
+
+### Questions for Erlend (2800-2806, none answered)
+
+The recommended option is A in each.
+
+| Question | Options |
+|---|---|
+| 2800 The first engine | **A** RetroArch as a fetched part · B EmulatorJS in a web view · C Otium's own libretro front end from the start |
+| 2801 Where the games are | **A** Roda asks once for a games folder and remembers it, more can be added · B a fixed `Games` folder in the Roda folder · C Roda searches the whole PC |
+| 2802 Which cores Roda offers | **A** only cores whose licence allows free use and sharing, one chosen per console by Roda · B every core RetroArch offers, the person chooses |
+| 2803 Newer consoles (GameCube and later) | **A** found and started when the person has the emulator, one Later line for fetching them as parts · B fetched as parts now · C left out |
+| 2804 A console's own system files | **A** Roda says before the first start which file is missing and takes it from a button, checked by checksum · B a settings page listing all of them |
+| 2805 In the library | **A** console games in the same library as Steam, with the console's name on each · B a shelf per console · C a library of their own beside Steam's. Mockups before this is answered |
+| 2806 A trial of EmulatorJS in the Web page room | **A** no, go straight to E1 · B yes, a short trial to see old games in a room, thrown away after |
+
 ## 4. Later (ask again when this list is planned)
 
 - Code review and move to .NET 10 for Roda's older parts (Erlend, 9 Dec 2026, with 2509A): review the older code, and bring every part still on an older .NET (for example the .NET 6 helpers found in the Ianitor PE round of 4 Dec: RodaFind, RodaSearchHost) up to .NET 10. Today all 35 projects in the repository's `src` target net10.0-windows, so first check which parts are meant.
