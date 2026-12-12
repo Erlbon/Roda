@@ -51,6 +51,9 @@ namespace Roda
             Settings settings)
         {
             InitializeComponent();
+#if !RODAPE
+            chkShowStacksRemovableDrives.Visibility = Visibility.Collapsed;   // the desktop build has no drive buttons
+#endif
 #if RODAPE
             cboRodaBarProgramText.Items.RemoveAt(3);   // 2592A: the program's own name is not in RodaPE (the file name is the useful fact)
 #endif

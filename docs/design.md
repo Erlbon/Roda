@@ -177,7 +177,7 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 
 | Surface | Where | Its job | Opens by | Cards |
 |---|---|---|---|---|
-| Menu bar, left side | Top, left half | Places to go: the Roda menu, Programs, Places, Machines, Settings, folders (stacks); icon buttons | Always there | 1924A, 2616A |
+| Menu bar, left side | Top, left half | Places to go: the Roda menu, Programs, Places, Machines, Settings; icon buttons (folders in RodaPE only, 3am) | Always there | 1924A, 2616A |
 | Desktop button | Top, the screen's middle, never moves | The current virtual desktop; dots and arrows for the others | Always there; click for the list, wheel for next or previous | 2610C, 2611A, 2612B |
 | Front program's name | Top, right of the desktop button | The program in front, on the screen where its window is; its window menu | Always there (Settings > Menu bar > "Program in front") | 1925A, 2612B |
 | Status panel head | Top right, 380 DIP | Tray, status icons, clock, search, the panel button | Always there | 2613A, 2614B |
@@ -222,7 +222,7 @@ there and here.
 |---|---|---|
 | Menu bar height | 29 | 1803A |
 | Window bar height | 44 | `RodaBar.BarHeight` (120B) |
-| Menu bar icon button | At least 30 wide, 25 high, at least 10 between buttons; the drawing about 21. Minimums: what does not fit folds into », nothing is squeezed (PR #117) | `BarLayout.IconButtonWidth`, `IconButtonGap`; `BarIcons.ButtonHeight` |
+| Menu bar icon button | At least 36 wide, 25 high, at least 10 between buttons, the drawing centred and about 18 (12 Dec 2026; was 30 and 21). Minimums: nothing is squeezed (PR #117) | `BarLayout.IconButtonWidth`, `IconButtonGap`; `BarIcons.ButtonHeight` |
 | Status icons (volume, search and the rest) | 24, one thin line of 1.1 (RodaPE 1.9), in the text colour | `StatusIcons.BarSize` (2594A), `IconLine` (2790-2799) |
 | Menu bar wheel | 19, rim and spokes in the thin line | `WheelMark` (12 Dec 2026) |
 | Desktop button coin | 25, the number 15 bold, the name 14.5 bold | 2610C |
@@ -317,8 +317,8 @@ A sharper rule for new parts is open (section 11).
 ## 9. Input, accessibility and speed
 
 **Pointer.** Every borderline action also has a button: the status panel opens from the panel button in the head
-(2614B). Wheel over the desktop button changes desktop (2611A). A file dropped on a folder button goes into the folder
-(2616A).
+(2614B). Wheel over the desktop button changes desktop (2611A). The desktop bar has no folder or drive buttons
+(12 Dec 2026, ROADMAP 3am).
 
 **Screen readers.** Every button in the bars has a name for a screen reader (`AccessibleNames`: a drawing-only button
 is named by its tooltip, translated; a button with words keeps them as the name). Window buttons, list rows and tiles

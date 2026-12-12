@@ -107,6 +107,10 @@ namespace Roda.MenuBar
             AutoHideElement = MenuBarWindow;
         }
 
+#if RODAPE
+        private StacksContainer stacksContainer;
+#endif
+
         private void setupChildren()
         {
             // 2590A (10 Dec 2026): the left items are flat at rest, a box only under the pointer and while open
@@ -114,7 +118,10 @@ namespace Roda.MenuBar
 #if !RODAPE
             setupCentre();   // Roda addition (10 Dec 2026, 2612B): left, middle (the desktop button) and right
 #endif
-            stacksContainer.MenuBar = this;
+#if RODAPE
+            stacksContainer = new StacksContainer { MenuBar = this };
+            RodaMenuBarContainer.Children.Add(stacksContainer);
+#endif
             programsMenuControl.MenuBar = this;
             programsMenuControl.Prepare();   // Roda (8 Dec 2026, 2370C): built at start, hidden, so the first open is instant
 
@@ -122,7 +129,9 @@ namespace Roda.MenuBar
             setupProgramsMenu();
             ScreenRoles.Changed += ScreenRoles_Changed;   // 2119A: a feature screen's bar is short
             ScreenRoles.BarsAside += ScreenRoles_BarsAside;   // 2245B: steps aside while a game is in front
+#if RODAPE
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
+#endif
             setupMachinesMenu();
             setupSettingsMenu();
             setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A): in the middle since 10 Dec (2610C)
