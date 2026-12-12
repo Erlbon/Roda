@@ -19,7 +19,7 @@ namespace Roda
 {
     internal static class ControlCommands
     {
-        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "desktops", "timers", "clock", "alert", "picture", "log", "setting", "ai", "settings", "menu", "featuredesktops" };
+        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "desktops", "timers", "clock", "alert", "picture", "log", "setting", "ai", "settings", "menu", "featuredesktops", "fault" };
 
         internal static object Run(string cmd, IDictionary<string, string> args, ControlServer server)
         {

@@ -237,7 +237,14 @@ namespace Roda
             menu.IsOpen = true;
         }
 
+        // 12 Dec 2026, card 2833: an async void's error goes to nobody, so each has its own guard
         private static async void DeliverPicture(SendTarget target, Bitmap image)
+        {
+            try { await DeliverPictureCore(target, image); }
+            catch (Exception ex) { ShellLogger.Error($"Send to AI: could not send the picture: {ex}"); }
+        }
+
+        private static async Task DeliverPictureCore(SendTarget target, Bitmap image)
         {
             if (target.Takes == SendTakes.Path)
             {
@@ -257,6 +264,12 @@ namespace Roda
         }
 
         private static async void DeliverFiles(SendTarget target, List<string> files)
+        {
+            try { await DeliverFilesCore(target, files); }
+            catch (Exception ex) { ShellLogger.Error($"Send to AI: could not send the files: {ex}"); }
+        }
+
+        private static async Task DeliverFilesCore(SendTarget target, List<string> files)
         {
             if (target.Takes == SendTakes.Path)
             {
@@ -288,7 +301,14 @@ namespace Roda
             try
             {
                 WinForms.DataObject before = CopyOfClipboard();
-                WinForms.Clipboard.SetDataObject(data, true, 10, 100);
+                // 12 Dec 2026, card 2833 (B6): SetDataObject tries ten times itself, then throws while another
+                // program still holds the clipboard; nothing is sent then, and nothing is pasted from an old clipboard
+                try { WinForms.Clipboard.SetDataObject(data, true, 10, 100); }
+                catch (System.Runtime.InteropServices.ExternalException ex)
+                {
+                    ShellLogger.Warning($"Send to AI: the clipboard is held by another program; nothing was sent: {ex.Message}");
+                    return;
+                }
                 uint ours = GetClipboardSequenceNumber();
                 if (!await Forward(target)) { Restore(before, ours); return; }
                 await KeysUp();
