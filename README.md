@@ -35,9 +35,11 @@ ManagedShell.
 **RodaPE** is the Roda build that runs as the desktop of Ianitor, a WinPE rescue stick (not public yet). It keeps its
 settings on the stick and leaves out what a rescue system has no use for. Build it with `-p:RodaPE=true`.
 
-The program is `Roda.exe`. Settings and logs are in `%LOCALAPPDATA%\Roda`; the Programs menu and stacks (RodaPE) are in
-`%APPDATA%\Roda\AppConfig.xml` and `StacksConfig.xml`. Cairo's old places (`%LOCALAPPDATA%\Cairo Desktop`,
-`CairoAppConfig.xml`, `CairoStacksConfig.xml`) are read once if the new ones are missing.
+The program is `Roda.exe`. Everything Roda keeps is in one folder you choose (`C:\Roda` by default): Roda itself in
+`System`, your settings, logs, Programs menu and stacks in `Home\<account>`, and machines, QEMU, Android apps and Spokes
+beside them. A Roda run from elsewhere (a build being tested) uses `%LOCALAPPDATA%\Roda` and `%APPDATA%\Roda` until an
+installed Roda has moved them. RodaPE keeps those two places on the stick. Cairo's old places (`%LOCALAPPDATA%\Cairo
+Desktop`, `CairoAppConfig.xml`, `CairoStacksConfig.xml`) are read once if the new ones are missing.
 
 What is planned next is in [docs/ROADMAP.md](docs/ROADMAP.md); RodaPE notes are in
 [docs/rodape-taskbar.md](docs/rodape-taskbar.md) and [docs/rodape-keyboard.md](docs/rodape-keyboard.md).

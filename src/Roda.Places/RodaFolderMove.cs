@@ -152,19 +152,22 @@ namespace Roda.Places
             return list;
         }
 
-        /// <summary>Moves everything in <paramref name="from"/> into <paramref name="to"/>. Returns the folders left
-        /// behind (another account's, unreadable). Throws on cancel or error, with the old folder whole.</summary>
-        public static List<string> Move(string from, string to, FolderMeasure measure, IProgress<long> bytesDone, CancellationToken cancel) =>
-            Move(from, to, measure, bytesDone, cancel, copy: !SameDrive(from, to));
+        /// <summary>Moves everything in <paramref name="from"/> into <paramref name="to"/>, but the entry named
+        /// <paramref name="keep"/> (2777A: Roda's own System, moved by its new copy). Returns the folders left behind
+        /// (another account's, unreadable). Throws on cancel or error, with the old folder whole.</summary>
+        public static List<string> Move(string from, string to, FolderMeasure measure, IProgress<long> bytesDone, CancellationToken cancel, string keep = null) =>
+            Move(from, to, measure, bytesDone, cancel, copy: !SameDrive(from, to), keep);
 
         // copy: tests run the other-drive way on one drive
-        internal static List<string> Move(string from, string to, FolderMeasure measure, IProgress<long> bytesDone, CancellationToken cancel, bool copy)
+        internal static List<string> Move(string from, string to, FolderMeasure measure, IProgress<long> bytesDone, CancellationToken cancel, bool copy, string keep = null)
         {
             var left = new List<string>();
             Directory.CreateDirectory(to);
             if (!Directory.Exists(from)) return left;
             CopyProtectedAccess(from, to);
-            var entries = Directory.EnumerateFileSystemEntries(from).ToList();
+            var entries = Directory.EnumerateFileSystemEntries(from)
+                .Where(e => keep == null || !Path.GetFileName(e).Equals(keep, StringComparison.OrdinalIgnoreCase)).ToList();
+            foreach (string dir in entries.Where(Directory.Exists).Append(from)) LetMeMove(dir);
 
             if (!copy)
             {
@@ -207,10 +210,11 @@ namespace Roda.Places
                 }
                 catch
                 {
-                    foreach (string dst in made) TryDelete(dst);
+                    foreach (string dst in made) TryDelete(dst, new HashSet<string>());
                     throw;
                 }
-                foreach (string src in entries) DeleteTree(src, skip);
+                // everything has arrived: what cannot be cleared away stays, and does not undo the move
+                foreach (string src in entries) TryDelete(src, skip);
                 left.AddRange(skip.Where(Directory.Exists));
             }
 
@@ -218,6 +222,25 @@ namespace Roda.Places
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }   // not empty, or C:\Roda's own permissions
             return left;
         }
+
+        /// <summary>2777A: a copy of <paramref name="from"/> in <paramref name="to"/>, with progress; on cancel or error
+        /// no half copy stays.</summary>
+        public static void CopyFolder(string from, string to, IProgress<long> bytesDone, CancellationToken cancel)
+        {
+            long done = 0;
+            try
+            {
+                CopyTree(from, to, new HashSet<string>(), ref done, bytesDone, cancel);
+            }
+            catch
+            {
+                TryDelete(to, new HashSet<string>());
+                throw;
+            }
+        }
+
+        /// <summary>Deletes a folder and everything in it, read-only files too.</summary>
+        public static void Delete(string folder) => DeleteTree(folder, new HashSet<string>());
 
         public static string SizeText(long bytes) =>
             bytes >= 1L << 30 ? $"{bytes / (double)(1L << 30):0.#} GB" : $"{Math.Max(1, bytes >> 20)} MB";
@@ -264,6 +287,21 @@ namespace Roda.Places
             new DirectoryInfo(dst).SetAccessControl(d);
         }
 
+        /// <summary>A shared folder (RodaFolderAccess) gives its maker no right to rename or delete it. The maker, as
+        /// owner, may add that right; another account's folder stays as it is.</summary>
+        private static void LetMeMove(string folder)
+        {
+            try
+            {
+                var info = new DirectoryInfo(folder);
+                var s = info.GetAccessControl(AccessControlSections.Access);
+                if (!s.AreAccessRulesProtected) return;
+                s.AddAccessRule(new FileSystemAccessRule(WindowsIdentity.GetCurrent().User, FileSystemRights.Delete, AccessControlType.Allow));
+                info.SetAccessControl(s);
+            }
+            catch (UnauthorizedAccessException) { }
+        }
+
         private static void DeleteTree(string path, HashSet<string> skip)
         {
             if (File.Exists(path))
@@ -282,11 +320,11 @@ namespace Roda.Places
             if (!Directory.EnumerateFileSystemEntries(path).Any()) Directory.Delete(path);
         }
 
-        private static void TryDelete(string path)
+        private static void TryDelete(string path, HashSet<string> skip)
         {
             try
             {
-                if (Directory.Exists(path) || File.Exists(path)) DeleteTree(path, new HashSet<string>());
+                if (Directory.Exists(path) || File.Exists(path)) DeleteTree(path, skip);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
         }
