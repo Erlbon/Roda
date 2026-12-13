@@ -183,18 +183,7 @@ namespace Roda.MenuBarExtensions
             if (Copy(text)) Flash("Copied " + text);
         }
 
-        private static bool Copy(string text)
-        {
-            try
-            {
-                Clipboard.SetText(text);
-                return true;
-            }
-            catch (Exception)
-            {
-                return false;   // the clipboard is held by another program
-            }
-        }
+        private static bool Copy(string text) => Roda.Common.ClipboardWrite.TrySetText(text);
 
         /// <summary>A short note under the clock, so a middle click does not copy unseen.</summary>
         private void Flash(string text)
