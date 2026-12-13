@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Roda.Settings.Tests
 {
+    [Collection("Language shown")]
     public class AutoTranslateRunTests
     {
         [Fact]
