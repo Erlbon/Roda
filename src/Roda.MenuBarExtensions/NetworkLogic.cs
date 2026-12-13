@@ -6,7 +6,7 @@
 // The Wi-Fi scanner's rules (13 Dec 2026, 3032A-3037B): channels, Wi-Fi kinds, security from the beacon, the least
 // crowded channel per band, and the text for Copy and Save. 3038B ("B, follow the region"): only channels Windows'
 // region allows are suggested, radar channels marked. 3039A ("a"): a colour per network name, and names stacked in
-// the graphs.
+// the graphs. 3041A ("a"): a label per access point, its name and the end of its address.
 
 using System;
 using System.Collections.Generic;
@@ -440,8 +440,13 @@ namespace Roda.MenuBarExtensions
             return result;
         }
 
+        /// <summary>3041A: an access point's label in the channel graph: its network's name and the last two bytes of its
+        /// address, so two units of one network can be told apart ("(hidden network)" through <paramref name="tr"/>).</summary>
+        public static string GraphLabel(AccessPoint p, Func<string, string> tr) =>
+            string.Format("{0} · {1}", p.Ssid.Length == 0 ? tr(p.Name) : p.Name, MacText(p.Bssid.Skip(p.Bssid.Length - 2).ToArray()));
+
         /// <summary>
-        /// 3039A: where the network names go in a channel graph. Each label starts just above its shape (its
+        /// 3039A, 3041A: where the labels go in a channel graph. Each label starts just above its shape (its
         /// <c>Bottom</c> is the shape's top, y growing downwards); one that would overlap a label already placed moves
         /// up above it, so names that share a channel stack instead of covering each other. Labels are placed from the
         /// lowest up. Returns each label's top.
