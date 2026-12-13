@@ -458,6 +458,8 @@
                               Name="chkFoldersOpenDesktopOverlay">
                         <Label Content="{Binding Path=(l10n:DisplayString.sSettings_General_FoldersOpenDesktopOverlay)}" />
                     </CheckBox>
+                    <!-- Roda addition (13 Dec 2026, 2772A 2773): Roda's folder and Change... (SettingsRodaFolderPanel.cs) -->
+                    <StackPanel Name="pnlRodaFolder" Orientation="Vertical" />
                 </StackPanel>
             </TabItem>
 

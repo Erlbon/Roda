@@ -1,0 +1,194 @@
+using ManagedShell.Common.Logging;
+using Roda.Common;
+using Roda.Common.Localization;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+#if !RODAPE
+using System.Diagnostics;
+using Roda.Machines;
+using Roda.Places;
+#endif
+
+namespace Roda
+{
+    // Roda addition (13 Dec 2026, 2772A 2773, ROADMAP 3al step 3): the General page's "Roda's folder" line. Change...
+    // picks any folder on any drive; Roda checks it (room, no clash, not inside itself), asks once, closes what runs
+    // from the folder, moves everything with progress, rewrites the paths other files keep, and starts again. Desktop
+    // build only: a RodaPE is rebuilt, not moved.
+    public partial class SettingsUI
+    {
+#if !RODAPE
+        private TextBlock _txtRodaFolder, _txtRodaFolderStatus;
+        private Button _btnRodaFolder, _btnRodaFolderCancel;
+        private CancellationTokenSource _folderCancel;
+#endif
+
+        private void loadRodaFolder()
+        {
+#if RODAPE
+            pnlRodaFolder.Visibility = Visibility.Collapsed;
+#else
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 4, 5, 2) };
+            _txtRodaFolder = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+            row.Children.Add(_txtRodaFolder);
+            _btnRodaFolder = new Button { Content = DisplayString.Translate("Change..."), Padding = new Thickness(10, 2, 10, 2),
+                ToolTip = DisplayString.Translate("Pick any folder on any drive. Roda moves everything in its folder there and starts again.") };
+            _btnRodaFolder.Click += async (s, e) => await changeRodaFolder();
+            row.Children.Add(_btnRodaFolder);
+            _btnRodaFolderCancel = new Button { Content = DisplayString.Translate("Cancel"), Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(6, 0, 0, 0), Visibility = Visibility.Collapsed };
+            _btnRodaFolderCancel.Click += (s, e) => _folderCancel?.Cancel();
+            row.Children.Add(_btnRodaFolderCancel);
+            pnlRodaFolder.Children.Add(row);
+
+            pnlRodaFolder.Children.Add(new TextBlock
+            {
+                Text = DisplayString.Translate("Machines, QEMU, Android apps and Spokes are kept here."),
+                Margin = new Thickness(5, 0, 5, 2), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, Opacity = 0.8,
+            });
+            _txtRodaFolderStatus = new TextBlock { Margin = new Thickness(5, 0, 5, 8), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, Opacity = 0.8 };
+            pnlRodaFolder.Children.Add(_txtRodaFolderStatus);
+            showRodaFolder();
+#endif
+        }
+
+#if !RODAPE
+        private void showRodaFolder() =>
+            _txtRodaFolder.Text = string.Format(DisplayString.Translate("Roda's folder: {0}"), RodaFolder.Root);
+
+        private static string T(string text, params object[] args) => string.Format(DisplayString.Translate(text), args);
+
+        private async Task changeRodaFolder()
+        {
+            string from = RodaFolder.Root;
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = DisplayString.Translate("Roda's folder") };
+            string parent = Path.GetDirectoryName(from);
+            if (parent != null && Directory.Exists(parent)) dlg.InitialDirectory = parent;
+            if (dlg.ShowDialog(this) != true) return;
+            string to = RodaFolderMove.Target(dlg.FolderName);
+
+            _btnRodaFolder.IsEnabled = false;
+            _txtRodaFolderStatus.Text = T("Looking at what is in {0}...", from);
+            var measure = await Task.Run(() => RodaFolderMove.Measure(from));
+            var problem = await Task.Run(() => RodaFolderMove.Check(from, to, measure));
+            _btnRodaFolder.IsEnabled = true;
+            if (problem != null)
+            {
+                _txtRodaFolderStatus.Text = T("Not changed: {0}", T(problem.Text, problem.Args));
+                return;
+            }
+
+            bool empty = !Directory.Exists(from) || !Directory.EnumerateFileSystemEntries(from).Any();
+            if (empty)
+            {
+                RodaFolder.Choose(to);
+                showRodaFolder();
+                _txtRodaFolderStatus.Text = T("Roda's folder is now {0}.", to);
+                ShellLogger.Info($"Roda folder: chosen {to} (the old {from} was empty)");
+                return;
+            }
+
+            var running = await Task.Run(() => RodaFolderMove.RunningFrom(from));
+            if (running.Any(p => p.ProcessName.StartsWith("qemu-system", StringComparison.OrdinalIgnoreCase)))
+            {
+                _txtRodaFolderStatus.Text = DisplayString.Translate("Not moved: a machine is running. Shut it down first, then try again.");
+                running.ForEach(p => p.Dispose());
+                return;
+            }
+
+            string text = T("Roda moves {0} from {1} to {2}, then starts again.", RodaFolderMove.SizeText(measure.Bytes), from, to);
+            if (running.Count > 0)
+                text += " " + T("These close first: {0}.", string.Join(", ", running.Select(p => p.ProcessName).Distinct()));
+            if (measure.Unreadable.Count > 0)
+                text += " " + T("Another account's folders stay in {0}: {1}.", from, string.Join(", ", measure.Unreadable.Select(Path.GetFileName)));
+
+            RodaMessage.ShowOkCancel(this, text, DisplayString.Translate("Roda's folder"), RodaMessageImage.Default,
+                DisplayString.Translate("Move"), DisplayString.Translate("Cancel"),
+                async result =>
+                {
+                    if (result == true) await moveRodaFolder(from, to, measure, running);
+                    else running.ForEach(p => p.Dispose());
+                });
+        }
+
+        private async Task moveRodaFolder(string from, string to, FolderMeasure measure, List<Process> running)
+        {
+            _btnRodaFolder.IsEnabled = false;
+            string still = await Task.Run(() => closeAll(running));
+            if (still != null)
+            {
+                _txtRodaFolderStatus.Text = T("Not moved: {0} is still running. Close it, then try again.", still);
+                _btnRodaFolder.IsEnabled = true;
+                return;
+            }
+
+            _folderCancel = new CancellationTokenSource();
+            _btnRodaFolderCancel.Visibility = Visibility.Visible;
+            string total = RodaFolderMove.SizeText(measure.Bytes);
+            var progress = new Progress<long>(done =>
+                _txtRodaFolderStatus.Text = T("Moving to {0}: {1} of {2}...", to, RodaFolderMove.SizeText(done), total));
+            _txtRodaFolderStatus.Text = T("Moving to {0}...", to);
+            List<string> left;
+            try
+            {
+                var token = _folderCancel.Token;
+                left = await Task.Run(() => RodaFolderMove.Move(from, to, measure, progress, token));
+            }
+            catch (OperationCanceledException)
+            {
+                _txtRodaFolderStatus.Text = T("Not moved: you cancelled. Everything is still in {0}.", from);
+                return;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                ShellLogger.Warning($"Roda folder: the move from {from} to {to} failed: {e.Message}");
+                _txtRodaFolderStatus.Text = T("Not moved: {0} Everything is still in {1}.", e.Message, from);
+                return;
+            }
+            finally
+            {
+                _btnRodaFolderCancel.Visibility = Visibility.Collapsed;
+                _btnRodaFolder.IsEnabled = true;
+            }
+
+            RodaFolder.Choose(to);
+            Roda.MenuBar.Spokes.SpokeManager.Instance.Rebase(from, to);
+            var failed = RodaDrive.AfterMove(from, to);
+            _settings.WineDroidPath = RodaFolderMove.Rebase(_settings.WineDroidPath, from, to);
+            ShellLogger.Info($"Roda folder: moved {from} to {to}");
+            foreach (string f in left) ShellLogger.Warning($"Roda folder: left in the old place (another account's): {f}");
+            foreach (string f in failed) ShellLogger.Warning($"Roda folder: not changed to the new place: {f}");
+
+            saveChanges();
+            _rodaApplication.RestartRoda();
+        }
+
+        /// <summary>Asks each program to close (its window), ends those with no window (adb), and waits. Returns the
+        /// name of one still running, or null.</summary>
+        private static string closeAll(List<Process> running)
+        {
+            foreach (var p in running)
+            {
+                try
+                {
+                    if (!p.CloseMainWindow()) p.Kill();
+                }
+                catch (Exception e) when (e is InvalidOperationException || e is System.ComponentModel.Win32Exception) { }
+            }
+            string still = null;
+            foreach (var p in running)
+            {
+                try { if (!p.WaitForExit(10000)) still ??= p.ProcessName; }
+                catch (InvalidOperationException) { }
+                p.Dispose();
+            }
+            return still;
+        }
+#endif
+    }
+}

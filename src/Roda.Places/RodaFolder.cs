@@ -7,7 +7,8 @@
 //   LocalData      %LOCALAPPDATA%\Roda: settings.json, Logs, updates and other small files (into Root with 2774B)
 //   RoamingData    %APPDATA%\Roda: the Programs menu and stacks files (into Root with 2774B)
 //   Spokes         Root\Spokes\<Name>, one folder per Spoke (2771B, step 2)
-// Later steps change only this file: the chosen folder (2773) and everything in Root (2774B).
+// Step 3 (13 Dec 2026): the chosen folder (2773), kept in HKCU\Software\Roda; RodaFolderMove moves the contents (2772A).
+// Step 5 changes only this file: everything in Root (2774B).
 using System;
 using System.IO;
 
@@ -26,8 +27,45 @@ namespace Roda.Places
         /// <summary>C:\Roda on the system drive, the default Roda folder.</summary>
         public static string DefaultRoot => Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\", Name);
 
+        // Beside the setup's Install_Dir, so the setup reads it too (2773); not in settings.json, which moves into the
+        // folder itself with 2774B.
+        public const string ChoiceKey = @"Software\Roda";
+        public const string ChoiceValue = "Folder";
+
+        private static string _chosen;
+        private static bool _chosenRead;
+
+        /// <summary>The folder the user chose (2773); null while nobody has chosen, and C:\Roda is used.</summary>
+        public static string Chosen
+        {
+            get
+            {
+                if (!_chosenRead)
+                {
+                    using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(ChoiceKey);
+                    string value = key?.GetValue(ChoiceValue) as string;
+                    _chosen = string.IsNullOrWhiteSpace(value) ? null : value.TrimEnd('\\');
+                    _chosenRead = true;
+                }
+                return _chosen;
+            }
+        }
+
+        /// <summary>True once the folder was chosen: the setup, the first download and Settings ask only until then.</summary>
+        public static bool IsChosen => Chosen != null;
+
+        /// <summary>Keeps <paramref name="folder"/> as the Roda folder. Moving what is in it is RodaFolderMove's.</summary>
+        public static void Choose(string folder)
+        {
+            folder = Path.GetFullPath(folder).TrimEnd('\\');
+            using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(ChoiceKey))
+                key.SetValue(ChoiceValue, folder);
+            _chosen = folder;
+            _chosenRead = true;
+        }
+
         /// <summary>The Roda folder: machines, QEMU, drivers, Android, parts.</summary>
-        public static string Root => RootOverride ?? DefaultRoot;
+        public static string Root => RootOverride ?? Chosen ?? DefaultRoot;
 
         /// <summary>%LOCALAPPDATA%\Roda today: settings.json, Logs, Updates, web data, AI profiles and pictures.</summary>
         public static string LocalData => DataOverride != null ? Path.Combine(DataOverride, "Local")
