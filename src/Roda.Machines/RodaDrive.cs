@@ -1,19 +1,11 @@
 // Roda addition (10 Dec 2026, 2642B). Licensed under the Apache License 2.0, like the rest of this tree.
 // Roda's large files live in a folder at the root of the system drive (Erlend: "the point is that it should be in the
-// root"): C:\Roda\Machines, C:\Roda\QEMU, C:\Roda\Drivers. Settings and logs stay in %LOCALAPPDATA%\Roda.
-// A folder made on C:\ inherits C:\'s own permissions, which on a usual Windows let every signed-in account read,
-// change and delete it, so Roda sets the permissions itself:
-//   C:\Roda, C:\Roda\Machines   SYSTEM and Administrators full; signed-in accounts may look in and make a folder
-//                                 (this folder only); the account that makes a folder below gets full control of it
-//                                 (CREATOR OWNER).
-//   C:\Roda\Machines\<machine>   SYSTEM, Administrators and the account that made it, nobody else; not inherited.
-//   C:\Roda\QEMU, C:\Roda\Drivers  SYSTEM and Administrators full; the account that fetched it may change it; every
-//                                 account may read and run it (one QEMU for the PC).
+// root"): C:\Roda\Machines, C:\Roda\QEMU, C:\Roda\Drivers. Roda sets their permissions itself (Roda.Places'
+// RodaFolderAccess): C:\Roda and Machines shared, a machine's folder private, QEMU and Drivers program folders.
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Security.AccessControl;
-using System.Security.Principal;
+using Roda.Places;
 
 namespace Roda.Machines
 {
@@ -46,7 +38,7 @@ namespace Roda.Machines
             if (!Directory.Exists(folder))
             {
                 Directory.CreateDirectory(folder);
-                if (RootOverride == null) SetPrivateAccess(folder);
+                if (RootOverride == null) RodaFolderAccess.SetPrivate(folder);
             }
             return folder;
         }
@@ -67,7 +59,7 @@ namespace Roda.Machines
             if (!Directory.Exists(folder))
             {
                 Directory.CreateDirectory(folder);
-                SetProgramFolderAccess(folder);
+                if (RootOverride == null) RodaFolderAccess.SetProgramFolder(folder);
             }
             return folder;
         }
@@ -79,7 +71,7 @@ namespace Roda.Machines
             string folder = Path.Combine(parent, name);
             if (Directory.Exists(folder)) throw new IOException(MachinesText.L("There is already a folder {0}.", folder));
             Directory.CreateDirectory(folder);
-            if (RootOverride == null) SetPrivateAccess(folder);
+            if (RootOverride == null) RodaFolderAccess.SetPrivate(folder);
             return folder;
         }
 
@@ -124,48 +116,8 @@ namespace Roda.Machines
         {
             if (Directory.Exists(folder)) return;
             Directory.CreateDirectory(folder);
-            if (RootOverride == null) SetSharedAccess(folder);
+            if (RootOverride == null) RodaFolderAccess.SetShared(folder);
         }
 
-        private static readonly SecurityIdentifier System = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
-        private static readonly SecurityIdentifier Admins = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
-        private static readonly SecurityIdentifier Users = new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null);
-        private static readonly SecurityIdentifier SignedIn = new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null);
-        private static readonly SecurityIdentifier CreatorOwner = new SecurityIdentifier(WellKnownSidType.CreatorOwnerSid, null);
-        private const InheritanceFlags All = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
-
-        private static DirectorySecurity Protected()
-        {
-            var s = new DirectorySecurity();
-            s.SetAccessRuleProtection(true, false);   // C:\'s own rules no longer apply
-            s.AddAccessRule(new FileSystemAccessRule(System, FileSystemRights.FullControl, All, PropagationFlags.None, AccessControlType.Allow));
-            s.AddAccessRule(new FileSystemAccessRule(Admins, FileSystemRights.FullControl, All, PropagationFlags.None, AccessControlType.Allow));
-            return s;
-        }
-
-        private static void SetSharedAccess(string folder)
-        {
-            var s = Protected();
-            s.AddAccessRule(new FileSystemAccessRule(SignedIn,
-                FileSystemRights.ReadAndExecute | FileSystemRights.CreateDirectories, InheritanceFlags.None, PropagationFlags.None, AccessControlType.Allow));
-            s.AddAccessRule(new FileSystemAccessRule(CreatorOwner, FileSystemRights.FullControl, All, PropagationFlags.InheritOnly, AccessControlType.Allow));
-            new DirectoryInfo(folder).SetAccessControl(s);
-        }
-
-        private static void SetPrivateAccess(string folder)
-        {
-            var s = Protected();
-            s.AddAccessRule(new FileSystemAccessRule(WindowsIdentity.GetCurrent().User, FileSystemRights.FullControl, All, PropagationFlags.None, AccessControlType.Allow));
-            new DirectoryInfo(folder).SetAccessControl(s);
-        }
-
-        private static void SetProgramFolderAccess(string folder)
-        {
-            if (RootOverride != null) return;
-            var s = Protected();
-            s.AddAccessRule(new FileSystemAccessRule(Users, FileSystemRights.ReadAndExecute, All, PropagationFlags.None, AccessControlType.Allow));
-            s.AddAccessRule(new FileSystemAccessRule(WindowsIdentity.GetCurrent().User, FileSystemRights.Modify, All, PropagationFlags.None, AccessControlType.Allow));
-            new DirectoryInfo(folder).SetAccessControl(s);
-        }
     }
 }

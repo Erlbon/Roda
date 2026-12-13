@@ -217,7 +217,13 @@ public static class RodaTools
 
     private static string TailLog(int lines)
     {
-        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roda", "Logs");
+        // 2775A: an installed Roda logs in <Roda folder>\Home\<account>\Logs (the folder from HKCU\Software\Roda "Folder");
+        // a build being tested, before an installed Roda moved them, in %LOCALAPPDATA%\Roda\Logs
+        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Roda");
+        string root = key?.GetValue("Folder") as string ?? Path.Combine(Path.GetPathRoot(Environment.SystemDirectory)!, "Roda");
+        string dir = Path.Combine(root, "Home", Environment.UserName, "Logs");
+        if (!Directory.Exists(dir))
+            dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roda", "Logs");
         var newest = new DirectoryInfo(dir).GetFiles("*.log").Where(f => !f.Name.Contains("Backup"))
             .OrderByDescending(f => f.LastWriteTime).FirstOrDefault();
         if (newest == null) return "(no log)";

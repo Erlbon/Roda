@@ -40,7 +40,7 @@ namespace Roda
         private readonly IThemeService _themeService;
         private readonly SettingsUIService _uiService;
         private readonly Settings _settings;
-        private readonly string _languageAtOpen;
+        private string _languageAtOpen;
 
         internal SettingsUI(IRodaApplication rodaApplication,
             SettingsUIService uiService,
