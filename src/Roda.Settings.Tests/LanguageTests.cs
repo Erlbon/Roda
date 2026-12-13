@@ -17,6 +17,9 @@ using Xunit;
 
 namespace Roda.Settings.Tests
 {
+    // Same collection as AutoTranslateRunTests: both switch the shared AutoTranslate.LanguageShown, so they must not run
+    // at the same time (in parallel this class set en_US while the window test waited, and its texts stayed English).
+    [Collection("Language shown")]
     public class LanguageTests
     {
         private static readonly Lazy<Dictionary<string, Dictionary<string, string>>> Tables = new(() =>

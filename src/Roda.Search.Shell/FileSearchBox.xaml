@@ -78,7 +78,8 @@
                   ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}"
                   SubmenuOpened="RodaSearchMenu_SubmenuOpened">
             <MenuItem.Header>
-                <Image Source="{DynamicResource SearchIcon}"
+                <Image x:Name="SearchHeader"
+                       Source="{DynamicResource SearchIcon}"
                        Width="38"
                        Height="22" />
             </MenuItem.Header>

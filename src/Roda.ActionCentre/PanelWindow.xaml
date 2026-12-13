@@ -298,31 +298,26 @@
         </ResourceDictionary>
     </Window.Resources>
 
+    <!-- 2788B, 2789C, 2795B (12 Dec 2026): one long part from the screen's top edge to its bottom edge. The rail (60 DIP)
+         is always on screen; opening slides the whole window left, so the rail moves unchanged and the content (320 DIP)
+         opens on its right against the screen edge. The pin left the panel (2795B): the menu bar's arrow opens and
+         closes it. -->
     <Border BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1,0,0,0">
-        <Grid x:Name="Root">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>   <!-- the top group: pin, icons and buttons (2553A) -->
-                <RowDefinition Height="Auto"/>   <!-- (empty since 2553A: was the buttons' row) -->
-                <RowDefinition Height="Auto"/>   <!-- do not disturb -->
-                <RowDefinition Height="Auto"/>   <!-- timers, stopwatch, alarms (1922A) -->
-                <RowDefinition Height="*"/>      <!-- alerts or history -->
-                <RowDefinition Height="Auto"/>   <!-- footer -->
-            </Grid.RowDefinitions>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="59"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
-            <!-- 1. The top group (2553A, 10 Dec 2026): what were two rows, Roda's icons (1760A, 1761) and the buttons,
-                 is one group with no dividing line, wrapping to a second line. The pin stays at the left end and never
-                 moves; the icons and the three buttons follow in Placements.All's order, each only while it is placed in
-                 the panel (right-click or drag moves it to the menu bar, 1765). PanelWindow.xaml.cs, RebuildStrip, puts
-                 the group together; the three buttons are declared here and moved into place there.
-                 Roda change (7 Dec 2026): 20 px above the row (was 12); Erlend found it squeezed under the menu bar.
-                 Roda change (7 Dec 2026): Windows Settings, Windows Update and Display settings (1777, 1778) are gone
-                 from here; Erlend: they fit better in the Settings menu, which has them. -->
-            <WrapPanel x:Name="TopGroup" Grid.Row="0" Orientation="Horizontal" Margin="10,18,10,6">
-                <!-- 7 Dec 2026: the pin first, at the left end (Erlend: "It is awkwardly placed now") -->
-                <Button x:Name="PinButton" Style="{StaticResource StripButton}" Click="Pin_Click" ToolTip="Keep the panel open">
-                    <!-- 10 Dec 2026: the pushpin stuck in the cork (IconPin); the 9 Dec flat 45-degree turn is gone -->
-                    <Path x:Name="PinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPin}"/>
+            <!-- The rail, top to bottom: the clock on the menu bar's line (2788B), the status icons and the panel's three
+                 buttons (each placed in the panel, 1765; PanelWindow.Rail.cs puts them together), the alerts; at the foot
+                 You, Window list, Show desktop and power, power the very last item in the lower-right corner (2789C). -->
+            <DockPanel x:Name="Rail" Grid.Column="0" LastChildFill="False">
+                <Button x:Name="RailClock" DockPanel.Dock="Top" Style="{StaticResource StripButton}" Width="56" Height="28" Margin="1,0,2,4"
+                        Click="RailOpen_Click">
+                    <TextBlock x:Name="RailTime" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource RodaBarText}"/>
                 </Button>
+                <StackPanel x:Name="RailGroup" DockPanel.Dock="Top">
                 <!-- 1887C (6 Dec 2026): Windows and Roda between light and dark (Roda's command SwitchLightDark) -->
                 <Button x:Name="LightDarkButton" Style="{StaticResource StripButton}" Tag="SwitchLightDark" Click="Power_Click"
                         ToolTip="Switch Windows and Roda between light and dark"><ContentControl ContentTemplate="{DynamicResource Icon.LightDark}" Focusable="False"/></Button>
@@ -347,14 +342,57 @@
                     </Button.ToolTip>
                     <Path x:Name="DndIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconBellOff}"/>
                 </Button>
-            </WrapPanel>
+                </StackPanel>
+                <Button x:Name="RailAlerts" DockPanel.Dock="Top" Style="{StaticResource StripButton}" Margin="0,4,0,0"
+                        Click="RailOpen_Click" ToolTip="Alerts">
+                    <StackPanel>
+                        <Path Style="{StaticResource IconPath}" Data="{StaticResource IconBell}"/>
+                        <TextBlock x:Name="RailAlertCount" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource RodaBarAmber}" Visibility="Collapsed"/>
+                    </StackPanel>
+                </Button>
 
-            <!-- 2. (2553A) The second row is part of the top group above. -->
+                <!-- The foot, docked from the bottom up: power first, so it is the last item, in the corner -->
+                <Button x:Name="RailPower" DockPanel.Dock="Bottom" Style="{StaticResource StripButton}" Margin="0,2,0,6"
+                        Click="RailPower_Click" ToolTip="Sleep, sign out, restart or shut down">
+                    <!-- Icon.ShutDown is drawn at 28 px; scaled to the rail's 22, not cut off -->
+                    <Viewbox Width="22" Height="22"><ContentControl ContentTemplate="{DynamicResource Icon.ShutDown}" Focusable="False"/></Viewbox>
+                </Button>
+                <Button DockPanel.Dock="Bottom" Style="{StaticResource StripButton}" Margin="0,2,0,0" Tag="ShowDesktop" Click="Power_Click"
+                        ToolTip="Minimise every window; click again to bring them back.">
+                    <!-- the window bar's IconDesktop and IconList, from their 16 grid to this 24 one -->
+                    <Path Style="{StaticResource IconPath}" Data="M1.5,3 h21 v13.5 h-21 z M7.5,21 h9 M12,16.5 v4.5"/>
+                </Button>
+                <Button DockPanel.Dock="Bottom" Style="{StaticResource StripButton}" Margin="0,2,0,0" Tag="WindowList" Click="Power_Click"
+                        ToolTip="Every open window, with full titles.">
+                    <Path Style="{StaticResource IconPath}" Data="M3,6 h18 M3,12 h18 M3,18 h18"/>
+                </Button>
+                <!-- 12 Dec 2026 (Erlend, A): You and power are only here, open or closed; the content's card with them is gone.
+                     You opens the account's settings, as the card did. -->
+                <Button x:Name="RailUser" DockPanel.Dock="Bottom" Style="{StaticResource StripButton}" Margin="0,2,0,0" Click="User_Click">
+                    <Grid Width="30" Height="30">
+                        <Rectangle RadiusX="7" RadiusY="7" Fill="{DynamicResource RodaBarActive}"/>
+                        <TextBlock x:Name="RailUserInitial" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource RodaBarText}"/>
+                        <Rectangle x:Name="RailUserPicture" RadiusX="7" RadiusY="7" Visibility="Collapsed"/>
+                    </Grid>
+                </Button>
+            </DockPanel>
+
+        <Border Grid.Column="1" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1,0,0,0">
+        <Grid x:Name="Root">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>   <!-- (empty since 2788B: the top group moved to the rail) -->
+                <RowDefinition Height="Auto"/>   <!-- (empty since 2553A: was the buttons' row) -->
+                <RowDefinition Height="Auto"/>   <!-- do not disturb -->
+                <RowDefinition Height="Auto"/>   <!-- timers, stopwatch, alarms (1922A) -->
+                <RowDefinition Height="*"/>      <!-- alerts or history -->
+            </Grid.RowDefinitions>
 
             <!-- 3. Do not disturb (1763): moved into the row above as a button (7 Dec 2026) -->
             <!-- Roda addition (6 Dec 2026, 1911B, 1922A; redone 7 Dec, 2170-2184): the timers block (folded away until
                  the clock icon opens it) and the live cards of what is going, built in PanelWindow.Timers.cs -->
-            <StackPanel Grid.Row="3" Margin="12,0">
+            <StackPanel Grid.Row="3" Margin="12,10,12,0">
                 <!-- Roda addition (9 Dec 2026, 2546A, 2547A, 2548C): the block with the big clock or the month view,
                      always shown under the top rows and above the alerts. Its top line keeps the date and the week in
                      both states; the two signs in its corner flip it, and it remembers the last one. Both states take
@@ -470,46 +508,8 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
-
-            <!-- 5. Footer: History link (1762) -->
-            <!-- Roda change (7 Dec 2026): who is signed in (the Windows account picture and name) with History on the
-                 right, then the power buttons with Windows' own words beside their icons. Erlend: "The ones on the
-                 bottom should really have their windows text next to them. Also a small profile image". -->
-            <Border Grid.Row="5" Padding="12,8,12,8" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
-                <StackPanel>
-                    <!-- 8 Dec 2026 (Erlend, real-PC test): the picture and the name twice the size, and the two together
-                         are one button to the account's settings ("or a page we make later") -->
-                    <Grid x:Name="UserRow" Margin="0,0,0,8">
-                        <Button x:Name="UserButton" Style="{StaticResource StripButton}" Width="Auto" Height="Auto" Margin="0"
-                                HorizontalAlignment="Left" Padding="0" Click="User_Click">
-                            <StackPanel Orientation="Horizontal" Margin="4">
-                                <Grid Width="56" Height="56" VerticalAlignment="Center">
-                                    <!-- 10 Dec 2026 (Erlend): a rounded square, not a circle, and the name top-aligned, so there is
-                                         room under the name for the other signed-in accounts to come -->
-                                    <Rectangle x:Name="UserPictureBack" RadiusX="12" RadiusY="12" Fill="{DynamicResource RodaBarActive}"/>
-                                    <TextBlock x:Name="UserInitial" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="26"
-                                               FontWeight="SemiBold" Foreground="{DynamicResource RodaBarText}"/>
-                                    <Rectangle x:Name="UserPicture" RadiusX="12" RadiusY="12" Visibility="Collapsed"/>
-                                </Grid>
-                                <TextBlock x:Name="UserName" Margin="12,0,8,0" VerticalAlignment="Top" FontSize="26"
-                                           Foreground="{DynamicResource RodaBarText}" TextTrimming="CharacterEllipsis" MaxWidth="220"/>
-                            </StackPanel>
-                        </Button>
-                    </Grid>
-                    <!-- Power strip (1780): the Roda menu keeps its own entries too. Each opens Roda's confirmation dialog.
-                         8 Dec 2026: icons 28 px (were 16), the word under the icon, and both light up amber on hover. -->
-                    <UniformGrid Columns="4">
-                        <Button Style="{DynamicResource Icon.PowerButton}" Tag="Sleep" Click="Power_Click" ToolTip="Sleep">
-                            <StackPanel><ContentControl ContentTemplate="{DynamicResource Icon.Sleep}" Focusable="False" HorizontalAlignment="Center"/><TextBlock Text="Sleep" Margin="0,5,0,0" FontSize="13" HorizontalAlignment="Center"/></StackPanel></Button>
-                        <Button Style="{DynamicResource Icon.PowerButton}" Tag="LogOff" Click="Power_Click" ToolTip="Sign out">
-                            <StackPanel><ContentControl ContentTemplate="{DynamicResource Icon.SignOut}" Focusable="False" HorizontalAlignment="Center"/><TextBlock Text="Sign out" Margin="0,5,0,0" FontSize="13" HorizontalAlignment="Center"/></StackPanel></Button>
-                        <Button Style="{DynamicResource Icon.PowerButton}" Tag="Restart" Click="Power_Click" ToolTip="Restart">
-                            <StackPanel><ContentControl ContentTemplate="{DynamicResource Icon.Restart}" Focusable="False" HorizontalAlignment="Center"/><TextBlock Text="Restart" Margin="0,5,0,0" FontSize="13" HorizontalAlignment="Center"/></StackPanel></Button>
-                        <Button Style="{DynamicResource Icon.PowerButton}" Tag="ShutDown" Click="Power_Click" ToolTip="Shut down">
-                            <StackPanel><ContentControl ContentTemplate="{DynamicResource Icon.ShutDown}" Focusable="False" HorizontalAlignment="Center"/><TextBlock Text="Shut down" Margin="0,5,0,0" FontSize="13" HorizontalAlignment="Center"/></StackPanel></Button>
-                    </UniformGrid>
-                </StackPanel>
-            </Border>
+        </Grid>
+        </Border>
         </Grid>
     </Border>
 </Window>
