@@ -464,6 +464,11 @@ Function un.RemoveFolder
   Push $R1
   Push $R2
   Push $R3
+  ; \\?\ lifts Windows' limit of 260 characters; in this form it is for a drive path only
+  StrCpy $R1 $R0 1 1
+  ${If} $R1 == ":"
+    StrCpy $R0 "\\?\$R0"
+  ${EndIf}
   System::Call 'kernel32::GetFileAttributesW(w R0) i.R1'
   ${If} $R1 != -1
     IntOp $R2 $R1 & 0x10    ; a folder
@@ -684,12 +689,8 @@ Function un.PartsOutside
       Call un.MayRemovePart
       ${If} $R4 == "1"
         DetailPrint "Removing $R3"
-        ; not RMDir /r: it goes through a junction and empties the folder the junction points at
-        System::Call '*(&t${NSIS_MAX_STRLEN} R3) p.r1' ; zeroed, so the list of one ends in two nulls
-        System::Call '*(p 0, i 3, p r1, p 0, &i2 0x614, i 0, p 0, p 0) p.r2' ; FO_DELETE; no windows, no questions
-        System::Call 'shell32::SHFileOperationW(p r2) i'
-        System::Free $1
-        System::Free $2
+        Push "$R3"
+        Call un.RemoveFolder
         ${IfNot} ${FileExists} "$R3\*.*"
           StrCpy $R8 "1"
         ${EndIf}

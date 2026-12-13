@@ -57,6 +57,10 @@ $($functions -join "`r`n")
     New-TestFile "$roda\Android\deep\own.txt"
     New-Item -ItemType Junction "$roda\Android\deep\link" -Target "$outside\linked" | Out-Null
     New-Item -ItemType Junction "$roda\Machines" -Target "$outside\machines" | Out-Null
+    # a path over Windows' old limit of 260 characters
+    $deep = "$roda\Android\long\" + ('d' * 120) + '\' + ('e' * 120)
+    [IO.Directory]::CreateDirectory("\\?\$deep") | Out-Null
+    [IO.File]::WriteAllText("\\?\$deep\long.txt", '')
     # a file in use, in a plain folder and in a Spoke
     New-TestFile "$roda\Android\open.txt"
     New-TestFile "$roda\Spokes\InUse\open.txt"
@@ -72,6 +76,7 @@ $($functions -join "`r`n")
     Assert (Test-Path "$outside\linked\keep.txt") 'a junction inside a ticked folder keeps its target''s files'
     Assert (Test-Path "$outside\machines\keep.txt") 'a ticked folder that is a junction keeps its target''s files'
     Assert (-not (Test-Path "$roda\Machines")) 'that junction is gone'
+    Assert (-not [IO.Directory]::Exists("\\?\$roda\Android\long")) 'a path over 260 characters goes too'
     Assert (((Get-ChildItem "$roda\Android" -Recurse -Force).Name -join ',') -eq 'open.txt') 'all but the file in use is gone'
     Assert (-not (Test-Path "HKCU:\$key\Spokes\Gone")) 'a removed Spoke''s record is gone'
     Assert (Test-Path "HKCU:\$key\Spokes\InUse") 'a Spoke whose folder stayed keeps its record'
