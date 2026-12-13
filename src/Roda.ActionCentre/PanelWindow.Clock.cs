@@ -11,7 +11,8 @@ namespace Roda.ActionCentre
     // Roda addition (9 Dec 2026, 2546A, 2547A, 2548C): the block with the big clock or the month view, always shown
     // under the top rows and above the alerts. The date and the week stay in its top line; the two signs in its corner
     // flip it and the last state is remembered (IActionCentreOptions.StatusBlockView). The big clock's look (round
-    // face and digits, round face only, digits only) is a choice in Settings, Clock. The face is "Plain"; the other
+    // face and digits, round face only, digits only) is a choice in Settings, Clock. The face is "Minimal" unless another
+    // is chosen; the other
     // faces come in a later slice. The task list is the block's third state (2549B, PanelWindow.Tasks.cs). The words and the hands' angles
     // are Roda.Clock.StatusClock's, which has tests. The tick runs only while the panel shows. 10 Dec 2026: the fold
     // sign after the corner signs folds the block to its top line, which then shows the menu bar clock's own text
@@ -163,6 +164,9 @@ namespace Roda.ActionCentre
             if (_bigDigits != null)
             {
                 _bigDigits.Text = StatusClock.Digits(now);
+            }
+            if (_bigSeconds != null)
+            {
                 _bigSeconds.Text = StatusClock.Seconds(now);
                 _bigDate.Text = StatusClock.DateLine(now, weekday: _bigLook == BigClockLook.DigitsOnly);
                 _bigYear.Text = _bigLook == BigClockLook.DigitsOnly ? StatusClock.YearLine(now) + "  ·  " + StatusClock.UtcLine(now) : StatusClock.YearLine(now);
@@ -189,6 +193,7 @@ namespace Roda.ActionCentre
                 BigClockFace.Classic => new WatchFace(size, classicDark ? WatchKind.ClassicDark : WatchKind.Classic, dial24, dial),
                 BigClockFace.Commander => new WatchFace(size, WatchKind.Commander, dial24, dial),
                 BigClockFace.Skeleton => new WatchFace(size, WatchKind.Skeleton, dial24, skeleton),
+                BigClockFace.Minimal => new MinimalFace(size),
                 _ => new PlainFace(size, dial24, plainDark)
             };
             if (_bigClock != null) BlockBody.Children.Remove(_bigClock);
@@ -213,6 +218,21 @@ namespace Roda.ActionCentre
                     column.Children.Add(DigitsRow(64, 24, HorizontalAlignment.Center));
                     column.Children.Add(_bigDate = BigLine(13, false, new Thickness(0, 12, 0, 0), TextAlignment.Center));
                     column.Children.Add(_bigYear = BigLine(11, true, new Thickness(0, 2, 0, 0), TextAlignment.Center));
+                    _bigClock = column;
+                    break;
+                }
+                case BigClockLook.FaceAndDigits when face == BigClockFace.Minimal:
+                {
+                    // the mockup's card: the face over one large time, no seconds and no date column
+                    var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                    FrameworkElement ring = MakeFace(132);
+                    ring.HorizontalAlignment = HorizontalAlignment.Center;
+                    ring.Margin = new Thickness(0, 0, 0, 6);
+                    MakeFaceClickable(ring);
+                    _bigFace = (IBigFace)ring;
+                    column.Children.Add(ring);
+                    column.Children.Add(DigitsRow(24, 0, HorizontalAlignment.Center));
+                    _bigDigits.FontWeight = FontWeights.SemiBold;
                     _bigClock = column;
                     break;
                 }
@@ -284,6 +304,9 @@ namespace Roda.ActionCentre
             menu.Items.Add(Face(BigClockFace.Classic, StatusClock.ClassicDials, StatusClock.ParseOf(StatusClock.ClassicDials, _options.ClassicDial), v => _options.ClassicDial = v));
             menu.Items.Add(Face(BigClockFace.Commander, StatusClock.CommanderDials, StatusClock.ParseDial(_options.CommanderDial), v => _options.CommanderDial = v));
             menu.Items.Add(Face(BigClockFace.Skeleton, StatusClock.SkeletonDials, StatusClock.ParseOf(StatusClock.SkeletonDials, _options.SkeletonDial), v => _options.SkeletonDial = v));
+            var minimal = new MenuItem { Header = BigClockFace.Minimal.ToString(), IsChecked = current == BigClockFace.Minimal };   // it has no dials
+            minimal.Click += (s, e) => { _options.ClockFace = BigClockFace.Minimal.ToString(); UpdateClockBlock(DateTime.Now); };
+            menu.Items.Add(minimal);
             menu.Items.Add(new Separator());
             var dial24 = new MenuItem { Header = "24-hour dial", IsCheckable = true, IsChecked = _options.ClockDial24 };
             dial24.Click += (s, e) => { _options.ClockDial24 = dial24.IsChecked; UpdateClockBlock(DateTime.Now); };
@@ -291,7 +314,7 @@ namespace Roda.ActionCentre
             menu.IsOpen = true;
         }
 
-        /// <summary>The big digits with the small, muted seconds after them, on one baseline.</summary>
+        /// <summary>The big digits with the small, muted seconds after them, on one baseline; no seconds at size 0.</summary>
         private FrameworkElement DigitsRow(double size, double secondsSize, HorizontalAlignment align)
         {
             // two runs of one line of text share its baseline, so the seconds stand on the digits' line
@@ -303,11 +326,14 @@ namespace Roda.ActionCentre
                 ShowClockMenu(row);
             };
             _bigDigits = new Run { FontSize = size, FontWeight = FontWeights.Light };
-            _bigSeconds = new Run { FontSize = secondsSize };
-            _bigSeconds.SetResourceReference(TextElement.ForegroundProperty, "RodaBarMuted");
             row.Inlines.Add(_bigDigits);
-            row.Inlines.Add(new Run(" ") { FontSize = secondsSize });
-            row.Inlines.Add(_bigSeconds);
+            if (secondsSize > 0)
+            {
+                _bigSeconds = new Run { FontSize = secondsSize };
+                _bigSeconds.SetResourceReference(TextElement.ForegroundProperty, "RodaBarMuted");
+                row.Inlines.Add(new Run(" ") { FontSize = secondsSize });
+                row.Inlines.Add(_bigSeconds);
+            }
             return row;
         }
 
