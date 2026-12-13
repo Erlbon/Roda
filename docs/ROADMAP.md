@@ -391,6 +391,10 @@ Detail rows: [section 3ah](#3ah-decided-yes-the-code-rooms-job-dispatcher-and-qu
 | 3005C | agy jobs have a Mode row (auto, accept-edits, plan; auto filled in) and an "approve everything" box (`--dangerously-skip-permissions`), marked dangerous and ticked by default in the form (Erlend, 13 Dec: an unattended mode without it is not unattended; ticked, it replaces the mode). The card also listed "default" as a mode; agy's `--mode` takes only the other three | small | Built 13 Dec 2026 (Spoke-Struo PR 8, Roda PR for the form) | What a refused action looks like in an unattended run is not seen | - |
 | 3006A | agy's quota from `agy usage --json`, read by the dispatcher while an agy job waits or runs (at most every 5 minutes), drawn on the strip as "Gemini (agy)" and "Claude (agy)" blocks and usable in a job's quota limit | medium | Built 13 Dec 2026 (Spoke-Struo PR 8, Roda PR for the form) | Not seen in a running Roda (a scratch render was); an account signed in with a Gemini API key has no `agy usage` | - |
 | 3007A | Built against the real agy 1.5.30 (Erlend installed it and signed in); one real job ran through the scripts in a scratch folder | small | Done 13 Dec 2026 | Not run through Task Scheduler (only the scripts in a shell) | - |
+| 3008A | A finished job's whole answer is drawn as a page from its Markdown (Markdig 1.6.0, BSD-2-Clause), not as plain text | small | Built 13 Dec 2026 (Roda PR for the answer window) | Not seen in a running Roda (the window was rendered off-screen in a scratch app); not seen with a real long answer, only a sample | - |
+| 3009B | The answer opens from a click on a done job's answer line, in a new window for each answer (two can stay open) | small | Built 13 Dec 2026 | Esc closes the window only while the page does not hold the keyboard; the X always works | - |
+| 3010B | The window has a header (name, tool and model, when it ran and for how long) and the prompt folded under it, then the answer | small | Built 13 Dec 2026 | Not seen in a running Roda | - |
+| 3011A | Done jobs only: a failed or lost job keeps its one-line note and hover tip | - | Decided 13 Dec 2026; nothing to build | A failed job's whole note and log tail can follow if wanted | - |
 
 ### Section 3al: Roda's folder, anywhere you choose (12 Dec 2026, cards 2770-2774)
 
@@ -1389,6 +1393,10 @@ Erlend, 11 Dec 2026, in order: "is there absolutely NO way to have a reliable cl
 | 3005C | An agy job has a Mode (auto, accept-edits, plan) and an "approve everything" box, marked dangerous and ticked by default in the form | - | Built 13 Dec 2026 |
 | 3006A | agy's quota is read with `agy usage --json` while an agy job waits or runs, shown in the strip, usable in a job's quota limit | - | Built 13 Dec 2026 |
 | 3007A | Built against the real agy: Erlend installs it and signs in | - | Done 13 Dec 2026 |
+| 3008A | The answer window draws the answer from Markdown (Markdig); raw HTML in an answer is shown as text; the page runs no script and loads nothing | - | Built 13 Dec 2026 |
+| 3009B | A click on a done job's answer line opens the whole answer in a new window each time | - | Built 13 Dec 2026 |
+| 3010B | A header with the name, tool, model and run time, and the prompt folded under it | - | Built 13 Dec 2026 |
+| 3011A | Only done jobs open the answer window; failed and lost jobs keep their one-line note | - | Decided 13 Dec 2026 |
 
 Already settled before the cards (his words and rules, 8 and 11 Dec 2026): the dispatcher serves all AI agents; the Code room shows the 5-hour and the weekly quotas; an engine is its own program and process (so the dispatcher is not inside Roda; the Code room shows and controls it).
 

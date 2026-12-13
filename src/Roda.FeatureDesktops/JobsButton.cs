@@ -503,6 +503,13 @@ namespace Roda.FeatureDesktops
                 a.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
                 if (j.State == JobState.Done) a.Inlines.Add(new System.Windows.Documents.Run("Answer: "));
                 a.Inlines.Add(new System.Windows.Documents.Run(j.Answer));
+                if (j.State == JobState.Done && !string.IsNullOrWhiteSpace(j.AnswerText))
+                {
+                    // 3009B: the whole answer opens in a window of its own
+                    a.Cursor = Cursors.Hand;
+                    a.TextDecorations = System.Windows.TextDecorations.Underline;
+                    a.MouseLeftButtonUp += (s, e) => new AnswerWindow(j).Show();
+                }
                 text.Children.Add(a);
             }
             Grid.SetColumn(text, 1);
