@@ -416,7 +416,7 @@ namespace Roda.MenuBar
             }
         }
 
-        private static bool IsDark()
+        internal static bool IsDark()
         {
             if (System.Windows.Application.Current?.TryFindResource("RodaBarRise") is SolidColorBrush b)
             {
