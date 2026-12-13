@@ -20,12 +20,21 @@ namespace Roda
         private void loadStatusPanelTab()
         {
             if (!(TabMenuBar.Parent is TabControl tabs)) return;
+#if !RODAPE
             buildBigClock();
+#endif
             var heading = new TextBlock { Text = "Clock" };
             heading.SetResourceReference(StyleProperty, "SettingGroupHeader");
             pnlStatus.Children.Add(heading);
             pnlStatus.Children.Add(pnlClock);
-            TabStatusPanel = new TabItem { Header = "Status panel", Content = new ScrollViewer { Content = pnlStatus, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
+            // handled in code with 3as (13 Dec 2026): RodaPE has no status panel, so its page holds only the menu bar
+            // clock's lines, under the name Clock
+#if RODAPE
+            const string header = "Clock";
+#else
+            const string header = "Status panel";
+#endif
+            TabStatusPanel = new TabItem { Header = header, Content = new ScrollViewer { Content = pnlStatus, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
             tabs.Items.Insert(tabs.Items.IndexOf(TabMenuBar) + 1, TabStatusPanel);
         }
     }

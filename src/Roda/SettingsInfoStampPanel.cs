@@ -46,7 +46,7 @@ namespace Roda
             buildStampScreens();
             buildStampRows();
             if (!StampPanelPe) buildStampW11ppi();
-            _stampDetails.IsEnabled = _settings.InfoStampOn == true;
+            _stampDetails.Visibility = _settings.InfoStampOn == true ? Visibility.Visible : Visibility.Collapsed;   // hidden while off (3as)
 
             PropertyChangedEventHandler changed = (s, e) =>
             {
@@ -55,7 +55,7 @@ namespace Roda
                     Dispatcher.BeginInvoke(new Action(() =>
                     {
                         on.IsChecked = _settings.InfoStampOn == true;
-                        _stampDetails.IsEnabled = _settings.InfoStampOn == true;
+                        _stampDetails.Visibility = _settings.InfoStampOn == true ? Visibility.Visible : Visibility.Collapsed;   // hidden while off (3as)
                     }));
                 }
             };

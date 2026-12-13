@@ -103,14 +103,18 @@ namespace Roda
                 Content = new Label { Content = "Other calendar in the hover card" }, Width = 200, VerticalAlignment = VerticalAlignment.Center,
                 IsChecked = modes[ClockFace.Calendar] != ClockPlace.Off
             };
+            var cal = new ComboBox { Width = 190, IsEditable = false, ToolTip = "The calendar shown beside today's date" };
+            // handled in code with 3as (13 Dec 2026): the calendar list shows only while its tick is on
+            void ShowCal() => cal.Visibility = show.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             show.Click += (s, e) =>
             {
                 ClockFaceModes m = ClockFaceModes.Parse(_settings.ClockFaces);
                 m.Set(ClockFace.Calendar, show.IsChecked == true ? ClockPlace.Box : ClockPlace.Off);
                 _settings.ClockFaces = m.ToString();
+                ShowCal();
             };
             calLine.Children.Add(show);
-            var cal = new ComboBox { Width = 190, IsEditable = false, ToolTip = "The calendar shown beside today's date" };
+            ShowCal();
             foreach (ClockCalendar c in ClockCalendars.All.Where(c => c.Id != "Gregorian"))
                 cal.Items.Add(new ComboBoxItem { Content = c.Name, Tag = c.Id });
             cal.SelectedItem = cal.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == _settings.ClockOtherCalendar)
@@ -224,7 +228,7 @@ namespace Roda
             {
                 path.Text = Roda.Common.Settings.TasksFileInUse(_settings.TasksFile);
                 path.ToolTip = path.Text;
-                own.IsEnabled = !string.IsNullOrWhiteSpace(_settings.TasksFile);
+                own.Visibility = string.IsNullOrWhiteSpace(_settings.TasksFile) ? Visibility.Collapsed : Visibility.Visible;
             }
             line.Children.Add(SmallButton("Choose...", () =>
             {
@@ -494,19 +498,12 @@ namespace Roda
             // 2634A (10 Dec 2026): the box pin went with the menu bar clock; the hover card has no pin
             ClockSubHeader("Checks");
 
-            string syncText = "Warn in the status panel when the clock may be wrong (asks Windows' time service every 6 hours)";
-#if RODAPE
-            syncText += " (not in RodaPE)";
-#endif
             var sync = new CheckBox
             {
-                Content = new Label { Content = syncText },
+                Content = new Label { Content = "Warn in the status panel when the clock may be wrong (asks Windows' time service every 6 hours)" },
                 IsChecked = _settings.EnableTimeSyncCheck, Margin = new Thickness(5, 1, 5, 1)
             };
             sync.Click += (s, e) => _settings.EnableTimeSyncCheck = sync.IsChecked == true;
-#if RODAPE
-            sync.IsEnabled = false;
-#endif
             pnlClock.Children.Add(sync);
         }
 

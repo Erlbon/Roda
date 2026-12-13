@@ -19,7 +19,7 @@ namespace Roda
     //     shows the exact change first, keeps a copy of the file as it was (<file>.before-roda) and adds only Roda's
     //     lines; "Disconnect" takes them out; "Show the lines" with Copy, for doing it by hand (1978C).
     //   Send to AI: how to send, and the pictures folder for terminal tools with its "delete after" (2136C).
-    //   Client profiles: open the folder of your own profiles, read them again.
+    //   Client profiles: open the folder of your own profiles (Roda reads them again when they change, 3as).
     // RodaPE: the page is hidden.
     public partial class SettingsUI
     {
@@ -29,6 +29,9 @@ namespace Roda
             TabAi.Visibility = Visibility.Collapsed;
 #else
             buildAiPage();
+            Action rebuild = buildAiPage;
+            AiHub.ProfilesChanged += rebuild;
+            Closed += (s, e) => AiHub.ProfilesChanged -= rebuild;
 #endif
         }
 
@@ -82,11 +85,11 @@ namespace Roda
                 try
                 {
                     Directory.CreateDirectory(AiHub.UserProfilesFolder);
+                    AiHub.WatchProfiles();
                     ShellHelper.StartProcess(AiHub.UserProfilesFolder);
                 }
                 catch (Exception ex) { ShellLogger.Warning($"AI settings: could not open the profiles folder: {ex.Message}"); }
             }));
-            row.Children.Add(SmallButton("Read the profiles again", (s, e) => { AiHub.ReloadProfiles(); buildAiPage(); }));
             pnlAi.Children.Add(row);
         }
 

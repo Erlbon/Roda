@@ -1,10 +1,12 @@
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.MenuBar;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
@@ -15,8 +17,9 @@ namespace Roda
     public partial class SettingsUI
     {
         private static readonly string[] KeyModifiers = { "Win", "Shift", "Alt", "Ctrl" };
-        private static readonly string[] KeyLetters = Enumerable.Range('A', 26).Select(c => ((char)c).ToString()).ToArray();
-        private readonly List<(string Name, TextBlock Taken)> _takenMarks = new List<(string, TextBlock)>();
+        // handled in code with 3as (13 Dec 2026): Space too, the centre search's own key (Alt+Space), which the list lacked
+        private static readonly string[] KeyLetters = Enumerable.Range('A', 26).Select(c => ((char)c).ToString()).Append("Space").ToArray();
+        private readonly List<(string Name, TextBlock Taken, Func<string[]> Get, Action<string[]> Set)> _takenMarks = new List<(string, TextBlock, Func<string[]>, Action<string[]>)>();
 
         private void loadMenuBarPanels()
         {
@@ -62,7 +65,8 @@ namespace Roda
                 Text = "In the bar's order, left to right. Drag an item along the bar to move it there too; right-click an empty part of the bar for the same switches.",
                 TextWrapping = TextWrapping.Wrap, Margin = new Thickness(5, 0, 5, 4), Opacity = 0.75
             });
-            foreach (MenuBarItemSwitch sw in MenuBarItemSwitches.For(_settings))
+            // handled in code with 3as (13 Dec 2026): an item that cannot be on this PC is not listed (it was greyed)
+            foreach (MenuBarItemSwitch sw in MenuBarItemSwitches.For(_settings).Where(sw => sw.Available))
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
                 string id = sw.Id;
@@ -81,14 +85,9 @@ namespace Roda
                 }
                 else
                 {
-                    var tick = new CheckBox { IsChecked = sw.On, IsEnabled = sw.Available, VerticalAlignment = VerticalAlignment.Center, Content = new Label { Content = "On the bar" } };
+                    var tick = new CheckBox { IsChecked = sw.On, VerticalAlignment = VerticalAlignment.Center, Content = new Label { Content = "On the bar" } };
                     tick.Click += (s, e) => captured.Set(tick.IsChecked == true);
                     row.Children.Add(tick);
-                }
-                if (!sw.Available)
-                {
-                    row.Opacity = 0.6;
-                    row.Children.Add(new TextBlock { Text = "(" + sw.Note + ")", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
                 }
                 pnlMenuBarItems.Children.Add(row);
             }
@@ -268,7 +267,7 @@ namespace Roda
         {
             pnlKeys.Children.Clear();
             _takenMarks.Clear();
-            _takenMarks.Add((HotKeyStatus.RodaMenu, txtRodaMenuHotKeyTaken));
+            _takenMarks.Add((HotKeyStatus.RodaMenu, txtRodaMenuHotKeyTaken, () => _settings.MenuHotKey, v => _settings.MenuHotKey = v));
             addKeyRow("Calendar", HotKeyStatus.Calendar, () => _settings.EnableCalendarHotKey, v => _settings.EnableCalendarHotKey = v, () => _settings.CalendarHotKey, v => _settings.CalendarHotKey = v);
             addKeyRow("Search box", HotKeyStatus.Search, () => _settings.EnableSearchHotKey, v => _settings.EnableSearchHotKey = v, () => _settings.SearchHotKey, v => _settings.SearchHotKey = v);
             // Roda addition (11 Dec 2026, 1629B): Alt+Space
@@ -329,7 +328,7 @@ namespace Roda
 
             var taken = new TextBlock { Text = "taken", Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
             row.Children.Add(taken);
-            _takenMarks.Add((statusName, taken));
+            _takenMarks.Add((statusName, taken, null, null));
             pnlKeys.Children.Add(row);
         }
 #endif
@@ -364,7 +363,7 @@ namespace Roda
 
             var taken = new TextBlock { Text = "taken", Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
             row.Children.Add(taken);
-            _takenMarks.Add((statusName, taken));
+            _takenMarks.Add((statusName, taken, getKeys, setKeys));
             pnlKeys.Children.Add(row);
         }
 
@@ -378,17 +377,27 @@ namespace Roda
             row.Children.Add(new TextBlock { Text = keys, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
             var taken = new TextBlock { Text = "taken", Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
             row.Children.Add(taken);
-            _takenMarks.Add((statusName, taken));
+            _takenMarks.Add((statusName, taken, null, null));
             pnlKeys.Children.Add(row);
         }
 
         private void showTakenKeys()
         {
-            foreach (var (name, mark) in _takenMarks)
+            foreach (var (name, mark, get, set) in _takenMarks)
             {
-                mark.Visibility = HotKeyStatus.IsTaken(name) ? Visibility.Visible : Visibility.Collapsed;
+                bool taken = HotKeyStatus.IsTaken(name);
+                mark.Visibility = taken ? Visibility.Visible : Visibility.Collapsed;
                 mark.Foreground = Brushes.Firebrick;
-                mark.ToolTip = "Windows or another program already uses this key; pick another.";
+                mark.Inlines.Clear();
+                mark.Inlines.Add(new Run("taken"));
+                mark.ToolTip = "Windows or another program already uses this key.";
+                // handled in code with 3as (13 Dec 2026): Roda finds the nearest free key and offers it as one click
+                string[] free = taken && get != null ? HotKeyManager.NearestFree(get()) : null;
+                if (free == null) continue;
+                var use = new Hyperlink(new Run(string.Format(AutoTranslate.Text("use {0}"), string.Join("+", free.Where(k => k != "None")))));
+                use.Click += (s, e) => { set(free); buildKeys(); };
+                mark.Inlines.Add(new Run(" · "));
+                mark.Inlines.Add(use);
             }
         }
 
