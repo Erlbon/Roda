@@ -1,5 +1,6 @@
 // Roda addition (12 Dec 2026, 2788B, 2789C). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
@@ -202,12 +203,16 @@ namespace Roda.ActionCentre
         /// <summary>The clock and the bell: open the panel, or close it.</summary>
         private void RailOpen_Click(object sender, RoutedEventArgs e) => ActionCentreHost.Instance?.Toggle();
 
-        /// <summary>Power, the last item: Sleep, Sign out, Restart and Shut down, each through Roda's confirmation.</summary>
+        /// <summary>Power, the last item: Lock, Sleep, Hibernate (when this PC can), Sign out, Restart and Shut down, each
+        /// through Roda's confirmation (3023A, 13 Dec 2026: the corner has them all, as the Roda menu's This PC box).</summary>
         private void RailPower_Click(object sender, RoutedEventArgs e)
         {
             var menu = new ContextMenu();
             PanelColumn.Fit(menu, RailPower);
-            foreach ((string tag, string words) in new[] { ("Sleep", "Sleep"), ("LogOff", "Sign out"), ("Restart", "Restart"), ("ShutDown", "Shut down") })
+            var lines = new List<(string tag, string words)> { ("Lock", "Lock"), ("Sleep", "Sleep") };
+            if (ManagedShell.Common.Helpers.PowerHelper.CanHibernate()) lines.Add(("Hibernate", "Hibernate"));
+            lines.AddRange(new[] { ("LogOff", "Sign out"), ("Restart", "Restart"), ("ShutDown", "Shut down") });
+            foreach ((string tag, string words) in lines)
             {
                 var item = new MenuItem { Header = words, Tag = tag };
                 item.Click += Power_Click;

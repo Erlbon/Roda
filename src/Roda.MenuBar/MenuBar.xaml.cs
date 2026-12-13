@@ -462,6 +462,10 @@ namespace Roda.MenuBar
 
             RodaMenu.Items.Clear();
             MenuBoxes.SetOn(RodaMenu, true);
+#if !RODAPE
+            MenuBoxes.SetColumns(RodaMenu, 2);   // the boxes fill two columns under the card, as the Files menu (3022B as changed)
+            AddRodaCard();
+#endif
 
             // RodaPE change (1 Dec 2026, 173B): entries from system-menu.txt first, then your own entries (Settings, 6 Dec
             // 2026, 1902B). Roda change (11 Dec 2026): the menu in titled boxes; a box with no visible entry is not drawn.
@@ -835,7 +839,6 @@ namespace Roda.MenuBar
                         break;
                     case nameof(_settings.RodaMenuHidden):    // Roda change (6 Dec 2026, 1902B): built again on opening
                     case nameof(_settings.RodaMenuEntries):
-                    case nameof(_settings.ShowHibernate):
                         ClearCommandHandlers(); // also marks the menu to be built again
                         break;
                     default:

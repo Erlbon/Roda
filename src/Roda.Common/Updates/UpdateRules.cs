@@ -1,6 +1,6 @@
 // Roda addition (7 Dec 2026, cards 2315C-2320A): the rules behind Roda's two update buttons, kept free of
-// windows and the network so they can be tested. Roda never looks by itself (card 411 stands): only "Check for
-// updates" asks GitHub, and only "Update now" downloads. An update is the newer setup run silently over the old Roda
+// windows and the network so they can be tested. Roda asks GitHub once a day and on "Check for updates" (3024A, 13 Dec
+// 2026, changed card 411's "never by itself"); only "Update now" downloads. An update is the newer setup run silently over the old Roda
 // (453A); the setup is checked against the release's SHA256SUMS.txt and GitHub's own fingerprint first (2319A).
 using System;
 using System.Collections.Generic;

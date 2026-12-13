@@ -60,9 +60,7 @@ namespace Roda.Common
         #region Roda menu (1902B)
 
         // Ids of the Roda menu's own commands that are hidden; new commands default to shown.
-        // Roda change (7 Dec 2026, 2048A): a new install starts with Windows Settings and Control Panel unticked, as
-        // the Settings menu holds both; an existing install keeps the list it saved.
-        private string[] _rodaMenuHidden = { "OpenWindowsSettings", "OpenControlPanel" };
+        private string[] _rodaMenuHidden = { };
         public string[] RodaMenuHidden
         {
             get => _rodaMenuHidden;

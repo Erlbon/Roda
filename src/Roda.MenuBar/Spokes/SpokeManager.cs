@@ -55,6 +55,9 @@ namespace Roda.MenuBar.Spokes
         /// <summary>The parts: the list built into Roda, or the newer one a check read from Roda's latest release.</summary>
         public IReadOnlyList<PartEntry> Parts { get; private set; } = SpokeList.BuiltInList();
 
+        /// <summary>The newer Roda the last check found (3024A: the Roda menu says so), or null.</summary>
+        public Version RodaReady { get; set; }
+
         /// <summary>Where the list came from: null for the one built into Roda, else the release's tag.</summary>
         public string ListFrom { get; private set; }
 

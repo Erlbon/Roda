@@ -20,21 +20,13 @@ namespace Roda.Commands
 
         public bool Execute(params (string name, object value)[] parameters)
         {
-            RodaMessage.ShowOkCancel(DisplayString.sExitRoda_Info, DisplayString.sExitRoda_Title,
-                RodaMessageImage.Default, DisplayString.sExitRoda_ExitRoda, DisplayString.sInterface_Cancel,
+            // Handled in code with 3022B (13 Dec 2026): "Restart Roda" is a button, no longer Shift held while confirming
+            RodaMessage.ShowChoice(DisplayString.sExitRoda_Info, DisplayString.sExitRoda_Title,
+                RodaMessageImage.Default, DisplayString.sExitRoda_ExitRoda, AutoTranslate.Text("Restart Roda"),
                 result =>
                 {
-                    if (result == true)
-                    {
-                        if (KeyboardUtilities.IsKeyDown(System.Windows.Forms.Keys.ShiftKey))
-                        {
-                            _rodaApplication?.RestartRoda();
-                        }
-                        else
-                        {
-                            _rodaApplication?.ExitRoda();
-                        }
-                    }
+                    if (result == true) _rodaApplication?.ExitRoda();
+                    else if (result == false) _rodaApplication?.RestartRoda();
                 });
 
             return _rodaApplication != null;

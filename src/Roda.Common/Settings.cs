@@ -566,11 +566,12 @@ namespace Roda.Common
             set => Set(ref _enableMenuBarMultiMon, value);
         }
 
-        private bool _showHibernate;
-        public bool ShowHibernate
+        // 3024A (13 Dec 2026): when Roda last looked for a newer Roda and its parts; it looks again a day later
+        private DateTime? _updatesLookedAt;
+        public DateTime? UpdatesLookedAt
         {
-            get => _showHibernate;
-            set => Set(ref _showHibernate, value);
+            get => _updatesLookedAt;
+            set => Set(ref _updatesLookedAt, value);
         }
 
         private int _programsMenuLayout;

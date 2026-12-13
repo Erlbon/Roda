@@ -179,13 +179,11 @@ namespace Roda.Common.Localization
 
         public static string sRodaMenu_AboutRoda => getString();
 
-        public static string sRodaMenu_CheckForUpdates => getString();
 
         public static string sRodaMenu_RodaSettings => getString();
 
         public static string sRodaMenu_WindowsControlPanel => getString();
 
-        public static string sRodaMenu_WindowsSettings => getString();
 
         public static string sRodaMenu_Run => getString();
 
@@ -545,7 +543,6 @@ namespace Roda.Common.Localization
 
         public static string sSettings_MenuBar_EnableMenuBarMultiMon => getString();
 
-        public static string sSettings_MenuBar_ShowHibernate => getString();
 
         public static string sSettings_MenuBar_ShowStacksRemovableDrives => getString();
 

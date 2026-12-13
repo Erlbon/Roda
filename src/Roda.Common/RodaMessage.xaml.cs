@@ -200,6 +200,23 @@ namespace Roda.Common
             msgDialog.Show();
         }
 
+        /// <summary>Roda addition (13 Dec 2026): two answers and Cancel; the first answers true, the second false,
+        /// Cancel null (Exit Roda's "Restart Roda", in place of holding Shift).</summary>
+        public static void ShowChoice(string message, string title, RodaMessageImage image, string firstText, string secondText, DialogResultDelegate resultCallback)
+        {
+            RodaMessage msgDialog = new RodaMessage();
+            msgDialog.Message = message;
+            msgDialog.Title = title;
+            msgDialog.Buttons = MessageBoxButton.YesNoCancel;
+            msgDialog.Image = image;
+            msgDialog.ResultCallback = resultCallback;
+            msgDialog.YesButton.Content = firstText;
+            msgDialog.NoButton.Content = secondText;
+            msgDialog.CancelButton.Content = Localization.DisplayString.sInterface_Cancel;
+
+            msgDialog.Show();
+        }
+
         /// <summary>
         /// Roda addition (7 Dec 2026): as ShowOkCancel, but centred over <paramref name="owner"/> (CenterScreen put the
         /// update question on whichever screen held the mouse, away from the Settings window that asked).
@@ -338,6 +355,17 @@ namespace Roda.Common
                 Close();
 
             ResultCallback?.Invoke(false);
+        }
+
+        // Cancel answers null, so a question with two answers and Cancel (ShowChoice) can tell Cancel from the second
+        private void CancelButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (IsModal())
+                DialogResult = false;
+            else
+                Close();
+
+            ResultCallback?.Invoke(null);
         }
 
         private void messageWindow_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)

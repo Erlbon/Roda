@@ -1,40 +1,23 @@
 ﻿using Roda.Application.Interfaces;
 using Roda.Application.Structs;
-using Roda.Common;
 using Roda.Common.Localization;
 using ManagedShell.Common.Helpers;
-using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
 namespace Roda.Commands
 {
-    public class HibernateCommand : IRodaCommand, IDisposable
+    public class HibernateCommand : IRodaCommand
     {
         public IRodaCommandInfo Info => _info;
 
-        private readonly Settings _settings;
         private readonly HibernateCommandInfo _info = new HibernateCommandInfo();
 
-        public HibernateCommand(Settings settings)
+        // Handled in code with 3022B (13 Dec 2026): Hibernate shows whenever this PC can hibernate; the tick went
+        public HibernateCommand()
         {
-            _settings = settings;
-            _settings.PropertyChanged += Settings_PropertyChanged;
-            SetAvailable();
-        }
-
-        private void SetAvailable()
-        {
-            _info.IsAvailable = _settings.ShowHibernate && PowerHelper.CanHibernate();
-        }
-
-        private void Settings_PropertyChanged(object sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == "ShowHibernate")
-            {
-                SetAvailable();
-            }
+            _info.IsAvailable = PowerHelper.CanHibernate();
         }
 
         public bool Execute(params (string name, object value)[] parameters)
@@ -42,11 +25,6 @@ namespace Roda.Commands
             PowerHelper.Hibernate();
 
             return true;
-        }
-
-        public void Dispose()
-        {
-            _settings.PropertyChanged -= Settings_PropertyChanged;
         }
     }
 

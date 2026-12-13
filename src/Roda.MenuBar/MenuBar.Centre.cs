@@ -67,6 +67,20 @@ namespace Roda.MenuBar
             if (Screen.Primary) StatusColumn.HeadUsedWidth = () => MenuExtrasHost.ActualWidth;   // 2615A: how full the head is
             ActionCentreHost.Started += OnPanelStarted;
             StatusColumn.Changed += OnColumnChanged;
+            Spokes.SpokeManager.Instance.Changed += OnPartsChanged;
+        }
+
+        /// <summary>3024A: a look or an update changed what is ready; the mark and the menu's card follow.</summary>
+        private void OnPartsChanged(string part) => Dispatcher.BeginInvoke(new System.Action(() =>
+        {
+            showUpdateMark();
+            ClearCommandHandlers();   // the card is built again on the next opening
+        }));
+
+        private void showUpdateMark()
+        {
+            var spokes = Spokes.SpokeManager.Instance;
+            BarIcons.SetDot(RodaMenu, spokes.RodaReady != null || spokes.UpdatesReady().Count > 0);
         }
 
         protected override System.IntPtr WndProc(System.IntPtr hwnd, int msg, System.IntPtr wParam, System.IntPtr lParam, ref bool handled)
@@ -108,6 +122,7 @@ namespace Roda.MenuBar
             _headSettingsHandler = null;
             ActionCentreHost.Started -= OnPanelStarted;
             StatusColumn.Changed -= OnColumnChanged;
+            Spokes.SpokeManager.Instance.Changed -= OnPartsChanged;
             if (Screen.Primary) StatusColumn.HeadUsedWidth = null;
         }
 
@@ -125,6 +140,7 @@ namespace Roda.MenuBar
             _leftButtons.Add(PlacesMenu);
             if (_machinesMenu != null) { BarIcons.MakeIconButton(_machinesMenu.Root, "Machines", IconSets.Machines, names); _leftButtons.Add(_machinesMenu.Root); }
             if (_settingsMenu != null) { BarIcons.MakeIconButton(_settingsMenu.Root, "Settings", IconSets.Settings, names); _leftButtons.Add(_settingsMenu.Root); }
+            showUpdateMark();
         }
 
         private readonly System.Collections.Generic.List<MenuItem> _leftButtons = new System.Collections.Generic.List<MenuItem>();
