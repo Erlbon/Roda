@@ -1,11 +1,12 @@
 // Roda addition (7 Dec 2026, 1930A-1951B). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Roda.Machines
 {
     /// <summary>What runs a line in the Machines menu.</summary>
-    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu, Vnc, Quadrum }
+    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu, Vnc, Quadrum, Database, FileServer }
 
     /// <summary>A machine's state as the menu shows it. Remote computers are <see cref="Unknown"/>, or
     /// <see cref="Running"/> while a Remote Desktop or SSH window to them is open on this PC (10 Dec 2026): Roda reads
@@ -85,7 +86,11 @@ namespace Roda.Machines
         public bool AddedFolder { get; set; }
 
         public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox || Kind == MachineKind.Qemu;
-        public bool IsRemote => Kind == MachineKind.Rdp || Kind == MachineKind.Ssh || Kind == MachineKind.Vnc || Kind == MachineKind.Quadrum;
+        public bool IsRemote => Kind == MachineKind.Rdp || Kind == MachineKind.Ssh || Kind == MachineKind.Vnc || Kind == MachineKind.Quadrum
+            || Kind == MachineKind.Database || Kind == MachineKind.FileServer;
+
+        /// <summary>A computer you open a screen or a shell on (not a database or a file server).</summary>
+        public bool IsRemoteComputer => IsRemote && Kind != MachineKind.Database && Kind != MachineKind.FileServer;
 
         public override string ToString() => $"{Id} {DisplayName} {State}";
     }
@@ -149,8 +154,12 @@ namespace Roda.Machines
     {
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
-        /// <summary>"rdp", "ssh", "vnc" or "quadrum".</summary>
+        /// <summary>"rdp", "ssh", "vnc" or "quadrum"; a database: "sqlserver" or "postgresql" (2956A); a file server: "ftp",
+        /// "ftps", "sftp", "webdav" or "smb" (2961A).</summary>
         public string Protocol { get; set; } = "rdp";
+
+        /// <summary>A database's name (2957A), or a file server's folder or share (2961A); null for the rest.</summary>
+        public string Path { get; set; }
 
         public string Name { get; set; }
 
@@ -184,6 +193,28 @@ namespace Roda.Machines
             string.Equals(Protocol, "ssh", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ssh
             : string.Equals(Protocol, "vnc", StringComparison.OrdinalIgnoreCase) ? MachineKind.Vnc
             : string.Equals(Protocol, "quadrum", StringComparison.OrdinalIgnoreCase) ? MachineKind.Quadrum
+            : ServerProtocols.Databases.Contains(Protocol?.ToLowerInvariant()) ? MachineKind.Database
+            : ServerProtocols.Files.Contains(Protocol?.ToLowerInvariant()) ? MachineKind.FileServer
             : MachineKind.Rdp;
+    }
+
+    /// <summary>The kinds of database (2956A, 2957A) and file server (2961A) a saved entry can be, and the mark each carries.</summary>
+    public static class ServerProtocols
+    {
+        public static readonly string[] Databases = { "sqlserver", "postgresql" };
+        public static readonly string[] Files = { "ftp", "ftps", "sftp", "webdav", "smb" };
+
+        /// <summary>The mark on a line: "SQL Server", "PostgreSQL", "FTP", "SFTP"...; null for any other protocol.</summary>
+        public static string Mark(string protocol) => protocol?.ToLowerInvariant() switch
+        {
+            "sqlserver" => "SQL Server",
+            "postgresql" => "PostgreSQL",
+            "ftp" => "FTP",
+            "ftps" => "FTPS",
+            "sftp" => "SFTP",
+            "webdav" => "WebDAV",
+            "smb" => "SMB",
+            _ => null,
+        };
     }
 }

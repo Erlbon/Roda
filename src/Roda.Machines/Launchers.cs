@@ -313,7 +313,7 @@ namespace Roda.Machines
             List<(int pid, string commandLine)> ssh = remote.Any(m => m.Kind == MachineKind.Ssh) ? Running("ssh") : new List<(int, string)>();
             foreach (var m in remote)
             {
-                if (m.Remote == null) continue;
+                if (m.Remote == null || !m.IsRemoteComputer) continue;
                 var hit = m.Kind == MachineKind.Ssh
                     ? ssh.FirstOrDefault(p => RemoteParse.SshCommandLineMatches(p.commandLine, m.Remote))
                     : mstsc.FirstOrDefault(p => RemoteParse.RdpCommandLineMatches(p.commandLine, m.Remote, RdpFolder));
