@@ -8,8 +8,12 @@
 ; are written (HKCU). That also means the installer can start Roda again after an update as you, not as an
 ; administrator (an elevated installer cannot hand a program back to you when Explorer is not running).
 ;
-; Updating (question 453A): run a newer installer. If Roda is running, it is closed (after a question; at once with
-; /S), the files are replaced, and Roda is started again.
+; 3020A (13 Dec 2026): one page, Roda's folder, shown only on a first install and only while the folder is not set; then
+; Install. A first install starts Roda at sign-in beside Windows, unless Roda is the logon shell already. Roda always
+; starts when the setup ends. Making Roda the logon shell is in Roda's settings only.
+;
+; Updating (question 453A, 3020A): run a newer installer. It shows no pages. If Roda is running, it is closed (after a
+; question; at once with /S), the files are replaced, and Roda is started again.
 
 !ifndef ARCNAME | SRCDIR_DEFAULT
 !error "Compile Roda_x64.nsi instead"
@@ -27,6 +31,9 @@ OutFile "RodaSetup_${ARCNAME}.exe"
 InstallDir "$LOCALAPPDATA\Programs\Roda"
 InstallDirRegKey HKCU "Software\Roda" "Install_Dir"
 RequestExecutionLevel user
+; no Finish page (3020A): the window closes when the files are in, and Roda starts
+AutoCloseWindow true
+SpaceTexts none
 
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Roda"
 !define WINLOGON "Software\Microsoft\Windows NT\CurrentVersion\Winlogon"
@@ -35,20 +42,29 @@ RequestExecutionLevel user
 !define MUI_ABORTWARNING
 !define MUI_ICON "..\src\Roda\Application.ico"
 !define MUI_UNICON "..\src\Roda\Application.ico"
-!define MUI_FINISHPAGE_RUN
-!define MUI_FINISHPAGE_RUN_TEXT "Start Roda now"
-!define MUI_FINISHPAGE_RUN_FUNCTION StartRoda
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "InUse.nsh"
+!include "FileFunc.nsh"
 
-Var WasRunning
+Var Update
+Var StartedSilent
+Var RodaIsShell
+Var RodaFolder
+Var StartsText
 
-!insertmacro MUI_PAGE_WELCOME
-!insertmacro MUI_PAGE_LICENSE "License.txt"
-!insertmacro MUI_PAGE_COMPONENTS
+; Roda's folder (2773): the same value Roda reads and writes, RodaFolder.ChoiceKey and ChoiceValue
+!define MUI_PAGE_HEADER_TEXT "Roda's folder"
+!define MUI_PAGE_HEADER_SUBTEXT "Where should Roda keep its things?"
+!define MUI_DIRECTORYPAGE_TEXT_TOP "Machines, QEMU, Android apps and Spokes go in one folder. You can copy it by hand, and change it later in Settings.$\r$\n$\r$\n$StartsText"
+!define MUI_DIRECTORYPAGE_TEXT_DESTINATION "Roda's folder"
+!define MUI_DIRECTORYPAGE_VARIABLE $RodaFolder
+; FolderPageLeave checks the folder, so a whole drive can become <drive>\Roda instead of greying out Install
+!define MUI_DIRECTORYPAGE_VERIFYONLEAVE
+!define MUI_PAGE_CUSTOMFUNCTION_PRE FolderPagePre
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE FolderPageLeave
+!insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
-!insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 
@@ -57,8 +73,7 @@ Var WasRunning
 ;--------------------------------
 ; Install
 
-Section "Roda (required)" secRoda
-  SectionIn RO
+Section "Roda"
   SetOutPath "$INSTDIR"
 
   Call CloseRodaIfRunning
@@ -101,7 +116,8 @@ Section "Roda (required)" secRoda
 
   CreateDirectory "$SMPROGRAMS\Roda"
   CreateShortcut "$SMPROGRAMS\Roda\Roda.lnk" "$INSTDIR\Roda.exe"
-  CreateShortcut "$SMPROGRAMS\Roda\Make Roda my shell.lnk" "$INSTDIR\Roda.exe" "/makeshell=true"
+  ; 3021A (13 Dec 2026): Roda's settings make Roda the shell; an older setup's shortcut for it goes
+  Delete "$SMPROGRAMS\Roda\Make Roda my shell.lnk"
   CreateShortcut "$SMPROGRAMS\Roda\Go back to Explorer.lnk" "$INSTDIR\Roda.exe" "/explorershell=true"
   CreateShortcut "$SMPROGRAMS\Roda\Uninstall Roda.lnk" "$INSTDIR\Uninstall Roda.exe"
 
@@ -117,60 +133,123 @@ Section "Roda (required)" secRoda
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
   WriteUninstaller "$INSTDIR\Uninstall Roda.exe"
-SectionEnd
 
-Section /o "Start Roda when I sign in (beside Explorer)" secStartup
-  ; 11 Dec 2026: a sign-in task (Windows delays programs in the Run key by up to a minute and more); Roda.exe falls back to
-  ; the Run key itself where Windows refuses the task
-  ExecWait '"$INSTDIR\Roda.exe" /signin-start=on' $0
-  ${If} $0 != "0"
-    WriteRegStr HKCU "${RUNKEY}" "Roda" '"$INSTDIR\Roda.exe"'
+  ${If} $RodaFolder != ""
+    WriteRegStr HKCU "Software\Roda" "Folder" "$RodaFolder"
+  ${EndIf}
+
+  ; 3020A: a first install starts Roda at sign-in beside Windows. A sign-in task (Windows delays programs in the Run key
+  ; by up to a minute and more); Roda.exe falls back to the Run key itself where Windows refuses the task
+  ${If} $Update == "0"
+  ${AndIf} $RodaIsShell == "0"
+    ExecWait '"$INSTDIR\Roda.exe" /signin-start=on' $0
+    ${If} $0 != "0"
+      WriteRegStr HKCU "${RUNKEY}" "Roda" '"$INSTDIR\Roda.exe"'
+    ${EndIf}
   ${EndIf}
 SectionEnd
 
-Section /o "Make Roda my logon shell (in place of Explorer)" secShell
-  ; the same as the Start-menu item and Roda's settings: only the current user's Shell value
-  WriteRegStr HKCU "${WINLOGON}" "Shell" '"$INSTDIR\Roda.exe"'
-  ExecWait '"$INSTDIR\Roda.exe" /signin-start=off'
-  DeleteRegValue HKCU "${RUNKEY}" "Roda"
-  DeleteRegValue HKCU "${RUNKEY}" "CairoShell"
-SectionEnd
+Function .onInit
+  StrCpy $Update "0"
+  ${If} ${FileExists} "$INSTDIR\Roda.exe"
+    StrCpy $Update "1"
+  ${EndIf}
 
-!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${secRoda} "Roda's files, the Start-menu folder (with Make Roda my shell and Go back to Explorer) and the uninstaller."
-  !insertmacro MUI_DESCRIPTION_TEXT ${secStartup} "Starts Roda as an ordinary program when you sign in; Explorer stays your shell."
-  !insertmacro MUI_DESCRIPTION_TEXT ${secShell} "From your next sign-in Roda is your shell. Hold Shift while signing in to get Explorer instead; Start menu > Roda > Go back to Explorer undoes it."
-!insertmacro MUI_FUNCTION_DESCRIPTION_END
+  ReadRegStr $0 HKCU "${WINLOGON}" "Shell"
+  Push $0
+  Push "Roda.exe"
+  Call StrContains
+  Pop $RodaIsShell
+  ${If} $RodaIsShell == "0"
+    StrCpy $StartsText "Roda starts when you sign in, beside Windows' own desktop. To make it your whole desktop, use Roda settings."
+  ${EndIf}
 
-Function .onInstSuccess
-  ; an update of a running Roda: start it again (in silent mode too)
-  ${If} $WasRunning == "1"
-    Call StartRoda
+  ; 3020A: an update shows no pages. Silent from here on, so "Roda is running" asks only when the setup was not
+  ; started with /S
+  StrCpy $StartedSilent "0"
+  ${If} ${Silent}
+    StrCpy $StartedSilent "1"
+  ${EndIf}
+  ${If} $Update == "1"
+    SetSilent silent
   ${EndIf}
 FunctionEnd
 
 Function .onInstFailed
-  ; Roda was closed for the update, so start it again: as the shell it is all there is on screen
-  ${If} $WasRunning == "1"
-    Call StartRoda
+  ; 3020A: the setup always leaves Roda running, so an update that failed starts the Roda that is still there
+  ${If} ${FileExists} "$INSTDIR\Roda.exe"
+    Exec '"$INSTDIR\Roda.exe"'
   ${EndIf}
   ; no /SD: a silent update says so too
   MessageBox MB_OK|MB_ICONSTOP "Roda was not updated: a file in its folder is in use. Restart Windows, then install the update again."
 FunctionEnd
 
-Function StartRoda
+; The page shows only while Roda's folder is not set (2773). A C:\Roda that already holds Roda's things is not asked
+; about either: Roda keeps it as the folder without asking (RodaFolder.FirstPut).
+Function FolderPagePre
+  ReadRegStr $0 HKCU "Software\Roda" "Folder"
+  ${If} $0 != ""
+    Abort
+  ${EndIf}
+  StrCpy $1 "$WINDIR" 3
+  ${DirState} "$1Roda" $2
+  ${If} $2 == "1"
+    Abort
+  ${EndIf}
+  StrCpy $RodaFolder "$1Roda"
+FunctionEnd
+
+; The checks Roda makes when a folder is picked (RodaFolderMove.Target and Check): a whole drive becomes <drive>\Roda;
+; a folder on this PC's drives; Roda may make folders there
+Function FolderPageLeave
+  StrCpy $0 $RodaFolder 1 1
+  StrLen $1 $RodaFolder
+  ${If} $0 == ":"
+  ${AndIf} $1 <= 3
+    StrCpy $RodaFolder "$RodaFolder" 2
+    StrCpy $RodaFolder "$RodaFolder\Roda"
+  ${EndIf}
+  StrCpy $0 $RodaFolder 1 -1
+  ${If} $0 == "\"
+    StrCpy $RodaFolder $RodaFolder -1
+  ${EndIf}
+
+  StrCpy $0 $RodaFolder 2 1
+  ${If} $0 != ":\"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$RodaFolder is not a folder on this PC's drives."
+    Abort
+  ${EndIf}
+
+  StrCpy $0 $RodaFolder
+  ${Do}
+    ${IfThen} ${FileExists} "$0\*.*" ${|} ${ExitDo} ${|}
+    ${GetParent} $0 $0
+  ${LoopUntil} $0 == ""
+  ${If} $0 == ""
+    StrCpy $0 $RodaFolder
+  ${EndIf}
+  ClearErrors
+  CreateDirectory "$0\.roda-setup-check"
+  ${If} ${Errors}
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Roda may not make folders in $0."
+    Abort
+  ${EndIf}
+  RMDir "$0\.roda-setup-check"
+FunctionEnd
+
+Function .onInstSuccess
   ; the installer runs as you (no administrator rights), so Roda starts as you as well
   Exec '"$INSTDIR\Roda.exe"'
 FunctionEnd
 
 Function CloseRodaIfRunning
-  StrCpy $WasRunning "0"
   System::Call 'kernel32::OpenMutex(i 0x100000, i 0, t "Roda")p.R1'
   IntPtrCmp $R1 0 done
     System::Call 'kernel32::CloseHandle(p $R1)'
-    StrCpy $WasRunning "1"
-    MessageBox MB_OKCANCEL|MB_ICONQUESTION "Roda is running. It will be closed for the update and started again afterwards. While it is closed, the taskbar and desktop disappear for a few seconds." /SD IDOK IDOK close
-    Quit
+    ${If} $StartedSilent == "0"
+      MessageBox MB_OKCANCEL|MB_ICONQUESTION "Roda is running. It will be closed for the update and started again afterwards. While it is closed, the taskbar and desktop disappear for a few seconds." IDOK close
+      Quit
+    ${EndIf}
   close:
     DetailPrint "Closing Roda"
     ; Ask Roda to quit cleanly first so Explorer's taskbar and settings are restored, then force-close any stragglers.
@@ -364,9 +443,11 @@ Function un.TrimNewLine
   Exch $R0
 FunctionEnd
 
-; Pushes "1" when the first string contains the second (case-insensitive), else "0".
-; Call with: Push haystack, Push needle, Call un.StrContains, Pop result
-Function un.StrContains
+; Pushes "1" when the first string contains the second (case-insensitive), else "0". The setup and the uninstaller each
+; need their own copy (NSIS), made from this one macro.
+; Call with: Push haystack, Push needle, Call StrContains (un.StrContains), Pop result
+!macro StrContainsFunction un
+Function ${un}StrContains
   Exch $R1 ; needle
   Exch
   Exch $R0 ; haystack
@@ -393,3 +474,6 @@ Function un.StrContains
   Pop $R1
   Exch $R0
 FunctionEnd
+!macroend
+!insertmacro StrContainsFunction ""
+!insertmacro StrContainsFunction "un."

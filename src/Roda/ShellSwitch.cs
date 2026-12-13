@@ -4,7 +4,7 @@
 // explorer.exe) is never touched, so "go back" simply removes the user's value. The change counts from the next
 // sign-in, so both offer to sign out at once.
 //
-// Used by: Roda's settings (General tab) and the command line, which the installer's Start-menu items call:
+// Used by: Roda's settings (General tab) and the command line; the installer's Start-menu item calls /explorershell:
 //   Roda.exe /makeshell=true      Roda.exe /explorershell=true
 
 #if !RODAPE

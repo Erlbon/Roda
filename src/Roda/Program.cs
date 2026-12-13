@@ -86,7 +86,7 @@ namespace Roda
             {
                 return watchdogExit;
             }
-            // card 490: /makeshell=true and /explorershell=true (the installer's Start-menu items) only switch the shell
+            // card 490: /makeshell=true and /explorershell=true (the second is the installer's Start-menu item) only switch the shell
             if (ShellSwitch.TryRunFromCommandLine(args))
             {
                 return 1;
