@@ -124,8 +124,8 @@ Detail rows: [section 3at](#3at-decided-a-wi-fi-scanner-13-dec-2026-cards-3032-3
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 3032A-3037B | "Nearby networks..." at the foot of the network item's Wi-Fi list opens a window: every access point in a list, a channel graph per band, the least crowded channels, Copy and Save as .md; in both builds, on Roda's own Wi-Fi code | medium | Not built | All of it | - |
-| (rule, with 3032) | When Windows' location switch blocks Wi-Fi lists (Windows 11 24H2 and later), the scanner and the network item say why and offer "Open location settings" | small | Not built | All of it; the network item has no handling today | - |
+| 3032A-3037B | "Nearby networks..." at the foot of the network item's Wi-Fi list opens a window: every access point in a list, a channel graph per band, the least crowded channels, Copy and Save as .md; in both builds, on Roda's own Wi-Fi code | medium | Built (branch `claude/wifi-scanner`, not in main) | Not run live: the window was filled, laid out and drawn off screen in a unit test, never opened on a desktop. The access-point fields were read once on a Windows 11 PC against one real access point (layout checked, not the window). RodaPE built, not run; whether Windows PE has a Save As box is not known (without one the file goes straight to the stick). Open: which 5 and 6 GHz channels may be suggested (Roda does not know the country; see section 3at) | - |
+| (rule, with 3032) | When Windows' location switch blocks Wi-Fi lists (Windows 11 24H2 and later), the scanner and the network item say why and offer "Open location settings" | small | Built (branch `claude/wifi-scanner`, not in main) | Not run live: no PC with location off was tried, so Windows' "access denied" and the texts were not seen. RodaPE shows the text with no button | - |
 
 ### Section 2: Decided Yes, depends on the VM test first
 
@@ -1994,6 +1994,28 @@ page "Roda: a Wi-Fi scanner", outside the repository. Answered: "3032A 3033B 303
 | 3037B | "Copy" puts the list on the clipboard as text; "Save..." writes the list and the suggested channels to a .md file where the user chooses (in RodaPE, the stick by default) |
 | (Roda decides, 3013A) | The window rescans by itself every few seconds while open and stops when it closes; a Rescan button too |
 | (rule: never ship broken) | Since Windows 11 24H2 a program gets "access denied" from the Wi-Fi list calls unless location is on and desktop apps may use it (Microsoft, "Changes to API behavior for Wi-Fi access and location"). The scanner and the network item say so and offer "Open location settings". Not checked: whether Windows PE asks for this consent |
+
+**Built** (13 Dec 2026, branch `claude/wifi-scanner`, not in main): `WifiScannerWindow.xaml` and its code in
+`src/Roda.MenuBarExtensions`; the access points are read in `NetworkService` (`ReadBssList`, which the bands of 1200B
+now use too) and the rules are in `NetworkLogic`, with tests in `Roda.Network.Tests`.
+
+- The button "Nearby networks..." sits beside Rescan in the network item's bottom row, shown while Wi-Fi is on.
+- Each access point's security is read from its own beacon (the RSN element's key management, else a WPA element, else
+  the privacy bit for WEP), so a hidden network and a name heard with two kinds of security each get their own.
+- The suggestion: on 2.4 GHz channels 1, 6 and 11 are compared, and every access point whose centre is less than
+  25 MHz away counts against a channel. On 5 and 6 GHz the width each access point uses is not read, so 80 MHz blocks
+  are compared (36-48, 52-64, 100-112, 116-128, 132-144, 149-161 on 5 GHz; all fourteen blocks from 1-13 to 209-221
+  on 6 GHz). The fewest wins; a tie goes to the block whose loudest neighbour is weakest, then to the lower channel.
+  The connected network's own access points (the same name) are not counted.
+- The window asks for a scan every 5 seconds while it is open, reads the list when Windows says a scan is done, and
+  stops when it closes.
+- Open, not decided: which 5 and 6 GHz blocks Roda may suggest. It does not know the country, so it may suggest
+  radar (DFS) channels 52-144, 149-161 on 5 GHz, and 6 GHz blocks above channel 93, which are not allowed everywhere
+  (Europe's 6 GHz band ends there; the rules per country were not checked). The router offers only what is allowed
+  where it is.
+- The network item: with "access denied" the Wi-Fi section says why and offers "Open location settings"
+  (`ms-settings:privacy-location`; not in RodaPE). When the connection's details are withheld, the item still shows
+  Wi-Fi as connected, with "name hidden by Windows" and no signal.
 
 ## 4. Later (ask again when this list is planned)
 
