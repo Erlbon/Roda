@@ -15,7 +15,7 @@ namespace Roda.Machines
     public enum LineButton { Files, Screen, Quadrum }
 
     /// <summary>A line of Tools that does something when clicked.</summary>
-    public enum PanelTool { SwitchOnWhpx, AllowHyperV, RodaQemu, QemuSettings, HyperVManager, RemoteDesktopSetup, Program }
+    public enum PanelTool { SwitchOnWhpx, AllowHyperV, RodaQemu, QemuSettings, HyperVManager, RemoteDesktopSetup, IncomingHistory, Program }
 
     public sealed class PanelLine
     {
@@ -221,6 +221,21 @@ namespace Roda.Machines
                     Marks = new List<string> { "RDP", on ? L("on, port {0}", snap.RemoteDesktopPort) : L("off") },
                 });
             }
+            if (snap.IncomingSessions != null)
+            {
+                foreach (var s in snap.IncomingSessions)
+                {
+                    lines.Add(new PanelLine
+                    {
+                        Incoming = true,
+                        Text = L("{0} from {1}", s.DisplayUser, s.FromDisplay),
+                        Tool = PanelTool.IncomingHistory,
+                        On = true,
+                        HasDot = true,
+                        Marks = new List<string> { "RDP", L("connected") },
+                    });
+                }
+            }
             foreach (var m in snap.QemuMachines.Where(m => m.SpicePort > 0 && m.State == MachineState.Running))
             {
                 lines.Add(new PanelLine
@@ -275,6 +290,7 @@ namespace Roda.Machines
                 lines.Add(new PanelLine { Text = L("Hyper-V Manager"), Tool = PanelTool.HyperVManager });
             }
             lines.Add(new PanelLine { Text = L("Remote Desktop setup..."), Tool = PanelTool.RemoteDesktopSetup });
+            lines.Add(new PanelLine { Text = L("Connections into this PC..."), Tool = PanelTool.IncomingHistory });
             // 2933A: programs that handle several protocols themselves are lines here, when they are on the PC
             foreach (var p in ClientPrograms.Several.Where(p => programsFound.Contains(p.Id)))
             {

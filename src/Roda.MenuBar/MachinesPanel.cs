@@ -687,7 +687,7 @@ namespace Roda.MenuBar
             {
                 // Windows' Remote Desktop line opens its setup (2934B)
                 row.Cursor = Cursors.Hand;
-                row.ToolTip = L("Set up Remote Desktop");
+                row.ToolTip = tool == PanelTool.IncomingHistory ? L("Connections into this PC...") : L("Set up Remote Desktop");
                 AutomationProperties.SetName(row, l.Text);
                 Click(row, () => { _close(); RunTool(tool, null); });
             }
@@ -719,6 +719,7 @@ namespace Roda.MenuBar
                 case PanelTool.QemuSettings: QemuSettingsWindow.ShowFor(); break;   // 2630A, until it moves to the Spokes page
                 case PanelTool.HyperVManager: MachinesMenu.Run(() => HyperV.OpenManager(), L("Hyper-V Manager")); break;
                 case PanelTool.RemoteDesktopSetup: RemoteDesktopSetupWindow.ShowFor(MachinesMenu.Service.Store); break;
+                case PanelTool.IncomingHistory: IncomingConnectionsWindow.ShowFor(); break;   // 2573A
                 case PanelTool.Program:
                     var program = ClientPrograms.ById(programId);
                     MachinesMenu.Run(() => ClientPrograms.StartProgram(program), program.Name);
