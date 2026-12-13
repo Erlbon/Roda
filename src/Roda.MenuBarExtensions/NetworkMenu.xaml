@@ -103,6 +103,13 @@
                           StrokeThickness="1.3" deco:IconLine.Thin="True" StrokeLineJoin="Round"
                           Visibility="Collapsed"
                           Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" />
+                    <!-- two muted activity LEDs under the socket, either side of the notch: sent on the left, received on the right -->
+                    <Ellipse Name="ledSent" Width="1.8" Height="1.8" Margin="2.6,13.1,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                             Visibility="{Binding Visibility, ElementName=wiredIcon}" Opacity="0.15"
+                             Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" />
+                    <Ellipse Name="ledReceived" Width="1.8" Height="1.8" Margin="11.6,13.1,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                             Visibility="{Binding Visibility, ElementName=wiredIcon}" Opacity="0.15"
+                             Fill="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" />
                 </Grid>
             </MenuItem.Header>
             <DockPanel><!-- 2360A (7 Dec 2026): the action centre's width from PanelColumn (was 420) -->

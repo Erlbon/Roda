@@ -23,6 +23,23 @@ namespace Roda.MenuBarExtensions
     [Flags]
     public enum WifiBand { None = 0, Ghz24 = 1, Ghz5 = 2, Ghz6 = 4 }
 
+    /// <summary>One activity LED under the wired icon (Erlend, 13 Dec 2026): lit while its byte count has moved within the
+    /// last 3 seconds, so a line in use shows a steady light instead of a headache-inducing flicker.</summary>
+    public sealed class ActivityLed
+    {
+        public static readonly TimeSpan Hold = TimeSpan.FromSeconds(3);
+        private long _bytes = -1;
+        private DateTime _moved = DateTime.MinValue;
+
+        /// <summary>Takes the counter's latest reading; true while the LED is lit. The first reading only sets the start.</summary>
+        public bool Read(long bytes, DateTime now)
+        {
+            if (_bytes >= 0 && bytes != _bytes) _moved = now;
+            _bytes = bytes;
+            return now - _moved < Hold;
+        }
+    }
+
     public static class NetworkLogic
     {
         // DOT11_AUTH_ALGORITHM (wlantypes.h)

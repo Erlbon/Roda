@@ -258,26 +258,13 @@ namespace Roda.ActionCentre
                     _bigClock = column;
                     break;
                 }
-                case BigClockLook.FaceAndDigits when face == BigClockFace.Minimal:
-                {
-                    // the mockup's card: the face over one large time, no seconds and no date column
-                    var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                    FrameworkElement ring = MakeFace(132);
-                    ring.HorizontalAlignment = HorizontalAlignment.Center;
-                    ring.Margin = new Thickness(0, 0, 0, 6);
-                    MakeFaceClickable(ring);
-                    _bigFace = (IBigFace)ring;
-                    column.Children.Add(ring);
-                    column.Children.Add(DigitsRow(24, 0, HorizontalAlignment.Center));
-                    _bigDigits.FontWeight = FontWeights.SemiBold;
-                    _bigClock = column;
-                    break;
-                }
                 default:
                 {
                     // 13 Dec 2026: in two, the face over the time, since the panel's content is 320 DIP since the rail
                     // (2789C); side by side they needed about 330 and the time was cut off (Erlend: "How did you miss
-                    // cutting the clock field in two?"). Both fit the block's height, which the month view sets.
+                    // cutting the clock field in two?"). Both fit the block's height, which the month view sets. The Minimal
+                    // face too, with the date column beside its time (Erlend, 13 Dec 2026: "I did not mean for us to leave the
+                    // side column out").
                     var stack = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
                     FrameworkElement round = MakeFace(148);
                     round.HorizontalAlignment = HorizontalAlignment.Center;
@@ -305,16 +292,19 @@ namespace Roda.ActionCentre
 
         /// <summary>A click on the round face opens its menu (Erlend, 9 Dec 2026: "clicking on the clock face would be a
         /// better place to configure it"): the face, the 24-hour dial and, for the Commander, the dial's colour. The same
-        /// choices as Settings, Status panel; a choice shows at once.</summary>
+        /// choices as Settings, Status panel; a choice shows at once. A right click opens it too (Erlend, 13 Dec 2026:
+        /// "both, left and right click. for now").</summary>
         private void MakeFaceClickable(FrameworkElement face)
         {
             if (face is Canvas canvas) canvas.Background = System.Windows.Media.Brushes.Transparent;   // a click anywhere on the face
             face.Cursor = System.Windows.Input.Cursors.Hand;
-            face.MouseLeftButtonUp += (s, e) =>
+            System.Windows.Input.MouseButtonEventHandler open = (s, e) =>
             {
                 ShowFaceMenu(face);
                 e.Handled = true;
             };
+            face.MouseLeftButtonUp += open;
+            face.MouseRightButtonUp += open;
         }
 
         private void ShowFaceMenu(FrameworkElement face)
