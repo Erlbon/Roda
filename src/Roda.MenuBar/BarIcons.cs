@@ -23,6 +23,7 @@ namespace Roda.MenuBar
             public UIElement Icon;
             public string Name;
             public StackPanel Row;
+            public UIElement Dot;
         }
 
         private static readonly ConditionalWeakTable<MenuItem, Parts> Made = new ConditionalWeakTable<MenuItem, Parts>();
@@ -48,9 +49,28 @@ namespace Roda.MenuBar
             var mark = new WheelMark { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             mark.SetResourceReference(WheelMark.InkProperty, "MenuItemForeground");   // the bar's text colour (2593A)
             mark.SetResourceReference(WheelMark.HubProperty, "Icon.WheelHub");   // only the coloured set has one
-            Made.AddOrUpdate(item, new Parts { Icon = mark, Name = name });
+            var dot = UpdateDot();
+            Made.AddOrUpdate(item, new Parts { Icon = new Grid { Children = { mark, dot } }, Name = name, Dot = dot });
             StyleButton(item, name);
             ShowName(item, showName);
+        }
+
+        /// <summary>3024A (13 Dec 2026): the mark on the Roda button while a newer Roda or part is ready.</summary>
+        private static UIElement UpdateDot()
+        {
+            var dot = new System.Windows.Shapes.Ellipse
+            {
+                Width = 7, Height = 7, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, -3, -4, 0), IsHitTestVisible = false, Visibility = Visibility.Collapsed,
+            };
+            dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaAccent");
+            return dot;
+        }
+
+        public static void SetDot(MenuItem item, bool on)
+        {
+            if (item != null && Made.TryGetValue(item, out var parts) && parts.Dot != null)
+                parts.Dot.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         }
 
         /// <summary>2680A: the name beside the icon (on), or the icon alone with the name in the tooltip (off). A button

@@ -1,0 +1,69 @@
+// Roda addition (new file, 13 Dec 2026, 3024A). Licensed under the Apache License 2.0, like the rest of this tree.
+// Desktop build only. Roda looks for a newer Roda and its parts once a day; card 411 changes in this one point. Nothing is
+// downloaded here: only "Update" and "Update all" download, after their question. What a look finds is kept on the Spoke
+// Manager (RodaReady, the parts' lookups), where the Roda menu shows it as a mark and a line.
+
+#if !RODAPE
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using ManagedShell.Common.Logging;
+using Roda.Common;
+using Roda.Common.Updates;
+using Roda.Infrastructure.DependencyInjection;
+using Roda.MenuBar.Spokes;
+
+namespace Roda.Updates
+{
+    public sealed class UpdateLook : RodaBackgroundService
+    {
+        private static readonly TimeSpan Every = TimeSpan.FromDays(1);
+        private readonly Settings _settings;
+        private Timer _timer;
+
+        /// <summary>The newest release the last look that reached GitHub found, or null.</summary>
+        public static ReleaseInfo Newest { get; private set; }
+
+        /// <summary>The newest release when it is newer than this Roda, or null.</summary>
+        public static ReleaseInfo Found => Newest != null && UpdateRules.IsNewer(RodaUpdater.RunningVersion, Newest.Version) ? Newest : null;
+
+        public UpdateLook(Settings settings)
+        {
+            _settings = settings;
+            ServiceStartTask = new Task(() => _timer = new Timer(_ => Due(), null, TimeSpan.FromMinutes(2), TimeSpan.FromHours(1)));
+        }
+
+        private async void Due()
+        {
+            if (_settings.UpdatesLookedAt is DateTime last && DateTime.Now - last < Every) return;
+            ShellLogger.Info("Updates: a day since Roda last looked; looking for a newer Roda and its parts");
+            await LookAsync(_settings);
+        }
+
+        /// <summary>One look for Roda and every part (2624A), from the daily look and from the Settings page's button.</summary>
+        public static async Task<(ReleaseInfo release, string error)> LookAsync(Settings settings)
+        {
+            var (release, error) = await RodaUpdater.CheckAsync();
+            if (release != null) Newest = release;
+            SpokeManager.Instance.RodaReady = Found?.Version;
+            try
+            {
+                await SpokeManager.Instance.CheckAsync(release?.Release);
+            }
+            catch (Exception e)
+            {
+                ShellLogger.Warning($"Updates: the parts could not be looked up: {e.Message}");
+            }
+            if (release != null) settings.UpdatesLookedAt = DateTime.Now;
+            else ShellLogger.Warning($"Updates: could not look for a newer Roda: {error}");
+            return (release, error);
+        }
+
+        public override void Dispose()
+        {
+            _timer?.Dispose();
+            base.Dispose();
+        }
+    }
+}
+#endif

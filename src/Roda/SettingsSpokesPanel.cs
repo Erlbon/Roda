@@ -19,7 +19,7 @@ namespace Roda
     // Roda addition (10 Dec 2026, Spoke Manager first slice: 2621A 2623B 2624A 2626A 2629A 2630A 2670A 2671A 2672C): the
     // "Spokes" page, before Updates, built in code so SettingsUI.xaml stays as it is. One row per part: its name (which
     // opens a short page: version, size, licence, repository, what in Roda needs it), what it does, its state, and Add,
-    // Update or Remove. The Roda menu's "Spokes..." opens it, and so does "Get Roda's QEMU..." (at QEMU, 2671A).
+    // Update or Remove. "Get Roda's QEMU..." opens it at QEMU (2671A).
     //
     // Nothing runs by itself (card 411): sizes and updates show after "Check for updates" (here or on the Updates page,
     // the same one check, 2624A); Add and Update ask once, with the size, before anything is downloaded. In RodaPE the
@@ -59,7 +59,7 @@ namespace Roda
 #if !RODAPE
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 8, 5, 2) };
-                _btnSpokesCheck = new Button { Content = "Check for updates", Padding = new Thickness(10, 2, 10, 2), ToolTip = "Asks GitHub for the newest Roda and every part. Roda never looks by itself." };
+                _btnSpokesCheck = new Button { Content = "Check for updates", Padding = new Thickness(10, 2, 10, 2), ToolTip = "Asks GitHub for the newest Roda and every part now. Roda also looks once a day by itself." };
                 _btnSpokesCheck.Click += async (s, e) => await checkForUpdates();
                 row.Children.Add(_btnSpokesCheck);
                 _btnSpokesUpdateAll = new Button { Content = "Update all", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(6, 0, 0, 0), IsEnabled = false, ToolTip = "Updates every part that has a newer release." };
@@ -89,7 +89,7 @@ namespace Roda
 #endif
         }));
 
-        /// <summary>Shows the Spokes page, at a part when one is named (the Roda menu's "Spokes...", "Get Roda's QEMU...").</summary>
+        /// <summary>Shows the Spokes page, at a part when one is named ("Get Roda's QEMU...").</summary>
         public void ShowSpokes(string id)
         {
             if (TabSpokes == null) return;
@@ -337,11 +337,11 @@ namespace Roda
         {
             var manager = SpokeManager.Instance;
             var parts = manager.UpdatesReady();
-            bool roda = includeRoda && _found?.Setup != null && Roda.Updates.RodaUpdater.InstalledWithSetup;
+            bool roda = includeRoda && Roda.Updates.UpdateLook.Found?.Setup != null && Roda.Updates.RodaUpdater.InstalledWithSetup;
             if (parts.Count == 0 && !roda) return;
-            long size = parts.Sum(p => manager.StateOf(p).Size) + (roda ? _found.Setup.Size : 0);
+            long size = parts.Sum(p => manager.StateOf(p).Size) + (roda ? Roda.Updates.UpdateLook.Found.Setup.Size : 0);
             var names = parts.Select(p => p.ShownName).ToList();
-            if (roda) names.Add("Roda " + _found.Version);
+            if (roda) names.Add("Roda " + Roda.Updates.UpdateLook.Found.Version);
             bool yes = await askAsync(
                 string.Format(DisplayString.Translate("Download and put in place: {0} ({1} in all)?"), string.Join(", ", names), UpdateRules.SizeText(size))
                 + (roda ? " " + DisplayString.Translate("Roda itself is updated last: it closes and starts again.") : ""),
@@ -421,7 +421,7 @@ namespace Roda
             foreach (var part in failed)
                 _pnlPartUpdates.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("{0}: could not look it up: {1}."), part.ShownName, DisplayString.Translate(manager.LookupOf(part).Error)), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0.8 });
 
-            bool rodaReady = _found?.Setup != null && Roda.Updates.RodaUpdater.InstalledWithSetup;
+            bool rodaReady = Roda.Updates.UpdateLook.Found?.Setup != null && Roda.Updates.RodaUpdater.InstalledWithSetup;
             if (ready.Count + (rodaReady ? 1 : 0) >= 2)
             {
                 var all = new Button { Content = "Update all", Padding = new Thickness(10, 2, 10, 2), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0), IsEnabled = !_spokeBusy,

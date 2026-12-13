@@ -162,9 +162,8 @@ namespace Roda
 #if ENABLEFIRSTRUN
                     services.AddHostedService<FirstRunService>();
                     services.AddSingleton<IRodaCommand, ShowWhatIsWhereCommand>();   // Roda addition (6 Dec 2026, 2012)
-                    services.AddSingleton<IRodaCommand, CheckForUpdatesCommand>();   // Roda addition (7 Dec 2026, 2315C)
-                    services.AddSingleton<IRodaCommand, OpenSpokesCommand>();        // Roda addition (10 Dec 2026, 2621A)
                     services.AddSingleton<IRodaCommand, CheckThisPcCommand>();       // Roda addition (13 Dec 2026, 2503C)
+                    services.AddHostedService<Updates.UpdateLook>();   // Roda addition (13 Dec 2026, 3024A): the daily look
                     services.AddHostedService<ProgramsMenuFillService>();   // Roda addition (6 Dec 2026, 2026A 2031B)
 #endif
 
@@ -179,8 +178,8 @@ namespace Roda
 
                     // Inbox commands below
                     // RodaPE change: AboutRodaCommand and CheckForUpdatesCommand are not registered
-                    // (RodaPE change, 2 Dec 2026, card 411: both files are now deleted). A new CheckForUpdatesCommand,
-                    // which only opens Settings at Updates (2315C), is registered above for the desktop build.
+                    // (RodaPE change, 2 Dec 2026, card 411: both files are now deleted). The Roda menu's card says when
+                    // an update is ready (3024A, desktop build).
                     // "About Cairo" crashed the shell under WinPE, and both are Cairo-branded / online-updater items.
                     services.AddSingleton<IRodaCommand, ExitRodaCommand>();
                     services.AddSingleton<IRodaCommand, HibernateCommand>();
@@ -190,7 +189,6 @@ namespace Roda
                     // Roda change (6 Dec 2026, 2031B): OpenAppGrabberCommand deleted with the App Grabber's window
                     services.AddSingleton<IRodaCommand, OpenRodaSettingsCommand>();
                     services.AddSingleton<IRodaCommand, OpenControlPanelCommand>();
-                    services.AddSingleton<IRodaCommand, OpenWindowsSettingsCommand>();
                     services.AddSingleton<IRodaCommand, RestartCommand>();
                     services.AddSingleton<IRodaCommand, ShowFilePropertiesCommand>();
                     services.AddSingleton<IRodaCommand, ShowRunDialogCommand>();

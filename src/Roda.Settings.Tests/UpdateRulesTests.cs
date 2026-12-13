@@ -138,5 +138,23 @@ namespace Roda.Settings.Tests
             Assert.Equal("76 MB", UpdateRules.SizeText(79498795));
             Assert.Equal("2 KB", UpdateRules.SizeText(2048));
         }
+
+        // 3024A (13 Dec 2026): the Roda menu's card says what is ready, Roda itself first; nothing ready, no line
+        [Fact]
+        public void The_ready_line_names_Roda_first_and_is_absent_when_nothing_is_ready_3024A()
+        {
+            Assert.Null(Roda.Common.RodaCardText.Ready(null, 0));
+            Assert.Contains("0.7.0.1", Roda.Common.RodaCardText.Ready(new Version(0, 7, 0, 1), 3));
+            Assert.Contains("2", Roda.Common.RodaCardText.Ready(null, 2));
+        }
+
+        // The registry's ProductName says "Windows 10" on Windows 11; the card must not
+        [Fact]
+        public void The_card_names_Windows_11_where_the_registry_says_10()
+        {
+            Assert.Equal("Windows 11 Pro", Roda.Common.RodaCardText.WindowsName("Windows 10 Pro", 26100));
+            Assert.Equal("Windows 10 Pro", Roda.Common.RodaCardText.WindowsName("Windows 10 Pro", 19045));
+            Assert.Equal("Windows", Roda.Common.RodaCardText.WindowsName(null, 26100));
+        }
     }
 }

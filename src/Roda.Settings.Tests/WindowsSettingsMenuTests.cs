@@ -203,17 +203,6 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void NewInstall_untick_WindowsSettingsAndControlPanelInTheRodaMenu()
-        {
-            var s = new Roda.Common.Settings();
-            Assert.Contains("OpenWindowsSettings", s.RodaMenuHidden);
-            Assert.Contains("OpenControlPanel", s.RodaMenuHidden);
-            Assert.DoesNotContain("OpenRodaSettings", s.RodaMenuHidden);
-            Assert.True(s.EnableSettingsMenu);
-            Assert.False(s.EnableSettingsMenuHotKey);
-        }
-
-        [Fact]
         public void NewInstall_givesTheOtherScreensTheShortBar_andASavedTickIsKept()
         {
             var s = new Roda.Common.Settings();

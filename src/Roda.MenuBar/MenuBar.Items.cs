@@ -158,10 +158,11 @@ namespace Roda.MenuBar
             ("Tools", new[] { "", "ShowRunDialog", "StartTaskManager" }),
             ("This PC", new[] { "Restart", "ShutDown" }),
 #else
-            // ShowWhatIsWhere 2012; CheckForUpdates 2315C, OpenSpokes 2621A: they open Settings at Updates and at Spokes
-            ("Roda", new[] { "OpenRodaSettings", "ShowWhatIsWhere", "CheckForUpdates", "OpenSpokes", "ExitRoda" }),
+            // 3022B as changed (13 Dec 2026): under the Roda card, in two columns; Check for updates, Spokes, Windows
+            // Settings and Control Panel left the menu; Check this PC came with 2503C (the card says when an update is ready, 3024A)
+            ("Roda", new[] { "OpenRodaSettings", "ShowWhatIsWhere", "ExitRoda" }),
             ("Tools", new[] { "", "CheckThisPc", "ShowRunDialog", "StartTaskManager" }),
-            ("This PC", new[] { "OpenWindowsSettings", "OpenControlPanel", "Sleep", "Hibernate", "Lock", "LogOff", "Restart", "ShutDown" }),
+            ("This PC", new[] { "Lock", "Sleep", "Hibernate", "LogOff", "Restart", "ShutDown" }),
 #endif
         };
 
@@ -173,13 +174,10 @@ namespace Roda.MenuBar
         {
             switch (id)
             {
-                case "OpenRodaSettings":
-                case "OpenWindowsSettings":
-                case "OpenControlPanel": return "M2,5 h7 M12,5 h2 M2,11 h2 M7,11 h7 M9,5 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 z M4,11 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 z";
+                case "OpenRodaSettings": return "M2,5 h7 M12,5 h2 M2,11 h2 M7,11 h7 M9,5 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 z M4,11 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 z";
                 case "ShowWhatIsWhere": return "M2,3 l4,-1 l4,1.5 l4,-1.5 v11 l-4,1.5 l-4,-1.5 l-4,1.5 z M6,2 v11 M10,3.5 v11";
-                case "CheckForUpdates": return "M8,2 v8.5 M4.5,7 l3.5,3.5 l3.5,-3.5 M2.5,13.5 h11";
-                case "OpenSpokes": return "M8,2 a6,6 0 1 0 0.01,0 z M13.5,10.3 L2.5,5.7 M10.3,13.5 L5.7,2.5 M5.7,13.5 L10.3,2.5 M2.5,10.3 L13.5,5.7";
                 case "ExitRoda": return "M9,2 h-5.5 v12 h5.5 M7,8 h7 M11,5 l3,3 l-3,3";
+                case "RodaReady": return "M8,2 v8.5 M4.5,7 l3.5,3.5 l3.5,-3.5 M2.5,13.5 h11";
                 case "": return "M6.5,1.5 a5,5 0 1 1 -0.01,0 z M10.2,10.2 L14.5,14.5";
                 case "CheckThisPc": return "M8,2 l5,2 v4 c0,3.2 -2.2,5.3 -5,6 c-2.8,-0.7 -5,-2.8 -5,-6 v-4 z M5.8,8.2 l1.6,1.6 l3,-3.2";
                 case "ShowRunDialog": return "M3,4 l4,4 l-4,4 M8,12 h5";
@@ -200,7 +198,6 @@ namespace Roda.MenuBar
             switch (id)
             {
                 case "ShowWhatIsWhere": return AutoTranslate.Text("Tour of the screen");
-                case "OpenSpokes": return AutoTranslate.Text("Extra parts for Roda");
                 case "CheckThisPc": return AutoTranslate.Text("Run Vigil checks");
                 case "ShowRunDialog": return AutoTranslate.Text("Start by name");
                 case "StartTaskManager": return AutoTranslate.Text("See what's running");
@@ -227,6 +224,47 @@ namespace Roda.MenuBar
             return item;
         }
 
+#if !RODAPE
+        /// <summary>3022B as changed (13 Dec 2026): the card across the top of the Roda menu, Roda's mark, its version and
+        /// how it runs on this PC; under it, only while an update is ready, the line that opens Updates (3024A).</summary>
+        private void AddRodaCard()
+        {
+            var wheel = new WheelMark();
+            wheel.SetResourceReference(WheelMark.InkProperty, "MenuItemForeground");
+            wheel.SetResourceReference(WheelMark.HubProperty, "Icon.WheelHub");
+            var name = new TextBlock { Text = string.Format("Roda {0}", Spokes.SpokeManager.Instance.RodaVersion), FontSize = 17, FontWeight = FontWeights.SemiBold };
+            var about = new TextBlock
+            {
+                Text = RodaCardText.Line(RodaSince, DateTime.Today, WindowsName.Value, ManagedShell.Common.Helpers.EnvironmentHelper.IsAppRunningAsShell),
+                FontSize = 13, Opacity = 0.75,
+            };
+            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), Children = { name, about } };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 8, 6), Children = { new Viewbox { Width = 34, Height = 34, Child = wheel }, words } };
+            var card = new MenuItem { Header = row, StaysOpenOnClick = true, Focusable = false, IsHitTestVisible = false };
+            MenuBoxes.SetPlain(card, true);
+            RodaMenu.Items.Add(card);
+
+            var spokes = Spokes.SpokeManager.Instance;
+            string ready = RodaCardText.Ready(spokes.RodaReady, spokes.UpdatesReady().Count);
+            if (ready == null) return;
+            MenuItem line = RodaMenuLine("RodaReady", ready);
+            line.FontWeight = FontWeights.SemiBold;
+            line.Click += (s, e) => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "updates"));
+            MenuBoxes.SetPlain(line, true);
+            RodaMenu.Items.Add(line);
+        }
+
+        /// <summary>When Roda came to this PC: its folder's creation date, which an update keeps.</summary>
+        private static DateTime RodaSince => System.IO.Directory.GetCreationTime(AppContext.BaseDirectory);
+
+        private static readonly Lazy<string> WindowsName = new Lazy<string>(() =>
+        {
+            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+            int.TryParse(key?.GetValue("CurrentBuildNumber") as string, out int build);
+            return RodaCardText.WindowsName(key?.GetValue("ProductName") as string, build);
+        });
+#endif
+
         /// <summary>The heading of a box in the Roda menu.</summary>
         private static Separator RodaMenuTitle(string title)
         {
@@ -241,11 +279,7 @@ namespace Roda.MenuBar
             switch (id)
             {
                 case "OpenRodaSettings": return "Roda settings";
-                case "OpenWindowsSettings": return "Windows Settings";
-                case "OpenControlPanel": return "Control Panel";
                 case "ShowWhatIsWhere": return "What is where...";
-                case "CheckForUpdates": return "Check for updates";
-                case "OpenSpokes": return "Spokes...";
                 case "CheckThisPc": return "Check this PC";
                 case "ShowRunDialog": return "Run...";
                 case "StartTaskManager": return "Task Manager";

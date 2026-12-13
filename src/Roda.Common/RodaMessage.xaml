@@ -84,7 +84,7 @@
                             Content="{Binding Path=(l10n:DisplayString.sInterface_Cancel)}"
                             IsCancel="True"
                             Style="{StaticResource RodaMessageButton}"
-                            Click="NoButton_Click"
+                            Click="CancelButton_Click"
                             Visibility="{Binding ElementName=messageWindow, Path=Buttons, Converter={StaticResource MessageBoxButtonConverter}, ConverterParameter=Cancel}" />
                 </StackPanel>
             </Grid>

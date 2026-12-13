@@ -379,7 +379,7 @@
 
                 <!-- The foot, docked from the bottom up: power first, so it is the last item, in the corner -->
                 <Button x:Name="RailPower" DockPanel.Dock="Bottom" Style="{StaticResource StripButton}" Margin="0,2,0,6"
-                        Click="RailPower_Click" ToolTip="Sleep, sign out, restart or shut down">
+                        Click="RailPower_Click" ToolTip="Lock, sleep, sign out, restart or shut down">
                     <!-- Icon.ShutDown is drawn at 28 px; scaled to the rail's 22, not cut off -->
                     <Viewbox Width="22" Height="22"><ContentControl ContentTemplate="{DynamicResource Icon.ShutDown}" Focusable="False"/></Viewbox>
                 </Button>

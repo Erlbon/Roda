@@ -138,24 +138,14 @@ namespace Roda
             {
                 string name = extensionEntries.Contains(id) ? id : MenuBar.MenuBar.RodaMenuCommandName(id);
                 var tick = new CheckBox { Content = new Label { Content = name }, MinWidth = 170, Margin = new Thickness(0, 1, 6, 1) };
-                if (id == "Hibernate")
+                tick.IsChecked = !_settings.RodaMenuHidden.Contains(id);
+                string captured = id;
+                tick.Click += (s, e) =>
                 {
-                    // the Hibernate tick is ShowHibernate (it also asks whether this computer can hibernate)
-                    tick.IsChecked = _settings.ShowHibernate && !_settings.RodaMenuHidden.Contains(id);
-                    tick.IsEnabled = ManagedShell.Common.Helpers.PowerHelper.CanHibernate();
-                    tick.Click += (s, e) => _settings.ShowHibernate = tick.IsChecked == true;
-                }
-                else
-                {
-                    tick.IsChecked = !_settings.RodaMenuHidden.Contains(id);
-                    string captured = id;
-                    tick.Click += (s, e) =>
-                    {
-                        var hidden = _settings.RodaMenuHidden.Where(h => h != captured).ToList();
-                        if (tick.IsChecked != true) hidden.Add(captured);
-                        _settings.RodaMenuHidden = hidden.ToArray();
-                    };
-                }
+                    var hidden = _settings.RodaMenuHidden.Where(h => h != captured).ToList();
+                    if (tick.IsChecked != true) hidden.Add(captured);
+                    _settings.RodaMenuHidden = hidden.ToArray();
+                };
                 ticks.Children.Add(tick);
             }
             pnlRodaMenu.Children.Add(ticks);
