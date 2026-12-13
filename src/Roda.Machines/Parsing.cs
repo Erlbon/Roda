@@ -266,11 +266,4 @@ namespace Roda.Machines
                      .GroupBy(c => (c.Protocol.ToLowerInvariant(), c.Address.ToLowerInvariant(), (c.User ?? "").ToLowerInvariant()))
                      .Select(g => g.First()).ToList();
     }
-
-    public static class EngineTags
-    {
-        /// <summary>1947A: the tag shows only when virtual machines of more than one engine are in the list.</summary>
-        public static bool ShowTags(IEnumerable<Machine> machines) =>
-            machines.Where(m => m.IsVirtual && !string.IsNullOrEmpty(m.Engine)).Select(m => m.Engine).Distinct().Count() > 1;
-    }
 }
