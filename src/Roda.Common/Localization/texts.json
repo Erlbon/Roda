@@ -6316,7 +6316,7 @@
   "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z": "keep",
   "Order": "key (the saved order of the status panel's rail in the ActionCentrePlacements setting)",
   "M4 8h3l2-3h6l2 3h3v11H4z M12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z": "keep",
-  "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 3v18 M12 7.5l4.5-3 M12 12l7.5-5 M12 16.5l8.5-5.7 M12 20.5l6-4": "geometry (2553A: the light/dark button's icon on the menu bar, BarObjectUi.cs)",
+  "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 21a4.5 4.5 0 0 1 0-9a4.5 4.5 0 0 0 0-9 M12 15.5a1 1 0 1 0 .01 0z M12 6.5a1 1 0 1 0 .01 0z": "geometry (2553A: the light/dark button's icon, yin and yang since 13 Dec 2026, BarObjectUi.cs)",
   "M12 6a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M12 10v3.5l2.5 1.8 M10 2.5h4 M12 2.5V6 M18.5 6.5l1.3-1.3": "geometry (2553A: the timers button's icon on the menu bar)",
   "M8.5 5.2a6 6 0 0 1 9.5 4.8v6 M6 11v6l-1.5 1.5h13 M10 21h4 M3 3l18 18": "geometry (2553A: the do-not-disturb button's icon on the menu bar)",
   "Dnd": "id (2553A: do not disturb's name in the saved placements and the menu bar's order, MenuBarOptions.cs)",
