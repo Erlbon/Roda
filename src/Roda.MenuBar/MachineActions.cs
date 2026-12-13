@@ -57,8 +57,11 @@ namespace Roda.MenuBar
                     Add("Open its files", () => MachinesMenu.Run(() => Wsl.OpenFiles(m), L("The files of {0}", m.DisplayName)));
                     break;
                 default:
-                    if (m.IsConnected && m.Kind == MachineKind.Rdp) Add("Show the open connection", () => Svc.Connect(m));
-                    else Add(m.Kind == MachineKind.Ssh ? "Connect with SSH" : "Connect with Remote Desktop", () => Svc.Connect(m));
+                    if (m.IsConnected && (m.Kind == MachineKind.Rdp || m.Kind == MachineKind.Vnc || m.Kind == MachineKind.Quadrum)) Add("Show the open connection", () => Svc.Connect(m));
+                    else Add(m.Kind == MachineKind.Ssh ? "Connect with SSH"
+                        : m.Kind == MachineKind.Vnc ? "Connect with VNC"
+                        : m.Kind == MachineKind.Quadrum ? "Connect with Quadrum"
+                        : "Connect with Remote Desktop", () => Svc.Connect(m));
                     if (m.Kind == MachineKind.Ssh) Add("Files", () => OpenFiles(m));   // 2921A, 2572A
                     if (ClientPrograms.For(m.Remote.Protocol).Count() > 1) menu.Items.Add(OpenWithMenu(m, close));   // 2933A
                     break;
@@ -92,6 +95,8 @@ namespace Roda.MenuBar
             MachineKind.Sandbox => L("Windows Sandbox"),
             MachineKind.Ssh => "SSH",
             MachineKind.Qemu => "QEMU",
+            MachineKind.Vnc => "VNC",
+            MachineKind.Quadrum => "Quadrum",
             _ => L("Remote Desktop"),
         };
 
@@ -109,6 +114,7 @@ namespace Roda.MenuBar
             }
             bool spice = up && m.SpicePort > 0 && QemuFinder.FindSpiceViewer(Svc.Current.Qemu) != null;
             if (spice) add("Open in SPICE viewer", () => Svc.OpenSpiceViewer(m), true);
+            if (up && m.VncPort >= 5900) add("Open in Quadrum", () => Svc.OpenQemuInQuadrum(m), true);
             menu.Items.Add(new Separator());
             if (off) add("Start", () => Svc.StartOnly(m), true);
             if (m.State == MachineState.Saved) add("Start fresh...", () => ConfirmStartFresh(m), true);
