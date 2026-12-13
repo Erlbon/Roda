@@ -1,0 +1,287 @@
+// Roda addition (13 Dec 2026, roadmap 3aq, slice 1). Licensed under the Apache License 2.0, like the rest of this tree.
+// What the Machines panel shows, worked out from a reading: boxes of lines, the band of running machines, and the
+// columns they go in. No window code here, so it is tested without one.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.Win32;
+using static Roda.Machines.MachinesText;
+
+namespace Roda.Machines
+{
+    public enum PanelBoxKind { VirtualMachines, All, Outgoing, Incoming, Tools }
+
+    /// <summary>A line of Tools that does something when clicked.</summary>
+    public enum PanelTool { SwitchOnWhpx, AllowHyperV, RodaQemu, QemuSettings, HyperVManager }
+
+    public sealed class PanelLine
+    {
+        /// <summary>A machine's line (virtual or remote); null on a tool or an Incoming line.</summary>
+        public Machine Machine { get; set; }
+
+        /// <summary>The words of a line that is not a machine's.</summary>
+        public string Text { get; set; }
+
+        /// <summary>What a click on a tool line does; null on a note or an Incoming line.</summary>
+        public PanelTool? Tool { get; set; }
+
+        /// <summary>A line that mends something (drawn to be noticed).</summary>
+        public bool IsFix { get; set; }
+
+        /// <summary>The small marks after the name: engine or protocol, and for an Incoming line what it is.</summary>
+        public List<string> Marks { get; set; } = new List<string>();
+
+        /// <summary>Whether the dot shows: a remote computer has one only while a window to it is open.</summary>
+        public bool HasDot { get; set; }
+
+        /// <summary>A line of the Incoming box.</summary>
+        public bool Incoming { get; set; }
+
+        /// <summary>For an Incoming line only: lit (on) or not.</summary>
+        public bool? On { get; set; }
+    }
+
+    public sealed class PanelBox
+    {
+        public PanelBoxKind Kind { get; set; }
+
+        /// <summary>The heading in the chosen language.</summary>
+        public string Heading { get; set; }
+
+        public List<PanelLine> Lines { get; set; } = new List<PanelLine>();
+
+        /// <summary>Lines that are machines (the heading's count); a note or a fix does not count.</summary>
+        public int Count => Lines.Count(l => l.Machine != null || l.Incoming);
+    }
+
+    public sealed class PanelView
+    {
+        public List<PanelBox> Boxes { get; set; } = new List<PanelBox>();
+
+        /// <summary>The running machines, on top with their buttons (2888C).</summary>
+        public List<Machine> Band { get; set; } = new List<Machine>();
+
+        /// <summary>WSL distributions of other programs that are left out (1949A).</summary>
+        public int HiddenCount { get; set; }
+
+        /// <summary>Every tag in use, for the tag row.</summary>
+        public List<string> AllTags { get; set; } = new List<string>();
+
+        /// <summary>True when a search or a tag is narrowing the panel.</summary>
+        public bool Narrowed { get; set; }
+
+        /// <summary>What changed since the last view, for deciding whether to draw again (the list does not jump, 2889B).</summary>
+        public string Signature { get; set; }
+    }
+
+
+    public sealed class PanelQuery
+    {
+        public string Search { get; set; }
+        public string Tag { get; set; }
+
+        /// <summary>One list A to Z in place of the boxes by kind.</summary>
+        public bool AtoZ { get; set; }
+
+        public bool ShowHidden { get; set; }
+
+        /// <summary>Hyper-V Manager is on this PC (a file check, so the caller makes it).</summary>
+        public bool HyperVManagerPresent { get; set; }
+    }
+
+    public static class MachinesPanelModel
+    {
+        public static PanelView Build(MachinesSnapshot snap, MachinesData data, PanelQuery q)
+        {
+            q ??= new PanelQuery();
+            string search = (q.Search ?? "").Trim();
+            string tag = string.IsNullOrWhiteSpace(q.Tag) ? null : q.Tag.Trim();
+            bool narrowed = search.Length > 0 || tag != null;
+            var view = new PanelView { Narrowed = narrowed };
+
+            var all = snap.All.ToList();
+            view.HiddenCount = all.Count(m => m.Hidden);
+            view.AllTags = all.SelectMany(m => m.Tags).Distinct(StringComparer.CurrentCultureIgnoreCase)
+                              .OrderBy(t => t, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var shown = all.Where(m => q.ShowHidden || !m.Hidden).ToList();
+
+            bool Matches(Machine m) =>
+                (tag == null || m.Tags.Any(t => t.Equals(tag, StringComparison.CurrentCultureIgnoreCase))) &&
+                (search.Length == 0 || new[] { m.DisplayName, m.InternalName, MarkOf(m) }.Concat(m.Tags)
+                    .Any(s => !string.IsNullOrEmpty(s) && s.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0));
+
+            PanelLine Line(Machine m) => new PanelLine
+            {
+                Machine = m,
+                Marks = MarkOf(m) is string mark ? new List<string> { mark } : new List<string>(),
+                HasDot = !m.IsRemote || m.IsConnected,
+            };
+
+            var vms = shown.Where(m => !m.IsRemote && Matches(m)).ToList();
+            var outgoing = shown.Where(m => m.IsRemote && Matches(m)).ToList();
+
+            if (q.AtoZ)
+            {
+                var every = vms.Concat(outgoing).OrderBy(m => m.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
+                if (every.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.All, Heading = L("A to Z"), Lines = every.Select(Line).ToList() });
+            }
+            else
+            {
+                if (vms.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.VirtualMachines, Heading = L("Virtual machines"), Lines = vms.Select(Line).ToList() });
+                if (outgoing.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Outgoing, Heading = L("Outgoing connections"), Lines = outgoing.Select(Line).ToList() });
+                if (!narrowed)
+                {
+                    var incoming = IncomingLines(snap);
+                    if (incoming.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Incoming, Heading = L("Incoming connections"), Lines = incoming });
+                }
+            }
+
+            if (!narrowed)
+            {
+                view.Band = shown.Where(m => !m.IsRemote && m.State != MachineState.Off && m.State != MachineState.Saved && m.State != MachineState.Unknown).ToList();
+                var tools = ToolLines(snap, q.HyperVManagerPresent);
+                if (tools.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tools, Heading = L("Tools"), Lines = tools });
+            }
+
+            view.Signature = string.Join("|", view.Boxes.SelectMany(b => b.Lines).Select(l =>
+                l.Machine != null ? $"{l.Machine.Id}/{l.Machine.DisplayName}/{l.Machine.State}/{l.Machine.IsConnected}/{string.Join(",", l.Machine.Tags)}"
+                                  : $"{l.Text}/{l.On}")) +
+                $"||{string.Join(",", view.Band.Select(m => m.Id + m.State))}||{view.HiddenCount}/{q.ShowHidden}";
+            return view;
+        }
+
+        /// <summary>Windows' Remote Desktop and what Roda itself serves, read only in this slice.</summary>
+        private static List<PanelLine> IncomingLines(MachinesSnapshot snap)
+        {
+            var lines = new List<PanelLine>();
+            if (snap.RemoteDesktopOn is bool on)
+            {
+                lines.Add(new PanelLine
+                {
+                    Incoming = true,
+                    Text = L("Remote Desktop"),
+                    On = on,
+                    HasDot = true,
+                    Marks = new List<string> { "RDP", on ? L("on, port {0}", snap.RemoteDesktopPort) : L("off") },
+                });
+            }
+            foreach (var m in snap.QemuMachines.Where(m => m.SpicePort > 0 && m.State == MachineState.Running))
+            {
+                lines.Add(new PanelLine
+                {
+                    Incoming = true,
+                    Text = L("{0} screen", m.DisplayName),
+                    On = true,
+                    HasDot = true,
+                    Marks = new List<string> { "SPICE", L("this PC only") },
+                });
+            }
+            return lines;
+        }
+
+        private static List<PanelLine> ToolLines(MachinesSnapshot snap, bool hyperVManagerPresent)
+        {
+            var lines = new List<PanelLine>();
+            bool qemuCan = snap.Qemu != null || snap.WhpxOn || snap.QemuMachines.Count > 0;
+            bool noEngine = snap.Qemu == null && snap.QemuMachines.Count == 0 && snap.HyperV == HyperVAvailability.NotInstalled;
+
+            if (noEngine)
+            {
+                // 2676B: with neither QEMU nor Hyper-V one line says what machines need, and Roda's QEMU opens the Spokes page
+                lines.Add(new PanelLine { Text = L("Machines need Roda's QEMU or Hyper-V") });
+                lines.Add(new PanelLine { Text = L("Get Roda's QEMU..."), Tool = PanelTool.RodaQemu, IsFix = true });
+            }
+            else
+            {
+                if (qemuCan && !snap.WhpxOn)
+                {
+                    // 1935A: say so, and offer to switch it on (administrator rights once; then a restart)
+                    lines.Add(new PanelLine { Text = L("Windows Hypervisor Platform is off: QEMU machines run slowly"), IsFix = true });
+                    lines.Add(new PanelLine { Text = L("Switch on Windows Hypervisor Platform..."), Tool = PanelTool.SwitchOnWhpx, IsFix = true });
+                }
+                if (snap.HyperV == HyperVAvailability.NoAccess)
+                {
+                    if (snap.HyperVWaitsForSignIn)
+                    {
+                        lines.Add(new PanelLine { Text = L("Hyper-V: sign out and in again to use it"), IsFix = true });
+                    }
+                    else
+                    {
+                        lines.Add(new PanelLine { Text = L("Your account may not use Hyper-V"), IsFix = true });
+                        lines.Add(new PanelLine { Text = L("Allow my account to use Hyper-V..."), Tool = PanelTool.AllowHyperV, IsFix = true });
+                    }
+                }
+                lines.Add(new PanelLine { Text = L("Roda's QEMU"), Tool = PanelTool.RodaQemu });
+                if (qemuCan) lines.Add(new PanelLine { Text = L("QEMU settings..."), Tool = PanelTool.QemuSettings });
+            }
+            if (snap.HyperV != HyperVAvailability.NotInstalled && hyperVManagerPresent)
+            {
+                lines.Add(new PanelLine { Text = L("Hyper-V Manager"), Tool = PanelTool.HyperVManager });
+            }
+            return lines;
+        }
+
+        /// <summary>The small mark after a machine's name: its engine or protocol. Windows Sandbox is named by its line.</summary>
+        public static string MarkOf(Machine m) => m.Kind switch
+        {
+            MachineKind.HyperV => "Hyper-V",
+            MachineKind.Wsl => "WSL",
+            MachineKind.Qemu => "QEMU",
+            MachineKind.Ssh => "SSH",
+            MachineKind.Rdp => "RDP",
+            _ => null,
+        };
+
+        /// <summary>Spreads the boxes over at most <paramref name="max"/> columns, in order, each next box under the
+        /// shortest column so far (a line counts one, a heading two).</summary>
+        public static List<List<PanelBox>> Columns(IReadOnlyList<PanelBox> boxes, int max = 3)
+        {
+            int count = Math.Max(1, Math.Min(max, boxes.Count));
+            var columns = Enumerable.Range(0, count).Select(_ => new List<PanelBox>()).ToList();
+            var height = new int[count];
+            foreach (var box in boxes)
+            {
+                int at = Array.IndexOf(height, height.Min());
+                columns[at].Add(box);
+                height[at] += box.Lines.Count + 2;
+            }
+            return columns.Where(c => c.Count > 0).ToList();
+        }
+    }
+
+    /// <summary>His own tags: one or more labels on a machine or connection (2896A).</summary>
+    public static class PanelTags
+    {
+        /// <summary>"Work, home lab" to its labels: trimmed, no empty ones, none twice (case ignored).</summary>
+        public static List<string> Parse(string typed)
+        {
+            var tags = new List<string>();
+            foreach (var part in (typed ?? "").Split(','))
+            {
+                string t = part.Trim();
+                if (t.Length > 0 && !tags.Contains(t, StringComparer.CurrentCultureIgnoreCase)) tags.Add(t);
+            }
+            return tags;
+        }
+
+        public static List<string> Add(List<string> tags, string tag) => Parse(string.Join(",", (tags ?? new List<string>()).Append(tag)));
+    }
+
+    /// <summary>Windows' Remote Desktop switch, read only (nothing here writes it).</summary>
+    public static class WindowsRemoteDesktop
+    {
+        public static (bool? on, int port) Read()
+        {
+            try
+            {
+                object deny = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Terminal Server", "fDenyTSConnections", null);
+                object port = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp", "PortNumber", 3389);
+                return (deny is int d ? d == 0 : (bool?)null, port is int p ? p : 3389);
+            }
+            catch
+            {
+                return (null, 3389);   // no such key (WinPE): no line
+            }
+        }
+    }
+}
