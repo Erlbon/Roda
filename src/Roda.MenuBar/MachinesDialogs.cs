@@ -81,13 +81,23 @@ namespace Roda.MenuBar
         private readonly bool _hyperV;
         private readonly bool _qemu;
 
+        private static bool _picking;
+
+        // The file dialog comes first, alone; the form opens only once a file is picked, so Cancel opens nothing.
         public static void ShowFor()
         {
             if (_open != null) { _open.Activate(); return; }
-            _open = new NewMachineWindow();
+            if (_picking) return;
+            var window = new NewMachineWindow();
+            _picking = true;
+            string file;
+            try { file = window.PickFile(); }
+            finally { _picking = false; }
+            if (file == null) return;
+            _open = window;
             _open.Closed += (s, e) => _open = null;
             _open.Show();
-            _open.Browse();
+            _open.UseFile(file);
         }
 
         private NewMachineWindow()
@@ -212,6 +222,12 @@ namespace Roda.MenuBar
 
         private void Browse()
         {
+            string file = PickFile();
+            if (file != null) UseFile(file);
+        }
+
+        private string PickFile()
+        {
             string qemuKinds = "*.qcow2;*.img;*.vmdk;*.vdi;*.raw";
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
@@ -220,8 +236,11 @@ namespace Roda.MenuBar
                     ? L("Disks and discs") + $" (*.iso;*.vhdx;*.vhd;{qemuKinds})|*.iso;*.vhdx;*.vhd;{qemuKinds}"
                     : L("Disks and discs") + " (*.vhdx;*.vhd;*.iso)|*.vhdx;*.vhd;*.iso|" + L("Other programs' disks, converted with qemu-img") + $" ({qemuKinds})|{qemuKinds}",
             };
-            if (dlg.ShowDialog(this) != true) return;
-            string file = dlg.FileName;
+            return (IsVisible ? dlg.ShowDialog(this) : dlg.ShowDialog()) == true ? dlg.FileName : null;
+        }
+
+        private void UseFile(string file)
+        {
             Problem(null);
             // 2637A: the file picks the engine first
             _runWith.SelectedIndex = _hyperV && _qemu ? (QemuCommandLine.EngineFor(file, true, true) == "qemu" ? 1 : 0) : _hyperV ? 0 : 1;

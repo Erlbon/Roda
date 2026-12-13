@@ -518,9 +518,12 @@ namespace Roda.MenuBar
             Update(m);
         }
 
+        private static DependencyObject SafeParent(DependencyObject d) =>
+            (d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : null) ?? LogicalTreeHelper.GetParent(d);
+
         private bool OwnLine(DependencyObject d)
         {
-            for (var cur = d; cur != null; cur = VisualTreeHelper.GetParent(cur) ?? LogicalTreeHelper.GetParent(cur))
+            for (var cur = d; cur != null; cur = SafeParent(cur))
             {
                 if (cur is MenuItem mi) return mi == Item;
             }
@@ -529,7 +532,7 @@ namespace Roda.MenuBar
 
         private static bool InsideButton(DependencyObject d)
         {
-            for (var cur = d; cur != null && !(cur is MenuItem); cur = VisualTreeHelper.GetParent(cur)) if (cur is Button) return true;
+            for (var cur = d; cur != null && !(cur is MenuItem); cur = SafeParent(cur)) if (cur is Button) return true;
             return false;
         }
 

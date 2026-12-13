@@ -122,9 +122,16 @@ namespace Roda.Common
 
                     dbi.dbch_size = Marshal.SizeOf(dbi);
                     IntPtr buffer = Marshal.AllocHGlobal(dbi.dbch_size);
-                    Marshal.StructureToPtr(dbi, buffer, true);
-
-                    IntPtr hNotification = RegisterDeviceNotification(_messageWindow.Handle, buffer, 0);
+                    IntPtr hNotification;
+                    try
+                    {
+                        Marshal.StructureToPtr(dbi, buffer, false);
+                        hNotification = RegisterDeviceNotification(_messageWindow.Handle, buffer, 0);
+                    }
+                    finally
+                    {
+                        Marshal.FreeHGlobal(buffer);
+                    }
 
                     if (hNotification == IntPtr.Zero)
                     {

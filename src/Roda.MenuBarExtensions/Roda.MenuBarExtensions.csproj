@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework> <!-- RodaPE change (2 Dec 2026, card 406): net471 target dropped -->
@@ -12,6 +12,16 @@
   <ItemGroup Condition="'$(RodaPE)'!='true'">
     <Compile Remove="Clock.xaml.cs;Clock.Box.cs;Clock.Menu.cs;ClockMenuBarExtension.cs" />
     <Page Remove="Clock.xaml" />
+  </ItemGroup>
+
+  <!-- Roda addition (12 Dec 2026, 2890-2892): Logitech mice and keyboards over HID++, through OpenLogi.net (MIT,
+       ThirdParty/openlogi-net). The desktop build only: RodaPE keeps its own bars. -->
+  <ItemGroup Condition="'$(RodaPE)'!='true'">
+    <ProjectReference Include="..\..\ThirdParty\openlogi-net\src\OpenLogi.Hid\OpenLogi.Hid.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RodaPE)'=='true'">
+    <Compile Remove="LogitechDevices.cs;MouseMenu.xaml.cs;MouseMenuBarExtension.cs" />
+    <Page Remove="MouseMenu.xaml" />
   </ItemGroup>
 
   <ItemGroup>

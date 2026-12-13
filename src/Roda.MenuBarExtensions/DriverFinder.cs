@@ -83,21 +83,11 @@ namespace Roda.MenuBarExtensions
             {
                 try
                 {
-                    using (Process p = Process.Start(new ProcessStartInfo(drvload, "\"" + inf + "\"")
-                    {
-                        UseShellExecute = false,
-                        CreateNoWindow = true,
-                        RedirectStandardOutput = true,
-                        RedirectStandardError = true
-                    }))
-                    {
-                        p.StandardOutput.ReadToEnd();
-                        p.WaitForExit(120000);
-                        bool ok = p.HasExited && p.ExitCode == 0;
-                        o.Loaded |= ok;
-                        o.Lines.Add((ok ? "Loaded " : "Could not load ") + Path.GetFileName(inf) + (ok ? "." : " (code " + (p.HasExited ? p.ExitCode.ToString() : "timeout") + ")."));
-                        ShellLogger.Info($"Network: drvload {inf}: {(p.HasExited ? p.ExitCode.ToString() : "timeout")}");
-                    }
+                    var res = Roda.Common.Helpers.ProcessRunner.Run(drvload, new[] { inf }, timeoutMs: 120000);
+                    bool ok = res.Succeeded;
+                    o.Loaded |= ok;
+                    o.Lines.Add((ok ? "Loaded " : "Could not load ") + Path.GetFileName(inf) + (ok ? "." : " (code " + (res.TimedOut ? "timeout" : res.ExitCode.ToString()) + ")."));
+                    ShellLogger.Info($"Network: drvload {inf}: {(res.TimedOut ? "timeout" : res.ExitCode.ToString())}");
                 }
                 catch (Exception ex) { o.Lines.Add("Could not load " + Path.GetFileName(inf) + ": " + ex.Message); }
             }
@@ -113,7 +103,8 @@ namespace Roda.MenuBarExtensions
             {
                 try
                 {
-                    if (d.DriveType != DriveType.Fixed && d.DriveType != DriveType.Removable) continue;
+                    // Auto-scan only fixed drives (installed Windows partitions) so untrusted removable media cannot inject SYSTEM drivers.
+                    if (d.DriveType != DriveType.Fixed) continue;
                     if (string.Equals(d.Name, own, StringComparison.OrdinalIgnoreCase)) continue;
                     if (!d.IsReady) continue;
                     string repo = Path.Combine(d.Name, "Windows", "System32", "DriverStore", "FileRepository");

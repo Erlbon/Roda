@@ -24,9 +24,13 @@ namespace Roda.ActionCentre
                 case BarObject.Battery: return "Battery";
                 case BarObject.Bluetooth: return "Bluetooth";
                 case BarObject.Keyboard: return "Keyboard layout";
+                case BarObject.Mouse: return "Mouse and keyboard";
                 case BarObject.LightDark: return "Light/dark";
                 case BarObject.Timers: return "Timers";
                 case BarObject.Dnd: return "Do not disturb";
+                case BarObject.Tray: return "Program icons";
+                case BarObject.Search: return "Search";
+                case BarObject.Camera: return "Screen grabber";
                 default: return "Brightness";
             }
         }
@@ -40,12 +44,18 @@ namespace Roda.ActionCentre
                 case BarObject.Volume: return "M6 15H3V9h3l5-4v14l-5-4z M15.5 8.5a5 5 0 0 1 0 7 M18.5 5.5a9 9 0 0 1 0 13";
                 case BarObject.Battery: return "M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M22 11v2 M6 10v4 M9 10v4";
                 case BarObject.Bluetooth: return "M7 8l10 8-5 4V4l5 4-10 8";
+                // 2891B (13 Dec 2026): the mouse of the bar item (MouseMenu.xaml), without its charge; the wheel drawn in line
+                case BarObject.Mouse: return "M12,3.5 C15.6,3.5 18,6 18,9.6 V14.4 C18,18 15.6,20.5 12,20.5 C8.4,20.5 6,18 6,14.4 V9.6 C6,6 8.4,3.5 12,3.5 Z M12,3.5 V11 M12,5.3 C12.6,5.3 13.1,5.8 13.1,6.4 V7.8 C13.1,8.4 12.6,8.9 12,8.9 C11.4,8.9 10.9,8.4 10.9,7.8 V6.4 C10.9,5.8 11.4,5.3 12,5.3 Z";
                 case BarObject.Keyboard: return "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 10h.01 M10 10h.01 M14 10h.01 M18 10h.01 M8 14h8";
                 // 2553A (10 Dec 2026): the panel's three buttons, the same drawings as IconLightDark, IconStopwatch and
                 // IconBellOff in PanelWindow.xaml
                 case BarObject.LightDark: return "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 3v18 M12 7.5l4.5-3 M12 12l7.5-5 M12 16.5l8.5-5.7 M12 20.5l6-4";
                 case BarObject.Timers: return "M12 6a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M12 10v3.5l2.5 1.8 M10 2.5h4 M12 2.5V6 M18.5 6.5l1.3-1.3";
                 case BarObject.Dnd: return "M8.5 5.2a6 6 0 0 1 9.5 4.8v6 M6 11v6l-1.5 1.5h13 M10 21h4 M3 3l18 18";
+                // 12 Dec 2026: placeholders only, for an item whose own switch is off; the live items draw their own
+                case BarObject.Tray: return "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z";
+                case BarObject.Search: return Roda.Common.StatusIcons.Search;
+                case BarObject.Camera: return "M4 8h3l2-3h6l2 3h3v11H4z M12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z";
                 default: return "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4";
             }
         }
@@ -88,11 +98,14 @@ namespace Roda.ActionCentre
         /// Gives an element the two ways to move (1765): a right-click menu and dragging. Moving never happens by
         /// itself: it asks the host, which saves the place and rebuilds both bars.
         /// </summary>
-        public static void AttachMoving(FrameworkElement element, BarObject o, Func<BarPlace> currentPlace, Action<BarObject, BarPlace> move)
+        /// <param name="innerFirst">The element holds things with clicks of their own (the program icons, 13 Dec 2026):
+        /// they keep them, and the move is taken from the space around them.</param>
+        public static void AttachMoving(FrameworkElement element, BarObject o, Func<BarPlace> currentPlace, Action<BarObject, BarPlace> move,
+                                        bool innerFirst = false)
         {
             Point? start = null;
 
-            element.PreviewMouseRightButtonUp += (s, e) =>
+            MouseButtonEventHandler rightUp = (s, e) =>
             {
                 BarPlace now = currentPlace();
                 var item = new MenuItem { Header = now == BarPlace.Panel ? "Move to the menu bar" : "Move to the status panel" };
@@ -103,10 +116,9 @@ namespace Roda.ActionCentre
                 menu.IsOpen = true;
                 e.Handled = true;
             };
-
-            element.PreviewMouseLeftButtonDown += (s, e) => start = e.GetPosition(null);
-            element.PreviewMouseLeftButtonUp += (s, e) => start = null;
-            element.PreviewMouseMove += (s, e) =>
+            MouseButtonEventHandler leftDown = (s, e) => start = e.GetPosition(null);
+            MouseButtonEventHandler leftUp = (s, e) => start = null;
+            MouseEventHandler mouseMove = (s, e) =>
             {
                 if (start == null || e.LeftButton != MouseButtonState.Pressed) return;
                 Vector d = e.GetPosition(null) - start.Value;
@@ -114,21 +126,29 @@ namespace Roda.ActionCentre
                     Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance * 2) return;
                 start = null;
 
-                ActionCentreHost.Instance?.SetObjectDrag(true);
-                try
-                {
-                    var data = new DataObject(DragFormat, o.ToString());
-                    DragDrop.DoDragDrop(element, data, DragDropEffects.Move);
-                }
-                finally
-                {
-                    ActionCentreHost.Instance?.SetObjectDrag(false);
-                }
+                // 2789C: the rail is always on screen and takes the drop itself
+                DragDrop.DoDragDrop(element, new DataObject(DragFormat, o.ToString()), DragDropEffects.Move);
             };
+
+            if (innerFirst)
+            {
+                element.MouseRightButtonUp += rightUp;
+                element.MouseLeftButtonDown += leftDown;
+                element.MouseLeftButtonUp += leftUp;
+                element.MouseMove += mouseMove;
+            }
+            else
+            {
+                element.PreviewMouseRightButtonUp += rightUp;
+                element.PreviewMouseLeftButtonDown += leftDown;
+                element.PreviewMouseLeftButtonUp += leftUp;
+                element.PreviewMouseMove += mouseMove;
+            }
         }
 
-        /// <summary>Makes a window accept a dragged object and move it to <paramref name="place"/>.</summary>
-        public static void AcceptDrops(UIElement target, BarPlace place)
+        /// <summary>Makes a window accept a dragged object and move it to <paramref name="place"/>. With
+        /// <paramref name="railSpot"/> (the status panel), a drop on the rail puts the object where it was let go.</summary>
+        public static void AcceptDrops(UIElement target, BarPlace place, Func<DragEventArgs, (bool inRail, BarObject? before)> railSpot = null)
         {
             target.AllowDrop = true;
             target.PreviewDragOver += (s, e) =>
@@ -140,7 +160,11 @@ namespace Roda.ActionCentre
             {
                 if (!e.Data.GetDataPresent(DragFormat)) return;
                 if (Enum.TryParse((string)e.Data.GetData(DragFormat), out BarObject o))
-                    ActionCentreHost.Instance?.MoveObject(o, place);
+                {
+                    var spot = railSpot?.Invoke(e) ?? (false, null);
+                    if (spot.inRail) ActionCentreHost.Instance?.MoveObjectBefore(o, spot.before);
+                    else ActionCentreHost.Instance?.MoveObject(o, place);
+                }
                 e.Handled = true;
             };
         }

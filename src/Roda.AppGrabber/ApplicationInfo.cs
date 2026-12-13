@@ -461,7 +461,14 @@ namespace Roda.AppGrabber
         /// <returns>A new ApplicationInfo object with the same data as this object, not bound to a Category.</returns>
         internal ApplicationInfo Clone()
         {
-            ApplicationInfo rval = new ApplicationInfo(Name, Path, Target, Icon, IconColor, AllowRunAsAdmin);
+            ApplicationInfo rval = new ApplicationInfo(Name, Path, Target, Icon, IconColor, AllowRunAsAdmin)
+            {
+                AlwaysAdmin = AlwaysAdmin,
+                AskAlwaysAdmin = AskAlwaysAdmin,
+                IsNew = IsNew,
+                SubCategory = SubCategory,
+                IsHidden = IsHidden,
+            };
             return rval;
         }
 
@@ -473,12 +480,14 @@ namespace Roda.AppGrabber
         /// <returns>True if the Name and Path values are equal, False if not.</returns>
         public bool Equals(ApplicationInfo other)
         {
+            if (ReferenceEquals(other, null)) return false;
+            if (ReferenceEquals(this, other)) return true;
             //if (this.Name != other.Name) return false; -- because apps can be renamed, this is no longer valid
             if (Path == other.Path)
             {
                 return true;
             }
-            if (System.IO.Path.GetExtension(Path).Equals(".lnk", StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrEmpty(Path) && System.IO.Path.GetExtension(Path).Equals(".lnk", StringComparison.OrdinalIgnoreCase))
             {
                 if (Target == other.Target && Name == other.Name)
                 {
@@ -519,7 +528,8 @@ namespace Roda.AppGrabber
         /// <returns>0 if same, negative if less, positive if more.</returns>
         public int CompareTo(ApplicationInfo other)
         {
-            return Name.CompareTo(other.Name);
+            if (ReferenceEquals(other, null)) return 1;
+            return string.Compare(Name, other.Name, StringComparison.CurrentCulture);
         }
         #endregion
 

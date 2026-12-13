@@ -1,7 +1,7 @@
-// Roda addition (10 Dec 2026, cards 2613A, 2614B, 2615A). Licensed under the Apache License 2.0, like the rest of this
-// tree. The status panel as a column down the whole right side of the screen: the menu bar's right side is its head,
-// the window bar's right end its foot, the panel itself the body between them. The rules here are free of WPF so they
-// can be tested; the state (is the panel open, is it pinned) is shared by the bars on every screen.
+// Roda addition (10 Dec 2026, cards 2613A, 2615A; the rail 12 Dec 2026, 2788B, 2789C). Licensed under the Apache License
+// 2.0, like the rest of this tree. The status panel as one long part down the whole right side of the screen, over the
+// ends of the menu bar and the window bar. The rules here are free of WPF so they can be tested; the state (is the
+// panel open, is it pinned) is shared by the bars on every screen.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,35 +10,21 @@ namespace Roda.Common
 {
     public static class StatusColumn
     {
-        /// <summary>The head, in the menu bar's line: 380 DIP always, as wide as the panel (2614B).</summary>
+        /// <summary>2789C (12 Dec 2026): the rail's width. The status panel is one window from the screen's top edge to
+        /// its bottom edge; closed, only this rail shows, and the menu bar and the window bar end where it begins.</summary>
+        public const double RailWidth = 60;
+
+        /// <summary>The open panel: the rail and the content (320 DIP) on its right.</summary>
+        public const double PanelWidth = 380;
+
+        /// <summary>The most the menu bar's right side may hold (2615A): its items never grow past this.</summary>
         public const double HeadWidth = 380;
-
-        /// <summary>The foot, in the window bar's line, with the panel closed: only as wide as its three buttons (2614B).</summary>
-        public const double FootClosedWidth = 150;
-
-        /// <summary>The foot with the panel open or pinned: as wide as the panel, so the column is whole (2614B).</summary>
-        public const double FootOpenWidth = 380;
 
         /// <summary>The width one icon takes when it is moved to the menu bar (36 DIP: the icon and the gaps round it).</summary>
         public const double ItemWidth = 36;
 
         /// <summary>Shown when an item is moved to the menu bar and the head is full (2615A).</summary>
         public const string NoRoomMessage = "No room on the menu bar. Move something to the panel first.";
-
-        /// <summary>2614B: the foot is 150 DIP with the panel closed, 380 DIP while it is open or pinned.</summary>
-        public static double FootWidth(bool open, bool pinned) => open || pinned ? FootOpenWidth : FootClosedWidth;
-
-        /// <summary>2614B: the three foot buttons show their words only when the foot is wide enough for them; closed,
-        /// they are icons (Show desktop keeps its place in the corner).</summary>
-        public static bool FootShowsWords(bool open, bool pinned) => open || pinned;
-
-        /// <summary>2613A: the menu bar's own content (the left side, the desktop button, the front program) ends where the
-        /// column begins.</summary>
-        public static double MenuBarContentWidth(double barWidth) => Math.Max(0, barWidth - HeadWidth);
-
-        /// <summary>2613A: the window buttons have what the foot leaves. Pinned, the bar loses the foot's open width
-        /// instead of its closed one.</summary>
-        public static double WindowButtonsWidth(double barWidth, bool open, bool pinned) => Math.Max(0, barWidth - FootWidth(open, pinned));
 
         /// <summary>2615A: does one more item of <paramref name="added"/> DIP fit in the head, which already holds
         /// <paramref name="used"/> DIP? The head never grows past 380.</summary>
@@ -89,7 +75,22 @@ namespace Roda.Common
         /// <summary>Raised on the thread that changed it when the panel opens, closes, or is pinned or unpinned.</summary>
         public static event Action Changed;
 
-        /// <summary>Set by the status panel; each bar widens or narrows its foot.</summary>
+        /// <summary>Raised when a bar's place in the stacking order changed (it took the focus, or a popup of its own lifted
+        /// it): the status panel's rail goes back on top of the bars' ends (2788B).</summary>
+        public static event Action BarRestacked;
+
+        /// <summary>For the bars' window procedures: raises <see cref="BarRestacked"/> on a WM_WINDOWPOSCHANGED that moved the
+        /// bar in the stacking order.</summary>
+        public static void BarMessage(int msg, IntPtr lParam)
+        {
+            const int WM_WINDOWPOSCHANGED = 0x0047;
+            const int SWP_NOZORDER = 0x0004;
+            if (msg != WM_WINDOWPOSCHANGED || BarRestacked == null) return;
+            int flags = System.Runtime.InteropServices.Marshal.ReadInt32(lParam, 2 * IntPtr.Size + 16);   // WINDOWPOS.flags
+            if ((flags & SWP_NOZORDER) == 0) BarRestacked();
+        }
+
+        /// <summary>Set by the status panel; the menu bar's arrow follows it (2795B).</summary>
         public static void Set(bool open, bool pinned)
         {
             if (_open == open && _pinned == pinned) return;

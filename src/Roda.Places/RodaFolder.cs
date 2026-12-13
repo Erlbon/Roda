@@ -18,10 +18,10 @@ namespace Roda.Places
         public const string Name = "Roda";
 
         /// <summary>For tests: a Roda folder of their own instead of C:\Roda.</summary>
-        public static string RootOverride { get; set; }
+        public static string? RootOverride { get; set; }
 
         /// <summary>For tests: a folder of their own instead of %LOCALAPPDATA%\Roda and %APPDATA%\Roda.</summary>
-        public static string DataOverride { get; set; }
+        public static string? DataOverride { get; set; }
 
         /// <summary>C:\Roda on the system drive, the default Roda folder.</summary>
         public static string DefaultRoot => Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\", Name);

@@ -28,15 +28,17 @@ namespace Roda.MenuBarExtensions
             {
                 return null;
             }
+            if (Roda.ActionCentre.Placements.InPanel(_settings, Roda.ActionCentre.BarObject.Tray)) return null;   // in the status panel's rail
 
             SystemTray tray = new SystemTray(host, _notificationArea, _settings);
             _systemTrays.Add(tray);
-            return tray;
+            // 13 Dec 2026: moved here from the status panel, it moves back the same two ways; the icons keep their clicks
+            return BarObjects.PanelOn(_settings) ? BarObjects.ForMenuBar(Roda.ActionCentre.BarObject.Tray, tray, innerFirst: true) : tray;
         }
 
         public override void StopControl(IMenuBar host, UserControl control)
         {
-            if (control is SystemTray tray && _systemTrays.Contains(tray))
+            if ((control as SystemTray ?? control?.Content as SystemTray) is SystemTray tray && _systemTrays.Contains(tray))
             {
                 tray.Host = null;
                 _systemTrays.Remove(tray);

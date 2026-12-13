@@ -13,18 +13,18 @@ namespace Roda.InfoStamp.Tests
 
         private static StampFacts Pc() => new StampFacts
         {
-            HostName = "ERBO2",
+            HostName = "WORKSTATION",
             DomainOrWorkgroup = "workgroup WORKGROUP",
-            UserDomain = "ERBO2",
-            UserName = "Erlend",
+            UserDomain = "WORKSTATION",
+            UserName = "alex",
             SessionName = "Console",
             WindowsCaption = "Microsoft Windows 11 IoT Enterprise LTSC",
             WindowsDisplayVersion = "24H2",
             WindowsBuild = "26200",
             Uptime = new TimeSpan(0, 7, 12, 30),
-            Networks = new List<NetLine> { new NetLine("Ethernet", "192.168.1.20", "192.168.1.1") },
+            Networks = new List<NetLine> { new NetLine("Ethernet", "192.0.2.20", "192.0.2.1") },
             TailscaleInstalled = true,
-            TailscaleAddress = "100.101.7.33",
+            TailscaleAddress = "100.64.0.33",
             RdpDeny = 0,
             RdpPort = 3389,
             MemoryTotalBytes = 32UL * GiB - 300UL * 1024 * 1024,
@@ -57,13 +57,13 @@ namespace Roda.InfoStamp.Tests
         public void The_header_has_the_user_and_says_only_a_remote_session()
         {
             StampFacts f = Pc();
-            Assert.Equal("ERBO2 · Erlend", StampRows.Title(f, null));
+            Assert.Equal("WORKSTATION · alex", StampRows.Title(f, null));
             f.RemoteSession = true;
-            Assert.Equal("ERBO2 · Erlend, remotely connected", StampRows.Title(f, null));
+            Assert.Equal("WORKSTATION · alex, remotely connected", StampRows.Title(f, null));
             f.UserDomain = "CORP";
             f.UserName = "anna";
-            Assert.Equal("ERBO2 · CORP\\anna, remotely connected", StampRows.Title(f, null));
-            Assert.Equal("ERBO2", StampRows.Title(f, new[] { "user" }));
+            Assert.Equal("WORKSTATION · CORP\\anna, remotely connected", StampRows.Title(f, null));
+            Assert.Equal("WORKSTATION", StampRows.Title(f, new[] { "user" }));
         }
 
         [Fact]

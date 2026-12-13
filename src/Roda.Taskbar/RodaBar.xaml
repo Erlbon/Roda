@@ -14,7 +14,7 @@
     xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
     x:Class="Roda.Taskbar.RodaBar"
     x:Name="RodaBarWindow"
-    Title="RodaPE window bar"
+    Title="Roda window bar"
     ShowActivated="False"
     Background="{DynamicResource RodaSurfaceBack}"
     FontFamily="{DynamicResource GlobalFontFamily}"
@@ -72,8 +72,18 @@
                             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
                         </deco:DecoBorder>
                         <ControlTemplate.Triggers>
+                            <!-- 2880A (13 Dec 2026): gently raised at rest (RodaBarRise), brighter/raised on hover, sunken when pressed -->
                             <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuHeaderButtonRaised}" />
                                 <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                                <Setter TargetName="bd" Property="BorderThickness" Value="2" />
                             </Trigger>
                             <Trigger Property="ToggleButton.IsChecked" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarActive}" />
@@ -105,6 +115,10 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarCloseHover}" />
                                 <Setter TargetName="glyph" Property="Stroke" Value="White" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                                <Setter TargetName="bd" Property="BorderThickness" Value="1.5" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -197,9 +211,15 @@
                     <Setter TargetName="iconCell" Property="HorizontalAlignment" Value="Center" />
                     <Setter TargetName="inner" Property="Margin" Value="0" />
                 </DataTrigger>
+                <!-- 2880A (13 Dec 2026): gently raised at rest (RodaBarRise), brighter on hover, sunken when pressed -->
                 <Trigger SourceName="box" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="box" Property="Background" Value="{DynamicResource MenuHeaderButtonRaised}" />
                     <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource RodaBarHoverLine}" />
                 </Trigger>
+                <DataTrigger Binding="{Binding IsPressed, ElementName=box}" Value="True">
+                    <Setter TargetName="box" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                    <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Active">
                     <Setter TargetName="box" Property="Background" Value="{DynamicResource RodaBarActive}" />
                     <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
@@ -257,9 +277,7 @@
                     </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextWrapping="Wrap" FontSize="13.5" />
-                        <TextBlock FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaBarMuted}">
-                            <Run Text="{Binding ListProgramText, Mode=OneWay}" /><Run Text="  -  " /><Run Text="{Binding StateText, Mode=OneWay}" />
-                        </TextBlock>
+                        <TextBlock Text="{Binding ListMetaText, Mode=OneWay}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaBarMuted}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <Button Grid.Column="2" AutomationProperties.Name="Close window" Style="{StaticResource RodaBarCloseButton}" Margin="6,0,0,0" VerticalAlignment="Center"
                             Click="EntryClose_Click" />
@@ -309,7 +327,7 @@
                         </Grid>
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                    MaxHeight="34" TextAlignment="Center" Margin="0,8,0,0" FontSize="13.5" />
-                        <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
+                        <TextBlock Text="{Binding TileProgramText}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
                                    Foreground="{DynamicResource RodaBarMuted}" />
                         <TextBlock Text="{Binding StateText}" TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
                                    Foreground="{DynamicResource RodaBarMuted}" />
@@ -322,8 +340,12 @@
                 </DataTrigger>
                 <Trigger SourceName="tile" Property="IsMouseOver" Value="True">
                     <Setter TargetName="tile" Property="BorderBrush" Value="{DynamicResource RodaBarHoverLine}" />
-                    <Setter TargetName="tile" Property="Background" Value="{DynamicResource RodaBarHover}" />
+                    <Setter TargetName="tile" Property="Background" Value="{DynamicResource MenuHeaderButtonRaised}" />
                 </Trigger>
+                <DataTrigger Binding="{Binding IsPressed, ElementName=tile}" Value="True">
+                    <Setter TargetName="tile" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                    <Setter TargetName="tile" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Active">
                     <Setter TargetName="tile" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
                     <Setter TargetName="tile" Property="BorderThickness" Value="2" />
@@ -391,23 +413,27 @@
             <Popup x:Name="switchPopup" Placement="Absolute" StaysOpen="False" AllowsTransparency="True"
                    Opened="SwitchPopup_Opened" Closed="SwitchPopup_Closed">
                 <deco:DecoBorder x:Name="switchPanel" Background="{DynamicResource RodaBarPanel}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
+                        Rule="{DynamicResource RodaBarLine}" RuleEdge="Top"
                         CornerRadius="6" Padding="12,10,12,12" MaxWidth="836" TextElement.Foreground="{DynamicResource RodaBarText}"
                         TextElement.FontFamily="{DynamicResource GlobalFontFamily}" KeyDown="SwitchPanel_KeyDown" Focusable="True">
                     <DockPanel>
-                        <DockPanel DockPanel.Dock="Top" Margin="6,0,6,6">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}" Height="28" Click="SwitchClose_Click"
-                                    ToolTip="Close the switcher (Esc)">
-                                <StackPanel Orientation="Horizontal">
-                                    <Path Data="{StaticResource IconClose}" Style="{StaticResource RodaBarGlyph}" />
-                                    <TextBlock Text="Close" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        <Border DockPanel.Dock="Top" Margin="6,0,6,8" Padding="0,0,0,6" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,0,0,1">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource RodaBarButton}" Height="28" Click="SwitchClose_Click"
+                                        ToolTip="Close the switcher (Esc)">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconClose}" Style="{StaticResource RodaBarGlyph}" />
+                                        <TextBlock Text="Close" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <!-- 2883A (13 Dec 2026): headings stay plain text; accent is kept for active/focus/running -->
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconSwitch}" Style="{StaticResource RodaBarGlyph}" Stroke="{DynamicResource RodaBarText}" />
+                                    <TextBlock x:Name="txtSwitchHead" Text="Switch to a window" Margin="7,0,0,0" FontWeight="Bold" FontSize="14"
+                                               Foreground="{DynamicResource RodaBarText}" VerticalAlignment="Center" />
                                 </StackPanel>
-                            </Button>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconSwitch}" Style="{StaticResource RodaBarGlyph}" Stroke="{DynamicResource RodaBarAmber}" />
-                                <TextBlock x:Name="txtSwitchHead" Text="Switch to a window" Margin="7,0,0,0" FontWeight="Bold" FontSize="14"
-                                           Foreground="{DynamicResource RodaBarAmber}" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </DockPanel>
+                            </DockPanel>
+                        </Border>
                         <TextBlock x:Name="txtSwitchEmpty" DockPanel.Dock="Top" Text="No windows are open." Margin="8,4"
                                    Foreground="{DynamicResource RodaBarMuted}" Visibility="Collapsed" />
                         <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto">
@@ -426,14 +452,18 @@
             <Popup x:Name="listPopup" PlacementTarget="{Binding ElementName=btnList}" Placement="Top" StaysOpen="False"
                    AllowsTransparency="True" Closed="ListPopup_Closed" VerticalOffset="-4">
                 <deco:DecoBorder Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
+                        Rule="{DynamicResource RodaBarLine}" RuleEdge="Top"
                         CornerRadius="6" Padding="6" Width="460" TextElement.Foreground="{DynamicResource RodaBarText}"
                         TextElement.FontFamily="{DynamicResource GlobalFontFamily}">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="4,2,4,6">
-                            <Path Data="{StaticResource IconWindows}" Style="{StaticResource RodaBarGlyph}" Stroke="{DynamicResource RodaBarAmber}" />
-                            <TextBlock x:Name="txtListHead" Text="Open windows" Margin="7,0,0,0" FontWeight="Bold" FontSize="14"
-                                       Foreground="{DynamicResource RodaBarAmber}" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <!-- 2883A (13 Dec 2026): heading in plain bold text with a divider -->
+                        <Border Margin="4,2,4,6" Padding="0,0,0,6" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,0,0,1">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconWindows}" Style="{StaticResource RodaBarGlyph}" Stroke="{DynamicResource RodaBarText}" />
+                                <TextBlock x:Name="txtListHead" Text="Open windows" Margin="7,0,0,0" FontWeight="Bold" FontSize="14"
+                                           Foreground="{DynamicResource RodaBarText}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
                         <TextBlock x:Name="txtListEmpty" Text="No windows are open." Margin="8,4" Foreground="{DynamicResource RodaBarMuted}"
                                    Visibility="Collapsed" />
                         <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto">

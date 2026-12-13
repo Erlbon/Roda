@@ -13,3 +13,6 @@
 [submodule "Spokes/Spoke-Struo"]
 	path = Spokes/Spoke-Struo
 	url = https://github.com/Erlbon/Spoke-Struo.git
+[submodule "ThirdParty/openlogi-net"]
+	path = ThirdParty/openlogi-net
+	url = https://github.com/loxsmoke/openlogi-net.git

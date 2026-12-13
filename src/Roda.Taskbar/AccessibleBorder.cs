@@ -16,6 +16,40 @@ namespace Roda.Taskbar
     /// are cut like every other box on the bars.</summary>
     public class AccessibleBorder : DecoBorder
     {
+        // 2880A (13 Dec 2026): lets window-bar entries and tiles take the sunken pressed look on mouse-down.
+        public static readonly DependencyProperty IsPressedProperty =
+            DependencyProperty.Register(nameof(IsPressed), typeof(bool), typeof(AccessibleBorder), new PropertyMetadata(false));
+
+        public bool IsPressed
+        {
+            get => (bool)GetValue(IsPressedProperty);
+            private set => SetValue(IsPressedProperty, value);
+        }
+
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        {
+            IsPressed = true;
+            base.OnMouseLeftButtonDown(e);
+        }
+
+        protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+        {
+            IsPressed = false;
+            base.OnMouseLeftButtonUp(e);
+        }
+
+        protected override void OnMouseLeave(MouseEventArgs e)
+        {
+            IsPressed = false;
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnLostMouseCapture(MouseEventArgs e)
+        {
+            IsPressed = false;
+            base.OnLostMouseCapture(e);
+        }
+
         protected override AutomationPeer OnCreateAutomationPeer() => new AccessibleBorderPeer(this);
 
         /// <summary>What a screen reader's "activate" does: the same as a click of the left button.</summary>

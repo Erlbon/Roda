@@ -212,7 +212,7 @@ namespace Roda.DynamicDesktop.InfoStamp
 
         /// <summary>
         /// 2325C (7 Dec 2026): never both. Every 30 seconds: if W11PPI has drawn its panel since the stamp came on, it did
-        /// not see Roda's file (on erbo2 on 7 Dec because Roda had been started from inside the Claude app, whose writes to
+        /// not see Roda's file (e.g., when Roda is started from inside a packaged app whose writes to
         /// AppData go to that app's own folder). The stamp then steps back at once, so the two are never shown together, and
         /// one alert says why and offers to switch W11PPI's panel off for the PC; once that is done, the stamp comes back.
         /// It also comes back by itself when W11PPI has stopped drawing (W11ppiHandover.PanelGone). Roda does not touch the
@@ -350,7 +350,7 @@ namespace Roda.DynamicDesktop.InfoStamp
 
         /// <summary>
         /// The picture Windows shows, asked of Windows itself (the day cycle's WindowsWallpaper.Current, IDesktopWallpaper):
-        /// Windows 11 does not always write the registry's WallPaper value (on erbo2, 7 Dec 2026, it still named W11PPI's
+        /// Windows 11 does not always write the registry's WallPaper value (e.g., it can still name W11PPI's
         /// clean picture while W11PPI's panel picture was up).
         /// </summary>
         private static string CurrentWallpaper() => Wallpaper.WindowsWallpaper.Current();

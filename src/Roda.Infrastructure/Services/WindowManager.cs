@@ -133,7 +133,7 @@ namespace Roda.Infrastructure.Services
             }
             else
             {
-                pendingDisplayEvents++;
+                System.Threading.Interlocked.Increment(ref pendingDisplayEvents);
 
                 if (!IsSettingDisplays)
                 {
@@ -178,28 +178,32 @@ namespace Roda.Infrastructure.Services
             lock (displaySetupLock)
             {
                 IsSettingDisplays = true;
-
-                while (pendingDisplayEvents > 0)
+                try
                 {
-                    if (HaveDisplaysChanged())
+                    while (System.Threading.Volatile.Read(ref pendingDisplayEvents) > 0)
                     {
-                        DisplaySetup(reason);
-                    }
-                    else if (reason != WindowManagerEventReason.WorkArea)
-                    {
-                        // if this is only a DPI change, screens will be the same but we still need to reposition
-                        RefreshWindows(new WindowManagerEventArgs
+                        if (HaveDisplaysChanged())
                         {
-                            DisplaysChanged = false,
-                            IsFastSetup = false,
-                            Reason = reason
-                        });
+                            DisplaySetup(reason);
+                        }
+                        else if (reason != WindowManagerEventReason.WorkArea)
+                        {
+                            // if this is only a DPI change, screens will be the same but we still need to reposition
+                            RefreshWindows(new WindowManagerEventArgs
+                            {
+                                DisplaysChanged = false,
+                                IsFastSetup = false,
+                                Reason = reason
+                            });
+                        }
+
+                        System.Threading.Interlocked.Decrement(ref pendingDisplayEvents);
                     }
-
-                    pendingDisplayEvents--;
                 }
-
-                IsSettingDisplays = false;
+                finally
+                {
+                    IsSettingDisplays = false;
+                }
             }
         }
 

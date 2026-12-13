@@ -103,7 +103,7 @@ namespace Roda
             IntPtr shell = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
             if (shell == IntPtr.Zero) return 0;
 
-            DateTime lastCrash = DateTime.MinValue;
+            long lastCrashMs = long.MinValue;
             while (true)
             {
                 WaitForSingleObject(shell, INFINITE);
@@ -136,7 +136,8 @@ namespace Roda
                 if (GetShellWindow() != IntPtr.Zero) return 0;   // another shell (Explorer) is running
 
                 string crashNote = Path.Combine(RodaPaths.LogsFolder, "rodape-crash.txt");
-                if (DateTime.UtcNow - lastCrash < SecondCrashWindow)
+                long nowMs = Environment.TickCount64;
+                if (lastCrashMs != long.MinValue && (nowMs - lastCrashMs) < (long)SecondCrashWindow.TotalMilliseconds)
                 {
                     Log($"Roda ended again (exit code 0x{code:X8}) within a minute: Explorer started for this session.");
                     StartExplorer();
@@ -148,7 +149,7 @@ namespace Roda
                     return 0;
                 }
 
-                lastCrash = DateTime.UtcNow;
+                lastCrashMs = nowMs;
                 Log($"Roda ended unexpectedly (exit code 0x{code:X8}): starting it again.");
                 try
                 {
@@ -178,7 +179,7 @@ namespace Roda
         /// </summary>
         private static int WaitForOtherRoda(TimeSpan wait)
         {
-            var until = DateTime.UtcNow + wait;
+            long untilMs = Environment.TickCount64 + (long)wait.TotalMilliseconds;
             int self = Environment.ProcessId;
             int seen = 0;
             do
@@ -188,7 +189,7 @@ namespace Roda
                 if (real != 0 && real == seen) return real;
                 seen = real;
                 Thread.Sleep(250);
-            } while (DateTime.UtcNow < until);
+            } while (Environment.TickCount64 < untilMs);
             return 0;
         }
 
@@ -197,7 +198,7 @@ namespace Roda
             try
             {
                 // With no shell window, Explorer started without arguments becomes the shell (taskbar and desktop).
-                Process.Start(new ProcessStartInfo(ExplorerPath) { UseShellExecute = false });
+                using var p = Process.Start(new ProcessStartInfo(ExplorerPath) { UseShellExecute = false });
             }
             catch (Exception ex)
             {

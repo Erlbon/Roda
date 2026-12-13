@@ -55,7 +55,10 @@ namespace Roda.Common.Localization
             foreach (Pattern p in patterns)
             {
                 if (severalLines && p.OneLine) continue;
-                System.Text.RegularExpressions.Match m = p.Regex.Match(text);
+                if (p.Anchor != null && text.IndexOf(p.Anchor, StringComparison.Ordinal) < 0) continue;
+                System.Text.RegularExpressions.Match m;
+                try { m = p.Regex.Match(text); }
+                catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { continue; }
                 if (!m.Success) continue;
                 return Holes.Replace(p.Translation, h =>
                 {
@@ -86,9 +89,32 @@ namespace Roda.Common.Localization
         {
             public System.Text.RegularExpressions.Regex Regex;
             public string Translation;
+            /// <summary>Longest literal chunk between placeholders; fast pre-filter before running Regex.Match.</summary>
+            public string Anchor;
             /// <summary>10 Dec 2026: the key is one line, so it may not match a text of several lines (its last hole
             /// swallowed the lines under it, which then stayed English); those go line by line.</summary>
             public bool OneLine;
+        }
+
+        private static string LongestAnchor(string key)
+        {
+            string best = null;
+            int pos = 0;
+            foreach (System.Text.RegularExpressions.Match m in Holes.Matches(key))
+            {
+                if (m.Index > pos)
+                {
+                    string chunk = key.Substring(pos, m.Index - pos);
+                    if (best == null || chunk.Length > best.Length) best = chunk;
+                }
+                pos = m.Index + m.Length;
+            }
+            if (pos < key.Length)
+            {
+                string tail = key.Substring(pos);
+                if (best == null || tail.Length > best.Length) best = tail;
+            }
+            return string.IsNullOrEmpty(best) ? null : best;
         }
 
         private static readonly System.Text.RegularExpressions.Regex Holes = new System.Text.RegularExpressions.Regex(@"\{(\d+)(?::[^{}]*)?\}");
@@ -131,8 +157,12 @@ namespace Roda.Common.Localization
                     {
                         list.Add(new Pattern
                         {
-                            Regex = new System.Text.RegularExpressions.Regex("^" + rx + "$", System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.CultureInvariant),
+                            Regex = new System.Text.RegularExpressions.Regex(
+                                "^" + rx + "$",
+                                System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+                                TimeSpan.FromMilliseconds(50)),
                             Translation = table[key],
+                            Anchor = LongestAnchor(key),
                             OneLine = key.IndexOf('\n') < 0,
                         });
                     }
