@@ -43,9 +43,16 @@ namespace Roda.Search.Shell
         {
             if (!RodaShellRole.FileSearchOn(_settings))   // 861A: always in the PE
                 return null;
+            if (Roda.ActionCentre.Placements.InPanel(_settings, Roda.ActionCentre.BarObject.Search))
+                return null;   // 12 Dec 2026: search sits in the status panel's rail and opens in the centre
 
             var box = new FileSearchBox(host, _appGrabber, _shell);
             _boxes.Add(box);
+            // 13 Dec 2026: moved here from the status panel, it moves back the same two ways, from the magnifier only, so
+            // a drag in the search text stays a text selection
+            if (Roda.ActionCentre.Placements.PanelOn(_settings))
+                Roda.ActionCentre.BarObjectUi.AttachMoving(box.SearchHeader, Roda.ActionCentre.BarObject.Search, () => Roda.ActionCentre.BarPlace.MenuBar,
+                    (o, place) => Roda.ActionCentre.ActionCentreHost.Instance?.MoveObject(o, place));
             return box;
         }
 
@@ -60,6 +67,14 @@ namespace Roda.Search.Shell
 
         public void OnShowSearch()
         {
+            // 12 Dec 2026: with search in the status panel's rail there is no box in the menu bar; the key opens the
+            // search in the centre instead
+            if (_boxes.Count == 0)
+            {
+                OnShowCentreSearch();
+                return;
+            }
+
             foreach (var box in _boxes)
             {
                 if (_settings.EnableMenuBarMultiMon)

@@ -163,8 +163,12 @@ namespace Roda
         {
             var p = Roda.Ai.AiHub.Profiles.Find(client) ?? throw new ControlException("client=<profile id> (see ai).");
             if (string.IsNullOrEmpty(file) || !Path.IsPathFullyQualified(file)) throw new ControlException("file=<full path of a test copy>.");
+            string fullFile = Path.GetFullPath(file);
+            string tempRoot = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (!fullFile.StartsWith(tempRoot, StringComparison.OrdinalIgnoreCase))
+                throw new ControlException("ai-file only accepts test copies inside the temporary folder.");
             string real = Roda.Ai.HookConnector.ExpandFile(p.State.File, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
-            if (real != null && string.Equals(Path.GetFullPath(real), Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase))
+            if (real != null && string.Equals(Path.GetFullPath(real), fullFile, StringComparison.OrdinalIgnoreCase))
                 throw new ControlException("Not the client's own settings file: use the AI page for that.");
             string exe = Environment.ProcessPath;
             string before = File.Exists(file) ? File.ReadAllText(file) : null;
@@ -505,13 +509,14 @@ namespace Roda
             else if (t == "screen" || t.StartsWith("screen:"))
             {
                 var screens = System.Windows.Forms.Screen.AllScreens;
-                int i = t == "screen" ? Array.FindIndex(screens, s => s.Primary) : int.Parse(t.Substring(7));
+                int i = t == "screen" ? Array.FindIndex(screens, s => s.Primary) : (int.TryParse(t.Substring(7), out int parsed) ? parsed : -1);
                 if (i < 0 || i >= screens.Length) throw new ControlException($"screen: 0 to {screens.Length - 1}.");
                 r = screens[i].Bounds;
             }
             else if (t.StartsWith("window:"))
             {
-                var h = new IntPtr(long.Parse(t.Substring(7)));
+                if (!long.TryParse(t.Substring(7), out long hwndVal)) throw new ControlException("window:<numeric hwnd>");
+                var h = new IntPtr(hwndVal);
                 GetWindowThreadProcessId(h, out uint pid);
                 if (pid != (uint)Environment.ProcessId) throw new ControlException("window: only Roda's own windows (see windows).");
                 GetWindowRect(h, out RECT wr);
@@ -519,18 +524,26 @@ namespace Roda
             }
             else if (t.StartsWith("wpf:"))
             {
+                if (!long.TryParse(t.Substring(4), out long hwndVal)) throw new ControlException("wpf:<numeric hwnd>");
                 // Roda addition (7 Dec 2026): a Roda window drawn from its own content, so windows in front of it are
                 // never in the picture (Settings and the dialogs it opens)
-                return WpfPicture(new IntPtr(long.Parse(t.Substring(4))), t);
+                return WpfPicture(new IntPtr(hwndVal), t);
             }
             else if (t.StartsWith("rect:"))
             {
-                int[] v = t.Substring(5).Split(',').Select(int.Parse).ToArray();
-                if (v.Length != 4) throw new ControlException("rect:x,y,width,height");
-                r = new System.Drawing.Rectangle(v[0], v[1], v[2], v[3]);
+                string[] parts = t.Substring(5).Split(',');
+                if (parts.Length != 4
+                    || !int.TryParse(parts[0], out int rx)
+                    || !int.TryParse(parts[1], out int ry)
+                    || !int.TryParse(parts[2], out int rw)
+                    || !int.TryParse(parts[3], out int rh))
+                    throw new ControlException("rect:x,y,width,height");
+                r = new System.Drawing.Rectangle(rx, ry, rw, rh);
             }
             else throw new ControlException("picture: panel, appbar, screen, screen:N, window:<hwnd> or rect:x,y,width,height.");
             if (r.Width <= 0 || r.Height <= 0) throw new ControlException("Nothing to take a picture of (empty rectangle).");
+            if (r.Width > 16384 || r.Height > 16384 || (long)r.Width * r.Height > 67_108_864L)
+                throw new ControlException("Picture rectangle is too large.");
 
             string dir = Path.Combine(Path.GetTempPath(), "Roda", "pictures");
             Directory.CreateDirectory(dir);
@@ -561,6 +574,12 @@ namespace Roda
             return new { file = newest.FullName, lines = pick.TakeLast(Math.Clamp(lines, 1, 2000)).ToList() };
         }
 
+        private static readonly HashSet<string> BlockedControlSettings = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            nameof(Settings.FileManager),
+            nameof(Settings.EnableDeveloperTools),
+        };
+
         private static object SettingCmd(IDictionary<string, string> args)
         {
             Settings s = Settings.Instance;
@@ -575,8 +594,13 @@ namespace Roda
                 ?? throw new ControlException($"No setting \"{name}\" (setting list).");
             if (action == "get") return new { name = prop.Name, value = Show(prop.GetValue(s)) };
             if (action != "set") throw new ControlException("setting: list, get name=..., set name=... value=...");
+            if (BlockedControlSettings.Contains(prop.Name))
+                throw new ControlException($"Setting \"{prop.Name}\" cannot be changed through the control channel.");
 
             string value = Arg(args, "value", null) ?? throw new ControlException("setting set needs value=...");
+            if (prop.Name.Equals(nameof(Settings.Theme), StringComparison.OrdinalIgnoreCase)
+                && (value.Contains("..") || value.IndexOfAny(new[] { '\\', '/', ':' }) >= 0))
+                throw new ControlException("Theme must be a plain theme name.");
             object converted;
             // 10 Dec 2026: a list setting (world clocks, counts) takes its lines split by ";;" (a line may hold "|" and ";")
             try { converted = prop.PropertyType == typeof(string[]) ? value.Split(";;", StringSplitOptions.RemoveEmptyEntries) : TypeDescriptor.GetConverter(prop.PropertyType).ConvertFromInvariantString(value); }

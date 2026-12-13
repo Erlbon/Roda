@@ -43,7 +43,8 @@ namespace Roda.MenuBar.Spokes
         public static bool ReadOnly => false;
 #endif
 
-        private readonly Dictionary<string, PartLookup> _lookups = new Dictionary<string, PartLookup>(StringComparer.Ordinal);
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, PartLookup> _lookups =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, PartLookup>(StringComparer.Ordinal);
         private readonly SemaphoreSlim _one = new SemaphoreSlim(1, 1);
 
         private SpokeManager()

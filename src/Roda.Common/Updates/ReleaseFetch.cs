@@ -108,12 +108,34 @@ namespace Roda.Common.Updates
         /// <see cref="DownloadRules.KeepPartial"/>), and is tried again with a growing pause; a try during which the network
         /// changed or went away is not counted, and Roda waits for the network to come back (DownloadRules).
         /// </summary>
+        private const int MaxSumsBytes = 1024 * 1024;   // 1 MB safety cap for SHA256SUMS.txt
+
+        private static async Task<string> ReadTextBoundedAsync(string url, int maxBytes, CancellationToken cancel)
+        {
+            using var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false);
+            resp.EnsureSuccessStatusCode();
+            if (resp.Content.Headers.ContentLength is long len && len > maxBytes)
+                throw new IOException("SHA256SUMS file exceeds safety size limit.");
+            using var s = await resp.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
+            using var ms = new MemoryStream();
+            byte[] buf = new byte[8192];
+            int total = 0, n;
+            while ((n = await s.ReadAsync(buf, 0, buf.Length, cancel).ConfigureAwait(false)) > 0)
+            {
+                total += n;
+                if (total > maxBytes) throw new IOException("SHA256SUMS file exceeds safety size limit.");
+                ms.Write(buf, 0, n);
+            }
+            return System.Text.Encoding.UTF8.GetString(ms.ToArray());
+        }
+
         public static async Task<(string path, string error)> DownloadCheckedAsync(GitHubRelease release, ReleaseFile file, string folder,
             IProgress<double> progress, CancellationToken cancel = default)
         {
             if (release == null || file == null) return (null, "the release has no such file");
             if (release.Sums == null) return (null, "the release has no SHA256SUMS file");
-            if (file.Name != Path.GetFileName(file.Name)) return (null, "the release has no such file");
+            if (string.IsNullOrWhiteSpace(file.Name) || file.Name == "." || file.Name == ".." || file.Name != Path.GetFileName(file.Name))
+                return (null, "the release has no such file");
             if (!DownloadRules.AllowedUrl(file.Url) || !DownloadRules.AllowedUrl(release.Sums.Url)) return (null, "Roda downloads only over HTTPS");
             string path = Path.Combine(folder, file.Name);
             string part = null;
@@ -121,7 +143,7 @@ namespace Roda.Common.Updates
             {
                 Directory.CreateDirectory(folder);
                 ShellLogger.Info($"Releases: downloading {release.Sums.Url}");
-                string sums = await Http.GetStringAsync(release.Sums.Url, cancel).ConfigureAwait(false);
+                string sums = await ReadTextBoundedAsync(release.Sums.Url, MaxSumsBytes, cancel).ConfigureAwait(false);
                 string sumsHex = UpdateRules.HashFromSums(sums, file.Name);
                 part = Path.Combine(folder, DownloadRules.PartName(file.Name, sumsHex));
                 foreach (string old in Directory.GetFiles(folder, file.Name + "*.part"))

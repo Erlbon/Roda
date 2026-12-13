@@ -22,7 +22,16 @@ namespace Roda.MenuBarExtensions
             Roda.Common.FlatMenuButton.Apply(miOpenActionCenter);   // 7 Dec 2026: flat until hovered
 
             _parentHwnd = host.GetHandle();
+
+            // 2795B: the arrow points the way a click moves the panel
+            Loaded += (s, e) => { Roda.Common.StatusColumn.Changed += ShowArrow; ShowArrow(); };
+            Unloaded += (s, e) => Roda.Common.StatusColumn.Changed -= ShowArrow;
         }
+
+        private void ShowArrow() => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            ActionCenterIcon.RenderTransform = new System.Windows.Media.ScaleTransform(Roda.Common.StatusColumn.IsOpen ? -1 : 1, 1);
+        }));
 
         private void miOpenActionCenter_Click(object sender, RoutedEventArgs e)
         {
