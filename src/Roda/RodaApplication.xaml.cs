@@ -321,6 +321,7 @@ namespace Roda
                 // Setting the exit code to 1 indicates that we are shutting down intentionally and do not want the local machine shell to restart
                 e.ApplicationExitCode = ExitCodes.Intentional;
             }
+            if (!_gaveUp) Program.EndedCleanly();
 
             base.OnExit(e);
 
@@ -459,6 +460,13 @@ namespace Roda
                     // Automatically restart for known render thread failure messages.
                     if (autoRestart)
                     {
+                        // 3013A (13 Dec 2026): no software-rendering tick any more; Roda draws without the graphics
+                        // card from the restart on, as the drawing failed with it
+                        if (!_settings.ForceSoftwareRendering)
+                        {
+                            _settings.ForceSoftwareRendering = true;
+                            _logger.LogWarning("Drawing failed on the graphics card; Roda draws in software from now on.");
+                        }
                         if (RestartRoda())
                             EndAfterRestart("Automatically restarted Roda due to a render thread failure.");
                         _logger.LogError("Automatic restart after a render thread failure did not start a new copy; this copy keeps running.");

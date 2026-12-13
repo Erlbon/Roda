@@ -40,6 +40,7 @@ namespace Roda
         private readonly IThemeService _themeService;
         private readonly SettingsUIService _uiService;
         private readonly Settings _settings;
+        private readonly string _languageAtOpen;
 
         internal SettingsUI(IRodaApplication rodaApplication,
             SettingsUIService uiService,
@@ -68,6 +69,7 @@ namespace Roda
             _settings = settings;
 
             DataContext = _settings;
+            _languageAtOpen = _settings.Language;
 
             // Roda change (4 Dec 2026, VM round boot 1: Settings opened but never drew): each start step is timed in
             // Roda's log, and the first frame on screen is logged, so a window that freezes again names its step.
@@ -97,7 +99,6 @@ namespace Roda
             Step("roda folder", loadRodaFolder);   // Roda addition (13 Dec 2026, 2772A 2773): SettingsRodaFolderPanel.cs
             Step("spokes", loadSpokes);          // Roda addition (10 Dec 2026, 2621A): SettingsSpokesPanel.cs, before Updates
             Step("hot keys", loadHotKeys);
-            Step("logging levels", loadLoggingLevels);
             Step("notification area", loadNotificationSettings);
             Step("shell settings", loadShellDependentSettings);
             Step("version settings", loadVersionDependentSettings);
@@ -140,6 +141,12 @@ namespace Roda
                 case "TaskbarMultiMonMode":
                 case "SysTrayAlwaysExpanded":
                     loadRadioGroups();
+                    break;
+                case nameof(Settings.Language):
+                    pnlLanguageNote.Visibility = _settings.Language != _languageAtOpen ? Visibility.Visible : Visibility.Collapsed;
+                    break;
+                case nameof(Settings.EnableSysTray):   // the icon lists follow the switch at once, without a restart
+                    loadNotificationSettings();
                     break;
             }
         }
@@ -373,25 +380,12 @@ namespace Roda
             }
         }
 
-        private void loadLoggingLevels()
-        {
-            foreach (string sev in Enum.GetNames(typeof(LogSeverity)))
-            {
-                cboLogSeverity.Items.Add(sev);
-            }
-        }
-
         private void loadNotificationSettings()
         {
-            if (_settings.EnableSysTray)
-            {
-                PinnedIcons.ItemsSource = _shellManager.NotificationArea.PinnedIcons;
-                UnpinnedIcons.ItemsSource = _shellManager.NotificationArea.UnpinnedIcons;
-            }
-            else
-            {
-                pnlTraySettings.Visibility = Visibility.Collapsed;
-            }
+            bool on = _settings.EnableSysTray;
+            PinnedIcons.ItemsSource = on ? _shellManager.NotificationArea.PinnedIcons : null;
+            UnpinnedIcons.ItemsSource = on ? _shellManager.NotificationArea.UnpinnedIcons : null;
+            pnlTraySettings.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void loadVersionDependentSettings()
@@ -647,8 +641,6 @@ namespace Roda
 #else
             // Roda change (3 Dec 2026): Settings is back in the PE menu. In a PE, Roda is always the shell: Cairo's
             // "change shell" (which offers a sign-out) and "run at log on" have nothing to do there, so they are hidden.
-            txtAdvancedShellHeader.Visibility = Visibility.Collapsed;
-            pnlAdvancedShell.Visibility = Visibility.Collapsed;
             chkRunAtLogOn.Visibility = Visibility.Collapsed;
 #endif
         }
@@ -672,28 +664,6 @@ namespace Roda
 #endif
         }
         #endregion
-
-        private void ShowRestartButton()
-        {
-            btnRestart.Visibility = Visibility.Visible;
-        }
-
-        private void CheckBox_Click(object sender, RoutedEventArgs e)
-        {
-            ShowRestartButton();
-        }
-
-        private void DropDown_Changed(object sender, EventArgs e)
-        {
-            ShowRestartButton();
-        }
-
-        private void RestartRoda(object sender, RoutedEventArgs e)
-        {
-            saveChanges();
-
-            _rodaApplication.RestartRoda();
-        }
 
         // 2884A (13 Dec 2026): filter settings tabs by keyword in the sidebar search box, keeping RodaPE-hidden tabs hidden.
         private readonly HashSet<TabItem> _hiddenByFilter = new HashSet<TabItem>();
@@ -776,13 +746,9 @@ namespace Roda
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             _settings.PropertyChanged -= Settings_PropertyChanged;
-            saveChanges();
             _uiService.SettingsUi = null;
-        }
-
-        private void saveChanges()
-        {
-            // placeholder in case we need to do extra work in the future
+            // handled in code with 3as (13 Dec 2026): a new language is drawn by a new Roda, started as the window closes
+            if (_settings.Language != _languageAtOpen) _rodaApplication.RestartRoda();
         }
 
         private void Window_SourceInitialized(object sender, EventArgs e)
@@ -977,22 +943,6 @@ namespace Roda
                 return;
             }
             _settings.DesktopOverlayHotKey = hotkey;
-        }
-
-        private void btnChangeShell_Click(object sender, RoutedEventArgs e)
-        {
-            btnChangeShell.IsEnabled = false;
-
-            EnvironmentHelper.IsAppConfiguredAsShell = !EnvironmentHelper.IsAppConfiguredAsShell;
-
-            RodaMessage.ShowOkCancel(Common.Localization.DisplayString.sSettings_Advanced_ShellChangedText,
-                Common.Localization.DisplayString.sSettings_Advanced_ShellChanged, RodaMessageImage.LogOff,
-                Common.Localization.DisplayString.sSettings_Advanced_LogOffNow, Common.Localization.DisplayString.sSettings_Advanced_LogOffLater,
-                result =>
-                {
-                    if (result == true)
-                        ShellHelper.Logoff();
-                });
         }
 
         private void btnOpenLogsFolder_OnClick(object sender, RoutedEventArgs e)
