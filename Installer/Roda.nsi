@@ -420,23 +420,31 @@ Section "Uninstall"
 
   ; 2778A: what was ticked on the page goes; the rest of the Roda folder stays
   ${If} $UnHome == ${BST_CHECKED}
-    RMDir /r "$UnRoot\Home\$UnUser"
+    Push "$UnRoot\Home\$UnUser"
+    Call un.RemoveFolder
   ${EndIf}
   ${If} $UnMachines == ${BST_CHECKED}
-    RMDir /r "$UnRoot\Machines"   ; another account's machines stay (they are not this account's to delete)
+    Push "$UnRoot\Machines"   ; another account's machines stay (they are not this account's to delete)
+    Call un.RemoveFolder
   ${EndIf}
   ${If} $UnAndroid == ${BST_CHECKED}
-    RMDir /r "$UnRoot\Android"
+    Push "$UnRoot\Android"
+    Call un.RemoveFolder
   ${EndIf}
   ${If} $UnTools == ${BST_CHECKED}
-    RMDir /r "$UnRoot\QEMU"
-    RMDir /r "$UnRoot\Drivers"
-    RMDir /r "$UnRoot\WineDroid"
-    RMDir /r "$UnRoot\scrcpy"
+    Push "$UnRoot\QEMU"
+    Call un.RemoveFolder
+    Push "$UnRoot\Drivers"
+    Call un.RemoveFolder
+    Push "$UnRoot\WineDroid"
+    Call un.RemoveFolder
+    Push "$UnRoot\scrcpy"
+    Call un.RemoveFolder
   ${EndIf}
   ${If} $UnSpokes == ${BST_CHECKED}
-    RMDir /r "$UnRoot\Spokes"
-    DeleteRegKey HKCU "Software\Spokes"
+    Push "$UnRoot\Spokes"
+    Call un.RemoveFolder
+    Call un.DropSpokeRecords
   ${EndIf}
   ; the folder and its note stay unless nothing is left in it
   RMDir "$UnRoot\Home"
@@ -447,6 +455,62 @@ Section "Uninstall"
     DeleteRegKey HKCU "Software\Roda"
   ${EndIf}
 SectionEnd
+
+; Deletes a folder and what is in it, as RMDir /r does, except that a junction or link goes alone: RMDir /r goes through
+; it and empties the folder it points at. Not SHFileOperation: with one file in use it deletes nothing.
+; Call with: Push folder, Call un.RemoveFolder
+Function un.RemoveFolder
+  Exch $R0
+  Push $R1
+  Push $R2
+  Push $R3
+  System::Call 'kernel32::GetFileAttributesW(w R0) i.R1'
+  ${If} $R1 != -1
+    IntOp $R2 $R1 & 0x10    ; a folder
+    IntOp $R3 $R1 & 0x400   ; a junction or link
+    ${If} $R2 == 0
+      Delete "$R0"
+    ${Else}
+      ${If} $R3 == 0
+        FindFirst $R1 $R2 "$R0\*.*"
+        ${DoWhile} $R2 != ""
+          ${If} $R2 != "."
+          ${AndIf} $R2 != ".."
+            Push "$R0\$R2"
+            Call un.RemoveFolder
+          ${EndIf}
+          FindNext $R1 $R2
+        ${Loop}
+        FindClose $R1
+      ${EndIf}
+      RMDir "$R0"
+    ${EndIf}
+  ${EndIf}
+  Pop $R3
+  Pop $R2
+  Pop $R1
+  Pop $R0
+FunctionEnd
+
+; After Roda's Spokes folder went: the records (HKCU\Software\Spokes, 2673A) of the Spokes that were in it. A Spoke
+; installed elsewhere by its own setup keeps its record, and so does one whose folder could not be removed.
+Function un.DropSpokeRecords
+  StrLen $1 "$UnRoot\Spokes\"
+  StrCpy $0 0
+  ${Do}
+    EnumRegKey $2 HKCU "Software\Spokes" $0
+    ${IfThen} $2 == "" ${|} ${ExitDo} ${|}
+    ReadRegStr $3 HKCU "Software\Spokes\$2" "Folder"
+    StrCpy $4 $3 $1
+    ${If} $4 == "$UnRoot\Spokes\"
+    ${AndIfNot} ${FileExists} "$3\*.*"
+      DeleteRegKey HKCU "Software\Spokes\$2"
+    ${Else}
+      IntOp $0 $0 + 1
+    ${EndIf}
+  ${Loop}
+  DeleteRegKey /ifempty HKCU "Software\Spokes"
+FunctionEnd
 
 ; 2778A (13 Dec 2026): Roda itself goes; one page lists the rest of the Roda folder with sizes, nothing ticked. A silent
 ; uninstall takes Roda itself only.
