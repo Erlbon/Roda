@@ -194,7 +194,7 @@ namespace Roda.MenuBar
                 mi.Click += (s, e) => { e.Handled = true; _close(); act(); };
                 menu.Items.Add(mi);
             }
-            // 2895A: one Add button lists what can be added; 2875A: New machine is always there, also with no engine on the PC
+            // 2931A: one Add button lists what can be added; 2911A: New machine is always there, also with no engine on the PC
             Add("New machine...", () => NewMachineWindow.ShowFor());
             Add("Add a remote desktop...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "rdp"));
             Add("Add an SSH computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "ssh"));
@@ -219,7 +219,7 @@ namespace Roda.MenuBar
         }
 
         /// <summary>Draws again from the service's last reading; with <paramref name="force"/> false, only when something
-        /// shown has changed, so the lists do not jump (2889B).</summary>
+        /// shown has changed, so the lists do not jump (2925B).</summary>
         internal void Refresh(bool force)
         {
             if (_menuOpen && !force) return;
@@ -412,7 +412,7 @@ namespace Roda.MenuBar
 
             if (m.Kind == MachineKind.Ssh)
             {
-                // 2885A: the computer's files in the file program found on this PC
+                // 2921A: the computer's files in the file program found on this PC
                 var files = Chip(L("Files"), () => { _close(); MachineActions.OpenFiles(m); }, false, true);
                 files.ToolTip = L("Open the files of this computer in a file program");
                 Put(grid, files, 4);
@@ -460,7 +460,7 @@ namespace Roda.MenuBar
             var row = Row(grid, l.Tool != null);
             if (l.Tool is PanelTool tool)
             {
-                // Windows' Remote Desktop line opens its setup (2898B)
+                // Windows' Remote Desktop line opens its setup (2934B)
                 row.Cursor = Cursors.Hand;
                 row.ToolTip = L("Set up Remote Desktop");
                 AutomationProperties.SetName(row, l.Text);

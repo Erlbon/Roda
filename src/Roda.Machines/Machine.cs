@@ -32,7 +32,7 @@ namespace Roda.Machines
 
         public MachineState State { get; set; } = MachineState.Unknown;
 
-        /// <summary>His own labels on the line (2896A: tags replaced the folders of 1951B).</summary>
+        /// <summary>His own labels on the line (2932A: tags replaced the folders of 1951B).</summary>
         public List<string> Tags { get; set; } = new List<string>();
 
         /// <summary>Engine tag ("Hyper-V").</summary>
@@ -69,7 +69,7 @@ namespace Roda.Machines
         /// <summary>For a running QEMU machine: QEMU's process id, or 0.</summary>
         public int ProcessId { get; set; }
 
-        /// <summary>A machine folder added from elsewhere (2631A; the menu line that added them went with 2880), not in C:\Roda\Machines.</summary>
+        /// <summary>A machine folder added from elsewhere (2631A; the menu line that added them went with 2916), not in C:\Roda\Machines.</summary>
         public bool AddedFolder { get; set; }
 
         public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox || Kind == MachineKind.Qemu;
@@ -103,7 +103,7 @@ namespace Roda.Machines
         /// <summary>An .rdp file it came from, opened as it is.</summary>
         public string RdpFile { get; set; }
 
-        /// <summary>The program it opens with (<see cref="ClientProgram.Id"/>), or null for the default of its protocol (2897A).</summary>
+        /// <summary>The program it opens with (<see cref="ClientProgram.Id"/>), or null for the default of its protocol (2933A).</summary>
         public string OpenWith { get; set; }
 
         public MachineKind Kind => string.Equals(Protocol, "ssh", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ssh : MachineKind.Rdp;

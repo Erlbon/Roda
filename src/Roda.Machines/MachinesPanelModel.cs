@@ -61,7 +61,7 @@ namespace Roda.Machines
     {
         public List<PanelBox> Boxes { get; set; } = new List<PanelBox>();
 
-        /// <summary>The running machines, on top with their buttons (2888C).</summary>
+        /// <summary>The running machines, on top with their buttons (2924C).</summary>
         public List<Machine> Band { get; set; } = new List<Machine>();
 
         /// <summary>WSL distributions of other programs that are left out (1949A).</summary>
@@ -73,7 +73,7 @@ namespace Roda.Machines
         /// <summary>True when a search or a tag is narrowing the panel.</summary>
         public bool Narrowed { get; set; }
 
-        /// <summary>What changed since the last view, for deciding whether to draw again (the list does not jump, 2889B).</summary>
+        /// <summary>What changed since the last view, for deciding whether to draw again (the list does not jump, 2925B).</summary>
         public string Signature { get; set; }
     }
 
@@ -226,7 +226,7 @@ namespace Roda.Machines
                 lines.Add(new PanelLine { Text = L("Hyper-V Manager"), Tool = PanelTool.HyperVManager });
             }
             lines.Add(new PanelLine { Text = L("Remote Desktop setup..."), Tool = PanelTool.RemoteDesktopSetup });
-            // 2897A: programs that handle several protocols themselves are lines here, when they are on the PC
+            // 2933A: programs that handle several protocols themselves are lines here, when they are on the PC
             foreach (var p in ClientPrograms.Several.Where(p => programsFound.Contains(p.Id)))
             {
                 lines.Add(new PanelLine { Text = p.Name, Tool = PanelTool.Program, ProgramId = p.Id });
@@ -262,7 +262,7 @@ namespace Roda.Machines
         }
     }
 
-    /// <summary>His own tags: one or more labels on a machine or connection (2896A).</summary>
+    /// <summary>His own tags: one or more labels on a machine or connection (2932A).</summary>
     public static class PanelTags
     {
         /// <summary>"Work, home lab" to its labels: trimmed, no empty ones, none twice (case ignored).</summary>

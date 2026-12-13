@@ -59,8 +59,8 @@ namespace Roda.MenuBar
                 default:
                     if (m.IsConnected && m.Kind == MachineKind.Rdp) Add("Show the open connection", () => Svc.Connect(m));
                     else Add(m.Kind == MachineKind.Ssh ? "Connect with SSH" : "Connect with Remote Desktop", () => Svc.Connect(m));
-                    if (m.Kind == MachineKind.Ssh) Add("Files", () => OpenFiles(m));   // 2885A, 2572A
-                    if (ClientPrograms.For(m.Remote.Protocol).Count() > 1) menu.Items.Add(OpenWithMenu(m, close));   // 2897A
+                    if (m.Kind == MachineKind.Ssh) Add("Files", () => OpenFiles(m));   // 2921A, 2572A
+                    if (ClientPrograms.For(m.Remote.Protocol).Count() > 1) menu.Items.Add(OpenWithMenu(m, close));   // 2933A
                     break;
             }
 
@@ -122,7 +122,7 @@ namespace Roda.MenuBar
             menu.Items.Add(SnapshotsMenu(m, close));
             add("Settings...", () => QemuMachineSettingsWindow.ShowFor(m), true);
             add("Open its folder", () => MachinesMenu.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(m.QemuFolder) { UseShellExecute = true })?.Dispose(), L("The folder of {0}", m.DisplayName)), true);
-            // 2881A: only a machine Roda made, and only while it is not running
+            // 2917A: only a machine Roda made, and only while it is not running
             if (!m.AddedFolder)
             {
                 menu.Items.Add(new Separator());
@@ -130,7 +130,7 @@ namespace Roda.MenuBar
             }
         }
 
-        // 2881A: asks first, with the folder and its size; a disk the machine only ran in place is never deleted
+        // 2917A: asks first, with the folder and its size; a disk the machine only ran in place is never deleted
         private static void ConfirmDelete(Machine m)
         {
             var deletion = Qemu.DeletionOf(m);
@@ -157,7 +157,7 @@ namespace Roda.MenuBar
             });
         }
 
-        // 2885A, 2572A: the computer's files in the file program found on this PC; Roda moves no files itself
+        // 2921A, 2572A: the computer's files in the file program found on this PC; Roda moves no files itself
         internal static void OpenFiles(Machine m)
         {
             var program = ClientPrograms.FileProgram(ClientPrograms.IsOnThisPc);
@@ -174,7 +174,7 @@ namespace Roda.MenuBar
         internal static void OpenUrl(string url) =>
             MachinesMenu.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(), url);
 
-        // 2897A: the programs for this computer's protocol; a missing one gives "Get it..."
+        // 2933A: the programs for this computer's protocol; a missing one gives "Get it..."
         private static MenuItem OpenWithMenu(Machine m, Action close)
         {
             var menu = new MenuItem { Header = L("Open with") };
@@ -251,7 +251,7 @@ namespace Roda.MenuBar
             });
         }
 
-        // 2896A: his own labels, one or more, separated by commas; empty takes them all off
+        // 2932A: his own labels, one or more, separated by commas; empty takes them all off
         private static void EditTags(Machine m)
         {
             string typed = TextPrompt.Ask(L("Tags"), L("Tags for {0}, separated by commas (for example Work, Home lab):", m.DisplayName), string.Join(", ", m.Tags));

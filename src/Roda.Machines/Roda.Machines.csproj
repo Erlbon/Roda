@@ -26,7 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 2877A: the makers' download pages the New machine window links to; a file beside Roda, so it can be updated without a build -->
+    <!-- 2913A: the makers' download pages the New machine window links to; a file beside Roda, so it can be updated without a build -->
     <Content Include="install-links.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

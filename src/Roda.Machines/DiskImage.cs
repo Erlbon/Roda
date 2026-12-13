@@ -1,4 +1,4 @@
-// Roda addition (13 Dec 2026, roadmap 3aq, slice 2: 2877A, 2882A, 2883A, 2884A). Licensed under the Apache License 2.0,
+// Roda addition (13 Dec 2026, roadmap 3aq, slice 2: 2913A, 2918A, 2919A, 2920A). Licensed under the Apache License 2.0,
 // like the rest of this tree. What the New machine window needs to know about the file it was given: where it lies,
 // how big it is, whether it is a Windows 11 disc, and the makers' download pages it offers.
 using System;
@@ -13,7 +13,7 @@ namespace Roda.Machines
 {
     public enum ImageStorage { Internal, Network, Removable }
 
-    /// <summary>One makers' download page shown under "Install from" (2877A).</summary>
+    /// <summary>One makers' download page shown under "Install from" (2913A).</summary>
     public sealed class InstallLink
     {
         public string Name { get; set; }
@@ -25,7 +25,7 @@ namespace Roda.Machines
         /// <summary>The list of makers' pages, kept in a file beside Roda so it can be updated without a build.</summary>
         public const string LinksFileName = "install-links.json";
 
-        /// <summary>Where an image lies. A network or USB disk is badly suited to running a machine from (2884A).</summary>
+        /// <summary>Where an image lies. A network or USB disk is badly suited to running a machine from (2920A).</summary>
         public static ImageStorage StorageOf(string path)
         {
             string full = Path.GetFullPath(path);
@@ -75,7 +75,7 @@ namespace Roda.Machines
                 ? L("{0} GB", (bytes / 1e9).ToString("0.#", System.Globalization.CultureInfo.CurrentCulture))
                 : L("{0} MB", Math.Max(1, bytes / 1_000_000));
 
-        /// <summary>A Windows 11 disc by its file name (2882A): "Win11_24H2_English_x64.iso", "windows 11 pro.iso".</summary>
+        /// <summary>A Windows 11 disc by its file name (2918A): "Win11_24H2_English_x64.iso", "windows 11 pro.iso".</summary>
         public static bool LooksLikeWindows11(string file)
         {
             string name = new string(Path.GetFileNameWithoutExtension(file ?? "").Where(char.IsLetterOrDigit).ToArray());

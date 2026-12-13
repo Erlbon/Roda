@@ -46,7 +46,7 @@ namespace Roda.MenuBar
         }
     }
 
-    /// <summary>2875A-2879A, 2882A-2884A: one small window. Name and Install from (Browse), a line of links to the makers'
+    /// <summary>2911A-2915A, 2918A-2920A: one small window. Name and Install from (Browse), a line of links to the makers'
     /// download pages, the question about where the file lives, the engine in one line, and Create; the rest sits
     /// behind "More options" with values worked out. Create makes the machine, starts it and opens its screen. 2637A: the
     /// file picks the engine (.qcow2, .img, .vmdk, .vdi to QEMU; .vhdx, .vhd to Hyper-V; an .iso to Hyper-V where it is on,
@@ -92,7 +92,7 @@ namespace Roda.MenuBar
         private string _suggested = "";
         private bool _busy;
 
-        // 2876A: the window opens at once; Browse is beside an empty "Install from" and Create waits for a file
+        // 2912A: the window opens at once; Browse is beside an empty "Install from" and Create waits for a file
         public static void ShowFor()
         {
             if (_open != null) { _open.Activate(); return; }
@@ -113,7 +113,7 @@ namespace Roda.MenuBar
 
             var snap = MachinesMenu.Service.Current;
             _hyperV = snap.HyperV == HyperVAvailability.Ready;
-            // QEMU counts as there when it is on the PC, or when it can be fetched (2879A: "Get it and create")
+            // QEMU counts as there when it is on the PC, or when it can be fetched (2915A: "Get it and create")
             _qemu = snap.Qemu != null || !_hyperV;
 
             // the lists show translated words; the values are taken by position (MemoryGb, DiskGb, SecureBootValues)
@@ -197,7 +197,7 @@ namespace Roda.MenuBar
             ShowRows();
         }
 
-        // 2877A: links to the makers' download pages; Roda downloads nothing. The list is a file beside Roda.
+        // 2913A: links to the makers' download pages; Roda downloads nothing. The list is a file beside Roda.
         private void AddLinks(StackPanel panel)
         {
             var links = DiskImage.LoadLinks(AppContext.BaseDirectory);
@@ -238,7 +238,7 @@ namespace Roda.MenuBar
             foreach (var e in _diskRow) e.Visibility = iso ? Visibility.Visible : Visibility.Collapsed;
             foreach (var e in _secureRow) e.Visibility = !qemu && _generation.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            // 2878A: the engine in one line; 2879A: QEMU missing is said at once and Create offers to fetch it
+            // 2914A: the engine in one line; 2915A: QEMU missing is said at once and Create offers to fetch it
             _engineLine.Text = L("Runs with {0}", qemu ? "QEMU" : "Hyper-V");
             bool missing = qemu && QemuIsMissing();
             _qemuMissing.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;
@@ -252,7 +252,7 @@ namespace Roda.MenuBar
                 : L("Made in Hyper-V's own folders; change anything later in Hyper-V Manager.");
         }
 
-        /// <summary>The file is copied first: it lies on a network or USB disk (2884A), or the copy was picked (2883A).</summary>
+        /// <summary>The file is copied first: it lies on a network or USB disk (2920A), or the copy was picked (2919A).</summary>
         private bool PlaceCopies() => _file.Text.Length > 0 && (_storage != ImageStorage.Internal || !NewMachine.IsIso(_file.Text) && _copy.IsChecked == true);
 
         private void Problem(string text)
@@ -293,7 +293,7 @@ namespace Roda.MenuBar
         private void UseFile(string file)
         {
             Problem(null);
-            // 2637A, 2878A: the file picks the engine
+            // 2637A, 2914A: the file picks the engine
             _runWith.SelectedIndex = _hyperV && _qemu ? (QemuCommandLine.EngineFor(file, true, true) == "qemu" ? 1 : 0) : _hyperV ? 0 : 1;
             bool converted = false;
             if (!Qemu() && NewMachine.ConvertibleExtensions.Contains(System.IO.Path.GetExtension(file).ToLowerInvariant()))
@@ -340,7 +340,7 @@ namespace Roda.MenuBar
             ShowRows();
         }
 
-        // 2883A, 2884A: on a network or USB disk Roda says it copies the file first; on an internal disk it asks
+        // 2919A, 2920A: on a network or USB disk Roda says it copies the file first; on an internal disk it asks
         private void ShowPlace(string file)
         {
             _storage = DiskImage.StorageOf(file);
@@ -377,7 +377,7 @@ namespace Roda.MenuBar
             if (busy) { _make.Content = L("Making..."); Problem(null); }
         }
 
-        /// <summary>2879A: one yes fetches Roda's QEMU through the Spokes page's download, then the machine is made.
+        /// <summary>2915A: one yes fetches Roda's QEMU through the Spokes page's download, then the machine is made.
         /// False when it was not fetched (the reason is shown, with "Get it...").</summary>
         private async System.Threading.Tasks.Task<bool> GetQemu()
         {

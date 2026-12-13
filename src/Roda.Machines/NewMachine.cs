@@ -31,7 +31,7 @@ namespace Roda.Machines
         /// <summary>"Windows", "Linux" or "Off" (generation 2 only).</summary>
         public string SecureBoot { get; set; } = "Windows";
 
-        /// <summary>2883A, 2884A: the file is copied into Hyper-V's own folder first.</summary>
+        /// <summary>2919A, 2920A: the file is copied into Hyper-V's own folder first.</summary>
         public bool CopyIn { get; set; }
     }
 

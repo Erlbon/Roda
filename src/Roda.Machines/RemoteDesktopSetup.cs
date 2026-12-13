@@ -1,4 +1,4 @@
-// Roda addition (13 Dec 2026, roadmap 3aq, slice 2: 2898B, 2891A plus RDP, 2893D). Licensed under the Apache License 2.0,
+// Roda addition (13 Dec 2026, roadmap 3aq, slice 2: 2934B, 2927A plus RDP, 2929D). Licensed under the Apache License 2.0,
 // like the rest of this tree. "We need to quickly configure RDP inbound and outbound accesses from this menu."
 // Inbound: Windows' own Remote Desktop (the switch, the port, who may come in, which networks it listens on, who is
 // connected). Outbound: the defaults every Remote Desktop entry uses. Changing Windows' setting needs administrator

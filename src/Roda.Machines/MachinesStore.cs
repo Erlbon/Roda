@@ -13,7 +13,7 @@ namespace Roda.Machines
     {
         public List<RemoteComputer> Computers { get; set; } = new List<RemoteComputer>();
 
-        /// <summary>Machine id to his tags (2896A).</summary>
+        /// <summary>Machine id to his tags (2932A).</summary>
         public Dictionary<string, List<string>> Tags { get; set; } = new Dictionary<string, List<string>>();
 
         /// <summary>Only read from files written before tags: <see cref="MachinesStore.Load"/> turns them into tags.</summary>
@@ -27,17 +27,17 @@ namespace Roda.Machines
 
         public bool ShowHidden { get; set; }
 
-        /// <summary>QEMU machine folders added from elsewhere (2631A; the menu line that added them went with 2880); those in
+        /// <summary>QEMU machine folders added from elsewhere (2631A; the menu line that added them went with 2916); those in
         /// C:\Roda\Machines are found by themselves.</summary>
         public List<string> QemuFolders { get; set; } = new List<string>();
 
         /// <summary>A QEMU on the PC picked in Settings (2630A), or null for Roda's own in C:\Roda\QEMU.</summary>
         public string QemuPath { get; set; }
 
-        /// <summary>Protocol ("rdp", "ssh") to the <see cref="ClientProgram.Id"/> its computers open with (2897A).</summary>
+        /// <summary>Protocol ("rdp", "ssh") to the <see cref="ClientProgram.Id"/> its computers open with (2933A).</summary>
         public Dictionary<string, string> DefaultPrograms { get; set; } = new Dictionary<string, string>();
 
-        /// <summary>2898B: the outgoing Remote Desktop defaults.</summary>
+        /// <summary>2934B: the outgoing Remote Desktop defaults.</summary>
         public RdpDefaults RdpDefaults { get; set; } = new RdpDefaults();
     }
 
@@ -84,7 +84,7 @@ namespace Roda.Machines
             return new MachinesData();
         }
 
-        /// <summary>2896A: each machine's folder becomes a tag of the same name, and the folders go. A folder nothing
+        /// <summary>2932A: each machine's folder becomes a tag of the same name, and the folders go. A folder nothing
         /// sat in disappears with them.</summary>
         private static void MigrateFolders(MachinesData data)
         {
