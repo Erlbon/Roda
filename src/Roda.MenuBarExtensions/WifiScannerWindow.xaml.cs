@@ -414,7 +414,7 @@ namespace Roda.MenuBarExtensions
 
         private sealed class Shape { public AccessPoint Point; public double X0, X1, Top; }
         private sealed class NameLabel { public FormattedText Formatted; public double Left, Top; }
-        private sealed class GraphLayout { public List<int> Slots; public double Slot, Bottom; public List<Shape> Shapes; public List<NameLabel> Names; }
+        private sealed class GraphLayout { public List<int> Slots; public double Slot, Pad, Bottom; public List<Shape> Shapes; public List<NameLabel> Names; }
 
         public ChannelGraph(WifiBand band, List<AccessPoint> points, string selected, Func<AccessPoint, Color> colour)
         {
@@ -426,15 +426,17 @@ namespace Roda.MenuBarExtensions
             SetResourceReference(InkProperty, "SettingsText");
         }
 
-        private double X(GraphLayout l, double index) => Side + (index + 0.5) * l.Slot;
+        private double X(GraphLayout l, double index) => Side + (index + 0.5 + l.Pad) * l.Slot;
 
         /// <summary>Where the shapes and the names go at this width; the plot is pushed down as far as the highest name
         /// needs.</summary>
         private GraphLayout LayOut(double w)
         {
             GraphLayout l = new GraphLayout { Slots = NetworkLogic.GraphChannels(_band, _points.Select(p => p.Channel)), Shapes = new List<Shape>(), Names = new List<NameLabel>() };
-            l.Slot = (w - 2 * Side) / Math.Max(1, l.Slots.Count);
             double half = _band == WifiBand.Ghz24 ? 2 : 0.4;
+            // room past the first and last channel for half a shape, so a shape on channel 1 or 13 is drawn whole
+            l.Pad = Math.Max(0, half - 0.5);
+            l.Slot = (w - 2 * Side) / (Math.Max(1, l.Slots.Count) + 2 * l.Pad);
             foreach (AccessPoint p in _points)
             {
                 int index = l.Slots.IndexOf(p.Channel);

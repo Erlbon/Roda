@@ -410,7 +410,7 @@ namespace Roda.Network.Tests
             Assert.Equal(6, a.Best);
             Assert.Equal(0, a.Crowding);
             Assert.Equal(new[] { 6 }, a.Yours);
-            Assert.Equal("2.4 GHz: least crowded: channel 6 (no access points); your network is on it already.", a.Line(Same));
+            Assert.Equal("2.4 GHz: channel 6 is the least crowded: no other networks there, and your network already uses it.", a.Line(Same));
         }
 
         [Fact]
@@ -421,7 +421,7 @@ namespace Roda.Network.Tests
             ChannelAdvice a = Assert.Single(NetworkLogic.Advise(aps, "DE"));
             Assert.Equal(11, a.Best);
             Assert.Equal(1, a.Crowding);
-            Assert.Equal("2.4 GHz: least crowded: channel 11 (1 access point).", a.Line(Same));
+            Assert.Equal("2.4 GHz: channel 11 is the least crowded: 1 other access point there.", a.Line(Same));
         }
 
         [Fact]
@@ -438,7 +438,7 @@ namespace Roda.Network.Tests
             var advice = NetworkLogic.Advise(aps, "DE");
             Assert.Equal(new[] { WifiBand.Ghz5, WifiBand.Ghz6 }, System.Linq.Enumerable.Select(advice, x => x.Band));
             Assert.Equal(52, advice[0].Best);   // 36-48 has two others, 100-112 one, 52-64 none
-            Assert.Equal("5 GHz: least crowded: channels 52-64 (no access points); radar check: the router may move; your network uses 44.", advice[0].Line(Same));
+            Assert.Equal("5 GHz: channels 52-64 are the least crowded: no other networks there; your network uses 44; radar check: the router may move.", advice[0].Line(Same));
             Assert.Equal(17, advice[1].Best);   // 6 GHz channel 5 lies in the 1-13 block
         }
 
@@ -453,7 +453,7 @@ namespace Roda.Network.Tests
                 Assert.Equal(52, eu.Best);
                 Assert.True(eu.Radar);
             }
-            Assert.Equal("5 GHz: least crowded: channels 52-64 (1 access point); radar check: the router may move.",
+            Assert.Equal("5 GHz: channels 52-64 are the least crowded: 1 other access point there; radar check: the router may move.",
                          Assert.Single(NetworkLogic.Advise(aps, "DE")).Line(Same));
             ChannelAdvice us = Assert.Single(NetworkLogic.Advise(aps, "US"));
             Assert.Equal(149, us.Best);
@@ -467,7 +467,7 @@ namespace Roda.Network.Tests
             ChannelAdvice a = Assert.Single(NetworkLogic.Advise(aps, "FR"));
             Assert.Equal(36, a.Best);
             Assert.False(a.Radar);
-            Assert.Equal("5 GHz: least crowded: channels 36-48 (1 access point).", a.Line(Same));
+            Assert.Equal("5 GHz: channels 36-48 are the least crowded: 1 other access point there.", a.Line(Same));
         }
 
         [Fact]
@@ -509,8 +509,8 @@ namespace Roda.Network.Tests
             string md = NetworkLogic.MarkdownReport(aps, NetworkLogic.Advise(aps, "DE"), "DE", new System.DateTime(2026, 12, 13, 20, 0, 0), Same);
             Assert.Contains("Scanned 2026-12-13 20:00.", md);
             Assert.Contains("| Cafe\\|Guest | 02-00-5E-10-00-85 | -48 dBm |", md);   // a | in a name does not split the table
-            Assert.Contains("- 2.4 GHz: least crowded: channel 1 (no access points).", md);   // 6 is taken; 1 and 11 tie, the lower wins
-            Assert.Contains("- 5 GHz: least crowded: channels 52-64 (no access points); radar check: the router may move.", md);
+            Assert.Contains("- 2.4 GHz: channel 1 is the least crowded: no other networks there.", md);   // 6 is taken; 1 and 11 tie, the lower wins
+            Assert.Contains("- 5 GHz: channels 52-64 are the least crowded: no other networks there; radar check: the router may move.", md);
             Assert.Contains("Channels allowed in DE are suggested (EU/EEA rules).", md);
             Assert.Contains(NetworkLogic.AdviceRule, md);
         }
