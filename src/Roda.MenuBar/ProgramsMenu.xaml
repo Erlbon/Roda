@@ -579,7 +579,7 @@
                     <Grid VerticalAlignment="Center">
                         <TextBlock x:Name="txtSearchHint" Text="Type to find a program" IsHitTestVisible="False" Margin="3,0,0,0"
                                    VerticalAlignment="Center" Foreground="{DynamicResource RodaBarMuted}" />
-                        <TextBox x:Name="txtSearch" MinWidth="234" TextChanged="txtSearch_TextChanged" PreviewKeyDown="txtSearch_PreviewKeyDown"
+                        <TextBox x:Name="txtSearch" MinWidth="234" TextChanged="txtSearch_TextChanged" PreviewKeyDown="txtSearch_PreviewKeyDown" PreviewLostKeyboardFocus="txtSearch_PreviewLostKeyboardFocus"
                                  Background="Transparent" BorderThickness="0" Foreground="{DynamicResource RodaBarText}"
                                  CaretBrush="{DynamicResource RodaBarText}" VerticalAlignment="Center" AutomationProperties.Name="Find a program" />
                     </Grid>
