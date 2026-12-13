@@ -72,7 +72,7 @@ $($functions -join "`r`n")
     Assert (Test-Path "$outside\linked\keep.txt") 'a junction inside a ticked folder keeps its target''s files'
     Assert (Test-Path "$outside\machines\keep.txt") 'a ticked folder that is a junction keeps its target''s files'
     Assert (-not (Test-Path "$roda\Machines")) 'that junction is gone'
-    Assert ((Get-ChildItem "$roda\Android" -Recurse -Force).Name -eq 'open.txt') 'all but the file in use is gone'
+    Assert (((Get-ChildItem "$roda\Android" -Recurse -Force).Name -join ',') -eq 'open.txt') 'all but the file in use is gone'
     Assert (-not (Test-Path "HKCU:\$key\Spokes\Gone")) 'a removed Spoke''s record is gone'
     Assert (Test-Path "HKCU:\$key\Spokes\InUse") 'a Spoke whose folder stayed keeps its record'
     Assert (Test-Path "HKCU:\$key\Spokes\Elsewhere") 'a Spoke installed elsewhere keeps its record'
