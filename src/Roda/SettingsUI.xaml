@@ -752,6 +752,8 @@
                                    TextAlignment="Center"
                                    Text="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_NotificationAreaPinHelp)}" />
                     </StackPanel>
+                    <!-- Roda addition (13 Dec 2026, 2960A): box colours for the menus (BoxColoursPanel.cs in Roda.MenuBar; desktop build only) -->
+                    <StackPanel Name="pnlBoxColours" Orientation="Vertical" />
                 </StackPanel>
             </TabItem>
 

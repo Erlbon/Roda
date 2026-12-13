@@ -250,6 +250,10 @@ namespace Roda.Machines
                     case MachineKind.Rdp:
                         ConnectRdp(m);
                         break;
+                    case MachineKind.Database:
+                    case MachineKind.FileServer:
+                        OpenEntry(m);
+                        break;
                     default:
                         var sshGw = Store.FindGateway(m.Remote?.GatewayId);
                         if (sshGw != null && sshGw.IsSshJump) Remote.ConnectSsh(m.Remote, sshGw);
@@ -263,6 +267,20 @@ namespace Roda.Machines
             }
             Refresh();
         });
+
+        /// <summary>2958A, 2961A: a database or a file server opens in the program chosen for it; with none on the PC an alert
+        /// names the programs that would do.</summary>
+        private void OpenEntry(Machine m)
+        {
+            var program = ClientPrograms.Choose(m.Remote, Store.Data, ClientPrograms.IsOnThisPc);
+            if (program == null)
+            {
+                string names = string.Join(", ", ClientPrograms.For(m.Remote.Protocol).Select(p => p.Name));
+                Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("No program to open {0}", m.DisplayName), Message = MachinesText.L("Install one of these: {0}. \"Open with\" in the ... menu has a link to each.", names), IsFailure = true });
+                return;
+            }
+            ClientPrograms.Open(m.Remote, program);
+        }
 
         /// <summary>Start without connecting (the submenu's Start).</summary>
         public void StartOnly(Machine m) => Task.Run(() =>

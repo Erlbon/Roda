@@ -56,6 +56,11 @@ namespace Roda.MenuBar
                     Add("Stop", () => Svc.ShutDown(m), m.State != MachineState.Off);
                     Add("Open its files", () => MachinesMenu.Run(() => Wsl.OpenFiles(m), L("The files of {0}", m.DisplayName)));
                     break;
+                case MachineKind.Database:
+                case MachineKind.FileServer:
+                    Add("Open", () => Svc.Connect(m));
+                    menu.Items.Add(OpenWithMenu(m, close));   // 2958A, 2961A: also with one program, so a missing one gives "Get it..."
+                    break;
                 default:
                     if (m.IsConnected && (m.Kind == MachineKind.Rdp || m.Kind == MachineKind.Vnc || m.Kind == MachineKind.Quadrum)) Add("Show the open connection", () => Svc.Connect(m));
                     else Add(m.Kind == MachineKind.Ssh ? "Connect with SSH"
@@ -67,26 +72,60 @@ namespace Roda.MenuBar
                     break;
             }
 
-            menu.Items.Add(new Separator());
-            Add("Rename...", () => Rename(m));
-            Add("Tags...", () => EditTags(m));
+            // 2951B: rename, tags and removing from the list are done in the panel's Edit mode; here only the entry's own details
             if (m.IsRemote)
             {
-                Add("Edit...", () => AddRemoteComputerWindow.ShowFor(Svc.Store, m.Remote));
-                Add("Remove from the list", () =>
+                menu.Items.Add(new Separator());
+                Add("Edit...", () =>
                 {
-                    Remote.ForgetRdpFile(m.Remote);
-                    Svc.Store.Update(d => { d.Computers.RemoveAll(c => c.Id == m.Remote.Id); d.Tags.Remove(m.Id); });
+                    if (m.Kind == MachineKind.Database || m.Kind == MachineKind.FileServer) AddServerWindow.ShowFor(Svc.Store, m.Kind == MachineKind.Database, m.Remote);
+                    else AddRemoteComputerWindow.ShowFor(Svc.Store, m.Remote);
                 });
-            }
-            if (m.Kind == MachineKind.Qemu && m.AddedFolder)
-            {
-                // only Roda's list changes: the folder and its machine stay as they are
-                Add("Remove from the list (the folder stays)", () =>
-                    Svc.Store.Update(d => { d.QemuFolders.RemoveAll(f => string.Equals(f, m.QemuFolder, StringComparison.OrdinalIgnoreCase)); d.Tags.Remove(m.Id); }));
             }
             return menu;
         }
+
+        /// <summary>Edit mode's Done (2950B): the name (empty = the engine's own), the tags and the pin of a line, kept together.</summary>
+        internal static void SaveEdit(Machine m, string name, string tags, bool pinned)
+        {
+            var parsed = PanelTags.Parse(tags);
+            Svc.Store.Update(d =>
+            {
+                if (m.IsRemote)
+                {
+                    var c = d.Computers.FirstOrDefault(x => x.Id == m.Remote.Id);
+                    if (c != null && !string.IsNullOrWhiteSpace(name)) c.Name = name.Trim();
+                }
+                else if (string.IsNullOrWhiteSpace(name) || name.Trim() == m.InternalName) d.RodaNames.Remove(m.Id);
+                else d.RodaNames[m.Id] = name.Trim();
+                d.Tags[m.Id] = parsed;
+                if (m.IsRemote) return;
+                if (pinned && !d.Pinned.Contains(m.Id)) d.Pinned.Add(m.Id);
+                else if (!pinned) d.Pinned.Remove(m.Id);
+            });
+        }
+
+        /// <summary>Whether Edit mode can take a line off Roda's list: a saved computer, database or file server, and a QEMU
+        /// machine added from another folder (its folder stays).</summary>
+        internal static bool CanRemoveFromList(Machine m) => m.IsRemote || (m.Kind == MachineKind.Qemu && m.AddedFolder);
+
+        internal static void RemoveFromList(Machine m) =>
+            RodaMessage.ShowOkCancel(m.IsRemote
+                    ? L("Remove {0} from Roda's list? The computer itself is not changed.", m.DisplayName)
+                    : L("Remove {0} from Roda's list? Its folder and the machine in it stay as they are.", m.DisplayName),
+                L("Remove from the list"), RodaMessageImage.Warning, L("Remove"), null, result =>
+                {
+                    if (result != true) return;
+                    if (m.IsRemote) Remote.ForgetRdpFile(m.Remote);
+                    Svc.Store.Update(d =>
+                    {
+                        if (m.IsRemote) d.Computers.RemoveAll(c => c.Id == m.Remote.Id);
+                        else d.QemuFolders.RemoveAll(f => string.Equals(f, m.QemuFolder, StringComparison.OrdinalIgnoreCase));
+                        d.Tags.Remove(m.Id);
+                        d.RodaNames.Remove(m.Id);
+                        d.Pinned.Remove(m.Id);
+                    });
+                });
 
         internal static string EngineWord(Machine m) => m.Kind switch
         {
@@ -97,6 +136,7 @@ namespace Roda.MenuBar
             MachineKind.Qemu => "QEMU",
             MachineKind.Vnc => "VNC",
             MachineKind.Quadrum => "Quadrum",
+            MachineKind.Database or MachineKind.FileServer => ServerProtocols.Mark(m.Remote?.Protocol),
             _ => L("Remote Desktop"),
         };
 
@@ -166,6 +206,11 @@ namespace Roda.MenuBar
         // 2921A, 2572A: the computer's files in the file program found on this PC; Roda moves no files itself
         internal static void OpenFiles(Machine m)
         {
+            if (m.Kind == MachineKind.Wsl)
+            {
+                MachinesMenu.Run(() => Wsl.OpenFiles(m), L("The files of {0}", m.DisplayName));
+                return;
+            }
             var program = ClientPrograms.FileProgram(ClientPrograms.IsOnThisPc);
             if (program != null)
             {
@@ -197,8 +242,12 @@ namespace Roda.MenuBar
                 if (ClientPrograms.IsOnThisPc(program)) Add(program.Name, () => Svc.Store.Update(d => { var c = d.Computers.FirstOrDefault(x => x.Id == m.Remote.Id); if (c != null) c.OpenWith = program.Id; }), program == chosen);
                 else Add(L("Get {0}...", program.Name), () => OpenUrl(program.DownloadUrl));
             }
+            if (chosen == null) return menu;
             menu.Items.Add(new Separator());
-            Add(L("Use {0} for every {1} computer", chosen.Name, EngineWord(m)), () => Svc.Store.Update(d => d.DefaultPrograms[m.Remote.Protocol.ToLowerInvariant()] = chosen.Id));
+            string every = m.Kind == MachineKind.Database || m.Kind == MachineKind.FileServer
+                ? L("Use {0} for every {1} entry", chosen.Name, EngineWord(m))
+                : L("Use {0} for every {1} computer", chosen.Name, EngineWord(m));
+            Add(every, () => Svc.Store.Update(d => d.DefaultPrograms[m.Remote.Protocol.ToLowerInvariant()] = chosen.Id));
             return menu;
         }
 
@@ -237,33 +286,6 @@ namespace Roda.MenuBar
             }
             if (m.Snapshots == null) menu.Items.Add(new MenuItem { Header = new TextBlock { Text = L("Reading the snapshots..."), FontStyle = FontStyles.Italic, Opacity = 0.75 }, IsEnabled = false });
             return menu;
-        }
-
-        private static void Rename(Machine m)
-        {
-            if (m.IsRemote)
-            {
-                string name = TextPrompt.Ask(L("Rename"), L("Name in Roda for {0}:", m.InternalName), m.DisplayName);
-                if (name == null) return;
-                Svc.Store.Update(d => { var c = d.Computers.FirstOrDefault(x => x.Id == m.Remote.Id); if (c != null) c.Name = name.Trim(); });
-                return;
-            }
-            string rodaName = TextPrompt.Ask(L("Rename"), L("Name in Roda for {0} ({1} keeps its own name; empty = use it):", m.InternalName, EngineWord(m)), m.RodaName ?? "");
-            if (rodaName == null) return;
-            Svc.Store.Update(d =>
-            {
-                if (string.IsNullOrWhiteSpace(rodaName)) d.RodaNames.Remove(m.Id);
-                else d.RodaNames[m.Id] = rodaName.Trim();
-            });
-        }
-
-        // 2932A: his own labels, one or more, separated by commas; empty takes them all off
-        private static void EditTags(Machine m)
-        {
-            string typed = TextPrompt.Ask(L("Tags"), L("Tags for {0}, separated by commas (for example Work, Home lab):", m.DisplayName), string.Join(", ", m.Tags));
-            if (typed == null) return;
-            var tags = PanelTags.Parse(typed);
-            Svc.Store.Update(d => d.Tags[m.Id] = tags);
         }
 
         private static void TakeSnapshot(Machine m)
