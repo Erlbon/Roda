@@ -427,7 +427,8 @@ namespace Roda.MenuBar
 
             _protocol.Items.Add(L("Remote Desktop (opens Remote Desktop Connection)"));
             _protocol.Items.Add(L("SSH (opens Windows Terminal)"));
-            _protocol.SelectedIndex = editing?.Kind == MachineKind.Ssh ? 1 : 0;
+            _protocol.Items.Add(L("VNC (opens Spoke-Quadrum)"));
+            _protocol.SelectedIndex = editing?.Kind == MachineKind.Ssh ? 1 : editing?.Kind == MachineKind.Vnc ? 2 : 0;
             _name.Text = editing?.Name ?? "";
             _address.Text = editing?.Address ?? "";
             _user.Text = editing?.User ?? "";
@@ -501,7 +502,7 @@ namespace Roda.MenuBar
                 _problem.Visibility = Visibility.Visible;
                 return;
             }
-            string protocol = _protocol.SelectedIndex == 1 ? "ssh" : "rdp";
+            string protocol = _protocol.SelectedIndex == 1 ? "ssh" : _protocol.SelectedIndex == 2 ? "vnc" : "rdp";
             _store.Update(d =>
             {
                 if (typed)

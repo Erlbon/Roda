@@ -24,6 +24,9 @@ namespace Roda.Machines
         /// <summary>A SPICE port on 127.0.0.1 for "Open in SPICE viewer", or 0 for none.</summary>
         public int SpicePort { get; set; }
 
+        /// <summary>A VNC port on 127.0.0.1 (&gt;= 5900) for Spoke-Quadrum (2633A, 2910A), or 0 for none.</summary>
+        public int VncPort { get; set; }
+
         /// <summary>2635A: start from saved.state in the folder.</summary>
         public bool Restore { get; set; }
     }
@@ -71,6 +74,7 @@ namespace Roda.Machines
                 default: Add("-display", "gtk,window-close=off"); break;
             }
             if (o.SpicePort > 0) Add("-spice", $"addr=127.0.0.1,port={o.SpicePort},disable-ticketing=on");
+            if (o.VncPort >= 5900) Add("-vnc", $"127.0.0.1:{o.VncPort - 5900}");
             Add("-device", "qemu-xhci,id=usb");
             Add("-device", "usb-tablet,bus=usb.0");   // the pointer follows the mouse, without capturing it
 
