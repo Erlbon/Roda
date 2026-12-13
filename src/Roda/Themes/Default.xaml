@@ -890,6 +890,7 @@
                                                  rounded boxes -->
                                             <common:BoxedMenuPanel IsItemsHost="True"
                                                         Boxed="{TemplateBinding common:MenuBoxes.On}"
+                                                        Columns="{TemplateBinding common:MenuBoxes.Columns}"
                                                         Fill="{DynamicResource RodaBarRise}"
                                                         Line="{DynamicResource RodaBarLine}"
                                                         KeyboardNavigation.DirectionalNavigation="Cycle" />
@@ -1059,11 +1060,13 @@
                             <Setter Property="FontFamily"
                                     Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
                         </Trigger>
+                        <!-- 13 Dec 2026 (Erlend: "Yes, all menus"): a line is lit by IsHighlighted, which follows the keys and the
+                             mouse, whichever moved last, so only one line is lit; before, only the mouse lit a line -->
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="Role"
                                            Value="SubMenuHeader" />
-                                <Condition Property="IsMouseOver"
+                                <Condition Property="IsHighlighted"
                                            Value="True" />
                             </MultiTrigger.Conditions>
                             <Setter Property="Background"
@@ -1105,7 +1108,7 @@
                             <MultiTrigger.Conditions>
                                 <Condition Property="Role"
                                            Value="SubMenuItem" />
-                                <Condition Property="IsMouseOver"
+                                <Condition Property="IsHighlighted"
                                            Value="True" />
                             </MultiTrigger.Conditions>
                             <Setter Property="Background"

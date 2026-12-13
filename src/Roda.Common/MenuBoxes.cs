@@ -2,11 +2,13 @@
 // A drop-down menu in rounded boxes, as the side panel's cards. A menu item with MenuBoxes.On opens its menu this way:
 // each run of lines between two separators is one box, and a separator with MenuBoxes.Title is the box's heading. A run
 // with no visible line draws nothing, its heading neither. The lines stay the menu's own items, so the keys work as before.
+// With MenuBoxes.Columns (13 Dec 2026, 3000) the boxes stand side by side in columns; see PlaceColumns.
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace Roda.Common
@@ -30,6 +32,14 @@ namespace Roda.Common
             DependencyProperty.RegisterAttached("Plain", typeof(bool), typeof(MenuBoxes), new PropertyMetadata(false));
         public static bool GetPlain(DependencyObject d) => (bool)d.GetValue(PlainProperty);
         public static void SetPlain(DependencyObject d, bool value) => d.SetValue(PlainProperty, value);
+
+        /// <summary>On the menu's top item: its boxes fill at least this many columns side by side, more when the screen's
+        /// height needs them (3000, 13 Dec 2026: the Roda menu's answer of the same day, "horisontally, like the program
+        /// menu"). 0 or 1: one column, the boxes stacked.</summary>
+        public static readonly DependencyProperty ColumnsProperty =
+            DependencyProperty.RegisterAttached("Columns", typeof(int), typeof(MenuBoxes), new PropertyMetadata(0));
+        public static int GetColumns(DependencyObject d) => (int)d.GetValue(ColumnsProperty);
+        public static void SetColumns(DependencyObject d, int value) => d.SetValue(ColumnsProperty, value);
 
         /// <summary>Set by the panel on every line of a menu in boxes, for the templates.</summary>
         public static readonly DependencyProperty InBoxProperty =
@@ -55,6 +65,15 @@ namespace Roda.Common
 
         public Brush Line { get => (Brush)GetValue(LineProperty); set => SetValue(LineProperty, value); }
 
+        public static readonly DependencyProperty ColumnsProperty = DependencyProperty.Register(nameof(Columns), typeof(int), typeof(BoxedMenuPanel),
+            new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+        public int Columns { get => (int)GetValue(ColumnsProperty); set => SetValue(ColumnsProperty, value); }
+
+        /// <summary>How tall the columns may grow before another is added; the work area by default.</summary>
+        public double Room { get; set; } = double.NaN;
+
+        private bool InColumns => InBoxes && Columns > 1;
+
         private const double Side = 8, Edge = 5, Gap = 8, PadX = 4, PadY = 5, Corner = 6;
 
         private readonly List<Rect> _boxes = new List<Rect>();
@@ -63,8 +82,14 @@ namespace Roda.Common
         /// <summary>The boxes as last laid out (for the tests).</summary>
         public IReadOnlyList<Rect> Boxes => _boxes;
 
+        public BoxedMenuPanel()
+        {
+            PreviewKeyDown += OnColumnKeys;
+        }
+
         protected override Size MeasureOverride(Size constraint)
         {
+            if (InColumns) return MeasureColumns();
             if (!InBoxes) return base.MeasureOverride(constraint);
             double inner = Math.Max(0, constraint.Width - 2 * (Side + PadX)), widest = 0;
             foreach (UIElement child in InternalChildren)
@@ -83,7 +108,8 @@ namespace Roda.Common
                 _boxes.Clear();
                 return base.ArrangeOverride(arrangeSize);
             }
-            Place(arrangeSize.Width);
+            if (InColumns) PlaceColumns(arrangeSize.Width);
+            else Place(arrangeSize.Width);
             foreach (var p in _places) p.Key.Arrange(p.Value);
             InvalidateVisual();
             return arrangeSize;
@@ -146,6 +172,161 @@ namespace Roda.Common
             }
             End();
             return Math.Max(0, y - Gap + Edge);
+        }
+
+        // ---- columns (3000, 13 Dec 2026) ----
+        // Plain lines run across the top over all columns. The boxes are filled, in order, into Columns columns at least
+        // (ColumnPacker, as the Programs menu's sections), more when the screen's height needs them; the last box of each
+        // column stretches so all columns end on one line.
+
+        private sealed class Box
+        {
+            public UIElement Heading;
+            public readonly List<UIElement> Lines = new List<UIElement>();
+            public double Height => 2 * PadY + (Heading?.DesiredSize.Height ?? 0) + Lines.Sum(l => l.DesiredSize.Height);
+            public double Width => Math.Max(Heading?.DesiredSize.Width ?? 0, Lines.Max(l => l.DesiredSize.Width)) + 2 * PadX;
+        }
+
+        private const double ColumnGap = 10;
+        private readonly Dictionary<UIElement, int> _columnOf = new Dictionary<UIElement, int>();
+
+        /// <summary>The plain lines, the boxes with something to show, and what is drawn nowhere.</summary>
+        private (List<UIElement> plain, List<Box> boxes, List<UIElement> nowhere) Group()
+        {
+            var plain = new List<UIElement>();
+            var boxes = new List<Box>();
+            var nowhere = new List<UIElement>();
+            Box current = null;
+            UIElement heading = null;
+            void End()
+            {
+                if (current != null) boxes.Add(current);
+                else if (heading != null) nowhere.Add(heading);
+                current = null;
+                heading = null;
+            }
+            foreach (UIElement child in InternalChildren)
+            {
+                if (child.Visibility == Visibility.Collapsed) continue;
+                if (child is Separator)
+                {
+                    End();
+                    if (MenuBoxes.GetTitle(child) != null) heading = child;
+                    else nowhere.Add(child);
+                }
+                else if (MenuBoxes.GetPlain(child))
+                {
+                    End();
+                    plain.Add(child);
+                }
+                else
+                {
+                    if (current == null) current = new Box { Heading = heading };
+                    heading = null;
+                    current.Lines.Add(child);
+                }
+            }
+            End();
+            return (plain, boxes, nowhere);
+        }
+
+        private Size MeasureColumns()
+        {
+            foreach (UIElement child in InternalChildren)
+            {
+                MenuBoxes.SetInBox(child, true);
+                child.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            }
+            return PlaceColumns(double.NaN);
+        }
+
+        /// <summary>Lays out the plain lines and the columns; width NaN: as wide as they need. Returns the size.</summary>
+        private Size PlaceColumns(double width)
+        {
+            _boxes.Clear();
+            _columnOf.Clear();
+            _places = new List<KeyValuePair<UIElement, Rect>>();
+            var (plain, boxes, nowhere) = Group();
+            foreach (UIElement e in nowhere) _places.Add(new KeyValuePair<UIElement, Rect>(e, new Rect(0, 0, 0, 0)));
+
+            double top = plain.Sum(p => p.DesiredSize.Height + Gap);
+            double room = (double.IsNaN(Room) ? SystemParameters.WorkArea.Height - 80 : Room) - top - 2 * Edge;
+            List<List<int>> packed = ColumnPacker.Pack(boxes.Select(b => b.Height + Gap).ToList(), room + Gap, int.MaxValue, Columns);
+            var widths = packed.Select(c => c.Max(i => boxes[i].Width)).ToList();
+            double natural = 2 * Side + widths.Sum() + ColumnGap * Math.Max(0, widths.Count - 1);
+            double widestPlain = plain.Count == 0 ? 0 : plain.Max(p => p.DesiredSize.Width);
+            if (double.IsNaN(width)) width = Math.Max(natural, widestPlain);
+            double spare = widths.Count == 0 ? 0 : Math.Max(0, width - natural) / widths.Count;   // a wider top line widens every column alike
+
+            double y = Edge;
+            foreach (UIElement p in plain)
+            {
+                _places.Add(new KeyValuePair<UIElement, Rect>(p, new Rect(0, y, width, p.DesiredSize.Height)));
+                y += p.DesiredSize.Height + Gap;
+            }
+            double foot = y + packed.Select(c => c.Sum(i => boxes[i].Height) + Gap * (c.Count - 1)).DefaultIfEmpty(0).Max();
+
+            double x = Side;
+            for (int c = 0; c < packed.Count; c++)
+            {
+                double w = widths[c] + spare, by = y;
+                for (int k = 0; k < packed[c].Count; k++)
+                {
+                    Box box = boxes[packed[c][k]];
+                    double start = by, ly = by + PadY;
+                    foreach (UIElement e in (box.Heading == null ? box.Lines : box.Lines.Prepend(box.Heading)))
+                    {
+                        _places.Add(new KeyValuePair<UIElement, Rect>(e, new Rect(x + PadX, ly, Math.Max(0, w - 2 * PadX), e.DesiredSize.Height)));
+                        _columnOf[e] = c;
+                        ly += e.DesiredSize.Height;
+                    }
+                    bool last = k == packed[c].Count - 1;
+                    double end = last ? foot : start + box.Height;   // the last box reaches the common foot
+                    _boxes.Add(new Rect(x, start, w, end - start));
+                    by = end + Gap;
+                }
+                x += w + ColumnGap;
+            }
+            return new Size(width, Math.Max(y, foot) + Edge - (packed.Count == 0 ? Gap : 0));
+        }
+
+        /// <summary>In columns, Up and Down run through the lines in order (on into the next box and column), and Left
+        /// and Right jump to the nearest line of the column beside. Past the outer columns Left and Right do what they
+        /// always did: the next menu on the bar.</summary>
+        private void OnColumnKeys(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (!InColumns || e.Handled) return;
+            var lines = _places.Where(p => _columnOf.ContainsKey(p.Key) && p.Key is MenuItem m && m.IsEnabled && m.Focusable && m.IsVisible)
+                .Select(p => (Item: (MenuItem)p.Key, Column: _columnOf[p.Key], Rect: p.Value)).ToList();
+            if (lines.Count == 0) return;
+            int at = lines.FindIndex(l => l.Item.IsKeyboardFocusWithin);
+            MenuItem to = null;
+            switch (e.Key)
+            {
+                case Key.Down:
+                    if (at >= 0 && lines[at].Item.IsSubmenuOpen) return;
+                    to = lines[at < 0 ? 0 : (at + 1) % lines.Count].Item;
+                    break;
+                case Key.Up:
+                    if (at >= 0 && lines[at].Item.IsSubmenuOpen) return;
+                    to = lines[at <= 0 ? lines.Count - 1 : at - 1].Item;
+                    break;
+                case Key.Left:
+                case Key.Right:
+                    if (at < 0) return;
+                    var here = lines[at];
+                    if (e.Key == Key.Right && here.Item.HasItems) return;   // Right opens its submenu, as ever
+                    int column = here.Column + (e.Key == Key.Right ? 1 : -1);
+                    var beside = lines.Where(l => l.Column == column).ToList();
+                    if (beside.Count == 0) return;
+                    double mid = here.Rect.Top + here.Rect.Height / 2;
+                    to = beside.OrderBy(l => Math.Abs(l.Rect.Top + l.Rect.Height / 2 - mid)).First().Item;
+                    break;
+                default:
+                    return;
+            }
+            to.Focus();
+            e.Handled = true;
         }
 
         protected override void OnRender(DrawingContext dc)

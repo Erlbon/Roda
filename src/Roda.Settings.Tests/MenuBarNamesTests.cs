@@ -29,7 +29,7 @@ namespace Roda.Settings.Tests
         {
             string ui = Src("Roda", "SettingsUI.xaml");
             Assert.Contains("IsChecked=\"{Binding Path=ShowMenuBarButtonNames,", ui);
-            string text = "Show the names beside the icons on the menu bar (Roda menu, Programs, Places, Machines, Settings)";
+            string text = "Show the names beside the icons on the menu bar (Roda menu, Programs, Files, Machines, Settings)";
             Assert.Contains(text, ui);
             Assert.Contains("\"" + text + "\": \"Vis navnene", Src("Roda.Common", "Localization", "texts.json"));
         }

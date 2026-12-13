@@ -316,6 +316,12 @@ namespace Roda.FeatureDesktops
 
         /// <summary>Set by the host: queues the job the Jobs list's New job form describes; returns an error or null.</summary>
         public Func<Roda.Ai.NewJob, string> JobCreate { get => _jobs.JobCreate; set => _jobs.JobCreate = value; }
+
+        /// <summary>Set by the host: Run again for a lost or failed job (2984C).</summary>
+        public Action<string> JobRerun { get => _jobs.JobRerun; set => _jobs.JobRerun = value; }
+
+        /// <summary>Set by the host: registers (true) or removes (false) the dispatcher's scheduled task (2986C); returns an error or null.</summary>
+        public Func<bool, System.Threading.Tasks.Task<string>> DispatcherChange { get => _jobs.DispatcherChange; set => _jobs.DispatcherChange = value; }
 #endif
 
         /// <summary>A dim line after the programs, such as a game Steam is updating (2247B); null hides it.</summary>

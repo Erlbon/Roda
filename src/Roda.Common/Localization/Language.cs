@@ -9,7 +9,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> en_US => _en_US.Value; private static readonly System.Lazy<Dictionary<string, string>> _en_US = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programs" },
-            { "sPlacesMenu", "Places" },
+            { "sPlacesMenu", "Files" },
             { "sRodaMenu_AboutRoda", "About Roda" },
             { "sRodaMenu_CheckForUpdates", "Check for updates" },
             { "sRodaMenu_RodaSettings", "Roda settings" },
@@ -307,7 +307,7 @@ namespace Roda.Common.Localization
             { "sWhatIsWhere_Taken", "taken by another program" },
             { "sWhatIsWhere_RodaMenu", "The Roda menu: settings, Run, Task Manager, sleep, restart, shut down, Exit Roda." },
             { "sWhatIsWhere_Programs", "Programs: your programs, sorted in groups, with a search box at the top." },
-            { "sWhatIsWhere_Places", "Places: Documents, Downloads, Pictures, This PC and the other folders you use most." },
+            { "sWhatIsWhere_Places", "Files: your newest files, and Downloads, Documents and Desktop with their folders. This PC is on its top line." },
             { "sWhatIsWhere_Stacks", "Stacks: drag a folder onto the menu bar to keep it there as a menu of its own." },
             { "sWhatIsWhere_Search", "The search box: finds files, and works out sums and times." },
             { "sWhatIsWhere_ScreenGrabber", "The screen grabber: a picture of an area, a window or the whole screen." },
@@ -345,7 +345,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> pt_BR => _pt_BR.Value; private static readonly System.Lazy<Dictionary<string, string>> _pt_BR = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programas"},
-            { "sPlacesMenu", "Lugares"},
+            { "sPlacesMenu", "Arquivos"},
             { "sRodaMenu_AboutRoda", "Sobre o Roda"},
             { "sRodaMenu_CheckForUpdates", "Verificar atualizações"},
             { "sRodaMenu_RodaSettings", "Configurações do Roda"},
@@ -568,7 +568,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> sv_SE => _sv_SE.Value; private static readonly System.Lazy<Dictionary<string, string>> _sv_SE = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Program" },
-            { "sPlacesMenu", "Platser" },
+            { "sPlacesMenu", "Filer" },
             { "sRodaMenu_AboutRoda", "Om Roda" },
             { "sRodaMenu_CheckForUpdates", "Sök efter uppdateringar" },
             { "sRodaMenu_RodaSettings", "Roda-inställningar" },
@@ -746,7 +746,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> fr_FR => _fr_FR.Value; private static readonly System.Lazy<Dictionary<string, string>> _fr_FR = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Applications" },
-            { "sPlacesMenu", "Dossiers" },
+            { "sPlacesMenu", "Fichiers" },
             { "sRodaMenu_AboutRoda", "À propos de Roda" },
             { "sRodaMenu_CheckForUpdates", "Rechercher des mises à jour" },
             { "sRodaMenu_RodaSettings", "Paramètres Roda" },
@@ -924,7 +924,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> it_IT => _it_IT.Value; private static readonly System.Lazy<Dictionary<string, string>> _it_IT = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programmi" },
-            { "sPlacesMenu", "Cartelle" },
+            { "sPlacesMenu", "File" },
             { "sRodaMenu_AboutRoda", "Informazioni su Roda" },
             { "sRodaMenu_CheckForUpdates", "Ricerca aggiornamenti" },
             { "sRodaMenu_RodaSettings", "Impostazioni di Roda" },
@@ -1175,7 +1175,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> zh_CN => _zh_CN.Value; private static readonly System.Lazy<Dictionary<string, string>> _zh_CN = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "程序" },
-            { "sPlacesMenu", "位置" },
+            { "sPlacesMenu", "文件" },
             { "sRodaMenu_AboutRoda", "关于 Roda" },
             { "sRodaMenu_CheckForUpdates", "检查更新" },
             { "sRodaMenu_RodaSettings", "Roda 设置" },
@@ -1433,7 +1433,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> zh_TW => _zh_TW.Value; private static readonly System.Lazy<Dictionary<string, string>> _zh_TW = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "應用程式" },
-            { "sPlacesMenu", "釘選位置" },
+            { "sPlacesMenu", "檔案" },
             { "sRodaMenu_AboutRoda", "關於 Roda" },
             { "sRodaMenu_CheckForUpdates", "檢查更新" },
             { "sRodaMenu_RodaSettings", "Roda 設定" },
@@ -1692,7 +1692,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> cs_CZ => _cs_CZ.Value; private static readonly System.Lazy<Dictionary<string, string>> _cs_CZ = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programy" },
-            { "sPlacesMenu", "Místa" },
+            { "sPlacesMenu", "Soubory" },
             { "sRodaMenu_AboutRoda", "O Roda" },
             { "sRodaMenu_CheckForUpdates", "Kontrola aktualizací" },
             { "sRodaMenu_RodaSettings", "Nastavení Roda" },
@@ -1870,7 +1870,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> de_DE => _de_DE.Value; private static readonly System.Lazy<Dictionary<string, string>> _de_DE = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programme" },
-            { "sPlacesMenu", "Orte" },
+            { "sPlacesMenu", "Dateien" },
             { "sRodaMenu_AboutRoda", "Über Roda" },
             { "sRodaMenu_CheckForUpdates", "Auf Updates prüfen" },
             { "sRodaMenu_RodaSettings", "Roda-Einstellungen" },
@@ -2130,7 +2130,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> es_ES => _es_ES.Value; private static readonly System.Lazy<Dictionary<string, string>> _es_ES = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programas" },
-            { "sPlacesMenu", "Lugares" },
+            { "sPlacesMenu", "Archivos" },
             { "sRodaMenu_AboutRoda", "Acerca de Roda" },
             { "sRodaMenu_CheckForUpdates", "Comprobar actualizaciones" },
             { "sRodaMenu_RodaSettings", "Configuración de Roda" },
@@ -2384,7 +2384,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> nl_NL => _nl_NL.Value; private static readonly System.Lazy<Dictionary<string, string>> _nl_NL = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programma's" },
-            { "sPlacesMenu", "Locaties" },
+            { "sPlacesMenu", "Bestanden" },
             { "sRodaMenu_AboutRoda", "Over Roda" },
             { "sRodaMenu_CheckForUpdates", "Controleer op updates" },
             { "sRodaMenu_RodaSettings", "Roda-instellingen" },
@@ -2563,7 +2563,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> ru_RU => _ru_RU.Value; private static readonly System.Lazy<Dictionary<string, string>> _ru_RU = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Программы" },
-            { "sPlacesMenu", "Места" },
+            { "sPlacesMenu", "Файлы" },
             { "sRodaMenu_AboutRoda", "О Roda" },
             { "sRodaMenu_CheckForUpdates", "Проверить обновления" },
             { "sRodaMenu_RodaSettings", "Настройки Roda" },
@@ -2818,7 +2818,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> pl_PL => _pl_PL.Value; private static readonly System.Lazy<Dictionary<string, string>> _pl_PL = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programy" },
-            { "sPlacesMenu", "Miejsca" },
+            { "sPlacesMenu", "Pliki" },
             { "sRodaMenu_AboutRoda", "O Roda" },
             { "sRodaMenu_CheckForUpdates", "Sprawdź aktualizacje" },
             { "sRodaMenu_RodaSettings", "Ustawienia Roda" },
@@ -3043,7 +3043,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> tr_TR => _tr_TR.Value; private static readonly System.Lazy<Dictionary<string, string>> _tr_TR = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programlar" },
-            { "sPlacesMenu", "Yerler" },
+            { "sPlacesMenu", "Dosyalar" },
             { "sRodaMenu_AboutRoda", "Roda Hakkında" },
             { "sRodaMenu_CheckForUpdates", "Güncellemeleri kontrol et" },
             { "sRodaMenu_RodaSettings", "Roda Ayarları" },
@@ -3284,7 +3284,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> ko_KR => _ko_KR.Value; private static readonly System.Lazy<Dictionary<string, string>> _ko_KR = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "프로그램" },
-            { "sPlacesMenu", "이동" },
+            { "sPlacesMenu", "파일" },
             { "sRodaMenu_AboutRoda", "Roda에 대하여" },
             { "sRodaMenu_CheckForUpdates", "새로운 업데이트 확인" },
             { "sRodaMenu_RodaSettings", "Roda 설정" },
@@ -3526,7 +3526,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> hu_HU => _hu_HU.Value; private static readonly System.Lazy<Dictionary<string, string>> _hu_HU = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programok" },
-            { "sPlacesMenu", "Helyek" },
+            { "sPlacesMenu", "Fájlok" },
             { "sRodaMenu_AboutRoda", "A Roda-ról" },
             { "sRodaMenu_CheckForUpdates", "Frissítések keresése" },
             { "sRodaMenu_RodaSettings", "Roda beállítások" },
@@ -3772,7 +3772,7 @@ namespace Roda.Common.Localization
 		public static Dictionary<string, string> sl_SI => _sl_SI.Value; private static readonly System.Lazy<Dictionary<string, string>> _sl_SI = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programi" },
-            { "sPlacesMenu", "Kraji" },
+            { "sPlacesMenu", "Datoteke" },
             { "sRodaMenu_AboutRoda", "O Cairu" },
             { "sRodaMenu_CheckForUpdates", "Preveri za posodobitvami" },
             { "sRodaMenu_RodaSettings", "Roda Nastavitve" },
@@ -4033,7 +4033,7 @@ namespace Roda.Common.Localization
         public static Dictionary<string, string> nb_NO => _nb_NO.Value; private static readonly System.Lazy<Dictionary<string, string>> _nb_NO = new System.Lazy<Dictionary<string, string>>(() => new Dictionary<string, string>
         {
             { "sProgramsMenu", "Programmer" },
-            { "sPlacesMenu", "Steder" },
+            { "sPlacesMenu", "Filer" },
             { "sRodaMenu_AboutRoda", "Om Roda" },
             { "sRodaMenu_CheckForUpdates", "Se etter oppdateringer" },
             { "sRodaMenu_RodaSettings", "Roda-innstillinger" },
