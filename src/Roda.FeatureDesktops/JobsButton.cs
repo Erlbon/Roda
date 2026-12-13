@@ -212,6 +212,7 @@ namespace Roda.FeatureDesktops
             modeHost.Children.Add(approveAll);
             approveAll.Checked += (s, e) => modes.IsEnabled = false;
             approveAll.Unchecked += (s, e) => modes.IsEnabled = true;
+            approveAll.IsChecked = true;
             Action<bool> showMode = Add("Mode", modeHost);
 
             bool Agy() => toolPick.SelectedIndex == 1;
