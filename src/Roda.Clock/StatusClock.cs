@@ -20,7 +20,8 @@ namespace Roda.Clock
         Plain,
         Classic,
         Commander,
-        Skeleton   // the movement shows through a cut-out dial (9 Dec 2026; rates in Movement)
+        Skeleton,  // the movement shows through a cut-out dial (9 Dec 2026; rates in Movement)
+        Minimal    // a thin ring and two hands, one large time under it; follows the theme (13 Dec 2026)
     }
 
     /// <summary>What the status panel's block shows (2547A); the corner signs flip it and it is remembered. The task
@@ -42,10 +43,10 @@ namespace Roda.Clock
         public static BigClockLook ParseLook(string saved)
             => Enum.TryParse(saved, true, out BigClockLook look) && Enum.IsDefined(typeof(BigClockLook), look) ? look : BigClockLook.FaceAndDigits;
 
-        /// <summary>The saved face (2554A-2557A): anything unknown is Plain.</summary>
+        /// <summary>The saved face (2554A-2557A): anything unknown is Minimal, the start value (Erlend, 13 Dec 2026).</summary>
         public static BigClockFace ParseFace(string saved)
             => string.Equals(saved, "Dress", StringComparison.OrdinalIgnoreCase) ? BigClockFace.Classic   // saved before 10 Dec 2026
-             : Enum.TryParse(saved, true, out BigClockFace face) && Enum.IsDefined(typeof(BigClockFace), face) ? face : BigClockFace.Plain;
+             : Enum.TryParse(saved, true, out BigClockFace face) && Enum.IsDefined(typeof(BigClockFace), face) ? face : BigClockFace.Minimal;
 
         /// <summary>The saved Commander dial (2556C): Black, Green, Blue or Cream; anything unknown is Black.</summary>
         public static string ParseDial(string saved)
@@ -74,12 +75,13 @@ namespace Roda.Clock
         /// <summary>The Skeleton face's dials: steel bridges over brass wheels, or gilt bridges over steel wheels.</summary>
         public static readonly string[] SkeletonDials = { "Steel", "Gold" };
 
-        /// <summary>A face's dials, the first being its start value.</summary>
+        /// <summary>A face's dials, the first being its start value; none for Minimal.</summary>
         public static string[] DialsOf(BigClockFace face) => face switch
         {
             BigClockFace.Classic => ClassicDials,
             BigClockFace.Commander => CommanderDials,
             BigClockFace.Skeleton => SkeletonDials,
+            BigClockFace.Minimal => Array.Empty<string>(),
             _ => PlainDials
         };
 

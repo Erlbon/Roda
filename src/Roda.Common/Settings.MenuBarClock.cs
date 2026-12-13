@@ -331,13 +331,13 @@ namespace Roda.Common
             set => Set(ref _statusPanelBigClock, value ?? "FaceAndDigits");
         }
 
-        // The big clock's face (9 Dec 2026, 2554A-2557A): "Plain" (start), "Classic" (saved as "Dress" before 10 Dec 2026), "Commander" or "Skeleton"; the 24-hour dial tick
+        // The big clock's face (9 Dec 2026, 2554A-2557A): "Minimal" (start since 13 Dec 2026), "Plain", "Classic" (saved as "Dress" before 10 Dec 2026), "Commander" or "Skeleton"; the 24-hour dial tick
         // (every face); the Commander's dial: "Black" (start), "Green", "Blue" or "Cream".
-        private string _statusPanelFace = "Plain";
+        private string _statusPanelFace = "Minimal";
         public string StatusPanelFace
         {
             get => _statusPanelFace;
-            set => Set(ref _statusPanelFace, value ?? "Plain");
+            set => Set(ref _statusPanelFace, value ?? "Minimal");
         }
 
         private bool _statusPanelDial24;
