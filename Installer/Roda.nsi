@@ -344,13 +344,24 @@ Section "Uninstall"
 SectionEnd
 
 ; 2674A (11 Dec 2026): the Spoke Manager keeps %LOCALAPPDATA%\Roda\parts-outside.txt (UTF-16LE, CRLF), listing what it
-; added outside Roda's folder: "name=" starts an item, "folder=" is its program folder, "record=" a Spoke's registry
-; record under HKCU\Software\Spokes. A Spoke installed by its own setup is never listed, and Roda's wallpapers live in
-; Roda's folder and go with it. One question, only when something is listed; No is the default (and the answer of a
-; silent uninstall). Yes takes away the program folders and records; settings and data stay.
+; added outside the setup's folder: "name=" starts an item, "folder=" is its program folder, "record=" a Spoke's
+; registry record under HKCU\Software\Spokes. A Spoke installed by its own setup is never listed, and Roda's wallpapers
+; live in the setup's folder and go with it. One question, only when something can be removed; No is the default (and the
+; answer of a silent uninstall). Yes takes away the program folders and their records; settings and data stay. While a
+; listed folder is still there, the lists stay too.
 Function un.PartsOutside
   StrCpy $R5 "$LOCALAPPDATA\Roda\parts-outside.txt"
   IfFileExists "$R5" 0 partsDone
+  ; Roda's folder, as Roda reads it (RodaFolder.Root)
+  ReadRegStr $R7 HKCU "Software\Roda" "Folder"
+  ${If} $R7 == ""
+    StrCpy $R7 $WINDIR 3
+    StrCpy $R7 "$R7Roda"
+  ${EndIf}
+  StrCpy $0 $R7 1 -1
+  ${If} $0 == "\"
+    StrCpy $R7 $R7 -1
+  ${EndIf}
   StrCpy $R6 ""
   ClearErrors
   FileOpen $R0 "$R5" r
@@ -364,24 +375,27 @@ Function un.PartsOutside
     Pop $R1
     StrCpy $R2 $R1 5
     StrCmp $R2 "name=" 0 checkFolderLine
-    StrCpy $R3 $R1 "" 5
-    StrCpy $R6 "$R6$\r$\n    $R3"
+    StrCpy $R8 $R1 "" 5
     Goto names
   checkFolderLine:
     StrCpy $R2 $R1 7
     StrCmp $R2 "folder=" 0 names
     StrCpy $R3 $R1 "" 7
-    StrCpy $R6 "$R6 ($R3)"
+    Call un.MayRemovePart
+    StrCmp $R4 "1" 0 names
+    StrCpy $R6 "$R6$\r$\n    $R8 ($R3)"
     Goto names
   namesDone:
   FileClose $R0
   StrCmp $R6 "" partsDone
-  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Roda's Spoke Manager added these outside Roda's folder:$\r$\n$R6$\r$\n$\r$\nRemove them too? Their settings and data stay." /SD IDNO IDYES removeParts
+  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Roda's Spoke Manager added these:$\r$\n$R6$\r$\n$\r$\nRemove them too? Their settings and data stay." /SD IDNO IDYES removeParts
   Goto partsDone
   removeParts:
   ClearErrors
   FileOpen $R0 "$R5" r
   IfErrors partsDone
+  StrCpy $R8 "" ; "1" while the item's folder has been removed
+  StrCpy $R9 "" ; "1" once a listed folder stays
   items:
     ClearErrors
     FileReadUTF16LE $R0 $R1
@@ -392,38 +406,85 @@ Function un.PartsOutside
     StrCpy $R2 $R1 7
     StrCmp $R2 "folder=" 0 notFolder
       StrCpy $R3 $R1 "" 7
-      ; Reject path traversal segments ("..")
-      Push $R3
-      Push ".."
-      Call un.StrContains
-      Pop $R4
-      StrCmp $R4 "1" items
-      ; Only allow deleting folders directly beneath %LOCALAPPDATA%\Programs\ or %LOCALAPPDATA%\Roda
-      StrLen $R4 "$LOCALAPPDATA\Programs\"
-      StrCpy $R2 $R3 $R4
-      StrCmp $R2 "$LOCALAPPDATA\Programs\" folderAllowed
-      StrLen $R4 "$LOCALAPPDATA\Roda\"
-      StrCpy $R2 $R3 $R4
-      StrCmp $R2 "$LOCALAPPDATA\Roda\" folderAllowed items
-      folderAllowed:
-      StrLen $R2 $R3
-      IntCmp $R2 $R4 items items
-      DetailPrint "Removing $R3"
-      RMDir /r "$R3"
+      StrCpy $R8 ""
+      Call un.MayRemovePart
+      ${If} $R4 == "1"
+        DetailPrint "Removing $R3"
+        ; not RMDir /r: it goes through a junction and empties the folder the junction points at
+        System::Call '*(&t${NSIS_MAX_STRLEN} R3) p.r1' ; zeroed, so the list of one ends in two nulls
+        System::Call '*(p 0, i 3, p r1, p 0, &i2 0x614, i 0, p 0, p 0) p.r2' ; FO_DELETE; no windows, no questions
+        System::Call 'shell32::SHFileOperationW(p r2) i'
+        System::Free $1
+        System::Free $2
+        ${IfNot} ${FileExists} "$R3\*.*"
+          StrCpy $R8 "1"
+        ${EndIf}
+      ${EndIf}
+      StrCmp $R8 "1" items
+      StrCpy $R9 "1"
       Goto items
     notFolder:
     StrCmp $R2 "record=" 0 items
+      StrCmp $R8 "1" 0 items
       StrCpy $R3 $R1 "" 7
       StrCmp $R3 "" items
       DeleteRegKey HKCU "Software\Spokes\$R3"
       Goto items
   itemsDone:
   FileClose $R0
-  Delete "$R5"
-  ; the manager's record of them goes with them
-  Delete "$LOCALAPPDATA\Roda\parts-installed.json"
+  ${If} $R9 != "1"
+    Delete "$R5"
+    ; the manager's record of them goes with them
+    Delete "$LOCALAPPDATA\Roda\parts-installed.json"
+  ${EndIf}
   DeleteRegKey /ifempty HKCU "Software\Spokes"
   partsDone:
+FunctionEnd
+
+; $R4 = "1" when Yes may remove the folder in $R3: it is there, and it is a place the Spoke Manager puts parts
+; (SpokeList.ResolveFolder and OldSpokeFolder; $R7 is Roda's folder). Anything running as the user can write the list, so
+; nothing else is ever removed.
+Function un.MayRemovePart
+  StrCpy $R4 "0"
+  IfFileExists "$R3\*.*" 0 done
+  Push $R3
+  Push ".."
+  Call un.StrContains
+  Pop $0
+  StrCmp $0 "1" done
+  ; the drive: parts in spokes.json
+  StrCmp $R3 "$R7\QEMU" yes
+  StrCmp $R3 "$R7\WineDroid" yes
+  StrCmp $R3 "$R7\scrcpy" yes
+  ; or one Spoke's folder: in Roda's folder, or where it went before 2771B
+  StrCpy $1 "$R7\Spokes\"
+  StrLen $0 $1
+  StrCpy $2 $R3 $0
+  StrCmp $2 $1 oneName
+  StrCpy $1 "$LOCALAPPDATA\Programs\Spoke-"
+  StrLen $0 $1
+  StrCpy $2 $R3 $0
+  StrCmp $2 $1 0 done
+  oneName:
+  StrCpy $2 $R3 "" $0
+  StrCmp $2 "" done
+  ; Windows drops a final dot or space, so "Spokes\." is Spokes itself
+  StrCpy $1 $2 1 -1
+  StrCmp $1 "." done
+  StrCmp $1 " " done
+  Push $2
+  Push "\"
+  Call un.StrContains
+  Pop $1
+  StrCmp $1 "1" done
+  Push $2
+  Push "/"
+  Call un.StrContains
+  Pop $1
+  StrCmp $1 "1" done
+  yes:
+  StrCpy $R4 "1"
+  done:
 FunctionEnd
 
 ; Takes the line break off the end of a line FileRead gave. Call with: Push line, Call un.TrimNewLine, Pop line
