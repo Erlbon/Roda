@@ -38,6 +38,11 @@ namespace Roda.Ai
         public List<string> Parts { get; set; } = new List<string>();
         public string Prompt { get; set; }
         public string Answer { get; set; }
+
+        /// <summary>3008A-3010B: what the answer window shows: the whole answer of a finished agent job, the whole prompt, and when it ran.</summary>
+        public string AnswerText { get; set; }
+        public string FullPrompt { get; set; }
+        public DateTime? Started { get; set; }
         public DateTime? Ended { get; set; }
         public DateTime? Created { get; set; }
         /// <summary>A lost or failed job whose file still says what to run: the list offers Run again (card 2984C).</summary>
@@ -183,6 +188,7 @@ namespace Roda.Ai
                     default: e.State = JobState.Failed; break;
                 }
                 e.Ended = Time(Str(n["endedAt"]));
+                e.Started = Time(Str(n["startedAt"]));
                 e.CanRerun = (e.State == JobState.Lost || e.State == JobState.Failed) && Str(action?["command"]) != null;
             }
 
@@ -190,7 +196,8 @@ namespace Roda.Ai
             {
                 string model = ModelOf(action?["args"]);
                 e.Parts.Add(claude ? (model == null ? "Claude Code" : $"Claude Code, {model}") : (model == null ? "Antigravity CLI" : $"Antigravity CLI, {model}"));
-                e.Prompt = Shorten(Str(action?["stdin"]), 90);
+                e.FullPrompt = Str(action?["stdin"]);
+                e.Prompt = Shorten(e.FullPrompt, 90);
             }
             else e.Parts.Add("Script");
 
@@ -214,7 +221,11 @@ namespace Roda.Ai
                 string note = Str(n["note"]);
                 if (!string.IsNullOrEmpty(note) && e.State != JobState.Done && e.State != JobState.Cancelled) e.Answer = Shorten(note, 100);
                 string rf = Str(n["result"]?["resultFile"]);
-                if (e.State == JobState.Done && !string.IsNullOrEmpty(rf)) e.Answer = Shorten(ReadAnswer(root, rf), 100);
+                if (e.State == JobState.Done && !string.IsNullOrEmpty(rf))
+                {
+                    e.AnswerText = ReadAnswer(root, rf);
+                    e.Answer = Shorten(e.AnswerText, 100);
+                }
             }
             return e;
         }

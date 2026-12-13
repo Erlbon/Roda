@@ -4210,6 +4210,8 @@
   "minutes (empty: never stopped)": "minutter (tomt: stoppes aldri)",
   "The time limit must be a whole number of minutes": "Tidsgrensen må være et helt antall minutter",
   "Run again": "Kjør på nytt",
+  "Ran {0} to {1}": "Kjørte {0} til {1}",
+  "Ran {0} to {1} ({2} min)": "Kjørte {0} til {1} ({2} min)",
   "Start it": "Start den",
   "Register the Spoke-Struo dispatcher in Task Scheduler?": "Registrere Spoke-Struo-dispatcheren i Oppgaveplanlegger?",
   "Remove the Spoke-Struo dispatcher from Task Scheduler? Jobs in the queue will not start.": "Fjerne Spoke-Struo-dispatcheren fra Oppgaveplanlegger? Jobber i køen starter ikke.",
