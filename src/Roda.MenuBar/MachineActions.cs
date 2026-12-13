@@ -56,6 +56,9 @@ namespace Roda.MenuBar
                     Add("Stop", () => Svc.ShutDown(m), m.State != MachineState.Off);
                     Add("Open its files", () => MachinesMenu.Run(() => Wsl.OpenFiles(m), L("The files of {0}", m.DisplayName)));
                     break;
+                case MachineKind.Ica:
+                    Add("Open", () => Svc.Connect(m));
+                    break;
                 case MachineKind.Database:
                 case MachineKind.FileServer:
                     Add("Open", () => Svc.Connect(m));
@@ -78,7 +81,8 @@ namespace Roda.MenuBar
                 menu.Items.Add(new Separator());
                 Add("Edit...", () =>
                 {
-                    if (m.Kind == MachineKind.Database || m.Kind == MachineKind.FileServer) AddServerWindow.ShowFor(Svc.Store, m.Kind == MachineKind.Database, m.Remote);
+                    if (m.Kind == MachineKind.Ica) AddIcaWindow.ShowFor(Svc.Store, m.Remote);
+                    else if (m.Kind == MachineKind.Database || m.Kind == MachineKind.FileServer) AddServerWindow.ShowFor(Svc.Store, m.Kind == MachineKind.Database, m.Remote);
                     else AddRemoteComputerWindow.ShowFor(Svc.Store, m.Remote);
                 });
             }
@@ -136,7 +140,7 @@ namespace Roda.MenuBar
             MachineKind.Qemu => "QEMU",
             MachineKind.Vnc => "VNC",
             MachineKind.Quadrum => "Quadrum",
-            MachineKind.Database or MachineKind.FileServer => ServerProtocols.Mark(m.Remote?.Protocol),
+            MachineKind.Database or MachineKind.FileServer or MachineKind.Ica => ServerProtocols.Mark(m.Remote?.Protocol),
             _ => L("Remote Desktop"),
         };
 

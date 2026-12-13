@@ -857,6 +857,24 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
+        public void ACitrixEntryIsOutgoingAndOpensOnlyAnIcaFileOrAWebAddress()
+        {
+            var ica = Entry(new RemoteComputer { Protocol = "ica", Name = "Work desktop", Address = "work.ica" });
+            Assert.Equal(MachineKind.Ica, ica.Kind);
+            Assert.True(ica.IsRemote);
+            Assert.False(ica.IsRemoteComputer);
+            var view = MachinesPanelModel.Build(new MachinesSnapshot { Remote = { ica } }, new MachinesData(), null);
+            var line = view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Lines.Single(l => l.Machine == ica);
+            Assert.Equal("ICA", line.Marks.Single());
+
+            Assert.Equal("work.ica", ClientPrograms.IcaTarget(new RemoteComputer { Address = " work.ica " }, f => f == "work.ica"));
+            Assert.Equal("https://workspace.example/", ClientPrograms.IcaTarget(new RemoteComputer { Address = "https://workspace.example" }, f => false));
+            Assert.Throws<FileNotFoundException>(() => ClientPrograms.IcaTarget(new RemoteComputer { Address = "gone.ICA" }, f => false));
+            Assert.Throws<ArgumentException>(() => ClientPrograms.IcaTarget(new RemoteComputer { Address = "file:///etc/x" }, f => true));
+            Assert.Throws<ArgumentException>(() => ClientPrograms.IcaTarget(new RemoteComputer { Address = "calc.exe" }, f => true));
+        }
+
+        [Fact]
         public void BoxColoursFollowTheChoiceAndFallBackToTheBoxsOwnDefault()
         {
             var data = new MachinesData();
