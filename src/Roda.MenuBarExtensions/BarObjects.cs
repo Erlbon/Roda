@@ -34,6 +34,10 @@ namespace Roda.MenuBarExtensions
                 case BarObject.Battery: return BatteryItem.HasBattery() ? new BatteryItem() : null;
                 // 7 Dec 2026: the keyboard layout item moves too; Erlend: "Keyboard doesn't need to be on the top bar"
                 case BarObject.Keyboard: return Settings.Instance.EnableMenuExtraKeyboardLayout ? new KeyboardLayoutMenu() : null;
+#if !RODAPE
+                // 2881B, 2882A (13 Dec 2026): Logitech mice and keyboards; hidden while no device answers
+                case BarObject.Mouse: return Settings.Instance.EnableMenuExtraMouse ? new MouseMenu() : null;
+#endif
                 // 2553A (10 Dec 2026): the status panel's three buttons, for the menu bar (the panel keeps its own buttons)
                 case BarObject.LightDark:
                 case BarObject.Timers:
@@ -48,6 +52,8 @@ namespace Roda.MenuBarExtensions
         {
             FrameworkElement content = live as FrameworkElement ?? BarObjectUi.CreatePlaceholder(o, 22, "MenuHeaderForeground");
             var wrap = new UserControl { Content = content, VerticalContentAlignment = VerticalAlignment.Center };
+            // an item that hides itself (the mouse and keyboard item while no device answers, 2881) takes its place along
+            wrap.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding(nameof(UIElement.Visibility)) { Source = content });
             BarObjectUi.AttachMoving(wrap, o, () => BarPlace.MenuBar, (obj, place) => ActionCentreHost.Instance?.MoveObject(obj, place));
             return wrap;
         }

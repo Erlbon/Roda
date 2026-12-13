@@ -122,6 +122,8 @@ namespace Roda.ActionCentre
                     Background = Brushes.Transparent,
                     Child = content
                 };
+                // an item that hides itself (the mouse and keyboard item while no device answers, 2881) takes its slot along
+                slot.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(Visibility)) { Source = content });
                 BarObject captured = o;
                 BarObjectUi.AttachMoving(slot, captured, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place));
                 TopGroup.Children.Add(slot);

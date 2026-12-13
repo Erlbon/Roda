@@ -14,6 +14,23 @@ namespace Roda.Common
             set => Set(ref _enableMenuExtraKeyboardLayout, value);
         }
 
+        // 2881B (13 Dec 2026): the mouse and keyboard item; it shows only while a Logitech device answers
+        private bool _enableMenuExtraMouse = true;
+        public bool EnableMenuExtraMouse
+        {
+            get => _enableMenuExtraMouse;
+            set => Set(ref _enableMenuExtraMouse, value);
+        }
+
+        // 2882A (13 Dec 2026): the speed and wheel chosen in Roda per device, given back to a device that forgot them
+        // while it slept: "MX Master 3S=1600,16" (LogitechDeviceLogic in Roda.MenuBarExtensions)
+        private string _logitechDeviceChoices = "";
+        public string LogitechDeviceChoices
+        {
+            get => _logitechDeviceChoices;
+            set => Set(ref _logitechDeviceChoices, value);
+        }
+
         // The action-centre button on the bar; the panel itself stays on EnableMenuExtraActionCenter.
         private bool _showActionCentreButton = true;
         public bool ShowActionCentreButton
