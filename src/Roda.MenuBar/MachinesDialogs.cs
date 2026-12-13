@@ -520,6 +520,9 @@ namespace Roda.MenuBar
         private readonly ComboBox _wakeRelay = new ComboBox { Width = 260 };
         private readonly List<string> _wakeRelayIds = new List<string>();
         private readonly List<FrameworkElement> _wakeRelayRow = new List<FrameworkElement>();
+        private List<FrameworkElement> _userRow;
+        private List<FrameworkElement> _gatewayRow;
+        private readonly TextBlock _passwordNote = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0) };
         private readonly StackPanel _devicesPanel = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
         private readonly CheckBox _devClipboard = new CheckBox { Content = L("Clipboard"), Margin = new Thickness(0, 2, 12, 2) };
         private readonly CheckBox _devAudio = new CheckBox { Content = L("Sound from remote computer"), Margin = new Thickness(0, 2, 12, 2) };
@@ -568,10 +571,12 @@ namespace Roda.MenuBar
             _protocol.Items.Add(L("SSH (opens Windows Terminal)"));
             _protocol.Items.Add(L("VNC (opens Spoke-Quadrum)"));
             _protocol.Items.Add(L("Quadrum (LAN / Tailscale, opens Spoke-Quadrum)"));
+            _protocol.Items.Add(L("TailRemote (Tailscale, opens in your browser)"));
             string initialProto = editing?.Protocol ?? protocol ?? "rdp";
             _protocol.SelectedIndex = string.Equals(initialProto, "ssh", StringComparison.OrdinalIgnoreCase) ? 1
                 : string.Equals(initialProto, "vnc", StringComparison.OrdinalIgnoreCase) ? 2
-                : string.Equals(initialProto, "quadrum", StringComparison.OrdinalIgnoreCase) ? 3 : 0;
+                : string.Equals(initialProto, "quadrum", StringComparison.OrdinalIgnoreCase) ? 3
+                : string.Equals(initialProto, "tailremote", StringComparison.OrdinalIgnoreCase) ? 4 : 0;
             _protocol.SelectionChanged += (s, e) => { ReloadGateways(SelectedGatewayId()); UpdateProtocolVisibility(); };
             _name.Text = editing?.Name ?? "";
             _address.Text = editing?.Address ?? "";
@@ -625,7 +630,7 @@ namespace Roda.MenuBar
             }
             Row(0, L("Name in Roda"), _name);
             Row(1, L("Address"), _address);
-            Row(2, L("User name"), _user);
+            _userRow = Row(2, L("User name"), _user);
             Row(3, L("Connect with"), _protocol);
 
             // 2567A: Saved gateway picker + "Gateways..." manager button
@@ -642,7 +647,7 @@ namespace Roda.MenuBar
                 ReloadWakeRelays(keepRelay);
             };
             gwRow.Children.Add(manageGw);
-            Row(4, L("Gateway"), gwRow);
+            _gatewayRow = Row(4, L("Gateway"), gwRow);
             _screensRow.AddRange(Row(5, L("Screens"), _screens));
 
             // 2569A: Wake-on-LAN MAC address, optional wake-before-connect, and optional SSH relay
@@ -674,13 +679,8 @@ namespace Roda.MenuBar
                 _devicesPanel.Children.Add(_devDrivesWrap);
             }
             panel.Children.Add(_devicesPanel);
+            panel.Children.Add(_passwordNote);
             UpdateProtocolVisibility();
-
-            panel.Children.Add(new TextBlock
-            {
-                Text = L("No password here: Windows asks for it when you connect, and keeps it in Credential Manager if you tick \"Remember me\"."),
-                TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0),
-            });
 
             // 2570A + 2571A: On-demand LAN discovery and .rdp file import
             var toolsRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
@@ -1008,8 +1008,14 @@ namespace Roda.MenuBar
         {
             bool isRdp = _protocol.SelectedIndex == 0;
             bool isQuadrum = _protocol.SelectedIndex == 3;
+            bool isTailRemote = _protocol.SelectedIndex == 4;
             bool showScreens = isRdp || isQuadrum;
             _devicesPanel.Visibility = isRdp ? Visibility.Visible : Visibility.Collapsed;
+            // TailRemote's page signs in through the tailnet: no user name, and no gateway in front of its certificate
+            foreach (var el in _userRow.Concat(_gatewayRow)) el.Visibility = isTailRemote ? Visibility.Collapsed : Visibility.Visible;
+            _passwordNote.Text = isTailRemote
+                ? L("TailRemote must run on that computer. Roda opens its page in your browser: https://<Tailscale name>:7443. Use the Tailscale name or address, with :port only when TailRemote uses another port.")
+                : L("No password here: Windows asks for it when you connect, and keeps it in Credential Manager if you tick \"Remember me\".");
             foreach (var el in _screensRow) el.Visibility = showScreens ? Visibility.Visible : Visibility.Collapsed;
             _screenDrawing.Visibility = showScreens && _screens.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -1027,7 +1033,18 @@ namespace Roda.MenuBar
             string protocol = _protocol.SelectedIndex == 1 ? "ssh"
                 : _protocol.SelectedIndex == 2 ? "vnc"
                 : _protocol.SelectedIndex == 3 ? "quadrum"
+                : _protocol.SelectedIndex == 4 ? "tailremote"
                 : "rdp";
+            if (typed && protocol == "tailremote")
+            {
+                try { ClientPrograms.TailRemoteLink(new RemoteComputer { Protocol = protocol, Address = _address.Text }, null); }
+                catch (ArgumentException)
+                {
+                    _problem.Text = L("Type the computer's Tailscale name or address, like laptop or laptop.tail1234.ts.net, with :port only when it is not 7443. A link with a token (TailRemote's LAN mode) is not kept: Roda keeps no secrets.");
+                    _problem.Visibility = Visibility.Visible;
+                    return;
+                }
+            }
 
             string formattedMac = null;
             if (typed && !string.IsNullOrWhiteSpace(_mac.Text))
@@ -1041,7 +1058,7 @@ namespace Roda.MenuBar
                 formattedMac = WakeOnLan.FormatMac(macBytes);
             }
 
-            string gatewayId = SelectedGatewayId();
+            string gatewayId = protocol == "tailremote" ? null : SelectedGatewayId();
             string wakeRelayId = SelectedWakeRelayId();
             _store.Update(d =>
             {
@@ -1064,7 +1081,7 @@ namespace Roda.MenuBar
                         d.Computers.Add(pc);
                     }
                     string address = _address.Text.Trim();
-                    string user = string.IsNullOrWhiteSpace(_user.Text) ? null : _user.Text.Trim();
+                    string user = string.IsNullOrWhiteSpace(_user.Text) || protocol == "tailremote" ? null : _user.Text.Trim();
                     // a changed address, user or kind no longer matches the alias or .rdp file it came from
                     if (pc.Protocol != protocol || pc.Address != address || pc.User != user) { pc.SshAlias = null; pc.RdpFile = null; }
                     if (pc.Protocol != protocol) pc.OpenWith = null;

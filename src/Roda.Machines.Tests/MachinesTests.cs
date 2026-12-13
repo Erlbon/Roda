@@ -556,6 +556,39 @@ namespace Roda.Machines.Tests
             Assert.Equal(expected, Tailscale.ParsePeers(TailnetJson)[0].Matches(saved));
         }
 
+        // TailRemote (13 Dec 2026): its page over Tailscale, on the MagicDNS name its certificate is made for
+        [Theory]
+        [InlineData("laptop", "https://laptop.example.ts.net:7443/")]
+        [InlineData("nas.example.ts.net", "https://nas.example.ts.net:7443/")]
+        [InlineData("https://nas.example.ts.net:7443/", "https://nas.example.ts.net:7443/")]
+        [InlineData("100.64.0.5:8443", "https://100.64.0.5:8443/")]
+        [InlineData("elsewhere", "https://elsewhere:7443/")]
+        public void ATailRemoteEntryOpensItsPageOnTheTailnetName(string address, string expected)
+        {
+            var pc = new RemoteComputer { Protocol = "tailremote", Address = address };
+            Assert.Equal(MachineKind.TailRemote, pc.Kind);
+            Assert.Equal(expected, ClientPrograms.TailRemoteLink(pc, Tailscale.ParsePeers(TailnetJson)));
+        }
+
+        [Theory]
+        [InlineData("https://nas.example.ts.net:7443/?token=secret")]   // LAN mode's token: Roda keeps no secrets
+        [InlineData("http://192.168.1.20:7444/")]
+        [InlineData("file:///C:/Windows/System32/calc.exe")]
+        [InlineData("")]
+        public void ATailRemoteEntryWithATokenOrAnotherKindOfLinkIsRefused(string address)
+        {
+            Assert.Throws<ArgumentException>(() => ClientPrograms.TailRemoteLink(new RemoteComputer { Protocol = "tailremote", Address = address }, null));
+        }
+
+        [Fact]
+        public void ATailRemoteEntryIsAnOutgoingLineWithItsMark()
+        {
+            var m = new Machine { Id = "remote:tr", Kind = MachineKind.TailRemote, InternalName = "Studio Mac", Remote = new RemoteComputer { Protocol = "tailremote", Name = "Studio Mac", Address = "studio" } };
+            var line = MachinesPanelModel.Build(new MachinesSnapshot { Remote = { m } }, new MachinesData(), null)
+                .Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Lines.Single();
+            Assert.Equal("TailRemote", line.Marks.Single());
+        }
+
         [Fact]
         public void ASavedComputerOnTheTailnetTakesTheOnlineDotAndLeavesTheTailscaleBox()
         {
