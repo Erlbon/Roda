@@ -43,6 +43,57 @@ namespace Roda.MenuBar
         private System.Collections.ObjectModel.ObservableCollection<FullScreenApp> _fullScreenApps;              // card 427
         private System.Collections.Specialized.NotifyCollectionChangedEventHandler _fullScreenAppsChanged; // card 427
 
+        #region Switching menus on the bar
+        // Roda change (12 Dec 2026, Erlend: "the program menu is super slippery"): while a menu is open, WPF opens the
+        // menu of every other button the pointer crosses on the bar; on the way from Programs to its right-hand columns
+        // that was Places, so Programs vanished. Another button's menu now opens only once the pointer rests on it.
+        private const int MenuSwitchDelayMs = 250;
+        private static readonly DispatcherTimer _menuSwitchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(MenuSwitchDelayMs) };
+        private static MenuItem _menuSwitchPending;
+        private static MenuItem _menuSwitchLetThrough;
+
+        static MenuBar()
+        {
+            _menuSwitchTimer.Tick += MenuSwitchTimer_Tick;
+            EventManager.RegisterClassHandler(typeof(MenuItem), Mouse.MouseEnterEvent, new MouseEventHandler(BarItem_MouseEnter));
+            EventManager.RegisterClassHandler(typeof(MenuItem), Mouse.MouseLeaveEvent, new MouseEventHandler(BarItem_MouseLeave));
+        }
+
+        /// <summary>Runs before WPF's own handling: a bar button entered while another button's menu is open waits.</summary>
+        private static void BarItem_MouseEnter(object sender, MouseEventArgs e)
+        {
+            if (!(sender is MenuItem item) || ReferenceEquals(item, _menuSwitchLetThrough)) return;
+            if (!(ItemsControl.ItemsControlFromItemContainer(item) is Menu menu) || !(GetWindow(menu) is MenuBar)) return;
+            bool otherOpen = false;
+            for (int i = 0; i < menu.Items.Count && !otherOpen; i++)
+                otherOpen = menu.ItemContainerGenerator.ContainerFromIndex(i) is MenuItem other && !ReferenceEquals(other, item) && other.IsSubmenuOpen;
+            if (!otherOpen) return;
+            e.Handled = true;
+            _menuSwitchPending = item;
+            _menuSwitchTimer.Stop();
+            _menuSwitchTimer.Start();
+        }
+
+        private static void BarItem_MouseLeave(object sender, MouseEventArgs e)
+        {
+            if (!ReferenceEquals(sender, _menuSwitchPending)) return;
+            _menuSwitchPending = null;
+            _menuSwitchTimer.Stop();
+        }
+
+        /// <summary>The pointer has rested on the button: WPF gets the mouse-enter it was kept from, and switches.</summary>
+        private static void MenuSwitchTimer_Tick(object sender, EventArgs e)
+        {
+            _menuSwitchTimer.Stop();
+            MenuItem item = _menuSwitchPending;
+            _menuSwitchPending = null;
+            if (item == null || !item.IsMouseOver) return;
+            _menuSwitchLetThrough = item;
+            try { item.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseEnterEvent }); }
+            finally { _menuSwitchLetThrough = null; }
+        }
+        #endregion
+
         public MenuBar(IRodaApplication rodaApplication, AppBarEventService appBarEventService, ShellManager shellManager, IWindowManager windowManager, IHost host, IAppGrabber appGrabber, IApplicationUpdateService applicationUpdateService, ISettingsUIService settingsUiService, ICommandService commandService, Settings settings, AppBarScreen screen, AppBarEdge edge, AppBarMode mode) : base(rodaApplication, shellManager, windowManager, screen, edge, mode, 29)   // 1803A: 29 px, was 23
         {
             _appBarEventService = appBarEventService;
@@ -241,6 +292,9 @@ namespace Roda.MenuBar
 #else
             AboutMenu.Visibility = Visibility.Collapsed;
             PlacesMenu.Visibility = _settings.EnablePlacesMenu && !IsFeatureBar ? Visibility.Visible : Visibility.Collapsed;
+            // 2833 (B5): the folders' names are asked for now, off the UI thread, so the first open finds them ready
+            if (PlacesMenu.Visibility == Visibility.Visible && !isPlacesFoldersInitialized && placesNames == null)
+                placesNames = LookUpPlacesNames(PlacesPaths());
 #endif
         }
 
@@ -497,11 +551,48 @@ namespace Roda.MenuBar
         }
 
         private bool isPlacesFoldersInitialized;
+        private bool isPlacesFoldersBuilding;
+        private System.Threading.Tasks.Task<StaAnswer<string>[]> placesNames;
+
+        // 2833 (B5): how long the Places menu waits for its folders' names. A folder that has not answered by then (an
+        // unreachable mapped folder) is shown greyed under its own folder name and asked again at the next open.
+        private static readonly TimeSpan PlacesNameLimit = TimeSpan.FromSeconds(2);
+
+        private static string[] PlacesPaths() => new string[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify),
+            KnownFolders.GetPath(KnownFolder.Downloads),
+            Environment.GetFolderPath(Environment.SpecialFolder.MyMusic, Environment.SpecialFolderOption.DoNotVerify),
+            Environment.GetFolderPath(Environment.SpecialFolder.MyPictures, Environment.SpecialFolderOption.DoNotVerify),
+            Environment.GetFolderPath(Environment.SpecialFolder.MyVideos, Environment.SpecialFolderOption.DoNotVerify),
+            "",
+            ShellFolderPath.ComputerFolder.Value,
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolderOption.DoNotVerify),
+            "",
+            ShellFolderPath.RecycleBinFolder.Value
+        };
+
+        /// <summary>2833 (B5): the Places folders' display names, each asked on a thread of its own with a time limit,
+        /// so a folder that does not answer never holds the menu bar. Null for a folder that is not there (it is left
+        /// out, as before).</summary>
+        private static System.Threading.Tasks.Task<StaAnswer<string>[]> LookUpPlacesNames(string[] paths)
+        {
+            var work = paths.Select(path => (Func<string>)(() =>
+            {
+                if (string.IsNullOrEmpty(path)) return null;
+                using var folder = new ShellFolder(path, IntPtr.Zero, true, false);   // as before; its files are not listed here
+                return folder.Loaded ? folder.DisplayName : null;
+            })).ToList();
+            return StaWork.All(work, PlacesNameLimit);
+        }
 
         // Roda change (7 Dec 2026, roadmap 3t): Cairo's Places menu brought back for the desktop build (Cairo Desktop,
         // Apache-2.0, before 75807a7): the user's folders, This PC and Program Files, the Recycle Bin, then any items
         // shell extensions add to RodaApplication.Places. Not used in RodaPE (the menu is collapsed there).
-        private void PlacesMenu_Opened(object sender, RoutedEventArgs e)
+        // 2833 (B5, 12 Dec 2026): the folders' names are looked up off the UI thread (started ahead, when the bar is set
+        // up), with a time limit; the menu is filled once they are in.
+        private async void PlacesMenu_Opened(object sender, RoutedEventArgs e)
         {
             if (isPlacesFoldersInitialized)
             {
@@ -510,79 +601,96 @@ namespace Roda.MenuBar
 #endif
                 return;
             }
+            if (isPlacesFoldersBuilding) return;
+            isPlacesFoldersBuilding = true;
 
-            PlacesMenu.Items.Clear();
+            try
+            {
+                var placesMenuItems = PlacesPaths();
+                var lookUp = placesNames ?? LookUpPlacesNames(placesMenuItems);
+                placesNames = null;
+                StaAnswer<string>[] names = await lookUp;
+                if (names.Length != placesMenuItems.Length) names = await LookUpPlacesNames(placesMenuItems);
+
+                PlacesMenu.Items.Clear();
 #if !RODAPE
-            _androidPlace = null;
+                _androidPlace = null;
+                _androidPlaceAfter = null;
 #endif
 
-            var placesMenuItems = new string[]
-            {
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify),
-                KnownFolders.GetPath(KnownFolder.Downloads),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyMusic, Environment.SpecialFolderOption.DoNotVerify),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures, Environment.SpecialFolderOption.DoNotVerify),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyVideos, Environment.SpecialFolderOption.DoNotVerify),
-                "",
-                ShellFolderPath.ComputerFolder.Value,
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolderOption.DoNotVerify),
-                "",
-                ShellFolderPath.RecycleBinFolder.Value
-            };
+                var boldItems = new string[]
+                {
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
+                    ShellFolderPath.ComputerFolder.Value
+                };
 
-            var boldItems = new string[]
-            {
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
-                ShellFolderPath.ComputerFolder.Value
-            };
+                var openInWindowItems = new string[]
+                {
+                    ShellFolderPath.RecycleBinFolder.Value
+                };
 
-            var openInWindowItems = new string[]
-            {
-                ShellFolderPath.RecycleBinFolder.Value
-            };
+                bool allAnswered = true;
+                for (int i = 0; i < placesMenuItems.Length; i++)
+                {
+                    string path = placesMenuItems[i];
+                    if (string.IsNullOrEmpty(path))
+                    {
+                        PlacesMenu.Items.Add(new Separator());
+                        continue;
+                    }
 
-            foreach (var path in placesMenuItems)
-            {
-                if (string.IsNullOrEmpty(path))
+                    string name;
+                    bool answered = names[i].Answered;
+                    if (answered)
+                    {
+                        if (names[i].Value == null) continue;   // not there: left out, as before
+                        name = names[i].Value;
+                    }
+                    else
+                    {
+                        allAnswered = false;
+                        name = PathNames.LastPart(path);
+                        ShellLogger.Warning($"MenuBar: Places: {path} did not answer in {PlacesNameLimit.TotalSeconds:0} s; shown greyed");
+                    }
+
+                    var menuItem = new MenuItem
+                    {
+                        Header = name.Replace("_", "__"),
+                        FontWeight = boldItems.Contains(path) ? FontWeights.Bold : FontWeights.Normal,
+                        IsEnabled = answered
+                    };
+                    menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(!_settings.FoldersOpenDesktopOverlay || openInWindowItems.Contains(path) ? "OpenLocationInWindow" : "OpenLocation", ("Path", path));
+                    PlacesMenu.Items.Add(menuItem);
+#if !RODAPE
+                    if (i == 8) _androidPlaceAfter = menuItem;   // 2655A: Android storage goes after Program Files
+#endif
+                }
+
+                if (_rodaApplication.Places.Count > 0)
                 {
                     PlacesMenu.Items.Add(new Separator());
-                    continue;
+                    foreach (var placesMenuItem in _rodaApplication.Places)
+                    {
+                        var menuItem = new MenuItem { Header = placesMenuItem.Header };
+                        menuItem.Click += placesMenuItem.MenuItem_Click;
+                        PlacesMenu.Items.Add(menuItem);
+                    }
                 }
 
-                var folder = new ShellFolder(path, IntPtr.Zero, true, false);
-                if (!folder.Loaded)
-                {
-                    continue;
-                }
-
-                var menuItem = new MenuItem
-                {
-                    Header = folder.DisplayName.Replace("_", "__"),
-                    FontWeight = boldItems.Contains(path) ? FontWeights.Bold : FontWeights.Normal
-                };
-                menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(!_settings.FoldersOpenDesktopOverlay || openInWindowItems.Contains(path) ? "OpenLocationInWindow" : "OpenLocation", ("Path", path));
-                PlacesMenu.Items.Add(menuItem);
+                // A folder that did not answer is asked again at the next open.
+                isPlacesFoldersInitialized = allAnswered;
 #if !RODAPE
-                if (path == placesMenuItems[8]) _androidPlaceAfter = menuItem;   // 2655A: Android storage goes after Program Files
+                UpdateAndroidPlace();
 #endif
             }
-
-            if (_rodaApplication.Places.Count > 0)
+            catch (Exception ex)
             {
-                PlacesMenu.Items.Add(new Separator());
-                foreach (var placesMenuItem in _rodaApplication.Places)
-                {
-                    var menuItem = new MenuItem { Header = placesMenuItem.Header };
-                    menuItem.Click += placesMenuItem.MenuItem_Click;
-                    PlacesMenu.Items.Add(menuItem);
-                }
+                ShellLogger.Warning($"MenuBar: Places menu: {ex.Message}");
             }
-
-            isPlacesFoldersInitialized = true;
-#if !RODAPE
-            UpdateAndroidPlace();
-#endif
+            finally
+            {
+                isPlacesFoldersBuilding = false;
+            }
         }
 
 #if !RODAPE

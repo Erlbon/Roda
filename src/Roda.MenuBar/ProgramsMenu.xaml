@@ -4,7 +4,8 @@
              xmlns:l10n="clr-namespace:Roda.Common.Localization;assembly=Roda.Common"
              xmlns:local="clr-namespace:Roda.MenuBar"
              xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
-             Loaded="UserControl_Loaded">
+             Loaded="UserControl_Loaded"
+             PreviewMouseLeftButtonUp="menu_PreviewMouseLeftButtonUp" PreviewMouseMove="menu_PreviewMouseMove">
     <!-- RodaPE change (1 Dec 2026, Erlend: "Cairo - B"): one list with group headings in place of Cairo's "All" +
          category tabs. A category named "Rescue: Repair" is drawn under the section heading "Rescue" with the group
          heading "Repair"; a name without ": " is a section with no group heading. One column per section (the
@@ -352,7 +353,7 @@
             <!-- Roda change (8 Dec 2026, 2385A 2389A): in edit mode a finer heading gets a tick (a click hides or shows
                  the group) and takes dropped programs -->
             <DataTemplate x:Key="ProgramsGroupTemplate">
-                <StackPanel Margin="0,0,0,4" AllowDrop="True" DragOver="programsDrop_DragOver" Drop="group_Drop" Background="Transparent">
+                <StackPanel Margin="0,0,0,4" Background="Transparent">
                     <StackPanel Orientation="Horizontal" Margin="4,6,8,2" Visibility="{Binding TitleVisibility}" Background="Transparent"
                                 MouseLeftButtonUp="groupHeading_MouseLeftButtonUp" Cursor="Hand">
                         <StackPanel.Opacity>
@@ -392,7 +393,7 @@
             <DataTemplate x:Key="ProgramsSectionTemplate">
                 <deco:DecoBorder Margin="4,0,4,8" Padding="2,4" CornerRadius="6" BorderThickness="1"
                         Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}">
-                <StackPanel AllowDrop="True" DragOver="programsDrop_DragOver" Drop="section_Drop" Background="Transparent">
+                <StackPanel Background="Transparent">
                     <StackPanel Orientation="Horizontal" Margin="4,2,8,2" Background="Transparent" MouseLeftButtonUp="sectionHeading_MouseLeftButtonUp"
                                 Visibility="{Binding HeadingVisibility}" Cursor="Hand">
                         <StackPanel.Opacity>
@@ -567,7 +568,7 @@
         </DockPanel>
         <!-- Roda addition (11 Dec 2026): the programs of Windows' taskbar and the user's desktop, on top -->
         <deco:DecoBorder x:Name="topPanel" Grid.Row="2" HorizontalAlignment="Left" Margin="8,4" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource RodaBarLine}"
-                Background="{DynamicResource RodaBarRise}" Padding="8,2" Visibility="Collapsed" AllowDrop="True" DragOver="top_DragOver" Drop="top_Drop">
+                Background="{DynamicResource RodaBarRise}" Padding="8,2" Visibility="Collapsed">
             <StackPanel>
                 <ItemsControl x:Name="topList" ItemTemplate="{StaticResource TopTileTemplate}">
                     <ItemsControl.ItemsPanel>

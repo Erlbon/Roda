@@ -801,34 +801,6 @@ namespace Roda.AppGrabber
             LaunchProgramVerb(app, "runas");
         }
 
-        public void RemoveAppConfirm(ApplicationInfo app, RodaMessage.DialogResultDelegate resultCallback)
-        {
-            if (app == null)
-            {
-                return;
-            }
-
-            string menu;
-            if (app.Category.Type == AppCategoryType.QuickLaunch)
-                menu = DisplayString.sAppGrabber_QuickLaunch;
-            else
-                menu = DisplayString.sProgramsMenu;
-
-            RodaMessage.ShowOkCancel(string.Format(DisplayString.sProgramsMenu_RemoveInfo, app.Name, menu),
-                DisplayString.sProgramsMenu_RemoveTitle, RodaMessageImage.Warning,
-                DisplayString.sProgramsMenu_Remove, DisplayString.sInterface_Cancel,
-                result =>
-                {
-                    if (result == true)
-                    {
-                        app.Category.Remove(app);
-                        Save();
-                    }
-
-                    resultCallback?.Invoke(result);
-                });
-        }
-
         public void RenameAppDialog(ApplicationInfo app, RodaMessage.DialogResultDelegate resultCallback)
         {
             if (app == null)
@@ -1025,7 +997,6 @@ namespace Roda.AppGrabber
         void LaunchProgram(ApplicationInfo app);
         void LaunchProgramAdmin(ApplicationInfo app);
         void LaunchProgramVerb(ApplicationInfo app, string verb);
-        void RemoveAppConfirm(ApplicationInfo app, RodaMessage.DialogResultDelegate resultCallback);
         void RenameAppDialog(ApplicationInfo app, RodaMessage.DialogResultDelegate resultCallback);
         void Save();
         void ShowAppProperties(ApplicationInfo app);

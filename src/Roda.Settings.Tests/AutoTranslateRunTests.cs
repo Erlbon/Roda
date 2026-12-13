@@ -12,6 +12,7 @@ using Xunit;
 
 namespace Roda.Settings.Tests
 {
+    [Collection("Language shown")]
     public class AutoTranslateRunTests
     {
         [Fact]
@@ -25,6 +26,7 @@ namespace Roda.Settings.Tests
                 try
                 {
                     Roda.Common.Settings.Instance.Language = "nb_NO";
+                    AutoTranslate.LanguageShown = "nb_NO";
                     AutoTranslate.Install();
                     AccessibleNames.Install();
 
@@ -58,7 +60,7 @@ namespace Roda.Settings.Tests
                     window.Close();
                 }
                 catch (Exception ex) { failed = ex; }
-                finally { Roda.Common.Settings.Instance.Language = before; }
+                finally { Roda.Common.Settings.Instance.Language = before; AutoTranslate.LanguageShown = before; }
             });
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();

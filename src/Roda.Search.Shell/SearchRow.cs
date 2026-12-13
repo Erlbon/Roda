@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -15,17 +16,34 @@ namespace Roda.Search.Shell
     public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc, Web, Window, Volume, Brightness, Airplane, Radio, DarkMode }
 
     /// <summary>One row in the search box's list.</summary>
-    public sealed class SearchRow
+    public sealed class SearchRow : INotifyPropertyChanged
     {
+        public event PropertyChangedEventHandler PropertyChanged;
+
         public SearchRowKind Kind { get; set; }
         public string Title { get; set; }
         public string Subtitle { get; set; }
         public string ToolTip { get; set; }
-        public ImageSource Icon { get; set; }
+        private ImageSource _icon;
+
+        /// <summary>A file row's icon may come a moment after the row (2833, B2: it is loaded on the icon worker, not
+        /// on the UI thread), so a change is announced.</summary>
+        public ImageSource Icon
+        {
+            get => _icon;
+            set
+            {
+                if (ReferenceEquals(_icon, value)) return;
+                _icon = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasIcon)));
+            }
+        }
         /// <summary>The program (ApplicationInfo) or the file (SearchHit) behind the row.</summary>
         public object Payload { get; set; }
 
-        public bool HasIcon => Icon != null;
+        /// <summary>A file row keeps its icon's place while the icon is still coming, so the text does not move.</summary>
+        public bool HasIcon => Icon != null || Kind == SearchRowKind.File;
         public bool IsHeader => Kind == SearchRowKind.Header;
         public bool IsMessage => Kind == SearchRowKind.Message;
         public bool CanActivate => Kind != SearchRowKind.Header && Kind != SearchRowKind.Message;

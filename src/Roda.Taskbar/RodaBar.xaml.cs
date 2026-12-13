@@ -362,32 +362,27 @@ namespace Roda.Taskbar
         }
 
         /// <summary>RodaPE change (2 Dec 2026, card 446): the window's own icon (WM_GETICON, up to 3 x 100 ms when the
-        /// program is busy) or its program file's icon (a disk read) is fetched on ManagedShell's icon thread, not on
+        /// program is busy) or its program file's icon (a disk read) is fetched on an icon thread (Roda's, 2833), not on
         /// the UI thread, so the bars and menus never stand still waiting on another program. One fetch per entry at a
         /// time; the icon is frozen by RodaBarNative and set back on the UI thread.</summary>
         private void FetchIconInBackground(RodaBarEntry entry)
         {
             entry.IconLoading = true;
             IntPtr h = entry.Handle;
-            System.Threading.Tasks.Task.Factory.StartNew(() =>
+            // 2833 (B2, 12 Dec 2026): on Roda's icon worker, with a time limit; a program whose icon missed twice keeps
+            // the plain window glyph for the session.
+            string exe = SafeExePath(h);
+            Roda.Common.IconWork.Shared.Run(Roda.Common.IconWork.KindOf(exe), () =>
+                RodaBarNative.GetWindowIcon(h) ?? RodaBarNative.GetFileIcon(exe))
+            .ContinueWith(done =>
             {
-                ImageSource icon = null;
-                try
-                {
-                    icon = RodaBarNative.GetWindowIcon(h) ?? RodaBarNative.GetFileIcon(SafeExePath(h));
-                }
-                catch (Exception ex)
-                {
-                    ShellLogger.Debug($"RodaBar: icon fetch failed: {ex.Message}");
-                }
-
+                ImageSource icon = done.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? done.Result : null;
                 Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
                 {
                     entry.IconLoading = false;
                     if (icon != null && entry.Icon == null) entry.Icon = icon;
                 }));
-            }, System.Threading.CancellationToken.None, System.Threading.Tasks.TaskCreationOptions.None,
-               ManagedShell.Common.Helpers.IconHelper.IconScheduler);
+            }, System.Threading.Tasks.TaskScheduler.Default);
         }
 
         [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);

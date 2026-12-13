@@ -17,6 +17,9 @@ using Xunit;
 
 namespace Roda.Settings.Tests
 {
+    // Same collection as AutoTranslateRunTests: both switch the shared AutoTranslate.LanguageShown, so they must not run
+    // at the same time (in parallel this class set en_US while the window test waited, and its texts stayed English).
+    [Collection("Language shown")]
     public class LanguageTests
     {
         private static readonly Lazy<Dictionary<string, Dictionary<string, string>>> Tables = new(() =>
@@ -36,6 +39,22 @@ namespace Roda.Settings.Tests
                 .Where(k => !Language.nb_NO.ContainsKey(k) && !(Norwegian.TryGetValue(k, out string v) && !string.IsNullOrEmpty(v)))
                 .OrderBy(k => k).ToList();
             Assert.True(missing.Count == 0, "DisplayString keys with no Norwegian (add them to nb_NO in texts.json):\n" + string.Join("\n", missing));
+        }
+
+        [Fact]
+        public void Texts_follow_the_language_Roda_started_in_not_the_saved_setting()
+        {
+            string before = AutoTranslate.LanguageShown;
+            try
+            {
+                AutoTranslate.LanguageShown = "nb_NO";
+                Assert.Equal("Innstillinger", AutoTranslate.Text("Settings"));
+                Assert.Equal("Innstillinger", DisplayString.Translate("Settings"));
+                Assert.Equal("Gjennomsiktighet:", AutoTranslate.Text("See-through:"));
+                AutoTranslate.LanguageShown = "en_US";
+                Assert.Equal("Settings", AutoTranslate.Text("Settings"));
+            }
+            finally { AutoTranslate.LanguageShown = before; }
         }
 
         [Fact]

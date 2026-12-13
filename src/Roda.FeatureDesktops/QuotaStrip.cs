@@ -1,8 +1,10 @@
 // Roda addition (new file, 12 Dec 2026; card 2751A, Erlend's answer A of 12 Dec 2026 and the placement he picked from the
 // mockups: "A, on the bar"). Licensed under the Apache License 2.0.
 // The Code room's quota strip, drawn on the right of the room's bar, before the layout button:
-//   5 h [bar] 45%   Week [bar] 27%        (dim, and "read 3 h ago" after it, when the reading is old)
-//   Quota unknown                          (dim, when there is no reading)
+//   5 h  [bar] 45%      (two rows beneath each other, 12 Dec 2026: Erlend, "make the 5h and weekly quota stand
+//   Week [bar] 27%       beneath each other. We can spend two lines on each bar"; dim, with "read 3 h ago" to the
+//                        right of both rows, when the reading is old)
+//   Quota unknown        (dim, when there is no reading)
 // The hover box carries the label, the reset times and the age. Its own class so the drawing can be rendered and
 // looked at without a bar (the roda-quota-strip scratch harness).
 
@@ -13,17 +15,18 @@ using System.Windows.Media;
 
 namespace Roda.FeatureDesktops
 {
-    public sealed class QuotaStrip : StackPanel
+    public sealed class QuotaStrip : Grid
     {
         private static readonly Brush Track = Frozen(Color.FromArgb(0x40, 0x9A, 0xA8, 0xC7));
         private static readonly Brush Fill = Frozen(Color.FromRgb(0x8A, 0xB4, 0xF8));
         private static readonly Brush High = Frozen(Color.FromRgb(0xF2, 0xB8, 0x4B));   // 80% and over, as the jobs' limit example
 
+        private const double TextSize = 10.5, BarWidth = 40, BarHeight = 5;   // two rows of about 13 px fit the 30 px bar
+
         private string _shown;
 
         public QuotaStrip()
         {
-            Orientation = Orientation.Horizontal;
             VerticalAlignment = VerticalAlignment.Center;
             Margin = new Thickness(0, 0, 10, 0);
             Background = Brushes.Transparent;   // the whole strip, bars included, takes the hover
@@ -50,24 +53,41 @@ namespace Roda.FeatureDesktops
             if (q.Key == _shown) return;
             _shown = q.Key;
             Children.Clear();
+            RowDefinitions.Clear();
+            ColumnDefinitions.Clear();
             Opacity = q.Dim || q.Unknown ? 0.55 : 1;
 
             if (q.Unknown) Children.Add(Text("Quota unknown", 0));
             else
             {
+                // One row per window, beneath each other: name, bar, percent; the bars line up. The age note, when
+                // there is one, stands to the right of both rows.
+                for (int c = 0; c < 4; c++) ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                int row = 0;
                 foreach (BarQuotaWindow w in q.Windows)
                 {
-                    Children.Add(Text(w.Name, 5));
-                    var track = new Border { Width = 34, Height = 6, CornerRadius = new CornerRadius(3), Background = Track, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0) };
+                    RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    Place(Text(w.Name, 5), row, 0);
+                    var track = new Border { Width = BarWidth, Height = BarHeight, CornerRadius = new CornerRadius(BarHeight / 2), Background = Track, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0) };
                     if (w.Percent != null)
                     {
                         double p = Math.Max(0, Math.Min(100, w.Percent.Value));
-                        track.Child = new Border { Width = 34 * p / 100, Height = 6, CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Background = p >= 80 ? High : Fill };
+                        track.Child = new Border { Width = BarWidth * p / 100, Height = BarHeight, CornerRadius = new CornerRadius(BarHeight / 2), HorizontalAlignment = HorizontalAlignment.Left, Background = p >= 80 ? High : Fill };
                     }
-                    Children.Add(track);
-                    Children.Add(Text(w.Text, 12));
+                    Place(track, row, 1);
+                    var pct = Text(w.Text, 0);
+                    pct.MinWidth = 28;
+                    pct.TextAlignment = TextAlignment.Right;
+                    Place(pct, row, 2);
+                    row++;
                 }
-                if (!string.IsNullOrEmpty(q.AgeNote)) Children.Add(Text(q.AgeNote, 0));
+                if (!string.IsNullOrEmpty(q.AgeNote))
+                {
+                    var age = Text(q.AgeNote, 0);
+                    age.Margin = new Thickness(8, 0, 0, 0);
+                    Place(age, 0, 3);
+                    Grid.SetRowSpan(age, Math.Max(1, row));
+                }
             }
 
             var box = new StackPanel();
@@ -77,9 +97,16 @@ namespace Roda.FeatureDesktops
             ToolTipService.SetShowDuration(this, int.MaxValue);
         }
 
+        private void Place(UIElement e, int row, int column)
+        {
+            Grid.SetRow(e, row);
+            Grid.SetColumn(e, column);
+            Children.Add(e);
+        }
+
         private static TextBlock Text(string s, double right)
         {
-            var t = new TextBlock { Text = s, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, right, 0) };
+            var t = new TextBlock { Text = s, FontSize = TextSize, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, right, 0) };
             t.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             return t;
         }

@@ -65,26 +65,23 @@ namespace Roda.MenuBar
                     if (!_asked && !(App is null))
                     {
                         _asked = true;
-                        System.Threading.Tasks.Task.Factory.StartNew(LoadIcon, System.Threading.CancellationToken.None,
-                            System.Threading.Tasks.TaskCreationOptions.None, ManagedShell.Common.Helpers.IconHelper.IconScheduler);
+                        // 2833 (B2): on Roda's icon worker, with a time limit per icon
+                        Roda.Common.IconWork.Shared.Run(App.IconKind, LoadIcon).ContinueWith(done =>
+                        {
+                            if (done.Status != System.Threading.Tasks.TaskStatus.RanToCompletion || done.Result == null) return;
+                            _icon = done.Result;
+                            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
+                        }, System.Threading.Tasks.TaskScheduler.Default);
                     }
                     return _icon;
                 }
             }
 
-            private void LoadIcon()
+            private ImageSource LoadIcon()
             {
-                try
-                {
-                    ImageSource icon = App.GetIconImageSource(ManagedShell.Common.Enums.IconSize.Large);
-                    if (icon != null && !icon.IsFrozen && icon.CanFreeze) icon.Freeze();
-                    _icon = icon;
-                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
-                }
-                catch (Exception ex)
-                {
-                    ManagedShell.Common.Logging.ShellLogger.Debug($"ProgramsMenu: no icon for {App.Name}: {ex.Message}");
-                }
+                ImageSource icon = App.GetIconImageSource(ManagedShell.Common.Enums.IconSize.Large);
+                if (icon != null && !icon.IsFrozen && icon.CanFreeze) icon.Freeze();
+                return icon;
             }
         }
 
@@ -125,20 +122,6 @@ namespace Roda.MenuBar
             RebuildGroups();
         }
 
-        private void top_DragOver(object sender, DragEventArgs e)
-        {
-            if (!e.Data.GetDataPresent(DragFormat)) return;
-            e.Effects = DragDropEffects.Move;
-            e.Handled = true;
-        }
-
-        private void top_Drop(object sender, DragEventArgs e)
-        {
-            if (!e.Data.GetDataPresent(DragFormat)) return;
-            e.Handled = true;
-            PutOnTop(e.Data.GetData(DragFormat) as ApplicationInfo);
-        }
-
         private static double TopWidthFor(int columns) => Math.Max(3, columns) * ColumnWidth;
 
         /// <summary>The height of the strip on top of a menu so many columns wide.</summary>
@@ -163,7 +146,15 @@ namespace Roda.MenuBar
             if (_editing) tiles.Add(_tiles.FirstOrDefault(t => t.IsPlus && t.IsAdding == _adding) ?? new ProgramsMenuTile(null) { IsAdding = _adding });
             if (tiles.SequenceEqual(_tiles)) return;
             _tiles = tiles;
+            KeepFocusOutOf(topList);
             topList.ItemsSource = tiles;
+        }
+
+        /// <summary>Roda (12 Dec 2026): a row pressed in the open menu has the keyboard; made anew, it is gone, the keyboard
+        /// leaves the menu and the menu closes (after a drag in edit mode). The search box takes it first.</summary>
+        private void KeepFocusOutOf(ItemsControl list)
+        {
+            if (Keyboard.FocusedElement is Visual focused && list.IsAncestorOf(focused)) txtSearch.Focus();
         }
         #endregion
 
@@ -332,6 +323,7 @@ namespace Roda.MenuBar
             {
                 _builtFrom = from;
                 _columns = columns;
+                KeepFocusOutOf(groupedProgramsList);
                 groupedProgramsList.ItemsSource = columns;
             }
             ApplyMarks();

@@ -131,6 +131,16 @@ namespace Roda.AppGrabber.Tests
         }
 
         [Fact]
+        public void A_program_removed_from_the_menu_stays_off_the_top_while_its_desktop_shortcut_is_there()
+        {
+            // "Remove from list" hides the menu's entry; the installed copy and the desktop shortcut must not bring it back
+            var entry = App("MPC-HC x64", @"C:\MPC-HC\mpc-hc64.exe", "", "MPC-HC x64");
+            entry.IsHidden = true;
+            var desktop = new[] { new ApplicationInfo { Name = "MPC-HC x64", Path = @"C:\Users\u\Desktop\MPC-HC x64.lnk", Target = @"C:\MPC-HC\mpc-hc64.exe" } };
+            Assert.Empty(TopPrograms.Choose(new ApplicationInfo[0], desktop, new[] { entry }, new TopChoices()));
+        }
+
+        [Fact]
         public void The_taskbar_order_is_found_in_Windows_own_data()
         {
             byte[] data = new byte[] { 1, 2, 3 }.Concat(Encoding.Unicode.GetBytes("Zed.lnk..Fox.lnk")).ToArray();
