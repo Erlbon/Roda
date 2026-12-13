@@ -1092,6 +1092,8 @@ Rule: no cryptography of our own. Every algorithm comes from Windows or .NET, or
 | Backup and a new PC | Off by default. On: an export encrypted with a passphrase of the user's (Argon2id). Without it: sign in again on the new PC | Open: offer a backup at all |
 | Before release | Tests for the security parts, including attempts to break them; an outside review of Spoke-Ego, whose code stays small enough for one | - |
 
+Helium and Spoke-Ego (Erlend, 13 Dec 2026, when Helium joined the recommended programs, 3ae): "This is a better browser to offer our users than Chrome, and we can use that to build our ego integration connections". How Spoke-Ego's connections use Helium is not designed yet; it is settled when Spoke-Ego is planned.
+
 ### 3z: open source to use, and what we build ourselves
 
 Licences as found on 9 Dec 2026 by listing, to be checked again in each repository before use. MIT, BSD, ISC and
@@ -1319,6 +1321,7 @@ by id and source, never by name. W11PPI uses the same engine through `capio.exe`
 | How Roda uses the engine | Spoke-Capio is Apache 2.0 like Roda, so Roda uses its class library in-process, as with Spoke-Vigil (2508A, 2510B), not only through `capio.exe`. Section 5's rule 3 (no project reference to an engine) is meant for engines under another licence |
 | Desktop build only | RodaPE has none of it (the projects are referenced only when `RodaPE` is not true) |
 | Still open | A live Chocolatey install through the UAC prompt (not tried yet); the program list grows by hand (every id checked against winget and Chocolatey on 10 Dec 2026; FileZilla is Chocolatey-only, winget no longer has it) |
+| Helium (13 Dec 2026) | Added as the first web browser on the list (Erlend: "I was thinking making it a recommended program to be installed"; "This is a better browser to offer our users than Chrome"). Helium (github.com/imputnet/helium) is a Chromium browser built on ungoogled-chromium, GPL-3.0, so a program of its own beside Roda, never code in it. winget `ImputNet.Helium` installs Helium's own GitHub release; Chocolatey `helium` is a community package (Mateleo/helium-chocolatey), the last route. Chrome stays on the list. Not forked: a Chromium build and its release pace are not a shell's work |
 
 ## 3af. Decided Yes: fewer wake-ups in an idle Roda (11 Dec 2026, cards 2690-2698, worklist W10)
 

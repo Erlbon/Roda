@@ -10,6 +10,7 @@
 #   note        one short line shown under the name
 #
 # id	source	choco	categories	name	note
+ImputNet.Helium	winget	helium	Network;WebBrowser	Helium	Chromium web browser without Google's services
 Mozilla.Firefox	winget	firefox	Network;WebBrowser	Firefox	Web browser from Mozilla
 Google.Chrome	winget	googlechrome	Network;WebBrowser	Google Chrome	Web browser from Google
 Mozilla.Thunderbird	winget	thunderbird	Network;Email	Thunderbird	Mail, calendar and news
