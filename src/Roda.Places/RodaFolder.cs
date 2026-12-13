@@ -2,13 +2,14 @@
 // Every place Roda keeps something, asked here and nowhere else (Erlend, 12 Dec 2026: one Roda folder for all content,
 // anywhere the user chooses, "less Windows-like, and more portable"; ROADMAP section 3al).
 //
-// Step 1 moves nothing: the places are the ones Roda used before, only named here once.
 //   Root           the Roda folder: C:\Roda (the system drive's root) by default; large files and parts (2642B)
-//   LocalData      %LOCALAPPDATA%\Roda: settings.json, Logs, updates and other small files (into Root with 2774B)
-//   RoamingData    %APPDATA%\Roda: the Programs menu and stacks files (into Root with 2774B)
+//   System         Root\System: Roda itself, one copy for the PC (2775A, step 5)
+//   Home           Root\Home\<account>: settings.json, Logs, the Programs menu, stacks and other small files (2775A)
 //   Spokes         Root\Spokes\<Name>, one folder per Spoke (2771B, step 2)
 // Step 3 (13 Dec 2026): the chosen folder (2773), kept in HKCU\Software\Roda; RodaFolderMove moves the contents (2772A).
-// Step 5 changes only this file: everything in Root (2774B).
+// Step 5 (13 Dec 2026): Roda finds its folder from where it runs (2776A): Roda.exe in <folder>\System means <folder>.
+// Only such a Roda keeps its small files in Home; a Roda run from elsewhere (a build being tested, the tests) keeps the
+// profile's places until an installed Roda moved them, so a test run never moves anybody's settings. RodaPE keeps its own.
 using System;
 using System.IO;
 using System.Linq;
@@ -20,33 +21,34 @@ namespace Roda.Places
     public static class RodaFolder
     {
         public const string Name = "Roda";
+        public const string SystemName = "System";
+        public const string HomeName = "Home";
 
-        /// <summary>For tests: a Roda folder of their own instead of C:\Roda.</summary>
+        /// <summary>For tests, and for the move window (which reads from the old folder): a Roda folder of their own.</summary>
         public static string? RootOverride { get; set; }
 
-        /// <summary>For tests: a folder of their own instead of %LOCALAPPDATA%\Roda and %APPDATA%\Roda.</summary>
+        /// <summary>For tests: a folder of their own instead of Home and the profile's places.</summary>
         public static string? DataOverride { get; set; }
 
         /// <summary>C:\Roda on the system drive, the default Roda folder.</summary>
         public static string DefaultRoot => Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\", Name);
 
-        // Beside the setup's Install_Dir, so the setup reads it too (2773); not in settings.json, which moves into the
-        // folder itself with 2774B.
+        // Beside the setup's Install_Dir, so the setup and the Spokes read it too (2773, 2776A).
         public const string ChoiceKey = @"Software\Roda";
         public const string ChoiceValue = "Folder";
 
-        private static string _chosen;
+        private static string? _chosen;
         private static bool _chosenRead;
 
         /// <summary>The folder the user chose (2773); null while nobody has chosen, and C:\Roda is used.</summary>
-        public static string Chosen
+        public static string? Chosen
         {
             get
             {
                 if (!_chosenRead)
                 {
                     using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(ChoiceKey);
-                    string value = key?.GetValue(ChoiceValue) as string;
+                    string? value = key?.GetValue(ChoiceValue) as string;
                     _chosen = string.IsNullOrWhiteSpace(value) ? null : value.TrimEnd('\\');
                     _chosenRead = true;
                 }
@@ -58,11 +60,15 @@ namespace Roda.Places
         public static bool IsChosen => Chosen != null;
 
         /// <summary>2773, step 4: what the first put in the folder does. Go on when a folder is set; keep the folder
-        /// quietly when it already holds Roda's things (put there before Roda asked); else ask.</summary>
+        /// quietly when it already holds Roda's things (put there before Roda asked); else ask. Roda itself and the
+        /// accounts' small files (System, Home) do not count: they are there from the first start.</summary>
         public static FolderStep FirstPut(bool chosen, string root)
         {
             if (chosen) return FolderStep.Go;
-            return Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any() ? FolderStep.KeepQuietly : FolderStep.Ask;
+            bool things = Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root)
+                .Any(e => !Path.GetFileName(e).Equals(SystemName, StringComparison.OrdinalIgnoreCase)
+                       && !Path.GetFileName(e).Equals(HomeName, StringComparison.OrdinalIgnoreCase));
+            return things ? FolderStep.KeepQuietly : FolderStep.Ask;
         }
 
         /// <summary>Keeps <paramref name="folder"/> as the Roda folder. Moving what is in it is RodaFolderMove's.</summary>
@@ -75,16 +81,81 @@ namespace Roda.Places
             _chosenRead = true;
         }
 
-        /// <summary>The Roda folder: machines, QEMU, drivers, Android, parts.</summary>
-        public static string Root => RootOverride ?? Chosen ?? DefaultRoot;
+        /// <summary>2776A: the Roda folder this Roda runs from (Roda.exe in &lt;folder&gt;\System), or null.</summary>
+        public static string? FromProgram =>
+#if RODAPE
+            null;
+#else
+            RootOf(AppContext.BaseDirectory);
+#endif
 
-        /// <summary>%LOCALAPPDATA%\Roda today: settings.json, Logs, Updates, web data, AI profiles and pictures.</summary>
-        public static string LocalData => DataOverride != null ? Path.Combine(DataOverride, "Local")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);
+        internal static string? RootOf(string programFolder)
+        {
+            string dir = programFolder.TrimEnd('\\');
+            return Path.GetFileName(dir).Equals(SystemName, StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(dir) : null;
+        }
 
-        /// <summary>%APPDATA%\Roda today: AppConfig.xml and StacksConfig.xml.</summary>
-        public static string RoamingData => DataOverride != null ? Path.Combine(DataOverride, "Roaming")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
+        /// <summary>2776A: the note in the registry follows the folder Roda runs from, for the setup and the Spokes.
+        /// True when it changed.</summary>
+        public static bool NoteWhereRodaRuns()
+        {
+            string? here = FromProgram;
+            if (here == null || string.Equals(here, Chosen, StringComparison.OrdinalIgnoreCase)) return false;
+            Choose(here);
+            return true;
+        }
+
+        /// <summary>The Roda folder: Roda itself, the accounts' homes, machines, QEMU, drivers, Android, parts.</summary>
+        public static string Root => RootOverride ?? FromProgram ?? Chosen ?? DefaultRoot;
+
+        /// <summary>Root\System: Roda itself (2775A).</summary>
+        public static string SystemFolder => Path.Combine(Root, SystemName);
+
+        /// <summary>Root\Home: one folder per account (2775A).</summary>
+        public static string HomeFolder => Path.Combine(Root, HomeName);
+
+        /// <summary>Root\Home\&lt;account&gt;: this account's settings, logs and lists (2775A).</summary>
+        public static string Home => Path.Combine(HomeFolder, Environment.UserName);
+
+        /// <summary>Where Roda kept its small files before 2775A: %LOCALAPPDATA%\Roda and %APPDATA%\Roda.</summary>
+        public static string OldLocalData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name);
+        public static string OldRoamingData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
+
+        private static bool? _usesHome;
+
+        private static bool UsesHome => _usesHome ??= UsesHomeFor(FromProgram, Home);
+
+        /// <summary>An installed Roda (one that runs from a Roda folder) keeps its small files in Home; any other Roda
+        /// only once an installed one has put settings there.</summary>
+        internal static bool UsesHomeFor(string? fromProgram, string home) =>
+#if RODAPE
+            false;
+#else
+            fromProgram != null || File.Exists(Path.Combine(home, "settings.json"));
+#endif
+
+        /// <summary>Home (2775A), or %LOCALAPPDATA%\Roda for a Roda that does not use it yet: settings.json, Logs,
+        /// Updates, web data, AI profiles and pictures.</summary>
+        public static string LocalData => DataOverride != null ? Path.Combine(DataOverride, "Local") : UsesHome ? Home : OldLocalData;
+
+        /// <summary>Home (2775A), or %APPDATA%\Roda: AppConfig.xml and StacksConfig.xml.</summary>
+        public static string RoamingData => DataOverride != null ? Path.Combine(DataOverride, "Roaming") : UsesHome ? Home : OldRoamingData;
+
+        /// <summary>Makes Home\&lt;account&gt; when it is missing. Home is shared (each account makes its own folder
+        /// there, which is then its alone); a drive without permissions (a FAT stick) just gets the folders.</summary>
+        public static string EnsureHome()
+        {
+            string home = Home;
+            if (Directory.Exists(home)) return home;
+            if (!Directory.Exists(HomeFolder))
+            {
+                Directory.CreateDirectory(HomeFolder);
+                try { RodaFolderAccess.SetShared(HomeFolder); }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is PlatformNotSupportedException || e is InvalidOperationException) { }
+            }
+            Directory.CreateDirectory(home);
+            return home;
+        }
 
         /// <summary>The Roda folder's Spokes: one folder per Spoke, Spokes\&lt;Name&gt; (2771B).</summary>
         public static string Spokes => Path.Combine(Root, "Spokes");

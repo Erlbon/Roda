@@ -1,5 +1,6 @@
 // Roda addition (2 Dec 2026, card 439A). Licensed under the Apache License 2.0, like the rest of this tree.
-// Roda's own data places, and the one-time move from Cairo's names:
+// Roda's own data places, and the one-time move from Cairo's names. Since 2775A (13 Dec 2026) an installed Roda keeps
+// all three in <Roda folder>\Home\<account> (Roda.Places.RodaFolder) and moves them there once:
 //   %LOCALAPPDATA%\Roda            settings.json, Logs, Themes   (was %LOCALAPPDATA%\Cairo Desktop)
 //   %APPDATA%\Roda\AppConfig.xml   Programs menu categories      (was %APPDATA%\CairoAppConfig.xml)
 //   %APPDATA%\Roda\StacksConfig.xml  stacks                      (was %APPDATA%\CairoStacksConfig.xml)
@@ -54,8 +55,10 @@ namespace Roda.Common
 
         public static string OldStacksConfigFile => Path.Combine(RoamingAppData, "CairoStacksConfig.xml");
 
-        /// <summary>Once per run: when %LOCALAPPDATA%\Roda does not exist and %LOCALAPPDATA%\Cairo Desktop does,
-        /// creates the new folder and copies settings.json into it. Never throws.</summary>
+        /// <summary>Once per run. 2775A: a Roda that runs from its folder's System moves %LOCALAPPDATA%\Roda and
+        /// %APPDATA%\Roda into Home\&lt;account&gt; while Home has no settings yet (W11PPI's info-stamp.json stays: its
+        /// own script reads it there). Then, when there are still no settings and %LOCALAPPDATA%\Cairo Desktop has some,
+        /// they are copied over. Never throws.</summary>
         public static void MigrateDataFolderOnce()
         {
             lock (_migrateLock)
@@ -66,23 +69,61 @@ namespace Roda.Common
                 try
                 {
                     string newFolder = NewDataFolder;
-                    if (Directory.Exists(newFolder) || !Directory.Exists(OldDataFolder)) return;
+                    string newSettings = Path.Combine(newFolder, "settings.json");
+#if !RODAPE
+                    if (Roda.Places.RodaFolder.DataOverride == null && Roda.Places.RodaFolder.FromProgram != null)
+                    {
+                        Roda.Places.RodaFolder.EnsureHome();
+                        if (!File.Exists(newSettings))
+                        {
+                            MoveInto(Roda.Places.RodaFolder.OldLocalData, newFolder, "info-stamp.json");
+                            MoveInto(Roda.Places.RodaFolder.OldRoamingData, newFolder, null);
+                        }
+                    }
+#endif
+                    string oldSettings = Path.Combine(OldDataFolder, "settings.json");
+                    if (File.Exists(newSettings) || !File.Exists(oldSettings)) return;
 
                     Directory.CreateDirectory(newFolder);
-                    string oldSettings = Path.Combine(OldDataFolder, "settings.json");
-                    string newSettings = Path.Combine(newFolder, "settings.json");
-                    if (File.Exists(oldSettings))
-                    {
-                        File.Copy(oldSettings, newSettings, false);
-                        ShellLogger.Info($"RodaPaths: copied {oldSettings} to {newSettings} (one-time move from the old name).");
-                    }
+                    File.Copy(oldSettings, newSettings, false);
+                    ShellLogger.Info($"RodaPaths: copied {oldSettings} to {newSettings} (one-time move from the old name).");
                 }
                 catch (Exception ex)
                 {
-                    ShellLogger.Warning($"RodaPaths: could not copy the old settings from {OldDataFolder}: {ex.Message}");
+                    ShellLogger.Warning($"RodaPaths: could not move the old settings into {NewDataFolder}: {ex.Message}");
                 }
             }
         }
+
+#if !RODAPE
+        /// <summary>Moves each file and folder of <paramref name="from"/> into <paramref name="to"/>, one by one, so one
+        /// that is in use stays (logged) and the rest still arrive. A name already in <paramref name="to"/> stays too.</summary>
+        internal static void MoveInto(string from, string to, string keep)
+        {
+            if (!Directory.Exists(from)) return;
+            int moved = 0;
+            foreach (string src in Directory.GetFileSystemEntries(from))
+            {
+                string name = Path.GetFileName(src);
+                if (name.Equals(keep, StringComparison.OrdinalIgnoreCase)) continue;
+                string dst = Path.Combine(to, name);
+                try
+                {
+                    if (File.Exists(dst) || Directory.Exists(dst)) throw new IOException($"{dst} is there already");
+                    if (File.Exists(src)) File.Move(src, dst);
+                    else Roda.Places.RodaFolderMove.Move(src, dst, null, null, System.Threading.CancellationToken.None);
+                    moved++;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    ShellLogger.Warning($"RodaPaths: {src} stays where it is: {ex.Message}");
+                }
+            }
+            try { Directory.Delete(from); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }   // something stayed
+            ShellLogger.Info($"RodaPaths: moved {moved} of Roda's files and folders from {from} into {to} (2775A).");
+        }
+#endif
 
         /// <summary>The file to read: the new one when it exists, otherwise the old one when that exists, otherwise
         /// the new one (so "not found" logic sees the new name).</summary>

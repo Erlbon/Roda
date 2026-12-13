@@ -12,6 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Roda.Common;
 using Roda.Common.Localization;
 using Xunit;
 
@@ -53,6 +54,35 @@ namespace Roda.Settings.Tests
                 Assert.Equal("Gjennomsiktighet:", AutoTranslate.Text("See-through:"));
                 AutoTranslate.LanguageShown = "en_US";
                 Assert.Equal("Settings", AutoTranslate.Text("Settings"));
+            }
+            finally { AutoTranslate.LanguageShown = before; }
+        }
+
+        [Fact]
+        public void A_text_can_be_had_in_a_named_language_whatever_language_is_shown()
+        {
+            string before = AutoTranslate.LanguageShown;
+            try
+            {
+                AutoTranslate.LanguageShown = "en_US";
+                Assert.Equal("Roda starter på nytt på dette språket når du trykker Begynn å bruke Roda.", DisplayString.In("nb_NO", "sSetup_LanguageAtStart"));
+                AutoTranslate.LanguageShown = "nb_NO";
+                Assert.Equal("Roda restarts in this language when you press Start using Roda.", DisplayString.In("en_US", "sSetup_LanguageAtStart"));
+                Assert.Equal("Roda starter på nytt på dette språket når du trykker Begynn å bruke Roda.", DisplayString.sSetup_LanguageAtStart);
+            }
+            finally { AutoTranslate.LanguageShown = before; }
+        }
+
+        [Fact]
+        public void The_see_through_steps_have_their_own_Norwegian_and_English_stays_English()
+        {
+            string before = AutoTranslate.LanguageShown;
+            try
+            {
+                AutoTranslate.LanguageShown = "nb_NO";
+                Assert.Equal(new[] { "Av", "Lett", "Middels", "Sterk" }, Enum.GetValues(typeof(SeeThroughStep)).Cast<SeeThroughStep>().Select(ThemeModes.StepName));
+                AutoTranslate.LanguageShown = "en_US";
+                Assert.Equal(new[] { "Off", "Light", "Medium", "Strong" }, Enum.GetValues(typeof(SeeThroughStep)).Cast<SeeThroughStep>().Select(ThemeModes.StepName));
             }
             finally { AutoTranslate.LanguageShown = before; }
         }

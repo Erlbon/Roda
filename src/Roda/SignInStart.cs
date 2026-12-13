@@ -88,6 +88,40 @@ namespace Roda
             return done;
         }
 
+        /// <summary>2777A: a Run value or sign-in task naming a Roda.exe that is no longer this one (the Roda folder
+        /// moved) names this one.</summary>
+        internal static void FollowRoda()
+        {
+            string exe = Environment.ProcessPath;
+            try
+            {
+                using var run = Registry.CurrentUser.OpenSubKey(RunKey, true);
+                string value = (run?.GetValue(RunValue) as string)?.Trim().Trim('"');
+                if (value != null && !value.Equals(exe, StringComparison.OrdinalIgnoreCase))
+                {
+                    run.SetValue(RunValue, "\"" + exe + "\"");
+                    Log($"The Run value named {value}; it names {exe} now.");
+                }
+            }
+            catch (Exception ex) { Log($"Could not change the Run key: {ex.Message}"); }
+
+            string task = TaskProgram();
+            if (task != null && !task.Equals(exe, StringComparison.OrdinalIgnoreCase) && RegisterTask(exe))
+                Log($"The sign-in task named {task}; it names {exe} now.");
+        }
+
+        private static string TaskProgram()
+        {
+            dynamic service = null;
+            try
+            {
+                service = Connect();
+                return ((string)service.GetFolder("\\").GetTask(SignInStartTask.TaskName).Definition.Actions.Item(1).Path)?.Trim('"');
+            }
+            catch { return null; }   // no such task, or no Task Scheduler
+            finally { Release(service); }
+        }
+
         /// <summary>Once Roda is up: a Run value an earlier Roda wrote becomes the task.</summary>
         internal static void MoveRunValue() => ThreadPool.QueueUserWorkItem(_ =>
         {
