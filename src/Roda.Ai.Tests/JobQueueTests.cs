@@ -282,6 +282,65 @@ namespace Roda.Ai.Tests
         }
 
         [Theory]
+        [InlineData(45, 45)]
+        [InlineData(null, 0)]
+        public void TheTimeLimitIsWrittenInMinutesAndNoLimitIsZero(int? asked, int written)
+        {
+            string id = JobQueue.Enqueue(_root, Form(j => j.TimeLimitMinutes = asked), Now);
+            var raw = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(_root, "queue", id + ".json")));
+            Assert.Equal(written, (int)raw["timeLimitMinutes"]);
+        }
+
+        [Fact]
+        public void TheFormRefusesATimeLimitOfZeroMinutes() =>
+            Assert.Equal("The time limit must be a whole number of minutes", JobQueue.Validate(Form(j => j.TimeLimitMinutes = 0)));
+
+        private string Ended(string id, string state)
+        {
+            string job = Claude(id, true, condition: @"{ ""type"": ""after"", ""at"": ""2026-12-12T09:00:00"" }");
+            job = job.Substring(0, job.LastIndexOf('}'));   // the job object's own closing brace
+            return Put("done", id, job + @", ""state"": """ + state + @""", ""note"": ""x"", ""endedAt"": ""2026-12-12 19:00:00"", ""startedAt"": ""2026-12-12 18:50:00"", ""runnerPid"": 1234 }");
+        }
+
+        [Fact]
+        public void ALostJobRunsAgainAsANewJobThatWaitsForAllowAndKeepsItsPrompt()
+        {
+            Ended("20261212-180000-lost", "lost");
+            Assert.True(Assert.Single(JobQueue.Read(_root, Now).Today).CanRerun);
+
+            string id = JobQueue.Rerun(_root, "20261212-180000-lost", Now);
+
+            Assert.Equal("20261212-193000-lost", id);
+            var raw = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(_root, "queue", id + ".json")));
+            Assert.Equal("Read the README and list three problems.", (string)raw["action"]["stdin"]);
+            Assert.Null(raw["condition"]);
+            Assert.Null(raw["allowedAt"]);
+            Assert.Null(raw["state"]);
+            Assert.Null(raw["runnerPid"]);
+            Assert.Null(raw["endedAt"]);
+            Assert.Equal(id, (string)raw["id"]);
+            JobQueueSnapshot s = JobQueue.Read(_root, Now);
+            Assert.Single(s.Waiting);
+            Assert.Single(s.Today);   // the record of what happened stays
+        }
+
+        [Fact]
+        public void OnlyALostOrFailedJobWhoseFileSaysWhatToRunCanRunAgain()
+        {
+            Ended("20261212-180000-ok", "done");
+            Ended("20261212-180100-cancelled", "cancelled");
+            Put("done", "20261212-180200-stub", @"{ ""id"": ""20261212-180200-stub"", ""agent"": ""script"", ""state"": ""failed"", ""note"": ""unreadable job file"", ""endedAt"": ""2026-12-12 19:00:00"" }");
+
+            Assert.Null(JobQueue.Rerun(_root, "20261212-180000-ok", Now));
+            Assert.Null(JobQueue.Rerun(_root, "20261212-180100-cancelled", Now));
+            Assert.Null(JobQueue.Rerun(_root, "20261212-180200-stub", Now));
+            Assert.Null(JobQueue.Rerun(_root, "20261212-999999-gone", Now));
+            Assert.Null(JobQueue.Rerun(_root, @"..\done\20261212-180000-ok", Now));
+            Assert.False(Directory.Exists(Path.Combine(_root, "queue")));
+            Assert.DoesNotContain(JobQueue.Read(_root, Now).Today, e => e.CanRerun);
+        }
+
+        [Theory]
         [InlineData("", "Read it", "Enter a name for the job")]
         [InlineData("!!!", "Read it", "Enter a name for the job")]
         [InlineData("review", "  ", "Enter the prompt")]
