@@ -3269,6 +3269,7 @@
   "Restart Roda to finish the light theme": "Start Roda på nytt for å fullføre det lyse temaet",
   "This version of Windows keeps Roda's menus dark until Roda starts again.": "Denne versjonen av Windows holder Rodas menyer mørke til Roda starter på nytt.",
   "Restart Roda": "Start Roda på nytt",
+  "Roda starts again in the new language when you close this window.": "Roda starter på nytt på det nye språket når du lukker dette vinduet.",
   "as your desktop": "som skrivebordet ditt",
   "beside {0}": "ved siden av {0}",
   "On this PC since {0}": "På denne PC-en siden {0}",
@@ -6158,6 +6159,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Drawing failed on the graphics card; Roda draws in software from now on.": "log (RodaApplication, 3013A)",
   "Windows 10": "name (the registry's ProductName prefix that RodaCardText.WindowsName corrects on Windows 11)",
   "Windows 11": "name (Windows' name on the Roda menu's card, RodaCardText.WindowsName)",
   "Roda {0}": "name (Roda and its version on the Roda menu's card)",

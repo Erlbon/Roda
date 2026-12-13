@@ -164,7 +164,6 @@ namespace Roda
             foreach (string f in left) ShellLogger.Warning($"Roda folder: left in the old place (another account's): {f}");
             foreach (string f in failed) ShellLogger.Warning($"Roda folder: not changed to the new place: {f}");
 
-            saveChanges();
             _rodaApplication.RestartRoda();
         }
 

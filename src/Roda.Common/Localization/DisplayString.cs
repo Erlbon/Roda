@@ -473,13 +473,11 @@ namespace Roda.Common.Localization
 
         public static string sSettings_Appearance => getString();
 
-        public static string sSettings_Advanced => getString();
 
         public static string sSettings_Behavior => getString();
 
         public static string sSettings_Default => getString();
 
-        public static string sSettings_RestartRoda => getString();
 
         public static string sSettings_Restarting => getString();
 
@@ -492,9 +490,7 @@ namespace Roda.Common.Localization
 
         public static string sSettings_General_ThemeTooltip => getString();
 
-        public static string sSettings_General_TimeFormat => getString();
 
-        public static string sSettings_General_TimeFormatTooltip => getString();
 
 
 
@@ -502,9 +498,7 @@ namespace Roda.Common.Localization
 
         public static string sSettings_General_ShowFileExtensions => getString();
 
-        public static string sSettings_General_ForceSoftwareRendering => getString();
 
-        public static string sSettings_General_FileManager => getString();
 
         public static string sSettings_General_FoldersOpenDesktopOverlay => getString();
 
@@ -654,29 +648,18 @@ namespace Roda.Common.Localization
 
         public static string sSettings_Taskbar_MultiMonMode_PerMonitor => getString();
 
-        public static string sSettings_Advanced_LoggingLevel => getString();
 
-        public static string sSettings_Advanced_Shell => getString();
 
-        public static string sSettings_Advanced_RodaIsShell => getString();
 
-        public static string sSettings_Advanced_ExplorerIsShell => getString();
 
-        public static string sSettings_Advanced_SetRodaAsShell => getString();
 
-        public static string sSettings_Advanced_SetExplorerAsShell => getString();
 
-        public static string sSettings_Advanced_ShellChanged => getString();
 
-        public static string sSettings_Advanced_ShellChangedText => getString();
 
-        public static string sSettings_Advanced_LogOffNow => getString();
 
-        public static string sSettings_Advanced_LogOffLater => getString();
 
         public static string sSettings_Advanced_OpenLogsFolder => getString();
 
-        public static string sSettings_Advanced_AutoHideShowDelayMs => getString();
 
 
 

@@ -37,6 +37,16 @@ namespace Roda
         internal static IServiceProvider Services => _host?.Services;
         private static System.Threading.Mutex _rodaMutex;
 
+        // 3013A (13 Dec 2026): the logging level is no longer a setting. This file is there while Roda runs and goes when
+        // it ends cleanly (RodaApplication.OnExit), so a start that finds it follows a crash and logs in detail.
+        private static string RunMarker => Path.Combine(RodaPaths.DataFolder, "running.txt");
+
+        internal static void EndedCleanly()
+        {
+            try { File.Delete(RunMarker); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+        }
+
         /// <summary>
         /// The main entry point for the application
         /// </summary>
@@ -124,6 +134,13 @@ namespace Roda
                 return restart ? ExitCodes.GaveUp : ExitCodes.Intentional;
             }
             StartupMarks.Mark("single-instance");
+            bool afterUncleanEnd = File.Exists(RunMarker);
+            try
+            {
+                Directory.CreateDirectory(RodaPaths.DataFolder);
+                File.WriteAllText(RunMarker, Environment.ProcessId.ToString());
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
 #if !RODAPE
             Roda.Common.Loading.StartScreen.Show();   // 11 Dec 2026: the wheel on the screen until Roda is ready
             TaskbarNote.AtStart();   // 1807A: a setting a crashed Roda left behind goes back first
@@ -228,7 +245,7 @@ namespace Roda
 
                     logging.AddManagedShellLogging(options =>
                     {
-                        var severity = Settings.Instance.LogSeverity;
+                        var severity = afterUncleanEnd ? LogSeverity.Debug : Settings.Instance.LogSeverity;
                         options.LogLevel = severity.ToLogLevel();
                         options.LogsFolderPath = RodaApplication.LogsFolder;
                     });
@@ -239,6 +256,7 @@ namespace Roda
                 })
                 .Build();
             StartupMarks.Mark("host build");
+            if (afterUncleanEnd) ManagedShell.Common.Logging.ShellLogger.Info("Roda: the last run did not end cleanly; this run logs in detail (Debug)");
 
             var app = _host.Services.GetRequiredService<IRodaApplication>();
             StartupMarks.Mark("app object");
