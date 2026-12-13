@@ -45,6 +45,22 @@ namespace Roda.MenuBar
 
         public List<int> SelectedIndices => _selected.OrderBy(i => i).ToList();
 
+        public void SetSelectedIndices(IEnumerable<int> indices)
+        {
+            _selected.Clear();
+            if (indices != null)
+            {
+                foreach (int i in indices)
+                    if (i >= 0 && i < _monitors.Count) _selected.Add(i);
+            }
+            if (_selected.Count == 0 && _monitors.Count > 0)
+            {
+                int primary = _monitors.FindIndex(m => m.primary);
+                _selected.Add(primary >= 0 ? primary : 0);
+            }
+            Redraw();
+        }
+
         private void Redraw()
         {
             _canvas.Children.Clear();
@@ -286,8 +302,127 @@ namespace Roda.MenuBar
                 d.Gateways.RemoveAll(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
                 foreach (var c in d.Computers.Where(c => string.Equals(c.GatewayId, id, StringComparison.OrdinalIgnoreCase)))
                     c.GatewayId = null;
+                foreach (var c in d.Computers.Where(c => string.Equals(c.WakeRelayGatewayId, id, StringComparison.OrdinalIgnoreCase)))
+                    c.WakeRelayGatewayId = null;
             });
             ReloadList();
+        }
+    }
+
+    /// <summary>2576A: "Help the signed-in user" dialog — queries active sessions via qwinsta and launches
+    /// mstsc.exe /shadow:&lt;id&gt; [/control] /prompt (always asking the remote user's permission).</summary>
+    internal sealed class ShadowSessionWindow : Window
+    {
+        private readonly Machine _machine;
+        private readonly ComboBox _sessions = new ComboBox { Width = 280, IsEditable = true };
+        private readonly RadioButton _watchOnly = new RadioButton { Content = L("Watch only"), IsChecked = true, Margin = new Thickness(0, 4, 14, 4) };
+        private readonly RadioButton _takeOver = new RadioButton { Content = L("Watch and take over"), Margin = new Thickness(0, 4, 0, 4) };
+        private readonly TextBlock _status = new TextBlock { Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 360 };
+        private readonly List<int> _sessionIds = new List<int>();
+
+        public static void ShowFor(Machine machine)
+        {
+            if (machine?.Remote == null) return;
+            new ShadowSessionWindow(machine).Show();
+        }
+
+        private ShadowSessionWindow(Machine machine)
+        {
+            _machine = machine;
+            Title = L("Help the signed-in user — {0}", machine.DisplayName);
+            SetResourceReference(StyleProperty, "RodaDialogWindow");
+            SizeToContent = SizeToContent.WidthAndHeight;
+            ResizeMode = ResizeMode.NoResize;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            ShowInTaskbar = true;
+            Topmost = true;
+
+            _sessions.Text = "1";
+            _status.Text = L("Checking signed-in users...");
+
+            var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 400 };
+            panel.Children.Add(new TextBlock
+            {
+                Text = L("The person at {0} will be asked to accept before you can see or control their screen.", machine.DisplayName),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 10),
+            });
+
+            panel.Children.Add(new TextBlock { Text = L("Session"), Margin = new Thickness(0, 0, 0, 3) });
+            AutomationProperties.SetName(_sessions, L("Session"));
+            panel.Children.Add(_sessions);
+
+            var modeRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+            AutomationProperties.SetName(_watchOnly, L("Watch only"));
+            AutomationProperties.SetName(_takeOver, L("Watch and take over"));
+            modeRow.Children.Add(_watchOnly);
+            modeRow.Children.Add(_takeOver);
+            panel.Children.Add(modeRow);
+            panel.Children.Add(_status);
+
+            var ok = new Button { Content = L("Connect"), IsDefault = true, MinWidth = 84, Margin = new Thickness(0, 0, 8, 0) };
+            AutomationProperties.SetName(ok, L("Connect"));
+            ok.Click += (s, e) => Connect();
+
+            var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
+            AutomationProperties.SetName(cancel, L("Cancel"));
+
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+            buttons.Children.Add(ok);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            Content = panel;
+
+            Loaded += (s, e) => LoadSessions();
+        }
+
+        private void LoadSessions()
+        {
+            string address = _machine.Remote.Address;
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                List<(int Id, string UserName, string SessionName, string State)> found;
+                try { found = Remote.QueryShadowSessions(address); }
+                catch { found = new List<(int Id, string UserName, string SessionName, string State)>(); }
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (!IsLoaded) return;
+                    _sessionIds.Clear();
+                    _sessions.Items.Clear();
+                    foreach (var s in found)
+                    {
+                        _sessionIds.Add(s.Id);
+                        _sessions.Items.Add($"{s.UserName} (ID {s.Id}, {s.State})");
+                    }
+                    if (_sessions.Items.Count > 0)
+                    {
+                        _sessions.SelectedIndex = 0;
+                        _status.Text = L("Picked the active session. You can also type a session number.");
+                    }
+                    else
+                    {
+                        _sessions.Text = "1";
+                        _status.Text = L("Could not read the remote session list; enter the session number (usually 1 or 2).");
+                    }
+                }));
+            });
+        }
+
+        private void Connect()
+        {
+            int id = 1;
+            if (_sessions.SelectedIndex >= 0 && _sessions.SelectedIndex < _sessionIds.Count)
+            {
+                id = _sessionIds[_sessions.SelectedIndex];
+            }
+            else if (!int.TryParse((_sessions.Text ?? "").Trim(), out id) || id <= 0)
+            {
+                _status.Text = L("Enter a valid session number (for example 1).");
+                return;
+            }
+            bool control = _takeOver.IsChecked == true;
+            Close();
+            MachinesMenu.Service.ShadowRdp(_machine, id, control);
         }
     }
 }

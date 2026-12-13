@@ -1,6 +1,8 @@
 // Roda addition (13 Dec 2026, Spoke-Quadrum Slice 1: 2560A, 2579A, 2633A, 2910A-2915A).
 // Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Roda.Machines;
 using Xunit;
 
@@ -186,6 +188,176 @@ namespace Roda.Machines.Tests
             Assert.Contains("-L 127.0.0.1:54321:10.20.0.8:3389", tunnelArgs);
             Assert.Contains("-p 2222", tunnelArgs);
             Assert.Contains("ops@bastion.example", tunnelArgs);
+        }
+
+        [Fact]
+        public void WakeOnLan_ParsesFormatsAndBuilds102ByteMagicPacket()
+        {
+            Assert.True(WakeOnLan.TryParseMac("aa:bb:cc:dd:ee:01", out byte[] mac1));
+            Assert.Equal("AA:BB:CC:DD:EE:01", WakeOnLan.FormatMac(mac1));
+
+            Assert.True(WakeOnLan.TryParseMac("aa-bb-cc-dd-ee-01", out byte[] mac2));
+            Assert.Equal(mac1, mac2);
+
+            Assert.True(WakeOnLan.TryParseMac("aabbccddee01", out byte[] mac3));
+            Assert.Equal(mac1, mac3);
+
+            Assert.False(WakeOnLan.TryParseMac("00:00:00:00:00:00", out _));
+            Assert.False(WakeOnLan.TryParseMac("FF:FF:FF:FF:FF:FF", out _));
+            Assert.False(WakeOnLan.TryParseMac("not-a-mac", out _));
+
+            byte[] packet = WakeOnLan.BuildMagicPacket(mac1);
+            Assert.Equal(102, packet.Length);
+            for (int i = 0; i < 6; i++) Assert.Equal(0xFF, packet[i]);
+            for (int rep = 0; rep < 16; rep++)
+            {
+                for (int b = 0; b < 6; b++)
+                    Assert.Equal(mac1[b], packet[6 + rep * 6 + b]);
+            }
+
+            string cmd = WakeOnLan.BuildRemoteSshWakeCommand(mac1);
+            Assert.Contains("AA:BB:CC:DD:EE:01", cmd);
+            Assert.Contains("AABBCCDDEE01", cmd);
+        }
+
+        [Fact]
+        public void LanDiscovery_BuildsPtrQueryAndParsesCompressedMdnsResponse()
+        {
+            byte[] q = LanDiscovery.BuildMdnsPtrQuery("_rdp._tcp.local");
+            Assert.True(q.Length > 16);
+            // QDCOUNT = 1, trailing QTYPE = PTR (12), QCLASS = IN (1)
+            Assert.Equal(1, (q[4] << 8) | q[5]);
+            Assert.Equal(12, (q[q.Length - 4] << 8) | q[q.Length - 3]);
+            Assert.Equal(1, (q[q.Length - 2] << 8) | q[q.Length - 1]);
+
+            // Build a synthetic mDNS response with:
+            // 1. PTR: _workstation._tcp.local -> lab-pc [00:11:22:33:44:55]._workstation._tcp.local (using compression pointer)
+            // 2. SRV: lab-pc [00:11:22:33:44:55]._workstation._tcp.local -> lab-pc.local:3389
+            // 3. A:   lab-pc.local -> 192.168.10.42
+            using var ms = new System.IO.MemoryStream();
+            void WriteLabels(params string[] labels)
+            {
+                foreach (var l in labels)
+                {
+                    byte[] b = System.Text.Encoding.UTF8.GetBytes(l);
+                    ms.WriteByte((byte)b.Length);
+                    ms.Write(b, 0, b.Length);
+                }
+                ms.WriteByte(0);
+            }
+            void WriteU16(int v) { ms.WriteByte((byte)(v >> 8)); ms.WriteByte((byte)(v & 0xFF)); }
+            void WriteU32(uint v) { ms.WriteByte((byte)(v >> 24)); ms.WriteByte((byte)(v >> 16)); ms.WriteByte((byte)(v >> 8)); ms.WriteByte((byte)(v & 0xFF)); }
+
+            // Header: ID=0, Flags=0x8400 (response), QD=0, AN=3, NS=0, AR=0
+            ms.Write(new byte[] { 0, 0, 0x84, 0, 0, 0, 0, 3, 0, 0, 0, 0 }, 0, 12);
+
+            int svcOffset = (int)ms.Position;
+            WriteLabels("_workstation", "_tcp", "local");
+            WriteU16(12); // PTR
+            WriteU16(1);  // IN
+            WriteU32(120);
+            byte[] instLabel = System.Text.Encoding.UTF8.GetBytes("lab-pc [00:11:22:33:44:55]");
+            WriteU16(1 + instLabel.Length + 2);
+            int instOffset = (int)ms.Position;
+            ms.WriteByte((byte)instLabel.Length);
+            ms.Write(instLabel, 0, instLabel.Length);
+            WriteU16(0xC000 | svcOffset); // pointer to _workstation._tcp.local
+
+            // SRV record referencing instOffset
+            WriteU16(0xC000 | instOffset);
+            WriteU16(33); // SRV
+            WriteU16(1);  // IN
+            WriteU32(120);
+            byte[] hostLabel = System.Text.Encoding.UTF8.GetBytes("lab-pc");
+            byte[] localLabel = System.Text.Encoding.UTF8.GetBytes("local");
+            int targetLen = 1 + hostLabel.Length + 1 + localLabel.Length + 1;
+            WriteU16(6 + targetLen);
+            WriteU16(0); // priority
+            WriteU16(0); // weight
+            WriteU16(3389); // port
+            int targetOffset = (int)ms.Position;
+            WriteLabels("lab-pc", "local");
+
+            // A record referencing targetOffset
+            WriteU16(0xC000 | targetOffset);
+            WriteU16(1); // A
+            WriteU16(1); // IN
+            WriteU32(120);
+            WriteU16(4);
+            ms.Write(new byte[] { 192, 168, 10, 42 }, 0, 4);
+
+            var found = LanDiscovery.ParseMdnsResponse(ms.ToArray());
+            var pc = Assert.Single(found);
+            Assert.Equal("lab-pc", pc.Name);
+            Assert.Equal("192.168.10.42", pc.Address);
+            Assert.Equal("rdp", pc.Protocol);
+            Assert.Equal(3389, pc.Port);
+            Assert.Equal("mDNS", pc.Source);
+        }
+
+        [Fact]
+        public void RdpFileRoundTrip_PreservesDevicesDrivesScreensGatewayAndDropsPasswords()
+        {
+            var devices = new RemoteDeviceOptions
+            {
+                Clipboard = true,
+                AudioPlayback = false,
+                Microphone = true,
+                Printers = true,
+                SmartCards = true,
+                Usb = true,
+                Drives = new List<string> { "C:", "E:" },
+            };
+            var screens = new RemoteScreenOptions { Mode = "selected", MonitorIndices = new List<int> { 0, 2 } };
+            var gw = new RemoteGateway { Kind = "rdg", Name = "CorpGW", Host = "rdg.example.net" };
+
+            string exported = RemoteParse.RdpFileText(null, "winbox.local:3390", "alex", devices, screens, gw);
+            Assert.DoesNotContain("password", exported, StringComparison.OrdinalIgnoreCase);
+
+            // Simulate an imported .rdp file that also contains an encrypted password line — must never be kept
+            string withPassword = exported + "\r\npassword 51:b:01000000D08C9DDF\r\n";
+            var parsed = RemoteParse.RdpFileWithGateway(withPassword, "WinBox", out string gwHost);
+
+            Assert.NotNull(parsed);
+            Assert.Equal("WinBox", parsed.Name);
+            Assert.Equal("winbox.local:3390", parsed.Address);
+            Assert.Equal("alex", parsed.User);
+            Assert.Equal("rdg.example.net", gwHost);
+            Assert.NotNull(parsed.Devices);
+            Assert.True(parsed.Devices.Clipboard);
+            Assert.False(parsed.Devices.AudioPlayback);
+            Assert.True(parsed.Devices.Microphone);
+            Assert.True(parsed.Devices.Printers);
+            Assert.True(parsed.Devices.SmartCards);
+            Assert.True(parsed.Devices.Usb);
+            Assert.Equal(new[] { "C:", "E:" }, parsed.Devices.Drives);
+            Assert.NotNull(parsed.Screens);
+            Assert.Equal("selected", parsed.Screens.Mode);
+            Assert.Equal(new[] { 0, 2 }, parsed.Screens.MonitorIndices);
+        }
+
+        [Fact]
+        public void ParseQwinstaSessions_ExtractsActiveAndDisconnectedUsers()
+        {
+            string sample =
+                " SESSIONNAME       USERNAME                 ID  STATE   TYPE        DEVICE\r\n" +
+                " services                                    0  Disc\r\n" +
+                ">console           alice                     1  Active\r\n" +
+                " rdp-tcp#12        bob                       3  Disc    rdpwd\r\n" +
+                " rdp-tcp                                 65536  Listen\r\n";
+
+            var sessions = RemoteParse.ParseQwinstaSessions(sample);
+            Assert.Equal(2, sessions.Count);
+            Assert.Equal((1, "alice", "console", "Active"), sessions[0]);
+            Assert.Equal((3, "bob", "rdp-tcp#12", "Disc"), sessions[1]);
+        }
+
+        [Fact]
+        public void ClientPrograms_IncludesSpokeQuadrumForRdp()
+        {
+            var rdpHandlers = ClientPrograms.For("rdp").Select(p => p.Id).ToList();
+            Assert.Contains("mstsc", rdpHandlers);
+            Assert.Contains("quadrum", rdpHandlers);
         }
     }
 }
