@@ -160,7 +160,7 @@ namespace Roda.MenuBar
 #else
             // ShowWhatIsWhere 2012; CheckForUpdates 2315C, OpenSpokes 2621A: they open Settings at Updates and at Spokes
             ("Roda", new[] { "OpenRodaSettings", "ShowWhatIsWhere", "CheckForUpdates", "OpenSpokes", "ExitRoda" }),
-            ("Tools", new[] { "", "ShowRunDialog", "StartTaskManager" }),
+            ("Tools", new[] { "", "CheckThisPc", "ShowRunDialog", "StartTaskManager" }),
             ("This PC", new[] { "OpenWindowsSettings", "OpenControlPanel", "Sleep", "Hibernate", "Lock", "LogOff", "Restart", "ShutDown" }),
 #endif
         };
@@ -181,6 +181,7 @@ namespace Roda.MenuBar
                 case "OpenSpokes": return "M8,2 a6,6 0 1 0 0.01,0 z M13.5,10.3 L2.5,5.7 M10.3,13.5 L5.7,2.5 M5.7,13.5 L10.3,2.5 M2.5,10.3 L13.5,5.7";
                 case "ExitRoda": return "M9,2 h-5.5 v12 h5.5 M7,8 h7 M11,5 l3,3 l-3,3";
                 case "": return "M6.5,1.5 a5,5 0 1 1 -0.01,0 z M10.2,10.2 L14.5,14.5";
+                case "CheckThisPc": return "M8,2 l5,2 v4 c0,3.2 -2.2,5.3 -5,6 c-2.8,-0.7 -5,-2.8 -5,-6 v-4 z M5.8,8.2 l1.6,1.6 l3,-3.2";
                 case "ShowRunDialog": return "M3,4 l4,4 l-4,4 M8,12 h5";
                 case "StartTaskManager": return "M1.5,8 h3 l2,-5 l3,10 l2,-5 h3";
                 case "Sleep": return "M13,9.5 a5.5,5.5 0 1 1 -6.5,-6.5 a4.5,4.5 0 0 0 6.5,6.5 z";
@@ -200,6 +201,7 @@ namespace Roda.MenuBar
             {
                 case "ShowWhatIsWhere": return AutoTranslate.Text("Tour of the screen");
                 case "OpenSpokes": return AutoTranslate.Text("Extra parts for Roda");
+                case "CheckThisPc": return AutoTranslate.Text("Run Vigil checks");
                 case "ShowRunDialog": return AutoTranslate.Text("Start by name");
                 case "StartTaskManager": return AutoTranslate.Text("See what's running");
                 default: return null;
@@ -244,6 +246,7 @@ namespace Roda.MenuBar
                 case "ShowWhatIsWhere": return "What is where...";
                 case "CheckForUpdates": return "Check for updates";
                 case "OpenSpokes": return "Spokes...";
+                case "CheckThisPc": return "Check this PC";
                 case "ShowRunDialog": return "Run...";
                 case "StartTaskManager": return "Task Manager";
                 case "Sleep": return "Sleep";

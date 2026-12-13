@@ -17,6 +17,9 @@ namespace Roda.ActionCentre
         private readonly AlertCenter _center;
         private readonly Dispatcher _ui;
         private readonly LevelTracker _tracker = new LevelTracker();
+#if !RODAPE
+        private readonly StartupDiff _startup = new StartupDiff();
+#endif
         private readonly DispatcherTimer _fast = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         private readonly DispatcherTimer _updates = new DispatcherTimer { Interval = TimeSpan.FromMinutes(60) };
         private int _fastTick;
@@ -63,7 +66,12 @@ namespace Roda.ActionCentre
             {
                 List<(string Key, Alert Alert)> diskResults = checkDisks ? ReadDiskResults() : null;
                 Alert cpu = ReadCpu();
-                return (diskResults, cpu);
+#if !RODAPE
+                List<StartupEntry> newStartup = _startup.FindNew(StartupSnapshot.ReadLive());
+#else
+                List<StartupEntry> newStartup = null;
+#endif
+                return (diskResults, cpu, newStartup);
             }).ContinueWith(t =>
             {
                 _ui.BeginInvoke(new Action(() =>
@@ -76,6 +84,11 @@ namespace Roda.ActionCentre
                             Offer(item.Key, item.Alert);
                     }
                     Offer("cpu-temperature", t.Result.cpu);
+                    if (t.Result.newStartup != null)
+                    {
+                        foreach (var entry in t.Result.newStartup)
+                            PostStartupAlert(entry);
+                    }
                 }));
             });
         }
@@ -97,6 +110,7 @@ namespace Roda.ActionCentre
                 foreach (DriveInfo d in DriveInfo.GetDrives().Where(x => (x.DriveType == DriveType.Fixed || x.DriveType == DriveType.Removable) && x.IsReady))
                 {
                     Alert a = AlertRules.Disk(d.Name, d.AvailableFreeSpace, d.TotalSize);
+                    if (a != null) AddDiskActions(a, d.Name);
                     string key = "disk:" + d.Name.TrimEnd('\\').ToUpperInvariant();
                     result.Add((key, a));
                 }
@@ -150,6 +164,86 @@ namespace Roda.ActionCentre
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:windowsupdate") { UseShellExecute = true }); }
                 catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: Windows Update did not open: " + ex.Message); }
             };
+        }
+
+        // --- 1769 low-disk handoff & 2503C startup watcher ------------------------------------------------------
+
+        private static void AddDiskActions(Alert a, string driveRoot)
+        {
+            a.ActionText = "Clean up space";
+            a.Act = () => VigilRunnerBridge.LaunchCleanup(driveRoot);
+            a.SecondText = "See what's using space";
+            a.SecondAct = () => VigilRunnerBridge.LaunchDiskMap(driveRoot);
+        }
+
+        private void PostStartupAlert(StartupEntry entry)
+        {
+            var alert = new Alert
+            {
+                Key = "startup:" + entry.Key,
+                Source = "Startup",
+                Title = $"New startup item: {entry.Name}",
+                Message = $"{entry.Location}: {entry.Command}",
+                Colour = AlertColour.Yellow,
+                Urgency = AlertUrgency.Normal,
+                ActionText = "Turn off",
+                Act = () => TurnOffStartupEntry(entry),
+                SecondText = "Show in folder",
+                SecondAct = () => StartupQuarantine.ShowInFolder(entry),
+            };
+            _center.Post(alert);
+        }
+
+        private void TurnOffStartupEntry(StartupEntry entry)
+        {
+            if (StartupQuarantine.TryDisable(entry, out var record, out string error))
+            {
+                _center.Post(new Alert
+                {
+                    Key = "startup:off:" + entry.Key,
+                    Source = "Startup",
+                    Title = $"Turned off: {entry.Name}",
+                    Message = "Moved out of startup. You can put it back with Undo.",
+                    Colour = AlertColour.Neutral,
+                    ActionText = "Undo",
+                    Act = () =>
+                    {
+                        if (StartupQuarantine.TryUndo(record, out string undoErr))
+                        {
+                            _center.Post(new Alert
+                            {
+                                Key = "startup:undo:" + entry.Key,
+                                Source = "Startup",
+                                Title = $"Restored: {entry.Name}",
+                                Message = "Put back in startup.",
+                                Colour = AlertColour.Green,
+                            });
+                        }
+                        else
+                        {
+                            _center.Post(new Alert
+                            {
+                                Key = "startup:undo:" + entry.Key,
+                                Source = "Startup",
+                                Title = $"Could not restore {entry.Name}",
+                                Message = undoErr,
+                                Colour = AlertColour.Yellow,
+                            });
+                        }
+                    },
+                });
+            }
+            else
+            {
+                _center.Post(new Alert
+                {
+                    Key = "startup:off:" + entry.Key,
+                    Source = "Startup",
+                    Title = $"Could not turn off {entry.Name}",
+                    Message = error,
+                    Colour = AlertColour.Yellow,
+                });
+            }
         }
     }
 }
