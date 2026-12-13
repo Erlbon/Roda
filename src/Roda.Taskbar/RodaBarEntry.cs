@@ -54,8 +54,8 @@ namespace Roda.Taskbar
         public string ExePath
         {
             get => _exePath;
-            set => Set(ref _exePath, value ?? "", nameof(ExePath), nameof(FileName), nameof(ProgramText), nameof(ListProgramText),
-                       nameof(ShowProgramLine), nameof(ToolTipText));
+            set => Set(ref _exePath, value ?? "", nameof(ExePath), nameof(FileName), nameof(ProgramText), nameof(TileProgramText),
+                       nameof(ListProgramText), nameof(ListMetaText), nameof(ShowProgramLine), nameof(ToolTipText));
         }
 
         public string FileName
@@ -82,7 +82,7 @@ namespace Roda.Taskbar
         public string ProgramName
         {
             get => _programName;
-            set => Set(ref _programName, value ?? "", nameof(ProgramName), nameof(ProgramText), nameof(ShowProgramLine));
+            set => Set(ref _programName, value ?? "", nameof(ProgramName), nameof(ProgramText), nameof(TileProgramText), nameof(ShowProgramLine));
         }
 
         /// <summary>The bar entry's second line.</summary>
@@ -90,8 +90,14 @@ namespace Roda.Taskbar
                                    : _programTextMode == 2 ? _exePath : _programTextMode == 1 ? FileName : "";
         public bool ShowProgramLine => !string.IsNullOrEmpty(ProgramText);
 
+        /// <summary>The program's name for Switch tiles (2592A): own name on desktop when known, file name otherwise.</summary>
+        public string TileProgramText => string.IsNullOrEmpty(_programName) ? FileName : _programName;
+
         /// <summary>The Window list and the tooltip: always the full path (empty when it could not be read).</summary>
         public string ListProgramText => _exePath;
+
+        /// <summary>The Window list's second line: full path (when known) and state, joined without a dangling separator.</summary>
+        public string ListMetaText => string.IsNullOrEmpty(_exePath) ? StateText : $"{_exePath}  ·  {StateText}";
 
         private ImageSource _icon;
         public ImageSource Icon { get => _icon; set => Set(ref _icon, value, nameof(Icon), nameof(HasIcon)); }
@@ -107,12 +113,12 @@ namespace Roda.Taskbar
         public RodaBarState State
         {
             get => _state;
-            set => Set(ref _state, value, nameof(State), nameof(DisplayTitle), nameof(StateText), nameof(ToolTipText));
+            set => Set(ref _state, value, nameof(State), nameof(DisplayTitle), nameof(StateText), nameof(ListMetaText), nameof(ToolTipText));
         }
 
         private bool _isTopmost;
         /// <summary>RodaPE addition (3 Dec 2026): the window is kept on top of the others (the pin mark).</summary>
-        public bool IsTopmost { get => _isTopmost; set => Set(ref _isTopmost, value, nameof(IsTopmost), nameof(StateText), nameof(ToolTipText)); }
+        public bool IsTopmost { get => _isTopmost; set => Set(ref _isTopmost, value, nameof(IsTopmost), nameof(StateText), nameof(ListMetaText), nameof(ToolTipText)); }
 
         private bool _isNew;
         /// <summary>True for a few seconds after the window first appears (the amber ring).</summary>

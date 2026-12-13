@@ -1,7 +1,8 @@
 <UserControl x:Class="Roda.Search.Shell.FileSearchBox"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:Roda.Search.Shell">
+             xmlns:local="clr-namespace:Roda.Search.Shell"
+             xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common">
     <!-- Roda's search box in the menu bar (desktop build, 825B, 826A). Same shape and theme styles as the old Windows
          Search box: programs from the Programs list first, then files and folders from RodaSearchHost. -->
     <UserControl.Resources>
@@ -94,10 +95,10 @@
                                    FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                    Margin="0,1,0,0"
                                    Text="Search" />
-                        <Border Background="{DynamicResource ResourceKey=SearchResultBackground1}"
-                                CornerRadius="10"
-                                Margin="10,0,0,0"
-                                Padding="7,1,4,1">
+                        <deco:DecoBorder Background="{DynamicResource ResourceKey=SearchResultBackground1}"
+                                         CornerRadius="4"
+                                         Margin="10,0,0,0"
+                                         Padding="7,1,4,1">
                             <StackPanel Orientation="Horizontal">
                                 <!-- the name searchStr is used by the theme's clear-button style -->
                                 <TextBox Style="{StaticResource SearchTextBox}"
@@ -106,11 +107,11 @@
                                          PreviewKeyDown="searchStr_PreviewKeyDown"
                                          PreviewLostKeyboardFocus="searchStr_PreviewLostKeyboardFocus" />
                                 <Button Style="{StaticResource SearchTextBoxClearButton}"
-                                        Content="r"
+                                        AutomationProperties.Name="Clear search"
                                         Name="btnClearSearch"
                                         Click="btnClearSearch_Click" />
                             </StackPanel>
-                        </Border>
+                        </deco:DecoBorder>
                     </StackPanel>
                     <StackPanel.Style>
                         <Style TargetType="{x:Type StackPanel}">

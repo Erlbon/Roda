@@ -6,6 +6,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l10n="clr-namespace:Roda.Common.Localization;assembly=Roda.Common"
+        xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
         Title="{Binding sWhatIsWhere_Title}"
         Width="980"
         SizeToContent="Height"
@@ -25,7 +26,7 @@
         </Style>
     </Window.Resources>
     <Grid>
-        <Border Style="{StaticResource RodaWindowStyle}" />
+        <deco:DecoBorder Style="{StaticResource RodaWindowStyle}" />
         <Border Style="{StaticResource RodaWindowContainer}" Padding="28,18,28,22" MouseLeftButtonDown="Window_MouseLeftButtonDown" Background="Transparent">
             <DockPanel>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">

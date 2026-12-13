@@ -115,11 +115,12 @@ namespace Roda.FeatureDesktops
             ProcessScreenChanges = false;   // the host rebuilds the bars when the screens change
             Title = "Roda " + FeatureKinds.DisplayName(desktop.Kind) + " bar";
 
-            // a shade darker than the menu bar: the bar's own colour with a dark veil, and the thin line under it
+            // a shade darker than the menu bar: the bar's own colour with a dark veil, and the thin double line under it (2881A)
             var back = new Border { BorderThickness = new Thickness(0, 0, 0, 1) };
             back.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
             back.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-            var veil = new Border { Background = new SolidColorBrush(Color.FromArgb(0x30, 0, 0, 0)) };
+            var veil = new Border { Background = new SolidColorBrush(Color.FromArgb(0x30, 0, 0, 0)), BorderThickness = new Thickness(0, 0, 0, 1), Margin = new Thickness(0, 0, 0, 1) };
+            veil.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             back.Child = veil;
 
             var dock = new DockPanel { LastChildFill = true, Margin = new Thickness(6, 0, 6, 0) };
