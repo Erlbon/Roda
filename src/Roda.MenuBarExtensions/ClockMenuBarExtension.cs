@@ -8,7 +8,7 @@ using Roda.Common.Helpers;
 
 namespace Roda.MenuBarExtensions
 {
-    class ClockMenuBarExtension : UserControlMenuBarExtension
+    class ClockMenuBarExtension : UserControlMenuBarExtension, IDisposable
     {
         private readonly ICommandService _commandService;
         private readonly Settings _settings;
@@ -25,7 +25,12 @@ namespace Roda.MenuBarExtensions
             _fullscreen = fullscreen;
 
             // register time changed handler to receive time zone updates for the clock to update correctly
-            Microsoft.Win32.SystemEvents.TimeChanged += new EventHandler(TimeChanged);
+            Microsoft.Win32.SystemEvents.TimeChanged += TimeChanged;
+        }
+
+        public void Dispose()
+        {
+            Microsoft.Win32.SystemEvents.TimeChanged -= TimeChanged;
         }
 
         // 1901C (6 Dec 2026): the id in the saved order (MenuBarItemOrder)

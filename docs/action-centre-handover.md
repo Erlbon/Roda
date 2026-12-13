@@ -320,7 +320,7 @@ Scope of the thread, his "B": fix what is broken, then follow Windows' light/dar
 - Slices 4-6 (page roda-themes-build-3), all three as recommended: 1893A the roadmap gets section 3o,
   the 1652A note and the two Later lines exactly as shown; 1894A the message to Ianitor (MenuBrandText, the theme
   names, PE Dark saved as "Ianitor", Metal Light is light) goes now, as shown; 1895B the live test of follow-Windows,
-  the switch and the blur runs on erbo2 now, with Windows put back to the mode it had.
+  the switch and the blur runs on the test PC now, with Windows put back to the mode it had.
 
 Answers of 6 Dec 2026 (page roda-menubar), the menu bar's new choices; all seven as recommended.
 Colours, blur and shadow belong to the themes thread and were not asked. The left side is the Roda menu, Programs, About
@@ -806,7 +806,7 @@ manual "force software rendering" setting, but does not notice remote sessions c
   stop/shut down option handy, not let it run the entire startup." So while a machine is starting, stopping it is right
   there (the line and its submenu), and Roda never makes you wait for the start to finish before you can stop it.
 - 1932C Connect opens VMConnect (any VM); "Connect with Remote Desktop" (Remote Desktop Connection through Hyper-V's
-  console port, enhanced session only) is added to the submenu once proven on erbo2.
+  console port, enhanced session only) is added to the submenu once proven on a test PC.
 - 1933A Shut down, Save, and Turn off... (asks first: unsaved work in the VM is lost).
 - 1934B Roda's own list of remote computers; "Add a remote computer..." offers, to tick, the computers Remote Desktop
   Connection remembers, .rdp files in Documents and hosts in .ssh\config (names, addresses, user names; never a password).
@@ -843,7 +843,7 @@ manual "force software rendering" setting, but does not notice remote sessions c
 - 1944D VirtualBox, then VMware, straight after step 1, before Roda's own remote desktop window. Erlend: "Yes, but this
   is for testing and development, right? I don't want to force all the users to download vb and vmware." Answer: Roda
   never downloads, installs or bundles them; their part only shows machines of an engine the user already has, and is
-  invisible otherwise. Installing them on erbo2 for testing needs his yes first.
+  invisible otherwise. Installing them on a test PC for testing needs his yes first.
 - 1945A QEMU gets a Later line on the roadmap (Erlend first picked B and asked "What are the upsides of using QEMU?";
   after the answer in chat he changed it: "since we support qcow2 images in ianitor, we should have an engine to run
   it, I feel. include qemu in the roadmap"). As with 1944, Roda never installs or bundles QEMU; its part shows only
@@ -877,18 +877,18 @@ manual "force software rendering" setting, but does not notice remote sessions c
   FreeRDP now calls deprecated, and sdl-freerdp); one local patch to its SDL3 client; the PC blue-screened (0xEF, also
   on 5 Dec) during an all-core build, so builds run on 3 cores. Details in the plan file. Next: the targets (step 2).
 - FreeRDP probe done 6 Dec (stopped by Erlend after step 3, "stop here, put the choices on the page"). Target:
-  homeserver3 (192.168.1.99) from erbo2. Results: roda-freerdp-probe\results.md. Windows' part all
+  a LAN test server (192.0.2.99) from the desktop PC. Results: roda-freerdp-probe\results.md. Windows' part all
   fine. Both FreeRDP clients connect, sign in, picture, keys, clipboard, sound ("seems to work"); faults, all in the
   client windows: full screen behind Windows' taskbar, black frames on resize and screen moves (Media Foundation,
   "experimental", is a suspect), poor own screens, a false "identification has changed" alarm on a first connection.
-  wfreerdp felt better than the SDL client ("the latter seemed better than the middle one"). Drops made on erbo2
+  wfreerdp felt better than the SDL client ("the latter seemed better than the middle one"). Drops made on the desktop PC
   itself do not count (every client ends the session at once); the reconnect black screen is still untested.
 - Answers of 6 Dec 2026 after the probe (page roda-freerdp-next), all as recommended:
   2106 Keep as is: Windows' part in the first remote desktop window; Roda's own FreeRDP client a later step (1950A).
   2107A: that client is Roda's own window on FreeRDP's connection core: Roda draws, keeps the last picture while a new
   one is built, its own full screen over the taskbar, its own sign-in and certificate screens; no FreeRDP client ships.
   2108B: the build without Media Foundation is tried when Roda's FreeRDP client is built, with the drop test.
-  2109A: the drop test then by pulling erbo2's network cable about 30 seconds per client.
+  2109A: the drop test then by pulling the desktop PC's network cable about 30 seconds per client.
   2110A: the local freerdp-probe build (4.6 GB), the .pem in AppData\Roaming\freerdp and the probe folder stay until the FreeRDP
   step starts.
   2111A: check both faults (SDL 3.4.22 build guard; the first-connection alarm) against FreeRDP's source and open issues
@@ -977,7 +977,7 @@ function or task, that no other windows can be placed on top of. For the media d
 stream sites, spotify etc. Consumption of media. We could also set up a hardware feature page with values from the
 hardware tool [Ianitor's Hardware tool, ianitor-hardware.ps1] ... I just want it to fill one screen, either real or
 virtual, and deny that screen to anyone else." Also: "The idea might be an embedded webpage" (Roda has no web engine;
-WebView2 is on Windows 11, 158.0.4370.61 on erbo2), and "these small usb-attached vanity screens are especially well
+WebView2 is on Windows 11, e.g. 158.0.4370.61), and "these small usb-attached vanity screens are especially well
 sorted for a feature desktop like this" (card 1973).
 - 1960C made from the screen (right-click its menu bar or desktop, "Make this screen a feature desktop", then the
   kind) and in Roda's settings, a "Feature desktops" page with the drawing of the screens (names, program lists, sound).
@@ -1196,7 +1196,7 @@ least if we have a number of desktops to chose from". This changes 494 and 2195A
 - 2340A the real desktops 1-4 are each screen's ordinary desktop: the master's is 1, the other screens 2-4; machine,
   feature and extra ordinary desktops get the numbers after them.
 - 2341C screens 2-4 are numbered by place (top row first, left to right, then the next row), kept by the monitor's own
-  id, and can be changed in Settings on a drawing of the screens (as 1905C). erbo2: DISPLAY1 2, DISPLAY3 3, DISPLAY4 4.
+  id, and can be changed in Settings on a drawing of the screens (as 1905C). Example: DISPLAY1 2, DISPLAY3 3, DISPLAY4 4.
 - 2342A a new desktop gets the lowest free number and keeps it while it exists; a feature desktop keeps it across
   restarts.
 - 2343A, with Erlend's note: "'desktops made on it' ? You need to be able to select all feature desktops + virtual
@@ -1248,7 +1248,7 @@ Ctrl+Print Screen do arrive; Win+Shift+S cannot be registered; a low-level keybo
 the Snipping Tool closed. Erlend on the page's framing: "the ask is that Roda takes printscreen when roda is running,
 not when it is not." His words before the page: "default behaviour should really be to put the screengrab into the
 clipboard", and "Roadmap - feature wishlist - video capture. I guess that also contains audio capture at some point".
-At his request the Snipping Tool (Microsoft.ScreenSketch) was uninstalled for his account on erbo2 (7 Dec); the copy
+At his request the Snipping Tool (Microsoft.ScreenSketch) was uninstalled for the test account (7 Dec); the copy
 provisioned for new accounts needs administrator rights and was left.
 - Copy only is the default after a grab (his word; replaces 922C's "save and copy" default).
 - 2215A Roda's key watcher (a low-level keyboard hook on its own thread) catches Print Screen first while the grabber's
@@ -1262,7 +1262,7 @@ provisioned for new accounts needs administrator rights and was left.
   after Win+Shift+S so Start does not open), `GrabKind.AllScreens`, `CornerPicture`, `GrabLogic.KeyToGrab`,
   `MovedToCopyOnly`, `CornerFor`, `FitInside` (+ tests), setting `ScreenGrabCopyOnlyMoved`,
   `HotKey.HoldWithoutRegistering` (so the keys still show in "What is where"). RodaPE registers the keys as before.
-  Tried live 7 Dec on erbo2 beside Explorer (Snipping Tool uninstalled): the stored "save and copy" became copy only
+  Tried live 7 Dec on a test PC beside Explorer (Snipping Tool uninstalled): the stored "save and copy" became copy only
   at start; Ctrl+Print Screen copied the screen and showed the corner picture (roda-screen-capture\
   live-corner.png); Print Screen and Win+Shift+S each opened the crop picker in front (Erlend cropped with it), Esc
   closed it, Start did not open; Ctrl+Shift+Print Screen copied all screens. Not tried: Alt+Print Screen with the

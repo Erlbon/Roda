@@ -73,6 +73,7 @@ namespace Roda.MenuBarExtensions
 
         private void Disconnect()
         {
+            _flyout?.CloseAndDetach();
             if (_svc != null) { _svc.Changed -= OnChanged; _svc = null; }
         }
 
@@ -156,12 +157,18 @@ namespace Roda.MenuBarExtensions
             _popup = new Popup { PlacementTarget = target, StaysOpen = false, AllowsTransparency = false, Child = _frame };
             PanelColumn.Fit(_popup, target);   // 2360A: in the action centre's column
             _popup.Opened += (s, e) => { _svc.Changed += OnChanged; Rebuild(); _meter.Start(); };
-            // The popup closes on the mouse-down that lands outside it (the speaker included), but its Closed event comes
-            // later: note the moment IsOpen turns false, so the release of that same click does not open it again.
-            System.ComponentModel.DependencyPropertyDescriptor.FromProperty(Popup.IsOpenProperty, typeof(Popup))
-                .AddValueChanged(_popup, (s, e) => { if (!_popup.IsOpen) _closedAt = Environment.TickCount64; });
-            _popup.Closed += (s, e) => { _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
+            _popup.Closed += (s, e) => { _closedAt = Environment.TickCount64; _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
+            // Track mouse-down-outside closes without leaking a strong DependencyPropertyDescriptor static listener.
+            _popup.PreviewMouseDown += (s, e) => { if (!_popup.IsOpen) _closedAt = Environment.TickCount64; };
             _meter.Tick += (s, e) => Meter();
+        }
+
+        public void CloseAndDetach()
+        {
+            _meter.Stop();
+            _svc.Changed -= OnChanged;
+            if (_popup.IsOpen) _popup.IsOpen = false;
+            ClearMeters();
         }
 
         private long _closedAt;

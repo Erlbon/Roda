@@ -65,7 +65,13 @@ namespace Roda.ActionCentre
                 if (button != null) BarObjectUi.AttachMoving(button, o, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place));
             }
             RebuildStrip();
-            host.PlacementsChanged += (s, e) => RebuildStrip();
+            EventHandler onPlacementsChanged = (s, e) => RebuildStrip();
+            host.PlacementsChanged += onPlacementsChanged;
+            Closed += (s, e) =>
+            {
+                _slideTimer.Stop();
+                host.PlacementsChanged -= onPlacementsChanged;
+            };
         }
 
         /// <summary>The gap around each item of the top group, so its two lines do not touch (2553A).</summary>

@@ -139,8 +139,8 @@ namespace Roda.Updates
             {
                 ShellLogger.Info($"Updates: running \"{path}\" /S; it closes Roda, replaces the files in {RunningFrom} and starts Roda again");
                 RecordUpdatedFrom();   // so "Go back to the previous version" finds this version
-                Process.Start(new ProcessStartInfo(path, "/S") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(path) });
-                return true;
+                using var p = Process.Start(new ProcessStartInfo(path, "/S") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(path) });
+                return p != null;
             }
             catch (Exception e)
             {

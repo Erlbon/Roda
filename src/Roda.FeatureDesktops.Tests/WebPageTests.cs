@@ -94,6 +94,14 @@ namespace Roda.FeatureDesktops.Tests
         public void Other_kinds_of_link_go_to_Windows()
         {
             Assert.Equal(LinkVerdict.ToBrowser, WebRules.Decide("https://a.org", "mailto:x@a.org", userClicked: true, redirect: false));
+            Assert.Equal(LinkVerdict.Stay, WebRules.Decide("https://a.org", "mailto:x@a.org", userClicked: false, redirect: false));
+            Assert.Equal(LinkVerdict.Stay, WebRules.Decide("https://a.org", "file:///C:/Windows/win.ini", userClicked: true, redirect: false));
+            Assert.Equal(LinkVerdict.Stay, WebRules.Decide("https://a.org", "ms-msdt:id", userClicked: false, redirect: false));
+            Assert.True(WebRules.IsSafeExternalScheme("https://example.org/page"));
+            Assert.True(WebRules.IsSafeExternalScheme("http://example.org/page"));
+            Assert.True(WebRules.IsSafeExternalScheme("mailto:user@example.org"));
+            Assert.False(WebRules.IsSafeExternalScheme("file:///C:/Windows/notepad.exe"));
+            Assert.False(WebRules.IsSafeExternalScheme("search-ms:query=test"));
             Assert.Equal(LinkVerdict.Stay, WebRules.Decide("https://a.org", "about:blank", userClicked: false, redirect: false));
         }
 

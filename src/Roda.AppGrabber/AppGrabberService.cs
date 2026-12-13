@@ -986,7 +986,17 @@ namespace Roda.AppGrabber
 
         public void Dispose()
         {
-            // no work to do here
+            lock (_cacheLock)
+            {
+                _changeTimer?.Dispose();
+                _changeTimer = null;
+                foreach (FileSystemWatcher w in _watchers)
+                {
+                    try { w.EnableRaisingEvents = false; w.Dispose(); } catch { }
+                }
+                _watchers.Clear();
+                _watching = false;
+            }
         }
     }
 

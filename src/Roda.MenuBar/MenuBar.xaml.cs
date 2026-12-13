@@ -739,7 +739,9 @@ namespace Roda.MenuBar
             }
             StopMenuBarExtensions();
             ClearCommandHandlers();
+            try { programsMenuControl?.Detach(); } catch { }
 #if !RODAPE
+            if (Screen.Primary) Roda.Machines.MachinesHost.Control = null;
             // Roda addition (7 Dec 2026, 2040A): this bar's Settings menu lets go of the settings, its key and the channel
             if (_settingsMenu != null)
             {

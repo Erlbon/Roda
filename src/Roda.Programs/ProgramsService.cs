@@ -173,7 +173,15 @@ namespace Roda.Programs
             string.Join(" ", new[] { kind.ToString().ToLowerInvariant(), Quote(source), Quote(id), Quote(resultFile) }
                 .Concat(accept ? new[] { "--accept-agreements" } : Array.Empty<string>()));
 
-        private static string Quote(string s) => "\"" + s.Replace("\"", "") + "\"";
+        private static string Quote(string s)
+        {
+            string clean = (s ?? "").Replace("\"", "");
+            // Escape trailing backslashes so they do not escape the closing quote in Win32 argv parsing.
+            int trailing = 0;
+            while (trailing < clean.Length && clean[clean.Length - 1 - trailing] == '\\') trailing++;
+            if (trailing > 0) clean += new string('\\', trailing);
+            return "\"" + clean + "\"";
+        }
 
         private static async Task<OperationResult> Elevated(OperationKind kind, string source, string id, bool accept, CancellationToken cancellationToken)
         {

@@ -3961,7 +3961,13 @@
   "The quota file cannot be read.": "Kvotefilen kan ikke leses.",
   "The quota file has an unknown format.": "Kvotefilen har et ukjent format.",
   "The quota file has no usable time.": "Kvotefilen har ingen brukbar tid.",
-  "The quota file has no limits in it.": "Kvotefilen inneholder ingen grenser."
+  "The quota file has no limits in it.": "Kvotefilen inneholder ingen grenser.",
+  "Could not change the DNS servers: invalid adapter name.": "Kunne ikke endre DNS-serverne: ugyldig kortnavn.",
+  "Could not change the DNS servers: netsh timed out.": "Kunne ikke endre DNS-serverne: netsh svarte ikke i tide.",
+  "Could not renew the address: invalid adapter name.": "Kunne ikke fornye adressen: ugyldig kortnavn.",
+  "Failed to start process.": "Kunne ikke starte prosessen.",
+  "Invalid snapshot name.": "Ugyldig navn på øyeblikksbilde.",
+  "qemu-img failed to start.": "qemu-img kunne ikke startes."
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",

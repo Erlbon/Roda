@@ -479,9 +479,15 @@ namespace Roda.Machines
             return null;
         }
 
+        private static bool IsSafeSnapshotTag(string tag) =>
+            !string.IsNullOrWhiteSpace(tag)
+            && tag.Length <= 128
+            && !tag.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c == '"' || c == '\'' || c == ';');
+
         /// <summary>Goes back to a snapshot (the menu asks first). Null when done.</summary>
         public static string GoBack(Machine m, QemuInstall install, QemuSnapshot s)
         {
+            if (s == null || !IsSafeSnapshotTag(s.Tag)) return MachinesText.L("Invalid snapshot name.");
             if (m.State == MachineState.Saved) return MachinesText.L("Start the machine first, or throw its saved state away with Start fresh.");
             if (Running(m))
             {
@@ -493,6 +499,7 @@ namespace Roda.Machines
 
         public static string DeleteSnapshot(Machine m, QemuInstall install, QemuSnapshot s)
         {
+            if (s == null || !IsSafeSnapshotTag(s.Tag)) return MachinesText.L("Invalid snapshot name.");
             string failed = Running(m)
                 ? Qmp(m, q => Hmp(q, "delvm " + s.Tag, TimeSpan.FromMinutes(5)))
                 : SnapshotOffline(m, install, "-d", s.Tag);
@@ -657,12 +664,15 @@ namespace Roda.Machines
                 psi.Environment["PATH"] = install.Folder + ";" + Environment.GetEnvironmentVariable("PATH");
                 foreach (var a in args) psi.ArgumentList.Add(a);
                 using var p = Process.Start(psi);
-                var err = p.StandardError.ReadToEndAsync();
-                string output = p.StandardOutput.ReadToEnd();
+                if (p == null) { error = MachinesText.L("qemu-img failed to start."); return null; }
+                var outTask = p.StandardOutput.ReadToEndAsync();
+                var errTask = p.StandardError.ReadToEndAsync();
                 if (!p.WaitForExit(30 * 60 * 1000)) { try { p.Kill(); } catch { } error = MachinesText.L("qemu-img did not finish."); return null; }
+                string output = outTask.GetAwaiter().GetResult();
+                string errText = errTask.GetAwaiter().GetResult().Trim();
                 if (p.ExitCode != 0)
                 {
-                    error = "qemu-img: " + (err.Result.Trim().Length > 0 ? err.Result.Trim() : "exit " + p.ExitCode);
+                    error = "qemu-img: " + (errText.Length > 0 ? errText : "exit " + p.ExitCode);
                     return null;
                 }
                 return output;

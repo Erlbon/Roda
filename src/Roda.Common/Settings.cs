@@ -13,6 +13,7 @@ namespace Roda.Common
 {
     public partial class Settings : INotifyPropertyChanged
     {
+        private static readonly object _instanceLock = new object();
         private static Settings instance;
 
         public static Settings Instance
@@ -21,13 +22,19 @@ namespace Roda.Common
             {
                 if (instance == null)
                 {
-                    instance = _settingsFile.Settings;
-                    _isInitializing = false;
+                    lock (_instanceLock)
+                    {
+                        if (instance == null)
+                        {
+                            instance = _settingsFile.Settings;
+                            _isInitializing = false;
 #if !RODAPE
-                    // after _isInitializing, so a change is saved at once
-                    if (instance.MoveOldProgramText())
-                        ManagedShell.Common.Logging.ShellLogger.Info("Settings: the window bar's second line moved from the file name to the program's own name (2592A)");
+                            // after _isInitializing, so a change is saved at once
+                            if (instance.MoveOldProgramText())
+                                ManagedShell.Common.Logging.ShellLogger.Info("Settings: the window bar's second line moved from the file name to the program's own name (2592A)");
 #endif
+                        }
+                    }
                 }
 
                 return instance;
@@ -73,7 +80,7 @@ namespace Roda.Common
 
         protected void Set<T>(ref T field, T value, [CallerMemberName] string propertyName = "")
         {
-            if (field?.Equals(value) != true)
+            if (!System.Collections.Generic.EqualityComparer<T>.Default.Equals(field, value))
             {
                 field = value;
                 OnPropertyChanged(propertyName);
