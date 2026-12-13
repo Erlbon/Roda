@@ -159,11 +159,11 @@ namespace Roda.Machines
             return new RemoteComputer { Protocol = "rdp", Name = name, Address = address, User = string.IsNullOrWhiteSpace(user) ? null : user };
         }
 
-        /// <summary>2114A, 2562A, 2563A, 2566A, 2567A: the text of Roda's own .rdp file for a computer. An existing
-        /// file keeps every line Remote Desktop Connection wrote; address, user name, 2562A device choices, 2563A
-        /// multi-screen lines, and 2567A RD Gateway lines are set from Roda's list. Passwords are never written.</summary>
-        public static string RdpFileText(string existing, string address, string user) =>
-            RdpFileText(existing, address, user, null, null, null);
+        /// <summary>2114A, 2562A, 2563A, 2566A, 2567A, 2934B: the text of Roda's own .rdp file for a computer.
+        /// Keeps other lines Remote Desktop Connection wrote; updates address, user name, global RdpDefaults (2934B),
+        /// and per-computer device/screen/RD Gateway choices. Passwords are never written.</summary>
+        public static string RdpFileText(string existing, string address, string user, RdpDefaults defaults = null) =>
+            RdpFileText(existing, address, user, null, null, null, defaults);
 
         public static string RdpFileText(
             string existing,
@@ -171,7 +171,8 @@ namespace Roda.Machines
             string user,
             RemoteDeviceOptions devices,
             RemoteScreenOptions screens = null,
-            RemoteGateway rdGateway = null)
+            RemoteGateway rdGateway = null,
+            RdpDefaults defaults = null)
         {
             static bool IsManagedDeviceLine(string line) =>
                 line.StartsWith("redirectclipboard:", StringComparison.OrdinalIgnoreCase)
@@ -196,6 +197,7 @@ namespace Roda.Machines
                 || line.StartsWith("gatewaybrokeringtype:", StringComparison.OrdinalIgnoreCase);
 
             var lines = new List<string>();
+            var ownedByDefaults = defaults?.Lines().Select(l => l.Substring(0, l.IndexOf(':'))).ToList() ?? new List<string>();
             if (!string.IsNullOrEmpty(existing))
             {
                 foreach (var raw in existing.Replace("\r\n", "\n").Split('\n'))
@@ -208,13 +210,17 @@ namespace Roda.Machines
                     if (devices != null && IsManagedDeviceLine(line)) continue;
                     if (screens != null && IsManagedScreenLine(line)) continue;
                     if (rdGateway != null && IsManagedGatewayLine(line)) continue;
+                    if (ownedByDefaults.Any(k => line.StartsWith(k + ":", StringComparison.OrdinalIgnoreCase))) continue;
                     lines.Add(line);
                 }
             }
+            if (defaults != null) lines.AddRange(defaults.Lines());
             lines.Insert(0, "full address:s:" + address);
-            if (!string.IsNullOrWhiteSpace(user)) lines.Insert(1, "username:s:" + user);
+            string who = string.IsNullOrWhiteSpace(user) ? defaults?.UserName() : user;
+            if (!string.IsNullOrWhiteSpace(who)) lines.Insert(1, "username:s:" + who);
             if (devices != null)
             {
+                lines.RemoveAll(IsManagedDeviceLine);
                 lines.Add("enablecredsspsupport:i:1");
                 lines.Add("authentication level:i:2");
                 lines.Add("redirectclipboard:i:" + (devices.Clipboard ? "1" : "0"));
@@ -230,6 +236,7 @@ namespace Roda.Machines
             }
             if (screens != null)
             {
+                lines.RemoveAll(IsManagedScreenLine);
                 string mode = (screens.Mode ?? "this").Trim().ToLowerInvariant();
                 if (mode == "all")
                 {
@@ -248,6 +255,7 @@ namespace Roda.Machines
             }
             if (rdGateway != null && rdGateway.IsRdGateway && !string.IsNullOrWhiteSpace(rdGateway.Host))
             {
+                lines.RemoveAll(IsManagedGatewayLine);
                 string gwHost = rdGateway.Host.Trim();
                 if (rdGateway.Port > 0 && rdGateway.Port != 443 && !gwHost.Contains(':')) gwHost += ":" + rdGateway.Port;
                 lines.Add("gatewayhostname:s:" + gwHost);
@@ -352,12 +360,5 @@ namespace Roda.Machines
             computers.Where(c => c != null && !string.IsNullOrWhiteSpace(c.Address))
                      .GroupBy(c => (c.Protocol.ToLowerInvariant(), c.Address.ToLowerInvariant(), (c.User ?? "").ToLowerInvariant()))
                      .Select(g => g.First()).ToList();
-    }
-
-    public static class EngineTags
-    {
-        /// <summary>1947A: the tag shows only when virtual machines of more than one engine are in the list.</summary>
-        public static bool ShowTags(IEnumerable<Machine> machines) =>
-            machines.Where(m => m.IsVirtual && !string.IsNullOrEmpty(m.Engine)).Select(m => m.Engine).Distinct().Count() > 1;
     }
 }

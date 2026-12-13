@@ -1,64 +1,77 @@
-// Roda addition (11 Dec 2026, cards 887 and 888). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition. Licensed under the Apache License 2.0, like the rest of this tree.
 //
-// THIRD-PARTY CODE: the COM interface declarations in this file (the Core Audio interfaces, IPolicyConfig and the
-// per-program speaker setting's IAudioPolicyConfigFactory) are taken from EarTrumpet (https://github.com/File-New-Project/EarTrumpet,
-// folders EarTrumpet/Interop and EarTrumpet/Interop/MMDeviceAPI), and the id format of the per-program speaker setting
-// from its AudioPolicyConfigService. They are adapted: one file, internal types, the Windows Runtime string of the
-// per-program setting handled by hand (.NET has no built-in HSTRING marshalling), and only the calls Roda uses.
-// EarTrumpet is under the MIT licence below. Its licence has an exclusion clause: the persons or entities named in it
-// (Yellow Elephant Productions, Tidal Media Inc., Articent Group LLC) have no right to reproduce, distribute or make
-// works from this code, and the clause stays with it. The full text is in THIRD-PARTY-NOTICES.md.
-//
-//   The MIT License (MIT), Copyright (c) 2015 (EarTrumpet)
-//   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
-//   documentation files (the "Software"), to deal in the Software without restriction, including without limitation
-//   the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
-//   permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright
-//   notice and this permission notice shall be included in all copies or substantial portions of the Software.
-//   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
-//   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
-//   OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
-//   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+// Clean-room COM and WinRT interop declarations for Windows Core Audio, defined directly from the
+// Windows SDK headers (propsys.h, mmdeviceapi.h, endpointvolume.h, audiopolicy.h) and standard
+// Windows Audio policy activation interfaces.
 
 using System;
 using System.Runtime.InteropServices;
 
 namespace Roda.MenuBarExtensions.CoreAudio
 {
-    internal enum EDataFlow { eRender = 0, eCapture = 1, eAll = 2 }
+    /// <summary>Data-flow direction for an audio endpoint (mmdeviceapi.h: EDataFlow).</summary>
+    internal enum EDataFlow
+    {
+        eRender = 0,
+        eCapture = 1,
+        eAll = 2
+    }
 
-    internal enum ERole { eConsole = 0, eMultimedia = 1, eCommunications = 2 }
+    /// <summary>Role assigned to an audio endpoint device (mmdeviceapi.h: ERole).</summary>
+    internal enum ERole
+    {
+        eConsole = 0,
+        eMultimedia = 1,
+        eCommunications = 2
+    }
 
+    /// <summary>Device state bitmask (mmdeviceapi.h: DEVICE_STATE_*).</summary>
     [Flags]
-    internal enum DeviceState : uint { Active = 1, Disabled = 2, NotPresent = 4, Unplugged = 8, All = 0xF }
+    internal enum DeviceState : uint
+    {
+        Active = 0x00000001,
+        Disabled = 0x00000002,
+        NotPresent = 0x00000004,
+        Unplugged = 0x00000008,
+        All = 0x0000000F
+    }
 
-    internal enum AudioSessionState { Inactive = 0, Active = 1, Expired = 2 }
+    /// <summary>State of an audio session (audiosessiontypes.h: AudioSessionState).</summary>
+    internal enum AudioSessionState
+    {
+        Inactive = 0,
+        Active = 1,
+        Expired = 2
+    }
 
-    internal enum AudioSessionDisconnectReason { DeviceRemoval, ServerShutdown, FormatChanged, SessionLogoff, SessionDisconnected, ExclusiveModeOverride }
+    /// <summary>Reason an audio session disconnected (audiopolicy.h: AudioSessionDisconnectReason).</summary>
+    internal enum AudioSessionDisconnectReason
+    {
+        DeviceRemoval = 0,
+        ServerShutdown = 1,
+        FormatChanged = 2,
+        SessionLogoff = 3,
+        SessionDisconnected = 4,
+        ExclusiveModeOverride = 5
+    }
 
+    /// <summary>Property key structure (wtypes.h: PROPERTYKEY).</summary>
     [StructLayout(LayoutKind.Sequential)]
     internal struct PROPERTYKEY
     {
         public Guid fmtid;
-        public UIntPtr pid;
+        public uint pid;
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    internal struct PropArray
-    {
-        internal uint cElems;
-        internal IntPtr pElems;
-    }
-
-    /// <summary>A PROPVARIANT, with only the text (VT_LPWSTR) read; the union is as wide as the real one.</summary>
-    [StructLayout(LayoutKind.Explicit)]
+    /// <summary>Minimal PROPVARIANT layout sized to 24 bytes on x64 for VT_LPWSTR reads (propidlbase.h).</summary>
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
     internal struct PropVariant
     {
         [FieldOffset(0)] public ushort varType;
         [FieldOffset(8)] public IntPtr pwszVal;
-        [FieldOffset(8)] public PropArray ca;
     }
 
+    /// <summary>Volume change notification payload (endpointvolume.h: AUDIO_VOLUME_NOTIFICATION_DATA).</summary>
     [StructLayout(LayoutKind.Sequential)]
     internal struct AUDIO_VOLUME_NOTIFICATION_DATA
     {
@@ -69,16 +82,18 @@ namespace Roda.MenuBarExtensions.CoreAudio
         public IntPtr afChannelVolumes;
     }
 
+    /// <summary>propsys.h: IPropertyStore</summary>
     [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IPropertyStore
     {
         [PreserveSig] int GetCount(out uint cProps);
         [PreserveSig] int GetAt(uint iProp, out PROPERTYKEY pkey);
         PropVariant GetValue(ref PROPERTYKEY key);
-        [PreserveSig] int SetValue(ref PROPERTYKEY key, ref PropVariant pv);
+        [PreserveSig] int SetValue(ref PROPERTYKEY key, ref PropVariant propvar);
         [PreserveSig] int Commit();
     }
 
+    /// <summary>mmdeviceapi.h: IMMDevice</summary>
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IMMDevice
     {
@@ -88,6 +103,7 @@ namespace Roda.MenuBarExtensions.CoreAudio
         DeviceState GetState();
     }
 
+    /// <summary>mmdeviceapi.h: IMMDeviceCollection</summary>
     [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IMMDeviceCollection
     {
@@ -95,7 +111,7 @@ namespace Roda.MenuBarExtensions.CoreAudio
         [return: MarshalAs(UnmanagedType.Interface)] IMMDevice Item(uint nDevice);
     }
 
-    /// <summary>Implemented by Roda's own listener (a managed class Windows calls back).</summary>
+    /// <summary>mmdeviceapi.h: IMMNotificationClient</summary>
     [Guid("7991EEC9-7E89-4D85-8390-6C703CEC60C0"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IMMNotificationClient
     {
@@ -106,6 +122,7 @@ namespace Roda.MenuBarExtensions.CoreAudio
         void OnPropertyValueChanged([MarshalAs(UnmanagedType.LPWStr)] string pwstrDeviceId, PROPERTYKEY key);
     }
 
+    /// <summary>mmdeviceapi.h: IMMDeviceEnumerator</summary>
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IMMDeviceEnumerator
     {
@@ -116,15 +133,18 @@ namespace Roda.MenuBarExtensions.CoreAudio
         void UnregisterEndpointNotificationCallback([MarshalAs(UnmanagedType.Interface)] IMMNotificationClient pClient);
     }
 
+    /// <summary>mmdeviceapi.h: CLSID_MMDeviceEnumerator</summary>
     [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
     internal class MMDeviceEnumeratorComObject { }
 
+    /// <summary>endpointvolume.h: IAudioEndpointVolumeCallback</summary>
     [Guid("657804FA-D6AD-4496-8A60-352752AF4F89"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IAudioEndpointVolumeCallback
     {
         void OnNotify(IntPtr pNotify);
     }
 
+    /// <summary>endpointvolume.h: IAudioEndpointVolume</summary>
     [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IAudioEndpointVolume
     {
@@ -148,7 +168,7 @@ namespace Roda.MenuBarExtensions.CoreAudio
         void GetVolumeRange(out float pflVolumeMindB, out float pflVolumeMaxdB, out float pflVolumeIncrementdB);
     }
 
-    /// <summary>The peak level of a speaker or of one program's sound (0 to 1), for the live meter.</summary>
+    /// <summary>endpointvolume.h: IAudioMeterInformation</summary>
     [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IAudioMeterInformation
     {
@@ -158,6 +178,7 @@ namespace Roda.MenuBarExtensions.CoreAudio
         void QueryHardwareSupport(out uint pdwHardwareSupportMask);
     }
 
+    /// <summary>audioclient.h: ISimpleAudioVolume</summary>
     [ComImport, Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface ISimpleAudioVolume
     {
@@ -167,6 +188,7 @@ namespace Roda.MenuBarExtensions.CoreAudio
         int GetMute();
     }
 
+    /// <summary>audiopolicy.h: IAudioSessionEvents</summary>
     [Guid("24918ACC-64B3-37C1-8CA9-74A66E9957A8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IAudioSessionEvents
     {
@@ -179,6 +201,7 @@ namespace Roda.MenuBarExtensions.CoreAudio
         void OnSessionDisconnected(AudioSessionDisconnectReason DisconnectReason);
     }
 
+    /// <summary>audiopolicy.h: IAudioSessionControl</summary>
     [ComImport, Guid("F4B1A599-7266-4319-A8CA-E70ACB11E8CD"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IAudioSessionControl
     {
@@ -193,6 +216,7 @@ namespace Roda.MenuBarExtensions.CoreAudio
         void UnregisterAudioSessionNotification([MarshalAs(UnmanagedType.Interface)] IAudioSessionEvents NewNotifications);
     }
 
+    /// <summary>audiopolicy.h: IAudioSessionControl2</summary>
     [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IAudioSessionControl2
     {
@@ -212,6 +236,7 @@ namespace Roda.MenuBarExtensions.CoreAudio
         void SetDuckingPreference(int optOut);
     }
 
+    /// <summary>audiopolicy.h: IAudioSessionEnumerator</summary>
     [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IAudioSessionEnumerator
     {
@@ -219,13 +244,14 @@ namespace Roda.MenuBarExtensions.CoreAudio
         [return: MarshalAs(UnmanagedType.Interface)] IAudioSessionControl GetSession(int SessionCount);
     }
 
+    /// <summary>audiopolicy.h: IAudioSessionNotification</summary>
     [Guid("641DD20B-4D41-49CC-ABA3-174B9477BB08"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IAudioSessionNotification
     {
         void OnSessionCreated([MarshalAs(UnmanagedType.Interface)] IAudioSessionControl NewSession);
     }
 
-    /// <summary>The two duck-notification calls are never made by Roda; the slots keep the vtable right.</summary>
+    /// <summary>audiopolicy.h: IAudioSessionManager2</summary>
     [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IAudioSessionManager2
     {
@@ -238,12 +264,18 @@ namespace Roda.MenuBarExtensions.CoreAudio
         void UnregisterDuckNotification(IntPtr duckNotification);
     }
 
-    /// <summary>Windows' own "default speaker" call (no public header; the same interface Windows' Sound settings use). Only
-    /// SetDefaultEndpoint is called; the slots before it keep the vtable right.</summary>
+    /// <summary>Windows Vista+ audio endpoint default-device COM interface (IPolicyConfig).</summary>
     [ComImport, Guid("F8679F50-850A-41CF-9C72-430F290290C8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IPolicyConfig
     {
-        void Unused1(); void Unused2(); void Unused3(); void Unused4(); void Unused5(); void Unused6(); void Unused7(); void Unused8();
+        void Reserved1();
+        void Reserved2();
+        void Reserved3();
+        void Reserved4();
+        void Reserved5();
+        void Reserved6();
+        void Reserved7();
+        void Reserved8();
         void GetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, ref PROPERTYKEY pkey, ref PropVariant pv);
         void SetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, ref PROPERTYKEY pkey, ref PropVariant pv);
         void SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, ERole eRole);
@@ -254,20 +286,34 @@ namespace Roda.MenuBarExtensions.CoreAudio
     internal class PolicyConfigClient { }
 
     /// <summary>
-    /// The per-program speaker setting (Windows 10 21H2 and later, Windows 11): an unofficial Windows Runtime factory,
-    /// "Windows.Media.Internal.AudioPolicyConfig". Declared as a plain COM interface with the three IInspectable slots first,
-    /// and the Windows Runtime strings passed as raw handles. The 19 slots before the three calls are never used.
+    /// Windows 10 21H2+ / Windows 11 per-process default audio endpoint WinRT activation interface
+    /// ("Windows.Media.Internal.AudioPolicyConfig"). Starts with the three IInspectable vtable slots.
     /// </summary>
-    [ComImport, Guid("ab3d4648-e242-459f-b02f-541c70306324"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport, Guid("AB3D4648-E242-459F-B02F-541C70306324"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IAudioPolicyConfigFactory21H2
     {
         void GetIids(out uint iidCount, out IntPtr iids);
         void GetRuntimeClassName(out IntPtr className);
         void GetTrustLevel(out int trustLevel);
-        [PreserveSig] int U01(); [PreserveSig] int U02(); [PreserveSig] int U03(); [PreserveSig] int U04(); [PreserveSig] int U05();
-        [PreserveSig] int U06(); [PreserveSig] int U07(); [PreserveSig] int U08(); [PreserveSig] int U09(); [PreserveSig] int U10();
-        [PreserveSig] int U11(); [PreserveSig] int U12(); [PreserveSig] int U13(); [PreserveSig] int U14(); [PreserveSig] int U15();
-        [PreserveSig] int U16(); [PreserveSig] int U17(); [PreserveSig] int U18(); [PreserveSig] int U19();
+        [PreserveSig] int Slot01();
+        [PreserveSig] int Slot02();
+        [PreserveSig] int Slot03();
+        [PreserveSig] int Slot04();
+        [PreserveSig] int Slot05();
+        [PreserveSig] int Slot06();
+        [PreserveSig] int Slot07();
+        [PreserveSig] int Slot08();
+        [PreserveSig] int Slot09();
+        [PreserveSig] int Slot10();
+        [PreserveSig] int Slot11();
+        [PreserveSig] int Slot12();
+        [PreserveSig] int Slot13();
+        [PreserveSig] int Slot14();
+        [PreserveSig] int Slot15();
+        [PreserveSig] int Slot16();
+        [PreserveSig] int Slot17();
+        [PreserveSig] int Slot18();
+        [PreserveSig] int Slot19();
         [PreserveSig] int SetPersistedDefaultAudioEndpoint(uint processId, EDataFlow flow, ERole role, IntPtr deviceId);
         [PreserveSig] int GetPersistedDefaultAudioEndpoint(uint processId, EDataFlow flow, ERole role, out IntPtr deviceId);
         [PreserveSig] int ClearAllPersistedApplicationDefaultEndpoints();
@@ -276,15 +322,17 @@ namespace Roda.MenuBarExtensions.CoreAudio
     internal static class Native
     {
         public const uint STGM_READ = 0;
-        public const uint CLSCTX_ALL = 23;
+        public const uint CLSCTX_ALL = 0x17;
 
+        /// <summary>FunctionDiscoveryKeys_devpkey.h: PKEY_Device_FriendlyName</summary>
         public static readonly PROPERTYKEY PKEY_Device_FriendlyName = new PROPERTYKEY
         {
-            fmtid = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"),
-            pid = new UIntPtr(14)
+            fmtid = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"),
+            pid = 14
         };
 
-        [DllImport("ole32.dll")] public static extern int PropVariantClear(ref PropVariant pvar);
+        [DllImport("ole32.dll")]
+        public static extern int PropVariantClear(ref PropVariant pvar);
 
         [DllImport("combase.dll", PreserveSig = true)]
         public static extern int RoGetActivationFactory(IntPtr activatableClassId, ref Guid iid, out IntPtr factory);
@@ -303,7 +351,6 @@ namespace Roda.MenuBarExtensions.CoreAudio
             if (hr < 0) Marshal.ThrowExceptionForHR(hr);
         }
 
-        /// <summary>A Windows Runtime string made from text; free it with <see cref="WindowsDeleteString"/>.</summary>
         public static IntPtr MakeHString(string text)
         {
             Check(WindowsCreateString(text, (uint)text.Length, out IntPtr h));

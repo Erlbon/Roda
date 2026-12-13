@@ -166,7 +166,7 @@ namespace Roda.MenuBar
                 WineDroid engine = Engine();
                 if (engine == null)
                 {
-                    problem = L("WineDroid is not set up yet. \"Add APK...\" offers to get it.");
+                    problem = L("Android apps are not set up yet. \"Add app...\" offers to set them up.");
                 }
                 else if (!Directory.Exists(RodaDrive.Android))
                 {
@@ -446,6 +446,7 @@ namespace Roda.MenuBar
             };
             if (ask && !Ui(() => MessageBox.Show(question, L("Android apps"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes))
                 return;
+            if (!Ui(() => RodaFolderQuestion.EnsureChosen(null))) return;   // 2773: the apps go in the Roda folder
             try
             {
                 RodaDrive.EnsurePrivateFolder(RodaDrive.Android);   // 2654B

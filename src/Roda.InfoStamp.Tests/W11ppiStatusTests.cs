@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Roda.InfoStamp.Tests
 {
-    // The JSON below is shaped like the files W11PPI writes on erbo2 (6 Dec 2026), written by Windows PowerShell 5.1.
+    // The JSON below is shaped like the files W11PPI writes on a Windows 11 PC (6 Dec 2026), written by Windows PowerShell 5.1.
     public class W11ppiStatusTests
     {
         private static readonly DateTime Now = new DateTime(2026, 12, 6, 21, 30, 0);
@@ -52,24 +52,24 @@ namespace Roda.InfoStamp.Tests
         [Fact]
         public void Install_password_not_changed_is_red()
         {
-            string json = "[ { \"name\": \"admin2\", \"passwordLastSet\": \"2026-11-02T22:33:17\" }, { \"name\": \"erlend\", \"passwordLastSet\": \"2026-11-02T22:33:17\" } ]";
-            Assert.Equal(new[] { "admin2", "erlend" }, W11ppiStatus.InitialPasswordNames(json));
+            string json = "[ { \"name\": \"setupadmin\", \"passwordLastSet\": \"2026-11-02T22:33:17\" }, { \"name\": \"alex\", \"passwordLastSet\": \"2026-11-02T22:33:17\" } ]";
+            Assert.Equal(new[] { "setupadmin", "alex" }, W11ppiStatus.InitialPasswordNames(json));
             var set = new Dictionary<string, DateTime?>
             {
-                { "admin2", new DateTime(2026, 11, 2, 22, 34, 0) },   // within two minutes: still the install password
-                { "erlend", new DateTime(2026, 11, 20, 10, 0, 0) },  // changed since
+                { "setupadmin", new DateTime(2026, 11, 2, 22, 34, 0) },   // within two minutes: still the install password
+                { "alex", new DateTime(2026, 11, 20, 10, 0, 0) },  // changed since
             };
             StampRow r = W11ppiStatus.Passwords(json, set);
-            Assert.Equal("CHANGE the install password of: admin2", r.Value);
+            Assert.Equal("CHANGE the install password of: setupadmin", r.Value);
             Assert.Equal(StampLevel.Bad, r.Level);
-            set["admin2"] = new DateTime(2026, 11, 21);
+            set["setupadmin"] = new DateTime(2026, 11, 21);
             Assert.Null(W11ppiStatus.Passwords(json, set));
         }
 
         [Fact]
         public void One_password_entry_written_as_an_object_is_read_too()
         {
-            Assert.Equal(new[] { "admin2" }, W11ppiStatus.InitialPasswordNames("{ \"name\": \"admin2\", \"passwordLastSet\": \"2026-11-02T22:33:17\" }"));
+            Assert.Equal(new[] { "setupadmin" }, W11ppiStatus.InitialPasswordNames("{ \"name\": \"setupadmin\", \"passwordLastSet\": \"2026-11-02T22:33:17\" }"));
         }
 
         [Fact]
@@ -118,7 +118,7 @@ namespace Roda.InfoStamp.Tests
         [Fact]
         public void Health_disks_gives_each_drive_with_temperature_and_problems()
         {
-            // as erbo2's file of 7 Dec 2026: the old Samsung reports no temperature (0)
+            // Example health file where an older SSD reports no temperature (0)
             string json = "{ \"checked\": \"2026-12-07T18:13:46\", \"disks\": [ { \"name\": \"KINGSTON SFYRS1000G\", \"media\": \"SSD\", \"health\": \"Healthy\", \"temperature\": 32, \"wear\": 0, \"problems\": [ ] }, "
                 + "{ \"name\": \"Samsung SSD 840 EVO 500GB\", \"temperature\": 0, \"problems\": [ \"wear 92%\", \"hot\" ] } ] }";
             List<DriveHealthEntry> d = W11ppiStatus.HealthDisks(json);

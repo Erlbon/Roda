@@ -17,27 +17,35 @@ namespace Roda.Common.Helpers
             string dir = Path.GetDirectoryName(Path.GetFullPath(path));
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
-            string tmp = path + ".tmp";
+            string tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             string bak = path + ".bak";
-
-            write(tmp);
-            FlushToDisk(tmp);
-
-            if (!File.Exists(path))
-            {
-                File.Move(tmp, path, true);
-                return;
-            }
 
             try
             {
-                File.Replace(tmp, path, bak, true);
+                write(tmp);
+                FlushToDisk(tmp);
+
+                if (!File.Exists(path))
+                {
+                    File.Move(tmp, path, true);
+                    return;
+                }
+
+                try
+                {
+                    File.Replace(tmp, path, bak, true);
+                }
+                catch (Exception ex) when (ex is IOException || ex is PlatformNotSupportedException || ex is UnauthorizedAccessException)
+                {
+                    // Some file systems do not support ReplaceFile: copy the old one to .bak, then move the new one over it.
+                    File.Copy(path, bak, true);
+                    File.Move(tmp, path, true);
+                }
             }
-            catch (Exception ex) when (ex is IOException || ex is PlatformNotSupportedException || ex is UnauthorizedAccessException)
+            catch
             {
-                // Some file systems do not support ReplaceFile: copy the old one to .bak, then move the new one over it.
-                File.Copy(path, bak, true);
-                File.Move(tmp, path, true);
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                throw;
             }
         }
 

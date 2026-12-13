@@ -45,11 +45,31 @@ namespace Roda.Clock
             @"^(?<d>\d{1,2})[./-](?<mo>\d{1,2})[./-](?<y>\d{1,4})\s*(?<s>os|o\.s\.|ns|n\.s\.|julian|gregorian)$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-        /// <summary>2558A (9 Dec 2026): what is typed in the search box. A command starts with a space; the same words
-        /// without it are a plain search (null here). The space is the only mark, so a program or file called
-        /// "task manager" never collides with the task command.</summary>
+        // 2882B (13 Dec 2026): Windows tools whose names start with "task ", so plain "task manager" still searches
+        // for Task Manager instead of adding a task called "manager" (a leading space still forces a task command).
+        private static readonly string[] ReservedTaskPhrases = { "task manager", "task scheduler", "task view", "task host" };
+
+        /// <summary>2882B (13 Dec 2026, replacing 2558A's mandatory leading space): plain-word commands work directly
+        /// ("timer 25", "stopwatch", "until 24.12", "task buy milk"); a leading space is still accepted and overrides
+        /// reserved Windows names like "task manager".</summary>
         public static ClockRequest ParseTyped(string typed, DateTime now)
-            => string.IsNullOrEmpty(typed) || !char.IsWhiteSpace(typed[0]) ? null : Parse(typed, now);
+        {
+            if (string.IsNullOrWhiteSpace(typed)) return null;
+            bool forced = char.IsWhiteSpace(typed[0]);
+            ClockRequest req = Parse(typed, now);
+            if (req == null) return null;
+            if (!forced && req.Kind == ClockRequestKind.Task)
+            {
+                string trimmed = typed.Trim();
+                foreach (string reserved in ReservedTaskPhrases)
+                {
+                    if (trimmed.Equals(reserved, StringComparison.OrdinalIgnoreCase)
+                        || trimmed.StartsWith(reserved + " ", StringComparison.OrdinalIgnoreCase))
+                        return null;
+                }
+            }
+            return req;
+        }
 
         public static ClockRequest Parse(string query, DateTime now)
         {

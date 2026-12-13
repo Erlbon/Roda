@@ -77,6 +77,8 @@ namespace Roda.MenuBarExtensions
                                 new NetworkMenuBarExtension(_settings),
                                 // RodaPE change: the keyboard layout item (KeyboardLayoutMenuBarExtension), left of the clock.
                                 new KeyboardLayoutMenuBarExtension(),
+                                // Roda addition (13 Dec 2026, 2891B): Logitech mice and keyboards, right of the keyboard layout item
+                                new MouseMenuBarExtension(),
                                 // Roda change (10 Dec 2026, 2630C): no clock on the desktop build's menu bar; the status
                                 // panel's clock block took its place (Roda.ActionCentre, PanelWindow.ClockMenu.cs)
                                 // Roda change (3 Dec 2026, 825B): Roda's file search box (NTFS file table, via
@@ -223,6 +225,12 @@ namespace Roda.MenuBarExtensions
             {
                 get => _settings.FeatureDesktops;
                 set => _settings.FeatureDesktops = value;
+            }
+
+            public string SessionScreens
+            {
+                get => _settings.SessionScreens;
+                set => _settings.SessionScreens = value;
             }
 
             // 2295A: the AI desktop's old settings, read once into FeatureDesktops and then cleared

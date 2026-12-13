@@ -933,6 +933,11 @@
                         <!-- Role = TopLevelHeader : this is the root menu item in a menu; the Popup expands down -->
                         <Trigger Property="Role"
                                  Value="TopLevelHeader">
+                            <!-- 2880A 2881A 2882A (12 Dec 2026): a system menu takes the theme's see-through step; the theme service
+                                 sets MenuDropBack -->
+                            <Setter Property="Background"
+                                    TargetName="SubMenuBorder"
+                                    Value="{DynamicResource ResourceKey=MenuDropBack}" />
                             <!-- RodaPE change: padding, margin, height and the button frame come from resources -->
                             <Setter Property="Padding"
                                     Value="{DynamicResource ResourceKey=MenuHeaderButtonPadding}" />
@@ -1236,6 +1241,11 @@
 						<!-- Role = TopLevelHeader : this is the root menu item in a menu; the Popup expands down -->
 						<Trigger Property="Role"
                                  Value="TopLevelHeader">
+							<!-- 2880A 2881A 2882A (12 Dec 2026): a system menu takes the theme's see-through step; the theme service
+							     sets MenuDropBack -->
+							<Setter Property="Background"
+							        TargetName="SubMenuBorder"
+							        Value="{DynamicResource ResourceKey=MenuDropBack}" />
 							<Setter Property="Padding"
                                     Value="2,0,2,0" />
 							<!-- 7 Dec 2026: the same height and the same 2 px above and below as the other menu-bar
@@ -1584,45 +1594,70 @@
         <Setter Property="BorderThickness"
                 Value="0" />
     </Style>
+    <!-- Roda change (13 Dec 2026): vector cross instead of Microsoft's Marlett "r", so Narrator does not read "r button"
+         and no proprietary font is needed. -->
     <Style x:Key="SearchTextBoxClearButton"
            TargetType="{x:Type Button}">
         <Setter Property="OverridesDefaultStyle"
                 Value="True" />
-        <Setter Property="FontSize"
-                Value="{DynamicResource ResourceKey=SmallFontSize}" />
-        <Setter Property="FontFamily"
-                Value="Marlett" />
         <Setter Property="Height"
-                Value="15" />
+                Value="18" />
         <Setter Property="Width"
-                Value="15" />
+                Value="18" />
         <Setter Property="Margin"
                 Value="0" />
         <Setter Property="Padding"
                 Value="0" />
+        <Setter Property="Cursor"
+                Value="Hand" />
         <Setter Property="Background"
                 Value="Transparent" />
         <Setter Property="Foreground"
                 Value="{DynamicResource ResourceKey=SearchResultText}" />
         <Setter Property="BorderThickness"
                 Value="0" />
+        <Setter Property="AutomationProperties.Name"
+                Value="Clear search" />
+        <Setter Property="ToolTip"
+                Value="Clear search" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="Border"
-                            BorderThickness="0"
-                            CornerRadius="7"
-                            Background="Transparent">
-                        <ContentPresenter Margin="3,3"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Center" />
-                    </Border>
+                    <deco:DecoBorder x:Name="Border"
+                                     BorderThickness="1"
+                                     BorderBrush="Transparent"
+                                     CornerRadius="3"
+                                     Background="Transparent">
+                        <Path Data="M4,4 L10,10 M10,4 L4,10"
+                              Width="14"
+                              Height="14"
+                              Stretch="None"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
+                              Stroke="{TemplateBinding Foreground}"
+                              StrokeThickness="1.5"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              SnapsToDevicePixels="True" />
+                    </deco:DecoBorder>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver"
+                                 Value="True">
+                            <Setter TargetName="Border"
+                                    Property="Background"
+                                    Value="{DynamicResource ResourceKey=SearchResultHover}" />
+                        </Trigger>
                         <Trigger Property="IsPressed"
-                                 Value="true">
+                                 Value="True">
                             <Setter TargetName="Border"
                                     Property="Background"
                                     Value="{DynamicResource ResourceKey=SearchResultBackground0}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused"
+                                 Value="True">
+                            <Setter TargetName="Border"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource ResourceKey=RodaAccent}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -2363,11 +2398,19 @@
                 Value="0" />
     </Style>
 
-    <!-- Dialogs -->
+    <!-- Dialogs (2881A, 13 Dec 2026: 6 px cut corners and top double line on dialogs, 4 px cut on dialog buttons) -->
     <Style x:Key="RodaWindowStyle"
-           TargetType="{x:Type Border}">
+           TargetType="{x:Type deco:DecoBorder}">
         <Setter Property="BorderThickness"
-                Value="0" />
+                Value="1" />
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource ResourceKey=MenuBorderBrush}" />
+        <Setter Property="CornerRadius"
+                Value="6" />
+        <Setter Property="Rule"
+                Value="{DynamicResource ResourceKey=MenuBorderBrush}" />
+        <Setter Property="RuleEdge"
+                Value="Top" />
         <Setter Property="Margin"
                 Value="12,7,12,17" />
         <Setter Property="Background"
@@ -2407,16 +2450,16 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
-                    <Border x:Name="Border"
-                            BorderThickness="1"
-                            CornerRadius="5"
-                            BorderBrush="{DynamicResource ResourceKey=DialogButtonNormalBorder}"
-                            Padding="15,0"
-                            Background="{DynamicResource ResourceKey=DialogButtonNormalBackground}">
+                    <deco:DecoBorder x:Name="Border"
+                                     BorderThickness="1"
+                                     CornerRadius="4"
+                                     BorderBrush="{DynamicResource ResourceKey=DialogButtonNormalBorder}"
+                                     Padding="15,0"
+                                     Background="{DynamicResource ResourceKey=DialogButtonNormalBackground}">
                         <ContentPresenter Margin="0,0,0,0"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center" />
-                    </Border>
+                    </deco:DecoBorder>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEnabled"
                                  Value="false">

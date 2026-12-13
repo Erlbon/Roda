@@ -20,6 +20,7 @@ namespace Roda.Common
         public const string ActionCentre = "ActionCentre";
         public const string WiFi = "WiFi";
         public const string Keyboard = "Keyboard";
+        public const string Mouse = "Mouse";   // 2891B (13 Dec 2026): Logitech mice and keyboards; the desktop build only
         public const string Clock = "Clock";
         public const string Search = "Search";
         // 2553A (10 Dec 2026): the status panel's three buttons, when moved to the menu bar (the names of
@@ -39,7 +40,7 @@ namespace Roda.Common
 #if RODAPE
             Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, LightDark, Timers, Dnd, ActionCentre
 #else
-            Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Search, LightDark, Timers, Dnd, ActionCentre
+            Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Search, LightDark, Timers, Dnd, ActionCentre
 #endif
         };
 
