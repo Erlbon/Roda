@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Roda.Common;
 
 namespace Roda.ActionCentre
 {
@@ -32,6 +33,9 @@ namespace Roda.ActionCentre
         /// <summary>Stepped aside for a full-screen program on its screen.</summary>
         private bool _yielded;
 
+        /// <summary>The time at the screen's top-right corner (2950), above the panel.</summary>
+        private readonly CornerClock _corner;
+
         public PanelWindow(AlertCenter center, IActionCentreOptions options)
         {
 #if !RODAPE
@@ -47,7 +51,9 @@ namespace Roda.ActionCentre
             _center = center;
             _options = options;
             _hwnd = Native.MakeNoActivate(this);
+            _corner = new CornerClock(this, options);
             Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open panel
+            PanelColumn.Rail = this;   // what opens from the rail opens beside it
             KeepRailOnTop();
 
             _center.Changed += (s, e) => Refresh();
@@ -56,6 +62,7 @@ namespace Roda.ActionCentre
             BuildClockBlock();   // 2546A (9 Dec 2026), PanelWindow.Clock.cs
             BuildTimers();   // 1922A (6 Dec 2026), PanelWindow.Timers.cs
             Refresh();
+            UpdatePinLook();
             LoadUser();   // 7 Dec 2026: who is signed in, in the footer (PanelWindow.User.cs)
 
             // The movable objects (1761): those placed in the panel; a dragged object may be dropped here (1765).
@@ -130,6 +137,7 @@ namespace Roda.ActionCentre
 
             Refresh();
             IsShown = true;
+            RailPin.Visibility = Visibility.Visible;   // 2951: closed, the time covers the pin's cell
             Roda.Common.StatusColumn.Set(true, _options.Pinned);   // the menu bar's arrow turns (2795B)
             TimersShownChanged();   // the live cards tick only while the panel shows
             ClockBlockShownChanged();   // so does the big clock; the month view is read again
@@ -152,6 +160,7 @@ namespace Roda.ActionCentre
         {
             if (!IsShown) return;
             IsShown = false;
+            RailPin.Visibility = Visibility.Hidden;
             Roda.Common.StatusColumn.Set(false, _options.Pinned);
             TimersShownChanged();   // stops the tick and folds the timers block (2172A)
             ClockBlockShownChanged();
@@ -180,8 +189,10 @@ namespace Roda.ActionCentre
             if (_yielded)
             {
                 Hide();
+                _corner.Hide();
                 return;
             }
+            if (!_corner.IsVisible) FitRailClock();
             if (!IsVisible) Show();
             Native.PlaceTopmost(_hwnd, XFor(IsShown ? 1 : 0), _target.Top, _target.Width, _target.Height);
         }
@@ -257,11 +268,29 @@ namespace Roda.ActionCentre
             }
         }
 
-        /// <summary>The control channel (1804A), or closing a panel pinned before the pin left it (2795B).</summary>
+        /// <summary>The rail's pin (13 Dec 2026): pinning opens the panel and keeps its room on the screen; unpinning gives
+        /// the room back to the windows and leaves the panel open until it is closed.</summary>
+        private void RailPin_Click(object sender, RoutedEventArgs e) => ActionCentreHost.Instance?.SetPinned(!_options.Pinned);
+
+        /// <summary>Pinned, the pushpin is in the cork, filled amber, its part lines cut in the pushed button's colour
+        /// (PIN-CANDIDATE-9AD8C562); unpinned, it is out of the cork.</summary>
+        private void UpdatePinLook()
+        {
+            bool on = _options.Pinned;
+            RailPin.ToolTip = on ? "Unpin: give the room back to the windows" : "Keep the panel open";
+            SetSelected(RailPin, on);
+            RailPinIcon.Data = (Geometry)TryFindResource(on ? "IconPin" : "IconPinOff");
+            RailPinIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, on ? "RodaBarActive" : "RodaBarText");
+            if (on) RailPinIcon.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaBarAmber");
+            else RailPinIcon.Fill = Brushes.Transparent;
+        }
+
+        /// <summary>The rail's pin, the control channel (1804A), or closing a pinned panel.</summary>
         public void SetPinned(bool pinned)
         {
             if (_options.Pinned == pinned) return;
             _options.Pinned = pinned;
+            UpdatePinLook();
             Roda.Common.StatusColumn.Set(IsShown, pinned);
             PinChanged?.Invoke();
         }

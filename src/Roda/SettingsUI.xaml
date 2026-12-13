@@ -736,6 +736,11 @@
                                 </RadioButton>
                             </StackPanel>
                         </StackPanel>
+                        <!-- 13 Dec 2026 (Erlend): the programs' icons without their colours, on the menu bar or the rail -->
+                        <CheckBox IsChecked="{Binding Path=GreyTrayIcons, UpdateSourceTrigger=PropertyChanged}"
+                                  Name="chkGreyTrayIcons">
+                            <Label Content="Show the program icons in grey" />
+                        </CheckBox>
                         <StackPanel Orientation="Horizontal">
                             <StackPanel Orientation="Vertical">
                                 <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_CollapsibleIcons)}" />
@@ -752,6 +757,8 @@
                                    TextAlignment="Center"
                                    Text="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_NotificationAreaPinHelp)}" />
                     </StackPanel>
+                    <!-- Roda addition (13 Dec 2026, 2980A): box colours for the menus (BoxColoursPanel.cs in Roda.MenuBar; desktop build only) -->
+                    <StackPanel Name="pnlBoxColours" Orientation="Vertical" />
                 </StackPanel>
             </TabItem>
 

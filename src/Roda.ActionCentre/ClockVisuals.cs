@@ -10,6 +10,21 @@ using System.Windows.Shapes;
 
 namespace Roda.ActionCentre
 {
+    public static class BigFaceGlide
+    {
+        /// <summary>Sets the face pace times a second while it is on screen, so that its hands glide (Erlend, 9 Dec 2026:
+        /// "why do the hands move like on a $10 timex"). Not at every frame the screen draws: that cost a quarter of a
+        /// processor core (measured 9 Dec 2026). The tip of a second hand moves under a tenth of the face's width a
+        /// second, so it glides as smoothly this way; the angles come from the clock, so an uneven tick does not show.</summary>
+        public static void GlideAt<T>(this T face, double pace) where T : FrameworkElement, IBigFace
+        {
+            var timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(1000.0 / pace) };
+            timer.Tick += (s, e) => { if (face.IsVisible) face.Update(DateTime.Now); };
+            face.Loaded += (s, e) => timer.Start();
+            face.Unloaded += (s, e) => timer.Stop();
+        }
+    }
+
     // Roda addition (6 Dec 2026, 1907C, 1917A): the drawn faces. No colours of their own: every stroke and fill follows
     // the inherited text colour (the menu bar's or the menu's), which the theme sets.
     // Roda change (9 Dec 2026, 2546A): moved here from Roda.MenuBarExtensions, so the clock's menu and the status
@@ -171,6 +186,54 @@ namespace Roda.ActionCentre
         public void Update(DateTime t)
         {
             var (hour, minute, second) = StatusClock.HandAngles(t, _h24);
+            _hour.Angle = hour;
+            _minute.Angle = minute;
+            _second.Angle = second;
+        }
+    }
+
+    /// <summary>The status panel's "Minimal" big face (13 Dec 2026, the mockup Erlend liked): a thin ring, an hour and a
+    /// minute hand and a centre point; no marks or numerals. The seconds are a short red line that goes round on the
+    /// inside of the ring (Erlend, 13 Dec 2026), gliding as the watch faces' hands do. It follows the theme: the dial
+    /// is RodaBarDial, the ring RodaBarMuted, the hands the inherited text colour. Drawn on the mockup's 120 grid.</summary>
+    public sealed class MinimalFace : Canvas, IBigFace
+    {
+        private const double Box = 120, Mid = 60;
+        private readonly RotateTransform _hour = new RotateTransform(0, Mid, Mid), _minute = new RotateTransform(0, Mid, Mid), _second = new RotateTransform(0, Mid, Mid);
+
+        public MinimalFace(double size)
+        {
+            Width = Height = Box;
+            LayoutTransform = new ScaleTransform(size / Box, size / Box);
+            UseLayoutRounding = false;   // rounding to whole pixels bends the round rim, as on PlainFace
+            var rim = new Ellipse { Width = Box, Height = Box, StrokeThickness = 2 };
+            rim.SetResourceReference(Shape.FillProperty, "RodaBarDial");
+            rim.SetResourceReference(Shape.StrokeProperty, "RodaBarMuted");
+            Children.Add(rim);
+            // from the ring's inner edge inwards, short of the minute hand's reach
+            Children.Add(new Line
+            {
+                X1 = Mid, Y1 = Mid - 59, X2 = Mid, Y2 = Mid - 49, StrokeThickness = 2.5, StrokeEndLineCap = PenLineCap.Round,
+                Stroke = new SolidColorBrush(Color.FromRgb(0xCF, 0x2A, 0x2A)), RenderTransform = _second
+            });
+            Children.Add(Hand(34, _hour));
+            Children.Add(Hand(41, _minute));
+            var centre = new Ellipse { Width = 5, Height = 5 }.Ink(stroke: false, fill: true);
+            SetLeft(centre, Mid - 2.5);
+            SetTop(centre, Mid - 2.5);
+            Children.Add(centre);
+            this.GlideAt(WatchFace.HandPace);
+        }
+
+        private static Line Hand(double length, RotateTransform turn) => new Line
+        {
+            X1 = Mid, Y1 = Mid, X2 = Mid, Y2 = Mid - length, StrokeThickness = 2,
+            StrokeEndLineCap = PenLineCap.Round, RenderTransform = turn
+        }.Ink();
+
+        public void Update(DateTime t)
+        {
+            var (hour, minute, second) = StatusClock.HandAngles(t, sweep: true);
             _hour.Angle = hour;
             _minute.Angle = minute;
             _second.Angle = second;

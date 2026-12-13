@@ -79,6 +79,9 @@ namespace Roda.Machines
             MachineKind.Sandbox => MachinesText.L("Windows Sandbox"),
             MachineKind.Ssh => "SSH",
             MachineKind.Qemu => "QEMU",
+            MachineKind.Vnc => "VNC",
+            MachineKind.Quadrum => "Quadrum",
+            MachineKind.Database or MachineKind.FileServer or MachineKind.Ica => ServerProtocols.Mark(m.Remote?.Protocol),
             _ => MachinesText.L("Remote Desktop"),
         };
     }

@@ -18,7 +18,7 @@
 		<ProjectReference Include="..\Roda.Machines\Roda.Machines.csproj" />
 		<!-- Roda addition (7 Dec 2026, 2195A): the current desktop and the desktop list (used only outside RodaPE) -->
 		<ProjectReference Include="..\Roda.VirtualDesktops\Roda.VirtualDesktops.csproj" />
-		<!-- Roda addition (13 Dec 2026, 2938A): the Files menu's "Find a file" opens the search window with what was typed -->
+		<!-- Roda addition (13 Dec 2026, 2990A): the Files menu's "Find a file" opens the search window with what was typed -->
 		<ProjectReference Include="..\..\Spokes\Spoke-Indago\src\Indago.Engine\Indago.Engine.csproj" />
 	</ItemGroup>
 

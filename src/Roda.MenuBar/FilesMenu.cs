@@ -1,6 +1,6 @@
-// Roda addition (new file, 13 Dec 2026, 2938A as Erlend changed it, and 2941A). Licensed under the Apache License 2.0,
+// Roda addition (new file, 13 Dec 2026, 2990A as Erlend changed it, and 2993A). Licensed under the Apache License 2.0,
 // like the rest of this tree.
-// The Files menu (the Places menu before 2941A): a line on top to find any file, with This PC beside it; under it, in
+// The Files menu (the Places menu before 2993A): a line on top to find any file, with This PC beside it; under it, in
 // boxes side by side, Recent (the newest files of all your folders) and Downloads, Documents and Desktop, each with its
 // subfolders and their size and its newest files. Music, Pictures and Videos get no box (Erlend: "generally not used
 // much, if at all"); their files still come up in Recent. Home, Program Files and the Recycle Bin are gone (the bin

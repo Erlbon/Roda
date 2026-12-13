@@ -842,6 +842,28 @@ namespace Roda.MenuBar
             /// <summary>Roda addition (8 Dec 2026, 2385A): the menu's groups under this heading (none for All programs).</summary>
             public List<Category> Owners { get; } = new List<Category>();
             public override bool CanHide => Owners.Count > 0;
+
+            // 2979B: the colour chosen in Settings for the Programs menu's boxes; the template uses it only when one is chosen
+#if !RODAPE
+            private static (string back, string line, string text)? Chosen
+            {
+                get
+                {
+                    var colour = Roda.Machines.BoxColourSet.Named(MachinesMenu.Service.Store.Data, Roda.Machines.BoxColourSet.ProgramsBox, null);
+                    return colour == null ? ((string, string, string)?)null : MachinesPanel.IsDark() ? colour.Dark : colour.Light;
+                }
+            }
+            private static Brush BrushOf(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            public bool HasBoxColour => Chosen != null;
+            public Brush BoxBackground => BrushOf(Chosen.Value.back);
+            public Brush BoxLine => BrushOf(Chosen.Value.line);
+            public Brush BoxHeading => BrushOf(Chosen.Value.text);
+#else
+            public bool HasBoxColour => false;
+            public Brush BoxBackground => null;
+            public Brush BoxLine => null;
+            public Brush BoxHeading => null;
+#endif
             /// <summary>Rows of the section, for packing the columns: its heading, group headings and programs.</summary>
             internal double Height { get; set; }
         }

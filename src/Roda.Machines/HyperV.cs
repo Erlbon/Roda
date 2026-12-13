@@ -95,7 +95,7 @@ namespace Roda.Machines
         public static List<Machine> ReadMachines()
         {
             var list = new List<Machine>();
-            using var searcher = new ManagementObjectSearcher(Namespace, "SELECT Name, ElementName, EnabledState FROM Msvm_ComputerSystem");
+            using var searcher = new ManagementObjectSearcher(Namespace, "SELECT Name, ElementName, EnabledState, OnTimeInMilliseconds FROM Msvm_ComputerSystem");
             foreach (ManagementObject vm in searcher.Get())
             {
                 using (vm)
@@ -103,14 +103,20 @@ namespace Roda.Machines
                     string name = vm["Name"] as string;
                     if (!Guid.TryParse(name, out _)) continue;
                     int state = Convert.ToInt32(vm["EnabledState"] ?? 0);
-                    list.Add(new Machine
+                    var machine = new Machine
                     {
                         Id = "hyperv:" + name.ToLowerInvariant(),
                         Kind = MachineKind.HyperV,
                         InternalName = vm["ElementName"] as string ?? name,
                         State = HyperVStates.FromEnabledState(state),
                         Engine = "Hyper-V",
-                    });
+                    };
+                    // 2924C: Hyper-V counts the time since the machine last came on
+                    if (machine.State == MachineState.Running && vm["OnTimeInMilliseconds"] is object onTime)
+                    {
+                        machine.Started = DateTime.Now - TimeSpan.FromMilliseconds(Convert.ToInt64(onTime));
+                    }
+                    list.Add(machine);
                 }
             }
             return list.OrderBy(m => m.InternalName, StringComparer.CurrentCultureIgnoreCase).ToList();

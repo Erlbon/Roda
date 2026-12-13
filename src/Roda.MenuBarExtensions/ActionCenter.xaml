@@ -14,9 +14,11 @@
             <MenuItem.Header>
                 <!-- 2795B (12 Dec 2026): an arrow opens and closes the status panel; it sits just left of the rail, on the
                      clock's line. It points left, the way the panel opens, and turns to point right while it is open. Two slanted
-                     strokes small at the thin line read as dark grey (Erlend, 12 Dec 2026), so it is drawn larger, at search's weight. -->
+                     strokes small at the thin line read as dark grey (Erlend, 12 Dec 2026), so it is drawn larger, at search's weight.
+                     13 Dec 2026: in the rail's text colour, as the rail's clock beside it; the menu item's own foreground came
+                     out black on the dark bar ("Is that a good colour for a very important arrow? NO."). -->
                 <Path Name="ActionCenterIcon" Data="M6,1 L1,7 L6,13"
-                      Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+                      Stroke="{DynamicResource RodaBarText}"
                       StrokeThickness="1.9" deco:IconLine.Thin="True" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                       Width="10" Height="18" Stretch="Uniform" SnapsToDevicePixels="True"
                       VerticalAlignment="Center" Margin="10,0" RenderTransformOrigin="0.5,0.5" />

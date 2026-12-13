@@ -110,7 +110,7 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Indago_Otium_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "indago", "otium", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "indago", "otium", "wallpapers", "qemu", "winedroid", "scrcpy", "generalmajor", "quadrum" }, list.Select(p => p.Id).ToArray());
             Assert.Equal(PartKind.BuiltIn, list[0].Kind);                       // 2670A
             Assert.Equal(PartKind.BuiltIn, list[1].Kind);                       // Spoke-Fanum, carried inside Roda (11 Dec 2026)
             Assert.Equal("Erlbon/Spoke-Fanum", list[1].Repository);
@@ -132,6 +132,11 @@ namespace Roda.Settings.Tests
             Assert.Equal("Generalmajor.exe", list[8].Check);
             Assert.True(ReleaseRules.NameFits("Spoke-Generalmajor-0.1.0-win-x64.zip", list[8].Asset));
             Assert.False(ReleaseRules.NameFits("Spoke-Generalmajor-0.1.0-tools-source.zip", list[8].Asset));
+            Assert.Equal(PartKind.Spoke, list[9].Kind);                         // Spoke-Quadrum (2560A, 2910A)
+            Assert.Equal("Erlbon/Spoke-Quadrum", list[9].Repository);
+            Assert.Equal("programs:Spoke-Quadrum", list[9].Folder);
+            Assert.Equal("Quadrum.exe", list[9].Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Quadrum-0.1.0-win-x64.zip", list[9].Asset));
         }
 
         [Fact]

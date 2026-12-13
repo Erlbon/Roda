@@ -6,6 +6,22 @@ namespace Roda.Network.Tests
     /// <summary>Card 2833 (B3): texts other programs hand the tray are cut to Windows' own lengths, and may be missing.</summary>
     public class TrayTextTests
     {
+        /// <summary>13 Dec 2026: a grey program icon is grey all through and keeps its see-through edge.</summary>
+        [Fact]
+        public void A_grey_icon_loses_its_colour_but_not_its_see_through_parts()
+        {
+            // two pixels, blue-green-red-alpha: pure red, and half see-through green
+            byte[] colour = { 0, 0, 255, 255, 0, 255, 0, 128 };
+            var icon = System.Windows.Media.Imaging.BitmapSource.Create(2, 1, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, colour, 8);
+            var grey = (System.Windows.Media.Imaging.BitmapSource)GreyIcon.Of(icon);
+            var pixels = new byte[8];
+            grey.CopyPixels(pixels, 8, 0);
+            Assert.Equal(new byte[] { 76, 76, 76, 255 }, pixels[0..4]);
+            Assert.Equal(pixels[4], pixels[5]);
+            Assert.Equal(pixels[5], pixels[6]);
+            Assert.Equal(128, pixels[7]);
+        }
+
         [Fact]
         public void A_text_within_the_length_is_left_alone()
         {

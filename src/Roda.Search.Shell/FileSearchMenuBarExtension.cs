@@ -65,6 +65,17 @@ namespace Roda.Search.Shell
             }
         }
 
+        /// <summary>13 Dec 2026: search in the status panel's rail is this same box, opening beside the rail (it had
+        /// opened the search in the centre, and the box was gone). Win+S opens it while it is on screen.</summary>
+        public FileSearchBox RailBox()
+        {
+            var box = new FileSearchBox(null, _appGrabber, _shell);
+            box.ForRail();
+            box.Loaded += (s, e) => { if (!_boxes.Contains(box)) _boxes.Add(box); };
+            box.Unloaded += (s, e) => _boxes.Remove(box);
+            return box;
+        }
+
         public void OnShowSearch()
         {
             // 12 Dec 2026: with search in the status panel's rail there is no box in the menu bar; the key opens the

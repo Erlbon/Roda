@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using Roda.Common;
 
 namespace Roda.ActionCentre
 {
@@ -49,7 +50,7 @@ namespace Roda.ActionCentre
                 case BarObject.Keyboard: return "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 10h.01 M10 10h.01 M14 10h.01 M18 10h.01 M8 14h8";
                 // 2553A (10 Dec 2026): the panel's three buttons, the same drawings as IconLightDark, IconStopwatch and
                 // IconBellOff in PanelWindow.xaml
-                case BarObject.LightDark: return "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 3v18 M12 7.5l4.5-3 M12 12l7.5-5 M12 16.5l8.5-5.7 M12 20.5l6-4";
+                case BarObject.LightDark: return "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 21a4.5 4.5 0 0 1 0-9a4.5 4.5 0 0 0 0-9 M12 15.5a1 1 0 1 0 .01 0z M12 6.5a1 1 0 1 0 .01 0z";
                 case BarObject.Timers: return "M12 6a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M12 10v3.5l2.5 1.8 M10 2.5h4 M12 2.5V6 M18.5 6.5l1.3-1.3";
                 case BarObject.Dnd: return "M8.5 5.2a6 6 0 0 1 9.5 4.8v6 M6 11v6l-1.5 1.5h13 M10 21h4 M3 3l18 18";
                 // 12 Dec 2026: placeholders only, for an item whose own switch is off; the live items draw their own
@@ -112,7 +113,7 @@ namespace Roda.ActionCentre
                 item.Click += (s2, e2) => move(o, now == BarPlace.Panel ? BarPlace.MenuBar : BarPlace.Panel);
                 var menu = new ContextMenu();
                 menu.Items.Add(item);
-                menu.PlacementTarget = element;
+                PanelColumn.Fit(menu, element);
                 menu.IsOpen = true;
                 e.Handled = true;
             };

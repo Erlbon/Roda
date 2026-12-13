@@ -11,9 +11,16 @@ namespace Roda.Machines
         public string Title { get; set; }
         public string Message { get; set; }
         public bool IsFailure { get; set; }
-        /// <summary>2628A (11 Dec 2026): a part the alert says is missing ("qemu"); the alert then carries "Get it...",
-        /// which opens Roda's Spokes page at it. Null for none.</summary>
+        /// <summary>2628A (11 Dec 2026): a part the alert says is missing ("qemu", "quadrum"); the alert then carries
+        /// "Get it...", which opens Roda's Spokes page at it. Null for none.</summary>
         public string GetPart { get; set; }
+
+        /// <summary>Optional action button text for the status-panel alert (e.g. "Reconnect" on a dropped Quadrum
+        /// session, 2560A / 1936B).</summary>
+        public string ActionText { get; set; }
+
+        /// <summary>Callback invoked when the user presses <see cref="ActionText"/>.</summary>
+        public Action Action { get; set; }
     }
 
     /// <summary>1936B: alerts only for what was not done from Roda. A virtual machine that stopped or was saved while
