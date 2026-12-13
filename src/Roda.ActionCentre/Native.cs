@@ -89,5 +89,12 @@ namespace Roda.ActionCentre
         {
             SetWindowPos(hwnd, HWND_TOPMOST, x, y, width, height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
         }
+
+        private const uint SWP_NOSIZE = 0x0001;
+        private const uint SWP_NOMOVE = 0x0002;
+
+        /// <summary>Puts the window back on top of the always-on-top windows, where it is.</summary>
+        public static void RaiseTopmost(IntPtr hwnd) =>
+            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 }

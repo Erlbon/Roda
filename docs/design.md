@@ -248,7 +248,8 @@ title, 14.5 large, 13 medium (the bars' text), 10 small (`Default.xaml`).
 **Themes.** Dark (the default), Light, Glass, Metal Light, Metal Dark (3o). Every theme is built on the same shape;
 colours come from theme keys, never from a literal in a control. The menu bar, the status panel and the window bar
 share one look and one set of keys (1794C). "Follow Windows' light/dark setting" picks a theme for each mode
-(1875B, 1876A).
+(1875B, 1876A). Each theme has a see-through step, Off to Strong (1879B; Glass starts at Strong): it covers the bars
+and, since 2880A-2882A (12 Dec 2026), the ground of the system menus, with blur behind. Boxes in a menu stay solid.
 
 **Metal Light is the one in daily use** (Erlend, 11 Dec 2026: "My daily driver lately has been the metal light theme").
 So mockups and pictures for a decision show Metal Light first, then Dark. Its palette (`Metal Light.xaml`, 1886C):
@@ -263,7 +264,7 @@ light ground.
 Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`) and Metal Dark a light steel blue
 (`#8FB4DE`). What follows is about the accent, whatever its colour.
 
-**What the accent means (2883A, 13 Dec 2026).** The accent means *you are here, keyboard/pointer focus, running/due, or an alert action* — never decorative section headings. Popup and section headings ("Open windows", "Switch to a window", "Left out of the menu") stay bold plain text (`RodaBarText` / `MenuItemForeground`) with a divider line, the count in "Window list (N)" is plain text (2593B), and the Roda wheel is drawn in the text colour (2593A).
+**What the accent means (2903A, 13 Dec 2026).** The accent means *you are here, keyboard/pointer focus, running/due, or an alert action* — never decorative section headings. Popup and section headings ("Open windows", "Switch to a window", "Left out of the menu") stay bold plain text (`RodaBarText` / `MenuItemForeground`) with a divider line, the count in "Window list (N)" is plain text (2593B), and the Roda wheel is drawn in the text colour (2593A).
 
 - *You are here:* the window in front (its box on the window bar), the selected tab in Roda settings, the selected search row's left marker.
 - *Pointer or keyboard is on it:* the hover, open and keyboard-focus frame of buttons and text boxes, desktop icon hover.
@@ -274,14 +275,14 @@ Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`
 
 | State | How it looks | Card |
 |---|---|---|
-| Rest | Menu bar: flat (no box, no border, 2590A). Window bar: gently raised (`RodaBarRise` + `RodaBarLine`, 2880A) so open windows read immediately as pressable buttons | 2590A, 2880A |
-| Hover | Raised, lit from above (`MenuHeaderButtonRaised`), with the theme's hover frame on both bars; the window button's close cross shows | 2590A, 2880A, Erlend 11 Dec 2026 (PR #117), 2591A |
+| Rest | Menu bar: flat (no box, no border, 2590A). Window bar: gently raised (`RodaBarRise` + `RodaBarLine`, 2900A) so open windows read immediately as pressable buttons | 2590A, 2900A |
+| Hover | Raised, lit from above (`MenuHeaderButtonRaised`), with the theme's hover frame on both bars; the window button's close cross shows | 2590A, 2900A, Erlend 11 Dec 2026 (PR #117), 2591A |
 | Open (its menu is open) | Pushed in (`MenuHeaderButtonSunken`), with the open frame, kept while open | 2590A, the depth principle (PR #117) |
 | Active (the window in front) | Its window button gets the accent-topped box (`RodaBarActive` + `RodaBarAmber`), and keeps its close cross | 2591A; `RodaBar.xaml` |
 | Minimised | The whole window button dimmed; no italics | 2595A |
 | Not responding, asking for attention, just opened | States of a window button | `RodaBar.xaml` (questions 110-120) |
 | Pinned (a panel) | The panel keeps its width free; maximised windows end at it | 1796A |
-| Pressed | Pushed in (`MenuHeaderButtonSunken`) on both bars, Settings buttons, and dialogs | 2880A, 2884A |
+| Pressed | Pushed in (`MenuHeaderButtonSunken`) on both bars, Settings buttons, and dialogs | 2900A, 2904A |
 | Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, and Settings controls | 13 Dec 2026 |
 | Disabled | Dimmed (`Opacity="0.45"`–`0.5`) or theme disabled brush (`DialogButtonDisabledBackground`) | section 11 |
 
@@ -343,9 +344,9 @@ the review section or card that raised it.
 | The art deco look made concrete. The typeface is decided: Jost for text and titles (2720, 2721; PR #118), Atkinson Hyperlegible Next at 11 px and below (2725; PR #120). Corners and ornament are decided (2722 cut, 2723 double lines, 2724 no round icons for now), from the page https://claude.ai/artifact/65Bj6GomPy41pRmoR6U5GX (corners: cut, stepped, stepped on menus and cut on buttons, rounded as in PR 108, or square; ornament: double lines, sunburst, stepped edges, or none; 2724: circles where possible). The icon style: today's drawings with one thin line (2790-2799, 12 Dec 2026); a set of Roda's own was looked for and not found. Still open: which parts to take from old desktops (section 1) | The direction (section 1) |
 | Places where Roda still hands the user something code might handle, each to be looked at under MSJW: a full menu-bar head refuses a move with "No room on the menu bar. Move something to the panel first." (2615A, decided); an old settings file keeps showing file names on the window bar until changed by hand (PR 77's known limit); where Windows cannot switch its own parts to dark or light, the status panel asks the user to restart Roda (1877B) | MSJW (section 1) |
 | Where Roda still asks "Are you sure?" or has Apply or Save buttons, and whether each becomes Undo or applies at once | elementary's principles (section 1) |
-| Depth beyond the menu bar: menu bar buttons are flat at rest, raised on hover, sunken when open (PR #117); window bar buttons and Settings buttons are gently raised at rest, raised on hover, sunken when pressed (2880A, 2884A; built 13 Dec 2026). Still open: menu rows and formal light-direction keys | The depth principle (section 1); PR #117; 2880A, 2884A |
-| Novice first: the words of the Settings menu (Windows' terms or Roda's). Settled: names beside the menu bar's five fixed icons are a setting, off by default (2680A, built PR #182); Centre Search plain-word commands + quiet 3-line cheatsheet without requiring a leading space (2882B, built 13 Dec 2026); Roda Settings resizable with sidebar filter and themed Restart banner (2884A, built 13 Dec 2026) | The direction; 2680; 3u; 2882B; 2884A |
-| What the accent (amber, or blued steel in the Metal themes) means: settled by 2883A (13 Dec 2026) — "you are here / focus / running / action" only; decorative headings stay bold plain text (section 5) | Review 2, item 6 of section 4; 2883A |
+| Depth beyond the menu bar: menu bar buttons are flat at rest, raised on hover, sunken when open (PR #117); window bar buttons and Settings buttons are gently raised at rest, raised on hover, sunken when pressed (2900A, 2904A; built 13 Dec 2026). Still open: menu rows and formal light-direction keys | The depth principle (section 1); PR #117; 2900A, 2904A |
+| Novice first: the words of the Settings menu (Windows' terms or Roda's). Settled: names beside the menu bar's five fixed icons are a setting, off by default (2680A, built PR #182); Centre Search plain-word commands + quiet 3-line cheatsheet without requiring a leading space (2902B, built 13 Dec 2026); Roda Settings resizable with sidebar filter and themed Restart banner (2904A, built 13 Dec 2026) | The direction; 2680; 3u; 2902B; 2904A |
+| What the accent (amber, or blued steel in the Metal themes) means: settled by 2903A (13 Dec 2026) — "you are here / focus / running / action" only; decorative headings stay bold plain text (section 5) | Review 2, item 6 of section 4; 2903A |
 | One switcher: which of the window bar, Window list, Switch and Alt+Tab is primary, and whether Roda takes Alt+Tab | Review 3.2, goal 3; ROADMAP 4 (task switcher); 1611B |
 | One front door for search: the head's search, the status panel's box and Alt+Space (also Windows' window menu) | Review 2; 1629B; ROADMAP 5 |
 | Keys for every surface: opening the status panel and the program panel, reaching the bars without a mouse (Windows has Win+T and Win+B) | Review 3.3, 3.6 |
@@ -357,7 +358,7 @@ the review section or card that raised it.
 | The disabled state | This page |
 | High contrast: following Windows' contrast themes; text scaling | Review goal 4 |
 | A start-up budget: time to bars after sign-in | Review 3.8; 498; PR 109 (open) |
-| Menu boxes & remaining surfaces: PR #119 put cut corners on boxed menus; **2881A** (13 Dec 2026) completed the 45° cut-corner + thin double-line rollout across Centre Search, Volume flyout, edge panels, Network/Keyboard/Search inputs, Room bar, Settings, and dialogs (keeping the 1980s pocket calculator rounded). Done | PR 108, PR #119; 2722, 2723, 2881A |
+| Menu boxes & remaining surfaces: PR #119 put cut corners on boxed menus; **2901A** (13 Dec 2026) completed the 45° cut-corner + thin double-line rollout across Centre Search, Volume flyout, edge panels, Network/Keyboard/Search inputs, Room bar, Settings, and dialogs (keeping the 1980s pocket calculator rounded). Done | PR 108, PR #119; 2722, 2723, 2901A |
 
 **Known gaps against this page today** (fixes, not choices):
 

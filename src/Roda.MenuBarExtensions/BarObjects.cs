@@ -12,16 +12,15 @@ namespace Roda.MenuBarExtensions
     internal static class BarObjects
     {
         /// <summary>True when the action centre runs (desktop build, "Action Center" tick on). Then each object sits in the bar OR the panel.</summary>
-        public static bool PanelOn(Settings s)
-        {
-#if RODAPE
-            return false;
-#else
-            return s != null && s.EnableMenuExtraActionCenter;
-#endif
-        }
+        public static bool PanelOn(Settings s) => Placements.PanelOn(s);
 
         public static bool InMenuBar(Settings s, BarObject o) => Placements.Parse(s.ActionCentrePlacements).IsInMenuBar(o);
+
+        /// <summary>Windows' notification area, for the program icons in the rail; set when the extensions start.</summary>
+        internal static ManagedShell.WindowsTray.NotificationArea NotificationArea;
+
+        /// <summary>Opens Roda's search in the centre of the screen (Alt+Space); set when the extensions start.</summary>
+        internal static Action OpenCentreSearch;
 
         /// <summary>The live control for an object, for the panel and for the menu bar. Null = the object does not exist yet (Bluetooth, brightness).</summary>
         public static UIElement CreateControl(BarObject o)
@@ -34,21 +33,47 @@ namespace Roda.MenuBarExtensions
                 case BarObject.Battery: return BatteryItem.HasBattery() ? new BatteryItem() : null;
                 // 7 Dec 2026: the keyboard layout item moves too; Erlend: "Keyboard doesn't need to be on the top bar"
                 case BarObject.Keyboard: return Settings.Instance.EnableMenuExtraKeyboardLayout ? new KeyboardLayoutMenu() : null;
+#if !RODAPE
+                // 2891B, 2892A (13 Dec 2026): Logitech mice and keyboards; hidden while no device answers
+                case BarObject.Mouse: return Settings.Instance.EnableMenuExtraMouse ? new MouseMenu() : null;
+#endif
                 // 2553A (10 Dec 2026): the status panel's three buttons, for the menu bar (the panel keeps its own buttons)
                 case BarObject.LightDark:
                 case BarObject.Timers:
                 case BarObject.Dnd:
                     return new BarButtonItem(o);
+                // 12 Dec 2026: the program icons, the camera and search in the status panel's rail, each only while its
+                // own switch in Settings is on
+                case BarObject.Tray:
+                    return Settings.Instance.EnableSysTray && NotificationArea != null
+                        ? new SystemTray(RailBarHost.Instance, NotificationArea, Settings.Instance, vertical: true) : null;
+                case BarObject.Camera:
+                    return Settings.Instance.EnableScreenGrabber && Settings.Instance.EnableMenuExtraScreenGrab ? new ScreenGrabMenu() : null;
+                case BarObject.Search:
+                    return RodaShellRole.FileSearchOn(Settings.Instance) && OpenCentreSearch != null ? SearchButton() : null;
                 default: return null;
             }
         }
 
+        /// <summary>Search in the rail: the magnifier opens the search in the centre of the screen, as Alt+Space does.</summary>
+        private static Button SearchButton()
+        {
+            var icon = BarObjectUi.CreateIcon(BarObject.Search, 22, "RodaBarText");
+            var button = new Button { Content = icon, ToolTip = BarObjectUi.Name(BarObject.Search) };
+            button.SetResourceReference(FrameworkElement.StyleProperty, "StripButton");
+            button.Click += (s, e) => OpenCentreSearch();
+            return button;
+        }
+
         /// <summary>Wraps an object's control for the menu bar and gives it its two ways to move (1765).</summary>
-        public static UserControl ForMenuBar(BarObject o, UIElement live)
+        public static UserControl ForMenuBar(BarObject o, UIElement live, bool innerFirst = false)
         {
             FrameworkElement content = live as FrameworkElement ?? BarObjectUi.CreatePlaceholder(o, 22, "MenuHeaderForeground");
-            var wrap = new UserControl { Content = content, VerticalContentAlignment = VerticalAlignment.Center };
-            BarObjectUi.AttachMoving(wrap, o, () => BarPlace.MenuBar, (obj, place) => ActionCentreHost.Instance?.MoveObject(obj, place));
+            // a background, so the space between the program icons takes the press (innerFirst)
+            var wrap = new UserControl { Content = content, VerticalContentAlignment = VerticalAlignment.Center, Background = System.Windows.Media.Brushes.Transparent };
+            // an item that hides itself (the mouse and keyboard item while no device answers, 2891) takes its place along
+            wrap.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding(nameof(UIElement.Visibility)) { Source = content });
+            BarObjectUi.AttachMoving(wrap, o, () => BarPlace.MenuBar, (obj, place) => ActionCentreHost.Instance?.MoveObject(obj, place), innerFirst);
             return wrap;
         }
     }
