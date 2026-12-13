@@ -5,10 +5,10 @@
 // The watchdog has no window and only waits for the shell copy to end:
 //  - exit code 1 (Roda ended on purpose, see RodaApplication.OnExit) or Windows shutting down / signing out: done;
 //    any other code is not on purpose (ExitCodes, 12 Dec 2026: "gave up" and "restarting" no longer give 1);
-//  - another Roda appeared (Roda restarted itself, for example after a render-thread failure): watch that one;
+//  - Roda restarted itself (for example after a render-thread failure) and the new copy is there: watch that one;
 //  - another shell took over (someone started Explorer): done;
-//  - otherwise Roda crashed: start Roda again once; if it dies again within a minute, start Explorer as the shell
-//    for the rest of the session and say why.
+//  - otherwise Roda crashed: start Roda again once, or watch the copy Windows has already started (AutoRestartShell);
+//    if it dies again within a minute, start Explorer as the shell for the rest of the session and say why.
 // Holding Shift while you sign in starts Explorer instead of Roda (for a build that will not start at all).
 
 #if !RODAPE
@@ -26,7 +26,6 @@ namespace Roda
     {
         private const string WatchdogArg = "/watchdog=";
         private const string MutexName = "Roda.Watchdog";
-        private static readonly TimeSpan SecondCrashWindow = TimeSpan.FromMinutes(1);
         private static readonly TimeSpan TakeOverWait = TimeSpan.FromSeconds(5);
         private const int IntentionalExitCode = ExitCodes.Intentional;
 
@@ -38,6 +37,8 @@ namespace Roda
         [DllImport("kernel32.dll")] private static extern uint WaitForSingleObject(IntPtr handle, uint ms);
         [DllImport("kernel32.dll")] private static extern bool GetExitCodeProcess(IntPtr handle, out uint code);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
+        [DllImport("kernel32.dll")] private static extern bool TerminateProcess(IntPtr handle, uint code);
+        private const uint PROCESS_TERMINATE = 0x0001;
         private const uint SYNCHRONIZE = 0x00100000;
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         private const uint INFINITE = 0xFFFFFFFF;
@@ -103,10 +104,11 @@ namespace Roda
             IntPtr shell = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
             if (shell == IntPtr.Zero) return 0;
 
-            long lastCrashMs = long.MinValue;
+            var rule = new WatchdogRule();
             while (true)
             {
                 WaitForSingleObject(shell, INFINITE);
+                long endedMs = Environment.TickCount64;
                 bool gotCode = GetExitCodeProcess(shell, out uint exitCode);
                 CloseHandle(shell);
                 shell = IntPtr.Zero;
@@ -121,23 +123,27 @@ namespace Roda
                 if (code == IntentionalExitCode) return 0;
 
                 int other = WaitForOtherRoda(TakeOverWait);
-                if (other != 0)
+                if (GetSystemMetrics(SM_SHUTTINGDOWN) != 0) return 0;
+
+                bool handedOver = code == ExitCodes.Restarting || code == ExitCodes.PlaceTaken;
+                WatchdogStep step = rule.AfterEnd(handedOver, other != 0, endedMs);
+                if (step == WatchdogStep.Follow)
                 {
-                    shell = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, other);   // Roda restarted itself
+                    if (!handedOver) Log($"Roda ended unexpectedly (exit code 0x{code:X8}): it has already been started again.");
+                    shell = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, other);
                     if (shell == IntPtr.Zero) return 0;
                     continue;
                 }
-                if (GetSystemMetrics(SM_SHUTTINGDOWN) != 0) return 0;
+                if (other != 0) End(other);   // Explorer is next, and cannot become the shell beside a running Roda
 
-                // 1807A: Roda ended without tidying up and no new Roda took over (one that restarted itself keeps
+                // 1807A: Roda ended without tidying up and no new Roda takes over (one that restarted itself keeps
                 // Explorer's taskbar hidden, and its own note holds the setting): give the taskbar its setting back
                 if (TaskbarNote.PutBackAfterCrash()) Log("Explorer's taskbar setting put back after Roda's unexpected end.");
 
                 if (GetShellWindow() != IntPtr.Zero) return 0;   // another shell (Explorer) is running
 
                 string crashNote = Path.Combine(RodaPaths.LogsFolder, "rodape-crash.txt");
-                long nowMs = Environment.TickCount64;
-                if (lastCrashMs != long.MinValue && (nowMs - lastCrashMs) < (long)SecondCrashWindow.TotalMilliseconds)
+                if (step == WatchdogStep.Explorer)
                 {
                     Log($"Roda ended again (exit code 0x{code:X8}) within a minute: Explorer started for this session.");
                     StartExplorer();
@@ -149,7 +155,6 @@ namespace Roda
                     return 0;
                 }
 
-                lastCrashMs = nowMs;
                 Log($"Roda ended unexpectedly (exit code 0x{code:X8}): starting it again.");
                 try
                 {
@@ -191,6 +196,15 @@ namespace Roda
                 Thread.Sleep(250);
             } while (Environment.TickCount64 < untilMs);
             return 0;
+        }
+
+        // With the "on purpose" code: after any other, Windows starts Roda once more
+        private static void End(int pid)
+        {
+            IntPtr process = OpenProcess(SYNCHRONIZE | PROCESS_TERMINATE, false, pid);
+            if (process == IntPtr.Zero) return;
+            if (TerminateProcess(process, IntentionalExitCode)) WaitForSingleObject(process, (uint)TakeOverWait.TotalMilliseconds);
+            CloseHandle(process);
         }
 
         private static void StartExplorer()
