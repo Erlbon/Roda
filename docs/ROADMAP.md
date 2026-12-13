@@ -124,7 +124,7 @@ Detail rows: [section 3at](#3at-decided-a-wi-fi-scanner-13-dec-2026-cards-3032-3
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 3032A-3037B | "Nearby networks..." at the foot of the network item's Wi-Fi list opens a window: every access point in a list, a channel graph per band, the least crowded channels, Copy and Save as .md; in both builds, on Roda's own Wi-Fi code | medium | Built (branch `claude/wifi-scanner`, not in main) | Not run live: the window was filled, laid out and drawn off screen in a unit test, never opened on a desktop. The access-point fields were read once on a Windows 11 PC against one real access point (layout checked, not the window). RodaPE built, not run; whether Windows PE has a Save As box is not known (without one the file goes straight to the stick). Open: which 5 and 6 GHz channels may be suggested (Roda does not know the country; see section 3at) | - |
+| 3032A-3038B | "Nearby networks..." at the foot of the network item's Wi-Fi list opens a window: every access point in a list, a channel graph per band, the least crowded channels (5 and 6 GHz only those Windows' region allows, radar channels marked; 3038B "B, follow the region"), Copy and Save as .md; in both builds, on Roda's own Wi-Fi code | medium | Built (branch `claude/wifi-scanner`, not in main) | Not run live: the window was filled, laid out and drawn off screen in a unit test, never opened on a desktop. The access-point fields were read once on a Windows 11 PC against one real access point (layout checked, not the window). RodaPE built, not run; whether Windows PE has a Save As box is not known (without one the file goes straight to the stick). Which region Windows PE reports was not checked (an unread region gets the safe channels) | - |
 | (rule, with 3032) | When Windows' location switch blocks Wi-Fi lists (Windows 11 24H2 and later), the scanner and the network item say why and offer "Open location settings" | small | Built (branch `claude/wifi-scanner`, not in main) | Not run live: no PC with location off was tried, so Windows' "access denied" and the texts were not seen. RodaPE shows the text with no button | - |
 
 ### Section 2: Decided Yes, depends on the VM test first
@@ -1982,7 +1982,8 @@ Erlend, 13 Dec 2026: "Roda - wifi - I want to look at how to integrate this code
 would be useful", about https://github.com/PichlerMartin/wifi-analyzer-visual-studio. That repository has no licence
 (checked 13 Dec 2026), so it gives ideas only: no code from it is used. Roda's network item already calls `WlanScan`
 and `WlanGetNetworkBssList` (`NetworkService.cs`) but reads only the name and frequency of each access point. Decision
-page "Roda: a Wi-Fi scanner", outside the repository. Answered: "3032A 3033B 3034A 3035A 3036A 3037B".
+page "Roda: a Wi-Fi scanner", outside the repository. Answered: "3032A 3033B 3034A 3035A 3036A 3037B". Then in chat,
+13 Dec 2026, on which 5 and 6 GHz channels may be suggested: "B, follow the region" (3038B).
 
 | Card | What |
 |---|---|
@@ -1992,6 +1993,7 @@ page "Roda: a Wi-Fi scanner", outside the repository. Answered: "3032A 3033B 303
 | 3035A | In both builds: the desktop Roda and RodaPE in Ianitor |
 | 3036A | Built on Roda's own Wi-Fi code: the extra fields are read from the access-point entries `NetworkService` already fetches. No ManagedNativeWifi, one Wi-Fi layer |
 | 3037B | "Copy" puts the list on the clipboard as text; "Save..." writes the list and the suggested channels to a .md file where the user chooses (in RodaPE, the stick by default) |
+| 3038B | "B, follow the region": the 5 and 6 GHz suggestions follow Windows' region. EU/EEA and US get their own channel rules; every other region, and one that cannot be read, gets the channels allowed almost everywhere (5 GHz 36-48, 6 GHz 1-93). Radar (DFS) channels may be suggested but are marked; on a tie a channel without radar wins |
 | (Roda decides, 3013A) | The window rescans by itself every few seconds while open and stops when it closes; a Rescan button too |
 | (rule: never ship broken) | Since Windows 11 24H2 a program gets "access denied" from the Wi-Fi list calls unless location is on and desktop apps may use it (Microsoft, "Changes to API behavior for Wi-Fi access and location"). The scanner and the network item say so and offer "Open location settings". Not checked: whether Windows PE asks for this consent |
 
@@ -2005,14 +2007,25 @@ now use too) and the rules are in `NetworkLogic`, with tests in `Roda.Network.Te
 - The suggestion: on 2.4 GHz channels 1, 6 and 11 are compared, and every access point whose centre is less than
   25 MHz away counts against a channel. On 5 and 6 GHz the width each access point uses is not read, so 80 MHz blocks
   are compared (36-48, 52-64, 100-112, 116-128, 132-144, 149-161 on 5 GHz; all fourteen blocks from 1-13 to 209-221
-  on 6 GHz). The fewest wins; a tie goes to the block whose loudest neighbour is weakest, then to the lower channel.
-  The connected network's own access points (the same name) are not counted.
+  on 6 GHz), as far as the region allows them (3038B, below). The fewest wins; a tie goes to a block without radar,
+  then to the block whose loudest neighbour is weakest, then to the lower channel. The connected network's own access
+  points (the same name) are not counted.
 - The window asks for a scan every 5 seconds while it is open, reads the list when Windows says a scan is done, and
   stops when it closes.
-- Open, not decided: which 5 and 6 GHz blocks Roda may suggest. It does not know the country, so it may suggest
-  radar (DFS) channels 52-144, 149-161 on 5 GHz, and 6 GHz blocks above channel 93, which are not allowed everywhere
-  (Europe's 6 GHz band ends there; the rules per country were not checked). The router offers only what is allowed
-  where it is.
+- 3038B, the region: Windows' own region setting (`GetUserGeoID`, the country in Time & language, not the format
+  language) is read as a two-letter code. The rules come from the Linux wireless-regdb, `db.txt` at commit
+  `412d41068c46` (24 Nov 2026; ISC licence, noted in `THIRD-PARTY-NOTICES.md`). A block is allowed when all four of
+  its 20 MHz channels lie inside the allowed ranges:
+  - EU/EEA (the 27 EU countries, Norway, Iceland, Liechtenstein, and Switzerland, whose rules in regdb are the same
+    as Germany's): 5 GHz 36-48, and 52-64, 100-112, 116-128 with radar; 6 GHz blocks 1-13 to 81-93 (5945-6425 MHz).
+    Block 132-144 is left out because 144 is not allowed there (132-140 alone is, but not as an 80 MHz block);
+    149-161 is left out because regdb allows 5725-5875 MHz there only at 25 mW, for short-range devices.
+  - US: 5 GHz 36-48, 52-64, 100-112, 116-128 and 132-144 with radar, 149-161; 6 GHz all fourteen blocks
+    (5925-7125 MHz).
+  - Every other region (the United Kingdom too: its rules in regdb differ from the EU's), and a region that cannot be
+    read: 5 GHz 36-48, 6 GHz 1-13 to 81-93.
+  - A radar block in a suggestion gets "radar check: the router may move". The window and the saved file say which
+    rules were used.
 - The network item: with "access denied" the Wi-Fi section says why and offers "Open location settings"
   (`ms-settings:privacy-location`; not in RodaPE). When the connection's details are withheld, the item still shows
   Wi-Fi as connected, with "name hidden by Windows" and no signal.

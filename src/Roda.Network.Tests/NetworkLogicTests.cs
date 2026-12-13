@@ -367,7 +367,7 @@ namespace Roda.Network.Tests
         public void On_2_4_GHz_the_least_crowded_of_1_6_and_11_wins_and_your_own_network_is_not_counted()
         {
             var aps = new[] { Ap(2412), Ap(2412), Ap(2437, yours: true, ssid: "Home"), Ap(2462) };
-            ChannelAdvice a = Assert.Single(NetworkLogic.Advise(aps));
+            ChannelAdvice a = Assert.Single(NetworkLogic.Advise(aps, "DE"));
             Assert.Equal(WifiBand.Ghz24, a.Band);
             Assert.Equal(6, a.Best);
             Assert.Equal(0, a.Crowding);
@@ -380,7 +380,7 @@ namespace Roda.Network.Tests
         {
             // channel 3 is 10 MHz from 1 and 15 MHz from 6: it overlaps both. 11 has one weaker neighbour.
             var aps = new[] { Ap(2422, rssi: -50), Ap(2462, rssi: -80) };
-            ChannelAdvice a = Assert.Single(NetworkLogic.Advise(aps));
+            ChannelAdvice a = Assert.Single(NetworkLogic.Advise(aps, "DE"));
             Assert.Equal(11, a.Best);
             Assert.Equal(1, a.Crowding);
             Assert.Equal("2.4 GHz: least crowded: channel 11 (1 access point).", a.Line(Same));
@@ -390,26 +390,72 @@ namespace Roda.Network.Tests
         public void Channel_14_overlaps_11_but_not_6()
         {
             var aps = new[] { Ap(2484), Ap(2412) };
-            Assert.Equal(6, Assert.Single(NetworkLogic.Advise(aps)).Best);
+            Assert.Equal(6, Assert.Single(NetworkLogic.Advise(aps, "DE")).Best);
         }
 
         [Fact]
         public void On_5_and_6_GHz_80_MHz_blocks_are_compared()
         {
             var aps = new[] { Ap(5180), Ap(5200), Ap(5220, yours: true, ssid: "Home"), Ap(5500), Ap(5975) };
-            var advice = NetworkLogic.Advise(aps);
+            var advice = NetworkLogic.Advise(aps, "DE");
             Assert.Equal(new[] { WifiBand.Ghz5, WifiBand.Ghz6 }, System.Linq.Enumerable.Select(advice, x => x.Band));
             Assert.Equal(52, advice[0].Best);   // 36-48 has two others, 100-112 one, 52-64 none
-            Assert.Equal("5 GHz: least crowded: channels 52-64 (no access points); your network uses 44.", advice[0].Line(Same));
+            Assert.Equal("5 GHz: least crowded: channels 52-64 (no access points); radar check: the router may move; your network uses 44.", advice[0].Line(Same));
             Assert.Equal(17, advice[1].Best);   // 6 GHz channel 5 lies in the 1-13 block
+        }
+
+        [Fact]
+        public void An_EU_region_never_suggests_149_161_and_marks_a_radar_channel()
+        {
+            // 36-48 is busiest; 52, 100 and 116 have one each (all radar); 149-161 is empty but not allowed in the EU/EEA.
+            var aps = new[] { Ap(5180), Ap(5200), Ap(5260), Ap(5500), Ap(5580) };
+            foreach (string region in new[] { "DE", "no", "IS", "LI", "CH" })
+            {
+                ChannelAdvice eu = Assert.Single(NetworkLogic.Advise(aps, region));
+                Assert.Equal(52, eu.Best);
+                Assert.True(eu.Radar);
+            }
+            Assert.Equal("5 GHz: least crowded: channels 52-64 (1 access point); radar check: the router may move.",
+                         Assert.Single(NetworkLogic.Advise(aps, "DE")).Line(Same));
+            ChannelAdvice us = Assert.Single(NetworkLogic.Advise(aps, "US"));
+            Assert.Equal(149, us.Best);
+            Assert.False(us.Radar);
+        }
+
+        [Fact]
+        public void A_tie_goes_to_the_channel_without_radar_even_with_a_louder_neighbour()
+        {
+            var aps = new[] { Ap(5180, rssi: -40), Ap(5260, rssi: -90), Ap(5500, rssi: -90), Ap(5580, rssi: -90) };
+            ChannelAdvice a = Assert.Single(NetworkLogic.Advise(aps, "FR"));
+            Assert.Equal(36, a.Best);
+            Assert.False(a.Radar);
+            Assert.Equal("5 GHz: least crowded: channels 36-48 (1 access point).", a.Line(Same));
+        }
+
+        [Fact]
+        public void An_unknown_or_unread_region_gets_only_the_channels_allowed_almost_everywhere()
+        {
+            // 5 GHz: 52-64 is empty but only 36-48 is safe. 6 GHz: blocks 1 to 81 have one each, 97 is empty but not safe.
+            var aps = new[] { Ap(5180), Ap(5955), Ap(6035), Ap(6115), Ap(6195), Ap(6275), Ap(6355) };
+            foreach (string region in new[] { null, "", "JP", "GB" })
+            {
+                var advice = NetworkLogic.Advise(aps, region);
+                Assert.Equal(36, advice[0].Best);
+                Assert.Equal(1, advice[0].Crowding);
+                Assert.Equal(1, advice[1].Best);
+                Assert.False(advice[0].Radar || advice[1].Radar);
+            }
+            Assert.Equal(97, NetworkLogic.Advise(aps, "US")[1].Best);
+            Assert.StartsWith("Windows' region could not be read", NetworkLogic.RegionText(null, Same));
+            Assert.StartsWith("Roda has no channel rules for JP", NetworkLogic.RegionText("JP", Same));
         }
 
         [Fact]
         public void An_empty_list_gives_no_advice_and_says_so_in_the_file()
         {
-            Assert.Empty(NetworkLogic.Advise(new AccessPoint[0]));
+            Assert.Empty(NetworkLogic.Advise(new AccessPoint[0], "DE"));
             Assert.Equal("Network\tAccess point\tSignal\tBand\tChannel\tWi-Fi\tSecurity\r\n", NetworkLogic.ListText(new AccessPoint[0], Same));
-            string md = NetworkLogic.MarkdownReport(new AccessPoint[0], new ChannelAdvice[0], new System.DateTime(2026, 12, 13, 20, 0, 0), Same);
+            string md = NetworkLogic.MarkdownReport(new AccessPoint[0], new ChannelAdvice[0], "DE", new System.DateTime(2026, 12, 13, 20, 0, 0), Same);
             Assert.Contains("No access points heard.", md);
             Assert.DoesNotContain("|", md);
         }
@@ -422,11 +468,12 @@ namespace Roda.Network.Tests
             Assert.Contains("Cafe|Guest\t02-00-5E-10-00-85\t-48 dBm\t2.4 GHz\t6\tWi-Fi 4\tWPA2", copy);
             Assert.Contains("(hidden network)\t", copy);
 
-            string md = NetworkLogic.MarkdownReport(aps, NetworkLogic.Advise(aps), new System.DateTime(2026, 12, 13, 20, 0, 0), Same);
+            string md = NetworkLogic.MarkdownReport(aps, NetworkLogic.Advise(aps, "DE"), "DE", new System.DateTime(2026, 12, 13, 20, 0, 0), Same);
             Assert.Contains("Scanned 2026-12-13 20:00.", md);
             Assert.Contains("| Cafe\\|Guest | 02-00-5E-10-00-85 | -48 dBm |", md);   // a | in a name does not split the table
             Assert.Contains("- 2.4 GHz: least crowded: channel 1 (no access points).", md);   // 6 is taken; 1 and 11 tie, the lower wins
-            Assert.Contains("- 5 GHz: least crowded: channels 52-64 (no access points).", md);
+            Assert.Contains("- 5 GHz: least crowded: channels 52-64 (no access points); radar check: the router may move.", md);
+            Assert.Contains("Channels allowed in DE are suggested (EU/EEA rules).", md);
             Assert.Contains(NetworkLogic.AdviceRule, md);
         }
 
@@ -445,7 +492,7 @@ namespace Roda.Network.Tests
                     var window = new WifiScannerWindow();
                     var state = new WifiState { Availability = WifiAvailability.Ok, Connected = true, Ssid = "Home" };
                     var aps = new System.Collections.Generic.List<AccessPoint> { Ap(2412), Ap(2437, ssid: "Home"), Ap(5180), Ap(6055) };
-                    window.Fill(state, aps, false);
+                    window.Fill(state, aps, false, "NO");
                     var root = (System.Windows.FrameworkElement)window.Content;
                     root.Measure(new System.Windows.Size(800, 760));
                     root.Arrange(new System.Windows.Rect(0, 0, 800, 760));

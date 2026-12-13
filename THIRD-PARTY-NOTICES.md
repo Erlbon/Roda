@@ -228,6 +228,33 @@ and Devolutions.Psign.Core (both MIT), which land beside Roda.exe. Their notices
 Source: https://www.nuget.org/packages/Microsoft.Web.WebView2. Used by `src/Roda.FeatureDesktops` for Web page feature
 desktops. Distributed under the Microsoft WebView2 SDK license terms.
 
+## wireless-regdb (ISC)
+
+Source: the Linux wireless regulatory database, https://git.kernel.org/pub/scm/linux/kernel/git/wens/wireless-regdb.git,
+`db.txt` as of commit `412d41068c46` (24 Nov 2026), read through its mirror https://github.com/sailfishos-mirror/wireless-regdb.
+Data, not code: which countries share the EU/EEA 5 and 6 GHz rules, and the 5 and 6 GHz ranges and radar (DFS) ranges
+for that group and the US. In Roda: `src/Roda.MenuBarExtensions/NetworkLogic.cs`, the Wi-Fi scanner's channel
+suggestions (13 Dec 2026, 3038B).
+
+```
+Copyright (c) 2008, Luis R. Rodriguez <mcgrof@gmail.com>
+Copyright (c) 2008, Johannes Berg <johannes@sipsolutions.net>
+Copyright (c) 2008, Michael Green <Michael.Green@Atheros.com>
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## SyncClipboard (MIT)
 
 Source: https://github.com/Jeric-X/SyncClipboard, commit `749bf86` (`NativeClipboardAccess`, `ClipboardChangeTokenSource`,

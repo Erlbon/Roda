@@ -4,7 +4,8 @@
 // named, and what a failed check means.
 // Decided by Erlend on 4 Dec 2026: 1177A, 1178B, 1179B, 1180A, 1181C; additions 1190A-1202A.
 // The Wi-Fi scanner's rules (13 Dec 2026, 3032A-3037B): channels, Wi-Fi kinds, security from the beacon, the least
-// crowded channel per band, and the text for Copy and Save.
+// crowded channel per band, and the text for Copy and Save. 3038B ("B, follow the region"): only channels Windows'
+// region allows are suggested, radar channels marked.
 
 using System;
 using System.Collections.Generic;
@@ -75,6 +76,8 @@ namespace Roda.MenuBarExtensions
         public int Best { get; set; }
         /// <summary>How many access points count against it.</summary>
         public int Crowding { get; set; }
+        /// <summary>A radar (DFS) channel: the router must listen for radar first and may have to move (3038B).</summary>
+        public bool Radar { get; set; }
         public List<int> Yours { get; set; } = new List<int>();
 
         /// <summary>One line, its words through <paramref name="tr"/> (the language shown).</summary>
@@ -86,10 +89,15 @@ namespace Roda.MenuBarExtensions
             string where = Band == WifiBand.Ghz24 ? string.Format(tr("channel {0}"), Best)
                                                   : string.Format(tr("channels {0}-{1}"), Best, Best + 12);
             string band = NetworkLogic.BandText(Band);
-            if (Yours.Count == 0) return string.Format(tr("{0}: least crowded: {1} ({2})."), band, where, count);
-            bool onIt = Yours.Any(c => Band == WifiBand.Ghz24 ? c == Best : NetworkLogic.BlockStart(Band, c) == Best);
-            string yours = onIt ? tr("your network is on it already") : string.Format(tr("your network uses {0}"), string.Join(", ", Yours));
-            return string.Format(tr("{0}: least crowded: {1} ({2}); {3}."), band, where, count, yours);
+            List<string> notes = new List<string>();
+            if (Radar) notes.Add(tr("radar check: the router may move"));
+            if (Yours.Count > 0)
+            {
+                bool onIt = Yours.Any(c => Band == WifiBand.Ghz24 ? c == Best : NetworkLogic.BlockStart(Band, c) == Best);
+                notes.Add(onIt ? tr("your network is on it already") : string.Format(tr("your network uses {0}"), string.Join(", ", Yours)));
+            }
+            if (notes.Count == 0) return string.Format(tr("{0}: least crowded: {1} ({2})."), band, where, count);
+            return string.Format(tr("{0}: least crowded: {1} ({2}); {3}."), band, where, count, string.Join("; ", notes));
         }
     }
 
@@ -310,13 +318,68 @@ namespace Roda.MenuBarExtensions
             return BlockStart(band, ap.Channel) == candidate;
         }
 
-        /// <summary>
-        /// 3034A: for each band heard, the candidate with the fewest other access points counting against it (2.4 GHz:
-        /// channels 1, 6 and 11; 5 and 6 GHz: 80 MHz blocks); a tie goes to the one whose loudest neighbour is weakest,
-        /// then to the lower channel. The connected network's own access points are not counted.
-        /// </summary>
-        public static List<ChannelAdvice> Advise(IEnumerable<AccessPoint> points)
+        /// <summary>Which channel rules a region follows (3038B).</summary>
+        public enum ChannelRules { Safe, EuEea, Us }
+
+        // 3038B: the regions and channels below come from the Linux wireless-regdb, db.txt (ISC licence, see
+        // THIRD-PARTY-NOTICES.md), as of its commit of 24 Nov 2026. Every EU/EEA country there, and Switzerland, has
+        // the same 5 and 6 GHz rules as Germany; the United Kingdom does not, so it uses the safe set.
+        private static readonly HashSet<string> EuEeaRegions = new HashSet<string>
         {
+            "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU",
+            "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "NO", "IS", "LI", "CH"
+        };
+
+        private sealed class Range
+        {
+            public int Low, High;   // MHz
+            public bool Radar;
+            public Range(int low, int high, bool radar = false) { Low = low; High = high; Radar = radar; }
+        }
+
+        // The ranges a router's 20 MHz channel may lie in, per group. EU/EEA: 5725-5875 MHz (channels 149-173) is left
+        // out: regdb allows it there only at 25 mW (short-range devices), too weak for a router. US: 5850-5895 MHz is left
+        // out; no block Roda compares lies in it. The safe set is 3038B's: 5 GHz 36-48, 6 GHz 1-93.
+        private static readonly Range[] RangesEuEea = { new Range(5150, 5250), new Range(5250, 5350, true), new Range(5470, 5725, true), new Range(5945, 6425) };
+        private static readonly Range[] RangesUs = { new Range(5150, 5250), new Range(5250, 5350, true), new Range(5470, 5730, true), new Range(5730, 5850), new Range(5925, 7125) };
+        private static readonly Range[] RangesSafe = { new Range(5150, 5250), new Range(5945, 6425) };
+
+        /// <summary>The rules for Windows' region (a two-letter code); an unknown or unread region gets the safe set.</summary>
+        public static ChannelRules RulesFor(string region)
+        {
+            string r = (region ?? "").ToUpperInvariant();
+            if (EuEeaRegions.Contains(r)) return ChannelRules.EuEea;
+            return r == "US" ? ChannelRules.Us : ChannelRules.Safe;
+        }
+
+        private static int CentreMHz(WifiBand band, int channel) =>
+            band == WifiBand.Ghz6 ? 5950 + 5 * channel : 5000 + 5 * channel;
+
+        /// <summary>Whether a 5 or 6 GHz 80 MHz block may be used under the rules, and whether it is a radar block: all
+        /// four of its 20 MHz channels must lie inside the allowed ranges.</summary>
+        private static bool BlockAllowed(ChannelRules rules, WifiBand band, int start, out bool radar)
+        {
+            Range[] ranges = rules == ChannelRules.EuEea ? RangesEuEea : rules == ChannelRules.Us ? RangesUs : RangesSafe;
+            radar = false;
+            for (int c = start; c <= start + 12; c += 4)
+            {
+                int centre = CentreMHz(band, c);
+                Range r = ranges.FirstOrDefault(x => centre - 10 >= x.Low && centre + 10 <= x.High);
+                if (r == null) return false;
+                radar |= r.Radar;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// 3034A, 3038B: for each band heard, the candidate with the fewest other access points counting against it (2.4
+        /// GHz: channels 1, 6 and 11; 5 and 6 GHz: the 80 MHz blocks the region allows). A tie goes to a block without
+        /// radar, then to the one whose loudest neighbour is weakest, then to the lower channel. The connected network's
+        /// own access points are not counted.
+        /// </summary>
+        public static List<ChannelAdvice> Advise(IEnumerable<AccessPoint> points, string region)
+        {
+            ChannelRules rules = RulesFor(region);
             List<AccessPoint> all = points.ToList();
             List<ChannelAdvice> result = new List<ChannelAdvice>();
             foreach (WifiBand band in new[] { WifiBand.Ghz24, WifiBand.Ghz5, WifiBand.Ghz6 })
@@ -324,28 +387,46 @@ namespace Roda.MenuBarExtensions
                 List<AccessPoint> inBand = all.Where(p => p.Band == band).ToList();
                 if (inBand.Count == 0) continue;
                 List<AccessPoint> others = inBand.Where(p => !p.Yours).ToList();
-                int[] candidates = band == WifiBand.Ghz24 ? Candidates24 : band == WifiBand.Ghz5 ? Blocks5 : Blocks6;
+                var candidates = new List<(int Channel, bool Radar)>();
+                if (band == WifiBand.Ghz24) candidates.AddRange(Candidates24.Select(c => (c, false)));
+                else
+                    foreach (int start in band == WifiBand.Ghz5 ? Blocks5 : Blocks6)
+                        if (BlockAllowed(rules, band, start, out bool radar)) candidates.Add((start, radar));
                 var best = candidates
                     .Select(c =>
                     {
-                        List<AccessPoint> near = others.Where(p => CountsAgainst(band, p, c)).ToList();
-                        return (Channel: c, Count: near.Count, Loudest: near.Count == 0 ? int.MinValue : near.Max(p => p.Rssi));
+                        List<AccessPoint> near = others.Where(p => CountsAgainst(band, p, c.Channel)).ToList();
+                        return (c.Channel, c.Radar, Count: near.Count, Loudest: near.Count == 0 ? int.MinValue : near.Max(p => p.Rssi));
                     })
-                    .OrderBy(x => x.Count).ThenBy(x => x.Loudest).ThenBy(x => x.Channel)
+                    .OrderBy(x => x.Count).ThenBy(x => x.Radar).ThenBy(x => x.Loudest).ThenBy(x => x.Channel)
                     .First();
                 result.Add(new ChannelAdvice
                 {
                     Band = band,
                     Best = best.Channel,
                     Crowding = best.Count,
+                    Radar = best.Radar,
                     Yours = inBand.Where(p => p.Yours).Select(p => p.Channel).Distinct().OrderBy(c => c).ToList()
                 });
             }
             return result;
         }
 
+        /// <summary>Which rules the suggestions follow, for the window and the saved file (3038B).</summary>
+        public static string RegionText(string region, Func<string, string> tr)
+        {
+            switch (RulesFor(region))
+            {
+                case ChannelRules.EuEea: return string.Format(tr("Channels allowed in {0} are suggested (EU/EEA rules)."), region.ToUpperInvariant());
+                case ChannelRules.Us: return string.Format(tr("Channels allowed in {0} are suggested (US rules)."), region.ToUpperInvariant());
+            }
+            return string.IsNullOrEmpty(region)
+                ? tr("Windows' region could not be read, so only channels allowed almost everywhere are suggested (5 GHz 36-48, 6 GHz 1-93).")
+                : string.Format(tr("Roda has no channel rules for {0}, so only channels allowed almost everywhere are suggested (5 GHz 36-48, 6 GHz 1-93)."), region);
+        }
+
         /// <summary>The rule behind the suggestions, in one line for the window and the saved file.</summary>
-        public const string AdviceRule = "Roda only advises: the channel is changed in the router's own settings. 2.4 GHz compares channels 1, 6 and 11 and counts every access point less than 25 MHz away; 5 and 6 GHz compare 80 MHz blocks. Your own network's access points are not counted.";
+        public const string AdviceRule = "Roda only advises: the channel is changed in the router's own settings. 2.4 GHz compares channels 1, 6 and 11 and counts every access point less than 25 MHz away; 5 and 6 GHz compare the 80 MHz blocks the region allows. Your own network's access points are not counted.";
 
         private static string[] ListHeaders(Func<string, string> tr) =>
             new[] { tr("Network"), tr("Access point"), tr("Signal"), tr("Band"), tr("Channel"), tr("Wi-Fi"), tr("Security") };
@@ -364,7 +445,7 @@ namespace Roda.MenuBarExtensions
         }
 
         /// <summary>3037B, Save: the list and the suggested channels as a Markdown file.</summary>
-        public static string MarkdownReport(IEnumerable<AccessPoint> points, IEnumerable<ChannelAdvice> advice, DateTime when, Func<string, string> tr)
+        public static string MarkdownReport(IEnumerable<AccessPoint> points, IEnumerable<ChannelAdvice> advice, string region, DateTime when, Func<string, string> tr)
         {
             List<AccessPoint> list = points.ToList();
             List<ChannelAdvice> lines = advice.ToList();
@@ -383,7 +464,7 @@ namespace Roda.MenuBarExtensions
                 sb.Append("| ").Append(string.Join(" | ", ListCells(p).Select(c => c.Replace("|", "\\|")))).Append(" |\r\n");
             sb.Append("\r\n## ").Append(tr("Least crowded channels")).Append("\r\n\r\n");
             foreach (ChannelAdvice a in lines) sb.Append("- ").Append(a.Line(tr)).Append("\r\n");
-            sb.Append("\r\n").Append(tr(AdviceRule)).Append("\r\n");
+            sb.Append("\r\n").Append(RegionText(region, tr)).Append(' ').Append(tr(AdviceRule)).Append("\r\n");
             return sb.ToString();
         }
 

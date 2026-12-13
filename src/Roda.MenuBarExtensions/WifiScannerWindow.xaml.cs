@@ -51,6 +51,7 @@ namespace Roda.MenuBarExtensions
         private List<AccessPoint> _points = new List<AccessPoint>();
         private List<AccessPoint> _shown = new List<AccessPoint>();
         private List<ChannelAdvice> _advice = new List<ChannelAdvice>();
+        private string _region;
         private string _selected;   // the marked access point's address
         private Column _sortBy = Columns[2];
         private bool _descending = true;
@@ -135,10 +136,10 @@ namespace Roda.MenuBarExtensions
                         points = svc.GetAccessPoints(state.InterfaceGuid, out blocked);
                         if (scan) svc.Scan(state.InterfaceGuid);
                     }
-                    return (state, points, blocked);
+                    return (state, points, blocked, region: NetworkService.WindowsRegion());
                 });
                 if (_svc == null) return;   // closed meanwhile
-                Fill(r.state, r.points, r.blocked);
+                Fill(r.state, r.points, r.blocked, r.region);
             }
             catch (Exception ex)
             {
@@ -155,9 +156,11 @@ namespace Roda.MenuBarExtensions
             }
         }
 
-        /// <summary>Shows one reading: the message (if any), the list, the graphs and the suggestions.</summary>
-        public void Fill(WifiState state, List<AccessPoint> points, bool blocked)
+        /// <summary>Shows one reading: the message (if any), the list, the graphs and the suggestions for Windows'
+        /// <paramref name="region"/> (a two-letter code, or null when it could not be read).</summary>
+        public void Fill(WifiState state, List<AccessPoint> points, bool blocked, string region)
         {
+            _region = region;
             string message = null;
             bool locationButton = false;
             if (state.Availability != WifiAvailability.Ok) message = state.Message ?? "Wi-Fi is not available.";
@@ -175,12 +178,13 @@ namespace Roda.MenuBarExtensions
             string connected = state.Connected ? state.Ssid : null;
             foreach (AccessPoint p in points) p.Yours = !string.IsNullOrEmpty(connected) && p.Ssid == connected;
             _points = points;
-            _advice = NetworkLogic.Advise(points);
+            _advice = NetworkLogic.Advise(points, region);
             ShowList();
             ShowGraphs();
             advicePanel.Children.Clear();
             foreach (ChannelAdvice a in _advice)
                 advicePanel.Children.Add(new TextBlock { Text = a.Line(AutoTranslate.Text), TextWrapping = TextWrapping.Wrap });
+            adviceRule.Text = $"{NetworkLogic.RegionText(region, AutoTranslate.Text)} {AutoTranslate.Text(NetworkLogic.AdviceRule)}";
             adviceRule.Visibility = _advice.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -279,7 +283,7 @@ namespace Roda.MenuBarExtensions
         /// 1533A), the file goes straight to the stick, or to Documents, and the status line says where.</summary>
         private void btnSave_Click(object sender, RoutedEventArgs e)
         {
-            string text = NetworkLogic.MarkdownReport(_shown, _advice, DateTime.Now, AutoTranslate.Text);
+            string text = NetworkLogic.MarkdownReport(_shown, _advice, _region, DateTime.Now, AutoTranslate.Text);
             string name = $"{AutoTranslate.Text("Nearby networks")} {DateTime.Now.ToString("yyyy-MM-dd HH-mm", CultureInfo.InvariantCulture)}.md";
             string stick = StickRoot();
             string path;
