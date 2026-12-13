@@ -454,13 +454,6 @@ namespace Roda.Common
         #endregion
 
         #region Menu Bar
-        private string _defaultProgramsCategory = "All";
-        public string DefaultProgramsCategory
-        {
-            get => _defaultProgramsCategory;
-            set => Set(ref _defaultProgramsCategory, value);
-        }
-
         private bool _enableMenuBar = true;
         public bool EnableMenuBar
         {
@@ -574,12 +567,6 @@ namespace Roda.Common
             set => Set(ref _updatesLookedAt, value);
         }
 
-        private int _programsMenuLayout;
-        public int ProgramsMenuLayout
-        {
-            get => _programsMenuLayout;
-            set => Set(ref _programsMenuLayout, value);
-        }
 
         private string[] _pinnedNotifyIcons = { NotificationArea.HEALTH_GUID, NotificationArea.POWER_GUID, NotificationArea.NETWORK_GUID, NotificationArea.VOLUME_GUID };
         public string[] PinnedNotifyIcons
@@ -859,23 +846,6 @@ namespace Roda.Common
                 else if (_timeFormat != value)
                 {
                     Set(ref _timeFormat, value);
-                }
-            }
-        }
-
-        private string _dateFormat = "D";
-        public string DateFormat
-        {
-            get => _dateFormat;
-            set
-            {
-                if (string.IsNullOrEmpty(value))
-                {
-                    Set(ref _dateFormat, "D");
-                }
-                else if (_dateFormat != value)
-                {
-                    Set(ref _dateFormat, value);
                 }
             }
         }

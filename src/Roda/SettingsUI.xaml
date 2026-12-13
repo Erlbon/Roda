@@ -407,10 +407,6 @@
 
             <TabItem Header="{Binding Path=(l10n:DisplayString.sSettings_General)}">
                 <StackPanel Orientation="Vertical">
-                    <CheckBox Click="EnableAutoUpdates_Click"
-                              Name="chkEnableAutoUpdates">
-                        <Label Content="{Binding Path=(l10n:DisplayString.sSettings_General_UpdateCheck)}" />
-                    </CheckBox>
                     <CheckBox Click="chkRunAtLogOn_Click"
                               Name="chkRunAtLogOn">
                         <Label Content="{Binding Path=(l10n:DisplayString.sSettings_General_RunAtLogOn)}" />
@@ -466,15 +462,6 @@
             <TabItem Header="{Binding Path=(l10n:DisplayString.sSettings_MenuBar)}"
                      Name="TabMenuBar">
                 <StackPanel Orientation="Vertical">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_DefaultProgramsCategory)}"
-                                   MinWidth="160" />
-                        <ComboBox Name="cboDefaultProgramsCategory"
-                                  IsDropDownOpen="False"
-                                  IsEditable="False"
-                                  SelectedValue="{Binding Path=DefaultProgramsCategory, UpdateSourceTrigger=PropertyChanged}"
-                                  Width="170" />
-                    </StackPanel>
                     <!-- Roda change (6 Dec 2026, 1906A): one Keys list; the Roda menu's key and the Windows key stay
                          here, the calendar, search box and action centre keys are built in code (pnlKeys) -->
                     <TextBlock Text="Keys"
@@ -561,25 +548,6 @@
                                          Name="radMenuBarEdgeBottom"
                                          Click="radMenuBarEdgeBottom_Click">
                                 <Label Content="{Binding Path=(l10n:DisplayString.sSettings_PositionBottom)}" />
-                            </RadioButton>
-                        </StackPanel>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal"
-                                Style="{StaticResource RadioGroup}">
-                        <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_ProgramsMenuLayout)}"
-                                   MinWidth="165"
-                                   VerticalAlignment="Top"
-                                   Margin="5,3,5,4" />
-                        <StackPanel Orientation="Vertical">
-                            <RadioButton GroupName="rdoProgramsMenuLayout"
-                                         Name="radProgramsMenuLayout0"
-                                         Click="radProgramsMenuLayout0_Click">
-                                <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_ProgramsMenuLayoutRight)}" />
-                            </RadioButton>
-                            <RadioButton GroupName="rdoProgramsMenuLayout"
-                                         Name="radProgramsMenuLayout1"
-                                         Click="radProgramsMenuLayout1_Click">
-                                <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_ProgramsMenuLayoutLeft)}" />
                             </RadioButton>
                         </StackPanel>
                     </StackPanel>
