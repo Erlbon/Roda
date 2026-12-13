@@ -71,6 +71,9 @@ namespace Roda.MenuBar
                         : m.Kind == MachineKind.Quadrum ? "Connect with Quadrum"
                         : "Connect with Remote Desktop", () => Svc.Connect(m));
                     if (m.Kind == MachineKind.Ssh) Add("Files", () => OpenFiles(m));   // 2921A, 2572A
+                    if (m.Kind == MachineKind.Rdp) Add("Help the signed-in user...", () => ShadowSessionWindow.ShowFor(m));   // 2576A
+                    Add("Wake", () => Svc.Wake(m));   // 2569A
+                    if (m.Kind == MachineKind.Rdp) Add("Save as .rdp file...", () => SaveAsRdpFile(m));   // 2571A
                     if (ClientPrograms.For(m.Remote.Protocol).Count() > 1) menu.Items.Add(OpenWithMenu(m, close));   // 2933A
                     break;
             }
@@ -228,6 +231,54 @@ namespace Roda.MenuBar
 
         internal static void OpenUrl(string url) =>
             MachinesMenu.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(), url);
+
+        // 2571A: export a remote desktop entry to an .rdp file without ever writing a password
+        internal static void SaveAsRdpFile(Machine m)
+        {
+            if (m?.Remote == null) return;
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = L("Save as .rdp file"),
+                FileName = RemoteParse.RdpFileName(m.Remote),
+                Filter = L("Remote Desktop files") + " (*.rdp)|*.rdp",
+                DefaultExt = ".rdp",
+            };
+            if (dlg.ShowDialog() != true) return;
+            var gw = Svc.Store.FindGateway(m.Remote.GatewayId);
+            string text = RemoteParse.RdpFileText(null, m.Remote.Address, m.Remote.User, m.Remote.Devices, m.Remote.Screens, gw, Svc.Store.Data.RdpDefaults);
+            MachinesMenu.Run(() => System.IO.File.WriteAllText(dlg.FileName, text, System.Text.Encoding.Unicode), dlg.FileName);
+        }
+
+        // 2571A: import an .rdp file dropped onto the Machines panel directly into Roda's list (never reads passwords)
+        internal static bool ImportRdpFileIntoStore(string filePath)
+        {
+            if (string.IsNullOrWhiteSpace(filePath) || !System.IO.File.Exists(filePath)) return false;
+            try
+            {
+                string name = System.IO.Path.GetFileNameWithoutExtension(filePath);
+                var pc = RemoteParse.RdpFileWithGateway(System.IO.File.ReadAllText(filePath), name, out string gwHost);
+                if (pc == null) return false;
+                Svc.Store.Update(d =>
+                {
+                    if (!string.IsNullOrWhiteSpace(gwHost))
+                    {
+                        var existingGw = d.Gateways.FirstOrDefault(g => g.IsRdGateway && string.Equals(g.Host, gwHost, StringComparison.OrdinalIgnoreCase));
+                        if (existingGw == null)
+                        {
+                            existingGw = new RemoteGateway { Kind = "rdg", Name = gwHost, Host = gwHost };
+                            d.Gateways.Add(existingGw);
+                        }
+                        pc.GatewayId = existingGw.Id;
+                    }
+                    d.Computers.Add(pc);
+                });
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
 
         // 2933A: the programs for this computer's protocol; a missing one gives "Get it..."
         private static MenuItem OpenWithMenu(Machine m, Action close)
