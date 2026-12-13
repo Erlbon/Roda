@@ -8,7 +8,7 @@ namespace Roda.ActionCentre
     /// LightDark, Timers and Dnd (do not disturb): 10 Dec 2026, 2553A, the panel's buttons move like its icons.
     /// New names go at the end; the saved text uses the names, so an old file reads the same.</summary>
     // 12 Dec 2026 (Erlend: the tray icons, the camera and search "should be inside the status panel"): Tray, Search and
-    // Camera move like the rest; their names are the menu bar's item ids (MenuBarItemOrder). Mouse: 2881B (13 Dec 2026)
+    // Camera move like the rest; their names are the menu bar's item ids (MenuBarItemOrder). Mouse: 2891B (13 Dec 2026)
     public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd, Tray, Search, Camera, Mouse }
 
     public enum BarPlace { Panel, MenuBar }

@@ -14,7 +14,7 @@
     <Page Remove="Clock.xaml" />
   </ItemGroup>
 
-  <!-- Roda addition (12 Dec 2026, 2880-2882): Logitech mice and keyboards over HID++, through OpenLogi.net (MIT,
+  <!-- Roda addition (12 Dec 2026, 2890-2892): Logitech mice and keyboards over HID++, through OpenLogi.net (MIT,
        ThirdParty/openlogi-net). The desktop build only: RodaPE keeps its own bars. -->
   <ItemGroup Condition="'$(RodaPE)'!='true'">
     <ProjectReference Include="..\..\ThirdParty\openlogi-net\src\OpenLogi.Hid\OpenLogi.Hid.csproj" />

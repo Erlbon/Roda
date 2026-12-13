@@ -248,7 +248,8 @@ title, 14.5 large, 13 medium (the bars' text), 10 small (`Default.xaml`).
 **Themes.** Dark (the default), Light, Glass, Metal Light, Metal Dark (3o). Every theme is built on the same shape;
 colours come from theme keys, never from a literal in a control. The menu bar, the status panel and the window bar
 share one look and one set of keys (1794C). "Follow Windows' light/dark setting" picks a theme for each mode
-(1875B, 1876A).
+(1875B, 1876A). Each theme has a see-through step, Off to Strong (1879B; Glass starts at Strong): it covers the bars
+and, since 2880A-2882A (12 Dec 2026), the ground of the system menus, with blur behind. Boxes in a menu stay solid.
 
 **Metal Light is the one in daily use** (Erlend, 11 Dec 2026: "My daily driver lately has been the metal light theme").
 So mockups and pictures for a decision show Metal Light first, then Dark. Its palette (`Metal Light.xaml`, 1886C):

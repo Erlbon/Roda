@@ -14,7 +14,7 @@
             <!-- a drawn keyboard beside the code (1 Dec 2026, 172A), shown when the theme says so -->
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <!-- 2880C (13 Dec 2026), the desktop build: a keyboard with its rows of keys on the 24 grid, in the
+                    <!-- 2890C (13 Dec 2026), the desktop build: a keyboard with its rows of keys on the 24 grid, in the
                          36-wide slot of the other status icons; the layout's name is in the tooltip and atop the list.
                          Shown from code (not in RodaPE, which keeps the small keyboard and the code beside it). -->
                     <Path x:Name="keyboardIcon" Visibility="Collapsed"

@@ -1,4 +1,4 @@
-// Roda addition (13 Dec 2026, 2881B). Licensed under the Apache License 2.0.
+// Roda addition (13 Dec 2026, 2891B). Licensed under the Apache License 2.0.
 // Registers the mouse and keyboard item (MouseMenu) in the menu bar, as KeyboardLayoutMenuBarExtension does for the
 // keyboard layout item: in the status panel by default, on the menu bar when moved there (1761). The desktop build only.
 

@@ -1,4 +1,4 @@
-// Roda addition (13 Dec 2026, 2881B, 2882A). Licensed under the Apache License 2.0.
+// Roda addition (13 Dec 2026, 2891B, 2892A). Licensed under the Apache License 2.0.
 // The mouse and keyboard item (MouseMenu.xaml): the bar's mouse filled to its charge, and the pop-up's rows, made from
 // what each device answers. Every change applies at once; nothing to save.
 
