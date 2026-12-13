@@ -21,6 +21,7 @@ using Roda.Infrastructure.ObjectModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -40,7 +41,6 @@ namespace Roda.MenuBar
         {
             public string Name;
             public FolderTop Folder;
-            public Dictionary<string, ImageSource> Icons;
         }
 
         private readonly MenuItem _root;
@@ -51,11 +51,11 @@ namespace Roda.MenuBar
         private Task<StaAnswer<Top>[]> _reading;
         private StaAnswer<Top>[] _tops;
         private Dictionary<string, long> _sizes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-        private List<(FileLine File, ImageSource Icon)> _recent;
+        private List<FileLine> _recent;
         private DateTime _walked = DateTime.MinValue;
         private bool _walking;
         private TextBox _search;
-        private MenuItem _androidLine;
+        private static readonly Dictionary<string, ImageSource> TypeIcons = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
 
         public FilesMenu(MenuItem root, ICommandService commands, Func<bool> openOnDesktop, IRodaApplication app)
         {
@@ -90,17 +90,22 @@ namespace Roda.MenuBar
             Walk();
         }
 
+        /// <summary>Fills the menu once the folders have answered. A folder that is slow (the first open after Windows
+        /// starts, a mapped folder that is away) is shown greyed and asked again while the menu stays open.</summary>
         public async void Opened()
         {
             Walk();
-            _reading ??= ReadTops();
-            Task<StaAnswer<Top>[]> reading = _reading;
             if (_tops == null) Fill(waiting: true);
-            StaAnswer<Top>[] tops = await reading;
-            if (_reading == reading) _reading = null;
-            _tops = tops;
-            Fill(waiting: false);
-            if (_root.IsSubmenuOpen) FocusSearch();
+            for (int tries = 0; tries < 3; tries++)
+            {
+                Task<StaAnswer<Top>[]> reading = _reading ?? ReadTops();
+                _reading = null;
+                _tops = await reading;
+                if (!_root.IsSubmenuOpen) return;
+                Fill(waiting: false);
+                FocusSearch();
+                if (_tops.All(t => t.Answered)) return;
+            }
         }
 
         private static Task<StaAnswer<Top>[]> ReadTops() => StaWork.All(Boxed().Select(path => (Func<Top>)(() =>
@@ -108,9 +113,7 @@ namespace Roda.MenuBar
             if (string.IsNullOrEmpty(path) || !System.IO.Directory.Exists(path)) return null;
             using var shell = new ShellFolder(path, IntPtr.Zero, true, false);   // its name as Windows shows it ("Dokumenter")
             FolderTop folder = FilesScan.Top(path, FilesPerBox);
-            var icons = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
-            foreach (string p in folder.Subfolders.Take(SubfoldersPerBox).Concat(folder.Files.Select(f => f.Path)).Append(path)) icons[p] = IconOf(p);
-            return new Top { Name = shell.Loaded ? shell.DisplayName : PathNames.LastPart(path), Folder = folder, Icons = icons };
+            return new Top { Name = shell.Loaded ? shell.DisplayName : PathNames.LastPart(path), Folder = folder };
         })).ToList(), TopLimit);
 
         /// <summary>The sizes and Recent, walked in the background at most once a minute; the open menu is filled again
@@ -121,7 +124,7 @@ namespace Roda.MenuBar
             _walking = true;
             try
             {
-                StaAnswer<(Dictionary<string, long>, List<(FileLine, ImageSource)>)>[] answer = await StaWork.All(new Func<(Dictionary<string, long>, List<(FileLine, ImageSource)>)>[]
+                StaAnswer<(Dictionary<string, long>, List<FileLine>)>[] answer = await StaWork.All(new Func<(Dictionary<string, long>, List<FileLine>)>[]
                 {
                     () =>
                     {
@@ -134,7 +137,7 @@ namespace Roda.MenuBar
                             foreach (var s in w.Sizes) sizes[s.Key] = s.Value;
                             newest.AddRange(w.Newest);
                         }
-                        return (sizes, newest.OrderByDescending(f => f.Changed).Take(RecentCount).Select(f => (f, IconOf(f.Path))).ToList());
+                        return (sizes, newest.OrderByDescending(f => f.Changed).Take(RecentCount).ToList());
                     },
                 }, WalkLimit + TimeSpan.FromSeconds(10));
                 _walked = DateTime.Now;
@@ -152,12 +155,44 @@ namespace Roda.MenuBar
             }
         }
 
+        /// <summary>A file's icon by its type, as Windows' lists draw it. Asked without opening the file, so a slow or
+        /// online-only file never holds the menu, and on the UI thread: on other threads Windows' icon calls failed now
+        /// and then (seen in the Roda-Test VM, 13 Dec 2026). Null where Windows has none.</summary>
         private static ImageSource IconOf(string path)
         {
-            ImageSource icon = IconImageConverter.GetImageFromHIcon(IconHelper.GetIconByFilename(path, IconSize.Small));
-            if (icon != null && icon.CanFreeze) icon.Freeze();
-            return icon;
+            string type = System.IO.Path.GetExtension(path);
+            if (TypeIcons.TryGetValue(type, out ImageSource known)) return known;
+            var info = new ShFileInfo();
+            const uint Icon = 0x100, Small = 0x1, UseAttributes = 0x10, Normal = 0x80;
+            if (SHGetFileInfo("file" + type, Normal, ref info, (uint)Marshal.SizeOf(info), Icon | Small | UseAttributes) == IntPtr.Zero || info.Icon == IntPtr.Zero)
+                return null;
+            try
+            {
+                var icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(info.Icon, Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
+                icon.Freeze();
+                return TypeIcons[type] = icon;
+            }
+            finally
+            {
+                DestroyIcon(info.Icon);
+            }
         }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct ShFileInfo
+        {
+            public IntPtr Icon;
+            public int IconIndex;
+            public uint Attributes;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string DisplayName;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)] public string TypeName;
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr SHGetFileInfo(string path, uint attributes, ref ShFileInfo info, uint size, uint flags);
+
+        [DllImport("user32.dll")]
+        private static extern bool DestroyIcon(IntPtr icon);
 
         // ---- the lines ----
 
@@ -165,18 +200,15 @@ namespace Roda.MenuBar
         {
             string typed = _search?.Text ?? "";
             _root.Items.Clear();
-            _androidLine = null;
             _root.Items.Add(TopLine(typed));
 
             if (_recent?.Count > 0)
             {
                 _root.Items.Add(Heading("Recent"));
                 DateTime now = DateTime.Now;
-                foreach (var (file, icon) in _recent)
-                    _root.Items.Add(FileItem(file, icon, FilesScan.WhenText(file.Changed, now)));
+                foreach (FileLine file in _recent) _root.Items.Add(FileItem(file, now));
             }
 
-            bool again = false;
             string[] boxed = Boxed();
             for (int i = 0; i < boxed.Length; i++)
             {
@@ -191,8 +223,7 @@ namespace Roda.MenuBar
                 _root.Items.Add(new Separator());
                 if (!answer.Answered)
                 {
-                    // 2833 (B5): a folder that did not answer is shown greyed and asked again at the next open
-                    again = true;
+                    // 2833 (B5): a folder that did not answer is shown greyed and asked again (Opened)
                     ShellLogger.Warning($"MenuBar: Files: {boxed[i]} did not answer in {TopLimit.TotalSeconds:0} s; shown greyed");
                     _root.Items.Add(Note(PathNames.LastPart(boxed[i])));
                     continue;
@@ -211,19 +242,18 @@ namespace Roda.MenuBar
                     _root.Items.Add(item);
                 }
             }
-            if (again) _tops = null;
         }
 
         private void Box(Top top)
         {
-            ImageSource Icon(string path) => top.Icons.TryGetValue(path, out ImageSource i) ? i : null;
-            MenuItem folder = Item(top.Name, null, Icon(top.Folder.Path), top.Folder.Path);
-            folder.FontWeight = FontWeights.Bold;
+            MenuItem folder = Item(top.Name, null, null, top.Folder.Path, bold: true);
+            folder.Icon = IconSets.Icon(IconSets.Places);   // Roda's own folder sign, as on the bar
             folder.Click += (s, e) => Open(top.Folder.Path);
             _root.Items.Add(folder);
             foreach (string sub in top.Folder.Subfolders.Take(SubfoldersPerBox))
             {
-                MenuItem line = Item(PathNames.LastPart(sub), _sizes.TryGetValue(sub, out long size) ? UpdateRules.SizeText(size) : null, Icon(sub), sub);
+                MenuItem line = Item(PathNames.LastPart(sub), _sizes.TryGetValue(sub, out long size) ? UpdateRules.SizeText(size) : null, null, sub);
+                line.Icon = IconSets.Icon(IconSets.Places);
                 line.Click += (s, e) => Open(sub);
                 _root.Items.Add(line);
             }
@@ -236,12 +266,12 @@ namespace Roda.MenuBar
                 _root.Items.Add(rest);
             }
             DateTime now = DateTime.Now;
-            foreach (FileLine file in top.Folder.Files) _root.Items.Add(FileItem(file, Icon(file.Path), FilesScan.WhenText(file.Changed, now)));
+            foreach (FileLine file in top.Folder.Files) _root.Items.Add(FileItem(file, now));
         }
 
-        private MenuItem FileItem(FileLine file, ImageSource icon, string when)
+        private MenuItem FileItem(FileLine file, DateTime now)
         {
-            MenuItem item = Item(file.Name, when, icon, file.Path);
+            MenuItem item = Item(file.Name, FilesScan.WhenText(file.Changed, now), IconOf(file.Path), file.Path);
             item.Click += (s, e) => _commands.InvokeCommand("OpenLocationInWindow", ("Path", file.Path));
             item.PreviewMouseRightButtonUp += (s, e) =>
             {
@@ -253,17 +283,19 @@ namespace Roda.MenuBar
         }
 
         /// <summary>A line; <paramref name="keep"/>: the name is a file's or folder's own, never translated.</summary>
-        private static MenuItem Item(string name, string right, ImageSource icon, string path, bool keep = true)
+        private static MenuItem Item(string name, string right, ImageSource icon, string path, bool keep = true, bool bold = false)
         {
             var header = new DockPanel { LastChildFill = true };
-            if (right != null)
+            // every line has the right-hand slot, empty or not, so all names in a box start in one line
+            var r = new TextBlock { Text = right ?? "", Margin = new Thickness(18, 0, 0, 0), FontSize = 11, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
+            r.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            DockPanel.SetDock(r, Dock.Right);
+            header.Children.Add(r);
+            var text = new TextBlock
             {
-                var r = new TextBlock { Text = right, Margin = new Thickness(18, 0, 0, 0), FontSize = 11, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
-                r.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-                DockPanel.SetDock(r, Dock.Right);
-                header.Children.Add(r);
-            }
-            var text = new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260, VerticalAlignment = VerticalAlignment.Center };
+                Text = name, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260, VerticalAlignment = VerticalAlignment.Center,
+                FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
+            };
             if (keep) AutoTranslate.SetKeep(text, true);
             header.Children.Add(text);
             var item = new MenuItem { Header = header, ToolTip = path };
@@ -364,10 +396,34 @@ namespace Roda.MenuBar
             return line;
         }
 
-        private Button TopButton(string text, Action click)
+        /// <summary>A button on the top line, as the bar's: flat at rest, a cut-corner box in the bar's colours under the
+        /// pointer (2590A, 2722), not Windows' grey button.</summary>
+        private DecoBorder TopButton(string text, Action click)
         {
-            var b = new Button { Content = text, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(8, 0, 0, 0), Height = 30, Focusable = false };
-            b.Click += (s, e) =>
+            var label = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            var b = new DecoBorder
+            {
+                Child = label, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(12, 0, 12, 0),
+                Margin = new Thickness(8, 0, 0, 0), Height = 30, Cursor = Cursors.Hand,
+            };
+            void Look(bool over)
+            {
+                if (over)
+                {
+                    b.SetResourceReference(Border.BackgroundProperty, "RodaBarHover");
+                    b.SetResourceReference(Border.BorderBrushProperty, "RodaBarHoverLine");
+                }
+                else
+                {
+                    b.Background = Brushes.Transparent;   // flat at rest: Transparent, not null, so the pointer finds it
+                    b.BorderBrush = Brushes.Transparent;
+                }
+            }
+            Look(false);
+            b.MouseEnter += (s, e) => Look(true);
+            b.MouseLeave += (s, e) => Look(false);
+            b.PreviewMouseLeftButtonUp += (s, e) =>
             {
                 e.Handled = true;
                 _root.IsSubmenuOpen = false;
