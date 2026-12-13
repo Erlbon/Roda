@@ -505,7 +505,7 @@ namespace Roda.Machines.Tests
         }
     }
 
-    // 2883A, 2884A, 2881A: a disk is run where it lies or copied in; deleting a machine never takes a disk it only ran in place.
+    // 2919A, 2920A, 2917A: a disk is run where it lies or copied in; deleting a machine never takes a disk it only ran in place.
     // The Roda folder is moved into a temp folder for the test, so it shares a collection with RodaDriveTests.
     [Collection("Roda drive")]
     public class QemuCreateAndDeleteTests

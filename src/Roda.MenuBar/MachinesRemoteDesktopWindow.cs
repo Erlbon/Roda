@@ -1,4 +1,4 @@
-// Roda addition (13 Dec 2026, roadmap 3aq, slice 2: 2898B, 2891A plus RDP, 2893D). Licensed under the Apache License 2.0,
+// Roda addition (13 Dec 2026, roadmap 3aq, slice 2: 2934B, 2927A plus RDP, 2929D). Licensed under the Apache License 2.0,
 // like the rest of this tree. "We need to quickly configure RDP inbound and outbound accesses from this menu."
 // One window for both ways: connections to this PC (Windows' own Remote Desktop) and the defaults for connections
 // from it. Changing Windows' setting asks for administrator rights once. Desktop build only.

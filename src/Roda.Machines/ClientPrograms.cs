@@ -1,4 +1,4 @@
-// Roda addition (13 Dec 2026, roadmap 3aq, slice 2: 2897A, 2885A, 2572A). Licensed under the Apache License 2.0, like the
+// Roda addition (13 Dec 2026, roadmap 3aq, slice 2: 2933A, 2921A, 2572A). Licensed under the Apache License 2.0, like the
 // rest of this tree. Roda writes a client only where none exists: otherwise it runs a program with its own interface
 // (Erlend, 13 Dec 2026). The programs Roda knows how to start, which are on this PC, and which one a computer uses.
 using System;
@@ -44,10 +44,10 @@ namespace Roda.Machines
         /// <summary>The programs that take one protocol, Windows' own first: the order a computer's default follows.</summary>
         public static readonly IReadOnlyList<ClientProgram> OneProtocol = new[] { RemoteDesktopConnection, WindowsSsh, Putty };
 
-        /// <summary>The programs that open an SSH computer's files, the first one found is used (2885A, 2572A).</summary>
+        /// <summary>The programs that open an SSH computer's files, the first one found is used (2921A, 2572A).</summary>
         public static readonly IReadOnlyList<ClientProgram> FileProgramsOrder = new[] { WinScp, FileZilla };
 
-        /// <summary>Programs that handle several protocols themselves: lines in the Tools box (2897A).</summary>
+        /// <summary>Programs that handle several protocols themselves: lines in the Tools box (2933A).</summary>
         public static readonly IReadOnlyList<ClientProgram> Several = new[] { MRemoteNg, MobaXterm, WinScp };
 
         public static IEnumerable<ClientProgram> For(string protocol) =>

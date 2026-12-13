@@ -24,7 +24,7 @@ namespace Roda.Machines
         /// <summary>An .iso to start from (with a new empty disk), an existing disk, or null for an empty machine.</summary>
         public string File { get; set; }
 
-        /// <summary>2883A, 2884A: the file is copied into the machine's folder; otherwise a disk is run where it lies and an
+        /// <summary>2919A, 2920A: the file is copied into the machine's folder; otherwise a disk is run where it lies and an
         /// .iso is read from where it lies.</summary>
         public bool CopyIn { get; set; }
 
@@ -36,7 +36,7 @@ namespace Roda.Machines
         public bool Network { get; set; } = true;
     }
 
-    /// <summary>What deleting a machine removes (2881A).</summary>
+    /// <summary>What deleting a machine removes (2917A).</summary>
     public sealed class QemuDeletion
     {
         public string Folder { get; init; }
@@ -591,7 +591,7 @@ namespace Roda.Machines
                 }
                 else
                 {
-                    // 2883A: the machine runs the image itself, in its own folder when it was copied, else where it lies
+                    // 2919A: the machine runs the image itself, in its own folder when it was copied, else where it lies
                     c.Disk = r.CopyIn ? Path.GetFileName(file) : file;
                 }
                 if (c.IsModern)
@@ -609,7 +609,7 @@ namespace Roda.Machines
             }
         }
 
-        /// <summary>2881A: what "Delete..." would remove, for the question it asks first; null when the machine cannot be
+        /// <summary>2917A: what "Delete..." would remove, for the question it asks first; null when the machine cannot be
         /// deleted: not a QEMU machine, running, or in a folder Roda did not make (that one is only taken off the list).</summary>
         public static QemuDeletion DeletionOf(Machine m)
         {

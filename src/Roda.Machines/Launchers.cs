@@ -213,7 +213,7 @@ namespace Roda.Machines
         /// <summary>Where Roda keeps its own .rdp files (2114A); set by the host (beside machines.json).</summary>
         public static string RdpFolder { get; set; }
 
-        /// <summary>2898B: what every outgoing Remote Desktop entry uses unless it was opened from an .rdp file of its
+        /// <summary>2934B: what every outgoing Remote Desktop entry uses unless it was opened from an .rdp file of its
         /// own; set by the host from the saved list.</summary>
         public static RdpDefaults Defaults { get; set; }
 
