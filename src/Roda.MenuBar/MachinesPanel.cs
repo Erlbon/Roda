@@ -91,7 +91,31 @@ namespace Roda.MenuBar
             root.Children.Add(_editHint);
             root.Children.Add(_scroll);
             Content = root;
+            AllowDrop = true;
+            DragOver += OnRdpDragOver;
+            Drop += OnRdpDrop;
             ShowMode();
+        }
+
+        // 2571A: an .rdp file dropped on the Machines panel becomes a saved computer (no password is read)
+        private static void OnRdpDragOver(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(DataFormats.FileDrop)
+                && e.Data.GetData(DataFormats.FileDrop) is string[] files
+                && files.Any(f => f.EndsWith(".rdp", StringComparison.OrdinalIgnoreCase)))
+            {
+                e.Effects = DragDropEffects.Copy;
+                e.Handled = true;
+            }
+        }
+
+        private void OnRdpDrop(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
+            bool added = false;
+            foreach (string f in files.Where(f => f.EndsWith(".rdp", StringComparison.OrdinalIgnoreCase)))
+                if (MachineActions.ImportRdpFileIntoStore(f)) added = true;
+            if (added) { e.Handled = true; Refresh(true); }
         }
 
         // ---- the top row ----
@@ -214,6 +238,8 @@ namespace Roda.MenuBar
             Add("New machine...", () => NewMachineWindow.ShowFor());
             Add("Add a remote desktop...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "rdp"));
             Add("Add an SSH computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "ssh"));
+            Add("Add a VNC computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "vnc"));
+            Add("Add a Quadrum computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "quadrum"));
             Add("Add a database...", () => AddServerWindow.ShowFor(svc.Store, true));   // 2976A
             Add("Add a file server...", () => AddServerWindow.ShowFor(svc.Store, false));   // 2981A
             Add("Add a Citrix (ICA) entry...", () => AddIcaWindow.ShowFor(svc.Store));   // 2935D

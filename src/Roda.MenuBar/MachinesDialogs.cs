@@ -2,9 +2,14 @@
 #if !RODAPE
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using Microsoft.Win32;
 using Roda.Machines;
 using static Roda.Machines.MachinesText;
 
@@ -510,6 +515,11 @@ namespace Roda.MenuBar
         private readonly List<FrameworkElement> _screensRow = new List<FrameworkElement>();
         private readonly ComboBox _gateway = new ComboBox { Width = 178 };
         private readonly List<string> _gatewayIds = new List<string>();
+        private readonly TextBox _mac = new TextBox { Width = 260 };
+        private readonly CheckBox _wakeFirst = new CheckBox { Content = L("Wake first when connecting"), Margin = new Thickness(0, 4, 0, 0) };
+        private readonly ComboBox _wakeRelay = new ComboBox { Width = 260 };
+        private readonly List<string> _wakeRelayIds = new List<string>();
+        private readonly List<FrameworkElement> _wakeRelayRow = new List<FrameworkElement>();
         private readonly StackPanel _devicesPanel = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
         private readonly CheckBox _devClipboard = new CheckBox { Content = L("Clipboard"), Margin = new Thickness(0, 2, 12, 2) };
         private readonly CheckBox _devAudio = new CheckBox { Content = L("Sound from remote computer"), Margin = new Thickness(0, 2, 12, 2) };
@@ -517,8 +527,17 @@ namespace Roda.MenuBar
         private readonly CheckBox _devPrinters = new CheckBox { Content = L("Printers"), Margin = new Thickness(0, 2, 12, 2) };
         private readonly CheckBox _devSmartCards = new CheckBox { Content = L("Smart cards"), Margin = new Thickness(0, 2, 12, 2) };
         private readonly CheckBox _devUsb = new CheckBox { Content = L("USB devices"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly WrapPanel _devDrivesWrap = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
+        private readonly List<(CheckBox box, string drive)> _devDrives = new List<(CheckBox, string)>();
+        private readonly StackPanel _foundSection = new StackPanel { Visibility = Visibility.Collapsed };
+        private readonly StackPanel _foundList = new StackPanel();
+        private readonly HashSet<string> _foundKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly List<(CheckBox box, RemoteComputer pc)> _found = new List<(CheckBox, RemoteComputer)>();
+        private readonly TextBlock _scanStatus = new TextBlock { Visibility = Visibility.Collapsed, Opacity = 0.78, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
+        private readonly Button _lookBtn = new Button { Content = L("Look on this network"), Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 8, 0) };
         private readonly TextBlock _problem = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
+        private CancellationTokenSource _scanCts;
+        private string _pendingGatewayHost;
 
         /// <summary><paramref name="protocol"/> ("rdp" or "ssh") is what a new computer starts as: the Add menu has a line for each.</summary>
         public static void ShowFor(MachinesStore store, RemoteComputer editing = null, string protocol = null)
@@ -540,6 +559,10 @@ namespace Roda.MenuBar
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ShowInTaskbar = true;
             Topmost = true;
+            AllowDrop = true;
+            DragOver += OnRdpDragOver;
+            Drop += OnRdpDrop;
+            Closed += (s, e) => { try { _scanCts?.Cancel(); _scanCts?.Dispose(); } catch { } };
 
             _protocol.Items.Add(L("Remote Desktop (opens Remote Desktop Connection)"));
             _protocol.Items.Add(L("SSH (opens Windows Terminal)"));
@@ -553,6 +576,18 @@ namespace Roda.MenuBar
             _name.Text = editing?.Name ?? "";
             _address.Text = editing?.Address ?? "";
             _user.Text = editing?.User ?? "";
+            _mac.Text = editing?.MacAddress ?? "";
+            _mac.ToolTip = L("Learned automatically on your local network, or type it as 00:11:22:33:44:55");
+            _wakeFirst.IsChecked = editing?.WakeBeforeConnect == true;
+
+            AutomationProperties.SetName(_name, L("Name in Roda"));
+            AutomationProperties.SetName(_address, L("Address"));
+            AutomationProperties.SetName(_user, L("User name"));
+            AutomationProperties.SetName(_protocol, L("Connect with"));
+            AutomationProperties.SetName(_gateway, L("Gateway"));
+            AutomationProperties.SetName(_screens, L("Screens"));
+            AutomationProperties.SetName(_mac, L("MAC address"));
+            AutomationProperties.SetName(_wakeRelay, L("Wake through"));
 
             // 2563A: Screens picker (this screen, all screens, or picked on a drawing)
             _screens.Items.Add(L("This screen"));
@@ -570,6 +605,7 @@ namespace Roda.MenuBar
             _devPrinters.IsChecked = dev.Printers;
             _devSmartCards.IsChecked = dev.SmartCards;
             _devUsb.IsChecked = dev.Usb;
+            BuildDriveCheckboxes(dev.Drives);
 
             var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
             var grid = new Grid();
@@ -599,19 +635,30 @@ namespace Roda.MenuBar
             manageGw.Click += (s, e) =>
             {
                 string keepId = SelectedGatewayId();
+                string keepRelay = SelectedWakeRelayId();
                 var dlg = new GatewaysWindow(_store) { Owner = this };
                 dlg.ShowDialog();
                 ReloadGateways(keepId);
+                ReloadWakeRelays(keepRelay);
             };
             gwRow.Children.Add(manageGw);
             Row(4, L("Gateway"), gwRow);
             _screensRow.AddRange(Row(5, L("Screens"), _screens));
+
+            // 2569A: Wake-on-LAN MAC address, optional wake-before-connect, and optional SSH relay
+            var wakePanel = new StackPanel();
+            wakePanel.Children.Add(_mac);
+            wakePanel.Children.Add(_wakeFirst);
+            Row(6, L("MAC address"), wakePanel);
+            _wakeRelayRow.AddRange(Row(7, L("Wake through"), _wakeRelay));
+
             panel.Children.Add(grid);
             panel.Children.Add(_screenDrawing);
 
             ReloadGateways(editing?.GatewayId);
+            ReloadWakeRelays(editing?.WakeRelayGatewayId);
 
-            // 2562A: Per-computer device sharing choices for RDP (clipboard & sound on; sensitive devices off)
+            // 2562A: Per-computer device sharing choices for RDP (clipboard & sound on; sensitive devices & drives off)
             _devicesPanel.Children.Add(new TextBlock { Text = L("Share with this computer"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
             var devWrap = new WrapPanel();
             devWrap.Children.Add(_devClipboard);
@@ -621,6 +668,11 @@ namespace Roda.MenuBar
             devWrap.Children.Add(_devSmartCards);
             devWrap.Children.Add(_devUsb);
             _devicesPanel.Children.Add(devWrap);
+            if (_devDrives.Count > 0)
+            {
+                _devicesPanel.Children.Add(new TextBlock { Text = L("Drives"), Opacity = 0.85, Margin = new Thickness(0, 6, 0, 2) });
+                _devicesPanel.Children.Add(_devDrivesWrap);
+            }
             panel.Children.Add(_devicesPanel);
             UpdateProtocolVisibility();
 
@@ -630,25 +682,28 @@ namespace Roda.MenuBar
                 TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0),
             });
 
+            // 2570A + 2571A: On-demand LAN discovery and .rdp file import
+            var toolsRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
             if (editing == null)
             {
-                var already = new HashSet<string>(store.Data.Computers.Select(c => c.Protocol + "|" + c.Address), StringComparer.OrdinalIgnoreCase);
-                var found = RemoteImport.FindAll().Where(f => !already.Contains(f.Computer.Protocol + "|" + f.Computer.Address)).ToList();
-                if (found.Count > 0)
-                {
-                    panel.Children.Add(new TextBlock { Text = L("Found on this PC: tick the ones to add"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 14, 0, 4) });
-                    var list = new StackPanel();
-                    foreach (var f in found)
-                    {
-                        var pc = f.Computer;
-                        string where = string.IsNullOrWhiteSpace(pc.User) ? pc.Address : L("{0} at {1}", pc.User, pc.Address);
-                        string kind = pc.Kind == MachineKind.Ssh ? "SSH" : L("Remote Desktop");
-                        var box = new CheckBox { Content = L("{0}  ({1}: {2}; from {3})", pc.Name, kind, where, L(f.Source)), Margin = new Thickness(0, 2, 0, 2) };
-                        _found.Add((box, pc));
-                        list.Children.Add(box);
-                    }
-                    panel.Children.Add(new ScrollViewer { Content = list, MaxHeight = 240, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-                }
+                _lookBtn.Click += (s, e) => LookOnNetwork();
+                toolsRow.Children.Add(_lookBtn);
+            }
+            var importBtn = new Button { Content = L("Import .rdp file..."), Padding = new Thickness(8, 3, 8, 3) };
+            importBtn.Click += (s, e) => PickRdpFile();
+            toolsRow.Children.Add(importBtn);
+            panel.Children.Add(toolsRow);
+            panel.Children.Add(_scanStatus);
+
+            if (editing == null)
+            {
+                foreach (var c in store.Data.Computers)
+                    _foundKeys.Add(c.Protocol + "|" + c.Address);
+                _foundSection.Children.Add(new TextBlock { Text = L("Found: tick the ones to add"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 4) });
+                _foundSection.Children.Add(new ScrollViewer { Content = _foundList, MaxHeight = 200, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+                foreach (var f in RemoteImport.FindAll())
+                    AddFoundItem(f.Computer, L(f.Source));
+                panel.Children.Add(_foundSection);
             }
 
             panel.Children.Add(_problem);
@@ -667,6 +722,268 @@ namespace Roda.MenuBar
             _gateway.SelectedIndex > 0 && _gateway.SelectedIndex - 1 < _gatewayIds.Count
                 ? _gatewayIds[_gateway.SelectedIndex - 1]
                 : null;
+
+        private string SelectedWakeRelayId() =>
+            _wakeRelay.SelectedIndex > 0 && _wakeRelay.SelectedIndex - 1 < _wakeRelayIds.Count
+                ? _wakeRelayIds[_wakeRelay.SelectedIndex - 1]
+                : null;
+
+        private void BuildDriveCheckboxes(IEnumerable<string> selectedDrives)
+        {
+            _devDrives.Clear();
+            _devDrivesWrap.Children.Clear();
+            var picked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (selectedDrives != null)
+                foreach (var d in selectedDrives)
+                {
+                    string norm = NormalizeDriveKey(d);
+                    if (norm != null) picked.Add(norm);
+                }
+
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                foreach (var di in DriveInfo.GetDrives())
+                {
+                    string key = NormalizeDriveKey(di.Name);
+                    if (key == null || !seen.Add(key)) continue;
+                    string label = key;
+                    try
+                    {
+                        if (!di.IsReady && !picked.Contains(key)) continue;
+                        if (di.IsReady && !string.IsNullOrWhiteSpace(di.VolumeLabel))
+                            label = $"{key} ({di.VolumeLabel})";
+                    }
+                    catch { if (!picked.Contains(key)) continue; }
+                    AddDriveCheckbox(key, label, picked.Contains(key));
+                }
+            }
+            catch { }
+
+            foreach (var missing in picked.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+                if (seen.Add(missing))
+                    AddDriveCheckbox(missing, missing, true);
+        }
+
+        private void AddDriveCheckbox(string key, string label, bool isChecked)
+        {
+            var box = new CheckBox
+            {
+                Content = label,
+                IsChecked = isChecked,
+                Margin = new Thickness(0, 2, 12, 2),
+            };
+            AutomationProperties.SetName(box, L("Share drive {0}", label));
+            _devDrives.Add((box, key));
+            _devDrivesWrap.Children.Add(box);
+        }
+
+        private void ApplyDrives(IEnumerable<string> drives)
+        {
+            var picked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (drives != null)
+                foreach (var d in drives)
+                {
+                    string norm = NormalizeDriveKey(d);
+                    if (norm != null) picked.Add(norm);
+                }
+            var present = new HashSet<string>(_devDrives.Select(x => x.drive), StringComparer.OrdinalIgnoreCase);
+            foreach (var (box, drive) in _devDrives)
+                box.IsChecked = picked.Contains(drive);
+            foreach (var extra in picked.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+                if (!present.Contains(extra))
+                    AddDriveCheckbox(extra, extra, true);
+        }
+
+        private static string NormalizeDriveKey(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            string s = raw.Trim().TrimEnd('\\');
+            if (s.Length == 1 && char.IsLetter(s[0])) return char.ToUpperInvariant(s[0]) + ":";
+            if (s.Length == 2 && char.IsLetter(s[0]) && s[1] == ':') return char.ToUpperInvariant(s[0]) + ":";
+            return null;
+        }
+
+        private void ReloadWakeRelays(string selectId)
+        {
+            _wakeRelay.Items.Clear();
+            _wakeRelayIds.Clear();
+            _wakeRelay.Items.Add(L("Local network"));
+            int pick = 0;
+            foreach (var gw in _store.Data.Gateways)
+            {
+                if (!gw.IsSshJump) continue;
+                _wakeRelayIds.Add(gw.Id);
+                _wakeRelay.Items.Add(gw.DisplayName);
+                if (string.Equals(gw.Id, selectId, StringComparison.OrdinalIgnoreCase))
+                    pick = _wakeRelayIds.Count;
+            }
+            _wakeRelay.SelectedIndex = pick;
+            var vis = _wakeRelayIds.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var el in _wakeRelayRow) el.Visibility = vis;
+        }
+
+        private void AddFoundItem(RemoteComputer pc, string source)
+        {
+            string key = pc.Protocol + "|" + pc.Address;
+            if (!_foundKeys.Add(key)) return;
+            string where = string.IsNullOrWhiteSpace(pc.User) ? pc.Address : L("{0} at {1}", pc.User, pc.Address);
+            string kind = pc.Kind == MachineKind.Ssh ? "SSH"
+                : pc.Kind == MachineKind.Vnc ? "VNC"
+                : pc.Kind == MachineKind.Quadrum ? "Quadrum"
+                : L("Remote Desktop");
+            var box = new CheckBox
+            {
+                Content = L("{0}  ({1}: {2}; from {3})", pc.Name, kind, where, source),
+                Margin = new Thickness(0, 2, 0, 2),
+            };
+            _found.Add((box, pc));
+            _foundList.Children.Add(box);
+            _foundSection.Visibility = Visibility.Visible;
+        }
+
+        private void LookOnNetwork()
+        {
+            try { _scanCts?.Cancel(); _scanCts?.Dispose(); } catch { }
+            _scanCts = new CancellationTokenSource();
+            var ct = _scanCts.Token;
+            _lookBtn.IsEnabled = false;
+            _scanStatus.Text = L("Looking on this network...");
+            _scanStatus.Visibility = Visibility.Visible;
+
+            _ = Task.Run(async () =>
+            {
+                List<DiscoveredLanComputer> results;
+                try
+                {
+                    results = await LanDiscovery.DiscoverAsync(ct: ct).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) { return; }
+                catch { results = new List<DiscoveredLanComputer>(); }
+
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (!IsLoaded) return;
+                    _lookBtn.IsEnabled = true;
+                    int added = 0;
+                    foreach (var item in results)
+                    {
+                        string proto = string.IsNullOrWhiteSpace(item.Protocol) ? "rdp" : item.Protocol.ToLowerInvariant();
+                        string addr = item.Address;
+                        int port = 0;
+                        if (proto == "ssh" && item.Port > 0 && item.Port != 22) port = item.Port;
+                        else if (proto == "rdp" && item.Port > 0 && item.Port != 3389) addr = $"{addr}:{item.Port}";
+                        else if (proto == "vnc" && item.Port > 0 && item.Port != 5900) addr = $"{addr}:{item.Port}";
+                        var pc = new RemoteComputer
+                        {
+                            Name = item.Name,
+                            Address = addr,
+                            Protocol = proto,
+                            Port = port,
+                        };
+                        int before = _found.Count;
+                        AddFoundItem(pc, item.Source);
+                        if (_found.Count > before) added++;
+                    }
+                    _scanStatus.Text = added > 0
+                        ? L("Found {0} computer(s) on this network.", added)
+                        : L("No other computers announced themselves on this network.");
+                    _scanStatus.Visibility = Visibility.Visible;
+                }));
+            });
+        }
+
+        private void PickRdpFile()
+        {
+            var dlg = new OpenFileDialog
+            {
+                Title = L("Import .rdp file"),
+                Filter = L("Remote Desktop files (*.rdp)|*.rdp"),
+            };
+            if (dlg.ShowDialog(this) == true) LoadRdpFile(dlg.FileName);
+        }
+
+        private void OnRdpDragOver(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(DataFormats.FileDrop)
+                && e.Data.GetData(DataFormats.FileDrop) is string[] files
+                && files.Any(f => f.EndsWith(".rdp", StringComparison.OrdinalIgnoreCase)))
+            {
+                e.Effects = DragDropEffects.Copy;
+                e.Handled = true;
+            }
+        }
+
+        private void OnRdpDrop(object sender, DragEventArgs e)
+        {
+            if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+            if (!(e.Data.GetData(DataFormats.FileDrop) is string[] files)) return;
+            string rdp = files.FirstOrDefault(f => f.EndsWith(".rdp", StringComparison.OrdinalIgnoreCase));
+            if (rdp == null) return;
+            e.Handled = true;
+            LoadRdpFile(rdp);
+        }
+
+        private void LoadRdpFile(string path)
+        {
+            try
+            {
+                string text = File.ReadAllText(path);
+                string fallbackName = Path.GetFileNameWithoutExtension(path);
+                var pc = RemoteParse.RdpFileWithGateway(text, fallbackName, out string gwHost);
+                if (pc == null)
+                {
+                    _problem.Text = L("Could not read a remote computer address from that .rdp file.");
+                    _problem.Visibility = Visibility.Visible;
+                    return;
+                }
+                _problem.Visibility = Visibility.Collapsed;
+                _name.Text = pc.Name ?? "";
+                _address.Text = pc.Address ?? "";
+                _user.Text = pc.User ?? "";
+                _protocol.SelectedIndex = 0;
+
+                var dev = pc.Devices ?? new RemoteDeviceOptions();
+                _devClipboard.IsChecked = dev.Clipboard;
+                _devAudio.IsChecked = dev.AudioPlayback;
+                _devMic.IsChecked = dev.Microphone;
+                _devPrinters.IsChecked = dev.Printers;
+                _devSmartCards.IsChecked = dev.SmartCards;
+                _devUsb.IsChecked = dev.Usb;
+                ApplyDrives(dev.Drives);
+
+                string mode = (pc.Screens?.Mode ?? "this").Trim().ToLowerInvariant();
+                _screens.SelectedIndex = mode == "all" ? 1 : mode == "selected" ? 2 : 0;
+                if (mode == "selected") _screenDrawing.SetSelectedIndices(pc.Screens?.MonitorIndices);
+                UpdateProtocolVisibility();
+
+                _pendingGatewayHost = null;
+                if (!string.IsNullOrWhiteSpace(gwHost))
+                {
+                    var match = _store.Data.Gateways.FirstOrDefault(g => g.IsRdGateway && string.Equals(g.Host, gwHost, StringComparison.OrdinalIgnoreCase));
+                    if (match != null)
+                    {
+                        ReloadGateways(match.Id);
+                    }
+                    else
+                    {
+                        _pendingGatewayHost = gwHost;
+                        _scanStatus.Text = L("RD Gateway from file: {0} (will be added when you save).", gwHost);
+                        _scanStatus.Visibility = Visibility.Visible;
+                    }
+                }
+                else
+                {
+                    _scanStatus.Text = L("Loaded settings from {0}. Password is never imported.", Path.GetFileName(path));
+                    _scanStatus.Visibility = Visibility.Visible;
+                }
+            }
+            catch (Exception ex)
+            {
+                _problem.Text = ex.Message;
+                _problem.Visibility = Visibility.Visible;
+            }
+        }
 
         private void ReloadGateways(string selectId)
         {
@@ -711,11 +1028,35 @@ namespace Roda.MenuBar
                 : _protocol.SelectedIndex == 2 ? "vnc"
                 : _protocol.SelectedIndex == 3 ? "quadrum"
                 : "rdp";
+
+            string formattedMac = null;
+            if (typed && !string.IsNullOrWhiteSpace(_mac.Text))
+            {
+                if (!WakeOnLan.TryParseMac(_mac.Text, out byte[] macBytes))
+                {
+                    _problem.Text = L("That MAC address does not look right. Use six pairs of hex digits, like 00:11:22:33:44:55.");
+                    _problem.Visibility = Visibility.Visible;
+                    return;
+                }
+                formattedMac = WakeOnLan.FormatMac(macBytes);
+            }
+
             string gatewayId = SelectedGatewayId();
+            string wakeRelayId = SelectedWakeRelayId();
             _store.Update(d =>
             {
                 if (typed)
                 {
+                    if (gatewayId == null && !string.IsNullOrWhiteSpace(_pendingGatewayHost) && protocol == "rdp")
+                    {
+                        var existingGw = d.Gateways.FirstOrDefault(g => g.IsRdGateway && string.Equals(g.Host, _pendingGatewayHost, StringComparison.OrdinalIgnoreCase));
+                        if (existingGw == null)
+                        {
+                            existingGw = new RemoteGateway { Name = _pendingGatewayHost, Kind = "rdg", Host = _pendingGatewayHost };
+                            d.Gateways.Add(existingGw);
+                        }
+                        gatewayId = existingGw.Id;
+                    }
                     var pc = _editing != null ? d.Computers.FirstOrDefault(c => c.Id == _editing.Id) : null;
                     if (pc == null)
                     {
@@ -732,6 +1073,9 @@ namespace Roda.MenuBar
                     pc.User = user;
                     pc.Protocol = protocol;
                     pc.GatewayId = gatewayId;
+                    pc.MacAddress = formattedMac;
+                    pc.WakeBeforeConnect = _wakeFirst.IsChecked == true;
+                    pc.WakeRelayGatewayId = wakeRelayId;
                     if (protocol == "rdp")
                     {
                         pc.Devices = new RemoteDeviceOptions
@@ -742,7 +1086,7 @@ namespace Roda.MenuBar
                             Printers = _devPrinters.IsChecked == true,
                             SmartCards = _devSmartCards.IsChecked == true,
                             Usb = _devUsb.IsChecked == true,
-                            Drives = pc.Devices?.Drives ?? new List<string>(),
+                            Drives = _devDrives.Where(x => x.box.IsChecked == true).Select(x => x.drive).ToList(),
                         };
                     }
                     if (protocol == "rdp" || protocol == "quadrum")

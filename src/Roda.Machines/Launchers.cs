@@ -407,6 +407,31 @@ namespace Roda.Machines
             Terminal.Open(string.IsNullOrWhiteSpace(pc.Name) ? pc.Address : pc.Name, "ssh.exe", args.ToArray());
         }
 
+        /// <summary>2576A: queries signed-in sessions on <paramref name="host"/> via Windows' <c>qwinsta.exe</c>.</summary>
+        public static List<(int Id, string UserName, string SessionName, string State)> QueryShadowSessions(string host)
+        {
+            var (bare, _) = QuadrumLauncher.ParseHostPort(host, 0, 3389);
+            if (string.IsNullOrWhiteSpace(bare) || !IsSafeSshToken(bare))
+                return new List<(int, string, string, string)>();
+            string qwinsta = Path.Combine(Environment.SystemDirectory, "qwinsta.exe");
+            if (!File.Exists(qwinsta)) return new List<(int, string, string, string)>();
+            string output = Terminal.Capture(qwinsta, new[] { "/server:" + bare }, Encoding.UTF8, 6000);
+            return RemoteParse.ParseQwinstaSessions(output);
+        }
+
+        /// <summary>2576A: opens Windows' Remote Desktop shadow mode (<c>mstsc.exe /shadow</c>) to help the signed-in
+        /// user. Always prompts the remote user for consent (never <c>/noConsentPrompt</c>).</summary>
+        public static void ShadowRdp(RemoteComputer pc, int sessionId, bool control)
+        {
+            if (pc == null || string.IsNullOrWhiteSpace(pc.Address)) return;
+            var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
+            psi.ArgumentList.Add("/v:" + pc.Address.Trim());
+            psi.ArgumentList.Add("/shadow:" + sessionId);
+            if (control) psi.ArgumentList.Add("/control");
+            psi.ArgumentList.Add("/prompt");
+            using var p = Process.Start(psi);
+        }
+
         public static void Connect(RemoteComputer pc, RemoteGateway gateway = null)
         {
             if (pc.Kind == MachineKind.Ssh) ConnectSsh(pc, gateway);
