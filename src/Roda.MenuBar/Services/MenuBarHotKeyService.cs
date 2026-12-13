@@ -2,9 +2,13 @@
 using Roda.Common;
 using Roda.Infrastructure.DependencyInjection;
 using ManagedShell.Common.Helpers;
+using ManagedShell.Interop;
+using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using System.Windows.Interop;
 
 namespace Roda.MenuBar.Services
 {
@@ -12,8 +16,8 @@ namespace Roda.MenuBar.Services
     {
         private HotKey rodaMenuHotKey;
         private List<HotKey> programsMenuHotKeys = new List<HotKey>();
-
-        // private LowLevelKeyboardListener keyboardListener; // temporarily removed due to stuck key issue, commented out to prevent warnings
+        private HwndSource taskmanWindow;
+        private int shellHookMessage;
 
         private readonly IRodaApplication _rodaApplication;
         private readonly ICommandService _commandService;
@@ -98,17 +102,62 @@ namespace Roda.MenuBar.Services
 
             _rodaApplication.Dispatch(() =>
             {
-                /*if (keyboardListener == null)
-                    keyboardListener = new LowLevelKeyboardListener();
+                if (taskmanWindow != null) return;   // both settings can ask
 
-                keyboardListener.OnKeyPressed += keyboardListener_OnKeyPressed;
-                keyboardListener.HookKeyboard();*/
+                // 13 Dec 2026: Windows tells the shell's task manager window when Win is released alone, and on Ctrl+Esc
+                // (which it keeps from RegisterHotKey). Roda has a window of its own for it: the window bar's is only
+                // there while that bar is on.
+                shellHookMessage = NativeMethods.RegisterWindowMessage("SHELLHOOK");
+                taskmanWindow = new HwndSource(new HwndSourceParameters { WindowStyle = 0, Width = 0, Height = 0 });
+                NativeMethods.SetTaskmanWindow(taskmanWindow.Handle);
+                NativeMethods.RegisterShellHookWindow(taskmanWindow.Handle);
+                HideMinimizedWindows();
+                ComponentDispatcher.ThreadFilterMessage += OnShellMessage;
 
-                programsMenuHotKeys.Add(new HotKey(Key.LWin, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnToggleProgramsMenu, true, Roda.Common.Localization.DisplayString.sKeys_ProgramsMenu));
-                programsMenuHotKeys.Add(new HotKey(Key.RWin, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnToggleProgramsMenu));
-                programsMenuHotKeys.Add(new HotKey(Key.Escape, HotKeyModifier.Ctrl | HotKeyModifier.NoRepeat, OnToggleProgramsMenu, true, Roda.Common.Localization.DisplayString.sKeys_ProgramsMenu));
+                foreach (var (key, modifiers) in new[] { (Key.LWin, HotKeyModifier.Win), (Key.Escape, HotKeyModifier.Ctrl) })
+                {
+                    var listed = new HotKey(key, modifiers, null, false, Roda.Common.Localization.DisplayString.sKeys_ProgramsMenu);
+                    listed.HoldWithoutRegistering();
+                    programsMenuHotKeys.Add(listed);
+                }
             });
         }
+
+        // Windows sends a shell its notices only once minimized windows are told to hide, which the shell library does
+        // only when the window bar starts
+        private static void HideMinimizedWindows()
+        {
+            uint size = (uint)Marshal.SizeOf<NativeMethods.MinimizedMetrics>();
+            IntPtr pointer = Marshal.AllocHGlobal((int)size);
+            try
+            {
+                Marshal.StructureToPtr(new NativeMethods.MinimizedMetrics { cbSize = size }, pointer, false);
+                NativeMethods.SystemParametersInfo(NativeMethods.SPI.GETMINIMIZEDMETRICS, size, pointer, default);
+                var metrics = Marshal.PtrToStructure<NativeMethods.MinimizedMetrics>(pointer);
+                metrics.iArrange |= NativeMethods.MinimizedMetricsArrangement.Hide;
+                Marshal.StructureToPtr(metrics, pointer, false);
+                NativeMethods.SystemParametersInfo(NativeMethods.SPI.SETMINIMIZEDMETRICS, size, pointer, default);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(pointer);
+            }
+        }
+
+        // HSHELL_TASKMAN, to whichever window of the UI thread Windows holds as the task manager window
+        private void OnShellMessage(ref MSG msg, ref bool handled)
+        {
+            if (msg.message != shellHookMessage || (int)msg.wParam != 7) return;
+
+            // Windows gives the foreground, which the menu needs to be typed in, only to the process behind the latest
+            // input. This message does not count, so Roda sends a key of its own, one no keyboard has.
+            keybd_event(0xFF, 0, 0, IntPtr.Zero);
+            keybd_event(0xFF, 0, 2, IntPtr.Zero);   // KEYEVENTF_KEYUP
+            OnToggleProgramsMenu(null);
+        }
+
+        [DllImport("user32.dll")]
+        private static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extraInfo);
 
         private void unregisterRodaMenuHotKey()
         {
@@ -118,6 +167,10 @@ namespace Roda.MenuBar.Services
 
         private void unregisterWinKey()
         {
+            ComponentDispatcher.ThreadFilterMessage -= OnShellMessage;
+            taskmanWindow?.Dispose();
+            taskmanWindow = null;
+
             foreach (var hotkey in programsMenuHotKeys)
             {
                 hotkey.Unregister();

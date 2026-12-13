@@ -35,6 +35,11 @@ namespace Roda.Services
                     new HotKey(Key.E, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinECommand, true, Roda.Common.Localization.DisplayString.sKeys_ThisPC);
                     new HotKey(Key.I, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinICommand, true, Roda.Common.Localization.DisplayString.sKeys_ControlPanel);
                     new HotKey(Key.Pause, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinPauseCommand, true, Roda.Common.Localization.DisplayString.sKeys_SystemProperties);
+
+                    // 13 Dec 2026: Windows' own shortcuts that nothing here does yet are held with no action, or the
+                    // program in front gets the letter
+                    foreach (Key key in new[] { Key.X, Key.Z, Key.N, Key.Tab, Key.Left, Key.Right, Key.Up, Key.Down, Key.OemPeriod })
+                        new HotKey(key, HotKeyModifier.Win | HotKeyModifier.NoRepeat, null);
                 });
             }
         }
