@@ -197,7 +197,7 @@ planned. The gaps below are beyond those four.
 | G4 | Query plans for MSSQL, Snowflake and Databricks, shown as a tree | Azure Data Studio, DBeaver | CSV/SQL client | large |
 | G5 | ER diagram of a schema | DBeaver | CSV/SQL client | large |
 | G6 | Connections held by Spoke-Ego instead of by the client: Databricks and Snowflake tokens short-lived, the long-lived one in the store | Leapp | CSV/SQL client with Spoke-Ego (3z); INSPIRATION.md says Credential Manager today | medium |
-| G7 | A map of what fills a disk, opened from the low-disk alert (1769) | WinDirStat (idea) | Vigil, the status panel's disk alert | medium |
+| G7 | A map of what fills a disk, opened from the low-disk alert (1769) | WinDirStat (idea); SpaceSharp (MIT) and Roomy (MIT) inspected 13 Dec 2026 and skipped under "Keep what we have first" | Vigil stays read-only (2510B) and hands off from 1769: existing `gdu` / `Spoke-Generalmajor` disk map to see what fills the drive, **PEroxide** (`--live`, external GPL-3.0 BleachBit engine from Ianitor) to clean junk, and `czkawka_cli` (MIT external engine) under **Spoke-Indago** for deduplication | small |
 | G8 | Words inside documents in the search, not only names (RodaFind indexes names, sizes and dates, 833A) | Everything (idea), INSPIRATION's Indago list | Indago | large |
 | G9 | Contacts over CardDAV, beside 3y's CalDAV calendars | Flectar Mail | the clock's calendar, Negotium | medium on top of 3y |
 | G10 | Work / Personal profiles that group accounts, each with a colour | Flectar Mail | Spoke-Ego's page (3z) | small on top of 3z |
