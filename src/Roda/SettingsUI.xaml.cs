@@ -92,6 +92,9 @@ namespace Roda
             Step("statuspanel",loadStatusPanelTab);   // Roda addition (9 Dec 2026): SettingsStatusPanelTab.cs
             Step("ai", loadAiPage);             // Roda addition (7 Dec 2026, 2140A): SettingsAiPanel.cs
             Step("updates", loadUpdates);        // Roda addition (7 Dec 2026, 2315C-2320A): SettingsUpdatesPanel.cs
+#if !RODAPE
+            Step("box colours", () => pnlBoxColours.Children.Add(Roda.MenuBar.BoxColoursPanel.Create()));   // 2980A
+#endif
             Step("roda folder", loadRodaFolder);   // Roda addition (13 Dec 2026, 2772A 2773): SettingsRodaFolderPanel.cs
             Step("spokes", loadSpokes);          // Roda addition (10 Dec 2026, 2621A): SettingsSpokesPanel.cs, before Updates
             Step("hot keys", loadHotKeys);

@@ -17,8 +17,9 @@ namespace Roda.Machines
         /// <summary>The name in English; <see cref="Name"/> is the one shown.</summary>
         public string English { get; init; }
 
-        /// <summary>"rdp" or "ssh" for a program that handles that one protocol; null for one that handles several itself.</summary>
-        public string Protocol { get; init; }
+        /// <summary>The <see cref="RemoteComputer.Protocol"/>s whose entries the program opens ("rdp", "sqlserver", "sftp"...);
+        /// empty for a program that only shows as a line in Tools.</summary>
+        public IReadOnlyList<string> Protocols { get; init; } = Array.Empty<string>();
 
         /// <summary>The program's file name; null for a program Windows brings.</summary>
         public string Exe { get; init; }
@@ -26,23 +27,38 @@ namespace Roda.Machines
         /// <summary>The maker's page, for "Get it...".</summary>
         public string DownloadUrl { get; init; }
 
+        /// <summary>Where the program lies when Windows has no App Paths entry for it: folders under Program Files, with
+        /// "*" for a name that changes with the version ("Microsoft SQL Server Management Studio */Common7/IDE").</summary>
+        public IReadOnlyList<string> InFolders { get; init; } = Array.Empty<string>();
+
         public string Name => MachinesText.L(English);
         public bool IsWindowsOwn => Exe == null;
     }
 
     public static class ClientPrograms
     {
-        public static readonly ClientProgram RemoteDesktopConnection = new ClientProgram { Id = "mstsc", English = "Remote Desktop Connection", Protocol = "rdp" };
-        public static readonly ClientProgram WindowsSsh = new ClientProgram { Id = "ssh", English = "Windows' own ssh in Windows Terminal", Protocol = "ssh" };
-        public static readonly ClientProgram Putty = new ClientProgram { Id = "putty", English = "PuTTY", Protocol = "ssh", Exe = "putty.exe", DownloadUrl = "https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html" };
+        public static readonly ClientProgram RemoteDesktopConnection = new ClientProgram { Id = "mstsc", English = "Remote Desktop Connection", Protocols = new[] { "rdp" } };
+        public static readonly ClientProgram WindowsSsh = new ClientProgram { Id = "ssh", English = "Windows' own ssh in Windows Terminal", Protocols = new[] { "ssh" } };
+        public static readonly ClientProgram Putty = new ClientProgram { Id = "putty", English = "PuTTY", Protocols = new[] { "ssh" }, Exe = "putty.exe", DownloadUrl = "https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html" };
 
-        public static readonly ClientProgram WinScp = new ClientProgram { Id = "winscp", English = "WinSCP", Exe = "WinSCP.exe", DownloadUrl = "https://winscp.net/eng/download.php" };
-        public static readonly ClientProgram FileZilla = new ClientProgram { Id = "filezilla", English = "FileZilla", Exe = "filezilla.exe", DownloadUrl = "https://filezilla-project.org/download.php?type=client" };
+        // 2978A: the programs a database entry opens in (the page addresses are from memory, not opened)
+        public static readonly ClientProgram Ssms = new ClientProgram
+        {
+            Id = "ssms", English = "SQL Server Management Studio", Protocols = new[] { "sqlserver" }, Exe = "Ssms.exe",
+            DownloadUrl = "https://learn.microsoft.com/en-us/ssms/install/install",
+            InFolders = new[] { "Microsoft SQL Server Management Studio */Common7/IDE", "Microsoft SQL Server Management Studio */Release/Common7/IDE" },
+        };
+        public static readonly ClientProgram DBeaver = new ClientProgram { Id = "dbeaver", English = "DBeaver", Protocols = new[] { "sqlserver", "postgresql" }, Exe = "dbeaver.exe", DownloadUrl = "https://dbeaver.io/download/" };
+
+        // 2981A: the programs a file server entry opens in; Explorer opens a share (SMB)
+        public static readonly ClientProgram FileExplorer = new ClientProgram { Id = "explorer", English = "File Explorer", Protocols = new[] { "smb" } };
+        public static readonly ClientProgram WinScp = new ClientProgram { Id = "winscp", English = "WinSCP", Protocols = new[] { "ftp", "ftps", "sftp", "webdav" }, Exe = "WinSCP.exe", DownloadUrl = "https://winscp.net/eng/download.php" };
+        public static readonly ClientProgram FileZilla = new ClientProgram { Id = "filezilla", English = "FileZilla", Protocols = new[] { "ftp", "ftps", "sftp" }, Exe = "filezilla.exe", DownloadUrl = "https://filezilla-project.org/download.php?type=client" };
         public static readonly ClientProgram MRemoteNg = new ClientProgram { Id = "mremoteng", English = "mRemoteNG", Exe = "mRemoteNG.exe", DownloadUrl = "https://mremoteng.org/download" };
         public static readonly ClientProgram MobaXterm = new ClientProgram { Id = "mobaxterm", English = "MobaXterm", Exe = "MobaXterm.exe", DownloadUrl = "https://mobaxterm.mobatek.net/download.html" };
 
-        /// <summary>The programs that take one protocol, Windows' own first: the order a computer's default follows.</summary>
-        public static readonly IReadOnlyList<ClientProgram> OneProtocol = new[] { RemoteDesktopConnection, WindowsSsh, Putty };
+        /// <summary>The programs that open an entry of a protocol, Windows' own first: the order an entry's default follows.</summary>
+        public static readonly IReadOnlyList<ClientProgram> Handlers = new[] { RemoteDesktopConnection, WindowsSsh, Putty, Ssms, DBeaver, FileExplorer, WinScp, FileZilla };
 
         /// <summary>The programs that open an SSH computer's files, the first one found is used (2921A, 2572A).</summary>
         public static readonly IReadOnlyList<ClientProgram> FileProgramsOrder = new[] { WinScp, FileZilla };
@@ -51,10 +67,9 @@ namespace Roda.Machines
         public static readonly IReadOnlyList<ClientProgram> Several = new[] { MRemoteNg, MobaXterm, WinScp };
 
         public static IEnumerable<ClientProgram> For(string protocol) =>
-            OneProtocol.Where(p => string.Equals(p.Protocol, protocol, StringComparison.OrdinalIgnoreCase));
+            Handlers.Where(p => p.Protocols.Contains(protocol, StringComparer.OrdinalIgnoreCase));
 
-        public static ClientProgram ById(string id) =>
-            OneProtocol.Concat(Several).Concat(FileProgramsOrder).FirstOrDefault(p => p.Id == id);
+        public static ClientProgram ById(string id) => Handlers.Concat(Several).FirstOrDefault(p => p.Id == id);
 
         /// <summary>The program a computer opens with: its own choice, else the default for its protocol, else the first
         /// one found (Windows' own). <paramref name="found"/> says whether a program is on this PC.</summary>
@@ -75,23 +90,25 @@ namespace Roda.Machines
         private static readonly object CacheLock = new object();
         private const char Quote = (char)34;   // App Paths values may be quoted
 
-        public static bool IsOnThisPc(ClientProgram p) => p.IsWindowsOwn || Locate(p.Exe) != null;
+        public static bool IsOnThisPc(ClientProgram p) => p.IsWindowsOwn || Locate(p) != null;
+
+        public static string Locate(ClientProgram p) => Locate(p.Exe, p.InFolders);
 
         /// <summary>The program's file: the place Windows registered it, then the folders on the path, then the program
         /// folders one and two levels down. The answer is kept for half a minute, so a panel that draws often does not
         /// walk the disk each time.</summary>
-        public static string Locate(string exe)
+        public static string Locate(string exe, IReadOnlyList<string> inFolders = null)
         {
             lock (CacheLock)
             {
                 if (Cache.TryGetValue(exe, out var hit) && DateTime.UtcNow - hit.at < TimeSpan.FromSeconds(30)) return hit.path;
-                string path = Search(exe);
+                string path = Search(exe, inFolders);
                 Cache[exe] = (path, DateTime.UtcNow);
                 return path;
             }
         }
 
-        private static string Search(string exe)
+        private static string Search(string exe, IReadOnlyList<string> inFolders)
         {
             foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
             {
@@ -111,6 +128,8 @@ namespace Roda.Machines
             }.Where(r => !string.IsNullOrEmpty(r) && Directory.Exists(r)).Distinct();
             foreach (var root in roots)
             {
+                string found = FindUnder(root, inFolders, exe);
+                if (found != null) return found;
                 foreach (var first in Directory.EnumerateDirectories(root))
                 {
                     string at = Path.Combine(first, exe);
@@ -125,25 +144,122 @@ namespace Roda.Machines
             return null;
         }
 
+        /// <summary>The program's file in the first of <paramref name="patterns"/> that exists under <paramref name="root"/>
+        /// (a folder path with "/" between folder names and "*" standing for part of a name), or null.</summary>
+        public static string FindUnder(string root, IEnumerable<string> patterns, string exe)
+        {
+            foreach (var pattern in patterns ?? Array.Empty<string>())
+            {
+                var dirs = new List<string> { root };
+                foreach (var part in pattern.Split('/'))
+                {
+                    dirs = dirs.SelectMany(d => Directory.EnumerateDirectories(d, part)).ToList();
+                }
+                foreach (var dir in dirs)
+                {
+                    string at = Path.Combine(dir, exe);
+                    if (File.Exists(at)) return at;
+                }
+            }
+            return null;
+        }
+
         // ---- starting them ----
 
-        /// <summary>Opens a computer with its program. Windows' own two go through <see cref="Remote"/>.</summary>
+        /// <summary>Opens an entry with its program. Windows' own Remote Desktop and ssh go through <see cref="Remote"/>; a
+        /// database or file server entry needs a program (null is for a computer only).</summary>
         public static void Open(RemoteComputer pc, ClientProgram program)
         {
             if (program == null || program.Id == RemoteDesktopConnection.Id) Remote.ConnectRdp(pc);
             else if (program.Id == WindowsSsh.Id) Remote.ConnectSsh(pc);
-            else Start(program.Exe, PuttyArguments(pc));
+            else if (program.Id == FileExplorer.Id) OpenShare(pc);
+            else Start(program, ArgumentsFor(pc, program));
+        }
+
+        /// <summary>What a program is given to open an entry.</summary>
+        public static string[] ArgumentsFor(RemoteComputer pc, ClientProgram program) => program.Id switch
+        {
+            "ssms" => SsmsArguments(pc),
+            "dbeaver" => DbeaverArguments(pc),
+            "winscp" or "filezilla" => new[] { FileUrl(pc) },
+            _ => PuttyArguments(pc),
+        };
+
+        /// <summary>SQL Server Management Studio: -S server (with ",port"), -d database, -U user. No -U means Windows sign-in
+        /// (Microsoft's page "Use Command-Line Parameters to Open SQL Server Management Studio"; the comma before the port is
+        /// SQL Server's own way of writing it and was not tried).</summary>
+        public static string[] SsmsArguments(RemoteComputer pc)
+        {
+            string server = SafeToken(pc.Address, "address");
+            var args = new List<string> { "-S", pc.Port > 0 && pc.Port <= 65535 ? server + "," + pc.Port : server };
+            if (!string.IsNullOrWhiteSpace(pc.Path)) { args.Add("-d"); args.Add(SafeToken(pc.Path, "database")); }
+            if (!string.IsNullOrWhiteSpace(pc.User)) { args.Add("-U"); args.Add(SafeToken(pc.User, "user name")); }
+            return args.ToArray();
+        }
+
+        /// <summary>DBeaver: -con "driver=...|host=...|port=...|database=...|user=...|name=...|connect=true" (DBeaver's page
+        /// "Command line"). Its driver names for PostgreSQL and SQL Server are not checked.</summary>
+        public static string[] DbeaverArguments(RemoteComputer pc)
+        {
+            var parts = new List<string>
+            {
+                "driver=" + (string.Equals(pc.Protocol, "postgresql", StringComparison.OrdinalIgnoreCase) ? "PostgreSQL" : "SQL Server"),
+                "host=" + SafeToken(pc.Address, "address"),
+            };
+            if (pc.Port > 0 && pc.Port <= 65535) parts.Add("port=" + pc.Port);
+            if (!string.IsNullOrWhiteSpace(pc.Path)) parts.Add("database=" + SafeToken(pc.Path, "database"));
+            if (!string.IsNullOrWhiteSpace(pc.User)) parts.Add("user=" + SafeToken(pc.User, "user name"));
+            if (!string.IsNullOrWhiteSpace(pc.Name)) parts.Add("name=" + pc.Name.Replace("|", " ").Trim());
+            parts.Add("connect=true");
+            return new[] { "-con", string.Join("|", parts) };
+        }
+
+        private static string SafeToken(string value, string what)
+        {
+            string token = (value ?? "").Trim();
+            if (!Remote.IsSafeSshToken(token) || token.Contains('|')) throw new ArgumentException("The " + what + " of this entry cannot be given to a program safely.");
+            return token;
+        }
+
+        /// <summary>The address of a file server in the form WinSCP and FileZilla take: scheme://user@host:port/path. FTPS is
+        /// FTP over TLS asked for explicitly ("ftpes", port 21); WebDAV is "https" (WinSCP only).</summary>
+        public static string FileUrl(RemoteComputer pc)
+        {
+            string host = SafeToken(pc.Address, "address");
+            string scheme = pc.Protocol?.ToLowerInvariant() switch
+            {
+                "ftps" => "ftpes",
+                "webdav" => "https",
+                var other => other,
+            };
+            string user = string.IsNullOrWhiteSpace(pc.User) ? "" : Uri.EscapeDataString(pc.User.Trim()) + "@";
+            string port = pc.Port > 0 && pc.Port <= 65535 ? ":" + pc.Port : "";
+            string path = string.Join("/", (pc.Path ?? "").Split(new[] { '/', (char)92 }, StringSplitOptions.RemoveEmptyEntries).Select(Uri.EscapeDataString));
+            return scheme + "://" + user + host + port + "/" + path;
+        }
+
+        /// <summary>A share in Explorer: \\server\share\folder. A port does not apply to it.</summary>
+        public static string SharePath(RemoteComputer pc)
+        {
+            string host = SafeToken(pc.Address, "address");
+            string rest = string.Join(((char)92).ToString(), (pc.Path ?? "").Split(new[] { '/', (char)92 }, StringSplitOptions.RemoveEmptyEntries));
+            return new string((char)92, 2) + host + (rest.Length > 0 ? (char)92 + rest : "");
+        }
+
+        private static void OpenShare(RemoteComputer pc)
+        {
+            using var p = Process.Start(new ProcessStartInfo(SharePath(pc)) { UseShellExecute = true });
         }
 
         /// <summary>Opens an SSH computer's files in the file program: its address as an sftp:// link. Roda moves
         /// no file and holds no password.</summary>
-        public static void OpenFiles(RemoteComputer pc, ClientProgram program) => Start(program.Exe, new[] { SftpUrl(pc) });
+        public static void OpenFiles(RemoteComputer pc, ClientProgram program) => Start(program, new[] { SftpUrl(pc) });
 
-        public static void StartProgram(ClientProgram program) => Start(program.Exe, Array.Empty<string>());
+        public static void StartProgram(ClientProgram program) => Start(program, Array.Empty<string>());
 
-        private static void Start(string exe, IEnumerable<string> args)
+        private static void Start(ClientProgram program, IEnumerable<string> args)
         {
-            var psi = new ProcessStartInfo(Locate(exe) ?? exe) { UseShellExecute = false };
+            var psi = new ProcessStartInfo(Locate(program) ?? program.Exe) { UseShellExecute = false };
             foreach (var a in args) psi.ArgumentList.Add(a);
             using var p = Process.Start(psi);
         }
