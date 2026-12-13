@@ -4133,6 +4133,7 @@
   "The dispatcher is removed.": "Dispatcheren er fjernet.",
   "The dispatcher scripts were not found: {0}": "Dispatcher-skriptene ble ikke funnet: {0}",
   "The dispatcher could not be changed: {0}": "Dispatcheren kunne ikke endres: {0}",
+  "The dispatcher could not be changed: the script ended with exit code {0}": "Dispatcheren kunne ikke endres: skriptet endte med feilkode {0}",
   "The dispatcher could not be changed: it took more than 30 seconds": "Dispatcheren kunne ikke endres: det tok mer enn 30 sekunder",
   "Starts": "Starter",
   "At the next check": "Ved neste sjekk",

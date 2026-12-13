@@ -181,8 +181,8 @@ namespace Roda.FeatureDesktops
                 if (!p.WaitForExit(30000)) return "The dispatcher could not be changed: it took more than 30 seconds";
                 if (p.ExitCode == 0) return null;
                 string line = err.Result.Trim().Split('\n')[0].Trim();
-                string reason = line.Length == 0 ? "exit code " + p.ExitCode : line;
-                return $"The dispatcher could not be changed: {reason}";
+                if (line.Length == 0) return $"The dispatcher could not be changed: the script ended with exit code {p.ExitCode}";
+                return $"The dispatcher could not be changed: {line}";
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is IOException) { return $"The dispatcher could not be changed: {ex.Message}"; }
         });
