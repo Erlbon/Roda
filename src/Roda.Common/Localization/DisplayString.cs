@@ -56,11 +56,16 @@ namespace Roda.Common.Localization
                 _choice = choice;
             }
 
+            return find(choice, stringName);
+        }
+
+        private static string find(TableChoice choice, string stringName)
+        {
             if (choice.Table.TryGetValue(stringName, out string text))
                 return text;
 
             // Roda addition (7 Dec 2026): a key the language's table lacks may be in texts.json
-            if (!choice.IsDefault && TextsFile.Lookup(key, stringName) is string extra)
+            if (!choice.IsDefault && TextsFile.Lookup(choice.Key, stringName) is string extra)
                 return extra;
 
             // default is en_US - return string from there if not found in set language
@@ -68,6 +73,14 @@ namespace Roda.Common.Localization
                 return text;
 
             return stringName;
+        }
+
+        /// <summary>Roda addition (13 Dec 2026): a key's text in the named language, not the language shown. For the one note
+        /// the Welcome window shows in the language just picked, before the restart.</summary>
+        public static string In(string language, string stringName)
+        {
+            Dictionary<string, string> table = pickTable(language, out bool isDefault);
+            return find(new TableChoice { Key = language, Table = table, IsDefault = isDefault }, stringName);
         }
 
         /// <summary>Roda addition (7 Dec 2026): a text written in English in the code, in the chosen language when
