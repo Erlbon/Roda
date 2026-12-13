@@ -582,7 +582,7 @@ namespace Roda.Machines.Tests
         public void RootIsTheSystemDrivesRoot()
         {
             Assert.Null(RodaDrive.RootOverride);
-            Assert.Equal(Path.Combine(Path.GetPathRoot(Environment.SystemDirectory), "Roda"), RodaDrive.Root);
+            Assert.Equal(Roda.Places.RodaFolder.Root, RodaDrive.Root);   // C:\Roda, or the folder chosen in Settings (2773)
             Assert.Equal(Path.Combine(RodaDrive.Root, "Machines"), RodaDrive.Machines);
             Assert.Equal(Path.Combine(RodaDrive.Root, "QEMU"), RodaDrive.Qemu);
             Assert.Equal(Path.Combine(RodaDrive.Root, "Drivers"), RodaDrive.Drivers);

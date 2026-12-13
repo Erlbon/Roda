@@ -456,6 +456,7 @@ namespace Roda.MenuBar
         private void MakeQemu(string file, string name, bool copy)
         {
             var install = MachinesMenu.Service.Current.Qemu ?? QemuFinder.Find(MachinesMenu.Service.Store.Data.QemuPath);
+            if (!RodaFolderQuestion.EnsureChosen(this)) return;   // 2773: the machine's folder goes in the Roda folder
             var request = new QemuNewMachine
             {
                 Name = name,

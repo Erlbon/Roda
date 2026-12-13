@@ -280,6 +280,12 @@ namespace Roda
                     showSpokeProgress(part.Id, null);
                     return;
                 }
+                // 2773: the first part put in the Roda folder asks where that is, once
+                if (manager.InRodaFolder(part) && !Roda.MenuBar.RodaFolderQuestion.EnsureChosen(this))
+                {
+                    showSpokeProgress(part.Id, null);
+                    return;
+                }
                 string folder = manager.FolderOf(part);
                 bool yes = await askAsync(
                     string.Format(DisplayString.Translate("Download {0} {1} ({2}) from github.com/{3} and put it in {4}?"),
