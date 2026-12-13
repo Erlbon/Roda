@@ -137,7 +137,7 @@ namespace Roda
                     }
                     if (lookup.Release == null || lookup.File == null)
                     {
-                        status.Text = DisplayString.Translate("Roda's wallpapers are not released yet. Roda's Spokes page can get them later.");
+                        status.Text = DisplayString.Translate("Roda's wallpapers are not released yet. Roda and its parts, in Roda settings, can get them later.");
                         return;
                     }
                     // 2773: the first part put in the Roda folder asks where that is, once
@@ -207,6 +207,9 @@ namespace Roda
             // in it once, when "Start using Roda" is pressed (Close or Esc: from Roda's next start).
             if (!(cboLangSelect.SelectedValue is string picked) || picked == _settings.Language) return;
             _settings.Language = picked;
+            // the note about the restart is the one text in the language just picked (the rest of the window keeps its language until the restart)
+            AutoTranslate.SetKeep(txtLanguageNote, true);
+            txtLanguageNote.Text = DisplayString.In(picked, nameof(DisplayString.sSetup_LanguageAtStart));
             txtLanguageNote.Visibility = _settings.Language != _initialLanguage ? Visibility.Visible : Visibility.Collapsed;
         }
 

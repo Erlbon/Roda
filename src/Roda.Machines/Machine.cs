@@ -6,7 +6,7 @@ using System.Linq;
 namespace Roda.Machines
 {
     /// <summary>What runs a line in the Machines menu.</summary>
-    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu, Vnc, Quadrum, Database, FileServer, Ica }
+    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu, Vnc, Quadrum, Database, FileServer, Ica, TailRemote }
 
     /// <summary>A machine's state as the menu shows it. Remote computers are <see cref="Unknown"/>, or
     /// <see cref="Running"/> while a Remote Desktop or SSH window to them is open on this PC (10 Dec 2026): Roda reads
@@ -87,7 +87,7 @@ namespace Roda.Machines
 
         public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox || Kind == MachineKind.Qemu;
         public bool IsRemote => Kind == MachineKind.Rdp || Kind == MachineKind.Ssh || Kind == MachineKind.Vnc || Kind == MachineKind.Quadrum
-            || Kind == MachineKind.Database || Kind == MachineKind.FileServer || Kind == MachineKind.Ica;
+            || Kind == MachineKind.TailRemote || Kind == MachineKind.Database || Kind == MachineKind.FileServer || Kind == MachineKind.Ica;
 
         /// <summary>A computer you open a screen or a shell on (not a database, a file server or a Citrix entry).</summary>
         public bool IsRemoteComputer => IsRemote && Kind != MachineKind.Database && Kind != MachineKind.FileServer && Kind != MachineKind.Ica;
@@ -154,7 +154,7 @@ namespace Roda.Machines
     {
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
-        /// <summary>"rdp", "ssh", "vnc" or "quadrum"; a database: "sqlserver" or "postgresql" (2976A); a file server: "ftp",
+        /// <summary>"rdp", "ssh", "vnc", "quadrum" or "tailremote"; a database: "sqlserver" or "postgresql" (2976A); a file server: "ftp",
         /// "ftps", "sftp", "webdav" or "smb" (2981A).</summary>
         public string Protocol { get; set; } = "rdp";
 
@@ -202,6 +202,7 @@ namespace Roda.Machines
             string.Equals(Protocol, "ssh", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ssh
             : string.Equals(Protocol, "vnc", StringComparison.OrdinalIgnoreCase) ? MachineKind.Vnc
             : string.Equals(Protocol, "quadrum", StringComparison.OrdinalIgnoreCase) ? MachineKind.Quadrum
+            : string.Equals(Protocol, "tailremote", StringComparison.OrdinalIgnoreCase) ? MachineKind.TailRemote
             : string.Equals(Protocol, "ica", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ica
             : ServerProtocols.Databases.Contains(Protocol?.ToLowerInvariant()) ? MachineKind.Database
             : ServerProtocols.Files.Contains(Protocol?.ToLowerInvariant()) ? MachineKind.FileServer

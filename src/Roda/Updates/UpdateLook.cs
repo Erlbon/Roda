@@ -1,5 +1,5 @@
 // Roda addition (new file, 13 Dec 2026, 3024A). Licensed under the Apache License 2.0, like the rest of this tree.
-// Desktop build only. Roda looks for a newer Roda and its parts once a day; card 411 changes in this one point. Nothing is
+// Desktop build only. Roda looks for a newer Roda and its parts once a day and after each start; card 411 changes in this one point. Nothing is
 // downloaded here: only "Update" and "Update all" download, after their question. What a look finds is kept on the Spoke
 // Manager (RodaReady, the parts' lookups), where the Roda menu shows it as a mark and a line.
 
@@ -17,7 +17,6 @@ namespace Roda.Updates
 {
     public sealed class UpdateLook : RodaBackgroundService
     {
-        private static readonly TimeSpan Every = TimeSpan.FromDays(1);
         private readonly Settings _settings;
         private Timer _timer;
 
@@ -35,8 +34,8 @@ namespace Roda.Updates
 
         private async void Due()
         {
-            if (_settings.UpdatesLookedAt is DateTime last && DateTime.Now - last < Every) return;
-            ShellLogger.Info("Updates: a day since Roda last looked; looking for a newer Roda and its parts");
+            if (!UpdateRules.LookIsDue(Newest != null, _settings.UpdatesLookedAt, DateTime.Now)) return;
+            ShellLogger.Info("Updates: looking for a newer Roda and its parts");
             await LookAsync(_settings);
         }
 

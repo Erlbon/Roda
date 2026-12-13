@@ -70,6 +70,11 @@ namespace Roda.Common
             return StartStep(display);
         }
 
+        /// <summary>The step's name in the language shown. Its own texts ("See-through step Light"), because the plain word "Light"
+        /// is the light theme's in the texts file, and "lys" is not "a little see-through". A language with none shows the English name.</summary>
+        public static string StepName(SeeThroughStep step) =>
+            Localization.AutoTranslate.Exact("See-through step " + step) ?? step.ToString();
+
         /// <summary>The step a theme starts at (1885A 1891B): Glass at Strong, the others at Off.</summary>
         public static SeeThroughStep StartStep(string theme) =>
             string.Equals(ThemeNames.ToDisplay(theme), ThemeNames.Glass, StringComparison.OrdinalIgnoreCase)

@@ -240,6 +240,7 @@ namespace Roda.MenuBar
             Add("Add an SSH computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "ssh"));
             Add("Add a VNC computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "vnc"));
             Add("Add a Quadrum computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "quadrum"));
+            Add("Add a TailRemote computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "tailremote"));
             Add("Add a database...", () => AddServerWindow.ShowFor(svc.Store, true));   // 2976A
             Add("Add a file server...", () => AddServerWindow.ShowFor(svc.Store, false));   // 2981A
             Add("Add a Citrix (ICA) entry...", () => AddIcaWindow.ShowFor(svc.Store));   // 2935D
@@ -666,9 +667,11 @@ namespace Roda.MenuBar
             }
             Add("Open with Remote Desktop", () => Open("rdp", L("Remote Desktop")));
             Add("Open an SSH session", () => Open("ssh", L("SSH")));
+            Add("Open with TailRemote", () => MachinesMenu.Run(() => ClientPrograms.OpenTailRemote(Computer("tailremote"), null), "TailRemote"));
             menu.Items.Add(new Separator());
             Add("Add as a remote desktop", () => store.Update(d => d.Computers.Add(Computer("rdp"))));
             Add("Add as an SSH computer", () => store.Update(d => d.Computers.Add(Computer("ssh"))));
+            Add("Add as a TailRemote computer", () => store.Update(d => d.Computers.Add(Computer("tailremote"))));
             Add("Copy address", () => Clipboard.SetText(peer.Address));
             menu.IsOpen = true;
         }
@@ -687,7 +690,7 @@ namespace Roda.MenuBar
             {
                 // Windows' Remote Desktop line opens its setup (2934B)
                 row.Cursor = Cursors.Hand;
-                row.ToolTip = L("Set up Remote Desktop");
+                row.ToolTip = tool == PanelTool.IncomingHistory ? L("Connections into this PC...") : L("Set up Remote Desktop");
                 AutomationProperties.SetName(row, l.Text);
                 Click(row, () => { _close(); RunTool(tool, null); });
             }
@@ -719,6 +722,7 @@ namespace Roda.MenuBar
                 case PanelTool.QemuSettings: QemuSettingsWindow.ShowFor(); break;   // 2630A, until it moves to the Spokes page
                 case PanelTool.HyperVManager: MachinesMenu.Run(() => HyperV.OpenManager(), L("Hyper-V Manager")); break;
                 case PanelTool.RemoteDesktopSetup: RemoteDesktopSetupWindow.ShowFor(MachinesMenu.Service.Store); break;
+                case PanelTool.IncomingHistory: IncomingConnectionsWindow.ShowFor(); break;   // 2573A
                 case PanelTool.Program:
                     var program = ClientPrograms.ById(programId);
                     MachinesMenu.Run(() => ClientPrograms.StartProgram(program), program.Name);

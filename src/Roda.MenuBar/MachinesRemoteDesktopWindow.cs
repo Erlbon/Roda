@@ -7,7 +7,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Roda.Machines;
 using static Roda.Machines.MachinesText;
 
@@ -29,7 +31,24 @@ namespace Roda.MenuBar
         private readonly CheckBox _domain = new CheckBox { Content = L("Domain networks") };
         private readonly CheckBox _private = new CheckBox { Content = L("Private networks") };
         private readonly CheckBox _public = new CheckBox { Content = L("Public networks") };
-        private readonly CheckBox _tailnet = new CheckBox { Content = L("Only through Tailscale (its addresses 100.64.0.0 to 100.127.255.255)") };
+        private readonly ComboBox _scope = new ComboBox { Width = 340, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        private readonly TextBlock _anywhereWarning = new TextBlock
+        {
+            Text = L("Warning: allowing connections from anywhere lets any computer on those networks try to sign in."),
+            TextWrapping = TextWrapping.Wrap,
+            MaxWidth = 440,
+            Foreground = new SolidColorBrush(Color.FromRgb(0xB3, 0x62, 0x00)),
+            Margin = new Thickness(0, 4, 0, 0),
+            Visibility = Visibility.Collapsed,
+        };
+        private readonly TextBlock _nlaNote = new TextBlock
+        {
+            Text = L("Network Level Authentication (NLA) is always required."),
+            TextWrapping = TextWrapping.Wrap,
+            MaxWidth = 440,
+            Opacity = 0.78,
+            Margin = new Thickness(0, 6, 0, 0),
+        };
         private readonly TextBlock _connected = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
 
         private readonly TextBox _user = new TextBox { Width = 200 };
@@ -88,9 +107,27 @@ namespace Roda.MenuBar
             _inbound.Children.Add(_domain);
             _inbound.Children.Add(_private);
             _inbound.Children.Add(_public);
-            _inbound.Children.Add(_tailnet);
+
+            // 2574A: restrict firewall to local network + Tailscale by default; warn on Anywhere; always require NLA
+            _inbound.Children.Add(new TextBlock { Text = L("Who can reach this port"), Margin = new Thickness(0, 8, 0, 2) });
+            _scope.Items.Add(L("Local network and Tailscale (recommended)"));
+            _scope.Items.Add(L("Only through Tailscale (its addresses 100.64.0.0 to 100.127.255.255)"));
+            _scope.Items.Add(L("Anywhere (not recommended)"));
+            _scope.SelectedIndex = 0;
+            _scope.SelectionChanged += (s, e) => UpdateScopeWarning();
+            AutomationProperties.SetName(_scope, L("Who can reach this port"));
+            _inbound.Children.Add(_scope);
+            _inbound.Children.Add(_anywhereWarning);
+            _inbound.Children.Add(_nlaNote);
+
             _inbound.Children.Add(new TextBlock { Text = L("Connected now"), Margin = new Thickness(0, 10, 0, 4) });
-            _inbound.Children.Add(_connected);
+            var connRow = new StackPanel { Orientation = Orientation.Horizontal };
+            _connected.VerticalAlignment = VerticalAlignment.Center;
+            connRow.Children.Add(_connected);
+            var historyBtn = new Button { Content = L("Connections into this PC..."), Margin = new Thickness(12, 0, 0, 0), Padding = new Thickness(8, 2, 8, 2) };
+            historyBtn.Click += (s, e) => IncomingConnectionsWindow.ShowFor();
+            connRow.Children.Add(historyBtn);
+            _inbound.Children.Add(connRow);
             panel.Children.Add(_inbound);
 
             panel.Children.Add(new Separator { Margin = new Thickness(0, 12, 0, 8) });
@@ -153,10 +190,16 @@ namespace Roda.MenuBar
             _domain.IsChecked = s.Domain;
             _private.IsChecked = s.Private;
             _public.IsChecked = s.Public;
-            _tailnet.IsChecked = s.TailnetOnly;
+            _scope.SelectedIndex = s.TailnetOnly ? 1 : (s.LocalAndTailnet || !s.On) ? 0 : 2;
+            UpdateScopeWarning();
+            if (s.On && !s.NlaRequired)
+                _nlaNote.Text = L("Network Level Authentication (NLA) is currently off in Windows and will be turned on when you click Apply.");
             _connected.Text = s.Connected.Count == 0 ? L("Nobody") : string.Join(", ", s.Connected);
             _inbound.IsEnabled = true;
         }
+
+        private void UpdateScopeWarning() =>
+            _anywhereWarning.Visibility = _scope.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
 
         private void Problem(string text)
         {
@@ -229,7 +272,8 @@ namespace Roda.MenuBar
                 Domain = _domain.IsChecked == true,
                 Private = _private.IsChecked == true,
                 Public = _public.IsChecked == true,
-                TailnetOnly = _tailnet.IsChecked == true,
+                TailnetOnly = _scope.SelectedIndex == 1,
+                LocalAndTailnet = _scope.SelectedIndex == 0,
             };
             if (wanted.On && !wanted.Domain && !wanted.Private && !wanted.Public)
             {
@@ -237,7 +281,7 @@ namespace Roda.MenuBar
                 return false;
             }
             bool same = wanted.On == _loaded.On && wanted.Port == _loaded.Port && wanted.AddAccounts.Count == 0 && wanted.RemoveAccounts.Count == 0 &&
-                        (!wanted.On || wanted.Domain == _loaded.Domain && wanted.Private == _loaded.Private && wanted.Public == _loaded.Public && wanted.TailnetOnly == _loaded.TailnetOnly);
+                        (!wanted.On || (_loaded.NlaRequired && wanted.Domain == _loaded.Domain && wanted.Private == _loaded.Private && wanted.Public == _loaded.Public && wanted.TailnetOnly == _loaded.TailnetOnly && wanted.LocalAndTailnet == _loaded.LocalAndTailnet));
             change = same ? null : wanted;
             return true;
         }

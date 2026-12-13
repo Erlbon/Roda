@@ -29,6 +29,7 @@ namespace Roda.MenuBar
             {
                 var svc = MachinesHost.Start(RodaPaths.DataFolder, PostAlert);
                 svc.QuadrumTheme ??= () => Settings.Instance.Theme;
+                svc.ConfirmSignOutIncoming ??= ConfirmSignOutIncoming;
                 return svc;
             }
         }
@@ -166,26 +167,55 @@ namespace Roda.MenuBar
 
         // ---- 1936B alerts into the action centre ----
 
+        internal static void ConfirmSignOutIncoming(int sessionId, string userName)
+        {
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                RodaMessage.ShowOkCancel(
+                    L("Sign out {0}? Anything not saved in their session will be lost.", userName),
+                    L("Incoming Remote Desktop"),
+                    RodaMessageImage.Warning,
+                    L("Sign out"),
+                    null,
+                    result =>
+                    {
+                        if (result == true) Service.LogoffIncoming(sessionId);
+                    });
+            }));
+        }
+
         private static void PostAlert(MachineAlert alert)
         {
             System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
                 try
                 {
+                    if (alert.Dismiss)
+                    {
+                        Roda.ActionCentre.ActionCentreHost.Instance?.Center.DismissKey(alert.Key);
+                        return;
+                    }
                     ShellLogger.Info($"Machines: {alert.Title}: {alert.Message}");
                     bool customAction = !string.IsNullOrEmpty(alert.ActionText) && alert.Action != null;
+                    bool hasSecond = !string.IsNullOrEmpty(alert.SecondText) && alert.SecondAction != null;
                     Roda.ActionCentre.ActionCentreHost.Instance?.Center.Post(new Roda.ActionCentre.Alert
                     {
                         Key = alert.Key,
                         Source = L("Machines"),
                         Title = alert.Title,
                         Message = alert.Message,
-                        Colour = alert.IsFailure ? Roda.ActionCentre.AlertColour.Red : Roda.ActionCentre.AlertColour.Yellow,
-                        // 2560A / 1936B: Reconnect on dropped Quadrum sessions; else 2628A "Get it..." for missing parts
+                        Colour = alert.IsFailure ? Roda.ActionCentre.AlertColour.Red
+                            : alert.IsInfo ? Roda.ActionCentre.AlertColour.Blue
+                            : Roda.ActionCentre.AlertColour.Yellow,
+                        Urgency = alert.IsUrgent ? Roda.ActionCentre.AlertUrgency.Urgent : Roda.ActionCentre.AlertUrgency.Normal,
+                        MayToastOverFullscreen = alert.IsUrgent,
+                        // 2560A / 1936B / 2573A: custom actions (Disconnect, Reconnect); else 2628A "Get it..." for missing parts
                         ActionText = customAction ? alert.ActionText
                             : alert.GetPart != null && Roda.MenuBar.Spokes.SpokeManager.ShowPage != null ? L("Get it...") : null,
                         Act = customAction ? alert.Action
                             : alert.GetPart == null ? null : () => Roda.MenuBar.Spokes.SpokeManager.ShowPage?.Invoke(alert.GetPart),
+                        SecondText = hasSecond ? alert.SecondText : null,
+                        SecondAct = hasSecond ? alert.SecondAction : null,
                     });
                 }
                 catch (Exception ex)

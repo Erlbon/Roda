@@ -37,6 +37,9 @@ namespace Roda.Machines
         /// <summary>The computers on the tailnet, or null when Tailscale is not installed, running and signed in.</summary>
         public List<TailscalePeer> TailscalePeers { get; set; }
 
+        /// <summary>Active incoming Remote Desktop sessions on this PC (2573A).</summary>
+        public List<IncomingSession> IncomingSessions { get; set; } = new List<IncomingSession>();
+
         public IEnumerable<Machine> All =>
             VirtualMachines.Concat(QemuMachines).Concat(Sandbox != null ? new[] { Sandbox } : Array.Empty<Machine>()).Concat(Wsl).Concat(Remote);
 
@@ -49,6 +52,7 @@ namespace Roda.Machines
     {
         private readonly MachineAlertRule _alertRule = new MachineAlertRule();
         private readonly Dictionary<string, (MachineState state, DateTime until)> _pending = new Dictionary<string, (MachineState, DateTime)>();
+        private readonly Dictionary<int, (string Signature, DateTime FirstSeen)> _activeIncoming = new Dictionary<int, (string, DateTime)>();
         private readonly object _lock = new object();
         private Timer _timer;
         private int _refreshing;
@@ -72,13 +76,30 @@ namespace Roda.Machines
         /// <summary>Returns Roda's active theme name so Quadrum.exe matches Metal Light or Dark (2913A).</summary>
         public Func<string> QuadrumTheme { get; set; }
 
+        /// <summary>UI callback for confirming and signing out an incoming RDP session (2573A).</summary>
+        public Action<int, string> ConfirmSignOutIncoming { get; set; }
+
         /// <summary>Starts the background reading: every <paramref name="period"/>, for the alerts.</summary>
         public void Start(TimeSpan period)
         {
             // the first reading is full; then only Hyper-V's states, and only where Hyper-V can be read: WSL and the
             // sandbox are read when the menu opens (no wsl.exe every few seconds)
             // QEMU machines are read too when there are any: a guest that shuts itself down ends QEMU
-            _timer ??= new Timer(_ => { if (_fullDone) { if (Current.HyperV == HyperVAvailability.Ready || Current.QemuMachines.Count > 0) Task.Run(() => RefreshNow(false)); } else Refresh(); }, null, TimeSpan.Zero, period);
+            // Incoming RDP sessions are checked via Win32 WTS (local microsecond call, no subprocesses, 2573A)
+            _timer ??= new Timer(_ =>
+            {
+                if (_fullDone)
+                {
+                    if (Current.HyperV == HyperVAvailability.Ready || Current.QemuMachines.Count > 0)
+                        Task.Run(() => RefreshNow(false));
+                    else
+                        Task.Run(CheckIncomingSessions);
+                }
+                else
+                {
+                    Refresh();
+                }
+            }, null, TimeSpan.Zero, period);
         }
 
         private volatile bool _fullDone;
@@ -136,10 +157,12 @@ namespace Roda.Machines
                 snap.Remote = Store.RemoteMachines();
                 try { Remote.MarkOpenConnections(snap.Remote); } catch { }
                 try { QuadrumLauncher.MarkOpenConnections(snap.Remote); } catch { }
+                try { snap.IncomingSessions = IncomingSessions.ReadActive(snap.TailscalePeers); } catch { }
                 Store.Apply(snap.All);
                 ApplyPending(snap);
 
                 Current = snap;
+                SyncIncomingAlerts(snap.IncomingSessions);
                 foreach (var alert in _alertRule.Update(snap.VirtualMachines, DateTime.Now)) Alert?.Invoke(alert);
                 Updated?.Invoke(this, EventArgs.Empty);
             }
@@ -147,6 +170,85 @@ namespace Roda.Machines
             {
                 Interlocked.Exchange(ref _refreshing, 0);
             }
+        }
+
+        /// <summary>2573A: polls local Win32 WTS sessions and updates live status-panel alerts.</summary>
+        public void CheckIncomingSessions()
+        {
+            try
+            {
+                var snap = Current;
+                var active = IncomingSessions.ReadActive(snap.TailscalePeers);
+                bool changed = SyncIncomingAlerts(active);
+                if (changed)
+                {
+                    snap.IncomingSessions = active;
+                    Updated?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public void DisconnectIncoming(int sessionId) => Task.Run(() =>
+        {
+            IncomingSessions.Disconnect(sessionId);
+            CheckIncomingSessions();
+        });
+
+        public void LogoffIncoming(int sessionId) => Task.Run(() =>
+        {
+            IncomingSessions.Logoff(sessionId);
+            CheckIncomingSessions();
+        });
+
+        private bool SyncIncomingAlerts(List<IncomingSession> active)
+        {
+            var toPost = new List<MachineAlert>();
+            bool changed = false;
+            var now = DateTime.Now;
+            var currentIds = new HashSet<int>(active.Select(s => s.SessionId));
+
+            lock (_lock)
+            {
+                foreach (var s in active)
+                {
+                    DateTime firstSeen = _activeIncoming.TryGetValue(s.SessionId, out var prev) ? prev.FirstSeen : now;
+                    DateTime since = s.ConnectedSince ?? firstSeen;
+                    string sig = $"{s.DisplayUser}|{s.FromDisplay}|{since:HH:mm}";
+                    if (!string.Equals(prev.Signature, sig, StringComparison.Ordinal))
+                    {
+                        _activeIncoming[s.SessionId] = (sig, firstSeen);
+                        changed = true;
+                        int sid = s.SessionId;
+                        string user = s.DisplayUser;
+                        toPost.Add(new MachineAlert
+                        {
+                            Key = "incoming-rdp:" + sid,
+                            Title = MachinesText.L("Incoming Remote Desktop: {0}", user),
+                            Message = MachinesText.L("From {0}, since {1}", s.FromDisplay, since.ToString("HH:mm")),
+                            IsInfo = true,
+                            IsUrgent = true,
+                            ActionText = MachinesText.L("Disconnect"),
+                            Action = () => DisconnectIncoming(sid),
+                            SecondText = MachinesText.L("Sign out..."),
+                            SecondAction = () => ConfirmSignOutIncoming?.Invoke(sid, user),
+                        });
+                    }
+                }
+
+                var gone = _activeIncoming.Keys.Where(id => !currentIds.Contains(id)).ToList();
+                foreach (int id in gone)
+                {
+                    _activeIncoming.Remove(id);
+                    changed = true;
+                    toPost.Add(new MachineAlert { Key = "incoming-rdp:" + id, Dismiss = true });
+                }
+            }
+
+            foreach (var a in toPost) Post(a);
+            return changed;
         }
 
         // A WSL distribution or the sandbox that Roda is starting shows "Starting" until it reads as running (or
@@ -252,6 +354,10 @@ namespace Roda.Machines
                     case MachineKind.Rdp:
                         MaybeWakeAndLearnMac(m);
                         ConnectRdp(m);
+                        break;
+                    case MachineKind.TailRemote:
+                        MaybeWakeAndLearnMac(m);
+                        ClientPrograms.OpenTailRemote(m.Remote, Current.TailscalePeers);
                         break;
                     case MachineKind.Database:
                     case MachineKind.FileServer:

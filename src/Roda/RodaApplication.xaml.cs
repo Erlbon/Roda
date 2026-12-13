@@ -244,6 +244,10 @@ namespace Roda
                 _logger.LogError("Unable to read restart command line option: {Message}", ex.Message); // RodaPE change (card 423): no format-string use of the message
             }
 
+#if !RODAPE
+            isRestart |= Watchdog.StartedAgain;
+#endif
+
             if (EnvironmentHelper.IsAppRunningAsShell && !isRestart)
             {
                 StartupRunner runner = new StartupRunner();
@@ -319,7 +323,8 @@ namespace Roda
             {
                 // WinLogon will automatically launch the local machine shell if AutoRestartShell is enabled and the shell window process exits with code 0.
                 // Setting the exit code to 1 indicates that we are shutting down intentionally and do not want the local machine shell to restart
-                e.ApplicationExitCode = ExitCodes.Intentional;
+                // A restart is not such an end: the watchdog follows the new copy (card 2821)
+                e.ApplicationExitCode = _restarting ? ExitCodes.Restarting : ExitCodes.Intentional;
             }
             if (!_gaveUp) Program.EndedCleanly();
 
@@ -351,6 +356,7 @@ namespace Roda
 
         private bool _errorVisible;
         private bool _gaveUp;
+        private bool _restarting;
 
         // 12 Dec 2026: how this copy ends once the new copy has started after an error. Before, Environment.FailFast:
         // Windows' error reporting could hold the dead copy, and with it Roda's single-instance mutex, longer than
@@ -554,6 +560,7 @@ namespace Roda
             _logger?.LogInformation("Restart: started {Exe} /restart=true; closing this copy.", exe);
 
             // close this instance
+            _restarting = true;
             ExitRoda();
             return true;
         }

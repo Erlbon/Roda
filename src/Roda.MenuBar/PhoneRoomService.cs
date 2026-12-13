@@ -341,7 +341,7 @@ namespace Roda.MenuBar
             {
                 if (Roda.MenuBar.Spokes.SpokeManager.ShowPage == null)
                 {
-                    RodaMessage.Show(L("Roda's Spokes page could not be opened."), L("Your phone"), RodaMessageImage.Error);
+                    RodaMessage.Show(L("Roda and its parts could not be opened."), L("Your phone"), RodaMessageImage.Error);
                     return;
                 }
                 Roda.MenuBar.Spokes.SpokeManager.ShowPage("scrcpy");

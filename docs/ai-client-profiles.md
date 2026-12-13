@@ -7,7 +7,8 @@ password or API key, and sends nothing to an AI by itself.
 
 - `AiClients\` beside `Roda.exe`: the profiles Roda ships (Claude Code, Claude, ChatGPT, Copilot, Gemini, Codex CLI,
   Gemini CLI, LM Studio, Ollama).
-- `%LOCALAPPDATA%\Roda\AiClients\`: your own. A file there with the same `id` replaces the shipped one.
+- `<Roda folder>\Home\<account>\AiClients\` (`%LOCALAPPDATA%\Roda\AiClients\` for a Roda not installed in its folder):
+  your own. A file there with the same `id` replaces the shipped one.
 
 ## The format
 

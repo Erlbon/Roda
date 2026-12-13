@@ -69,6 +69,7 @@ namespace Roda.MenuBar
                     else Add(m.Kind == MachineKind.Ssh ? "Connect with SSH"
                         : m.Kind == MachineKind.Vnc ? "Connect with VNC"
                         : m.Kind == MachineKind.Quadrum ? "Connect with Quadrum"
+                        : m.Kind == MachineKind.TailRemote ? "Open with TailRemote"
                         : "Connect with Remote Desktop", () => Svc.Connect(m));
                     if (m.Kind == MachineKind.Ssh) Add("Files", () => OpenFiles(m));   // 2921A, 2572A
                     if (m.Kind == MachineKind.Rdp) Add("Help the signed-in user...", () => ShadowSessionWindow.ShowFor(m));   // 2576A
@@ -143,6 +144,7 @@ namespace Roda.MenuBar
             MachineKind.Qemu => "QEMU",
             MachineKind.Vnc => "VNC",
             MachineKind.Quadrum => "Quadrum",
+            MachineKind.TailRemote => "TailRemote",
             MachineKind.Database or MachineKind.FileServer or MachineKind.Ica => ServerProtocols.Mark(m.Remote?.Protocol),
             _ => L("Remote Desktop"),
         };

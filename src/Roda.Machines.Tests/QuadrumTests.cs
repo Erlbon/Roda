@@ -359,5 +359,110 @@ namespace Roda.Machines.Tests
             Assert.Contains("mstsc", rdpHandlers);
             Assert.Contains("quadrum", rdpHandlers);
         }
+
+        [Fact]
+        public void IncomingSessions_ParsesWtsClientAddressesAndTailscalePeers()
+        {
+            byte[] ipv4 = new byte[20];
+            ipv4[2] = 100; ipv4[3] = 64; ipv4[4] = 1; ipv4[5] = 42;
+            Assert.Equal("100.64.1.42", IncomingSessions.ParseWtsClientAddress(2, ipv4));
+
+            byte[] zeros = new byte[20];
+            Assert.Equal("", IncomingSessions.ParseWtsClientAddress(2, zeros));
+
+            byte[] ipv6 = new byte[20];
+            ipv6[2] = 0xFD; ipv6[3] = 0x7A; ipv6[17] = 0x05;
+            Assert.Equal("fd7a::5", IncomingSessions.ParseWtsClientAddress(23, ipv6));
+
+            var peers = new List<TailscalePeer>
+            {
+                new TailscalePeer { HostName = "travel-laptop", DnsName = "travel-laptop.tail.ts.net", Addresses = new List<string> { "100.64.1.42" } }
+            };
+            var session = new IncomingSession
+            {
+                SessionId = 2,
+                UserName = "alex",
+                ClientName = "LAPTOP",
+                ClientAddress = "100.64.1.42",
+                TailscalePeerName = IncomingSessions.ResolveTailscalePeer("100.64.1.42", "LAPTOP", peers),
+            };
+            Assert.Equal("travel-laptop", session.TailscalePeerName);
+            Assert.Equal("travel-laptop (100.64.1.42)", session.FromDisplay);
+        }
+
+        [Fact]
+        public void IncomingSessions_ParsesAndDeduplicates30DayEventLogXml()
+        {
+            var peers = new List<TailscalePeer>
+            {
+                new TailscalePeer { HostName = "office-pc", Addresses = new List<string> { "100.64.9.10" } }
+            };
+
+            string rcmXml =
+                "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'>" +
+                "<System><EventID>1149</EventID><TimeCreated SystemTime='2026-12-13T12:00:00.000Z'/></System>" +
+                "<UserData><EventXML><Param1>alex</Param1><Param2>WORKPC</Param2><Param3>100.64.9.10</Param3></EventXML></UserData>" +
+                "</Event>";
+
+            string lsmXml =
+                "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'>" +
+                "<System><EventID>21</EventID><TimeCreated SystemTime='2026-12-13T12:00:02.000Z'/></System>" +
+                "<UserData><EventXML><User>WORKPC\\alex</User><Address>100.64.9.10</Address></EventXML></UserData>" +
+                "</Event>" +
+                "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'>" +
+                "<System><EventID>21</EventID><TimeCreated SystemTime='2026-12-13T12:05:00.000Z'/></System>" +
+                "<UserData><EventXML><User>WORKPC\\alex</User><Address>LOCAL</Address></EventXML></UserData>" +
+                "</Event>" +
+                "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'>" +
+                "<System><EventID>25</EventID><TimeCreated SystemTime='2026-12-13T12:30:00.000Z'/></System>" +
+                "<UserData><EventXML><User>WORKPC\\alex</User><Address>192.168.1.50</Address></EventXML></UserData>" +
+                "</Event>";
+
+            string secXml =
+                "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'>" +
+                "<System><EventID>4625</EventID><TimeCreated SystemTime='2026-12-13T13:00:00.000Z'/></System>" +
+                "<EventData><Data Name='LogonType'>10</Data><Data Name='TargetUserName'>intruder</Data><Data Name='TargetDomainName'>-</Data><Data Name='IpAddress'>::ffff:203.0.113.7</Data></EventData>" +
+                "</Event>" +
+                "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'>" +
+                "<System><EventID>4625</EventID><TimeCreated SystemTime='2026-12-13T13:01:00.000Z'/></System>" +
+                "<EventData><Data Name='LogonType'>3</Data><Data Name='TargetUserName'>smbuser</Data><Data Name='TargetDomainName'>-</Data><Data Name='IpAddress'>192.168.1.9</Data></EventData>" +
+                "</Event>";
+
+            var all = new List<IncomingHistoryEntry>();
+            all.AddRange(IncomingSessions.ParseEventLogXml(rcmXml, "rcm", peers));
+            all.AddRange(IncomingSessions.ParseEventLogXml(lsmXml, "lsm", peers));
+            all.AddRange(IncomingSessions.ParseEventLogXml(secXml, "security", peers));
+
+            var merged = IncomingSessions.DeduplicateAndSortHistory(all);
+            // Expect 3 entries: 13:00 Failed (LogonType 10 only), 12:30 Reconnected, 12:00 Connected (1149+21 deduped; LOCAL skipped)
+            Assert.Equal(3, merged.Count);
+            Assert.Equal(IncomingHistoryOutcome.Failed, merged[0].Outcome);
+            Assert.Equal("intruder", merged[0].UserName);
+            Assert.Equal("203.0.113.7", merged[0].SourceAddress);
+
+            Assert.Equal(IncomingHistoryOutcome.Reconnected, merged[1].Outcome);
+            Assert.Equal("192.168.1.50", merged[1].SourceAddress);
+
+            Assert.Equal(IncomingHistoryOutcome.Connected, merged[2].Outcome);
+            Assert.Equal("office-pc (100.64.9.10)", merged[2].FromDisplay);
+        }
+
+        [Fact]
+        public void RemoteDesktopSetup_EnforcesNlaAndLocalPlusTailnetScope()
+        {
+            var state = new RemoteDesktopState();
+            RemoteDesktopSetup.ParseReading("PROFILE=Private\r\nREMOTE=LocalSubnet,100.64.0.0/10\r\n", state);
+            Assert.True(state.LocalAndTailnet);
+            Assert.False(state.TailnetOnly);
+
+            string script = RemoteDesktopSetup.BuildScript(new RemoteDesktopChange
+            {
+                On = true,
+                Private = true,
+                LocalAndTailnet = true,
+            });
+            Assert.Contains("UserAuthentication -Value 1", script);
+            Assert.Contains("-RemoteAddress LocalSubnet,100.64.0.0/10", script);
+        }
     }
 }

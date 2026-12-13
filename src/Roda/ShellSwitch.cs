@@ -44,6 +44,18 @@ namespace Roda
             }
         }
 
+        /// <summary>2777A: a Shell value naming a Roda.exe that is no longer this one (the Roda folder moved) names this
+        /// one. True when it changed.</summary>
+        internal static bool FollowRoda()
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(WinlogonKey, true);
+            string value = (key?.GetValue("Shell") as string)?.Trim().Trim('"');
+            if (string.IsNullOrEmpty(value) || !string.Equals(Path.GetFileName(value), "Roda.exe", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(value, ExePath, StringComparison.OrdinalIgnoreCase)) return false;
+            key.SetValue("Shell", "\"" + ExePath + "\"", RegistryValueKind.String);
+            return true;
+        }
+
         /// <summary>Roda becomes this user's logon shell (from the next sign-in). The "run at startup" value goes, since
         /// a shell starts by itself.</summary>
         internal static bool MakeRodaTheShell()

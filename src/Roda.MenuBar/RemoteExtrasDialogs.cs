@@ -425,5 +425,158 @@ namespace Roda.MenuBar
             MachinesMenu.Service.ShadowRdp(_machine, id, control);
         }
     }
+
+    /// <summary>2573A: active incoming Remote Desktop sessions (with Disconnect and Sign out) and read-only 30-day
+    /// history of connections and failed attempts from Windows' Event Log.</summary>
+    internal sealed class IncomingConnectionsWindow : Window
+    {
+        private static IncomingConnectionsWindow _open;
+
+        private readonly StackPanel _activePanel = new StackPanel { Margin = new Thickness(0, 4, 0, 10) };
+        private readonly ListView _historyList = new ListView { Height = 260, Margin = new Thickness(0, 4, 0, 6) };
+        private readonly TextBlock _historyNote = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.78, Margin = new Thickness(0, 0, 0, 8) };
+        private readonly Button _refreshBtn = new Button { Content = L("Refresh"), MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+
+        public static void ShowFor()
+        {
+            if (_open != null) { _open.Activate(); _open.Reload(); return; }
+            _open = new IncomingConnectionsWindow();
+            _open.Closed += (s, e) => _open = null;
+            _open.Show();
+        }
+
+        private IncomingConnectionsWindow()
+        {
+            Title = L("Connections into this PC");
+            SetResourceReference(StyleProperty, "RodaDialogWindow");
+            Width = 640;
+            SizeToContent = SizeToContent.Height;
+            ResizeMode = ResizeMode.CanMinimize;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            ShowInTaskbar = true;
+            Topmost = true;
+
+            var gridView = new GridView();
+            gridView.Columns.Add(new GridViewColumn { Header = L("When"), Width = 135, DisplayMemberBinding = new System.Windows.Data.Binding("When") });
+            gridView.Columns.Add(new GridViewColumn { Header = L("User"), Width = 140, DisplayMemberBinding = new System.Windows.Data.Binding("User") });
+            gridView.Columns.Add(new GridViewColumn { Header = L("From"), Width = 200, DisplayMemberBinding = new System.Windows.Data.Binding("From") });
+            gridView.Columns.Add(new GridViewColumn { Header = L("Result"), Width = 110, DisplayMemberBinding = new System.Windows.Data.Binding("Result") });
+            _historyList.View = gridView;
+            AutomationProperties.SetName(_historyList, L("Connections into this PC"));
+
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            panel.Children.Add(new TextBlock { Text = L("Connected now"), FontWeight = FontWeights.SemiBold });
+            panel.Children.Add(_activePanel);
+
+            panel.Children.Add(new TextBlock { Text = L("Last 30 days (read-only, from Windows' event log)"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) });
+            panel.Children.Add(_historyList);
+            panel.Children.Add(_historyNote);
+
+            _refreshBtn.Click += (s, e) => Reload();
+            var close = new Button { Content = L("Close"), IsCancel = true, MinWidth = 80 };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            buttons.Children.Add(_refreshBtn);
+            buttons.Children.Add(close);
+            panel.Children.Add(buttons);
+            Content = panel;
+
+            Loaded += (s, e) => Reload();
+        }
+
+        private void Reload()
+        {
+            _refreshBtn.IsEnabled = false;
+            _historyNote.Text = L("Reading Windows' event log...");
+            var peers = MachinesMenu.Service.Current.TailscalePeers;
+
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                var active = IncomingSessions.ReadActive(peers);
+                var history = IncomingSessions.ReadHistory(30, peers);
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (!IsLoaded) return;
+                    _refreshBtn.IsEnabled = true;
+                    RenderActive(active);
+                    RenderHistory(history);
+                }));
+            });
+        }
+
+        private void RenderActive(List<IncomingSession> sessions)
+        {
+            _activePanel.Children.Clear();
+            if (sessions.Count == 0)
+            {
+                _activePanel.Children.Add(new TextBlock { Text = L("Nobody is connected remotely right now."), Opacity = 0.75 });
+                return;
+            }
+            foreach (var s in sessions)
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+                var actions = new StackPanel { Orientation = Orientation.Horizontal };
+                DockPanel.SetDock(actions, Dock.Right);
+
+                int sid = s.SessionId;
+                string user = s.DisplayUser;
+                var disconnect = new Button { Content = L("Disconnect"), Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(6, 0, 0, 0) };
+                disconnect.Click += (sender, e) =>
+                {
+                    MachinesMenu.Service.DisconnectIncoming(sid);
+                    Reload();
+                };
+                var signOut = new Button { Content = L("Sign out..."), Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(6, 0, 0, 0) };
+                signOut.Click += (sender, e) =>
+                {
+                    MachinesMenu.ConfirmSignOutIncoming(sid, user);
+                };
+                actions.Children.Add(disconnect);
+                actions.Children.Add(signOut);
+                row.Children.Add(actions);
+
+                string detail = s.ConnectedSince.HasValue
+                    ? L("{0} — from {1}, since {2}", user, s.FromDisplay, s.ConnectedSince.Value.ToString("g"))
+                    : L("{0} — from {1}", user, s.FromDisplay);
+                row.Children.Add(new TextBlock { Text = detail, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
+                _activePanel.Children.Add(row);
+            }
+        }
+
+        private void RenderHistory(IncomingHistoryResult history)
+        {
+            _historyList.Items.Clear();
+            foreach (var e in history.Entries)
+            {
+                string outcome = e.Outcome switch
+                {
+                    IncomingHistoryOutcome.Reconnected => L("Reconnected"),
+                    IncomingHistoryOutcome.Failed => L("Failed"),
+                    _ => L("Connected"),
+                };
+                _historyList.Items.Add(new
+                {
+                    When = e.Time.ToString("yyyy-MM-dd HH:mm"),
+                    User = string.IsNullOrWhiteSpace(e.UserName) ? "—" : e.UserName,
+                    From = e.FromDisplay,
+                    Result = outcome,
+                });
+            }
+
+            if (history.Entries.Count == 0)
+            {
+                _historyNote.Text = history.SecurityLogReadable
+                    ? L("No incoming Remote Desktop connections or failed attempts in the last 30 days.")
+                    : L("No incoming Remote Desktop connections in the last 30 days. Failed sign-in attempts from the Security log require administrator rights to view.");
+            }
+            else if (!history.SecurityLogReadable)
+            {
+                _historyNote.Text = L("Showing {0} connection(s). Failed sign-in attempts from the Security log require administrator rights to view.", history.Entries.Count);
+            }
+            else
+            {
+                _historyNote.Text = L("Showing {0} event(s) from the last 30 days.", history.Entries.Count);
+            }
+        }
+    }
 }
 #endif

@@ -90,6 +90,12 @@ namespace Roda
             {
                 return 0;
             }
+            // 2776A 2777A: "/follow-roda" (the setup) makes Windows' entries name this copy; "/move-folder <from> <to>"
+            // (Settings' Change..., in the new place's copy) moves the Roda folder in a window of its own
+            if (RodaFolderHandover.TryRunFromCommandLine(args, out int folderExit))
+            {
+                return folderExit;
+            }
             // Roda change (2 Dec 2026, card 482, question 455C): the watchdog copy never becomes a shell; a logon start
             // with Shift held starts Explorer instead; otherwise a logon start starts the watchdog first.
             if (Watchdog.TryRunAsWatchdog(args, out int watchdogExit))
@@ -131,7 +137,7 @@ namespace Roda
                 // 12 Dec 2026: a second start beside a running Roda ends "on purpose" as before. A restarted copy
                 // that never got the old copy's place has not: with 1 the watchdog stopped and no shell was left.
                 bool restart = System.Linq.Enumerable.Any(args, a => a.TrimStart('/', '-').StartsWith("restart=true", StringComparison.OrdinalIgnoreCase));
-                return restart ? ExitCodes.GaveUp : ExitCodes.Intentional;
+                return restart ? ExitCodes.PlaceTaken : ExitCodes.Intentional;
             }
             StartupMarks.Mark("single-instance");
             bool afterUncleanEnd = File.Exists(RunMarker);
@@ -269,6 +275,8 @@ namespace Roda
                 PostActionCentreAlert("Info stamp", key, title, message, red, actionText, act);
             // 2318A (7 Dec 2026): the setup an earlier "Update now" downloaded is deleted (logged)
             Roda.Updates.RodaUpdater.CleanUp();
+            // 2776A 2777A: Windows' entries follow this copy of Roda, and after a move the paths in Roda's own files do
+            RodaFolderHandover.AtStart(RodaFolderHandover.MovedFrom(args), app.Dispatch);
             // 1995D 2039A (7 Dec 2026): the wheel wallpaper tells what it changes in Windows' wallpaper
             Roda.DynamicDesktop.Wallpaper.WheelWallpaperService.PostAlert = (key, title, message, actionText, act) =>
                 PostActionCentreAlert("Wallpaper", key, title, message, red: false, actionText, act);

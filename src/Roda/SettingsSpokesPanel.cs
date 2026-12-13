@@ -387,7 +387,7 @@ namespace Roda
             var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
             panel.Children.Add(new TextBlock
             {
-                Text = string.Format(DisplayString.Translate("{0} is taken away from {1}. You can add it again from the Spokes page."), part.ShownName, folder),
+                Text = string.Format(DisplayString.Translate("{0} is taken away from {1}. You can add it again from Roda and its parts."), part.ShownName, folder),
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = text,
             });
