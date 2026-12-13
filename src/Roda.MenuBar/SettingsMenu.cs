@@ -199,16 +199,24 @@ namespace Roda.MenuBar
             var dispatcher = _root.Dispatcher;
             var thread = new Thread(() =>
             {
-                List<SettingsPage> applets = SettingsMenuReader.ReadControlPanel();
-                List<SettingsPage> tools = SettingsMenuReader.ReadTools();
-                dispatcher.BeginInvoke(new Action(() =>
+                try
                 {
-                    WindowsSettingsPages.Fill(WindowsSettingsPages.Find(WindowsSettingsPages.ControlPanelId), applets);
-                    WindowsSettingsPages.Fill(WindowsSettingsPages.Find(WindowsSettingsPages.WindowsToolsId), tools);
-                    _readState = 2;
-                    ShellLogger.Debug($"Settings menu: {applets.Count} Control Panel applets, {tools.Count} Windows tools");
-                    WindowsLinesRead?.Invoke(null, EventArgs.Empty);
-                }));
+                    List<SettingsPage> applets = SettingsMenuReader.ReadControlPanel();
+                    List<SettingsPage> tools = SettingsMenuReader.ReadTools();
+                    dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        WindowsSettingsPages.Fill(WindowsSettingsPages.Find(WindowsSettingsPages.ControlPanelId), applets);
+                        WindowsSettingsPages.Fill(WindowsSettingsPages.Find(WindowsSettingsPages.WindowsToolsId), tools);
+                        _readState = 2;
+                        ShellLogger.Debug($"Settings menu: {applets.Count} Control Panel applets, {tools.Count} Windows tools");
+                        WindowsLinesRead?.Invoke(null, EventArgs.Empty);
+                    }));
+                }
+                catch (Exception ex)
+                {
+                    Interlocked.Exchange(ref _readState, 0);
+                    ShellLogger.Warning($"Settings menu: reading Control Panel/tools failed: {ex.Message}");
+                }
             })
             { IsBackground = true, Name = "Roda Settings menu reader" };
             thread.SetApartmentState(ApartmentState.STA);

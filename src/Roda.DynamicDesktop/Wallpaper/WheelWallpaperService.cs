@@ -174,7 +174,7 @@ namespace Roda.DynamicDesktop.Wallpaper
 
         /// <summary>
         /// Looks at what Windows shows. Windows' Settings (IDesktopWallpaper) changes the picture without telling the
-        /// running programs (found on erbo2, 7 Dec 2026), so this runs every 10 seconds while the wheel is on, as well
+        /// running programs (observed on Windows 11), so this runs every 10 seconds while the wheel is on, as well
         /// as on Windows' notice.
         /// </summary>
         private void CheckPicked()
@@ -231,8 +231,8 @@ namespace Roda.DynamicDesktop.Wallpaper
 
         /// <summary>
         /// The picture Windows shows. Asked of Windows itself (IDesktopWallpaper): on Windows 11 a picture set that way,
-        /// by Roda or by Windows' Settings, is not always written to the registry's WallPaper value (found on erbo2,
-        /// 7 Dec 2026). Different pictures on the screens: the main one's. The registry only when Windows cannot say.
+        /// by Roda or by Windows' Settings, is not always written to the registry's WallPaper value (observed on Windows 11).
+        /// Different pictures on the screens: the main one's. The registry only when Windows cannot say.
         /// </summary>
         public static string Current()
         {

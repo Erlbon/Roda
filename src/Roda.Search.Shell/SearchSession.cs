@@ -25,7 +25,7 @@ namespace Roda.Search.Shell
     /// 822A). Moved here from FileSearchBox on 11 Dec 2026 so both fields search the same way; the field and the list
     /// are the host's, and so is what "open" and "close" mean.
     /// </summary>
-    internal sealed class SearchSession
+    internal sealed class SearchSession : IDisposable
     {
         private readonly int _maxPrograms;
         private readonly int _maxFiles;
@@ -87,9 +87,29 @@ namespace Roda.Search.Shell
             _debounce.Start();
         }
 
+        public void Dispose()
+        {
+            _debounce.Stop();
+            _generation++;
+        }
+
+        private void PopulateQuickRows(string raw, string text)
+        {
+            ClockRow(raw);   // the leading space is what makes it a command (2558A), so not the trimmed text
+            VolumeRow(text);
+            BrightnessRow(text);
+            AirplaneRow(text);
+            RadioRow(text);
+            DarkModeRow(text);
+            CalcRow(text);
+            MachineRows(text);
+            WindowRows(text);
+        }
+
         private void RunSearch()
         {
-            string text = _input.Text.Trim();
+            string raw = _input.Text;
+            string text = raw.Trim();
             int generation = ++_generation;
             if (text.Length == 0)
             {
@@ -102,15 +122,7 @@ namespace Roda.Search.Shell
             var programRows = FindPrograms(text);
 
             _rows.Clear();
-            ClockRow(_input.Text);   // the leading space is what makes it a command (2558A), so not the trimmed text
-            VolumeRow(text);
-            BrightnessRow(text);
-            AirplaneRow(text);
-            RadioRow(text);
-            DarkModeRow(text);
-            CalcRow(text);
-            MachineRows(text);
-            WindowRows(text);
+            PopulateQuickRows(raw, text);
             if (programRows.Count > 0)
             {
                 _rows.Add(SearchRow.Header("Programs"));
@@ -125,6 +137,7 @@ namespace Roda.Search.Shell
             Task.Run(() => SearchPipe.Ask(new PipeRequest { Op = "search", Query = query }, 400))
                 .ContinueWith(t =>
                 {
+                    if (t.IsFaulted) _ = t.Exception;   // observe fault to prevent UnobservedTaskException
                     if (generation != _generation) return; // the text changed meanwhile
                     ShowFiles(text, t.IsFaulted ? null : t.Result);
                 }, TaskScheduler.FromCurrentSynchronizationContext());
@@ -747,56 +760,23 @@ namespace Roda.Search.Shell
                     e.Handled = true;
                     if (_debounce.IsEnabled)
                     {
-                        // Enter before the pause ran out: a clock request runs (1923B), anything else is searched in
-                        // the window.
+                        // Enter before the debounce pause ran out: run the exact same synchronous command/machine/window
+                        // providers as RunSearch so both paths stay consistent, otherwise open the search window.
                         _debounce.Stop();
-                        _close();
-                        ClockRequest quick = ClockRequests.ParseTyped(_input.Text, DateTime.Now);
-                        bool needsTimers = quick != null && (quick.Kind == ClockRequestKind.Timer || quick.Kind == ClockRequestKind.Stopwatch);
-                        if (quick != null && quick.Kind == ClockRequestKind.Task && !ClockHub.TasksAvailable)
-                            quick = null;
-                        if (quick != null && (!needsTimers || ClockHub.TimersAvailable))
+                        string raw = _input.Text;
+                        string trimmed = raw.Trim();
+                        _rows.Clear();
+                        PopulateQuickRows(raw, trimmed);
+                        SearchRow firstQuick = _rows.FirstOrDefault(r => r.CanActivate);
+                        if (firstQuick != null)
                         {
-                            RunClockRequest(quick);
-                            _input.Text = "";
+                            Activate(firstQuick);
                         }
-                        else if (SpeakerVolume.Available && VolumeLogic.Command(_input.Text) is int level)
+                        else
                         {
-                            SetVolume(level);   // 1629B: "vol 40"
+                            _close();
+                            OpenWindow(trimmed);
                         }
-                        else if (QuickCommands.Brightness(_input.Text) is int bright)
-                        {
-                            SetBrightness(bright);   // 1629B: "bri 60"
-                        }
-#if !RODAPE
-                        else if (QuickCommands.Airplane(_input.Text) is SwitchRequest plane)
-                        {
-                            SetAirplane(plane == SwitchRequest.On
-                                || (plane == SwitchRequest.Toggle && Roda.ActionCentre.AirplaneMode.IsOn() != true));   // 1629B
-                        }
-                        else if (QuickCommands.Radio(_input.Text) is { } radio)
-                        {
-                            SetRadio(radio);   // 1629B: "wifi off"
-                        }
-#endif
-                        else if (LightDarkSwitch.Available && QuickCommands.DarkMode(_input.Text) is SwitchRequest darkRequest)
-                        {
-                            SetDarkMode(darkRequest == SwitchRequest.On
-                                || (darkRequest == SwitchRequest.Toggle && LightDarkSwitch.IsLight?.Invoke() != false));   // 1629B
-                        }
-                        else if (Calculator.Evaluate(_input.Text) is double sum)
-                        {
-                            CopyAnswer(Calculator.CopyText(sum, System.Globalization.CultureInfo.CurrentCulture));   // 1629B
-                        }
-                        else if (FindMachines(_input.Text.Trim()) is { Count: > 0 } machines)
-                        {
-                            ConnectMachine(machines[0]);   // 2117A: a matching machine first
-                        }
-                        else if (FindWindows(_input.Text.Trim()) is { Count: > 0 } windows)
-                        {
-                            SwitchTo(windows[0]);   // 1629B: then a matching open window
-                        }
-                        else OpenWindow(_input.Text.Trim());
                     }
                     else if (_list.SelectedItem is SearchRow row && row.CanActivate)
                     {

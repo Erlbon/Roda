@@ -98,11 +98,14 @@ namespace Roda.Machines
         /// <summary>Puts the Roda name and folder on each machine.</summary>
         public void Apply(IEnumerable<Machine> machines)
         {
-            foreach (var m in machines)
+            lock (_lock)
             {
-                // a remote computer's Roda name is its name in Roda's list (1847C); its address shows on hover
-                m.RodaName = m.Remote != null ? m.Remote.Name : Data.RodaNames.TryGetValue(m.Id, out var name) ? name : null;
-                m.Folder = Data.FolderOf.TryGetValue(m.Id, out var folder) ? folder : null;
+                foreach (var m in machines)
+                {
+                    // a remote computer's Roda name is its name in Roda's list (1847C); its address shows on hover
+                    m.RodaName = m.Remote != null ? m.Remote.Name : Data.RodaNames.TryGetValue(m.Id, out var name) ? name : null;
+                    m.Folder = Data.FolderOf.TryGetValue(m.Id, out var folder) ? folder : null;
+                }
             }
         }
 

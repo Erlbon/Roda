@@ -1,8 +1,7 @@
 // Roda addition (11 Dec 2026, cards 887 and 888, answers 2700A to 2706A). Licensed under the Apache License 2.0, like the
 // rest of this tree. The rules behind the volume popup, free of WPF and of Windows so they can be tested: the wheel's
 // steps (2702B), how many bars of the stepped edge are lit (2707), the order and names of the programs (2704B), and
-// the device id Windows' per-program speaker setting wants (the text format is EarTrumpet's, see
-// src/Roda.MenuBarExtensions/CoreAudioInterop.cs).
+// the PnP device interface id Windows' per-program audio policy expects (DEVINTERFACE_AUDIO_RENDER / CAPTURE).
 
 using System;
 
@@ -119,7 +118,7 @@ namespace Roda.Common
             return f.Length > 0 ? f : "Program";
         }
 
-        // The id format of Windows' per-program speaker setting (EarTrumpet's AudioPolicyConfig).
+        // Windows PnP software-device interface path format (mmdeviceapi.h: DEVINTERFACE_AUDIO_RENDER / CAPTURE).
         private const string MmDevApiToken = @"\\?\SWD#MMDEVAPI#";
         private const string RenderSuffix = "#{e6327cad-dcec-4949-ae8a-991e976a79d2}";
         private const string CaptureSuffix = "#{2eef81be-33fa-4800-9670-1cd474972c3f}";
