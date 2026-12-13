@@ -23,6 +23,9 @@ namespace Roda.MenuBarExtensions
 
         private NetworkService _svc;
         private DispatcherTimer _coalesce;
+        private DispatcherTimer _ledTick;
+        private System.Net.NetworkInformation.NetworkInterface _ledLink;
+        private readonly ActivityLed _sent = new ActivityLed(), _received = new ActivityLed();
         private WifiState _wifi = new WifiState { Availability = WifiAvailability.Error };
         private List<WiredLink> _wired = new List<WiredLink>();
         private InternetCheck _check;
@@ -45,6 +48,7 @@ namespace Roda.MenuBarExtensions
             // many changes come in a burst (an address, then a gateway, then a scan): read the state once after them
             _coalesce = new DispatcherTimer(TimeSpan.FromMilliseconds(400), DispatcherPriority.Background, Coalesce_Tick, Dispatcher);
             _coalesce.Stop();
+            _ledTick = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, LedTick_Tick, Dispatcher);
 
             btnMore.Visibility = RodaShellRole.IsPE && File.Exists(WifiWindowScript) ? Visibility.Visible : Visibility.Collapsed;
             btnSettings.Visibility = RodaShellRole.IsPE ? Visibility.Collapsed : Visibility.Visible;
@@ -55,6 +59,8 @@ namespace Roda.MenuBarExtensions
         {
             _coalesce?.Stop();
             _coalesce = null;
+            _ledTick?.Stop();
+            _ledTick = null;
             if (_svc != null)
             {
                 _svc.Changed -= Service_Changed;
@@ -118,6 +124,25 @@ namespace Roda.MenuBarExtensions
             }
         }
 
+        /// <summary>Once a second while the wired icon shows: each LED from its byte counter.</summary>
+        private void LedTick_Tick(object sender, EventArgs e)
+        {
+            if (wiredIcon.Visibility != Visibility.Visible || _ledLink == null) return;
+            try
+            {
+                var stats = _ledLink.GetIPStatistics();
+                DateTime now = DateTime.Now;
+                ledSent.Opacity = _sent.Read(stats.BytesSent, now) ? LedLit : LedDark;
+                ledReceived.Opacity = _received.Read(stats.BytesReceived, now) ? LedLit : LedDark;
+            }
+            catch (System.Net.NetworkInformation.NetworkInformationException)
+            {
+                _ledLink = null;   // the adapter went away; the next refresh finds it again
+            }
+        }
+
+        private const double LedLit = 0.6, LedDark = 0.15;   // muted, even when lit
+
         private WiredLink WorkingWired => _wired.Count > 0 && _wired[0].Working ? _wired[0] : null;
 
         /// <summary>The link the top of the dropdown is about: a working wired link, else the Wi-Fi, else a failed wired link.</summary>
@@ -137,6 +162,8 @@ namespace Roda.MenuBarExtensions
             WiredLink w = WorkingWired;
             if (w != null)
             {
+                if (_ledLink?.Id != w.Id)
+                    _ledLink = Array.Find(System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces(), ni => ni.Id == w.Id);
                 wiredIcon.Visibility = Visibility.Visible;
                 wifiIcon.Visibility = Visibility.Collapsed;
                 string wiredTip = $"{w.Label}: {w.Address}";
