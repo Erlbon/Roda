@@ -803,6 +803,7 @@ Roda has five themes of its own: Dark (the default), Light, Glass, Metal Light a
 | 1885A | Glass: colours of its own, made to be seen through, starting at the Strong step | small | Done 6 Dec |
 | 1886C | Metal Light (brushed aluminium) and Metal Dark (graphite) | small | Done 6 Dec |
 | 1888A, 1889A | The menu bar's left-most button shows Roda's wheel and "Roda". RodaPE shows Ianitor's doorway and the name Ianitor writes in the setting MenuBrandText | small | Done 6 Dec |
+| 2880A, 2881A, 2882A | The system menus (Roda, Programs, Places, Machines, Settings) take the same see-through step as the bars, with blur behind; the category boxes and other boxes in them stay solid (12 Dec 2026, page https://claude.ai/artifact/LPqY5KbfagYB3fkkNPwf5C; Erlend: "2880A · 2881A · 2882A"). While the blur is on, a menu has no shadow: Windows blurs its whole pop-up window, margin included | small | Built 13 Dec. RodaPE stays solid |
 | 1890B | Menu shadows on the desktop, none in RodaPE | small | Done 6 Dec |
 | 1875B, 1876A | "Follow Windows' light/dark setting", with two lists: the theme when Windows is dark, and the theme when it is light. Roda follows Windows mode (the taskbar and Start) | small | Done 6 Dec. Not in RodaPE |
 | 1877B | Windows' own parts in Roda (menus, title bars) switch between dark and light while Roda runs; where Windows cannot, the action centre asks you to restart Roda | small | Done 6 Dec |
