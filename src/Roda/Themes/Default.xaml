@@ -1037,6 +1037,19 @@
                                     TargetName="Border"
                                     Value="{DynamicResource ResourceKey=MenuItemHoverGradient}" />
                         </MultiTrigger>
+                        <!-- 13 Dec 2026 (Erlend: "Yes, all menus"): the line chosen with the keys is lit as the one under the
+                             mouse; before, only the mouse lit a line -->
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="Role"
+                                           Value="TopLevelItem" />
+                                <Condition Property="IsKeyboardFocused"
+                                           Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter Property="Background"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuItemHoverGradient}" />
+                        </MultiTrigger>
                         <!-- Role = TopLevelItem :  this is a child menu item from the top level without any child items-->
                         <Trigger Property="Role"
                                  Value="TopLevelItem">
@@ -1059,6 +1072,17 @@
                                 <Condition Property="Role"
                                            Value="SubMenuHeader" />
                                 <Condition Property="IsMouseOver"
+                                           Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter Property="Background"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuItemHoverGradient}" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="Role"
+                                           Value="SubMenuHeader" />
+                                <Condition Property="IsKeyboardFocused"
                                            Value="True" />
                             </MultiTrigger.Conditions>
                             <Setter Property="Background"
@@ -1101,6 +1125,17 @@
                                 <Condition Property="Role"
                                            Value="SubMenuItem" />
                                 <Condition Property="IsMouseOver"
+                                           Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter Property="Background"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuItemHoverGradient}" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="Role"
+                                           Value="SubMenuItem" />
+                                <Condition Property="IsKeyboardFocused"
                                            Value="True" />
                             </MultiTrigger.Conditions>
                             <Setter Property="Background"
@@ -2756,6 +2791,19 @@
                                 <Condition Property="Role"
                                            Value="TopLevelItem" />
                                 <Condition Property="IsMouseOver"
+                                           Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter Property="Background"
+                                    TargetName="Border"
+                                    Value="{DynamicResource ResourceKey=MenuItemHoverGradient}" />
+                        </MultiTrigger>
+                        <!-- 13 Dec 2026 (Erlend: "Yes, all menus"): the line chosen with the keys is lit as the one under the
+                             mouse; before, only the mouse lit a line -->
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="Role"
+                                           Value="TopLevelItem" />
+                                <Condition Property="IsKeyboardFocused"
                                            Value="True" />
                             </MultiTrigger.Conditions>
                             <Setter Property="Background"

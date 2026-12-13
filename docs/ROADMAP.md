@@ -1766,6 +1766,7 @@ out ("Leave the bin out"), and a catch-all box ("More places") is not wanted.
 | 2910A (changed) | The Places menu shows your files in boxes side by side: a Recent box with the newest files from all your folders, by date; then Downloads, Documents and Desktop, each with its subfolders (and their size) and its newest files. A line on top finds any file; This PC beside it. No Music, Pictures or Videos boxes, no Home, Program Files or Recycle Bin, no catch-all box | medium | - |
 | 2913A | The folder button is called Files (Norwegian "Filer") | small | - |
 | (with 2910) | Boxes in a menu fill two columns at least, evenly, the last box in each column stretched so the columns end on one line; more columns when the screen's height needs them. Up and Down run through the lines in order, Left and Right jump between columns. The same rule as the Roda menu's answer (2900-2904), for every menu in boxes that asks for it | small | `MenuBoxes` |
+| (after the VM test) | Erlend, 13 Dec 2026, "Yes, all menus": in every Roda menu, the line chosen with the keys is lit as the line under the mouse is. Before, only the mouse lit a line, so the keys moved without showing where | small | `Themes/Default.xaml` |
 
 ## 4. Later (ask again when this list is planned)
 
