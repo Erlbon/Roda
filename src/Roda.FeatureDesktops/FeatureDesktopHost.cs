@@ -457,7 +457,7 @@ namespace Roda.FeatureDesktops
             menu.Items.Add(new Separator());
             if (OpenSettings != null)
             {
-                var settings = new MenuItem { Header = "Rooms in Settings..." };
+                var settings = new MenuItem { Header = "Room settings..." };   // 3010A: the rooms' card
                 settings.Click += (s, e) => OpenSettings();
                 menu.Items.Add(settings);
             }

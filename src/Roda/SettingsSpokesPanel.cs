@@ -16,20 +16,16 @@ using System.Windows.Media;
 
 namespace Roda
 {
-    // Roda addition (10 Dec 2026, Spoke Manager first slice: 2621A 2623B 2624A 2626A 2629A 2630A 2670A 2671A 2672C): the
-    // "Spokes" page, before Updates, built in code so SettingsUI.xaml stays as it is. One row per part: its name (which
-    // opens a short page: version, size, licence, repository, what in Roda needs it), what it does, its state, and Add,
-    // Update or Remove. "Get Roda's QEMU..." opens it at QEMU (2671A).
+    // Roda addition (10 Dec 2026, Spoke Manager first slice: 2621A 2623B 2624A 2626A 2629A 2630A 2670A 2671A 2672C): one
+    // row per part: its name (which opens a short page: version, size, licence, repository, what in Roda needs it), what
+    // it does, its state, and Add, Update or Remove. "Get Roda's QEMU..." opens it at QEMU (2671A). 3011A (13 Dec 2026):
+    // the rows sit on "Roda and its parts", under Roda's own row (SettingsUpdatesPanel.cs), not on a page of their own.
     //
-    // Nothing runs by itself (card 411): sizes and updates show after "Check for updates" (here or on the Updates page,
-    // the same one check, 2624A); Add and Update ask once, with the size, before anything is downloaded. In RodaPE the
-    // page shows what is on the stick, read-only (2629A).
+    // Add and Update ask once, with the size, before anything is downloaded. In RodaPE the page shows what is on the
+    // stick, read-only (2629A).
     public partial class SettingsUI
     {
-        internal TabItem TabSpokes { get; private set; }
         private StackPanel _pnlSpokeRows;
-        private TextBlock _txtSpokesStatus, _txtSpokesLooked;
-        private Button _btnSpokesCheck, _btnSpokesUpdateAll;
         private string _spokeHighlight;
         private readonly HashSet<string> _spokeOpen = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _spokeProgress = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -37,44 +33,20 @@ namespace Roda
 
         private void loadSpokes()
         {
-            if (!(TabUpdates.Parent is TabControl tabs)) return;
 #if !RODAPE
             SpokeManager.Instance.RodaVersion = Roda.Updates.RodaUpdater.RunningVersion;   // as Roda's own update sees it
 #endif
-            var page = new StackPanel { Orientation = Orientation.Vertical };
-            page.Children.Add(new TextBlock { Text = DisplayString.Translate("Spokes and parts"), Style = TryFindResource("SettingGroupHeader") as Style });
-            page.Children.Add(new TextBlock
-            {
-                Text = SpokeManager.ReadOnly
-                    ? DisplayString.Translate("What is on this stick. Parts are added and removed on the PC that builds the stick.")
-                    : DisplayString.Translate("Roda's engines (Spokes), Roda's own extra pieces and programs we build. Each comes from its own GitHub release and is checked before it is put in place. Nothing is fetched until you press Add or Update; sizes and updates show after Check for updates."),
-                Margin = new Thickness(5, 2, 5, 8),
-                TextWrapping = TextWrapping.Wrap,
-                MaxWidth = 560,
-                HorizontalAlignment = HorizontalAlignment.Left,
-            });
+            if (SpokeManager.ReadOnly)
+                pnlParts.Children.Add(new TextBlock
+                {
+                    Text = DisplayString.Translate("What is on this stick. Parts are added and removed on the PC that builds the stick."),
+                    Margin = new Thickness(5, 2, 5, 8),
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 560,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                });
             _pnlSpokeRows = new StackPanel { Orientation = Orientation.Vertical };
-            page.Children.Add(_pnlSpokeRows);
-
-#if !RODAPE
-            {
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 8, 5, 2) };
-                _btnSpokesCheck = new Button { Content = "Check for updates", Padding = new Thickness(10, 2, 10, 2), ToolTip = "Asks GitHub for the newest Roda and every part now. Roda also looks once a day by itself." };
-                _btnSpokesCheck.Click += async (s, e) => await checkForUpdates();
-                row.Children.Add(_btnSpokesCheck);
-                _btnSpokesUpdateAll = new Button { Content = "Update all", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(6, 0, 0, 0), IsEnabled = false, ToolTip = "Updates every part that has a newer release." };
-                _btnSpokesUpdateAll.Click += async (s, e) => await updateAllParts(includeRoda: false);
-                row.Children.Add(_btnSpokesUpdateAll);
-                _txtSpokesLooked = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), Opacity = 0.8 };
-                row.Children.Add(_txtSpokesLooked);
-                page.Children.Add(row);
-            }
-#endif
-            _txtSpokesStatus = new TextBlock { Margin = new Thickness(5, 2, 5, 8), TextWrapping = TextWrapping.Wrap, MaxWidth = 560, Opacity = 0.8, HorizontalAlignment = HorizontalAlignment.Left };
-            page.Children.Add(_txtSpokesStatus);
-
-            TabSpokes = new TabItem { Header = "Spokes", Content = new ScrollViewer { Content = page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
-            tabs.Items.Insert(tabs.Items.IndexOf(TabUpdates), TabSpokes);
+            pnlParts.Children.Add(_pnlSpokeRows);
 
             SpokeManager.Instance.Changed += onSpokesChanged;
             Closed += (s, e) => SpokeManager.Instance.Changed -= onSpokesChanged;
@@ -85,15 +57,14 @@ namespace Roda
         {
             showSpokes();
 #if !RODAPE
-            showPartUpdates();
+            showUpdateAll();
 #endif
         }));
 
-        /// <summary>Shows the Spokes page, at a part when one is named ("Get Roda's QEMU...").</summary>
+        /// <summary>Shows Roda and its parts, at a part when one is named ("Get Roda's QEMU...").</summary>
         public void ShowSpokes(string id)
         {
-            if (TabSpokes == null) return;
-            TabSpokes.IsSelected = true;
+            TabUpdates.IsSelected = true;
             _spokeHighlight = string.IsNullOrEmpty(id) ? null : id;
             if (_spokeHighlight != null) _spokeOpen.Add(_spokeHighlight);
             showSpokes();
@@ -112,15 +83,6 @@ namespace Roda
                 if (part.Id == _spokeHighlight) highlighted = row;
             }
             if (highlighted != null) Dispatcher.BeginInvoke(new Action(highlighted.BringIntoView), System.Windows.Threading.DispatcherPriority.Loaded);
-
-            if (_txtSpokesLooked != null)
-                _txtSpokesLooked.Text = manager.LastLooked == null
-                    ? DisplayString.Translate("Last looked: never")
-                    : string.Format(DisplayString.Translate("Last looked: {0}"), manager.LastLooked.Value.ToString("HH:mm"));
-#if !RODAPE
-            if (_btnSpokesUpdateAll != null) _btnSpokesUpdateAll.IsEnabled = !_spokeBusy && manager.UpdatesReady().Count > 0;
-            if (_btnSpokesCheck != null) _btnSpokesCheck.IsEnabled = !_spokeBusy && (_btnCheck == null || _btnCheck.IsEnabled);
-#endif
         }
 
         private Border spokeRow(PartEntry part, PartState state)
@@ -379,6 +341,9 @@ namespace Roda
         {
             _spokeBusy = busy;
             showSpokes();
+#if !RODAPE
+            showUpdateAll();
+#endif
         }
 
         private Task<bool> askAsync(string message, string title, string ok)
@@ -388,52 +353,15 @@ namespace Roda
             return done.Task;
         }
 
-        /// <summary>The parts' share of the Updates page's answer (2624A): what is ready, with Update and "Update all".</summary>
-        private void showPartUpdates()
+        /// <summary>3011A: one "Update all" at the foot, the parts first and Roda last; hidden when nothing is ready.</summary>
+        private void showUpdateAll()
         {
-            if (_pnlPartUpdates == null) return;
-            var manager = SpokeManager.Instance;
-            _pnlPartUpdates.Children.Clear();
-            if (manager.LastLooked == null) { _pnlPartUpdates.Visibility = Visibility.Collapsed; return; }
-            _pnlPartUpdates.Visibility = Visibility.Visible;
-            var ready = manager.UpdatesReady();
-            var failed = manager.Parts.Where(p => p.IsSeparate && manager.LookupOf(p)?.Error != null).ToList();
-            var held = manager.Parts.Where(p => manager.StateOf(p).NewerNeedsRoda).ToList();
-            if (ready.Count == 0)
-                _pnlPartUpdates.Children.Add(new TextBlock { Text = DisplayString.Translate("Parts: every installed part is the newest."), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left });
-            foreach (var part in ready)
-            {
-                var s = manager.StateOf(part);
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2) };
-                row.Children.Add(new TextBlock
-                {
-                    Text = string.Format(DisplayString.Translate("{0}: {1} is out ({2}); this PC has {3}."), part.ShownName, s.Available, UpdateRules.SizeText(s.Size), s.Installed),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    TextWrapping = TextWrapping.Wrap,
-                    MaxWidth = 380,
-                });
-                row.Children.Add(spokeButton("Update", () => addOrUpdatePart(part)));
-                ((Button)row.Children[1]).Margin = new Thickness(8, 0, 0, 0);
-                _pnlPartUpdates.Children.Add(row);
-            }
-            foreach (var part in held)
-                _pnlPartUpdates.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("{0}: {1} is out, but it needs a newer Roda: update Roda first."), part.ShownName, manager.StateOf(part).Available), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0.8 });
-            foreach (var part in failed)
-                _pnlPartUpdates.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("{0}: could not look it up: {1}."), part.ShownName, DisplayString.Translate(manager.LookupOf(part).Error)), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0.8 });
-
+            if (_btnUpdateAll == null) return;
             bool rodaReady = Roda.Updates.UpdateLook.Found?.Setup != null && Roda.Updates.RodaUpdater.InstalledWithSetup;
-            if (ready.Count + (rodaReady ? 1 : 0) >= 2)
-            {
-                var all = new Button { Content = "Update all", Padding = new Thickness(10, 2, 10, 2), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0), IsEnabled = !_spokeBusy,
-                    ToolTip = "Updates every part with a newer release, then Roda itself (it closes and starts again)." };
-                all.Click += async (s, e) => await updateAllParts(includeRoda: true);
-                _pnlPartUpdates.Children.Add(all);
-            }
-            var link = new TextBlock { Margin = new Thickness(0, 4, 0, 0) };
-            var open = new Hyperlink(new Run(DisplayString.Translate("Open the Spokes page")));
-            open.Click += (s, e) => ShowSpokes(null);
-            link.Inlines.Add(open);
-            _pnlPartUpdates.Children.Add(link);
+            int ready = SpokeManager.Instance.UpdatesReady().Count + (rodaReady ? 1 : 0);
+            _btnUpdateAll.Content = string.Format(DisplayString.Translate("Update all ({0})"), ready);
+            _btnUpdateAll.Visibility = ready > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _btnUpdateAll.IsEnabled = !_spokeBusy;
         }
 #endif
     }

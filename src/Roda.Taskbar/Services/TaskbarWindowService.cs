@@ -77,7 +77,10 @@ namespace Roda.Taskbar.Services
             // as is the auto-hide hand-off between bars (only Cairo's Taskbar auto-hid).
             // Roda change (5 Dec 2026, 1621B): no Programs list for RodaBar any more; its pinned programs (card 489) are gone
             Roda.Common.Logging.StartupMarks.Mark("before window bar");   // Roda addition (8 Dec 2026): fine start-up laps
-            RodaAppBarWindow newTaskbar = new RodaBar(_rodaApplication, _shellManager, _windowManager, _settings, screen, _settings.TaskbarMode);
+            RodaAppBarWindow newTaskbar = new RodaBar(_rodaApplication, _shellManager, _windowManager, _settings, screen, _settings.TaskbarMode)
+            {
+                OpenSettings = () => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "windowbar"))   // 3010A
+            };
             Roda.Common.Logging.StartupMarks.Mark("window bar made");
             Windows.Add(newTaskbar);
             newTaskbar.Show();

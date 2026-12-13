@@ -11,77 +11,79 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Media;
 
 namespace Roda
 {
-    // Roda addition (7 Dec 2026, 2315C-2320A): Settings' own "Updates" page (first a section on Advanced; Erlend 7 Dec: its
-    // own page), built in code so the XAML keeps one host panel (pnlUpdates). Two buttons; Roda also looks once a day by itself (3024A, UpdateLook.cs), and nothing downloads without a question: "Check for updates" asks
-    // GitHub and shows the answer here (2316A); "Update now" is greyed until a check found something newer (2317A),
-    // then downloads the setup with progress, checks it (2319A), asks once and runs it silently (2318A). A Roda that was
-    // unzipped rather than installed gets "Open the release page" in its place (2320A). The Roda menu's "Roda x is ready"
-    // opens this page (3024A).
+    // Roda addition (7 Dec 2026, 2315C-2320A): Roda's own share of "Roda and its parts" (3011A), built in code: Roda's
+    // row (pnlUpdates) and the foot (pnlUpdatesFoot); the parts' rows between them come from SettingsSpokesPanel.cs.
+    // Roda looks once a day by itself (3024A, UpdateLook.cs) and "Check now" asks GitHub at once (2316A); nothing
+    // downloads without a question. Roda's "Update" shows once something newer is found (2317A), downloads the setup
+    // with progress, checks it (2319A), asks once and runs it silently (2318A). A Roda that was unzipped rather than
+    // installed gets "Open the release page" in its place (2320A). The Roda menu's "Roda x is ready" opens this page.
     public partial class SettingsUI
     {
 #if !RODAPE
         private static ReleaseInfo _goBack;                // the release "Go back" would take (11 Dec 2026), or null
         private TextBlock _txtUpdateNewest, _txtUpdateStatus, _txtUpdateLooked, _txtGoBack;
-        private Button _btnCheck, _btnUpdate, _btnGoBack;
+        private Button _btnCheck, _btnUpdate, _btnGoBack, _btnUpdateAll;
         private StackPanel _rowGoBack;
         private CancellationTokenSource _updateCancel;
-        private StackPanel _pnlPartUpdates;                // the parts' share of the answer (2624A, SettingsSpokesPanel.cs)
 #endif
 
         private void loadUpdates()
         {
-#if RODAPE
-            TabUpdates.Visibility = Visibility.Collapsed;   // a PE is rebuilt, not updated
-            return;
-#else
+#if !RODAPE
             bool installed = RodaUpdater.InstalledWithSetup;
             string how = installed
                 ? DisplayString.Translate("installed with the setup")
                 : string.Format(DisplayString.Translate("unzipped into {0}"), RodaUpdater.RunningFrom.TrimEnd('\\'));
-            pnlUpdates.Children.Add(new TextBlock
+
+            // 3011A: Roda's row comes first, laid out like a part's row, with its one button on the right
+            var grid = new Grid { Margin = new Thickness(5, 4, 5, 4) };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var left = new StackPanel { Orientation = Orientation.Vertical, MaxWidth = 380, HorizontalAlignment = HorizontalAlignment.Left };
+            left.Children.Add(new TextBlock { Text = "Roda", FontWeight = FontWeights.SemiBold });
+            left.Children.Add(new TextBlock
             {
                 Text = string.Format(DisplayString.Translate("This Roda: {0} ({1})"), RodaUpdater.RunningVersion, how),
-                Margin = new Thickness(5, 2, 5, 2),
                 TextWrapping = TextWrapping.Wrap,
-                MaxWidth = 460,
             });
-
-            _txtUpdateNewest = new TextBlock { Margin = new Thickness(5, 2, 5, 2), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, Visibility = Visibility.Collapsed };
-            pnlUpdates.Children.Add(_txtUpdateNewest);
-
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 4, 5, 2) };
-            _btnCheck = new Button { Content = "Check for updates", Padding = new Thickness(10, 2, 10, 2), ToolTip = "Asks GitHub for the newest Roda and every part now. Roda also looks once a day by itself." };
-            _btnCheck.Click += async (s, e) => await checkForUpdates();
-            row.Children.Add(_btnCheck);
+            _txtUpdateNewest = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+            left.Children.Add(_txtUpdateNewest);
+            _txtUpdateStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.8 };
+            if (!installed)
+                _txtUpdateStatus.Text = DisplayString.Translate("This Roda was unzipped, not installed with the setup, so it cannot update itself: fetch the new zip from the release page.");
+            left.Children.Add(_txtUpdateStatus);
+            grid.Children.Add(left);
 
             if (installed)
             {
-                _btnUpdate = new Button { Content = "Update now", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(6, 0, 0, 0), IsEnabled = false,
+                _btnUpdate = new Button { Content = "Update", Padding = new Thickness(10, 2, 10, 2),
                     ToolTip = "Downloads the newer setup, checks it, and after one question runs it: Roda closes, updates and starts again." };
                 _btnUpdate.Click += async (s, e) => await updateNow();
             }
             else
             {
-                _btnUpdate = new Button { Content = "Open the release page", Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(6, 0, 0, 0),
+                _btnUpdate = new Button { Content = "Open the release page", Padding = new Thickness(10, 2, 10, 2),
                     ToolTip = "This Roda was unzipped into a folder of your own, so the new zip is fetched by hand." };
                 _btnUpdate.Click += (s, e) => ShellHelper.StartProcess(UpdateLook.Found?.PageUrl ?? UpdateRules.ReleasesPage);
             }
-            row.Children.Add(_btnUpdate);
-
-            _txtUpdateLooked = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), Opacity = 0.8 };
-            row.Children.Add(_txtUpdateLooked);
-            pnlUpdates.Children.Add(row);
-
-            _txtUpdateStatus = new TextBlock { Margin = new Thickness(5, 2, 5, 8), TextWrapping = TextWrapping.Wrap, MaxWidth = 460, Opacity = 0.8 };
-            if (!installed)
-                _txtUpdateStatus.Text = DisplayString.Translate("This Roda was unzipped, not installed with the setup, so it cannot update itself: fetch the new zip from the release page.");
-            pnlUpdates.Children.Add(_txtUpdateStatus);
+            _btnUpdate.VerticalAlignment = VerticalAlignment.Top;
+            _btnUpdate.Margin = new Thickness(10, 0, 0, 0);
+            Grid.SetColumn(_btnUpdate, 1);
+            grid.Children.Add(_btnUpdate);
+            pnlUpdates.Children.Add(new Border
+            {
+                Child = grid,
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(40, 128, 128, 128)),
+                Padding = new Thickness(0, 2, 0, 4),
+            });
 
             // 11 Dec 2026, after WSA-Next's roll back: "Go back to 0.4.700", shown once a check found an older release
-            // with a setup. Installed Rodas only, like "Update now"; it runs the older setup the same way.
+            // with a setup. Installed Rodas only, like "Update"; it runs the older setup the same way.
             if (installed)
             {
                 _rowGoBack = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 0, 5, 8), Visibility = Visibility.Collapsed };
@@ -94,13 +96,21 @@ namespace Roda
                 pnlUpdates.Children.Add(_rowGoBack);
             }
 
-            // Spoke Manager (10 Dec 2026, 2624A): the same check covers every part; their answer shows here
-            _pnlPartUpdates = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(5, 0, 5, 8), Visibility = Visibility.Collapsed };
-            pnlUpdates.Children.Add(_pnlPartUpdates);
+            // 3011A: the foot: one "Update all" (parts first, Roda last), "Check now", and when Roda last looked
+            var foot = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 8, 5, 8) };
+            _btnUpdateAll = new Button { Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, 0, 6, 0),
+                ToolTip = "Updates every part with a newer release, then Roda itself (it closes and starts again)." };
+            _btnUpdateAll.Click += async (s, e) => await updateAllParts(includeRoda: true);
+            foot.Children.Add(_btnUpdateAll);
+            _btnCheck = new Button { Content = "Check now", Padding = new Thickness(10, 2, 10, 2), ToolTip = "Asks GitHub for the newest Roda and every part now. Roda also looks once a day by itself." };
+            _btnCheck.Click += async (s, e) => await checkForUpdates();
+            foot.Children.Add(_btnCheck);
+            _txtUpdateLooked = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), Opacity = 0.8 };
+            foot.Children.Add(_txtUpdateLooked);
+            pnlUpdatesFoot.Children.Add(foot);
 
             if (UpdateLook.Newest != null) showNewest(UpdateLook.Newest);
             showUpdateState();
-            showPartUpdates();
 #endif
         }
 
@@ -109,10 +119,15 @@ namespace Roda
         {
             DateTime? looked = _settings.UpdatesLookedAt;
             _txtUpdateLooked.Text = looked == null
-                ? DisplayString.Translate("Last looked: never")
-                : string.Format(DisplayString.Translate("Last looked: {0}"), looked.Value.ToString(looked.Value.Date == DateTime.Today ? "HH:mm" : "d MMM HH:mm"));
-            if (_btnUpdate != null && RodaUpdater.InstalledWithSetup)
-                _btnUpdate.IsEnabled = UpdateLook.Found?.Setup != null;
+                ? DisplayString.Translate("Roda has not looked yet; it looks once a day")
+                : looked.Value.Date == DateTime.Today
+                    ? string.Format(DisplayString.Translate("Roda looked today at {0}, as it does once a day"), looked.Value.ToString("HH:mm"))
+                    : string.Format(DisplayString.Translate("Roda looked on {0}, as it does once a day"), looked.Value.ToString("d MMM HH:mm"));
+            // 3011A: Roda's one button shows only when there is something to update to
+            bool canUpdate = RodaUpdater.InstalledWithSetup ? UpdateLook.Found?.Setup != null : UpdateLook.Found != null;
+            _btnUpdate.Visibility = canUpdate ? Visibility.Visible : Visibility.Collapsed;
+            _btnUpdate.IsEnabled = _btnCheck.IsEnabled;
+            showUpdateAll();
             if (_rowGoBack != null)
             {
                 _rowGoBack.Visibility = _goBack != null ? Visibility.Visible : Visibility.Collapsed;
@@ -151,9 +166,7 @@ namespace Roda
         private async System.Threading.Tasks.Task checkForUpdates()
         {
             _btnCheck.IsEnabled = false;
-            if (_btnSpokesCheck != null) _btnSpokesCheck.IsEnabled = false;
             _txtUpdateStatus.Text = DisplayString.Translate("Asking GitHub...");
-            if (_txtSpokesStatus != null) _txtSpokesStatus.Text = DisplayString.Translate("Asking GitHub...");
             var (release, error) = await UpdateLook.LookAsync(_settings);
             if (release != null && RodaUpdater.InstalledWithSetup)
             {
@@ -161,9 +174,7 @@ namespace Roda
                 _goBack = back;
                 if (backError != null) ShellLogger.Warning($"Updates: the release to go back to could not be found: {backError}");
             }
-            if (_txtSpokesStatus != null) _txtSpokesStatus.Text = "";
             _btnCheck.IsEnabled = true;
-            if (_btnSpokesCheck != null) _btnSpokesCheck.IsEnabled = true;
             if (release == null)
             {
                 showNewest(null);
@@ -175,7 +186,6 @@ namespace Roda
                 _txtUpdateStatus.Text = RodaUpdater.InstalledWithSetup ? "" : DisplayString.Translate("This Roda was unzipped, not installed with the setup, so it cannot update itself: fetch the new zip from the release page.");
             }
             showUpdateState();
-            showPartUpdates();
             showSpokes();
         }
 
@@ -233,10 +243,7 @@ namespace Roda
         }
 #endif
 
-        /// <summary>Shows the Updates page (for the Roda menu's "Check for updates", 2315C).</summary>
-        public void ShowUpdates()
-        {
-            if (TabUpdates.Visibility == Visibility.Visible) TabUpdates.IsSelected = true;
-        }
+        /// <summary>Shows Roda and its parts (the Roda menu's "Roda x is ready", 3024A).</summary>
+        public void ShowUpdates() => TabUpdates.IsSelected = true;
     }
 }
