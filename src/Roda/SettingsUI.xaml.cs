@@ -106,6 +106,7 @@ namespace Roda
             // Roda change (6 Dec 2026, 1900B-1906A, 1903A): the Menu Bar page's lists (the action centre's place list
             // of 1765 is now part of the items list)
             Step("menu bar lists", loadMenuBarPanels);
+            Step("what applies", showWhatApplies);
 
             Step("run at log on", checkRunAtLogOn);
             Step("shell switch", showShellSwitch);   // Roda change (card 490)
@@ -115,6 +116,20 @@ namespace Roda
 
             _settings.PropertyChanged += Settings_PropertyChanged;
             _commandService = commandService;
+        }
+
+        /// <summary>Handled in code with 3as (13 Dec 2026): a line that cannot apply is hidden, not greyed: the other
+        /// screens' lines with one screen, the shadow of a bar that hides itself, the window bar's screens while it is
+        /// on one screen only.</summary>
+        private void showWhatApplies()
+        {
+            bool screens = System.Windows.Forms.Screen.AllScreens.Length > 1;
+            Visibility Shown(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+            chkEnableMenuBarShadow.Visibility = Shown(!_settings.EnableMenuBarAutoHide);
+            chkEnableMenuBarMultiMon.Visibility = Shown(screens);
+            txtScreensHeader.Visibility = pnlScreens.Visibility = Shown(screens);
+            chkEnableTaskbarMultiMon.Visibility = Shown(screens);
+            pnlTaskbarMultiMonMode.Visibility = Shown(screens && _settings.EnableTaskbarMultiMon);
         }
 
         // Roda addition (4 Dec 2026): one start step, timed; "starting" with no "done" after it is the step that hung
@@ -147,6 +162,10 @@ namespace Roda
                     break;
                 case nameof(Settings.EnableSysTray):   // the icon lists follow the switch at once, without a restart
                     loadNotificationSettings();
+                    break;
+                case nameof(Settings.EnableMenuBarAutoHide):
+                case nameof(Settings.EnableTaskbarMultiMon):
+                    showWhatApplies();
                     break;
             }
         }

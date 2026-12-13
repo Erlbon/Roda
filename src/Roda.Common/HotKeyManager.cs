@@ -148,6 +148,40 @@ namespace Roda.Common
             return hotkey;
         }
 
+        /// <summary>Handled in code with 3as (13 Dec 2026): for a taken key, the nearest letter with the same modifiers
+        /// that Windows would give Roda (one step after, one before, two after...), or null.</summary>
+        public static string[] NearestFree(IList<string> keys)
+        {
+            if (keys == null || keys.Count < 2) return null;
+            string letter = keys[keys.Count - 1];
+            if (letter.Length != 1 || letter[0] < 'A' || letter[0] > 'Z') return null;
+            HotKeyModifier mods = HotKeyModifier.None;
+            for (int i = 0; i < keys.Count - 1; i++)
+                if (Enum.TryParse(keys[i], out HotKeyModifier m)) mods |= m;
+            if (mods == HotKeyModifier.None) return null;
+
+            foreach (char c in NearestLetters(letter[0]))
+            {
+                uint vk = (uint)KeyInterop.VirtualKeyFromKey((Key)Enum.Parse(typeof(Key), c.ToString()));
+                const int probeId = 0xBF00;
+                if (!ManagedShell.Interop.NativeMethods.RegisterHotKey(IntPtr.Zero, probeId, (uint)mods, vk)) continue;
+                ManagedShell.Interop.NativeMethods.UnregisterHotKey(IntPtr.Zero, probeId);
+                var free = new List<string>(keys) { [keys.Count - 1] = c.ToString() };
+                return free.ToArray();
+            }
+            return null;
+        }
+
+        /// <summary>The other letters, nearest first: for K, L J M I N H ...</summary>
+        public static IEnumerable<char> NearestLetters(char letter)
+        {
+            for (int step = 1; step < 26; step++)
+            {
+                if (letter + step <= 'Z') yield return (char)(letter + step);
+                if (letter - step >= 'A') yield return (char)(letter - step);
+            }
+        }
+
         public static void UnregisterHotKey(HotKey hotKey)
         {
             hotKey?.Unregister(); // RodaPE change (card 441): null-safe (RegisterHotKey can return null)

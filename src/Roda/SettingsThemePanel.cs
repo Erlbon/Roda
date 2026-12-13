@@ -137,6 +137,11 @@ namespace Roda
         private ComboBox listRow(string label, System.Collections.Generic.List<string> names, Action<string> save)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 2, 0, 2) };
+            // handled in code with 3as (13 Dec 2026): shown only while Follow Windows is ticked (it was live while off)
+            row.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(Roda.Common.Settings.FollowWindowsMode))
+            {
+                Source = _settings, Converter = new BooleanToVisibilityConverter(),
+            });
             row.Children.Add(new TextBlock { Text = label });
             var box = new ComboBox { IsEditable = false };
             foreach (string name in names) box.Items.Add(name);
@@ -158,7 +163,8 @@ namespace Roda
             {
                 SeeThroughStep step = ThemeModes.StepFor(_settings.SeeThroughSteps, _settings.Theme);
                 _cboSeeThrough.SelectedItem = step;
-                chkEnableMenuBarBlur.IsEnabled = step != SeeThroughStep.Off;   // 1880A: greyed while Off
+                // 1880A; handled in code with 3as (13 Dec 2026): hidden while Off, not greyed
+                chkEnableMenuBarBlur.Visibility = step != SeeThroughStep.Off ? Visibility.Visible : Visibility.Collapsed;
 
                 selectIn(_cboWhenDark, ThemeModes.WhenDark(_settings.ThemeWhenDark));
                 selectIn(_cboWhenLight, ThemeModes.WhenLight(_settings.ThemeWhenLight));

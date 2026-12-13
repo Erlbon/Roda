@@ -177,12 +177,10 @@ namespace Roda.FeatureDesktops
             };
 
             ComboBox kind = Menu(d != null || s.WhyNot == null);
-            foreach (string k in FeatureDesktopHost.AllKinds)
-            {
-                bool built = FeatureDesktopHost.IsBuilt(k);
-                kind.Items.Add(new ComboBoxItem { Content = FeatureKinds.DisplayName(k) + (built ? "" : " (later)"), Tag = k, IsEnabled = built });
-            }
-            kind.SelectedIndex = Math.Max(0, FeatureDesktopHost.AllKinds.ToList().IndexOf(kindNow));
+            // handled in code with 3as (13 Dec 2026): a kind not built yet is not listed (it was greyed, "(later)")
+            foreach (string k in FeatureDesktopHost.AllKinds.Where(k => FeatureDesktopHost.IsBuilt(k) || k == kindNow))
+                kind.Items.Add(new ComboBoxItem { Content = FeatureKinds.DisplayName(k), Tag = k });
+            kind.SelectedItem = kind.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == kindNow) ?? kind.Items[0];
             kind.SelectionChanged += (o, e) =>
             {
                 if (_filling || !(kind.SelectedItem is ComboBoxItem item)) return;

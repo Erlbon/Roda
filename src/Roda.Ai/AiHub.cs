@@ -4,6 +4,7 @@
 
 using System;
 using System.IO;
+using System.Threading;
 
 namespace Roda.Ai
 {
@@ -18,10 +19,46 @@ namespace Roda.Ai
 
         private static ProfileStore _profiles;
 
-        public static ProfileStore Profiles => _profiles ??= ProfileStore.Load(ShippedProfilesFolder, UserProfilesFolder);
+        public static ProfileStore Profiles
+        {
+            get
+            {
+                if (_profiles == null)
+                {
+                    _profiles = ProfileStore.Load(ShippedProfilesFolder, UserProfilesFolder);
+                    WatchProfiles();
+                }
+                return _profiles;
+            }
+        }
 
-        /// <summary>Reads the profiles again (after the user adds or changes one).</summary>
-        public static ProfileStore ReloadProfiles() => _profiles = ProfileStore.Load(ShippedProfilesFolder, UserProfilesFolder);
+        /// <summary>Handled in code with 3as (13 Dec 2026): the profiles are read again when a file in the user's
+        /// profiles folder changes, on the thread that first read them (no "Read the profiles again" button).</summary>
+        public static event Action ProfilesChanged;
+
+        private static FileSystemWatcher _watcher;
+
+        /// <summary>Watches the user's profiles folder once it exists (the settings page makes it on "Open").</summary>
+        public static void WatchProfiles()
+        {
+            if (_watcher != null || !Directory.Exists(UserProfilesFolder)) return;
+            var thread = SynchronizationContext.Current;
+            if (thread == null) return;
+            _watcher = new FileSystemWatcher(UserProfilesFolder)
+            {
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite,
+                EnableRaisingEvents = true,
+            };
+            void Changed(object s, FileSystemEventArgs e) => thread.Post(_ =>
+            {
+                _profiles = ProfileStore.Load(ShippedProfilesFolder, UserProfilesFolder);
+                ProfilesChanged?.Invoke();
+            }, null);
+            _watcher.Changed += Changed;
+            _watcher.Created += Changed;
+            _watcher.Deleted += Changed;
+            _watcher.Renamed += (s, e) => Changed(s, e);
+        }
 
         public static AiSessions Sessions { get; } = new AiSessions(id => Profiles.Find(id)?.Name);
     }
