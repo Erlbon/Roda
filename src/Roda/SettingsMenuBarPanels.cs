@@ -25,6 +25,9 @@ namespace Roda
             buildScreens();
             buildKeys();
             buildClockGroup();
+#if !RODAPE
+            buildClipboardGroup();
+#endif
 
             System.ComponentModel.PropertyChangedEventHandler changed = (s, e) =>
             {
@@ -282,6 +285,8 @@ namespace Roda
             addKeyRow("Search in the centre", HotKeyStatus.CentreSearch, () => _settings.EnableCentreSearchHotKey, v => _settings.EnableCentreSearchHotKey = v, () => _settings.CentreSearchHotKey, v => _settings.CentreSearchHotKey = v);
 #if !RODAPE
             addKeyRow("Status panel", HotKeyStatus.ActionCentre, () => _settings.EnableActionCentreHotKey, v => _settings.EnableActionCentreHotKey = v, () => _settings.ActionCentreHotKey, v => _settings.ActionCentreHotKey = v);
+            // Roda addition (13 Dec 2026, 1643A, 2921A): clipboard history shortcut (Win+V by default)
+            addKeyRow("Clipboard history", HotKeyStatus.Clipboard, () => _settings.EnableClipboardHotKey, v => _settings.EnableClipboardHotKey = v, () => _settings.ClipboardHotKey, v => _settings.ClipboardHotKey = v);
             // Roda addition (7 Dec 2026, 2040A): the Settings menu's key, off by default
             addKeyRow("Settings menu", HotKeyStatus.SettingsMenu, () => _settings.EnableSettingsMenuHotKey, v => _settings.EnableSettingsMenuHotKey = v, () => _settings.SettingsMenuHotKey, v => _settings.SettingsMenuHotKey = v);
             // Roda addition (7 Dec 2026, 2198B): the desktop keys; only the move pair starts on
