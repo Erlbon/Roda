@@ -94,6 +94,8 @@ namespace Roda.MenuBarExtensions
             // Roda change (5 Dec 2026, 1760A-1778): the action centre panel (desktop build; RodaPE keeps hiding the
             // Windows Action Center item, 1530A). Started before the menu bar extensions are added, so the menu-bar
             // button finds it.
+            BarObjects.NotificationArea = _shellManager.NotificationArea;   // the program icons in the rail (12 Dec 2026)
+            BarObjects.OpenCentreSearch = () => _commandService.InvokeCommand("ToggleSearch", ("centre", true));
             _rodaApplication.Dispatch(() =>
             {
                 Roda.Common.Logging.StartupMarks.Mark("queued before action centre");   // Roda addition (8 Dec 2026): fine laps
