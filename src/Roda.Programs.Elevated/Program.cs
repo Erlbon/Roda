@@ -68,36 +68,54 @@ namespace Roda.Programs.Elevated
             try
             {
                 using var engine = new ProgramsEngine();
-                result = verb switch
+                Task<OperationResult> work = verb switch
                 {
                     "install" when source.Equals("chocolatey", StringComparison.OrdinalIgnoreCase) =>
-                        await engine.InstallAsync(new ProgramEntry { Choco = id }, options),
-                    "install" => await engine.InstallAsync(new ProgramEntry { Id = id, Source = source }, options),
-                    "update" => await engine.UpdateAsync(source, id, options),
-                    "uninstall" => await engine.UninstallAsync(source, id, options),
+                        engine.InstallAsync(new ProgramEntry { Choco = id }, options),
+                    "install" => engine.InstallAsync(new ProgramEntry { Id = id, Source = source }, options),
+                    "update" => engine.UpdateAsync(source, id, options),
+                    "uninstall" => engine.UninstallAsync(source, id, options),
                     _ => null,
                 };
-                if (result == null) return 2;
+                if (work == null) return 2;
+                // 2833 (E6): Roda, not elevated, cannot end this program, so it limits itself: past the limit it writes
+                // a failed result and ends, and Roda's lock for program work is free again.
+                if (await Task.WhenAny(work, Task.Delay(Limit)) != work)
+                {
+                    WriteResult(safeResultPath, Failed(verb, source, id,
+                        new TimeoutException($"RodaPrograms.exe did not finish within {Limit.TotalHours:0.#} hours and was stopped.").Message));
+                    Environment.Exit(1);
+                }
+                result = await work;
             }
             catch (Exception ex)
             {
-                result = new OperationResult
-                {
-                    Kind = verb == "uninstall" ? OperationKind.Uninstall : verb == "update" ? OperationKind.Update : OperationKind.Install,
-                    Source = source,
-                    Id = id,
-                    Outcome = OperationOutcome.Failed,
-                    Message = ex.Message,
-                };
+                result = Failed(verb, source, id, ex.Message);
             }
 
-            // CreateNew guarantees the elevated helper will never overwrite an existing or pre-planted file.
-            using (var fs = new FileStream(safeResultPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            using (var writer = new StreamWriter(fs, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)))
-            {
-                writer.Write(JsonSerializer.Serialize(result));
-            }
+            WriteResult(safeResultPath, result);
             return result.Succeeded ? 0 : 1;
+        }
+
+        /// <summary>How long one operation may take here. Longer than Spoke-Capio's own limit for an installer whose
+        /// windows show (4 hours), so Capio normally stops a hung choco or winget first and reports it.</summary>
+        internal static readonly TimeSpan Limit = TimeSpan.FromHours(4.25);
+
+        private static OperationResult Failed(string verb, string source, string id, string message) => new OperationResult
+        {
+            Kind = verb == "uninstall" ? OperationKind.Uninstall : verb == "update" ? OperationKind.Update : OperationKind.Install,
+            Source = source,
+            Id = id,
+            Outcome = OperationOutcome.Failed,
+            Message = message,
+        };
+
+        private static void WriteResult(string safeResultPath, OperationResult result)
+        {
+            // CreateNew guarantees the elevated helper will never overwrite an existing or pre-planted file.
+            using var fs = new FileStream(safeResultPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            using var writer = new StreamWriter(fs, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            writer.Write(JsonSerializer.Serialize(result));
         }
     }
 }

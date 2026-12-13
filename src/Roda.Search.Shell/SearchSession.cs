@@ -593,15 +593,16 @@ namespace Roda.Search.Shell
             {
                 details += ", " + hit.ModifiedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm");
             }
-            return new SearchRow
+            var row = new SearchRow
             {
                 Kind = SearchRowKind.File,
                 Title = hit.Name,
                 Subtitle = hit.Folder + "  (" + details + ")",
                 ToolTip = path,
-                Icon = SafeIcon(path, hit.IsDirectory),
                 Payload = hit
             };
+            LoadIcon(row, path, hit.IsDirectory);
+            return row;
         }
 
         private static System.Windows.Media.ImageSource SafeIcon(ApplicationInfo app)
@@ -610,16 +611,30 @@ namespace Roda.Search.Shell
             catch { return null; }
         }
 
-        private static System.Windows.Media.ImageSource SafeIcon(string path, bool isDirectory)
+        /// <summary>2833 (B2, 12 Dec 2026): a file's icon comes through other programs' icon handlers. It is loaded on
+        /// Roda's icon worker (a time limit per icon, plain icons for a kind of file that missed twice), no longer on
+        /// the UI thread while the list is filled; the row shows it when it comes.</summary>
+        private static void LoadIcon(SearchRow row, string path, bool isDirectory)
         {
-            try
+            IconWork.Shared.Run(IconWork.KindOf(path, isDirectory), () =>
             {
-                return IconImageConverter.GetImageFromAssociatedIcon(path, ManagedShell.Common.Enums.IconSize.Large);
-            }
-            catch
+                var icon = IconImageConverter.GetImageFromAssociatedIcon(path, ManagedShell.Common.Enums.IconSize.Large);
+                if (icon != null && !icon.IsFrozen && icon.CanFreeze) icon.Freeze();
+                return icon;
+            }).ContinueWith(done =>
             {
-                return null;
-            }
+                System.Windows.Media.ImageSource icon = done.Status == TaskStatus.RanToCompletion ? done.Result : null;
+                if (icon == null)
+                {
+                    try
+                    {
+                        icon = IconImageConverter.GetDefaultIcon();   // the plain icon, as for a program without one
+                        if (icon != null && !icon.IsFrozen && icon.CanFreeze) icon.Freeze();
+                    }
+                    catch (Exception ex) { ShellLogger.Debug($"SearchSession: no plain icon either: {ex.Message}"); }
+                }
+                if (icon != null) row.Icon = icon;
+            }, TaskScheduler.Default);
         }
 
         // ---- choosing a row ----

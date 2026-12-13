@@ -342,6 +342,16 @@ namespace Roda.Common
             set => Set(ref _showRodaBarButtonNames, value);
         }
 
+        // Roda addition (12 Dec 2026, 2680A; Erlend: "The setting would have been A, but B is the default"): the names beside
+        // the icons on the menu bar's five fixed buttons (Roda menu, Programs, Places, Machines, Settings). Off: icons only,
+        // the names in the tooltips, as 2616A. Settings > Menu bar > Appearance.
+        private bool _showMenuBarButtonNames = false;
+        public bool ShowMenuBarButtonNames
+        {
+            get => _showMenuBarButtonNames;
+            set => Set(ref _showMenuBarButtonNames, value);
+        }
+
         // Roda addition (8 Dec 2026, Erlend: "Switch off by default (it's not doing anything right now, need to build a task
         // switcher for Roda later)"): the Switch button on RodaBar. Off by default; Settings > Taskbar turns it on.
         private bool _showRodaBarSwitch = false;

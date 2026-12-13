@@ -13,6 +13,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -91,7 +92,7 @@ namespace Roda.FeatureDesktops
             {
                 try
                 {
-                    foreach (FeatureBar bar in _bars.Where(b => IsAi(b.Desktop))) bar.SetQuota(AiQuota(true));
+                    foreach (FeatureBar bar in _bars.Where(b => IsAi(b.Desktop))) { bar.SetQuota(AiQuota(true)); bar.SetJobs(AiJobs(true)); }
                 }
                 catch (Exception ex) { Debug.WriteLine("Feature desktops: AI quota: " + ex.Message); }
             };
@@ -122,6 +123,48 @@ namespace Roda.FeatureDesktops
                 _quotaReadAt = t;
             }
             return AiQuotaBar.From(_quotaReading, DateTimeOffset.Now);
+        }
+
+        private JobQueueSnapshot _jobsSnapshot;
+        private DateTime _jobsReadAt;
+
+        /// <summary>2754B: the Code bar's Jobs list now, from Spoke-Struo's dispatcher folder. The folder is read at most
+        /// every 5 seconds (several bars may ask), always by the 30-second timer and when the list opens.</summary>
+        private JobQueueSnapshot AiJobs(bool reread = false)
+        {
+            DateTime t = DateTime.UtcNow;
+            if (reread || _jobsSnapshot == null || t - _jobsReadAt > TimeSpan.FromSeconds(5))
+            {
+                try { _jobsSnapshot = JobQueue.Read(JobQueue.DefaultRoot(), DateTime.Now); }
+                catch (Exception ex) { Debug.WriteLine("Feature desktops: job queue: " + ex.Message); _jobsSnapshot = new JobQueueSnapshot { FolderMissing = true }; }
+                _jobsReadAt = t;
+            }
+            return _jobsSnapshot;
+        }
+
+        /// <summary>2754B: Allow (allow = true) or Cancel for a job in the Jobs list: the job's file changes, and every Code
+        /// bar shows the queue again. A job that started in the meantime is left as it is; the list shows where it is now.</summary>
+        private void AiJobAction(FeatureBar bar, string id, bool allow)
+        {
+            try
+            {
+                bool ok = allow ? JobQueue.Allow(JobQueue.DefaultRoot(), id, DateTime.Now) : JobQueue.Cancel(JobQueue.DefaultRoot(), id, DateTime.Now);
+                if (!ok) Debug.WriteLine("Feature desktops: job " + id + " is not in the queue any more");
+            }
+            catch (Exception ex) { Debug.WriteLine("Feature desktops: job " + id + ": " + ex.Message); }
+            JobQueueSnapshot s = AiJobs(true);
+            foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+        }
+
+        /// <summary>The New job form's Queue job: writes the job's file (JobQueue.Enqueue), and every Code bar shows the queue
+        /// again. Returns an error for the form to show, or null.</summary>
+        private string AiJobCreate(NewJob job)
+        {
+            try { JobQueue.Enqueue(JobQueue.DefaultRoot(), job, DateTime.Now); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return $"The job could not be saved: {ex.Message}"; }
+            JobQueueSnapshot s = AiJobs(true);
+            foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+            return null;
         }
 
         /// <summary>1981C: the AI desktop's large window takes a send, or 0 without an AI desktop.</summary>

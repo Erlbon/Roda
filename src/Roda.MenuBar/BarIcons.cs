@@ -1,6 +1,8 @@
 // Roda addition (10 Dec 2026, card 2616A). Licensed under the Apache License 2.0, like the rest of this tree. The
 // menu bar's left side as icon buttons: about 30 DIP, in a thin box, the name in the tooltip. Desktop build only.
+// 12 Dec 2026 (2680A): a setting puts the name beside the icon; off by default.
 #if !RODAPE
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -15,27 +17,67 @@ namespace Roda.MenuBar
 
         private static readonly Thickness ButtonMargin = new Thickness(BarLayout.IconButtonGap / 2, 2, BarLayout.IconButtonGap / 2, 2);
 
+        /// <summary>What a button was made from, so the name can be put beside the icon and taken away again.</summary>
+        private sealed class Parts
+        {
+            public UIElement Icon;
+            public string Name;
+            public StackPanel Row;
+        }
+
+        private static readonly ConditionalWeakTable<MenuItem, Parts> Made = new ConditionalWeakTable<MenuItem, Parts>();
+
         /// <summary>Turns a left-side word menu into an icon button: the named icon alone, from the icon set in use
-        /// (IconSets), the name as tooltip and screen-reader name. The menu opens as before.</summary>
-        public static void MakeIconButton(MenuItem item, string name, string icon)
+        /// (IconSets), the name as tooltip and screen-reader name. The menu opens as before. With
+        /// <paramref name="showName"/> (2680A) the name stands beside the icon.</summary>
+        public static void MakeIconButton(MenuItem item, string name, string icon, bool showName = false)
         {
             if (item == null) return;
-            item.Header = IconSets.Icon(icon);
+            Made.AddOrUpdate(item, new Parts { Icon = IconSets.Icon(icon), Name = name });
             StyleButton(item, name);
+            ShowName(item, showName);
         }
 
         /// <summary>The Roda menu's button: the wheel in the menu bar's text colour (MenuItemForeground), like the words. Roda change
         /// (10 Dec 2026, 2593A, replacing 2593B): it was in the highlight colour; Erlend, "I thought the roda icon was
         /// going to turn white?", then "Yes, white". Orange is kept for the things that matter. 11 Dec 2026: the
         /// loading screen's wheel with eight spokes, as large as the icons beside it.</summary>
-        public static void MakeWheelButton(MenuItem item, string name)
+        public static void MakeWheelButton(MenuItem item, string name, bool showName = false)
         {
             if (item == null) return;
             var mark = new WheelMark { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             mark.SetResourceReference(WheelMark.InkProperty, "MenuItemForeground");   // the bar's text colour (2593A)
             mark.SetResourceReference(WheelMark.HubProperty, "Icon.WheelHub");   // only the coloured set has one
-            item.Header = mark;
+            Made.AddOrUpdate(item, new Parts { Icon = mark, Name = name });
             StyleButton(item, name);
+            ShowName(item, showName);
+        }
+
+        /// <summary>2680A: the name beside the icon (on), or the icon alone with the name in the tooltip (off). A button
+        /// that BarIcons did not make is left as it is.</summary>
+        public static void ShowName(MenuItem item, bool show)
+        {
+            if (item == null || !Made.TryGetValue(item, out var parts)) return;
+
+            item.Header = null;   // the icon can have one parent only
+            if (parts.Row != null) parts.Row.Children.Clear();
+
+            if (!show)
+            {
+                item.Header = parts.Icon;
+                item.Width = BarLayout.IconButtonWidth;
+                item.Padding = new Thickness(0);
+                return;
+            }
+
+            var label = new TextBlock { Text = parts.Name, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "MenuItemForeground");   // the bar's text colour, like the old words
+            parts.Row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            parts.Row.Children.Add(parts.Icon);
+            parts.Row.Children.Add(label);
+            item.Header = parts.Row;
+            item.Width = double.NaN;   // as wide as the icon and the name
+            item.Padding = new Thickness(5, 0, 8, 0);
         }
 
         public static void StyleButton(MenuItem item, string name)

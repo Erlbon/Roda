@@ -6,21 +6,31 @@ PowerToys (915). Written 9 Dec 2026; run it on the PC that hosts the Hyper-V VM,
 the VM and its screen).
 
 Scripts: `dev/vm-shell-test/Host-RodaVm.ps1` (on the host) and `dev/vm-shell-test/Test-RodaShell.ps1` (in the VM).
-Neither has been run yet: the first run is also the scripts' own test, so expect to fix small things on the way.
+Prepare was run on 12 Dec 2026 and works; the test script itself has not been run yet.
 
 ## What it needs
 
-- A Windows 11 Hyper-V VM, signed in once as a local test user, with Guest Services on (PowerShell Direct).
+- A Windows 11 Hyper-V VM with a local test user that has no password and signs in automatically (a test VM needs
+  no password, and nobody has to type one). The test user's name goes to `-TestUser` (default `rodatest`).
 - A Roda build for the VM: the publish folder with `Roda.exe` (x64).
-- An elevated PowerShell on the host. Optional: a USB stick or a spare VHD (B17), an .iso (B18), and in Roda's
-  Settings the Developer tools tick, so the script can read Roda's status and log through `Roda.exe /ctl`.
+- A PowerShell on the host with the Hyper-V module. Where scripts are blocked, start it as
+  `powershell -NoProfile -ExecutionPolicy Bypass -File .\Host-RodaVm.ps1 ...`. Optional: a USB stick or a spare
+  VHD (B17), an .iso (B18), and in Roda's Settings the Developer tools tick, so the script can read Roda's status
+  and log through `Roda.exe /ctl`.
+
+Collect, Explorer and Tailscaled still use PowerShell Direct, and Windows refuses that for a user without a
+password. Until they move to another way, copy results by hand and restore the checkpoint instead of `-Action
+Explorer`.
 
 ## Steps
 
 1. **Prepare** (host): `.\Host-RodaVm.ps1 -Action Prepare -VMName <vm> -RodaFolder <publish folder>`.
-   It checkpoints the VM ("Before Roda shell test"), copies Roda and the test script to `C:\RodaTest`, and sets
-   the test user's `Shell` value to `C:\RodaTest\Roda\Roda.exe`, the change `Roda.exe /makeshell` makes.
-2. **Sign out and in** (VM), without Shift. Note how long it takes until Roda's bars are up.
+   It checkpoints the VM ("Before Roda shell test"), copies Roda zipped, `Prepare-InVm.ps1` and the test script to
+   `C:\RodaTest` with Copy-VMFile (Hyper-V's guest services, no password), puts a one-line starter in the test
+   user's Startup folder and restarts the VM. At the automatic sign-in `Prepare-InVm.ps1` unpacks Roda, sets the
+   test user's `Shell` value to `C:\RodaTest\Roda\Roda.exe` (the change `Roda.exe /makeshell` makes), writes
+   `C:\RodaTest\prepare.log` and restarts Windows again.
+2. **Roda starts** at the next automatic sign-in. Note how long it takes until Roda's bars are up.
 3. **Run the test** (VM, a normal Windows PowerShell 5.1 window, opened with Win+R or Ctrl+Shift+Esc > Run new task):
    `powershell -ExecutionPolicy Bypass -File C:\RodaTest\Test-RodaShell.ps1`.
    It gathers the facts first, then goes through the checks one by one: it says what it will do, presses the keys

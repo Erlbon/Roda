@@ -495,6 +495,11 @@
                     </CheckBox>
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Appearance)}"
                                Style="{StaticResource SettingGroupHeader}" />
+                    <!-- 12 Dec 2026, 2680A: the names beside the menu bar's five fixed icons; off by default -->
+                    <CheckBox IsChecked="{Binding Path=ShowMenuBarButtonNames, UpdateSourceTrigger=PropertyChanged}"
+                              Name="chkShowMenuBarButtonNames">
+                        <Label Content="Show the names beside the icons on the menu bar (Roda menu, Programs, Places, Machines, Settings)" />
+                    </CheckBox>
                     <CheckBox IsChecked="{Binding Path=EnableMenuBarAutoHide, UpdateSourceTrigger=PropertyChanged}"
                               Name="chkEnableMenuBarAutoHide">
                         <Label Content="{Binding Path=(l10n:DisplayString.sSettings_MenuBar_EnableMenuBarAutoHide)}" />

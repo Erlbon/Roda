@@ -8,13 +8,11 @@
 name: Build
 
 # Erlend, 6 Dec 2026: "I don't think github should be building anything of Roda before we release a build" (commit
-# a473b7e). The first releases came on 6 and 7 Dec, so it builds now: on pushes to main, on pull requests to main, and
-# by hand (Actions > Build > Run workflow). Runs only once GitHub Actions is turned on in the repository's settings.
+# a473b7e). Erlend, 12 Dec 2026: "we wanted to turn off ALL the auto-builds for Roda" ("we build locally"): it builds
+# only by hand (Actions > Build > Run workflow), for a release. Every change is built and tested on the PC before it is
+# pushed: the hooks in .githooks (git config core.hooksPath .githooks). Runs only once GitHub Actions is turned on in
+# the repository's settings.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -32,7 +30,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # Nerdbank.GitVersioning counts commits for the version number
-          submodules: true # Spokes/Spoke-Capio (programs), Spoke-Fanum (screen grabber), Spoke-Indago (file search)
+          submodules: true # Spokes/Spoke-Capio (programs), Spoke-Fanum (screen grabber), Spoke-Indago (file search), Spoke-Otium (console games)
 
       - uses: actions/setup-dotnet@v4
         with:
