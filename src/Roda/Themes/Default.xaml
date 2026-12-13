@@ -57,6 +57,7 @@
     <SolidColorBrush Color="#FFD8DDE6" x:Key="RodaBarText" />
     <SolidColorBrush Color="#FFFFFFFF" x:Key="RodaBarActiveText" />
     <SolidColorBrush Color="#FF8A93A5" x:Key="RodaBarMuted" />
+    <SolidColorBrush Color="#FF12171F" x:Key="RodaBarDial" />   <!-- the Minimal clock's dial -->
     <SolidColorBrush Color="#FF4A1F22" x:Key="RodaBarHung" />
     <SolidColorBrush Color="#FF8A3A3F" x:Key="RodaBarHungLine" />
     <SolidColorBrush Color="#FFF0C8C8" x:Key="RodaBarHungText" />

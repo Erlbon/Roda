@@ -1,4 +1,4 @@
-// Roda addition (13 Dec 2026, 2938A): what the Files menu reads from a folder (FilesScan.cs).
+// Roda addition (13 Dec 2026, 2990A): what the Files menu reads from a folder (FilesScan.cs).
 using System;
 using System.IO;
 using System.Linq;

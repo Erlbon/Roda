@@ -508,6 +508,100 @@ namespace Roda.Machines.Tests
         }
     }
 
+    // Slice 3 (13 Dec 2026): Containers, the Tailscale box, running time and memory, folding boxes.
+    public class SliceThreeTests
+    {
+        private const string TailnetJson = @"{""BackendState"":""Running"",""Self"":{""HostName"":""this-pc"",""Online"":true},
+            ""Peer"":{""a"":{""HostName"":""nas"",""DNSName"":""nas.example.ts.net."",""OS"":""linux"",""Online"":true,""TailscaleIPs"":[""100.64.0.5"",""fd7a::5""]},
+                      ""b"":{""HostName"":""laptop"",""DNSName"":""laptop.example.ts.net."",""OS"":""windows"",""Online"":false,""TailscaleIPs"":[""100.64.0.9""]}}}";
+
+        private static Machine Wsl(string name, int version) =>
+            new Machine { Id = "wsl:" + name, Kind = MachineKind.Wsl, InternalName = name, State = MachineState.Off, WslVersion = version };
+
+        private static Machine Remote(string address, string protocol = "ssh") =>
+            new Machine { Id = "remote:" + address, Kind = protocol == "rdp" ? MachineKind.Rdp : MachineKind.Ssh, InternalName = address, Remote = new RemoteComputer { Protocol = protocol, Name = address, Address = address } };
+
+        [Fact]
+        public void WslOneSitsWithTheContainersAndWslTwoStaysAVirtualMachine()
+        {
+            var snap = new MachinesSnapshot { Wsl = { Wsl("old", 1), Wsl("new", 2) } };
+            var view = MachinesPanelModel.Build(snap, new MachinesData(), null);
+            Assert.Equal(new[] { "new" }, view.Boxes.Single(b => b.Kind == PanelBoxKind.VirtualMachines).Lines.Select(l => l.Machine.InternalName));
+            var container = view.Boxes.Single(b => b.Kind == PanelBoxKind.Containers).Lines.Single();
+            Assert.Equal("old", container.Machine.InternalName);
+            Assert.Equal("WSL 1", container.Marks.Single());
+        }
+
+        [Fact]
+        public void TheTailnetIsReadAndAStoppedOrSignedOutTailscaleGivesNothing()
+        {
+            var peers = Tailscale.ParsePeers(TailnetJson);
+            Assert.Equal(new[] { "nas", "laptop" }, peers.Select(p => p.HostName));   // online first
+            Assert.Equal("nas.example.ts.net", peers[0].DnsName);
+            Assert.False(peers[1].Online);
+            Assert.Null(Tailscale.ParsePeers(@"{""BackendState"":""NeedsLogin"",""Peer"":{}}"));
+            Assert.Null(Tailscale.ParsePeers("not json"));
+            Assert.Null(Tailscale.ParsePeers(null));
+        }
+
+        [Theory]
+        [InlineData("nas", true)]
+        [InlineData("NAS:2222", true)]
+        [InlineData("nas.example.ts.net", true)]
+        [InlineData("100.64.0.5", true)]
+        [InlineData("nas2", false)]
+        [InlineData("", false)]
+        public void ASavedAddressIsAPeerByNameOrAddress(string saved, bool expected)
+        {
+            Assert.Equal(expected, Tailscale.ParsePeers(TailnetJson)[0].Matches(saved));
+        }
+
+        [Fact]
+        public void ASavedComputerOnTheTailnetTakesTheOnlineDotAndLeavesTheTailscaleBox()
+        {
+            var snap = new MachinesSnapshot { TailscalePeers = Tailscale.ParsePeers(TailnetJson), Remote = { Remote("nas"), Remote("elsewhere") } };
+            var view = MachinesPanelModel.Build(snap, new MachinesData(), null);
+            var outgoing = view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Lines;
+            var nas = outgoing.Single(l => l.Machine.InternalName == "nas");
+            Assert.True(nas.HasDot);
+            Assert.True(nas.On);
+            Assert.Contains("Tailscale", nas.Marks);
+            Assert.False(outgoing.Single(l => l.Machine.InternalName == "elsewhere").HasDot);
+            Assert.Equal(new[] { "laptop" }, view.Boxes.Single(b => b.Kind == PanelBoxKind.Tailscale).Lines.Select(l => l.Peer.HostName));
+        }
+
+        [Fact]
+        public void NoTailscaleBoxWithoutTailscaleOrWhenATagNarrowsThePanel()
+        {
+            Assert.DoesNotContain(MachinesPanelModel.Build(new MachinesSnapshot(), new MachinesData(), null).Boxes, b => b.Kind == PanelBoxKind.Tailscale);
+            var snap = new MachinesSnapshot { TailscalePeers = Tailscale.ParsePeers(TailnetJson) };
+            Assert.DoesNotContain(MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { Tag = "Work" }).Boxes, b => b.Kind == PanelBoxKind.Tailscale);
+            var found = MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { Search = "lapt" });
+            Assert.Equal("laptop", found.Boxes.Single(b => b.Kind == PanelBoxKind.Tailscale).Lines.Single().Peer.HostName);
+        }
+
+        [Fact]
+        public void AFoldedBoxIsMarkedAndTakesNoRoomInTheColumns()
+        {
+            var snap = new MachinesSnapshot { Wsl = { Wsl("new", 2), Wsl("other", 2) }, Remote = { Remote("a"), Remote("b"), Remote("c") } };
+            var data = new MachinesData { FoldedBoxes = { nameof(PanelBoxKind.Outgoing) } };
+            var view = MachinesPanelModel.Build(snap, data, null);
+            Assert.True(view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Folded);
+            Assert.False(view.Boxes.Single(b => b.Kind == PanelBoxKind.VirtualMachines).Folded);
+            Assert.NotEqual(view.Signature, MachinesPanelModel.Build(snap, new MachinesData(), null).Signature);
+        }
+
+        [Fact]
+        public void RunningTextSaysHowLongAndHowMuchMemoryWhereKnown()
+        {
+            var now = new DateTime(2026, 12, 13, 12, 0, 0);
+            Assert.Equal("up 5 min", RunningText.Of(new Machine { Started = now.AddMinutes(-5) }, now));
+            Assert.Equal("up 2 h 5 min, 2 GB", RunningText.Of(new Machine { Started = now.AddMinutes(-125), MemoryBytes = 2_000_000_000 }, now));
+            Assert.Equal("up 3 d 4 h", RunningText.Of(new Machine { Started = now.AddHours(-76) }, now));
+            Assert.Equal("", RunningText.Of(new Machine(), now));
+        }
+    }
+
     // Slice 2 (13 Dec 2026): the New machine window's facts, the programs a computer opens with, and Remote Desktop setup.
     public class SliceTwoTests
     {
@@ -638,6 +732,184 @@ namespace Roda.Machines.Tests
             Assert.Contains("fDenyTSConnections -Value 1", script);
             Assert.Contains("Disable-NetFirewallRule", script);
             Assert.Throws<ArgumentException>(() => RemoteDesktopSetup.BuildScript(new RemoteDesktopChange { On = true, Private = false }));
+        }
+    }
+
+    public class SliceFourTests
+    {
+        private static Machine Entry(RemoteComputer pc) => new Machine { Id = "remote:" + pc.Id, Kind = pc.Kind, InternalName = pc.Address, Remote = pc };
+
+        private static Machine Vm(string name, MachineState state) =>
+            new Machine { Id = "hyperv:" + name, Kind = MachineKind.HyperV, InternalName = name, State = state };
+
+        [Fact]
+        public void ADatabaseAndAFileServerAreSavedEntriesInTheirOwnPlace()
+        {
+            var db = Entry(new RemoteComputer { Protocol = "postgresql", Name = "Orders", Address = "db.example" });
+            var ftp = Entry(new RemoteComputer { Protocol = "sftp", Name = "Drop", Address = "files.example" });
+            var rdp = Entry(new RemoteComputer { Protocol = "rdp", Name = "Office", Address = "pc.example" });
+            Assert.Equal(MachineKind.Database, db.Kind);
+            Assert.Equal(MachineKind.FileServer, ftp.Kind);
+            Assert.True(db.IsRemote && ftp.IsRemote);
+            Assert.False(db.IsRemoteComputer || ftp.IsRemoteComputer);
+            Assert.True(rdp.IsRemoteComputer);
+
+            var snap = new MachinesSnapshot { Remote = { db, ftp, rdp } };
+            var view = MachinesPanelModel.Build(snap, new MachinesData(), null);
+            var outgoing = view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Lines.Select(l => l.Machine).ToList();
+            Assert.Contains(db, outgoing);
+            Assert.Contains(rdp, outgoing);
+            Assert.DoesNotContain(ftp, outgoing);
+            var files = view.Boxes.Single(b => b.Kind == PanelBoxKind.FileServers);
+            Assert.Equal(ftp, files.Lines.Single().Machine);
+            Assert.Equal("SFTP", files.Lines.Single().Marks.Single());
+            Assert.Equal("SQL Server", ServerProtocols.Mark("sqlserver"));
+        }
+
+        [Fact]
+        public void APinnedMachineStaysInTheBandWhenOffAndASavedEntryNeverGetsThere()
+        {
+            var off = Vm("Lab", MachineState.Off);
+            var running = Vm("Win11", MachineState.Running);
+            var other = Vm("Spare", MachineState.Off);
+            var rdp = Entry(new RemoteComputer { Protocol = "rdp", Name = "Office", Address = "pc.example" });
+            var snap = new MachinesSnapshot { VirtualMachines = { off, running, other }, Remote = { rdp } };
+            var data = new MachinesData { Pinned = { off.Id, rdp.Id } };
+            var band = MachinesPanelModel.Build(snap, data, null).Band;
+            Assert.Equal(new[] { "Lab", "Win11" }, band.Select(m => m.InternalName).OrderBy(n => n));
+        }
+
+        [Fact]
+        public void SmallButtonsAppearOnlyWhereTheyWork()
+        {
+            var qemu = new Machine { Id = "qemu:d", Kind = MachineKind.Qemu, InternalName = "d", State = MachineState.Running, SpicePort = 5930, VncPort = 5901 };
+            var off = new Machine { Id = "qemu:o", Kind = MachineKind.Qemu, InternalName = "o", State = MachineState.Off, SpicePort = 5930, VncPort = 5901 };
+            var ssh = new Machine { Id = "remote:s", Kind = MachineKind.Ssh, InternalName = "s", Remote = new RemoteComputer { Protocol = "ssh", Address = "s" } };
+            var rdp = new Machine { Id = "remote:r", Kind = MachineKind.Rdp, InternalName = "r", Remote = new RemoteComputer { Protocol = "rdp", Address = "r" } };
+            var snap = new MachinesSnapshot { QemuMachines = { qemu, off }, Remote = { ssh, rdp } };
+            var lines = MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { SpiceViewerFound = true }).Boxes.SelectMany(b => b.Lines).Where(l => l.Machine != null).ToDictionary(l => l.Machine.InternalName);
+            Assert.Equal(new[] { LineButton.Screen, LineButton.Quadrum }, lines["d"].Buttons);
+            Assert.Empty(lines["o"].Buttons);
+            Assert.Equal(new[] { LineButton.Files }, lines["s"].Buttons);
+            Assert.Empty(lines["r"].Buttons);
+
+            var noViewer = MachinesPanelModel.Build(snap, new MachinesData(), null).Boxes.SelectMany(b => b.Lines).Single(l => l.Machine == qemu);
+            Assert.Equal(new[] { LineButton.Quadrum }, noViewer.Buttons);
+        }
+
+        [Fact]
+        public void EachKindOfEntryGetsItsProgramsAndTheChosenOneWins()
+        {
+            Assert.Equal(new[] { "ssms", "dbeaver" }, ClientPrograms.For("sqlserver").Select(p => p.Id));
+            Assert.Equal(new[] { "dbeaver" }, ClientPrograms.For("postgresql").Select(p => p.Id));
+            Assert.Equal(new[] { "explorer" }, ClientPrograms.For("smb").Select(p => p.Id));
+            Assert.Equal(new[] { "winscp" }, ClientPrograms.For("webdav").Select(p => p.Id));
+
+            var pc = new RemoteComputer { Protocol = "sqlserver", Address = "db" };
+            Func<ClientProgram, bool> both = p => true;
+            Assert.Equal("ssms", ClientPrograms.Choose(pc, new MachinesData(), both).Id);
+            Assert.Equal("dbeaver", ClientPrograms.Choose(pc, new MachinesData { DefaultPrograms = { ["sqlserver"] = "dbeaver" } }, both).Id);
+            Assert.Equal("dbeaver", ClientPrograms.Choose(pc, new MachinesData(), p => p.Id == "dbeaver").Id);
+            Assert.Null(ClientPrograms.Choose(pc, new MachinesData(), p => false));
+        }
+
+        [Fact]
+        public void TheCommandLinesCarryNoPasswordAndRefuseAnythingUnsafe()
+        {
+            var pc = new RemoteComputer { Protocol = "sqlserver", Name = "Orders", Address = "db.example", Port = 1444, Path = "shop", User = "anna" };
+            Assert.Equal(new[] { "-S", "db.example,1444", "-d", "shop", "-U", "anna" }, ClientPrograms.SsmsArguments(pc));
+            Assert.Equal(new[] { "-S", "db.example" }, ClientPrograms.SsmsArguments(new RemoteComputer { Protocol = "sqlserver", Address = "db.example" }));
+
+            var dbeaver = ClientPrograms.DbeaverArguments(pc);
+            Assert.Equal("-con", dbeaver[0]);
+            Assert.Contains("host=db.example|port=1444|database=shop|user=anna|name=Orders|connect=true", dbeaver[1]);
+            Assert.DoesNotContain("password", dbeaver[1], StringComparison.OrdinalIgnoreCase);
+
+            Assert.Throws<ArgumentException>(() => ClientPrograms.SsmsArguments(new RemoteComputer { Protocol = "sqlserver", Address = "db -x calc" }));
+            Assert.Throws<ArgumentException>(() => ClientPrograms.DbeaverArguments(new RemoteComputer { Protocol = "postgresql", Address = "db", Path = "a|b" }));
+        }
+
+        [Fact]
+        public void AFileServerBecomesALinkOrAShareAndKeepsItsFolder()
+        {
+            Assert.Equal("sftp://anna@files.example:2222/in/my%20docs",
+                ClientPrograms.FileUrl(new RemoteComputer { Protocol = "sftp", Address = "files.example", Port = 2222, User = "anna", Path = "in/my docs" }));
+            Assert.Equal("ftpes://files.example/", ClientPrograms.FileUrl(new RemoteComputer { Protocol = "ftps", Address = "files.example" }));
+            Assert.Equal("https://dav.example/", ClientPrograms.FileUrl(new RemoteComputer { Protocol = "webdav", Address = "dav.example" }));
+            Assert.Equal(@"\\nas\media\films", ClientPrograms.SharePath(new RemoteComputer { Protocol = "smb", Address = "nas", Path = "media/films" }));
+            Assert.Equal(@"\\nas", ClientPrograms.SharePath(new RemoteComputer { Protocol = "smb", Address = "nas" }));
+        }
+
+        [Fact]
+        public void AProgramIsFoundInAFolderWithAVersionInItsName()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "roda-slice4-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string ide = Path.Combine(root, "Microsoft SQL Server Management Studio 21", "Common7", "IDE");
+                Directory.CreateDirectory(ide);
+                File.WriteAllText(Path.Combine(ide, "Ssms.exe"), "");
+                var patterns = new[] { "Microsoft SQL Server Management Studio */Common7/IDE" };
+                Assert.Equal(Path.Combine(ide, "Ssms.exe"), ClientPrograms.FindUnder(root, patterns, "Ssms.exe"));
+                Assert.Null(ClientPrograms.FindUnder(root, new[] { "Nothing */Common7/IDE" }, "Ssms.exe"));
+            }
+            finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+        }
+
+        [Fact]
+        public void ACitrixEntryIsOutgoingAndOpensOnlyAnIcaFileOrAWebAddress()
+        {
+            var ica = Entry(new RemoteComputer { Protocol = "ica", Name = "Work desktop", Address = "work.ica" });
+            Assert.Equal(MachineKind.Ica, ica.Kind);
+            Assert.True(ica.IsRemote);
+            Assert.False(ica.IsRemoteComputer);
+            var view = MachinesPanelModel.Build(new MachinesSnapshot { Remote = { ica } }, new MachinesData(), null);
+            var line = view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Lines.Single(l => l.Machine == ica);
+            Assert.Equal("ICA", line.Marks.Single());
+
+            Assert.Equal("work.ica", ClientPrograms.IcaTarget(new RemoteComputer { Address = " work.ica " }, f => f == "work.ica"));
+            Assert.Equal("https://workspace.example/", ClientPrograms.IcaTarget(new RemoteComputer { Address = "https://workspace.example" }, f => false));
+            Assert.Throws<FileNotFoundException>(() => ClientPrograms.IcaTarget(new RemoteComputer { Address = "gone.ICA" }, f => false));
+            Assert.Throws<ArgumentException>(() => ClientPrograms.IcaTarget(new RemoteComputer { Address = "file:///etc/x" }, f => true));
+            Assert.Throws<ArgumentException>(() => ClientPrograms.IcaTarget(new RemoteComputer { Address = "calc.exe" }, f => true));
+        }
+
+        [Fact]
+        public void BoxColoursFollowTheChoiceAndFallBackToTheBoxsOwnDefault()
+        {
+            var data = new MachinesData();
+            Assert.Equal("green", BoxColourSet.Of(data, PanelBoxKind.Outgoing).Id);
+            Assert.Equal("blue", BoxColourSet.Of(data, PanelBoxKind.FileServers).Id);
+            Assert.Null(BoxColourSet.Of(data, PanelBoxKind.VirtualMachines));
+            data.BoxColours["Outgoing"] = "rose";
+            Assert.Equal("rose", BoxColourSet.Of(data, PanelBoxKind.Outgoing).Id);
+            data.BoxColours["Outgoing"] = BoxColourSet.Default;
+            Assert.Equal("green", BoxColourSet.Of(data, PanelBoxKind.Outgoing).Id);
+            data.BoxColours["Outgoing"] = "gone";
+            Assert.Equal("green", BoxColourSet.Of(data, PanelBoxKind.Outgoing).Id);
+
+            // the Programs menu's boxes: the theme's own ground until a colour is chosen (2979B)
+            Assert.Null(BoxColourSet.Named(data, BoxColourSet.ProgramsBox, null));
+            data.BoxColours[BoxColourSet.ProgramsBox] = "teal";
+            Assert.Equal("teal", BoxColourSet.Named(data, BoxColourSet.ProgramsBox, null).Id);
+            data.BoxColours[BoxColourSet.ProgramsBox] = BoxColourSet.Default;
+            Assert.Null(BoxColourSet.Named(data, BoxColourSet.ProgramsBox, null));
+        }
+
+        [Fact]
+        public void PinsAndColoursSurviveASaveAndLoad()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-slice4-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string file = Path.Combine(dir, "machines.json");
+                new MachinesStore(file).Update(d => { d.Pinned.Add("hyperv:Lab"); d.BoxColours["Tools"] = "teal"; d.Computers.Add(new RemoteComputer { Protocol = "sqlserver", Address = "db", Path = "shop" }); });
+                var again = MachinesStore.Load(file);
+                Assert.Equal(new[] { "hyperv:Lab" }, again.Pinned);
+                Assert.Equal("teal", again.BoxColours["Tools"]);
+                Assert.Equal("shop", again.Computers.Single().Path);
+            }
+            finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
         }
     }
 }

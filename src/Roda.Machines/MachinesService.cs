@@ -34,6 +34,9 @@ namespace Roda.Machines
 
         public int RemoteDesktopPort { get; set; } = 3389;
 
+        /// <summary>The computers on the tailnet, or null when Tailscale is not installed, running and signed in.</summary>
+        public List<TailscalePeer> TailscalePeers { get; set; }
+
         public IEnumerable<Machine> All =>
             VirtualMachines.Concat(QemuMachines).Concat(Sandbox != null ? new[] { Sandbox } : Array.Empty<Machine>()).Concat(Wsl).Concat(Remote);
 
@@ -65,6 +68,9 @@ namespace Roda.Machines
 
         /// <summary>1936B alerts (on a worker thread).</summary>
         public event Action<MachineAlert> Alert;
+
+        /// <summary>Returns Roda's active theme name so Quadrum.exe matches Metal Light or Dark (2913A).</summary>
+        public Func<string> QuadrumTheme { get; set; }
 
         /// <summary>Starts the background reading: every <paramref name="period"/>, for the alerts.</summary>
         public void Start(TimeSpan period)
@@ -104,6 +110,7 @@ namespace Roda.Machines
                     try { snap.Qemu = QemuFinder.Find(Store.Data.QemuPath); } catch { }
                     snap.WhpxOn = Whpx.IsAvailable();
                     (snap.RemoteDesktopOn, snap.RemoteDesktopPort) = WindowsRemoteDesktop.Read();
+                    try { snap.TailscalePeers = Tailscale.Read(); } catch { }
                     _fullDone = true;
                 }
                 else
@@ -114,6 +121,7 @@ namespace Roda.Machines
                     snap.WhpxOn = old.WhpxOn;
                     snap.RemoteDesktopOn = old.RemoteDesktopOn;
                     snap.RemoteDesktopPort = old.RemoteDesktopPort;
+                    snap.TailscalePeers = old.TailscalePeers;
                 }
                 try
                 {
@@ -127,6 +135,7 @@ namespace Roda.Machines
                 }
                 snap.Remote = Store.RemoteMachines();
                 try { Remote.MarkOpenConnections(snap.Remote); } catch { }
+                try { QuadrumLauncher.MarkOpenConnections(snap.Remote); } catch { }
                 Store.Apply(snap.All);
                 ApplyPending(snap);
 
@@ -176,6 +185,7 @@ namespace Roda.Machines
                 {
                     m.ProcessId = b.ProcessId;
                     m.SpicePort = b.SpicePort;
+                    m.VncPort = b.VncPort;
                     m.SaveBlocked = b.SaveBlocked;
                 }
             }
@@ -231,10 +241,26 @@ namespace Roda.Machines
                             StartQemu(m);
                         }
                         break;
+                    case MachineKind.Vnc:
+                        ConnectVncInQuadrum(m);
+                        break;
+                    case MachineKind.Quadrum:
+                        ConnectQuadrumHost(m);
+                        break;
+                    case MachineKind.Rdp:
+                        ConnectRdp(m);
+                        break;
+                    case MachineKind.Database:
+                    case MachineKind.FileServer:
+                        OpenEntry(m);
+                        break;
+                    case MachineKind.Ica:
+                        ClientPrograms.OpenIca(m.Remote);
+                        break;
                     default:
-                        // a Remote Desktop window that is open already comes to the front: a second mstsc to the
-                        // same computer would take over the session and close the first window
-                        if (!Remote.ShowConnection(m)) ClientPrograms.Open(m.Remote, ClientPrograms.Choose(m.Remote, Store.Data, ClientPrograms.IsOnThisPc));
+                        var sshGw = Store.FindGateway(m.Remote?.GatewayId);
+                        if (sshGw != null && sshGw.IsSshJump) Remote.ConnectSsh(m.Remote, sshGw);
+                        else if (!Remote.ShowConnection(m)) ClientPrograms.Open(m.Remote, ClientPrograms.Choose(m.Remote, Store.Data, ClientPrograms.IsOnThisPc));
                         break;
                 }
             }
@@ -244,6 +270,20 @@ namespace Roda.Machines
             }
             Refresh();
         });
+
+        /// <summary>2978A, 2981A: a database or a file server opens in the program chosen for it; with none on the PC an alert
+        /// names the programs that would do.</summary>
+        private void OpenEntry(Machine m)
+        {
+            var program = ClientPrograms.Choose(m.Remote, Store.Data, ClientPrograms.IsOnThisPc);
+            if (program == null)
+            {
+                string names = string.Join(", ", ClientPrograms.For(m.Remote.Protocol).Select(p => p.Name));
+                Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("No program to open {0}", m.DisplayName), Message = MachinesText.L("Install one of these: {0}. \"Open with\" in the ... menu has a link to each.", names), IsFailure = true });
+                return;
+            }
+            ClientPrograms.Open(m.Remote, program);
+        }
 
         /// <summary>Start without connecting (the submenu's Start).</summary>
         public void StartOnly(Machine m) => Task.Run(() =>
@@ -454,6 +494,188 @@ namespace Roda.Machines
                 Report(m, "Could not open {0} in the SPICE viewer", ex.Message);
             }
         });
+
+        /// <summary>"Open in Quadrum" for a running QEMU machine's VNC console (2560A, 2633A, 2910A).</summary>
+        public void OpenQemuInQuadrum(Machine m) => Task.Run(() =>
+        {
+            if (m == null || m.VncPort < 5900)
+            {
+                Report(m, "Could not open {0} in Quadrum", MachinesText.L("The machine was started without a VNC console."));
+                return;
+            }
+            if (QuadrumLauncher.ShowSession(m.Id)) return;
+            string exe = QuadrumLauncher.FindExe();
+            if (exe == null)
+            {
+                Post(new MachineAlert
+                {
+                    Key = "quadrum:missing",
+                    Title = MachinesText.L("Spoke-Quadrum is not installed"),
+                    Message = MachinesText.L("Opening {0} in Roda's own window needs Spoke-Quadrum.", m.DisplayName),
+                    IsFailure = false,
+                    GetPart = "quadrum",
+                });
+                return;
+            }
+            string theme = QuadrumTheme?.Invoke();
+            QuadrumLauncher.StartVncSession(exe, m.Id, m.DisplayName, "127.0.0.1", m.VncPort, theme, exitCode =>
+            {
+                var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => OpenQemuInQuadrum(m));
+                if (alert != null) Post(alert);
+                Refresh();
+            });
+            Refresh();
+        });
+
+        private void ConnectVncInQuadrum(Machine m)
+        {
+            if (m?.Remote == null) return;
+            if (QuadrumLauncher.ShowSession(m.Id)) return;
+            string exe = QuadrumLauncher.FindExe();
+            if (exe == null)
+            {
+                Post(new MachineAlert
+                {
+                    Key = "quadrum:missing",
+                    Title = MachinesText.L("Spoke-Quadrum is not installed"),
+                    Message = MachinesText.L("Connecting to {0} over VNC needs Spoke-Quadrum.", m.DisplayName),
+                    IsFailure = false,
+                    GetPart = "quadrum",
+                });
+                return;
+            }
+            var (host, port) = QuadrumLauncher.ParseHostPort(m.Remote.Address, m.Remote.Port, 5900);
+            if (string.IsNullOrWhiteSpace(host))
+            {
+                Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("No address is set for this computer."), IsFailure = true });
+                return;
+            }
+            var gateway = Store.FindGateway(m.Remote.GatewayId);
+            SshTunnel tunnel = null;
+            if (gateway != null && gateway.IsSshJump)
+            {
+                tunnel = SshTunnel.Open(host, port, gateway, out string tunErr);
+                if (tunnel == null)
+                {
+                    Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = tunErr, IsFailure = true });
+                    return;
+                }
+                host = "127.0.0.1";
+                port = tunnel.LocalPort;
+            }
+            string theme = QuadrumTheme?.Invoke();
+            if (!QuadrumLauncher.StartVncSession(exe, m.Id, m.DisplayName, host, port, theme, exitCode =>
+            {
+                tunnel?.Dispose();
+                var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => Connect(m));
+                if (alert != null) Post(alert);
+                Refresh();
+            }))
+            {
+                tunnel?.Dispose();
+                Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("Quadrum did not start."), IsFailure = true });
+            }
+        }
+
+        private void ConnectRdp(Machine m)
+        {
+            if (m?.Remote == null) return;
+            // Bring an already-open Quadrum or mstsc window to the front before opening a second session
+            if (QuadrumLauncher.ShowSession(m.Id) || Remote.ShowConnection(m)) return;
+
+            var gateway = Store.FindGateway(m.Remote.GatewayId);
+            var (host, port) = QuadrumLauncher.ParseHostPort(m.Remote.Address, m.Remote.Port, 3389);
+
+            // 2567A: RDP behind an SSH jump host -> open a local loopback tunnel with Windows' own ssh.exe
+            SshTunnel tunnel = null;
+            if (gateway != null && gateway.IsSshJump && !string.IsNullOrWhiteSpace(host))
+            {
+                tunnel = SshTunnel.Open(host, port, gateway, out string tunErr);
+                if (tunnel == null)
+                {
+                    Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = tunErr, IsFailure = true });
+                    return;
+                }
+                host = "127.0.0.1";
+                port = tunnel.LocalPort;
+            }
+
+            string exe = QuadrumLauncher.FindExe();
+            if (exe != null && string.IsNullOrWhiteSpace(m.Remote.RdpFile))
+            {
+                if (!string.IsNullOrWhiteSpace(host))
+                {
+                    string theme = QuadrumTheme?.Invoke();
+                    if (QuadrumLauncher.StartRdpSession(
+                        exe, m.Id, m.DisplayName, host, port, m.Remote.User, m.Remote.Devices, theme,
+                        exitCode =>
+                        {
+                            tunnel?.Dispose();
+                            var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => Connect(m));
+                            if (alert != null) Post(alert);
+                            Refresh();
+                        },
+                        m.Remote.Screens,
+                        gateway))
+                    {
+                        return;
+                    }
+                }
+            }
+
+            // MSJW fallback: when Spoke-Quadrum is absent (or for imported .rdp files), open Windows' mstsc.exe
+            Remote.ConnectRdp(m.Remote, gateway, tunnel != null ? $"127.0.0.1:{tunnel.LocalPort}" : null);
+        }
+
+        private void ConnectQuadrumHost(Machine m)
+        {
+            if (m?.Remote == null) return;
+            if (QuadrumLauncher.ShowSession(m.Id)) return;
+            string exe = QuadrumLauncher.FindExe();
+            if (exe == null)
+            {
+                Post(new MachineAlert
+                {
+                    Key = "quadrum:missing",
+                    Title = MachinesText.L("Spoke-Quadrum is not installed"),
+                    Message = MachinesText.L("Connecting to {0} needs Spoke-Quadrum.", m.DisplayName),
+                    IsFailure = false,
+                    GetPart = "quadrum",
+                });
+                return;
+            }
+            var (host, port) = QuadrumLauncher.ParseHostPort(m.Remote.Address, m.Remote.Port, 39481);
+            if (string.IsNullOrWhiteSpace(host))
+            {
+                Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("No address is set for this computer."), IsFailure = true });
+                return;
+            }
+            var gateway = Store.FindGateway(m.Remote.GatewayId);
+            SshTunnel tunnel = null;
+            if (gateway != null && gateway.IsSshJump)
+            {
+                tunnel = SshTunnel.Open(host, port, gateway, out string tunErr);
+                if (tunnel == null)
+                {
+                    Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = tunErr, IsFailure = true });
+                    return;
+                }
+                host = "127.0.0.1";
+                port = tunnel.LocalPort;
+            }
+            string theme = QuadrumTheme?.Invoke();
+            if (!QuadrumLauncher.StartQuadrumSession(exe, m.Id, m.DisplayName, host, port, m.Remote.Devices, theme, exitCode =>
+            {
+                tunnel?.Dispose();
+                var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => Connect(m));
+                if (alert != null) Post(alert);
+                Refresh();
+            }, m.Remote.Screens))
+            {
+                tunnel?.Dispose();
+                Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("Quadrum did not start."), IsFailure = true });
+            }
+        }
 
         /// <summary>2641A: before a sign-out or shutdown, saves every running QEMU machine (in parallel), within
         /// <paramref name="limit"/>. Blocks; returns how many were saved and the names of those that were not.</summary>

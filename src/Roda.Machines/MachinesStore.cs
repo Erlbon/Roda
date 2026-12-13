@@ -39,6 +39,19 @@ namespace Roda.Machines
 
         /// <summary>2934B: the outgoing Remote Desktop defaults.</summary>
         public RdpDefaults RdpDefaults { get; set; } = new RdpDefaults();
+
+        /// <summary>The boxes the user folded to their heading (<see cref="PanelBoxKind"/> names).</summary>
+        public List<string> FoldedBoxes { get; set; } = new List<string>();
+
+        /// <summary>2567A: saved gateways (RD Gateways and SSH jump hosts), picked per remote computer.</summary>
+        public List<RemoteGateway> Gateways { get; set; } = new List<RemoteGateway>();
+
+        /// <summary>The ids of the machines pinned to the band (2972B): they stay there whether they run or not.</summary>
+        public List<string> Pinned { get; set; } = new List<string>();
+
+        /// <summary>Box name (a <see cref="PanelBoxKind"/> name, or a Programs menu category's name) to its colour's
+        /// <see cref="BoxColourSet"/> id (2979B, 2980A); a box not listed has its own default.</summary>
+        public Dictionary<string, string> BoxColours { get; set; } = new Dictionary<string, string>();
     }
 
     public sealed class MachinesStore
@@ -70,8 +83,12 @@ namespace Roda.Machines
                         data.Tags ??= new Dictionary<string, List<string>>();
                         data.RodaNames ??= new Dictionary<string, string>();
                         data.QemuFolders ??= new List<string>();
+                        data.Gateways ??= new List<RemoteGateway>();
                         data.DefaultPrograms ??= new Dictionary<string, string>();
                         data.RdpDefaults ??= new RdpDefaults();
+                        data.FoldedBoxes ??= new List<string>();
+                        data.Pinned ??= new List<string>();
+                        data.BoxColours ??= new Dictionary<string, string>();
                         MigrateFolders(data);
                         return data;
                     }
@@ -98,8 +115,9 @@ namespace Roda.Machines
             data.FolderOf = new Dictionary<string, string>();
         }
 
-        /// <summary>Changes the data and saves it (written to a side file, then moved over the old one).</summary>
-        public void Update(Action<MachinesData> change)
+        /// <summary>Changes the data and saves it (written to a side file, then moved over the old one). With
+        /// <paramref name="notify"/> false the machines are not read again (a change only the drawing depends on).</summary>
+        public void Update(Action<MachinesData> change, bool notify = true)
         {
             lock (_lock)
             {
@@ -116,7 +134,7 @@ namespace Roda.Machines
                     File.Move(temp, _file, true);
                 }
             }
-            Changed?.Invoke(this, EventArgs.Empty);
+            if (notify) Changed?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>Puts the Roda name and tags on each machine.</summary>
@@ -132,6 +150,11 @@ namespace Roda.Machines
                 }
             }
         }
+
+        public RemoteGateway FindGateway(string id) =>
+            string.IsNullOrWhiteSpace(id)
+                ? null
+                : Data.Gateways.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
 
         public List<Machine> RemoteMachines() => Data.Computers.Select(c => new Machine
         {

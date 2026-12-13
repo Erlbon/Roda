@@ -20,16 +20,18 @@ namespace Roda.Clock
         Plain,
         Classic,
         Commander,
-        Skeleton   // the movement shows through a cut-out dial (9 Dec 2026; rates in Movement)
+        Skeleton,  // the movement shows through a cut-out dial (9 Dec 2026; rates in Movement)
+        Minimal    // a thin ring and two hands; follows the theme (13 Dec 2026)
     }
 
     /// <summary>What the status panel's block shows (2547A); the corner signs flip it and it is remembered. The task
-    /// list is the third state (2549B).</summary>
+    /// list is the third state (2549B); timers, stopwatch and alarms the fourth (2952A, 13 Dec 2026).</summary>
     public enum StatusBlockView
     {
         Month,
         Clock,
-        Tasks
+        Tasks,
+        Timers
     }
 
     /// <summary>Roda addition (9 Dec 2026, 2546A-2548C): the words and angles of the status panel's block with the big
@@ -42,10 +44,10 @@ namespace Roda.Clock
         public static BigClockLook ParseLook(string saved)
             => Enum.TryParse(saved, true, out BigClockLook look) && Enum.IsDefined(typeof(BigClockLook), look) ? look : BigClockLook.FaceAndDigits;
 
-        /// <summary>The saved face (2554A-2557A): anything unknown is Plain.</summary>
+        /// <summary>The saved face (2554A-2557A): anything unknown is Minimal, the start value (Erlend, 13 Dec 2026).</summary>
         public static BigClockFace ParseFace(string saved)
             => string.Equals(saved, "Dress", StringComparison.OrdinalIgnoreCase) ? BigClockFace.Classic   // saved before 10 Dec 2026
-             : Enum.TryParse(saved, true, out BigClockFace face) && Enum.IsDefined(typeof(BigClockFace), face) ? face : BigClockFace.Plain;
+             : Enum.TryParse(saved, true, out BigClockFace face) && Enum.IsDefined(typeof(BigClockFace), face) ? face : BigClockFace.Minimal;
 
         /// <summary>The saved Commander dial (2556C): Black, Green, Blue or Cream; anything unknown is Black.</summary>
         public static string ParseDial(string saved)
@@ -74,12 +76,13 @@ namespace Roda.Clock
         /// <summary>The Skeleton face's dials: steel bridges over brass wheels, or gilt bridges over steel wheels.</summary>
         public static readonly string[] SkeletonDials = { "Steel", "Gold" };
 
-        /// <summary>A face's dials, the first being its start value.</summary>
+        /// <summary>A face's dials, the first being its start value; none for Minimal.</summary>
         public static string[] DialsOf(BigClockFace face) => face switch
         {
             BigClockFace.Classic => ClassicDials,
             BigClockFace.Commander => CommanderDials,
             BigClockFace.Skeleton => SkeletonDials,
+            BigClockFace.Minimal => Array.Empty<string>(),
             _ => PlainDials
         };
 
@@ -88,7 +91,10 @@ namespace Roda.Clock
             => Enum.TryParse(saved, true, out StatusBlockView view) && Enum.IsDefined(typeof(StatusBlockView), view) ? view : StatusBlockView.Month;
 
         /// <summary>The block's top line, shown in every state: "Wednesday 9 December".</summary>
-        public static string HeadDate(DateTime now) => now.ToString("dddd d MMMM", En);
+        public static string HeadDate(DateTime now, bool shortDay = false) => now.ToString(shortDay ? "ddd d MMMM" : "dddd d MMMM", En);
+
+        /// <summary>The same with no weekday, for the narrowest line: "9 December".</summary>
+        public static string HeadDayMonth(DateTime now) => now.ToString("d MMMM", En);
 
         /// <summary>Beside it: "Week 50" (the ISO week).</summary>
         public static string HeadWeek(DateTime now) => $"Week {IsoWeek.Of(now)}";

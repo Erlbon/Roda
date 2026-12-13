@@ -24,6 +24,18 @@ namespace Roda.Network.Tests
         }
 
         [Fact]
+        public void An_activity_led_stays_lit_three_seconds_after_the_last_traffic()
+        {
+            var led = new ActivityLed();
+            var t = new System.DateTime(2026, 12, 13, 14, 0, 0);
+            Assert.False(led.Read(1000, t));                  // the first reading is only the start
+            Assert.False(led.Read(1000, t.AddSeconds(1)));    // nothing moved
+            Assert.True(led.Read(1500, t.AddSeconds(2)));     // traffic
+            Assert.True(led.Read(1500, t.AddSeconds(4.5)));   // still lit: no flicker between packets
+            Assert.False(led.Read(1500, t.AddSeconds(5)));    // three quiet seconds: off
+        }
+
+        [Fact]
         public void Open_wpa2_and_wpa3_personal_can_be_joined()
         {
             Assert.True(NetworkLogic.CanJoin(WifiKind.Open));

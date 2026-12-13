@@ -6,6 +6,7 @@ PowerToys (915). Written 9 Dec 2026; run it on the PC that hosts the Hyper-V VM,
 the VM and its screen).
 
 Scripts: `dev/vm-shell-test/Host-RodaVm.ps1` (on the host) and `dev/vm-shell-test/Test-RodaShell.ps1` (in the VM).
+To see a small change in a VM that is prepared already, use [Update](#seeing-a-change-update).
 Prepare was run on 12 Dec 2026 and works; the test script itself has not been run yet.
 
 ## What it needs
@@ -29,7 +30,8 @@ Explorer`.
    `C:\RodaTest` with Copy-VMFile (Hyper-V's guest services, no password), puts a one-line starter in the test
    user's Startup folder and restarts the VM. At the automatic sign-in `Prepare-InVm.ps1` unpacks Roda, sets the
    test user's `Shell` value to `C:\RodaTest\Roda\Roda.exe` (the change `Roda.exe /makeshell` makes), writes
-   `C:\RodaTest\prepare.log` and restarts Windows again.
+   `C:\RodaTest\prepare.log` and restarts Windows again. It also puts a starter for `Watch-InVm.ps1` in the Startup
+   folder, for Update.
 2. **Roda starts** at the next automatic sign-in. Note how long it takes until Roda's bars are up.
 3. **Run the test** (VM, a normal Windows PowerShell 5.1 window, opened with Win+R or Ctrl+Shift+Esc > Run new task):
    `powershell -ExecutionPolicy Bypass -File C:\RodaTest\Test-RodaShell.ps1`.
@@ -46,6 +48,38 @@ Explorer`.
 
 Ways back if Roda will not start: hold Shift while signing in (Explorer starts), the watchdog's fallback, or
 Restore from the host.
+
+## Seeing a change: Update
+
+    .\Host-RodaVm.ps1 -Action Update -VMName <vm> -RodaFolder <publish folder>
+
+Publish into the same folder as for Prepare, then run this. Update and Prepare return when Roda is ready in the VM, so
+there is nothing to wait for or guess: `Watch-InVm.ps1` puts a square in the middle of the VM's screen for three seconds
+(magenta: ready; yellow: failed, and the command ends with an error), which the host reads from Hyper-V's thumbnail of
+the screen. "Ready" is Roda's own log line `Roda ready in`. Update copies only the files that differ from what Prepare put
+in the VM (and deletes the ones that are gone) with Copy-VMFile. `Watch-InVm.ps1` in the VM sees them, ends Roda with
+`Roda.exe /quit`, puts the files in and starts Roda and its watchdog again. No Windows restart, no password, nothing
+typed in the VM. Its log is `C:\RodaTest\update.log`, which also says why when
+Roda did not become ready. If no Roda was running (it crashed twice and Explorer took over),
+it restarts Windows instead, so Roda comes up as the shell.
+
+Measured 13 Dec 2026: Update returned after 38 to 45 s with Roda ready, most of that Roda's own start in the VM; a
+refused one after 3 s. Prepare returned after about 2 minutes. The VM is shared: look when the command returns, then
+leave it to the next one.
+
+Run a full Prepare instead:
+
+- the first time, after restoring a checkpoint from before that Prepare, and after a Prepare from a branch without
+  Update (the VM refuses the Update and nothing changes);
+- after a change to the scripts in `dev/vm-shell-test`;
+- to test anything about sign-in or shell start-up: the start-up programs, the watchdog, the start screen, first run,
+  becoming the shell. Update starts Roda the way the watchdog does after a crash (`/restart=true`), in the session that
+  is already signed in.
+
+The record of what Prepare put in is a file in the VM's own folder on the host (`RodaDeploy\<id>.csv`), and the same id
+is in `C:\RodaTest\Roda\deploy.id` in the VM. `Watch-InVm.ps1` refuses an Update whose id is another, so a restore to
+before the Prepare, or a Prepare by an older copy of the scripts, cannot leave a mixed build. A file sent once is sent
+with every later Update, which also repairs an Update that failed in the VM.
 
 ## What it gathers without asking (facts.json)
 

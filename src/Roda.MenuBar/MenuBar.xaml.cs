@@ -568,7 +568,7 @@ namespace Roda.MenuBar
         }
 
 #if !RODAPE
-        // 2938A and 2941A (13 Dec 2026): the Places menu is the Files menu, in boxes side by side (FilesMenu.cs). Until
+        // 2990A and 2993A (13 Dec 2026): the Places menu is the Files menu, in boxes side by side (FilesMenu.cs). Until
         // then it was Cairo's list of folders (roadmap 3t), with Android storage (2655A), which is now on its top line.
         private FilesMenu _filesMenu;
 #endif

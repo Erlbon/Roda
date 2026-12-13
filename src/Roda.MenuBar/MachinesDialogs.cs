@@ -505,6 +505,18 @@ namespace Roda.MenuBar
         private readonly TextBox _address = new TextBox { Width = 260 };
         private readonly TextBox _user = new TextBox { Width = 260 };
         private readonly ComboBox _protocol = new ComboBox { Width = 260 };
+        private readonly ComboBox _screens = new ComboBox { Width = 260 };
+        private readonly ScreenDrawingPicker _screenDrawing;
+        private readonly List<FrameworkElement> _screensRow = new List<FrameworkElement>();
+        private readonly ComboBox _gateway = new ComboBox { Width = 178 };
+        private readonly List<string> _gatewayIds = new List<string>();
+        private readonly StackPanel _devicesPanel = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+        private readonly CheckBox _devClipboard = new CheckBox { Content = L("Clipboard"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devAudio = new CheckBox { Content = L("Sound from remote computer"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devMic = new CheckBox { Content = L("Microphone"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devPrinters = new CheckBox { Content = L("Printers"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devSmartCards = new CheckBox { Content = L("Smart cards"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devUsb = new CheckBox { Content = L("USB devices"), Margin = new Thickness(0, 2, 12, 2) };
         private readonly List<(CheckBox box, RemoteComputer pc)> _found = new List<(CheckBox, RemoteComputer)>();
         private readonly TextBlock _problem = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
 
@@ -531,16 +543,39 @@ namespace Roda.MenuBar
 
             _protocol.Items.Add(L("Remote Desktop (opens Remote Desktop Connection)"));
             _protocol.Items.Add(L("SSH (opens Windows Terminal)"));
-            _protocol.SelectedIndex = (editing?.Kind == MachineKind.Ssh || editing == null && protocol == "ssh") ? 1 : 0;
+            _protocol.Items.Add(L("VNC (opens Spoke-Quadrum)"));
+            _protocol.Items.Add(L("Quadrum (LAN / Tailscale, opens Spoke-Quadrum)"));
+            string initialProto = editing?.Protocol ?? protocol ?? "rdp";
+            _protocol.SelectedIndex = string.Equals(initialProto, "ssh", StringComparison.OrdinalIgnoreCase) ? 1
+                : string.Equals(initialProto, "vnc", StringComparison.OrdinalIgnoreCase) ? 2
+                : string.Equals(initialProto, "quadrum", StringComparison.OrdinalIgnoreCase) ? 3 : 0;
+            _protocol.SelectionChanged += (s, e) => { ReloadGateways(SelectedGatewayId()); UpdateProtocolVisibility(); };
             _name.Text = editing?.Name ?? "";
             _address.Text = editing?.Address ?? "";
             _user.Text = editing?.User ?? "";
+
+            // 2563A: Screens picker (this screen, all screens, or picked on a drawing)
+            _screens.Items.Add(L("This screen"));
+            _screens.Items.Add(L("All screens"));
+            _screens.Items.Add(L("Pick screens..."));
+            string screenMode = (editing?.Screens?.Mode ?? "this").Trim().ToLowerInvariant();
+            _screens.SelectedIndex = screenMode == "all" ? 1 : screenMode == "selected" ? 2 : 0;
+            _screens.SelectionChanged += (s, e) => UpdateProtocolVisibility();
+            _screenDrawing = new ScreenDrawingPicker(editing?.Screens?.MonitorIndices);
+
+            var dev = editing?.Devices ?? new RemoteDeviceOptions();
+            _devClipboard.IsChecked = dev.Clipboard;
+            _devAudio.IsChecked = dev.AudioPlayback;
+            _devMic.IsChecked = dev.Microphone;
+            _devPrinters.IsChecked = dev.Printers;
+            _devSmartCards.IsChecked = dev.SmartCards;
+            _devUsb.IsChecked = dev.Usb;
 
             var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            void Row(int r, string label, FrameworkElement content)
+            List<FrameworkElement> Row(int r, string label, FrameworkElement content)
             {
                 grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 12, 4) };
@@ -550,12 +585,45 @@ namespace Roda.MenuBar
                 Grid.SetRow(content, r);
                 Grid.SetColumn(content, 1);
                 grid.Children.Add(content);
+                return new List<FrameworkElement> { l, content };
             }
             Row(0, L("Name in Roda"), _name);
             Row(1, L("Address"), _address);
             Row(2, L("User name"), _user);
             Row(3, L("Connect with"), _protocol);
+
+            // 2567A: Saved gateway picker + "Gateways..." manager button
+            var gwRow = new StackPanel { Orientation = Orientation.Horizontal };
+            gwRow.Children.Add(_gateway);
+            var manageGw = new Button { Content = L("Gateways..."), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(6, 2, 6, 2) };
+            manageGw.Click += (s, e) =>
+            {
+                string keepId = SelectedGatewayId();
+                var dlg = new GatewaysWindow(_store) { Owner = this };
+                dlg.ShowDialog();
+                ReloadGateways(keepId);
+            };
+            gwRow.Children.Add(manageGw);
+            Row(4, L("Gateway"), gwRow);
+            _screensRow.AddRange(Row(5, L("Screens"), _screens));
             panel.Children.Add(grid);
+            panel.Children.Add(_screenDrawing);
+
+            ReloadGateways(editing?.GatewayId);
+
+            // 2562A: Per-computer device sharing choices for RDP (clipboard & sound on; sensitive devices off)
+            _devicesPanel.Children.Add(new TextBlock { Text = L("Share with this computer"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+            var devWrap = new WrapPanel();
+            devWrap.Children.Add(_devClipboard);
+            devWrap.Children.Add(_devAudio);
+            devWrap.Children.Add(_devMic);
+            devWrap.Children.Add(_devPrinters);
+            devWrap.Children.Add(_devSmartCards);
+            devWrap.Children.Add(_devUsb);
+            _devicesPanel.Children.Add(devWrap);
+            panel.Children.Add(_devicesPanel);
+            UpdateProtocolVisibility();
+
             panel.Children.Add(new TextBlock
             {
                 Text = L("No password here: Windows asks for it when you connect, and keeps it in Credential Manager if you tick \"Remember me\"."),
@@ -595,6 +663,40 @@ namespace Roda.MenuBar
             Loaded += (s, e) => _address.Focus();
         }
 
+        private string SelectedGatewayId() =>
+            _gateway.SelectedIndex > 0 && _gateway.SelectedIndex - 1 < _gatewayIds.Count
+                ? _gatewayIds[_gateway.SelectedIndex - 1]
+                : null;
+
+        private void ReloadGateways(string selectId)
+        {
+            bool isRdp = _protocol.SelectedIndex == 0;
+            _gateway.Items.Clear();
+            _gatewayIds.Clear();
+            _gateway.Items.Add(L("None"));
+            int pick = 0;
+            foreach (var gw in _store.Data.Gateways)
+            {
+                if (!isRdp && gw.IsRdGateway) continue; // RD Gateways apply to RDP; SSH jump hosts work for all
+                _gatewayIds.Add(gw.Id);
+                string kindText = gw.IsSshJump ? L("SSH jump host") : L("RD Gateway");
+                _gateway.Items.Add($"{gw.DisplayName} ({kindText})");
+                if (string.Equals(gw.Id, selectId, StringComparison.OrdinalIgnoreCase))
+                    pick = _gatewayIds.Count;
+            }
+            _gateway.SelectedIndex = pick;
+        }
+
+        private void UpdateProtocolVisibility()
+        {
+            bool isRdp = _protocol.SelectedIndex == 0;
+            bool isQuadrum = _protocol.SelectedIndex == 3;
+            bool showScreens = isRdp || isQuadrum;
+            _devicesPanel.Visibility = isRdp ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var el in _screensRow) el.Visibility = showScreens ? Visibility.Visible : Visibility.Collapsed;
+            _screenDrawing.Visibility = showScreens && _screens.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         private void Save()
         {
             var ticked = _found.Where(f => f.box.IsChecked == true).Select(f => f.pc).ToList();
@@ -605,7 +707,11 @@ namespace Roda.MenuBar
                 _problem.Visibility = Visibility.Visible;
                 return;
             }
-            string protocol = _protocol.SelectedIndex == 1 ? "ssh" : "rdp";
+            string protocol = _protocol.SelectedIndex == 1 ? "ssh"
+                : _protocol.SelectedIndex == 2 ? "vnc"
+                : _protocol.SelectedIndex == 3 ? "quadrum"
+                : "rdp";
+            string gatewayId = SelectedGatewayId();
             _store.Update(d =>
             {
                 if (typed)
@@ -625,8 +731,278 @@ namespace Roda.MenuBar
                     pc.Name = string.IsNullOrWhiteSpace(_name.Text) ? address : _name.Text.Trim();
                     pc.User = user;
                     pc.Protocol = protocol;
+                    pc.GatewayId = gatewayId;
+                    if (protocol == "rdp")
+                    {
+                        pc.Devices = new RemoteDeviceOptions
+                        {
+                            Clipboard = _devClipboard.IsChecked == true,
+                            AudioPlayback = _devAudio.IsChecked == true,
+                            Microphone = _devMic.IsChecked == true,
+                            Printers = _devPrinters.IsChecked == true,
+                            SmartCards = _devSmartCards.IsChecked == true,
+                            Usb = _devUsb.IsChecked == true,
+                            Drives = pc.Devices?.Drives ?? new List<string>(),
+                        };
+                    }
+                    if (protocol == "rdp" || protocol == "quadrum")
+                    {
+                        pc.Screens = new RemoteScreenOptions
+                        {
+                            Mode = _screens.SelectedIndex == 1 ? "all" : _screens.SelectedIndex == 2 ? "selected" : "this",
+                            MonitorIndices = _screens.SelectedIndex == 2 ? _screenDrawing.SelectedIndices : new List<int>(),
+                        };
+                    }
                 }
                 d.Computers.AddRange(ticked);
+            });
+            Close();
+        }
+    }
+
+    /// <summary>2976A, 2977A, 2981A: adds or edits a database (SQL Server, PostgreSQL) or a file server (FTP, FTPS, SFTP,
+    /// WebDAV, SMB). It holds what a program needs to find the entry and never a password.</summary>
+    internal sealed class AddServerWindow : Window
+    {
+        private static AddServerWindow _open;
+
+        private readonly MachinesStore _store;
+        private readonly RemoteComputer _editing;
+        private readonly string[] _protocols;
+        private readonly TextBox _name = new TextBox { Width = 260 };
+        private readonly ComboBox _kind = new ComboBox { Width = 260 };
+        private readonly TextBox _server = new TextBox { Width = 260 };
+        private readonly TextBox _port = new TextBox { Width = 80, HorizontalAlignment = HorizontalAlignment.Left };
+        private readonly TextBox _path = new TextBox { Width = 260 };
+        private readonly TextBox _user = new TextBox { Width = 260 };
+        private readonly List<FrameworkElement> _portRow = new List<FrameworkElement>();
+        private readonly TextBlock _note = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0) };
+        private readonly TextBlock _problem = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
+
+        public static void ShowFor(MachinesStore store, bool database, RemoteComputer editing = null)
+        {
+            if (_open != null) { _open.Activate(); return; }
+            _open = new AddServerWindow(store, database, editing);
+            _open.Closed += (s, e) => _open = null;
+            _open.Show();
+        }
+
+        private AddServerWindow(MachinesStore store, bool database, RemoteComputer editing)
+        {
+            _store = store;
+            _editing = editing;
+            _protocols = database ? ServerProtocols.Databases : ServerProtocols.Files;
+            Title = database ? (editing == null ? L("Add a database") : L("Edit database")) : (editing == null ? L("Add a file server") : L("Edit file server"));
+            SetResourceReference(StyleProperty, "RodaDialogWindow");
+            SizeToContent = SizeToContent.WidthAndHeight;
+            ResizeMode = ResizeMode.NoResize;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            ShowInTaskbar = true;
+            Topmost = true;
+
+            foreach (var protocol in _protocols) _kind.Items.Add(ServerProtocols.Mark(protocol));
+            int at = editing == null ? 0 : Array.IndexOf(_protocols, editing.Protocol?.ToLowerInvariant());
+            _kind.SelectedIndex = Math.Max(0, at);
+            _kind.SelectionChanged += (s, e) => ShowKind();
+            _name.Text = editing?.Name ?? "";
+            _server.Text = editing?.Address ?? "";
+            _port.Text = editing != null && editing.Port > 0 ? editing.Port.ToString() : "";
+            _path.Text = editing?.Path ?? "";
+            _user.Text = editing?.User ?? "";
+
+            var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            int row = 0;
+            List<FrameworkElement> Row(string label, FrameworkElement content)
+            {
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 12, 4) };
+                Grid.SetRow(l, row);
+                grid.Children.Add(l);
+                content.Margin = new Thickness(0, 4, 0, 4);
+                Grid.SetRow(content, row);
+                Grid.SetColumn(content, 1);
+                grid.Children.Add(content);
+                row++;
+                return new List<FrameworkElement> { l, content };
+            }
+            Row(L("Name in Roda"), _name);
+            Row(L("Kind"), _kind);
+            Row(L("Server"), _server);
+            _portRow.AddRange(Row(L("Port (empty: the usual one)"), _port));
+            Row(database ? L("Database") : L("Folder or share"), _path);
+            Row(L("User name"), _user);
+            panel.Children.Add(grid);
+            panel.Children.Add(_note);
+            panel.Children.Add(_problem);
+
+            var ok = new Button { Content = editing == null ? L("Add") : L("Save"), IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+            ok.Click += (s, e) => Save();
+            var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+            buttons.Children.Add(ok);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            Content = panel;
+            ShowKind();
+            Loaded += (s, e) => _server.Focus();
+        }
+
+        private string Protocol => _protocols[Math.Max(0, _kind.SelectedIndex)];
+
+        private void ShowKind()
+        {
+            // a share is reached on Windows' own port: the port row does not apply
+            foreach (var el in _portRow) el.Visibility = Protocol == "smb" ? Visibility.Collapsed : Visibility.Visible;
+            _note.Text = Protocol == "sqlserver"
+                ? L("No password here: the program asks for it. An empty user name means your Windows sign-in.")
+                : L("No password here: the program asks for it when it opens.");
+        }
+
+        private void Save()
+        {
+            string server = _server.Text.Trim();
+            int port = 0;
+            string problem = server.Length == 0 ? L("Type the server's address.")
+                : _port.Text.Trim().Length > 0 && Protocol != "smb" && (!int.TryParse(_port.Text.Trim(), out port) || port < 1 || port > 65535) ? L("The port is a number from 1 to 65535.")
+                : null;
+            if (problem != null)
+            {
+                _problem.Text = problem;
+                _problem.Visibility = Visibility.Visible;
+                return;
+            }
+            string protocol = Protocol;
+            string path = string.IsNullOrWhiteSpace(_path.Text) ? null : _path.Text.Trim();
+            string user = string.IsNullOrWhiteSpace(_user.Text) ? null : _user.Text.Trim();
+            string name = string.IsNullOrWhiteSpace(_name.Text) ? (path == null ? server : server + " / " + path) : _name.Text.Trim();
+            _store.Update(d =>
+            {
+                var pc = _editing != null ? d.Computers.FirstOrDefault(c => c.Id == _editing.Id) : null;
+                if (pc == null)
+                {
+                    pc = new RemoteComputer();
+                    d.Computers.Add(pc);
+                }
+                if (pc.Protocol != protocol) pc.OpenWith = null;
+                pc.Protocol = protocol;
+                pc.Name = name;
+                pc.Address = server;
+                pc.Port = protocol == "smb" ? 0 : port;
+                pc.Path = path;
+                pc.User = user;
+            });
+            Close();
+        }
+    }
+
+    /// <summary>2935D: adds or edits a Citrix (ICA) entry: an .ica file or a Workspace address. Windows opens it with what is
+    /// installed for it; Roda holds no password.</summary>
+    internal sealed class AddIcaWindow : Window
+    {
+        private static AddIcaWindow _open;
+
+        private readonly MachinesStore _store;
+        private readonly RemoteComputer _editing;
+        private readonly TextBox _name = new TextBox { Width = 260 };
+        private readonly TextBox _address = new TextBox { Width = 260 };
+        private readonly TextBlock _problem = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
+
+        public static void ShowFor(MachinesStore store, RemoteComputer editing = null)
+        {
+            if (_open != null) { _open.Activate(); return; }
+            _open = new AddIcaWindow(store, editing);
+            _open.Closed += (s, e) => _open = null;
+            _open.Show();
+        }
+
+        private AddIcaWindow(MachinesStore store, RemoteComputer editing)
+        {
+            _store = store;
+            _editing = editing;
+            Title = editing == null ? L("Add a Citrix entry") : L("Edit Citrix entry");
+            SetResourceReference(StyleProperty, "RodaDialogWindow");
+            SizeToContent = SizeToContent.WidthAndHeight;
+            ResizeMode = ResizeMode.NoResize;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            ShowInTaskbar = true;
+            Topmost = true;
+            _name.Text = editing?.Name ?? "";
+            _address.Text = editing?.Address ?? "";
+
+            var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            int row = 0;
+            void Row(string label, FrameworkElement content, FrameworkElement extra = null)
+            {
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 12, 4) };
+                Grid.SetRow(l, row);
+                grid.Children.Add(l);
+                content.Margin = new Thickness(0, 4, 0, 4);
+                Grid.SetRow(content, row);
+                Grid.SetColumn(content, 1);
+                grid.Children.Add(content);
+                if (extra != null)
+                {
+                    extra.Margin = new Thickness(6, 4, 0, 4);
+                    Grid.SetRow(extra, row);
+                    Grid.SetColumn(extra, 2);
+                    grid.Children.Add(extra);
+                }
+                row++;
+            }
+            var browse = new Button { Content = L("Browse..."), MinWidth = 70 };
+            browse.Click += (s, e) =>
+            {
+                var dialog = new Microsoft.Win32.OpenFileDialog { Filter = L("Citrix files") + " (*.ica)|*.ica", CheckFileExists = true };
+                if (dialog.ShowDialog(this) == true) _address.Text = dialog.FileName;
+            };
+            Row(L("Name in Roda"), _name);
+            Row(L("File or address"), _address, browse);
+            panel.Children.Add(grid);
+            panel.Children.Add(new TextBlock { Text = L("An .ica file, or the address of your Citrix Workspace (https://...). Windows opens it with Citrix Workspace or your browser. No password here."), TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0) });
+            panel.Children.Add(_problem);
+
+            var ok = new Button { Content = editing == null ? L("Add") : L("Save"), IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+            ok.Click += (s, e) => Save();
+            var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+            buttons.Children.Add(ok);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            Content = panel;
+            Loaded += (s, e) => _address.Focus();
+        }
+
+        private void Save()
+        {
+            string address = _address.Text.Trim();
+            try { ClientPrograms.IcaTarget(new RemoteComputer { Address = address }, _ => true); }
+            catch (ArgumentException)
+            {
+                _problem.Text = L("Type an .ica file or an address that starts with https://.");
+                _problem.Visibility = Visibility.Visible;
+                return;
+            }
+            string fallback = address.EndsWith(".ica", StringComparison.OrdinalIgnoreCase) ? System.IO.Path.GetFileNameWithoutExtension(address) : address;
+            string name = string.IsNullOrWhiteSpace(_name.Text) ? fallback : _name.Text.Trim();
+            _store.Update(d =>
+            {
+                var pc = _editing != null ? d.Computers.FirstOrDefault(c => c.Id == _editing.Id) : null;
+                if (pc == null)
+                {
+                    pc = new RemoteComputer();
+                    d.Computers.Add(pc);
+                }
+                pc.Protocol = "ica";
+                pc.Name = name;
+                pc.Address = address;
             });
             Close();
         }

@@ -66,17 +66,7 @@ namespace Roda.ActionCentre
             HookGlide();
         }
 
-        private void HookGlide()
-        {
-            // the hands glide while the face is on screen (Erlend, 9 Dec 2026: "why do the hands move like on a $10 timex").
-            // Not at every frame the screen draws: that cost a quarter of a processor core (measured 9 Dec 2026). The
-            // tip of the second hand moves under a tenth of the face's width a second, so it glides as smoothly when it
-            // is set Pace times a second; the angles come from the clock, so an uneven tick does not show.
-            var glide = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(1000.0 / (_movement != null ? MovementPace : HandPace)) };
-            glide.Tick += Glide;
-            Loaded += (s, e) => glide.Start();
-            Unloaded += (s, e) => glide.Stop();
-        }
+        private void HookGlide() => this.GlideAt(_movement != null ? MovementPace : HandPace);
 
         /// <summary>How many times a second the hands are set; the Skeleton's, whose balance swings three times a second.</summary>
         internal static double HandPace = 20, MovementPace = 30;
@@ -309,11 +299,6 @@ namespace Roda.ActionCentre
             HandShape(_minute, goldFace, goldLine, 0.25, 0, 6, -2.0, 0, 0, -49, 2.0, 0);
             HandShape(_second, Rgb(dark ? 0xD8B25E : 0x7A4E1C), null, 0, -0.22, 11, 0.22, 11, 0.16, -50, -0.16, -50);
             Disc(Mid, Mid, 1.7, Across(0xE2BE68, 0xA37C2C), goldLine, 0.25);
-        }
-
-        private void Glide(object sender, EventArgs e)
-        {
-            if (IsVisible) Update(DateTime.Now);
         }
 
         public void Update(DateTime t)

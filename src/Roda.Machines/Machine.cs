@@ -1,11 +1,12 @@
 // Roda addition (7 Dec 2026, 1930A-1951B). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Roda.Machines
 {
     /// <summary>What runs a line in the Machines menu.</summary>
-    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu }
+    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu, Vnc, Quadrum, Database, FileServer, Ica }
 
     /// <summary>A machine's state as the menu shows it. Remote computers are <see cref="Unknown"/>, or
     /// <see cref="Running"/> while a Remote Desktop or SSH window to them is open on this PC (10 Dec 2026): Roda reads
@@ -66,16 +67,85 @@ namespace Roda.Machines
         /// <summary>For a running QEMU machine: its SPICE port on 127.0.0.1, or 0.</summary>
         public int SpicePort { get; set; }
 
+        /// <summary>For a running QEMU machine: its VNC port on 127.0.0.1 (for Spoke-Quadrum, 2633A), or 0.</summary>
+        public int VncPort { get; set; }
+
         /// <summary>For a running QEMU machine: QEMU's process id, or 0.</summary>
         public int ProcessId { get; set; }
+
+        /// <summary>For a WSL distribution: 1 or 2 (2928A: WSL 1 is not a virtual machine), or 0 when not read.</summary>
+        public int WslVersion { get; set; }
+
+        /// <summary>For a running machine: when it started, where the engine says (Hyper-V, QEMU); null otherwise (2924C).</summary>
+        public DateTime? Started { get; set; }
+
+        /// <summary>For a running machine: the memory it uses now, in bytes, where it is read (QEMU); 0 otherwise (2924C).</summary>
+        public long MemoryBytes { get; set; }
 
         /// <summary>A machine folder added from elsewhere (2631A; the menu line that added them went with 2916), not in C:\Roda\Machines.</summary>
         public bool AddedFolder { get; set; }
 
         public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox || Kind == MachineKind.Qemu;
-        public bool IsRemote => Kind == MachineKind.Rdp || Kind == MachineKind.Ssh;
+        public bool IsRemote => Kind == MachineKind.Rdp || Kind == MachineKind.Ssh || Kind == MachineKind.Vnc || Kind == MachineKind.Quadrum
+            || Kind == MachineKind.Database || Kind == MachineKind.FileServer || Kind == MachineKind.Ica;
+
+        /// <summary>A computer you open a screen or a shell on (not a database, a file server or a Citrix entry).</summary>
+        public bool IsRemoteComputer => IsRemote && Kind != MachineKind.Database && Kind != MachineKind.FileServer && Kind != MachineKind.Ica;
 
         public override string ToString() => $"{Id} {DisplayName} {State}";
+    }
+
+    /// <summary>2562A: per-computer device redirection choices. Clipboard and audio playback default on;
+    /// microphone, camera, printers, smart cards, USB devices, and drives default off.</summary>
+    public sealed class RemoteDeviceOptions
+    {
+        public bool Clipboard { get; set; } = true;
+        public bool AudioPlayback { get; set; } = true;
+        public bool Microphone { get; set; }
+        public bool Camera { get; set; }
+        public bool Printers { get; set; }
+        public bool SmartCards { get; set; }
+        public bool Usb { get; set; }
+        public System.Collections.Generic.List<string> Drives { get; set; } = new System.Collections.Generic.List<string>();
+    }
+
+    /// <summary>2563A: per-computer screen selection ("this", "all", or "selected" with 0-based monitor indices).</summary>
+    public sealed class RemoteScreenOptions
+    {
+        public string Mode { get; set; } = "this";
+        public System.Collections.Generic.List<int> MonitorIndices { get; set; } = new System.Collections.Generic.List<int>();
+
+        public string SelectedMonitorsCsv()
+        {
+            if (MonitorIndices == null || MonitorIndices.Count == 0) return "";
+            var sorted = new System.Collections.Generic.SortedSet<int>();
+            foreach (int i in MonitorIndices) if (i >= 0) sorted.Add(i);
+            return string.Join(",", sorted);
+        }
+    }
+
+    /// <summary>2567A: a saved gateway (RD Gateway or SSH jump host), picked per remote computer. Never holds passwords.</summary>
+    public sealed class RemoteGateway
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString("N");
+
+        /// <summary>"rdg" (RD Gateway) or "ssh-jump" (SSH jump host).</summary>
+        public string Kind { get; set; } = "rdg";
+
+        public string Name { get; set; }
+
+        /// <summary>Host name or address (optionally host:port).</summary>
+        public string Host { get; set; }
+
+        /// <summary>Optional user name (never a password).</summary>
+        public string User { get; set; }
+
+        /// <summary>Optional explicit port (0 = default: 443 for RD Gateway, 22 for SSH).</summary>
+        public int Port { get; set; }
+
+        public bool IsRdGateway => string.Equals(Kind, "rdg", StringComparison.OrdinalIgnoreCase);
+        public bool IsSshJump => string.Equals(Kind, "ssh-jump", StringComparison.OrdinalIgnoreCase);
+        public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Host : Name;
     }
 
     /// <summary>A remote computer in Roda's own list (1934B). Never holds a password: those stay in Windows' Credential
@@ -84,17 +154,21 @@ namespace Roda.Machines
     {
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
-        /// <summary>"rdp" or "ssh".</summary>
+        /// <summary>"rdp", "ssh", "vnc" or "quadrum"; a database: "sqlserver" or "postgresql" (2976A); a file server: "ftp",
+        /// "ftps", "sftp", "webdav" or "smb" (2981A).</summary>
         public string Protocol { get; set; } = "rdp";
+
+        /// <summary>A database's name (2977A), or a file server's folder or share (2981A); null for the rest.</summary>
+        public string Path { get; set; }
 
         public string Name { get; set; }
 
-        /// <summary>Host name or address, with ":port" for RDP when not 3389.</summary>
+        /// <summary>Host name or address, with ":port" for RDP/VNC/Quadrum when not default.</summary>
         public string Address { get; set; }
 
         public string User { get; set; }
 
-        /// <summary>SSH port when not 22; 0 = default.</summary>
+        /// <summary>SSH, VNC or Quadrum port when not default; 0 = default.</summary>
         public int Port { get; set; }
 
         /// <summary>An SSH host from .ssh\config is opened by its alias, so the config's own settings apply.</summary>
@@ -106,6 +180,43 @@ namespace Roda.Machines
         /// <summary>The program it opens with (<see cref="ClientProgram.Id"/>), or null for the default of its protocol (2933A).</summary>
         public string OpenWith { get; set; }
 
-        public MachineKind Kind => string.Equals(Protocol, "ssh", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ssh : MachineKind.Rdp;
+        /// <summary>2562A: per-computer device sharing choices (null = default safe values).</summary>
+        public RemoteDeviceOptions Devices { get; set; }
+
+        /// <summary>2563A: per-computer screen selection (null = this screen).</summary>
+        public RemoteScreenOptions Screens { get; set; }
+
+        /// <summary>2567A: id of a saved gateway in MachinesData.Gateways, or null.</summary>
+        public string GatewayId { get; set; }
+
+        public MachineKind Kind =>
+            string.Equals(Protocol, "ssh", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ssh
+            : string.Equals(Protocol, "vnc", StringComparison.OrdinalIgnoreCase) ? MachineKind.Vnc
+            : string.Equals(Protocol, "quadrum", StringComparison.OrdinalIgnoreCase) ? MachineKind.Quadrum
+            : string.Equals(Protocol, "ica", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ica
+            : ServerProtocols.Databases.Contains(Protocol?.ToLowerInvariant()) ? MachineKind.Database
+            : ServerProtocols.Files.Contains(Protocol?.ToLowerInvariant()) ? MachineKind.FileServer
+            : MachineKind.Rdp;
+    }
+
+    /// <summary>The kinds of database (2976A, 2977A) and file server (2981A) a saved entry can be, and the mark each carries.</summary>
+    public static class ServerProtocols
+    {
+        public static readonly string[] Databases = { "sqlserver", "postgresql" };
+        public static readonly string[] Files = { "ftp", "ftps", "sftp", "webdav", "smb" };
+
+        /// <summary>The mark on a line: "SQL Server", "PostgreSQL", "FTP", "SFTP"...; null for any other protocol.</summary>
+        public static string Mark(string protocol) => protocol?.ToLowerInvariant() switch
+        {
+            "sqlserver" => "SQL Server",
+            "postgresql" => "PostgreSQL",
+            "ftp" => "FTP",
+            "ftps" => "FTPS",
+            "sftp" => "SFTP",
+            "webdav" => "WebDAV",
+            "smb" => "SMB",
+            "ica" => "ICA",
+            _ => null,
+        };
     }
 }

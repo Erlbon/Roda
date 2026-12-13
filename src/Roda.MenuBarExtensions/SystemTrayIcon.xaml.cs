@@ -100,6 +100,11 @@ namespace Roda.MenuBarExtensions
             {
                 hideIfDouble();
             }
+
+            if (e.PropertyName == nameof(Settings.GreyTrayIcons))
+            {
+                NotifyIconImage.GetBindingExpression(System.Windows.Controls.Image.SourceProperty)?.UpdateTarget();
+            }
         }
 
         // Roda addition (12 Dec 2026, 1761): Windows' own volume, network or battery icon is hidden while Roda shows its

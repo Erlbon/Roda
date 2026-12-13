@@ -9,7 +9,10 @@ using static Roda.Machines.MachinesText;
 
 namespace Roda.Machines
 {
-    public enum PanelBoxKind { VirtualMachines, All, Outgoing, Incoming, Tools }
+    public enum PanelBoxKind { VirtualMachines, Containers, All, Outgoing, Tailscale, Incoming, Tools, FileServers }
+
+    /// <summary>A small button on a line (2930A, 2974A): a way in that Roda can vouch for, drawn as a bordered word (2975A).</summary>
+    public enum LineButton { Files, Screen, Quadrum }
 
     /// <summary>A line of Tools that does something when clicked.</summary>
     public enum PanelTool { SwitchOnWhpx, AllowHyperV, RodaQemu, QemuSettings, HyperVManager, RemoteDesktopSetup, Program }
@@ -31,6 +34,9 @@ namespace Roda.Machines
         /// <summary>A line that mends something (drawn to be noticed).</summary>
         public bool IsFix { get; set; }
 
+        /// <summary>The small buttons after the marks (three at most; the rest sit behind "...").</summary>
+        public List<LineButton> Buttons { get; set; } = new List<LineButton>();
+
         /// <summary>The small marks after the name: engine or protocol, and for an Incoming line what it is.</summary>
         public List<string> Marks { get; set; } = new List<string>();
 
@@ -40,7 +46,10 @@ namespace Roda.Machines
         /// <summary>A line of the Incoming box.</summary>
         public bool Incoming { get; set; }
 
-        /// <summary>For an Incoming line only: lit (on) or not.</summary>
+        /// <summary>A line of the Tailscale box: a computer on the tailnet that is not saved by hand.</summary>
+        public TailscalePeer Peer { get; set; }
+
+        /// <summary>For an Incoming or Tailscale line, or a saved computer that is a peer (2926A): lit (on) or not.</summary>
         public bool? On { get; set; }
     }
 
@@ -54,14 +63,17 @@ namespace Roda.Machines
         public List<PanelLine> Lines { get; set; } = new List<PanelLine>();
 
         /// <summary>Lines that are machines (the heading's count); a note or a fix does not count.</summary>
-        public int Count => Lines.Count(l => l.Machine != null || l.Incoming);
+        public int Count => Lines.Count(l => l.Machine != null || l.Incoming || l.Peer != null);
+
+        /// <summary>Folded by the user: only the heading and the count show.</summary>
+        public bool Folded { get; set; }
     }
 
     public sealed class PanelView
     {
         public List<PanelBox> Boxes { get; set; } = new List<PanelBox>();
 
-        /// <summary>The running machines, on top with their buttons (2924C).</summary>
+        /// <summary>The running machines and the pinned ones, on top with their buttons (2924C, 2972B).</summary>
         public List<Machine> Band { get; set; } = new List<Machine>();
 
         /// <summary>WSL distributions of other programs that are left out (1949A).</summary>
@@ -87,6 +99,9 @@ namespace Roda.Machines
         public bool AtoZ { get; set; }
 
         public bool ShowHidden { get; set; }
+
+        /// <summary>A SPICE viewer is on this PC (a file check, so the caller makes it).</summary>
+        public bool SpiceViewerFound { get; set; }
 
         /// <summary>Hyper-V Manager is on this PC (a file check, so the caller makes it).</summary>
         public bool HyperVManagerPresent { get; set; }
@@ -116,42 +131,76 @@ namespace Roda.Machines
                 (search.Length == 0 || new[] { m.DisplayName, m.InternalName, MarkOf(m) }.Concat(m.Tags)
                     .Any(s => !string.IsNullOrEmpty(s) && s.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0));
 
-            PanelLine Line(Machine m) => new PanelLine
+            var tailnet = snap.TailscalePeers;
+            PanelLine Line(Machine m)
             {
-                Machine = m,
-                Marks = MarkOf(m) is string mark ? new List<string> { mark } : new List<string>(),
-                HasDot = !m.IsRemote || m.IsConnected,
-            };
+                var line = new PanelLine
+                {
+                    Machine = m,
+                    Marks = MarkOf(m) is string mark ? new List<string> { mark } : new List<string>(),
+                    HasDot = !m.IsRemote || m.IsConnected,
+                    Buttons = ButtonsOf(m, q.SpiceViewerFound),
+                };
+                // 2926A: a computer saved by hand that is also on the tailnet takes the peer's online dot
+                var peer = m.IsRemoteComputer && tailnet != null ? tailnet.FirstOrDefault(p => p.Matches(m.Remote?.Address)) : null;
+                if (peer != null)
+                {
+                    line.HasDot = true;
+                    line.On = m.IsConnected || peer.Online;
+                    line.Marks.Add("Tailscale");
+                }
+                return line;
+            }
 
-            var vms = shown.Where(m => !m.IsRemote && Matches(m)).ToList();
-            var outgoing = shown.Where(m => m.IsRemote && Matches(m)).ToList();
+            // 2926A: the Tailscale box lists only the peers that are not saved by hand
+            var peerLines = new List<PanelLine>();
+            if (tailnet != null && tag == null)
+            {
+                foreach (var p in tailnet.Where(p => !snap.Remote.Any(r => r.IsRemoteComputer && p.Matches(r.Remote?.Address))))
+                {
+                    if (search.Length > 0 && !new[] { p.HostName, p.DnsName, p.Os }.Any(s => !string.IsNullOrEmpty(s) && s.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0)) continue;
+                    peerLines.Add(new PanelLine { Peer = p, Text = p.HostName, On = p.Online, HasDot = true, Marks = string.IsNullOrEmpty(p.Os) ? new List<string>() : new List<string> { p.Os } });
+                }
+            }
+
+            var vms = shown.Where(m => !m.IsRemote && !IsContainer(m) && Matches(m)).ToList();
+            var containers = shown.Where(m => IsContainer(m) && Matches(m)).ToList();
+            var outgoing = shown.Where(m => m.IsRemote && m.Kind != MachineKind.FileServer && Matches(m)).ToList();
+            var fileServers = shown.Where(m => m.Kind == MachineKind.FileServer && Matches(m)).ToList();
 
             if (q.AtoZ)
             {
-                var every = vms.Concat(outgoing).OrderBy(m => m.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
-                if (every.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.All, Heading = L("A to Z"), Lines = every.Select(Line).ToList() });
+                var every = vms.Concat(containers).Concat(outgoing).Concat(fileServers).Select(Line).Concat(peerLines)
+                    .OrderBy(l => l.Machine?.DisplayName ?? l.Text, StringComparer.CurrentCultureIgnoreCase).ToList();
+                if (every.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.All, Heading = L("A to Z"), Lines = every });
             }
             else
             {
-                if (vms.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.VirtualMachines, Heading = L("Virtual machines"), Lines = vms.Select(Line).ToList() });
-                if (outgoing.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Outgoing, Heading = L("Outgoing connections"), Lines = outgoing.Select(Line).ToList() });
+                if (vms.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.VirtualMachines, Heading = HeadingOf(PanelBoxKind.VirtualMachines), Lines = vms.Select(Line).ToList() });
+                if (containers.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Containers, Heading = HeadingOf(PanelBoxKind.Containers), Lines = containers.Select(Line).ToList() });
+                if (outgoing.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Outgoing, Heading = HeadingOf(PanelBoxKind.Outgoing), Lines = outgoing.Select(Line).ToList() });
+                if (fileServers.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.FileServers, Heading = HeadingOf(PanelBoxKind.FileServers), Lines = fileServers.Select(Line).ToList() });
+                if (peerLines.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tailscale, Heading = HeadingOf(PanelBoxKind.Tailscale), Lines = peerLines });
                 if (!narrowed)
                 {
                     var incoming = IncomingLines(snap);
-                    if (incoming.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Incoming, Heading = L("Incoming connections"), Lines = incoming });
+                    if (incoming.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Incoming, Heading = HeadingOf(PanelBoxKind.Incoming), Lines = incoming });
                 }
             }
 
             if (!narrowed)
             {
-                view.Band = shown.Where(m => !m.IsRemote && m.State != MachineState.Off && m.State != MachineState.Saved && m.State != MachineState.Unknown).ToList();
+                // 2972B: a machine is in the band while it runs, and always while it is pinned (remote computers cannot be pinned)
+                view.Band = shown.Where(m => !m.IsRemote && (IsUp(m) || data.Pinned.Contains(m.Id))).ToList();
                 var tools = ToolLines(snap, q.HyperVManagerPresent, q.ProgramsFound);
-                if (tools.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tools, Heading = L("Tools"), Lines = tools });
+                if (tools.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tools, Heading = HeadingOf(PanelBoxKind.Tools), Lines = tools });
             }
 
+            foreach (var box in view.Boxes) box.Folded = data.FoldedBoxes.Contains(box.Kind.ToString());
+
             view.Signature = string.Join("|", view.Boxes.SelectMany(b => b.Lines).Select(l =>
-                l.Machine != null ? $"{l.Machine.Id}/{l.Machine.DisplayName}/{l.Machine.State}/{l.Machine.IsConnected}/{string.Join(",", l.Machine.Tags)}"
-                                  : $"{l.Text}/{l.On}")) +
+                l.Machine != null ? $"{l.Machine.Id}/{l.Machine.DisplayName}/{l.Machine.State}/{l.Machine.IsConnected}/{l.On}/{string.Join(",", l.Machine.Tags)}"
+                                  : $"{l.Text}/{l.On}")) + "|" + string.Join(",", view.Boxes.Where(b => b.Folded).Select(b => b.Kind)) +
                 $"||{string.Join(",", view.Band.Select(m => m.Id + m.State))}||{view.HiddenCount}/{q.ShowHidden}";
             return view;
         }
@@ -234,15 +283,52 @@ namespace Roda.Machines
             return lines;
         }
 
+        /// <summary>WSL 1 is not a virtual machine: it sits with the containers (2928A).</summary>
+        public static bool IsContainer(Machine m) => m.Kind == MachineKind.Wsl && m.WslVersion == 1;
+
         /// <summary>The small mark after a machine's name: its engine or protocol. Windows Sandbox is named by its line.</summary>
         public static string MarkOf(Machine m) => m.Kind switch
         {
             MachineKind.HyperV => "Hyper-V",
-            MachineKind.Wsl => "WSL",
+            MachineKind.Wsl => m.WslVersion > 0 ? "WSL " + m.WslVersion : "WSL",
             MachineKind.Qemu => "QEMU",
             MachineKind.Ssh => "SSH",
             MachineKind.Rdp => "RDP",
+            MachineKind.Vnc => "VNC",
+            MachineKind.Quadrum => "Quadrum",
+            MachineKind.Database or MachineKind.FileServer or MachineKind.Ica => ServerProtocols.Mark(m.Remote?.Protocol),
             _ => null,
+        };
+
+        /// <summary>The machine runs (or is starting, stopping, saving, paused): it is in the band.</summary>
+        public static bool IsUp(Machine m) => m.State != MachineState.Off && m.State != MachineState.Saved && m.State != MachineState.Unknown;
+
+        /// <summary>The small buttons of a line: the ways in that Roda can see are there (2974A): a distribution's or an SSH
+        /// computer's files, and a running QEMU machine's screen and Quadrum (each only while its port is there, and for the
+        /// screen a SPICE viewer is on the PC).</summary>
+        private static List<LineButton> ButtonsOf(Machine m, bool spiceViewerFound)
+        {
+            var buttons = new List<LineButton>();
+            if (m.Kind == MachineKind.Ssh || m.Kind == MachineKind.Wsl) buttons.Add(LineButton.Files);
+            if (m.Kind == MachineKind.Qemu && (m.State == MachineState.Running || m.State == MachineState.Paused))
+            {
+                if (m.SpicePort > 0 && spiceViewerFound) buttons.Add(LineButton.Screen);
+                if (m.VncPort >= 5900) buttons.Add(LineButton.Quadrum);
+            }
+            return buttons;
+        }
+
+        /// <summary>A box's heading in the chosen language (the settings page lists the boxes by it too).</summary>
+        public static string HeadingOf(PanelBoxKind kind) => kind switch
+        {
+            PanelBoxKind.VirtualMachines => L("Virtual machines"),
+            PanelBoxKind.Containers => L("Containers"),
+            PanelBoxKind.Outgoing => L("Outgoing connections"),
+            PanelBoxKind.FileServers => L("File transfer"),
+            PanelBoxKind.Tailscale => L("Tailscale"),
+            PanelBoxKind.Incoming => L("Incoming connections"),
+            PanelBoxKind.Tools => L("Tools"),
+            _ => L("A to Z"),
         };
 
         /// <summary>Spreads the boxes over at most <paramref name="max"/> columns, in order, each next box under the
@@ -256,10 +342,80 @@ namespace Roda.Machines
             {
                 int at = Array.IndexOf(height, height.Min());
                 columns[at].Add(box);
-                height[at] += box.Lines.Count + 2;
+                height[at] += (box.Folded ? 0 : box.Lines.Count) + 2;
             }
             return columns.Where(c => c.Count > 0).ToList();
         }
+    }
+
+    /// <summary>One colour of <see cref="BoxColourSet"/>: a box's ground, its line and its heading's text, as hex, for the light
+    /// and the dark theme. A dark ground is a tint (alpha first) laid over the theme's own.</summary>
+    public sealed record BoxColour(string Id, string English, (string back, string line, string text) Light, (string back, string line, string text) Dark)
+    {
+        public string Name => L(English);
+    }
+
+    /// <summary>2980A: the fixed set of colours a box can be given in the settings window (2979B: the Machines panel's boxes,
+    /// and one choice for the Programs menu's). Every pair of text and ground holds a contrast
+    /// of 4.5 or more in both themes, so the heading is readable on any of them.</summary>
+    public static class BoxColourSet
+    {
+        /// <summary>The choice that gives a box its own default colour.</summary>
+        public const string Default = "default";
+
+        public static readonly IReadOnlyList<BoxColour> All = new[]
+        {
+            new BoxColour("green", "Green", ("#E9F4EC", "#6FAE82", "#2F7A48"), ("#386FAE82", "#6FAE82", "#8FD1A5")),
+            new BoxColour("purple", "Purple", ("#F1ECF8", "#9B84C4", "#6A4FA0"), ("#389B84C4", "#9B84C4", "#C3B1E6")),
+            new BoxColour("blue", "Blue", ("#E6F1FB", "#6D9FD1", "#185FA5"), ("#386D9FD1", "#6D9FD1", "#9CC4EB")),
+            new BoxColour("amber", "Amber", ("#FAEEDA", "#D0A24F", "#854F0B"), ("#38D0A24F", "#D0A24F", "#F0C36A")),
+            new BoxColour("rose", "Rose", ("#F8E8EA", "#C98A93", "#8A3A47"), ("#38C98A93", "#C98A93", "#E8B4BB")),
+            new BoxColour("teal", "Teal", ("#E3F2F1", "#6FB0AB", "#25706B"), ("#386FB0AB", "#6FB0AB", "#9ED6D1")),
+            new BoxColour("neutral", "Neutral", ("#F3F1EA", "#A9A28C", "#6B6450"), ("#38A9A28C", "#A9A28C", "#CFC7AA")),
+        };
+
+        /// <summary>The colour a box has when nothing is chosen: Outgoing green, Incoming purple, Tools neutral (his choice,
+        /// 13 Dec 2026), File transfer blue; the rest have the theme's own ground (null).</summary>
+        public static string DefaultOf(PanelBoxKind kind) => kind switch
+        {
+            PanelBoxKind.Outgoing => "green",
+            PanelBoxKind.Incoming => "purple",
+            PanelBoxKind.Tools => "neutral",
+            PanelBoxKind.FileServers => "blue",
+            _ => null,
+        };
+
+        /// <summary>The colour of a box: the one chosen for it, else its default; null for the theme's own ground.</summary>
+        public static BoxColour Of(MachinesData data, PanelBoxKind kind) => Named(data, kind.ToString(), DefaultOf(kind));
+
+        /// <summary>The key the Programs menu's boxes are kept under: one colour for all of its category boxes (2979B).</summary>
+        public const string ProgramsBox = "Programs";
+
+        /// <summary>The colour kept under a box's name, else <paramref name="defaultId"/> (null: the theme's own ground).</summary>
+        public static BoxColour Named(MachinesData data, string box, string defaultId)
+        {
+            data.BoxColours.TryGetValue(box, out string chosen);
+            string id = string.IsNullOrEmpty(chosen) || chosen == Default ? defaultId : chosen;
+            return All.FirstOrDefault(c => c.Id == id) ?? All.FirstOrDefault(c => c.Id == defaultId);
+        }
+    }
+
+    /// <summary>2924C: what a running machine's card says about it: how long it has run, and the memory it holds where
+    /// the engine tells.</summary>
+    public static class RunningText
+    {
+        public static string Of(Machine m, DateTime now)
+        {
+            var parts = new List<string>();
+            if (m.Started is DateTime started && now > started) parts.Add(L("up {0}", Span(now - started)));
+            if (m.MemoryBytes > 0) parts.Add(DiskImage.SizeText(m.MemoryBytes));
+            return string.Join(", ", parts);
+        }
+
+        public static string Span(TimeSpan t) =>
+            t.TotalDays >= 1 ? L("{0} d {1} h", (int)t.TotalDays, t.Hours)
+            : t.TotalHours >= 1 ? L("{0} h {1} min", (int)t.TotalHours, t.Minutes)
+            : L("{0} min", Math.Max(1, (int)t.TotalMinutes));
     }
 
     /// <summary>His own tags: one or more labels on a machine or connection (2932A).</summary>
