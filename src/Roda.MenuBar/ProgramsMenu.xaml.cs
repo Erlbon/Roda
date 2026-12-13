@@ -835,8 +835,66 @@ namespace Roda.MenuBar
                     break;
                 case Key.Down:
                     e.Handled = true;
-                    txtSearch.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+                    Rows(this).FirstOrDefault()?.Focus();   // not MoveFocus: the next stop may be nothing that shows
                     break;
+            }
+        }
+
+        /// <summary>The arrows on a program: by where the rows and icons are on screen; Up from the top goes back to the
+        /// search box. Handled here, or the scroll viewers and the menu bar take the keys.</summary>
+        private void menu_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key != Key.Up && e.Key != Key.Down && e.Key != Key.Left && e.Key != Key.Right) return;
+            if (!(e.OriginalSource is MenuItem row)) return;
+            e.Handled = true;
+
+            MenuItem next = Neighbour(row, e.Key);
+            if (next != null)
+            {
+                next.Focus();
+                next.BringIntoView();
+            }
+            else if (e.Key == Key.Up && txtSearch.IsVisible)
+            {
+                programsScroller.ScrollToTop();   // the headings above the first row come back into view
+                resultsScroller.ScrollToTop();
+                txtSearch.Focus();
+            }
+        }
+
+        /// <summary>The nearest row that way, or null. Up and Down stay in their column; Left and Right take the next
+        /// column's row nearest in height. (WPF's PredictFocus finds none inside a menu.)</summary>
+        private MenuItem Neighbour(MenuItem from, Key key)
+        {
+            Rect Place(MenuItem item) => new Rect(item.TranslatePoint(new Point(), this), item.RenderSize);
+            Rect at = Place(from);
+            bool vertical = key == Key.Up || key == Key.Down;
+            MenuItem best = null;
+            double bestCost = double.MaxValue;
+            foreach (MenuItem row in Rows(this))
+            {
+                Rect r = Place(row);
+                double along = key switch { Key.Up => at.Top - r.Bottom, Key.Down => r.Top - at.Bottom, Key.Left => at.Left - r.Right, _ => r.Left - at.Right };
+                double gap = vertical ? Math.Max(r.Left - at.Right, at.Left - r.Right) : Math.Max(r.Top - at.Bottom, at.Top - r.Bottom);
+                if (along < -1 || vertical && gap > -1) continue;
+                double cost = along + 4 * Math.Max(0, gap);
+                if (cost >= bestCost) continue;
+                best = row;
+                bestCost = cost;
+            }
+            return best;
+        }
+
+        /// <summary>The programs on show, the icons on top first.</summary>
+        private static IEnumerable<MenuItem> Rows(DependencyObject root)
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(root, i);
+                if (child is UIElement element && !element.IsVisible) continue;
+                if (child is MenuItem item) yield return item;
+                else
+                    foreach (MenuItem below in Rows(child)) yield return below;
             }
         }
         #endregion

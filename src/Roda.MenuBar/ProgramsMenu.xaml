@@ -5,7 +5,8 @@
              xmlns:local="clr-namespace:Roda.MenuBar"
              xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
              Loaded="UserControl_Loaded"
-             PreviewMouseLeftButtonUp="menu_PreviewMouseLeftButtonUp" PreviewMouseMove="menu_PreviewMouseMove">
+             PreviewMouseLeftButtonUp="menu_PreviewMouseLeftButtonUp" PreviewMouseMove="menu_PreviewMouseMove"
+             PreviewKeyDown="menu_PreviewKeyDown">
     <!-- RodaPE change (1 Dec 2026, Erlend: "Cairo - B"): one list with group headings in place of Cairo's "All" +
          category tabs. A category named "Rescue: Repair" is drawn under the section heading "Rescue" with the group
          heading "Repair"; a name without ": " is a section with no group heading. One column per section (the
@@ -141,7 +142,7 @@
                                 </StackPanel>
                             </deco:DecoBorder>
                             <ControlTemplate.Triggers>
-                                <Trigger Property="IsHighlighted" Value="True">
+                                <Trigger Property="IsKeyboardFocused" Value="True">
                                     <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuItemHoverGradient}" />
                                 </Trigger>
                                 <Trigger Property="IsMouseOver" Value="True">
@@ -162,7 +163,7 @@
                                 <ContentPresenter ContentSource="Header" />
                             </deco:DecoBorder>
                             <ControlTemplate.Triggers>
-                                <Trigger Property="IsHighlighted" Value="True">
+                                <Trigger Property="IsKeyboardFocused" Value="True">
                                     <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuItemHoverGradient}" />
                                 </Trigger>
                                 <Trigger Property="IsMouseOver" Value="True">
@@ -456,7 +457,7 @@
             <DataTemplate x:Key="ProgramsColumnTemplate">
                 <Border Width="262" Padding="0,4,0,0">
                     <!-- Top: a column capped by MaxHeight would otherwise sit in the middle of a taller row (8 Dec 2026) -->
-                    <ScrollViewer MaxHeight="{Binding MaxHeight}" VerticalAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ScrollViewer Focusable="False" MaxHeight="{Binding MaxHeight}" VerticalAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl ItemsSource="{Binding Sections}" ItemTemplate="{StaticResource ProgramsSectionTemplate}" />
                     </ScrollViewer>
                 </Border>
@@ -610,7 +611,7 @@
                 <TextBlock x:Name="txtTopHint" Margin="4,0,4,3" FontSize="11.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource RodaMuted}" Visibility="Collapsed" />
             </StackPanel>
         </deco:DecoBorder>
-        <ScrollViewer x:Name="resultsScroller" Grid.Row="3" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+        <ScrollViewer x:Name="resultsScroller" Focusable="False" Grid.Row="3" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       Visibility="Collapsed">
             <deco:DecoBorder Margin="8,4,8,8" Padding="2,4" CornerRadius="6" BorderThickness="1" HorizontalAlignment="Left"
                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}">
@@ -622,7 +623,7 @@
             </deco:DecoBorder>
         </ScrollViewer>
         <!-- RodaPE change (2 Dec 2026, card 429): MaxHeight is set in code from the work area (700 is only the start value) -->
-        <ScrollViewer x:Name="programsScroller" Grid.Row="3" Margin="4,0" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="programsScroller" Focusable="False" Grid.Row="3" Margin="4,0" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
             <ItemsControl x:Name="groupedProgramsList" ItemTemplate="{StaticResource ProgramsColumnTemplate}">
                 <ItemsControl.ItemsPanel>
