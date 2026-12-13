@@ -29,6 +29,11 @@ namespace Roda.Machines
         /// <summary>Windows Hypervisor Platform is on (QEMU runs fast); read on full readings.</summary>
         public bool WhpxOn { get; set; }
 
+        /// <summary>Windows' own Remote Desktop switch (read only): on, off, or null where Windows has none; its port.</summary>
+        public bool? RemoteDesktopOn { get; set; }
+
+        public int RemoteDesktopPort { get; set; } = 3389;
+
         public IEnumerable<Machine> All =>
             VirtualMachines.Concat(QemuMachines).Concat(Sandbox != null ? new[] { Sandbox } : Array.Empty<Machine>()).Concat(Wsl).Concat(Remote);
 
@@ -98,6 +103,7 @@ namespace Roda.Machines
                     try { if (Sandbox.IsAvailable()) snap.Sandbox = Sandbox.Read(); } catch { }
                     try { snap.Qemu = QemuFinder.Find(Store.Data.QemuPath); } catch { }
                     snap.WhpxOn = Whpx.IsAvailable();
+                    (snap.RemoteDesktopOn, snap.RemoteDesktopPort) = WindowsRemoteDesktop.Read();
                     _fullDone = true;
                 }
                 else
@@ -106,6 +112,8 @@ namespace Roda.Machines
                     snap.Sandbox = old.Sandbox;
                     snap.Qemu = old.Qemu;
                     snap.WhpxOn = old.WhpxOn;
+                    snap.RemoteDesktopOn = old.RemoteDesktopOn;
+                    snap.RemoteDesktopPort = old.RemoteDesktopPort;
                 }
                 try
                 {
@@ -226,7 +234,7 @@ namespace Roda.Machines
                     default:
                         // a Remote Desktop window that is open already comes to the front: a second mstsc to the
                         // same computer would take over the session and close the first window
-                        if (!Remote.ShowConnection(m)) Remote.Connect(m.Remote);
+                        if (!Remote.ShowConnection(m)) ClientPrograms.Open(m.Remote, ClientPrograms.Choose(m.Remote, Store.Data, ClientPrograms.IsOnThisPc));
                         break;
                 }
             }

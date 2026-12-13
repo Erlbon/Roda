@@ -213,6 +213,10 @@ namespace Roda.Machines
         /// <summary>Where Roda keeps its own .rdp files (2114A); set by the host (beside machines.json).</summary>
         public static string RdpFolder { get; set; }
 
+        /// <summary>2934B: what every outgoing Remote Desktop entry uses unless it was opened from an .rdp file of its
+        /// own; set by the host from the saved list.</summary>
+        public static RdpDefaults Defaults { get; set; }
+
         /// <summary>1810C step 1: Windows' own Remote Desktop Connection. An .rdp file in Documents it came from is
         /// opened as it is; otherwise Roda's own .rdp file for the computer (2114A: address and user name from Roda's
         /// list, no password; the rest is whatever Remote Desktop Connection saved there).</summary>
@@ -269,7 +273,7 @@ namespace Roda.Machines
                 older.Add(other);
             }
             // mstsc writes its .rdp files as UTF-16; reading takes either, writing keeps UTF-16
-            File.WriteAllText(file, RemoteParse.RdpFileText(existing, pc.Address, pc.User), Encoding.Unicode);
+            File.WriteAllText(file, RemoteParse.RdpFileText(existing, pc.Address, pc.User, Defaults), Encoding.Unicode);
             foreach (var other in older)
             {
                 try { File.Delete(other); } catch { }
@@ -354,7 +358,7 @@ namespace Roda.Machines
             return list;
         }
 
-        private static bool IsSafeSshToken(string token) =>
+        internal static bool IsSafeSshToken(string token) =>
             !string.IsNullOrWhiteSpace(token)
             && token[0] != '-'
             && !token.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c == ';' || c == '"' || c == '\'');
@@ -390,12 +394,6 @@ namespace Roda.Machines
                 args.Add(dest);
             }
             Terminal.Open(string.IsNullOrWhiteSpace(pc.Name) ? pc.Address : pc.Name, "ssh.exe", args.ToArray());
-        }
-
-        public static void Connect(RemoteComputer pc)
-        {
-            if (pc.Kind == MachineKind.Ssh) ConnectSsh(pc);
-            else ConnectRdp(pc);
         }
     }
 

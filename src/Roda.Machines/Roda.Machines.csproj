@@ -26,6 +26,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- 2913A: the makers' download pages the New machine window links to; a file beside Roda, so it can be updated without a build -->
+    <Content Include="install-links.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Roda.Places\Roda.Places.csproj" />
   </ItemGroup>
 

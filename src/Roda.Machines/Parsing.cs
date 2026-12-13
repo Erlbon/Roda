@@ -160,11 +160,13 @@ namespace Roda.Machines
         }
 
         /// <summary>2114A: the text of Roda's own .rdp file for a computer. An existing file keeps every line Remote
-        /// Desktop Connection wrote (screens, size); only the address and user name lines are set from Roda's list.
+        /// Desktop Connection wrote (screens, size); the address and user name lines are set from Roda's list, and
+        /// the lines the defaults own (screen mode, monitors, clipboard, drives, printers) are replaced when the defaults are set.
         /// A password line is never written, and any found is dropped.</summary>
-        public static string RdpFileText(string existing, string address, string user)
+        public static string RdpFileText(string existing, string address, string user, RdpDefaults defaults = null)
         {
             var lines = new List<string>();
+            var ownedByDefaults = defaults?.Lines().Select(l => l.Substring(0, l.IndexOf(':'))).ToList() ?? new List<string>();
             if (!string.IsNullOrEmpty(existing))
             {
                 foreach (var raw in existing.Replace("\r\n", "\n").Split('\n'))
@@ -174,11 +176,14 @@ namespace Roda.Machines
                     if (line.StartsWith("full address:", StringComparison.OrdinalIgnoreCase)) continue;
                     if (line.StartsWith("username:", StringComparison.OrdinalIgnoreCase)) continue;
                     if (line.StartsWith("password", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (ownedByDefaults.Any(k => line.StartsWith(k + ":", StringComparison.OrdinalIgnoreCase))) continue;
                     lines.Add(line);
                 }
             }
+            if (defaults != null) lines.AddRange(defaults.Lines());
             lines.Insert(0, "full address:s:" + address);
-            if (!string.IsNullOrWhiteSpace(user)) lines.Insert(1, "username:s:" + user);
+            string who = string.IsNullOrWhiteSpace(user) ? defaults?.UserName() : user;
+            if (!string.IsNullOrWhiteSpace(who)) lines.Insert(1, "username:s:" + who);
             return string.Join("\r\n", lines) + "\r\n";
         }
 
@@ -265,12 +270,5 @@ namespace Roda.Machines
             computers.Where(c => c != null && !string.IsNullOrWhiteSpace(c.Address))
                      .GroupBy(c => (c.Protocol.ToLowerInvariant(), c.Address.ToLowerInvariant(), (c.User ?? "").ToLowerInvariant()))
                      .Select(g => g.First()).ToList();
-    }
-
-    public static class EngineTags
-    {
-        /// <summary>1947A: the tag shows only when virtual machines of more than one engine are in the list.</summary>
-        public static bool ShowTags(IEnumerable<Machine> machines) =>
-            machines.Where(m => m.IsVirtual && !string.IsNullOrEmpty(m.Engine)).Select(m => m.Engine).Distinct().Count() > 1;
     }
 }

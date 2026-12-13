@@ -1,0 +1,7 @@
+[
+  { "name": "Ubuntu", "url": "https://ubuntu.com/download/desktop" },
+  { "name": "Debian", "url": "https://www.debian.org/distrib/" },
+  { "name": "Fedora", "url": "https://fedoraproject.org/workstation/download" },
+  { "name": "Windows 10", "url": "https://www.microsoft.com/software-download/windows10ISO" },
+  { "name": "Windows 11", "url": "https://www.microsoft.com/software-download/windows11" }
+]
