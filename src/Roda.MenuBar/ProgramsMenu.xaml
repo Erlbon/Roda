@@ -391,8 +391,20 @@
             <!-- Roda change (8 Dec 2026, 2385A 2389A): in edit mode a main heading gets a tick and takes dropped programs -->
             <!-- Roda change (11 Dec 2026): each in a rounded box, as the side panel's cards -->
             <DataTemplate x:Key="ProgramsSectionTemplate">
-                <deco:DecoBorder Margin="4,0,4,8" Padding="2,4" CornerRadius="6" BorderThickness="1"
-                        Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}">
+                <deco:DecoBorder Margin="4,0,4,8" Padding="2,4" CornerRadius="6" BorderThickness="1">
+                <deco:DecoBorder.Style>
+                    <!-- 2979B: the colour chosen in Settings, else the theme's own -->
+                    <Style TargetType="deco:DecoBorder">
+                        <Setter Property="Background" Value="{DynamicResource RodaBarRise}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource RodaBarLine}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasBoxColour}" Value="True">
+                                <Setter Property="Background" Value="{Binding BoxBackground}" />
+                                <Setter Property="BorderBrush" Value="{Binding BoxLine}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </deco:DecoBorder.Style>
                 <StackPanel Background="Transparent">
                     <StackPanel Orientation="Horizontal" Margin="4,2,8,2" Background="Transparent" MouseLeftButtonUp="sectionHeading_MouseLeftButtonUp"
                                 Visibility="{Binding HeadingVisibility}" Cursor="Hand">
@@ -411,8 +423,18 @@
                         </Border>
                         <Path Data="{Binding Icon}" Stroke="{DynamicResource RodaAccent}" StrokeThickness="1.5" Width="16" Height="16"
                               Stretch="None" SnapsToDevicePixels="True" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Heading}" Margin="7,0,0,0" FontWeight="Bold" FontSize="14"
-                                   Foreground="{DynamicResource RodaAccent}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Heading}" Margin="7,0,0,0" FontWeight="Bold" FontSize="14" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource RodaAccent}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasBoxColour}" Value="True">
+                                            <Setter Property="Foreground" Value="{Binding BoxHeading}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                         <TextBlock x:Name="foldCount" Text="{Binding Count, Mode=OneWay}" Margin="8,1,0,0" Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center"
                                    Visibility="Collapsed" />
                     </StackPanel>

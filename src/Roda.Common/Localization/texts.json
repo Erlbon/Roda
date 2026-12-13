@@ -4178,7 +4178,7 @@
   "Rose": "Rosa",
   "Server": "Server",
   "Teal": "Blågrønn",
-  "The colour of each box in the Machines panel. The heading keeps the box's name in words, so colour is never the only sign.": "Fargen på hver boks i Maskin-panelet. Overskriften har boksens navn i ord, så farge er aldri det eneste tegnet.",
+  "The colour of each box in the Machines panel, and one colour for the boxes of the Programs menu. The heading keeps the box's name in words, so colour is never the only sign.": "Fargen på hver boks i Maskin-panelet, og én farge for boksene i Programmer-menyen. Overskriften har boksens navn i ord, så farge er aldri det eneste tegnet.",
   "Type the server's address.": "Skriv inn serverens adresse.",
   "Use {0} for every {1} entry": "Bruk {0} for alle {1}-oppføringer",
   "Your own labels, separated by commas (for example Work, Home lab)": "Dine egne merker, adskilt med komma (for eksempel Jobb, Hjemmelab)",
@@ -4190,7 +4190,8 @@
   "Edit Citrix entry": "Rediger Citrix-oppføring",
   "File or address": "Fil eller adresse",
   "An .ica file, or the address of your Citrix Workspace (https://...). Windows opens it with Citrix Workspace or your browser. No password here.": "En .ica-fil, eller adressen til Citrix Workspace (https://...). Windows åpner den med Citrix Workspace eller nettleseren din. Ikke noe passord her.",
-  "Type an .ica file or an address that starts with https://.": "Skriv inn en .ica-fil eller en adresse som begynner med https://."
+  "Type an .ica file or an address that starts with https://.": "Skriv inn en .ica-fil eller en adresse som begynner med https://.",
+  "Programs menu": "Programmer-menyen"
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",

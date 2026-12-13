@@ -887,6 +887,13 @@ namespace Roda.Machines.Tests
             Assert.Equal("green", BoxColourSet.Of(data, PanelBoxKind.Outgoing).Id);
             data.BoxColours["Outgoing"] = "gone";
             Assert.Equal("green", BoxColourSet.Of(data, PanelBoxKind.Outgoing).Id);
+
+            // the Programs menu's boxes: the theme's own ground until a colour is chosen (2979B)
+            Assert.Null(BoxColourSet.Named(data, BoxColourSet.ProgramsBox, null));
+            data.BoxColours[BoxColourSet.ProgramsBox] = "teal";
+            Assert.Equal("teal", BoxColourSet.Named(data, BoxColourSet.ProgramsBox, null).Id);
+            data.BoxColours[BoxColourSet.ProgramsBox] = BoxColourSet.Default;
+            Assert.Null(BoxColourSet.Named(data, BoxColourSet.ProgramsBox, null));
         }
 
         [Fact]

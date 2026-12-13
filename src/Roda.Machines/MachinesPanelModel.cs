@@ -355,8 +355,8 @@ namespace Roda.Machines
         public string Name => L(English);
     }
 
-    /// <summary>2980A: the fixed set of colours a box can be given in the settings window (2979B: the Machines panel first;
-    /// the Programs menu reads the same setting when its owner connects it). Every pair of text and ground holds a contrast
+    /// <summary>2980A: the fixed set of colours a box can be given in the settings window (2979B: the Machines panel's boxes,
+    /// and one choice for the Programs menu's). Every pair of text and ground holds a contrast
     /// of 4.5 or more in both themes, so the heading is readable on any of them.</summary>
     public static class BoxColourSet
     {
@@ -386,11 +386,17 @@ namespace Roda.Machines
         };
 
         /// <summary>The colour of a box: the one chosen for it, else its default; null for the theme's own ground.</summary>
-        public static BoxColour Of(MachinesData data, PanelBoxKind kind)
+        public static BoxColour Of(MachinesData data, PanelBoxKind kind) => Named(data, kind.ToString(), DefaultOf(kind));
+
+        /// <summary>The key the Programs menu's boxes are kept under: one colour for all of its category boxes (2979B).</summary>
+        public const string ProgramsBox = "Programs";
+
+        /// <summary>The colour kept under a box's name, else <paramref name="defaultId"/> (null: the theme's own ground).</summary>
+        public static BoxColour Named(MachinesData data, string box, string defaultId)
         {
-            data.BoxColours.TryGetValue(kind.ToString(), out string chosen);
-            string id = string.IsNullOrEmpty(chosen) || chosen == Default ? DefaultOf(kind) : chosen;
-            return All.FirstOrDefault(c => c.Id == id) ?? All.FirstOrDefault(c => c.Id == DefaultOf(kind));
+            data.BoxColours.TryGetValue(box, out string chosen);
+            string id = string.IsNullOrEmpty(chosen) || chosen == Default ? defaultId : chosen;
+            return All.FirstOrDefault(c => c.Id == id) ?? All.FirstOrDefault(c => c.Id == defaultId);
         }
     }
 
