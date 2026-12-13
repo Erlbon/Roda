@@ -253,73 +253,17 @@ namespace Roda.ActionCentre
 
         public static void Close(IntPtr h) => PostMessage(h, WM_SYSCOMMAND, (IntPtr)SC_CLOSE, IntPtr.Zero);
 
-        // ---- The classic taskbar rule ----
+        // ---- The classic taskbar rule (shared in Roda.Interop.WindowInterop) ----
 
-        private static List<IntPtr> FindTaskbarWindows()
-        {
-            var found = new List<IntPtr>();
-            EnumWindows((h, l) =>
-            {
-                try { if (IsTaskbarWindow(h)) found.Add(h); }
-                catch { }
-                return true;
-            }, IntPtr.Zero);
-            return found;
-        }
+        private static List<IntPtr> FindTaskbarWindows() =>
+            Roda.Interop.WindowInterop.FindTaskbarWindows(h => Roda.VirtualDesktops.DesktopService.Instance?.IsCloakedOnOtherDesktop(h) ?? false);
 
-        /// <summary>Visible, has a title, not a tool window, not a child, not owned unless it asks for a button
-        /// (WS_EX_APPWINDOW), not cloaked, not Roda's own and not one of Explorer's desktop or taskbar windows.</summary>
-        private static bool IsTaskbarWindow(IntPtr h)
-        {
-            if (!IsWindowVisible(h)) return false;
-            if (GetWindowTextLength(h) == 0) return false;
-            long style = GetWindowLongPtr(h, GWL_STYLE).ToInt64();
-            long ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
-            if ((style & WS_CHILD) != 0) return false;
-            if ((ex & WS_EX_TOOLWINDOW) != 0) return false;
-            bool appWindow = (ex & WS_EX_APPWINDOW) != 0;
-            if (!appWindow && GetWindow(h, GW_OWNER) != IntPtr.Zero) return false;
-            if (!appWindow && (ex & WS_EX_NOACTIVATE) != 0) return false;
-            // a window hidden only because it is on another virtual desktop still counts (1845B "Show all desktops")
-            if (IsCloaked(h) && !(Roda.VirtualDesktops.DesktopService.Instance?.IsCloakedOnOtherDesktop(h) ?? false)) return false;
-            GetWindowThreadProcessId(h, out uint pid);
-            if (pid == OwnPid) return false;
-            var cls = new StringBuilder(64);
-            if (GetClassName(h, cls, cls.Capacity) > 0 && ShellClasses.Contains(cls.ToString())) return false;
-            return true;
-        }
+        private static bool IsTaskbarWindow(IntPtr h) =>
+            Roda.Interop.WindowInterop.IsTaskbarWindow(h, w => Roda.VirtualDesktops.DesktopService.Instance?.IsCloakedOnOtherDesktop(w) ?? false);
 
-        private static readonly HashSet<string> ShellClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "Progman", "WorkerW", "Shell_TrayWnd" };
+        private static string GetTitle(IntPtr h) => Roda.Interop.WindowInterop.GetWindowTitle(h);
 
-        private static bool IsCloaked(IntPtr h)
-        {
-            try { return DwmGetWindowAttribute(h, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0; }
-            catch { return false; }
-        }
-
-        private static string GetTitle(IntPtr h)
-        {
-            int len = GetWindowTextLength(h);
-            if (len <= 0) return "";
-            var sb = new StringBuilder(len + 1);
-            GetWindowText(h, sb, sb.Capacity);
-            return sb.ToString();
-        }
-
-        private static string GetExePath(IntPtr h)
-        {
-            GetWindowThreadProcessId(h, out uint pid);
-            IntPtr hp = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
-            if (hp == IntPtr.Zero) return "";
-            try
-            {
-                var sb = new StringBuilder(1024);
-                int size = sb.Capacity;
-                return QueryFullProcessImageName(hp, 0, sb, ref size) ? sb.ToString() : "";
-            }
-            finally { CloseHandle(hp); }
-        }
+        private static string GetExePath(IntPtr h) => Roda.Interop.WindowInterop.GetWindowProcessImagePath(h);
 
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 

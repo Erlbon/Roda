@@ -26,8 +26,18 @@ namespace Roda.ActionCentre
 
         private void SetupRooms()
         {
-            AndroidRooms.CurrentChanged += (s, e) => Dispatcher.BeginInvoke(new Action(AttachAndroid));
-            PhoneRooms.CurrentChanged += (s, e) => Dispatcher.BeginInvoke(new Action(AttachPhone));
+            EventHandler onAndroidCurrentChanged = (s, e) => Dispatcher.BeginInvoke(new Action(AttachAndroid));
+            EventHandler onPhoneCurrentChanged = (s, e) => Dispatcher.BeginInvoke(new Action(AttachPhone));
+            AndroidRooms.CurrentChanged += onAndroidCurrentChanged;
+            PhoneRooms.CurrentChanged += onPhoneCurrentChanged;
+            Closed += (s, e) =>
+            {
+                _slideTimer.Stop();
+                AndroidRooms.CurrentChanged -= onAndroidCurrentChanged;
+                PhoneRooms.CurrentChanged -= onPhoneCurrentChanged;
+                if (_android != null) { _android.Changed -= OnAndroidChanged; _android = null; }
+                if (_phone != null) { _phone.Changed -= OnPhoneChanged; _phone = null; }
+            };
             SwapPhone();
             AttachAndroid();
             SearchBox.TextChanged += (s, e) =>

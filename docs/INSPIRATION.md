@@ -219,8 +219,8 @@ Filed under Spoke-Quadrum (he wrote "Quadro"). Licences checked on GitHub 9 Dec 
      setting (keep N days) from the start.
   3. A DuckDB-file catalog takes one writer at a time. Fine for one person; a shared
      workspace would need a PostgreSQL catalog.
-  4. Work data on the laptop. Copies of insurance data kept locally may break the
-     employer's rules. Keeping results in the workspace must be a choice per connection,
+  4. Sensitive/work data on a laptop. Local copies of regulated data may break
+     organisational rules. Keeping results in the workspace must be a choice per connection,
      and the folder should be encrypted.
   5. The repo has no releases; it ships as a DuckDB extension downloaded on INSTALL. Roda
      should pin the DuckDB version and ship the extension itself, so it works offline.

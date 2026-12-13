@@ -8,7 +8,7 @@ categorise programs? check their categories in choco/winget/pinget or something?
 
 ## Where it stands
 
-1. Research is done (both parts below). The numbers are from erbo2, installed Roda 0.4.610.
+1. Research is done (both parts below). The numbers are from a test PC, installed Roda 0.4.610.
 2. Erlend's answers, 8 Dec 2026 (in chat):
    - No ideas of his own: "build the decision page".
    - winget has no classification. Checked: its newest manifest schema (v1.28) has only free-form Tags and a Moniker.
@@ -137,7 +137,7 @@ categorise programs? check their categories in choco/winget/pinget or something?
 
 ## 1. Why the first open is slow
 
-From the code and `%LOCALAPPDATA%\Roda\Logs\12-07-2026.log` on erbo2:
+From the code and `%LOCALAPPDATA%\Roda\Logs\12-07-2026.log` on the test PC:
 
 - **Each read of the installed programs costs 1.1 to 1.5 s**: user Start Menu 170-270 ms, all-users Start Menu
   230-390 ms, Store apps 360-710 ms (logged by `AppGrabberService.GetAppsUnlocked`).
@@ -169,25 +169,25 @@ Fix ideas (not built, to go on the decision page):
 ## 2. Automatic categories
 
 **Today:** `ProgramSorter.GroupFor` (`src/Roda.AppGrabber/ProgramSorter.cs`) matches the shortcut's file name against
-Cairo's old built-in list (about 75 names, 7 groups). On the first run on erbo2 it sorted 14 programs: Accessories 6,
+Cairo's old built-in list (about 75 names, 7 groups). On the first run on the test PC it sorted 14 programs: Accessories 6,
 Internet 6, Media 1, Productivity 1. Everything else got no group.
 
-erbo2 has 144 Start Menu shortcuts (about 100 real programs once help, uninstall and readme entries are left out) and
-12 Store apps. The sources, tried on erbo2:
+The test PC has 144 Start Menu shortcuts (about 100 real programs once help, uninstall and readme entries are left out) and
+12 Store apps. The sources, tried on the test PC:
 
-| Source | Offline? | What it gives | On erbo2 |
+| Source | Offline? | What it gives | On the test PC |
 |---|---|---|---|
 | The Start Menu folder the shortcut sits in | yes | Windows' own groups: Administrative Tools, System Tools, Accessibility, Accessories, Windows PowerShell, Windows Kits, Visual Studio | about 45 shortcuts get a sure group for free (Administrative Tools alone has 22) |
 | Chocolatey (`C:\ProgramData\chocolatey`) | yes | free-form tags per package in `lib\<pkg>\<pkg>.nuspec` (`browser`, `media player`, `editor`, `disk`, `sql`...) | choco 2.7.5, 65 packages. `.chocolatey\<pkg>.<ver>\.registry` stores each package's InstallLocation and DisplayIcon, so a shortcut's target can be traced to its package: 35 shortcuts (about 17 programs) matched. The tags need a small tag-to-group table |
 | Windows Uninstall registry entries | yes | name, publisher, install folder; **no category** | 102 of 144 shortcuts matched to an entry. Useful only as a key into a table |
-| winget | needs the network | manifests have Tags and a Moniker, **no category field** | **not installed on erbo2** (LTSC IoT has no App Installer). Its index (source.msix, a few MB) would have to be downloaded |
-| Scoop | yes, if installed | the bucket name only (main, extras, games...): very rough | not installed on erbo2 |
+| winget | needs the network | manifests have Tags and a Moniker, **no category field** | **not installed on this LTSC PC** (LTSC IoT has no App Installer). Its index (source.msix, a few MB) would have to be downloaded |
+| Scoop | yes, if installed | the bucket name only (main, extras, games...): very rough | not installed on the test PC |
 | Microsoft Store category | needs the network | a real category per Store product, from the Store's catalog service | 12 Store apps (Claude, WhatsApp, Terminal, WinDbg, Unity Hub, NVIDIA, Realtek...). Nothing on disk: the AppxManifest has no category |
 | freedesktop / Flathub categories | offline if copied in | the standard Linux categories (AudioVideo, Development, Graphics, Network, Office, System, Utility, Game) | covers the cross-platform apps (Firefox, VLC, Blender, Sigil, Git, Python, Opera, Chrome). Could be copied once into Roda's built-in table, license noted; no network at run time |
 | A bigger built-in table of well-known apps | yes | whatever we write | the best cover for common apps |
 | Nothing | - | - | Erlend's own apps (Dossier, PhotoCraft, WordCraft, PdfCraft, GridCraft, ArtCraft, JustManager, uniTerm, VMCreate) are in no catalog. They could carry their own category (a file next to the exe, or a shortcut property), or be sorted once by hand |
 
-Rough cover on erbo2 if the folder rules, the Chocolatey tags and a bigger built-in table are combined: about 80 of the
+Rough cover on the test PC if the folder rules, the Chocolatey tags and a bigger built-in table are combined: about 80 of the
 ~100 real programs, all offline. Store categories and winget would add only a few more here, and both need the network.
 
 ### How the Chocolatey match was done (to redo it on another machine)

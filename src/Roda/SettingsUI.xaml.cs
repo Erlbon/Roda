@@ -758,6 +758,7 @@ namespace Roda
         /// <param name="e">Arguments for the event.</param>
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
+            _settings.PropertyChanged -= Settings_PropertyChanged;
             saveChanges();
             _uiService.SettingsUi = null;
         }

@@ -48,10 +48,10 @@ namespace Roda.Machines.Tests
         [Fact]
         public void SshConfigHostsWithoutWildcards()
         {
-            const string text = "Host *\n  ForwardAgent no\n\nHost homelab nas\n  HostName 192.168.1.20\n  User erl\n  Port 2222\n\nHost gh-*\n  User git\n\nHost=work\n    HostName = work.example.org\n";
+            const string text = "Host *\n  ForwardAgent no\n\nHost homelab nas\n  HostName 192.0.2.20\n  User alice\n  Port 2222\n\nHost gh-*\n  User git\n\nHost=work\n    HostName = work.example.org\n";
             var hosts = RemoteParse.SshConfig(text);
             Assert.Equal(new[] { "homelab", "nas", "work" }, hosts.Select(h => h.Name));
-            Assert.All(hosts.Take(2), h => { Assert.Equal("192.168.1.20", h.Address); Assert.Equal("erl", h.User); Assert.Equal(2222, h.Port); });
+            Assert.All(hosts.Take(2), h => { Assert.Equal("192.0.2.20", h.Address); Assert.Equal("alice", h.User); Assert.Equal(2222, h.Port); });
             Assert.Equal("work.example.org", hosts[2].Address);
             Assert.Equal("ssh", hosts[2].Protocol);
             Assert.Equal("work", RemoteParse.SshTarget(hosts[2]));   // opened by its alias, so the config applies
@@ -68,7 +68,7 @@ namespace Roda.Machines.Tests
         [Fact]
         public void RdpFileIsNamedAfterTheComputer()
         {
-            Assert.Equal("Homeserver3 (Tailscale).rdp", RemoteParse.RdpFileName(new RemoteComputer { Name = "Homeserver3 (Tailscale)", Address = "100.64.0.1" }));
+            Assert.Equal("Server1 (Tailscale).rdp", RemoteParse.RdpFileName(new RemoteComputer { Name = "Server1 (Tailscale)", Address = "100.64.0.1" }));
             Assert.Equal("100.64.0.1_3390.rdp", RemoteParse.RdpFileName(new RemoteComputer { Address = "100.64.0.1:3390" }));
             Assert.Equal("Work_Lab_ PC.rdp", RemoteParse.RdpFileName(new RemoteComputer { Name = "Work/Lab: PC", Address = "x" }));
             Assert.Equal("CON_.rdp", RemoteParse.RdpFileName(new RemoteComputer { Name = "CON", Address = "x" }));

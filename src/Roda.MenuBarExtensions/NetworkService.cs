@@ -263,12 +263,20 @@ namespace Roda.MenuBarExtensions
 #endif
         }
 
-        /// <summary>Runs a command line elevated (one UAC prompt), for the desktop build without admin rights.</summary>
-        private static bool RunElevated(string commandLine, out string message)
+        private static bool IsSafeConnectionName(string name) =>
+            !string.IsNullOrWhiteSpace(name) && !name.Any(c => char.IsControl(c));
+
+        private static string PsLiteral(string s) => "'" + (s ?? "").Replace("'", "''") + "'";
+
+        /// <summary>Runs a PowerShell script elevated (one UAC prompt) via -EncodedCommand, avoiding cmd.exe shell parsing.</summary>
+        private static bool RunElevatedPowerShell(string script, out string message)
         {
             try
             {
-                using (Process p = Process.Start(new ProcessStartInfo("cmd.exe", "/c " + commandLine)
+                string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
+                string ps = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+                using (Process p = Process.Start(new ProcessStartInfo(ps,
+                    "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
                 {
                     UseShellExecute = true,
                     Verb = "runas",
@@ -298,8 +306,10 @@ namespace Roda.MenuBarExtensions
             if (link == null || link.Id == null) return "No adapter to renew.";
             if (!IsAdmin())
             {
-                string name = link.ConnectionName.Replace("\"", "");
-                return RunElevated("ipconfig /release \"" + name + "\" & ipconfig /renew \"" + name + "\"", out string m)
+                if (!IsSafeConnectionName(link.ConnectionName)) return "Could not renew the address: invalid adapter name.";
+                string nameLit = PsLiteral(link.ConnectionName);
+                string script = $"$n = {nameLit}; & \"$env:SystemRoot\\System32\\ipconfig.exe\" /release $n; & \"$env:SystemRoot\\System32\\ipconfig.exe\" /renew $n; exit $LASTEXITCODE";
+                return RunElevatedPowerShell(script, out string m)
                     ? "Address renewed for " + link.ConnectionName + "."
                     : "Could not renew the address: " + m;
             }
@@ -345,33 +355,34 @@ namespace Roda.MenuBarExtensions
         public static string SetPublicDns(LinkInfo link, bool on)
         {
             if (link == null) return "No adapter.";
-            string name = link.ConnectionName.Replace("\"", "");
-            string[] cmds = on
-                ? new[] { "interface ipv4 set dnsservers name=\"" + name + "\" source=static address=" + NetworkLogic.PublicDns[0] + " register=none validate=no",
-                          "interface ipv4 add dnsservers name=\"" + name + "\" address=" + NetworkLogic.PublicDns[1] + " index=2 validate=no" }
-                : new[] { "interface ipv4 set dnsservers name=\"" + name + "\" source=dhcp" };
+            if (!IsSafeConnectionName(link.ConnectionName)) return "Could not change the DNS servers: invalid adapter name.";
+            string name = link.ConnectionName;
+            string[][] argLists = on
+                ? new[]
+                {
+                    new[] { "interface", "ipv4", "set", "dnsservers", "name=" + name, "source=static", "address=" + NetworkLogic.PublicDns[0], "register=none", "validate=no" },
+                    new[] { "interface", "ipv4", "add", "dnsservers", "name=" + name, "address=" + NetworkLogic.PublicDns[1], "index=2", "validate=no" }
+                }
+                : new[]
+                {
+                    new[] { "interface", "ipv4", "set", "dnsservers", "name=" + name, "source=dhcp" }
+                };
             string done = on ? "Public DNS (" + string.Join(", ", NetworkLogic.PublicDns) + ") set on " + link.ConnectionName + "."
                              : link.ConnectionName + " uses the router's DNS again.";
             if (!IsAdmin())
             {
-                string line = string.Join(" & ", cmds.Select(c => "netsh " + c));
-                return RunElevated(line, out string m) ? done : "Could not change the DNS servers: " + m;
+                string nameArg = PsLiteral("name=" + name);
+                string script = on
+                    ? $"$a = {nameArg}; & \"$env:SystemRoot\\System32\\netsh.exe\" interface ipv4 set dnsservers $a source=static address={NetworkLogic.PublicDns[0]} register=none validate=no; if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}; & \"$env:SystemRoot\\System32\\netsh.exe\" interface ipv4 add dnsservers $a address={NetworkLogic.PublicDns[1]} index=2 validate=no; exit $LASTEXITCODE"
+                    : $"$a = {nameArg}; & \"$env:SystemRoot\\System32\\netsh.exe\" interface ipv4 set dnsservers $a source=dhcp; exit $LASTEXITCODE";
+                return RunElevatedPowerShell(script, out string m) ? done : "Could not change the DNS servers: " + m;
             }
-            foreach (string c in cmds)
+            string netsh = Path.Combine(Environment.SystemDirectory, "netsh.exe");
+            foreach (string[] args in argLists)
             {
-                string netsh = Path.Combine(Environment.SystemDirectory, "netsh.exe");
-                using (Process p = Process.Start(new ProcessStartInfo(netsh, c)
-                {
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true
-                }))
-                {
-                    string output = p.StandardOutput.ReadToEnd();
-                    p.WaitForExit(15000);
-                    if (p.ExitCode != 0) return "Could not change the DNS servers: " + output.Trim();
-                }
+                var res = Roda.Common.Helpers.ProcessRunner.Run(netsh, args, timeoutMs: 15000);
+                if (res.TimedOut) return "Could not change the DNS servers: netsh timed out.";
+                if (res.ExitCode != 0) return "Could not change the DNS servers: " + res.StandardOutput.Trim();
             }
             return done;
         }
@@ -1010,13 +1021,17 @@ namespace Roda.MenuBarExtensions
         {
             NetworkChange.NetworkAddressChanged -= OnAddressChanged;
             NetworkChange.NetworkAvailabilityChanged -= OnAvailabilityChanged;
+            IntPtr handle;
             lock (_lock)
             {
-                if (_handle != IntPtr.Zero)
-                {
-                    try { WlanNative.WlanCloseHandle(_handle, IntPtr.Zero); } catch { }
-                    _handle = IntPtr.Zero;
-                }
+                handle = _handle;
+                _handle = IntPtr.Zero;
+            }
+            // Close outside _lock: WlanCloseHandle blocks until active WLAN notifications return,
+            // and subscribers to Changed may re-enter NetworkService and acquire _lock.
+            if (handle != IntPtr.Zero)
+            {
+                try { WlanNative.WlanCloseHandle(handle, IntPtr.Zero); } catch { }
             }
         }
     }

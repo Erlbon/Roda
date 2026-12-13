@@ -570,6 +570,14 @@ namespace Roda.MenuBar
             SetMaxHeight();
         }
 
+        private System.Collections.Specialized.NotifyCollectionChangedEventHandler _onCategoryCollectionChanged;
+        private EventHandler<EventArgs> _onCategoryChanged;
+#if !RODAPE
+        private EventHandler _onInstalledAppsChanged;
+        private EventHandler _onWindowsPinsChanged;
+#endif
+        private IAppGrabber _boundGrabber;
+
         /// <summary>Builds the menu's content ahead of its first open (2370C). Safe to call more than once.</summary>
         public void Prepare()
         {
@@ -580,15 +588,19 @@ namespace Roda.MenuBar
 
             hasLoaded = true;
             var grabber = Grabber;
-            grabber.CategoryList.CollectionChanged += (s, args) => RebuildSoon();
-            grabber.CategoryList.CategoryChanged += (s, args) => RebuildSoon();
+            _boundGrabber = grabber;
+            _onCategoryCollectionChanged = (s, args) => RebuildSoon();
+            _onCategoryChanged = (s, args) => RebuildSoon();
+            grabber.CategoryList.CollectionChanged += _onCategoryCollectionChanged;
+            grabber.CategoryList.CategoryChanged += _onCategoryChanged;
 #if !RODAPE
             // card 485: the search box, and every installed program from the shared list
             searchRow.Visibility = Visibility.Visible;
             btnAddPrograms.Visibility = Visibility.Visible;   // Spoke-Capio slice 5
             viewSwitch.Visibility = Visibility.Visible;   // 11 Dec 2026
             IsVisibleChanged += ProgramsMenu_IsVisibleChanged;
-            grabber.InstalledAppsChanged += (s, args) => Dispatcher.BeginInvoke(new Action(TakeInstalled));
+            _onInstalledAppsChanged = (s, args) => Dispatcher.BeginInvoke(new Action(TakeInstalled));
+            grabber.InstalledAppsChanged += _onInstalledAppsChanged;
             if (grabber.InstalledApps != null) TakeInstalled();
 #endif
             IsVisibleChanged += (s, args) =>
@@ -607,9 +619,31 @@ namespace Roda.MenuBar
 #else
             // Roda change (11 Dec 2026): built once Windows' pinned programs have been read, so the menu is not built twice
             // at start
-            WindowsPins.Changed += (s, args) => RebuildSoon();
+            _onWindowsPinsChanged = (s, args) => RebuildSoon();
+            WindowsPins.Changed += _onWindowsPinsChanged;
             if (WindowsPins.IsRead) RebuildSoon();
             else WindowsPins.Start();
+#endif
+        }
+
+        /// <summary>Unsubscribes from process-wide singletons when the hosting MenuBar closes.</summary>
+        public void Detach()
+        {
+            if (_boundGrabber != null)
+            {
+                if (_onCategoryCollectionChanged != null) _boundGrabber.CategoryList.CollectionChanged -= _onCategoryCollectionChanged;
+                if (_onCategoryChanged != null) _boundGrabber.CategoryList.CategoryChanged -= _onCategoryChanged;
+#if !RODAPE
+                if (_onInstalledAppsChanged != null) _boundGrabber.InstalledAppsChanged -= _onInstalledAppsChanged;
+#endif
+                _boundGrabber = null;
+            }
+#if !RODAPE
+            if (_onWindowsPinsChanged != null)
+            {
+                WindowsPins.Changed -= _onWindowsPinsChanged;
+                _onWindowsPinsChanged = null;
+            }
 #endif
         }
 

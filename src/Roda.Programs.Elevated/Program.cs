@@ -1,7 +1,10 @@
 // Roda addition (10 Dec 2026, Spoke-Capio slice 5). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.IO;
+using System.Linq;
+using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Capio.Engine;
 using Capio.Engine.Operations;
@@ -15,11 +18,50 @@ namespace Roda.Programs.Elevated
     /// </summary>
     internal static class Program
     {
+        private static readonly string[] AllowedSources = { "winget", "chocolatey", "msstore" };
+        private static readonly Regex ResultFileNamePattern = new Regex(@"^roda-programs-[0-9a-f]{32}\.json$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private static bool IsValidSource(string source) =>
+            !string.IsNullOrWhiteSpace(source)
+            && AllowedSources.Any(s => string.Equals(s, source, StringComparison.OrdinalIgnoreCase));
+
+        private static bool IsValidPackageId(string id) =>
+            !string.IsNullOrWhiteSpace(id)
+            && id.Length <= 256
+            && id[0] != '-'
+            && id[0] != '/'
+            && !id.Any(c => char.IsWhiteSpace(c) || char.IsControl(c));
+
+        private static bool TryValidateResultFile(string resultFile, out string validatedPath)
+        {
+            validatedPath = null;
+            if (string.IsNullOrWhiteSpace(resultFile)) return false;
+            try
+            {
+                string tempDir = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                string full = Path.GetFullPath(resultFile);
+                string parent = Path.GetDirectoryName(full)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                if (!string.Equals(parent, tempDir, StringComparison.OrdinalIgnoreCase)) return false;
+                if (!ResultFileNamePattern.IsMatch(Path.GetFileName(full))) return false;
+                if (File.Exists(full) || Directory.Exists(full)) return false;
+                if ((new DirectoryInfo(tempDir).Attributes & FileAttributes.ReparsePoint) != 0) return false;
+                validatedPath = full;
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private static async Task<int> Main(string[] args)
         {
             if (args.Length < 4 || args.Length > 5 || (args.Length == 5 && args[4] != "--accept-agreements"))
                 return 2;
             string verb = args[0].ToLowerInvariant(), source = args[1], id = args[2], resultFile = args[3];
+            if (!IsValidSource(source) || !IsValidPackageId(id) || !TryValidateResultFile(resultFile, out string safeResultPath))
+                return 2;
+
             var options = new ActionOptions { AcceptPackageAgreements = args.Length == 5 };
 
             OperationResult result;
@@ -49,7 +91,12 @@ namespace Roda.Programs.Elevated
                 };
             }
 
-            File.WriteAllText(resultFile, JsonSerializer.Serialize(result));
+            // CreateNew guarantees the elevated helper will never overwrite an existing or pre-planted file.
+            using (var fs = new FileStream(safeResultPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var writer = new StreamWriter(fs, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)))
+            {
+                writer.Write(JsonSerializer.Serialize(result));
+            }
             return result.Succeeded ? 0 : 1;
         }
     }

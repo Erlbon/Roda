@@ -130,6 +130,8 @@ namespace Roda
             }
         }
 
+        private static readonly object _crashNoteLock = new object();
+
         /// <summary>RodaPE: appends the exception to rodape-crash.txt in Roda's log folder, synchronously, never throws.</summary>
         internal static void WriteCrashNote(string where, Exception ex)
         {
@@ -142,11 +144,14 @@ namespace Roda
                 string text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + where + Environment.NewLine + body + Environment.NewLine + Environment.NewLine;
 
                 string path = Path.Combine(dir, "rodape-crash.txt");
-                var existing = new FileInfo(path);
-                if (existing.Exists && existing.Length + text.Length * 2 > CrashNoteMaxBytes)
-                    File.Move(path, Path.Combine(dir, "rodape-crash.old.txt"), true);
+                lock (_crashNoteLock)
+                {
+                    var existing = new FileInfo(path);
+                    if (existing.Exists && existing.Length + text.Length * 2 > CrashNoteMaxBytes)
+                        File.Move(path, Path.Combine(dir, "rodape-crash.old.txt"), true);
 
-                File.AppendAllText(path, text);
+                    File.AppendAllText(path, text);
+                }
             }
             catch
             {

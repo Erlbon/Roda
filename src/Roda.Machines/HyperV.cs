@@ -227,11 +227,15 @@ namespace Roda.Machines
         }
 
         /// <summary>Windows' own VMConnect for the machine (1932C).</summary>
-        public static void Connect(Machine m) =>
-            Process.Start(new ProcessStartInfo(VmConnectPath, $"localhost -G {GuidOf(m)}") { UseShellExecute = true });
+        public static void Connect(Machine m)
+        {
+            using var p = Process.Start(new ProcessStartInfo(VmConnectPath, $"localhost -G {GuidOf(m)}") { UseShellExecute = true });
+        }
 
-        public static void OpenManager() =>
-            Process.Start(new ProcessStartInfo("mmc.exe", "\"" + ManagerPath + "\"") { UseShellExecute = true });
+        public static void OpenManager()
+        {
+            using var p = Process.Start(new ProcessStartInfo("mmc.exe", "\"" + ManagerPath + "\"") { UseShellExecute = true });
+        }
 
         /// <summary>1935A: adds this account to Hyper-V Administrators. Windows' own administrator box asks first;
         /// the group is named by its SID, so a translated Windows works too. Returns false when it was cancelled or
@@ -241,13 +245,15 @@ namespace Roda.Machines
             string account;
             using (var identity = WindowsIdentity.GetCurrent()) account = identity.Name;
             string script = $"Add-LocalGroupMember -SID '{AdministratorsGroupSid}' -Member '{account.Replace("'", "''")}' -ErrorAction Stop";
+            string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
             try
             {
-                using var p = Process.Start(new ProcessStartInfo("powershell.exe",
-                    "-NoProfile -NonInteractive -WindowStyle Hidden -Command \"" + script + "\"")
+                string ps = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+                using var p = Process.Start(new ProcessStartInfo(ps,
+                    "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
                 { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden });
-                p.WaitForExit(60000);
-                return p.HasExited && p.ExitCode == 0;
+                p?.WaitForExit(60000);
+                return p != null && p.HasExited && p.ExitCode == 0;
             }
             catch
             {
