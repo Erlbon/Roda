@@ -227,6 +227,12 @@ namespace Roda.MenuBarExtensions
                 set => _settings.FeatureDesktops = value;
             }
 
+            public string SessionScreens
+            {
+                get => _settings.SessionScreens;
+                set => _settings.SessionScreens = value;
+            }
+
             // 2295A: the AI desktop's old settings, read once into FeatureDesktops and then cleared
             public string LegacyAiScreen
             {

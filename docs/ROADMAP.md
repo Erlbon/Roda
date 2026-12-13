@@ -319,7 +319,7 @@ Detail rows: [section 3aa](#3aa-decided-yes-remote-desktop-out-of-this-pc-and-in
 | 2575D | A way in where Windows has none: FreeRDP shadow server vs RustDesk probe | medium (probe) | Not built | Not found | A Windows Home VM |
 | 2576A | "Help the signed-in user" through `/shadow` | small | Not built | Not found | - |
 | 2577B | RodaPE connects out through Roda's own FreeRDP client | small | Not built | Not found | "once it is built" (Roda's own client) |
-| 2870A, 2871A, 2873A | The PC's screens in an incoming session: each missing screen becomes a desktop with the next free number, the main one shown, the others through the desktop button's list, with a live picture on hover | large | Not built | Nothing notes which screen a window is on; no desktops are made when the screens fold; a room has only a monitor (1972A) | A test with several screens in a VM; 1812C; 1972A |
+| 2870A, 2871A, 2873A | The PC's screens in an incoming session: each missing screen becomes a desktop with the next free number, the main one shown, the others through the desktop button's list, with a live picture on hover | large | Partly built (13 Dec 2026, not tried) | Built: the note of each window's screen, and the desktops made and undone (`FeatureDesktopHost.SessionScreens.cs`). Not built: a room on its own desktop (1972A), the live picture (2871A) | A test with several screens in a VM; 1812C; 1972A |
 | 2579A (and Proxmox part of 2580B) | VNC computers opened in a viewer on the PC; Proxmox machines | small, then medium | Not built | No VNC kind in `Roda.Machines`; no Proxmox. (The QEMU SPICE viewer line of 2580B is built.) | Roda's own VNC session waits on Quadrum |
 
 ### Section 3ad: Android room

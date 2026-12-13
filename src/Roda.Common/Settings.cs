@@ -653,6 +653,15 @@ namespace Roda.Common
             set => Set(ref _featureDesktops, value ?? "");
         }
 
+        // Roda addition (13 Dec 2026, 2870A): what a remote session did with the PC's screens (the desktops it made, the
+        // windows it moved), as JSON, so it is undone back at the PC even after a restart. Empty = nothing to undo.
+        private string _sessionScreens = "";
+        public string SessionScreens
+        {
+            get => _sessionScreens;
+            set => Set(ref _sessionScreens, value ?? "");
+        }
+
         private bool _enableMenuExtraClock = true;
         public bool EnableMenuExtraClock
         {
