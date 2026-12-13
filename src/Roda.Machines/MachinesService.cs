@@ -268,7 +268,7 @@ namespace Roda.Machines
             Refresh();
         });
 
-        /// <summary>2958A, 2961A: a database or a file server opens in the program chosen for it; with none on the PC an alert
+        /// <summary>2978A, 2981A: a database or a file server opens in the program chosen for it; with none on the PC an alert
         /// names the programs that would do.</summary>
         private void OpenEntry(Machine m)
         {

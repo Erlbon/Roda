@@ -59,7 +59,7 @@ namespace Roda.MenuBar
                 case MachineKind.Database:
                 case MachineKind.FileServer:
                     Add("Open", () => Svc.Connect(m));
-                    menu.Items.Add(OpenWithMenu(m, close));   // 2958A, 2961A: also with one program, so a missing one gives "Get it..."
+                    menu.Items.Add(OpenWithMenu(m, close));   // 2978A, 2981A: also with one program, so a missing one gives "Get it..."
                     break;
                 default:
                     if (m.IsConnected && (m.Kind == MachineKind.Rdp || m.Kind == MachineKind.Vnc || m.Kind == MachineKind.Quadrum)) Add("Show the open connection", () => Svc.Connect(m));
@@ -72,7 +72,7 @@ namespace Roda.MenuBar
                     break;
             }
 
-            // 2951B: rename, tags and removing from the list are done in the panel's Edit mode; here only the entry's own details
+            // 2971B: rename, tags and removing from the list are done in the panel's Edit mode; here only the entry's own details
             if (m.IsRemote)
             {
                 menu.Items.Add(new Separator());
@@ -85,7 +85,7 @@ namespace Roda.MenuBar
             return menu;
         }
 
-        /// <summary>Edit mode's Done (2950B): the name (empty = the engine's own), the tags and the pin of a line, kept together.</summary>
+        /// <summary>Edit mode's Done (2970B): the name (empty = the engine's own), the tags and the pin of a line, kept together.</summary>
         internal static void SaveEdit(Machine m, string name, string tags, bool pinned)
         {
             var parsed = PanelTags.Parse(tags);

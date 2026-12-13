@@ -154,11 +154,11 @@ namespace Roda.Machines
     {
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
-        /// <summary>"rdp", "ssh", "vnc" or "quadrum"; a database: "sqlserver" or "postgresql" (2956A); a file server: "ftp",
-        /// "ftps", "sftp", "webdav" or "smb" (2961A).</summary>
+        /// <summary>"rdp", "ssh", "vnc" or "quadrum"; a database: "sqlserver" or "postgresql" (2976A); a file server: "ftp",
+        /// "ftps", "sftp", "webdav" or "smb" (2981A).</summary>
         public string Protocol { get; set; } = "rdp";
 
-        /// <summary>A database's name (2957A), or a file server's folder or share (2961A); null for the rest.</summary>
+        /// <summary>A database's name (2977A), or a file server's folder or share (2981A); null for the rest.</summary>
         public string Path { get; set; }
 
         public string Name { get; set; }
@@ -198,7 +198,7 @@ namespace Roda.Machines
             : MachineKind.Rdp;
     }
 
-    /// <summary>The kinds of database (2956A, 2957A) and file server (2961A) a saved entry can be, and the mark each carries.</summary>
+    /// <summary>The kinds of database (2976A, 2977A) and file server (2981A) a saved entry can be, and the mark each carries.</summary>
     public static class ServerProtocols
     {
         public static readonly string[] Databases = { "sqlserver", "postgresql" };

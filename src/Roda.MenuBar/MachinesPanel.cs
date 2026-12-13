@@ -39,7 +39,7 @@ namespace Roda.MenuBar
         private readonly TextBlock _editHint = new TextBlock { Text = L("Edit: click a line to change its name, tags and pin, or to take it off the list. A click no longer connects."), TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Margin = new Thickness(12, 0, 10, 4), Visibility = Visibility.Collapsed };
 
         private bool _atoZ;
-        private bool _editing;   // 2950B: Edit mode; ends when the panel opens again
+        private bool _editing;   // 2970B: Edit mode; ends when the panel opens again
         private string _editId;   // the line whose editor is open (one at a time)
         private TextBox _editName, _editTags;
         private CheckBox _editPin;
@@ -66,7 +66,7 @@ namespace Roda.MenuBar
             DockPanel.SetDock(add, Dock.Right);
             top.Children.Add(add);
 
-            // 2950B: the Edit toggle is made like the Programs menu's: a bordered word, blue while on
+            // 2970B: the Edit toggle is made like the Programs menu's: a bordered word, blue while on
             _editToggle = Pill(L("Edit"), ToggleEdit);
             _editToggle.Margin = new Thickness(0, 0, 8, 0);
             AutomationProperties.SetName(_editToggle, L("Edit the panel"));
@@ -214,12 +214,12 @@ namespace Roda.MenuBar
             Add("New machine...", () => NewMachineWindow.ShowFor());
             Add("Add a remote desktop...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "rdp"));
             Add("Add an SSH computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "ssh"));
-            Add("Add a database...", () => AddServerWindow.ShowFor(svc.Store, true));   // 2956A
-            Add("Add a file server...", () => AddServerWindow.ShowFor(svc.Store, false));   // 2961A
+            Add("Add a database...", () => AddServerWindow.ShowFor(svc.Store, true));   // 2976A
+            Add("Add a file server...", () => AddServerWindow.ShowFor(svc.Store, false));   // 2981A
             menu.IsOpen = true;
         }
 
-        // ---- Edit mode (2950B): a click on a line opens its editor under it, one line at a time ----
+        // ---- Edit mode (2970B): a click on a line opens its editor under it, one line at a time ----
 
         private void ToggleEdit()
         {
@@ -461,7 +461,7 @@ namespace Roda.MenuBar
             Refresh(true);
         }
 
-        /// <summary>The box's colour (2960A: the one chosen in Settings, else its default: Outgoing green, Incoming purple,
+        /// <summary>The box's colour (2980A: the one chosen in Settings, else its default: Outgoing green, Incoming purple,
         /// Tools neutral, File transfer blue); the heading is always words as well. The tints sit on the theme's own ground,
         /// so they hold in light and dark.</summary>
         private static void Paint(BoxColour colour, DecoBorder frame, TextBlock heading, bool dark)
@@ -534,7 +534,7 @@ namespace Roda.MenuBar
 
             if (!_editing)
             {
-                // 2954A, 2955A: the ways in that Roda can vouch for, as small bordered words
+                // 2974A, 2975A: the ways in that Roda can vouch for, as small bordered words
                 var buttons = new StackPanel { Orientation = Orientation.Horizontal };
                 foreach (var button in l.Buttons) buttons.Children.Add(SmallButton(m, button));
                 Put(grid, buttons, 4);
@@ -550,7 +550,7 @@ namespace Roda.MenuBar
             AutomationProperties.SetName(row, m.DisplayName);
             if (_editing)
             {
-                // 2950B: in Edit mode a click opens the line's editor instead of connecting
+                // 2970B: in Edit mode a click opens the line's editor instead of connecting
                 row.MouseLeftButtonUp += (s, e) => { e.Handled = true; OpenEditor(m); };
                 if (_editId != m.Id) return row;
                 var open = new StackPanel();
@@ -718,7 +718,7 @@ namespace Roda.MenuBar
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 3, 0, 0) };
             if (!MachinesPanelModel.IsUp(m))
             {
-                // 2952B: a pinned machine that is off stays in the band, dimmed, with Start (a WSL distribution starts by opening it)
+                // 2972B: a pinned machine that is off stays in the band, dimmed, with Start (a WSL distribution starts by opening it)
                 stack.Opacity = 0.7;
                 if (m.State != MachineState.Unknown)
                 {
