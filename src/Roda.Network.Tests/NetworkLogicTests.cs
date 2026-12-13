@@ -531,6 +531,33 @@ namespace Roda.Network.Tests
         }
 
         [Fact]
+        public void Makers_come_from_IEEEs_list_and_show_in_copy_and_save()
+        {
+            // the shape of IEEE's oui.csv; the makers are invented
+            string csv = "Registry,Assignment,Organization Name,Organization Address\r\n"
+                       + "MA-L,0C005E,\"Oak Radios, Ltd.\",\"1 Oak Road\r\nOakham  GB \"\r\n"
+                       + "MA-L,A4B1C2,\"Birch \"\"Wi-Fi\"\" AS\",Birch Street NO \r\n";
+            var makers = NetworkLogic.ReadMakers(new System.IO.StringReader(csv));
+            Assert.Equal(2, makers.Count);
+            Assert.Equal("Oak Radios, Ltd.", makers["0C005E"]);
+            Assert.Equal("Birch \"Wi-Fi\" AS", makers["A4B1C2"]);
+
+            AccessPoint known = Ap(2437), unknown = Ap(5180), made_up = Ap(2412);
+            known.Bssid = new byte[] { 0x0C, 0x00, 0x5E, 0x10, 0x00, 0x01 };
+            unknown.Bssid = new byte[] { 0x0C, 0x11, 0x22, 0x10, 0x00, 0x02 };
+            Assert.Equal("Oak Radios, Ltd.", NetworkLogic.MakerOf(known.Bssid, makers, Same));
+            Assert.Equal("", NetworkLogic.MakerOf(unknown.Bssid, makers, Same));
+            Assert.Equal("(private address)", NetworkLogic.MakerOf(made_up.Bssid, makers, Same));   // 02-...: made up by the device
+
+            known.Maker = "Oak Radios, Ltd.";
+            string copy = NetworkLogic.ListText(new[] { known, unknown }, Same);
+            Assert.StartsWith("Network\tAccess point\tMaker\tSignal\t", copy);
+            Assert.Contains("\t0C-00-5E-10-00-01\tOak Radios, Ltd.\t-60 dBm\t", copy);
+            Assert.Contains("| Sample | 0C-00-5E-10-00-01 | Oak Radios, Ltd. | -60 dBm |",
+                NetworkLogic.MarkdownReport(new[] { known }, new ChannelAdvice[0], "DE", new System.DateTime(2026, 12, 13, 20, 0, 0), Same));
+        }
+
+        [Fact]
         public void The_scanner_window_fills_without_being_shown()
         {
             // Built and laid out off screen, never shown: no Wi-Fi is read (the window reads only once it is loaded).
