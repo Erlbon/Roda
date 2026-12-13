@@ -1,0 +1,397 @@
+<Window x:Class="Roda.MenuBarExtensions.Clipboard.ClipboardPopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
+        Title="Clipboard history"
+        AutomationProperties.Name="Clipboard history"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Width="456"
+        SizeToContent="Height"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True"
+        FontFamily="{DynamicResource GlobalFontFamily}">
+    <Window.Resources>
+        <Style x:Key="ClipActionButton" TargetType="{x:Type Button}">
+            <Setter Property="Foreground" Value="{DynamicResource RodaBarText}" />
+            <Setter Property="Background" Value="{DynamicResource DialogButtonNormalBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource RodaBarLine}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <deco:DecoBorder x:Name="Chrome"
+                                         Background="{TemplateBinding Background}"
+                                         BorderBrush="{TemplateBinding BorderBrush}"
+                                         BorderThickness="{TemplateBinding BorderThickness}"
+                                         CornerRadius="4"
+                                         SnapsToDevicePixels="True">
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </deco:DecoBorder>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource RodaBarHover}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource MenuItemHighlightBackground}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ClipRowButton" TargetType="{x:Type Button}" BasedOn="{StaticResource ClipActionButton}">
+            <Setter Property="FontFamily" Value="{DynamicResource SmallFontFamily}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Padding" Value="7,2" />
+            <Setter Property="MinHeight" Value="22" />
+            <Setter Property="Margin" Value="4,0,0,0" />
+        </Style>
+
+        <Style x:Key="ClipListItemStyle" TargetType="{x:Type ListBoxItem}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,0,5" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                        <deco:DecoBorder x:Name="RowBorder"
+                                         Background="{DynamicResource RodaBarCard}"
+                                         BorderBrush="{DynamicResource RodaBarLine}"
+                                         BorderThickness="1"
+                                         CornerRadius="4"
+                                         SnapsToDevicePixels="True">
+                            <Grid>
+                                <Border x:Name="AccentBar"
+                                        Width="3"
+                                        HorizontalAlignment="Left"
+                                        Background="Transparent" />
+                                <ContentPresenter Margin="8,7,8,7" />
+                            </Grid>
+                        </deco:DecoBorder>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource RodaBarHover}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="RowBorder" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                                <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource RodaBarHover}" />
+                                <Setter TargetName="AccentBar" Property="Background" Value="{DynamicResource RodaBarAmber}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <deco:DecoBorder Margin="6"
+                     CornerRadius="6"
+                     Background="{DynamicResource RodaBarSurface}"
+                     BorderBrush="{DynamicResource RodaBarLine}"
+                     BorderThickness="1">
+        <deco:DecoBorder.Effect>
+            <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.28" Color="#000000" />
+        </deco:DecoBorder.Effect>
+
+        <Grid Margin="12,10,12,10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header (2903A: bold plain text heading, no accent colour on headings) -->
+            <Grid Grid.Row="0" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Clipboard history"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource RodaBarText}"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="txtCount"
+                               FontFamily="{DynamicResource SmallFontFamily}"
+                               FontSize="11"
+                               Foreground="{DynamicResource RodaBarMuted}"
+                               Margin="8,2,0,0"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="btnPause"
+                            Content="Pause"
+                            AutomationProperties.Name="Pause clipboard capture"
+                            Style="{StaticResource ClipActionButton}"
+                            Margin="0,0,5,0"
+                            Click="OnPauseClick" />
+                    <Button x:Name="btnClearAll"
+                            Content="Clear all"
+                            AutomationProperties.Name="Clear unpinned clipboard history"
+                            Style="{StaticResource ClipActionButton}"
+                            Margin="0,0,5,0"
+                            Click="OnClearAllClick" />
+                    <Button x:Name="btnClose"
+                            Content="×"
+                            Width="26"
+                            Padding="0,1"
+                            AutomationProperties.Name="Close clipboard history"
+                            ToolTip="Close"
+                            Style="{StaticResource ClipActionButton}"
+                            Click="OnCloseClick" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Thin double-line divider (design.md Section 2) -->
+            <StackPanel Grid.Row="1" Margin="0,0,0,8">
+                <Border Height="1" Background="{DynamicResource RodaBarLine}" />
+                <Border Height="1" Margin="0,2,0,0" Background="{DynamicResource RodaBarLine}" Opacity="0.65" />
+            </StackPanel>
+
+            <!-- Search box + filter chips -->
+            <Grid Grid.Row="2" Margin="0,0,0,8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <deco:DecoBorder Grid.Row="0"
+                                 CornerRadius="4"
+                                 Background="{DynamicResource SettingsTextBoxBackground}"
+                                 BorderBrush="{DynamicResource RodaBarLine}"
+                                 BorderThickness="1"
+                                 Margin="0,0,0,6">
+                    <Grid>
+                        <TextBox x:Name="txtSearch"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Padding="8,5"
+                                 FontSize="13"
+                                 Foreground="{DynamicResource RodaBarText}"
+                                 CaretBrush="{DynamicResource RodaBarText}"
+                                 AutomationProperties.Name="Search clipboard history"
+                                 TextChanged="OnSearchTextChanged" />
+                        <TextBlock x:Name="txtSearchPlaceholder"
+                                   Text="Search history..."
+                                   Margin="10,0,0,0"
+                                   VerticalAlignment="Center"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource RodaBarMuted}"
+                                   IsHitTestVisible="False" />
+                    </Grid>
+                </deco:DecoBorder>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal">
+                    <Button x:Name="btnFilterAll"
+                            Content="All"
+                            AutomationProperties.Name="Show all clipboard items"
+                            Style="{StaticResource ClipActionButton}"
+                            Margin="0,0,5,0"
+                            Click="OnFilterAllClick" />
+                    <Button x:Name="btnFilterPinned"
+                            Content="Pinned"
+                            AutomationProperties.Name="Show pinned clipboard items"
+                            Style="{StaticResource ClipActionButton}"
+                            Margin="0,0,5,0"
+                            Click="OnFilterPinnedClick" />
+                    <Button x:Name="btnFilterImages"
+                            Content="Images"
+                            AutomationProperties.Name="Show clipboard images"
+                            Style="{StaticResource ClipActionButton}"
+                            Margin="0,0,5,0"
+                            Click="OnFilterImagesClick" />
+                    <Button x:Name="btnFilterFiles"
+                            Content="Files"
+                            AutomationProperties.Name="Show copied files"
+                            Style="{StaticResource ClipActionButton}"
+                            Click="OnFilterFilesClick" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Undo bar (2925A, design.md Section 1) -->
+            <deco:DecoBorder x:Name="pnlUndo"
+                             Grid.Row="3"
+                             Visibility="Collapsed"
+                             CornerRadius="4"
+                             Background="{DynamicResource RodaBarCard}"
+                             BorderBrush="{DynamicResource RodaBarAmber}"
+                             BorderThickness="1"
+                             Padding="8,5"
+                             Margin="0,0,0,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="txtUndoMessage"
+                               FontSize="12"
+                               Foreground="{DynamicResource RodaBarText}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Column="1"
+                            Content="Undo"
+                            AutomationProperties.Name="Undo clipboard removal"
+                            Style="{StaticResource ClipActionButton}"
+                            BorderBrush="{DynamicResource RodaBarAmber}"
+                            Margin="8,0,4,0"
+                            Click="OnUndoClick" />
+                    <Button Grid.Column="2"
+                            Content="Dismiss"
+                            AutomationProperties.Name="Dismiss undo bar"
+                            Style="{StaticResource ClipActionButton}"
+                            Click="OnDismissUndoClick" />
+                </Grid>
+            </deco:DecoBorder>
+
+            <!-- Transient status / diagnostic notice -->
+            <deco:DecoBorder x:Name="pnlNotice"
+                             Grid.Row="4"
+                             Visibility="Collapsed"
+                             CornerRadius="4"
+                             Background="{DynamicResource RodaBarCard}"
+                             BorderBrush="{DynamicResource RodaBarLine}"
+                             BorderThickness="1"
+                             Padding="8,5"
+                             Margin="0,0,0,8">
+                <TextBlock x:Name="txtNotice"
+                           FontFamily="{DynamicResource SmallFontFamily}"
+                           FontSize="11"
+                           Foreground="{DynamicResource RodaBarText}"
+                           TextWrapping="Wrap" />
+            </deco:DecoBorder>
+
+            <!-- History list -->
+            <Grid Grid.Row="5">
+                <ListBox x:Name="lstItems"
+                         MaxHeight="370"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         ItemContainerStyle="{StaticResource ClipListItemStyle}"
+                         PreviewMouseLeftButtonUp="OnItemClick">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <deco:DecoBorder Grid.Column="0"
+                                                     Visibility="{Binding ThumbnailVisibility}"
+                                                     CornerRadius="3"
+                                                     BorderBrush="{DynamicResource RodaBarLine}"
+                                                     BorderThickness="1"
+                                                     Background="{DynamicResource RodaBarSurface}"
+                                                     Margin="0,0,8,0"
+                                                     VerticalAlignment="Top">
+                                        <Image Source="{Binding Thumbnail}"
+                                               MaxWidth="88"
+                                               MaxHeight="52"
+                                               Stretch="Uniform" />
+                                    </deco:DecoBorder>
+
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding DisplayText}"
+                                               FontSize="13"
+                                               Foreground="{DynamicResource RodaBarText}"
+                                               TextWrapping="Wrap"
+                                               TextTrimming="CharacterEllipsis"
+                                               MaxHeight="54"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+
+                                <Grid Grid.Row="1" Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding MetaLine}"
+                                               FontFamily="{DynamicResource SmallFontFamily}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource RodaBarMuted}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center" />
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="Paste"
+                                                AutomationProperties.Name="Paste item"
+                                                Style="{StaticResource ClipRowButton}"
+                                                Tag="{Binding}"
+                                                Click="OnRowPasteClick" />
+                                        <Button Content="Copy"
+                                                AutomationProperties.Name="Copy item"
+                                                Style="{StaticResource ClipRowButton}"
+                                                Tag="{Binding}"
+                                                Click="OnRowCopyClick" />
+                                        <Button Content="{Binding PinLabel}"
+                                                AutomationProperties.Name="Pin or unpin item"
+                                                Style="{StaticResource ClipRowButton}"
+                                                Tag="{Binding}"
+                                                Click="OnRowPinClick" />
+                                        <Button Content="Delete"
+                                                AutomationProperties.Name="Delete item"
+                                                Style="{StaticResource ClipRowButton}"
+                                                Tag="{Binding}"
+                                                Click="OnRowDeleteClick" />
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <TextBlock x:Name="txtEmpty"
+                           Visibility="Collapsed"
+                           Text="No clipboard items yet."
+                           FontSize="13"
+                           Foreground="{DynamicResource RodaBarMuted}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Margin="0,28,0,28" />
+            </Grid>
+
+            <!-- Footer keyboard hint (Atkinson Hyperlegible Next 11 px) -->
+            <TextBlock Grid.Row="6"
+                       Text="Enter pastes · Shift+Enter copies · Esc closes"
+                       FontFamily="{DynamicResource SmallFontFamily}"
+                       FontSize="11"
+                       Foreground="{DynamicResource RodaBarMuted}"
+                       Margin="0,6,0,0" />
+        </Grid>
+    </deco:DecoBorder>
+</Window>

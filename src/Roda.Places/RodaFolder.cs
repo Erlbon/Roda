@@ -99,6 +99,7 @@ namespace Roda.Places
         public static string ApkQueue => Path.Combine(LocalData, "add-apk");
         public static string AiPictures => Path.Combine(LocalData, "AiPictures");
         public static string Web => Path.Combine(LocalData, "Web");
+        public static string Clipboard => Path.Combine(LocalData, "Clipboard");
 
         /// <summary>A named folder in Roda's small files, e.g. the AI client profiles.</summary>
         public static string InLocalData(string name) => Path.Combine(LocalData, name);

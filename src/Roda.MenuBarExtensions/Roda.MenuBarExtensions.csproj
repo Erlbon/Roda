@@ -16,12 +16,14 @@
 
   <!-- Roda addition (12 Dec 2026, 2890-2892): Logitech mice and keyboards over HID++, through OpenLogi.net (MIT,
        ThirdParty/openlogi-net). The desktop build only: RodaPE keeps its own bars. -->
+  <!-- Roda addition (13 Dec 2026, 1643A, 2927A): clipboard history engine + Windows monitor + pop-up (desktop build only). -->
   <ItemGroup Condition="'$(RodaPE)'!='true'">
     <ProjectReference Include="..\..\ThirdParty\openlogi-net\src\OpenLogi.Hid\OpenLogi.Hid.csproj" />
+    <ProjectReference Include="..\Roda.Clipboard\Roda.Clipboard.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(RodaPE)'=='true'">
-    <Compile Remove="LogitechDevices.cs;MouseMenu.xaml.cs;MouseMenuBarExtension.cs" />
-    <Page Remove="MouseMenu.xaml" />
+    <Compile Remove="LogitechDevices.cs;MouseMenu.xaml.cs;MouseMenuBarExtension.cs;Clipboard\**\*.cs" />
+    <Page Remove="MouseMenu.xaml;Clipboard\**\*.xaml" />
   </ItemGroup>
 
   <ItemGroup>

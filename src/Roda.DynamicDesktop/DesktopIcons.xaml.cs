@@ -384,7 +384,7 @@ namespace Roda.DynamicDesktop
                 var data = new DataObject();
                 data.SetFileDropList(new System.Collections.Specialized.StringCollection { path });
                 data.SetData(PreferredDropEffect, new System.IO.MemoryStream(BitConverter.GetBytes(DropEffectMove)));
-                Clipboard.SetDataObject(data, true);
+                Roda.Common.ClipboardWrite.Try(() => Clipboard.SetDataObject(data, true));
             }
             catch (Exception ex)
             {

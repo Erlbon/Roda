@@ -743,6 +743,7 @@ namespace Roda.Common.Localization
         public static string sKeys_ProgramsMenu => getString();
         public static string sKeys_Calendar => getString();
         public static string sKeys_ActionCentre => getString();
+        public static string sKeys_Clipboard => getString();
         public static string sKeys_DesktopOverlay => getString();
         public static string sKeys_GrabArea => getString();
         public static string sKeys_GrabWindow => getString();

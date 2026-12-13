@@ -363,11 +363,7 @@ namespace Roda.ActionCentre
             return menu;
         }
 
-        private static void Copy(string text)
-        {
-            try { Clipboard.SetText(text); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: could not copy: " + ex.Message); }
-        }
+        private static void Copy(string text) => Roda.Common.ClipboardWrite.TrySetText(text);
 
         private void BuildAlarmsTab()
         {
