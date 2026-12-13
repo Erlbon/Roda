@@ -64,6 +64,24 @@ namespace Roda.Clipboard.Tests
         }
 
         [Fact]
+        public void A_save_waits_out_another_program_briefly_holding_history_csv()
+        {
+            var store = new ClipboardHistoryStore(_tempDir);
+            store.AddOrBump(new ClipboardCapture { Kind = ClipboardItemKind.Text, Text = "First" });
+
+            // Like a virus scanner reading the file just saved: open without delete sharing, let go shortly after.
+            var held = new FileStream(store.CsvPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var release = System.Threading.Tasks.Task.Delay(60).ContinueWith(_ => held.Dispose());
+
+            store.AddOrBump(new ClipboardCapture { Kind = ClipboardItemKind.Text, Text = "Second" });
+            release.Wait();
+
+            var reloaded = new ClipboardHistoryStore(_tempDir);
+            reloaded.Load();
+            Assert.Equal(2, reloaded.GetAll().Count);
+        }
+
+        [Fact]
         public void Large_text_spills_to_blob_and_remains_searchable()
         {
             var store = new ClipboardHistoryStore(_tempDir, new ClipboardHistoryOptions { LargeTextThresholdChars = 300 });

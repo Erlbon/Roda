@@ -596,7 +596,19 @@ namespace Roda.Clipboard
 
             if (File.Exists(CsvPath))
             {
-                File.Replace(TempPath, CsvPath, BackupPath, ignoreMetadataErrors: true);
+                // A virus scanner or the indexer can hold the file just saved for a moment; Replace then fails.
+                for (int attempt = 1; ; attempt++)
+                {
+                    try
+                    {
+                        File.Replace(TempPath, CsvPath, BackupPath, ignoreMetadataErrors: true);
+                        break;
+                    }
+                    catch (IOException) when (attempt < 6)
+                    {
+                        System.Threading.Thread.Sleep(25 * attempt);
+                    }
+                }
             }
             else
             {
