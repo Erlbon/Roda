@@ -144,11 +144,11 @@ switch ($Action) {
         Write-Host "Packing $RodaFolder ..."
         if (Test-Path $zip) { Remove-Item $zip -Force }
         Compress-Archive -Path (Join-Path $RodaFolder '*') -DestinationPath $zip -CompressionLevel Fastest
-        $starter = Join-Path ([IO.Path]::GetTempPath()) 'Roda-test-prepare.cmd'
+        $starter = Join-Path ([IO.Path]::GetTempPath()) "Roda-test-prepare-$VMName.cmd"
         Set-Content -Path $starter -Encoding Ascii -Value "@powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File $GuestRoot\Prepare-InVm.ps1"
         $startup = "C:\Users\$TestUser\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\Roda-test-prepare.cmd"
         $id = [guid]::NewGuid().ToString('N')
-        $idFile = Join-Path ([IO.Path]::GetTempPath()) 'Roda-test-deploy.id'
+        $idFile = Join-Path ([IO.Path]::GetTempPath()) "Roda-test-deploy-$VMName.id"
         Set-Content -Path $idFile -Encoding Ascii -Value $id
         Copy-ToVm $idFile "$GuestRoot\deploy.id"
         Copy-ToVm $zip "$GuestRoot\Roda.zip"
