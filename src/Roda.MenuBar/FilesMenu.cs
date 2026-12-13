@@ -94,6 +94,7 @@ namespace Roda.MenuBar
         /// starts, a mapped folder that is away) is shown greyed and asked again while the menu stays open.</summary>
         public async void Opened()
         {
+            if (_search != null) _search.Text = "";   // starts empty each time, as the Programs and Settings menus' search
             Walk();
             if (_tops == null) Fill(waiting: true);
             for (int tries = 0; tries < 3; tries++)
