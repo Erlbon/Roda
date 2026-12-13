@@ -59,7 +59,8 @@ there is nothing to wait for or guess: `Watch-InVm.ps1` puts a square in the mid
 the screen. "Ready" is Roda's own log line `Roda ready in`. Update copies only the files that differ from what Prepare put
 in the VM (and deletes the ones that are gone) with Copy-VMFile. `Watch-InVm.ps1` in the VM sees them, ends Roda with
 `Roda.exe /quit`, puts the files in and starts Roda and its watchdog again. No Windows restart, no password, nothing
-typed in the VM. Its log is `C:\RodaTest\update.log`. If no Roda was running (it crashed twice and Explorer took over),
+typed in the VM. Its log is `C:\RodaTest\update.log`, which also says why when
+Roda did not become ready. If no Roda was running (it crashed twice and Explorer took over),
 it restarts Windows instead, so Roda comes up as the shell.
 
 Measured 13 Dec 2026: Update returned after 38 to 45 s with Roda ready, most of that Roda's own start in the VM; a
