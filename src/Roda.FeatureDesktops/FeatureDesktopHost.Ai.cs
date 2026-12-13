@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -155,6 +156,36 @@ namespace Roda.FeatureDesktops
             JobQueueSnapshot s = AiJobs(true);
             foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
         }
+
+        /// <summary>2984C: Run again for a lost or failed job: it goes back into the queue (an agent prompt waits for Allow
+        /// again), and every Code bar shows the queue again.</summary>
+        private void AiJobRerun(string id)
+        {
+            try { if (JobQueue.Rerun(JobQueue.DefaultRoot(), id, DateTime.Now) == null) Debug.WriteLine("Feature desktops: job " + id + " cannot be run again"); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Debug.WriteLine("Feature desktops: job " + id + ": " + ex.Message); }
+            JobQueueSnapshot s = AiJobs(true);
+            foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+        }
+
+        /// <summary>2986C: registers (install) or removes the dispatcher's scheduled task by running Spoke-Struo's install.ps1
+        /// or uninstall.ps1 from the Spoke-Struo folder in the Roda folder's Spokes, hidden. Returns an error to show, or null.</summary>
+        private static Task<string> AiDispatcherChange(bool install) => Task.Run(() =>
+        {
+            string script = System.IO.Path.Combine(Roda.Places.RodaFolder.Spokes, "Spoke-Struo", "dispatcher", install ? "install.ps1" : "uninstall.ps1");
+            if (!File.Exists(script)) return $"The dispatcher scripts were not found: {script}";
+            try
+            {
+                using var p = Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\"") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true });
+                Task<string> err = p.StandardError.ReadToEndAsync();
+                p.StandardOutput.ReadToEndAsync();
+                if (!p.WaitForExit(30000)) return "The dispatcher could not be changed: it took more than 30 seconds";
+                if (p.ExitCode == 0) return null;
+                string line = err.Result.Trim().Split('\n')[0].Trim();
+                if (line.Length == 0) return $"The dispatcher could not be changed: the script ended with exit code {p.ExitCode}";
+                return $"The dispatcher could not be changed: {line}";
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is IOException) { return $"The dispatcher could not be changed: {ex.Message}"; }
+        });
 
         /// <summary>The New job form's Queue job: writes the job's file (JobQueue.Enqueue), and every Code bar shows the queue
         /// again. Returns an error for the form to show, or null.</summary>

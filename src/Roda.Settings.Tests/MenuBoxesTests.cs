@@ -20,9 +20,11 @@ namespace Roda.Settings.Tests
 
         private static Border Line(bool shown = true) => new Border { Width = 100, Height = 20, Visibility = shown ? Visibility.Visible : Visibility.Collapsed };
 
-        private static BoxedMenuPanel Lay(params UIElement[] lines)
+        private static BoxedMenuPanel Lay(params UIElement[] lines) => Lay(0, lines);
+
+        private static BoxedMenuPanel Lay(int columns, params UIElement[] lines)
         {
-            var panel = new BoxedMenuPanel { Boxed = true };
+            var panel = new BoxedMenuPanel { Boxed = true, Columns = columns, Room = 1000 };
             foreach (UIElement e in lines) panel.Children.Add(e);
             panel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             panel.Arrange(new Rect(panel.DesiredSize));
@@ -70,5 +72,24 @@ namespace Roda.Settings.Tests
             Assert.Empty(p.Boxes);
             Assert.Equal(20, p.DesiredSize.Height);
         });
-    }
+
+        [Fact]
+        public void In_columns_the_boxes_stand_side_by_side_and_end_on_one_line() => OnSta(() =>
+        {
+            Border search = Line();
+            MenuBoxes.SetPlain(search, true);
+            var p = Lay(2, search, Title("Recent"), Line(), Line(), Line(), Title("Downloads"), Line(), Title("Documents"), Line());
+            Assert.Equal(3, p.Boxes.Count);
+            Rect first = p.Boxes[0], second = p.Boxes[1], third = p.Boxes[2];
+            Assert.True(second.Left > first.Right, "the second box starts a column of its own");
+            Assert.True(third.Top > second.Bottom && third.Left == second.Left, "the third goes under it");
+            Assert.Equal(first.Bottom, third.Bottom);
+            Assert.True(first.Top >= 20, "the plain line runs across the top");
+
+            // more boxes than fit the room: more columns, never past it
+            var tall = Lay(2, Enumerable.Range(0, 12).SelectMany(i => new UIElement[] { Title("B" + i) }.Concat(Enumerable.Range(0, 8).Select(_ => (UIElement)Line()))).ToArray());
+            Assert.True(tall.Boxes.Select(b => b.Left).Distinct().Count() > 2);
+            Assert.True(tall.DesiredSize.Height <= 1000);
+        });
+}
 }

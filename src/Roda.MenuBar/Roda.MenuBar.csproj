@@ -18,6 +18,8 @@
 		<ProjectReference Include="..\Roda.Machines\Roda.Machines.csproj" />
 		<!-- Roda addition (7 Dec 2026, 2195A): the current desktop and the desktop list (used only outside RodaPE) -->
 		<ProjectReference Include="..\Roda.VirtualDesktops\Roda.VirtualDesktops.csproj" />
+		<!-- Roda addition (13 Dec 2026, 3000A): the Files menu's "Find a file" opens the search window with what was typed -->
+		<ProjectReference Include="..\..\Spokes\Spoke-Indago\src\Indago.Engine\Indago.Engine.csproj" />
 	</ItemGroup>
 
 	<!-- Roda change (12 Dec 2026): the folder and drive buttons and their pop-up are RodaPE's only. The desktop build has

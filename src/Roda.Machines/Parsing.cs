@@ -143,20 +143,131 @@ namespace Roda.Machines
             return (key, value);
         }
 
-        /// <summary>The address and user name of an .rdp file ("full address:s:host", "username:s:user"). Any
-        /// password line is ignored.</summary>
-        public static RemoteComputer RdpFile(string text, string name)
+        /// <summary>The address, user name, 2562A device choices, and 2563A screens of an .rdp file. Any password
+        /// line is always ignored (1810C, 2571A).</summary>
+        public static RemoteComputer RdpFile(string text, string name) =>
+            RdpFileWithGateway(text, name, out _);
+
+        public static RemoteComputer RdpFileWithGateway(string text, string name, out string gatewayHost)
         {
+            gatewayHost = null;
             if (string.IsNullOrEmpty(text)) return null;
             string address = null, user = null;
+            RemoteDeviceOptions devices = null;
+            RemoteScreenOptions screens = null;
+            bool sawMultiMon = false;
+
             foreach (var raw in text.Split('\n'))
             {
                 var line = raw.Trim().Replace("\0", "");
                 if (line.StartsWith("full address:s:", StringComparison.OrdinalIgnoreCase)) address = line.Substring(15).Trim();
                 else if (line.StartsWith("username:s:", StringComparison.OrdinalIgnoreCase)) user = line.Substring(11).Trim();
+                else if (line.StartsWith("gatewayhostname:s:", StringComparison.OrdinalIgnoreCase))
+                {
+                    string gw = line.Substring(18).Trim();
+                    if (!string.IsNullOrWhiteSpace(gw)) gatewayHost = gw;
+                }
+                else if (line.StartsWith("redirectclipboard:i:", StringComparison.OrdinalIgnoreCase))
+                {
+                    devices ??= new RemoteDeviceOptions();
+                    devices.Clipboard = line.Substring(20).Trim() != "0";
+                }
+                else if (line.StartsWith("audiomode:i:", StringComparison.OrdinalIgnoreCase))
+                {
+                    devices ??= new RemoteDeviceOptions();
+                    devices.AudioPlayback = line.Substring(12).Trim() == "0";
+                }
+                else if (line.StartsWith("audiocapturemode:i:", StringComparison.OrdinalIgnoreCase))
+                {
+                    devices ??= new RemoteDeviceOptions();
+                    devices.Microphone = line.Substring(19).Trim() == "1";
+                }
+                else if (line.StartsWith("redirectprinters:i:", StringComparison.OrdinalIgnoreCase))
+                {
+                    devices ??= new RemoteDeviceOptions();
+                    devices.Printers = line.Substring(19).Trim() == "1";
+                }
+                else if (line.StartsWith("redirectsmartcards:i:", StringComparison.OrdinalIgnoreCase))
+                {
+                    devices ??= new RemoteDeviceOptions();
+                    devices.SmartCards = line.Substring(21).Trim() == "1";
+                }
+                else if (line.StartsWith("drivestoredirect:s:", StringComparison.OrdinalIgnoreCase))
+                {
+                    string val = line.Substring(19).Trim();
+                    if (!string.IsNullOrEmpty(val))
+                    {
+                        devices ??= new RemoteDeviceOptions();
+                        devices.Drives = val.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)
+                            .Select(d => d.Trim())
+                            .Where(d => d.Length >= 1 && d != "*")
+                            .ToList();
+                    }
+                }
+                else if (line.StartsWith("devicestoredirect:s:", StringComparison.OrdinalIgnoreCase))
+                {
+                    devices ??= new RemoteDeviceOptions();
+                    devices.Usb = !string.IsNullOrWhiteSpace(line.Substring(20));
+                }
+                else if (line.StartsWith("use multimon:i:", StringComparison.OrdinalIgnoreCase))
+                {
+                    sawMultiMon = line.Substring(15).Trim() == "1";
+                    screens ??= new RemoteScreenOptions();
+                    if (sawMultiMon && screens.Mode == "this") screens.Mode = "all";
+                }
+                else if (line.StartsWith("selectedmonitors:s:", StringComparison.OrdinalIgnoreCase))
+                {
+                    var picked = new List<int>();
+                    foreach (string tok in line.Substring(19).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        if (int.TryParse(tok.Trim(), out int idx) && idx >= 0) picked.Add(idx);
+                    }
+                    if (picked.Count > 0)
+                    {
+                        screens ??= new RemoteScreenOptions();
+                        screens.Mode = "selected";
+                        screens.MonitorIndices = picked;
+                    }
+                }
             }
             if (string.IsNullOrWhiteSpace(address)) return null;
-            return new RemoteComputer { Protocol = "rdp", Name = name, Address = address, User = string.IsNullOrWhiteSpace(user) ? null : user };
+            return new RemoteComputer
+            {
+                Protocol = "rdp",
+                Name = string.IsNullOrWhiteSpace(name) ? address : name,
+                Address = address,
+                User = string.IsNullOrWhiteSpace(user) ? null : user,
+                Devices = devices,
+                Screens = screens,
+            };
+        }
+
+        /// <summary>2576A: parses <c>qwinsta.exe /server:&lt;host&gt;</c> output into active/disconnected user sessions.</summary>
+        public static List<(int Id, string UserName, string SessionName, string State)> ParseQwinstaSessions(string output)
+        {
+            var list = new List<(int, string, string, string)>();
+            if (string.IsNullOrWhiteSpace(output)) return list;
+            foreach (var raw in output.Replace("\r\n", "\n").Split('\n'))
+            {
+                string line = raw.TrimStart('>', ' ').TrimEnd();
+                if (line.Length == 0) continue;
+                var parts = Regex.Split(line, @"\s+");
+                if (parts.Length < 3) continue;
+                // Format with session name: [sessionName] [userName] [id] [state] ...
+                // Format without user (services/console idle): [sessionName] [id] [state]
+                for (int i = 1; i < Math.Min(parts.Length - 1, 3); i++)
+                {
+                    if (!int.TryParse(parts[i], out int id) || id <= 0) continue;
+                    string sessionName = parts[0];
+                    string user = i == 2 ? parts[1] : "";
+                    string state = parts[i + 1];
+                    if (string.Equals(sessionName, "services", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!string.IsNullOrWhiteSpace(user))
+                        list.Add((id, user, sessionName, state));
+                    break;
+                }
+            }
+            return list;
         }
 
         /// <summary>2114A, 2562A, 2563A, 2566A, 2567A, 2934B: the text of Roda's own .rdp file for a computer.

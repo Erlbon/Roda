@@ -242,12 +242,15 @@ namespace Roda.Machines
                         }
                         break;
                     case MachineKind.Vnc:
+                        MaybeWakeAndLearnMac(m);
                         ConnectVncInQuadrum(m);
                         break;
                     case MachineKind.Quadrum:
+                        MaybeWakeAndLearnMac(m);
                         ConnectQuadrumHost(m);
                         break;
                     case MachineKind.Rdp:
+                        MaybeWakeAndLearnMac(m);
                         ConnectRdp(m);
                         break;
                     case MachineKind.Database:
@@ -258,6 +261,7 @@ namespace Roda.Machines
                         ClientPrograms.OpenIca(m.Remote);
                         break;
                     default:
+                        if (m.IsRemote) MaybeWakeAndLearnMac(m);
                         var sshGw = Store.FindGateway(m.Remote?.GatewayId);
                         if (sshGw != null && sshGw.IsSshJump) Remote.ConnectSsh(m.Remote, sshGw);
                         else if (!Remote.ShowConnection(m)) ClientPrograms.Open(m.Remote, ClientPrograms.Choose(m.Remote, Store.Data, ClientPrograms.IsOnThisPc));
@@ -600,7 +604,12 @@ namespace Roda.Machines
                 port = tunnel.LocalPort;
             }
 
-            string exe = QuadrumLauncher.FindExe();
+            bool preferMstsc = string.Equals(m.Remote.OpenWith, ClientPrograms.RemoteDesktopConnection.Id, StringComparison.OrdinalIgnoreCase)
+                || (string.IsNullOrEmpty(m.Remote.OpenWith)
+                    && Store.Data.DefaultPrograms.TryGetValue("rdp", out string defProg)
+                    && string.Equals(defProg, ClientPrograms.RemoteDesktopConnection.Id, StringComparison.OrdinalIgnoreCase));
+
+            string exe = preferMstsc ? null : QuadrumLauncher.FindExe();
             if (exe != null && string.IsNullOrWhiteSpace(m.Remote.RdpFile))
             {
                 if (!string.IsNullOrWhiteSpace(host))
@@ -674,6 +683,86 @@ namespace Roda.Machines
             {
                 tunnel?.Dispose();
                 Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("Quadrum did not start."), IsFailure = true });
+            }
+        }
+
+        /// <summary>2569A: sends Wake-on-LAN (local broadcast or via saved SSH relay) and posts a status alert.</summary>
+        public void Wake(Machine m) => Task.Run(() =>
+        {
+            if (m?.Remote == null) return;
+            var relay = Store.FindGateway(m.Remote.WakeRelayGatewayId);
+            if (WakeOnLan.Wake(m.Remote, relay, out string err))
+            {
+                Post(new MachineAlert
+                {
+                    Key = "wake:" + m.Id,
+                    Title = MachinesText.L("Waking {0}", m.DisplayName),
+                    Message = relay != null
+                        ? MachinesText.L("Wake-on-LAN packet sent via {0}.", relay.DisplayName)
+                        : MachinesText.L("Wake-on-LAN packet sent on the local network."),
+                    IsFailure = false,
+                });
+            }
+            else
+            {
+                Post(new MachineAlert
+                {
+                    Key = "wake:" + m.Id,
+                    Title = MachinesText.L("Could not wake {0}", m.DisplayName),
+                    Message = err,
+                    IsFailure = true,
+                });
+            }
+        });
+
+        /// <summary>2576A: opens Windows' Remote Desktop shadow mode to help the signed-in user.</summary>
+        public void ShadowRdp(Machine m, int sessionId, bool control) => Task.Run(() =>
+        {
+            if (m?.Remote == null) return;
+            try
+            {
+                Remote.ShadowRdp(m.Remote, sessionId, control);
+            }
+            catch (Exception ex)
+            {
+                Post(new MachineAlert
+                {
+                    Key = "machine:" + m.Id,
+                    Title = MachinesText.L("Could not connect to {0}", m.DisplayName),
+                    Message = ex.Message,
+                    IsFailure = true,
+                });
+            }
+        });
+
+        // 2569A: wake before connecting when ticked, and passively learn a LAN computer's MAC from ARP when missing
+        private void MaybeWakeAndLearnMac(Machine m)
+        {
+            var pc = m?.Remote;
+            if (pc == null) return;
+            if (pc.WakeBeforeConnect && WakeOnLan.TryParseMac(pc.MacAddress, out _))
+            {
+                var relay = Store.FindGateway(pc.WakeRelayGatewayId);
+                if (WakeOnLan.Wake(pc, relay, out _))
+                    Thread.Sleep(2000);
+            }
+            if (string.IsNullOrWhiteSpace(pc.MacAddress) && !string.IsNullOrWhiteSpace(pc.Address))
+            {
+                string pcId = pc.Id;
+                string addr = pc.Address;
+                Task.Run(() =>
+                {
+                    string mac = WakeOnLan.LearnMacFromArp(addr);
+                    if (!string.IsNullOrWhiteSpace(mac))
+                    {
+                        Store.Update(d =>
+                        {
+                            var saved = d.Computers.FirstOrDefault(c => c.Id == pcId);
+                            if (saved != null && string.IsNullOrWhiteSpace(saved.MacAddress))
+                                saved.MacAddress = mac;
+                        });
+                    }
+                });
             }
         }
 

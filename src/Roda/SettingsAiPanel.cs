@@ -70,7 +70,7 @@ namespace Roda
 
             // ---- Send to AI ----
             pnlAi.Children.Add(new TextBlock { Text = "Send to AI", Style = GroupHeader });
-            pnlAi.Children.Add(Note("Send a screen grab with the camera menu's \"Send to AI\" or Shift+Print Screen, and a file with \"Send to AI\" on its right-click menu in Places or on the desktop. It goes to the AI window you used last; hold Shift to pick the window. Apps get the picture pasted. Terminal tools get the file's path typed in; a picture is saved first in the folder below. Roda never presses Enter."));
+            pnlAi.Children.Add(Note("Send a screen grab with the camera menu's \"Send to AI\" or Shift+Print Screen, and a file with \"Send to AI\" on its right-click menu in Files or on the desktop. It goes to the AI window you used last; hold Shift to pick the window. Apps get the picture pasted. Terminal tools get the file's path typed in; a picture is saved first in the folder below. Roda never presses Enter."));
             pnlAi.Children.Add(PicturesRows());
 
             // ---- Client profiles ----
