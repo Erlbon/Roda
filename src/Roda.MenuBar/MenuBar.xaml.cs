@@ -769,16 +769,6 @@ namespace Roda.MenuBar
             }
         }
 
-        private void keyboardListener_OnKeyPressed(object sender, Common.KeyEventArgs e)
-        {
-            if (e.Key == Key.LWin || e.Key == Key.RWin)
-            {
-                ShellLogger.Debug(e.Key.ToString() + " Key Pressed");
-                ToggleProgramsMenu();
-                e.Handled = true;
-            }
-        }
-
         private void MenuBar_OnMouseEnter(object sender, MouseEventArgs e)
         {
             _appBarEventService.NotifyAppBarEvent(this, AppBarEventReason.MouseEnter);

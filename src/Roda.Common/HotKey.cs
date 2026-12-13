@@ -65,6 +65,9 @@ namespace Roda.Common
             int virtualKeyCode = KeyInterop.VirtualKeyFromKey(Key);
             Id = virtualKeyCode + ((int)KeyModifiers * 0x10000);
 
+            // a key held with no action gives way to one that does something
+            if (Action != null && HotKeyManager.HotKeys.TryGetValue(Id, out HotKey idle) && idle.Action == null) idle.Unregister();
+
             _registered = RegisterHotKey(IntPtr.Zero, Id, (uint)KeyModifiers, (uint)virtualKeyCode);
             if (_registered)
             {
