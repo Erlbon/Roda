@@ -149,6 +149,39 @@ engine (`Fanum.Engine`), carrying adapted Captura and PowerToys notices above an
 `Sdcb.SimdCodecs.Webp` (MIT, Copyright (c) 2026 sdcb, https://github.com/sdcb/SimdCodecs), which land beside `Roda.exe`.
 Their notices are in `Spokes/Spoke-Fanum/THIRD-PARTY-NOTICES.md`.
 
+## OpenLogi.net (MIT) and the libraries it brings
+
+Source: https://github.com/loxsmoke/openlogi-net, in `ThirdParty/openlogi-net` (a git submodule, pinned to v0.31.0).
+Roda builds its `OpenLogi.Core`, `OpenLogi.HidPP` and `OpenLogi.Hid` projects to talk to Logitech mice and keyboards
+over HID++ (`src/Roda.MenuBarExtensions/LogitechDevices.cs`, 12 Dec 2026; desktop build only). They bring HidSharp
+2.6.4 (Apache 2.0, Copyright 2010-2025 James F. Bellinger, http://software.seekye.com/hidsharp) and Tomlyn 0.17.0
+(BSD-2-Clause, Copyright Alexandre Mutel, https://github.com/xoofx/Tomlyn), which land beside `Roda.exe`. Not
+affiliated with Logitech.
+
+```
+MIT License
+
+Copyright (c) 2026 LoxSmoke
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Spoke-Capio (Apache 2.0) and the libraries it brings
 
 Source: https://github.com/Erlbon/Spoke-Capio, in `Spokes/Spoke-Capio` (a git submodule). Used by `src/Roda.Programs`
