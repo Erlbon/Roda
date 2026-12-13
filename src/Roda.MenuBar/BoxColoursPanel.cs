@@ -1,7 +1,7 @@
 // Roda addition (13 Dec 2026, roadmap 3aq, 2979B 2980A). Licensed under the Apache License 2.0, like the rest of this tree.
 // The Settings group "Box colours": one choice from the fixed set (BoxColourSet) for each box of the Machines panel. Built
 // here because the service and its store are this assembly's; the Settings window (Roda) only places the group.
-// The Programs menu's boxes read the same setting when its owner connects them (2979B). Desktop build only.
+// The Programs menu's boxes read one choice of the same setting (2979B). Desktop build only.
 #if !RODAPE
 using System.Linq;
 using System.Windows;
@@ -26,25 +26,27 @@ namespace Roda.MenuBar
             panel.Children.Add(new TextBlock { Text = L("Box colours"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
             panel.Children.Add(new TextBlock
             {
-                Text = L("The colour of each box in the Machines panel. The heading keeps the box's name in words, so colour is never the only sign."),
+                Text = L("The colour of each box in the Machines panel, and one colour for the boxes of the Programs menu. The heading keeps the box's name in words, so colour is never the only sign."),
                 TextWrapping = TextWrapping.Wrap, MaxWidth = 460, Opacity = 0.8, Margin = new Thickness(0, 0, 0, 6),
             });
-            foreach (var kind in Boxes)
+            var boxes = Boxes.Select(k => (Key: k.ToString(), Label: MachinesPanelModel.HeadingOf(k)))
+                .Append((BoxColourSet.ProgramsBox, L("Programs menu")));
+            foreach (var (key, label) in boxes)
             {
-                var box = kind;
+                var box = key;
                 var choice = new ComboBox { Width = 160, IsEditable = false };
                 choice.Items.Add(L("Default"));
                 foreach (var colour in BoxColourSet.All) choice.Items.Add(colour.Name);
-                store.Data.BoxColours.TryGetValue(box.ToString(), out string chosen);
+                store.Data.BoxColours.TryGetValue(box, out string chosen);
                 int at = BoxColourSet.All.ToList().FindIndex(c => c.Id == chosen);
                 choice.SelectedIndex = at < 0 ? 0 : at + 1;
                 choice.SelectionChanged += (s, e) => store.Update(d =>
                 {
-                    if (choice.SelectedIndex <= 0) d.BoxColours.Remove(box.ToString());
-                    else d.BoxColours[box.ToString()] = BoxColourSet.All[choice.SelectedIndex - 1].Id;
+                    if (choice.SelectedIndex <= 0) d.BoxColours.Remove(box);
+                    else d.BoxColours[box] = BoxColourSet.All[choice.SelectedIndex - 1].Id;
                 }, false);
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2) };
-                row.Children.Add(new TextBlock { Text = MachinesPanelModel.HeadingOf(box), Width = 200, VerticalAlignment = VerticalAlignment.Center });
+                row.Children.Add(new TextBlock { Text = label, Width = 200, VerticalAlignment = VerticalAlignment.Center });
                 row.Children.Add(choice);
                 panel.Children.Add(row);
             }
