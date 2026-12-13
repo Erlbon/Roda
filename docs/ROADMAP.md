@@ -118,6 +118,18 @@ Detail rows: [section 3as](#3as-decided-roda-settings-the-setup-and-the-roda-men
 | 3013A | The expert lines go and Roda decides; only the developer channel stays | small | Built | - | - |
 | (3010-3013, handled in code) | Dead settings removed, no restart box, one notification-area switch, the Space key, lines that cannot apply hidden, RodaPE without a status panel page, "window bar" everywhere, AI profiles watched | medium | Built | Run in the VM on 13 Dec 2026: a taken key and its "use Win+M", the Space key. RodaPE built, not run | - |
 
+### Section 3at: A Wi-Fi scanner (13 Dec 2026, cards 3032-3037)
+
+Detail rows: [section 3at](#3at-decided-a-wi-fi-scanner-13-dec-2026-cards-3032-3037). Added on 13 Dec 2026 when decided.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3032A-3039A, 3041A | "Nearby networks..." at the foot of the network item's Wi-Fi list opens a window: every access point in a list, a channel graph per band (each network in its own colour, 3039A "a"; each access point labelled with its name and the end of its address, 3041A "a"), the least crowded channels (5 and 6 GHz only those Windows' region allows, radar channels marked; 3038B "B, follow the region"), Copy and Save as .md; in both builds, on Roda's own Wi-Fi code | medium | Built (branch `claude/wifi-scanner`, not in main) | Not run inside Roda: Erlend saw the window on his desktop in a test program (13 Dec 2026, before 3039A and again before 3041A); 3041A was checked only drawn off screen, in the dark and light shades. The access-point fields were read once on a Windows 11 PC against one real access point (layout checked, not the window). RodaPE built, not run; whether Windows PE has a Save As box is not known (without one the file goes straight to the stick). Which region Windows PE reports was not checked (an unread region gets the safe channels) | - |
+| (rule, with 3032) | When Windows' location switch blocks Wi-Fi lists (Windows 11 24H2 and later), the scanner and the network item say why and offer "Open location settings" | small | Built (branch `claude/wifi-scanner`, not in main) | Not run live: no PC with location off was tried, so Windows' "access denied" and the texts were not seen. RodaPE shows the text with no button | - |
+| (rule: never ship broken, handled in code) | The suggestion line no longer contradicts the graph's count, and a 2.4 GHz shape on channel 1, 13 or 14 is drawn whole | small | Built (branch `claude/wifi-scanner`, not in main) | Checked only drawn off screen | - |
+| 3040A | The maker of each access point in a Maker column beside its address, from IEEE's MA-L register, which the user's own PC fetches at a "Get maker names" button (Roda ships no copy) | small | Built (branch `claude/wifi-scanner`, not in main) | The fetch from IEEE was tried in the test program only; RodaPE not run, so the copy on the stick and a PE without network were not seen | - |
+| 3042A | The window opens as tall as the list needs, up to 12 rows, then the list scrolls | small | Built (branch `claude/wifi-scanner`, not in main) | Seen in the test program on one screen only | - |
+
 ### Section 2: Decided Yes, depends on the VM test first
 
 Detail rows: [section 2](#2-decided-yes-depends-on-the-vm-test-first).
@@ -1967,7 +1979,98 @@ This PC boxes, but put them in horisontally, like the program menu instead of ve
 | 3013A | Logging level, software rendering, time and date format strings, the auto-hide delay and the file manager path go; Roda decides each. The developer channel stays as one tick at the foot of Roda and its parts |
 | Handled in code | "Automatically check for updates", "Default programs category", "Programs menu layout" and "Date format" removed (they do nothing); no "Restart Roda to apply" box (changes apply at once; language and drawing restart Roda when the window closes, after saying so once); one notification-area switch with no restart; "Search in the centre" can be Space; a taken key offers the nearest free one; lines that cannot apply are hidden, not greyed; RodaPE shows no status panel settings; "window bar" everywhere; Roda watches the AI profiles folder; Hibernate shows when the PC can (the ShowHibernate tick goes); "Sign out" and "Shut down" everywhere; Exit Roda gets a "Restart Roda" button in place of Shift |
 
+## 3at. Decided: a Wi-Fi scanner (13 Dec 2026, cards 3032-3037)
+
+Erlend, 13 Dec 2026: "Roda - wifi - I want to look at how to integrate this code. We do not have a wifiscanner, it
+would be useful", about https://github.com/PichlerMartin/wifi-analyzer-visual-studio. That repository has no licence
+(checked 13 Dec 2026), so it gives ideas only: no code from it is used. Roda's network item already calls `WlanScan`
+and `WlanGetNetworkBssList` (`NetworkService.cs`) but reads only the name and frequency of each access point. Decision
+page "Roda: a Wi-Fi scanner", outside the repository. Answered: "3032A 3033B 3034A 3035A 3036A 3037B". Then in chat,
+13 Dec 2026, on which 5 and 6 GHz channels may be suggested: "B, follow the region" (3038B). Then, after trying the
+window (13 Dec 2026, "How can you tell which is which net?"), in chat: "a" (3039A). Follow-ups 3040-3049, in chat:
+"Yes, that is what I wanted" (3040A). Then, after trying the window again ("still very confusing": two units of one
+network looked like one), in chat: "a" (3041A). On 3040A, as IEEE's terms forbid shipping a copy, in chat: "3040A"
+(A: the user's own PC fetches the list at a button; B was to drop it). On "a lot of air under the network names"
+(empty space under the list's rows), in chat: "a" (3042A).
+
+| Card | What |
+|---|---|
+| 3032A | A "Nearby networks..." line at the foot of the network item's Wi-Fi list (menu bar or status panel, as 1761 places it) opens the scanner in a window of its own |
+| 3033B | The window lists every access point (network, access point address, signal in dBm, band, channel, Wi-Fi kind, security), sortable by any column, and under it a graph per band of how crowded each channel is; clicking a row marks its access point in the graph |
+| 3034A | A line names the least crowded channel for each band the adapter can hear, beside the channels the connected network uses. Roda only advises; it does not change the router |
+| 3035A | In both builds: the desktop Roda and RodaPE in Ianitor |
+| 3036A | Built on Roda's own Wi-Fi code: the extra fields are read from the access-point entries `NetworkService` already fetches. No ManagedNativeWifi, one Wi-Fi layer |
+| 3037B | "Copy" puts the list on the clipboard as text; "Save..." writes the list and the suggested channels to a .md file where the user chooses (in RodaPE, the stick by default) |
+| 3038B | "B, follow the region": the 5 and 6 GHz suggestions follow Windows' region. EU/EEA and US get their own channel rules; every other region, and one that cannot be read, gets the channels allowed almost everywhere (5 GHz 36-48, 6 GHz 1-93). Radar (DFS) channels may be suggested but are marked; on a tie a channel without radar wins |
+| 3039A | "a": Every network name gets its own colour. All its access points are drawn in that colour, and the name is written on top of each shape. The rows in the list get a colour dot to match. Clicking a row still makes its shape stand out. Hidden networks share one muted colour, labelled "(hidden network)". Where two networks share a channel the names are stacked rather than drawn over each other |
+| 3040A | "Yes, that is what I wanted": the maker of each access point is shown next to its address, from IEEE's public MA-L register, with no address looked up online. IEEE's site terms (read 13 Dec 2026) say its data is copyrighted and may not be used without written consent, so Roda ships no copy; then "3040A": the user's own PC fetches IEEE's list at a button in the window, and only the file is asked for |
+| 3041A | "a": Every shape gets its own label: the network name and the end of its address, in the form "network name · xx-xx" (his examples named his own network and are left out here), stacked where they meet. The "2" and "1" counts over the channels go, since the labels already show what's there. This replaces 3039A's one name per network and channel |
+| 3042A | "a": the window opens fitted to what it hears on the first scan: the list just tall enough for its rows, up to about 12, and it scrolls past that. It sizes itself once, when it opens, so it does not jump at each rescan; dragging the window bigger still gives the room to the list |
+| Handled in code (rule: never ship broken) | The suggestion line said "least crowded: channel 1 (no access points)" while the graph showed 2 there (his own network's). It now reads, for example, "2.4 GHz: channel 1 is the least crowded: no other networks there, and your network already uses it.", counting other networks' access points, with the radar mark kept. On 2.4 GHz the axis now has room past channel 1 and the last channel, so a shape there is drawn whole; on 5 and 6 GHz the shapes already fitted |
+| (Roda decides, 3013A) | The window rescans by itself every few seconds while open and stops when it closes; a Rescan button too |
+| (rule: never ship broken) | Since Windows 11 24H2 a program gets "access denied" from the Wi-Fi list calls unless location is on and desktop apps may use it (Microsoft, "Changes to API behavior for Wi-Fi access and location"). The scanner and the network item say so and offer "Open location settings". Not checked: whether Windows PE asks for this consent |
+
+**Built** (13 Dec 2026, branch `claude/wifi-scanner`, not in main): `WifiScannerWindow.xaml` and its code in
+`src/Roda.MenuBarExtensions`; the access points are read in `NetworkService` (`ReadBssList`, which the bands of 1200B
+now use too) and the rules are in `NetworkLogic`, with tests in `Roda.Network.Tests`.
+
+- The button "Nearby networks..." sits beside Rescan in the network item's bottom row, shown while Wi-Fi is on.
+- Each access point's security is read from its own beacon (the RSN element's key management, else a WPA element, else
+  the privacy bit for WEP), so a hidden network and a name heard with two kinds of security each get their own.
+- The suggestion: on 2.4 GHz channels 1, 6 and 11 are compared, and every access point whose centre is less than
+  25 MHz away counts against a channel. On 5 and 6 GHz the width each access point uses is not read, so 80 MHz blocks
+  are compared (36-48, 52-64, 100-112, 116-128, 132-144, 149-161 on 5 GHz; all fourteen blocks from 1-13 to 209-221
+  on 6 GHz), as far as the region allows them (3038B, below). The fewest wins; a tie goes to a block without radar,
+  then to the block whose loudest neighbour is weakest, then to the lower channel. The connected network's own access
+  points (the same name) are not counted.
+- The window asks for a scan every 5 seconds while it is open, reads the list when Windows says a scan is done, and
+  stops when it closes.
+- 3038B, the region: Windows' own region setting (`GetUserGeoID`, the country in Time & language, not the format
+  language) is read as a two-letter code. The rules come from the Linux wireless-regdb, `db.txt` at commit
+  `412d41068c46` (24 Nov 2026; ISC licence, noted in `THIRD-PARTY-NOTICES.md`). A block is allowed when all four of
+  its 20 MHz channels lie inside the allowed ranges:
+  - EU/EEA (the 27 EU countries, Norway, Iceland, Liechtenstein, and Switzerland, whose rules in regdb are the same
+    as Germany's): 5 GHz 36-48, and 52-64, 100-112, 116-128 with radar; 6 GHz blocks 1-13 to 81-93 (5945-6425 MHz).
+    Block 132-144 is left out because 144 is not allowed there (132-140 alone is, but not as an 80 MHz block);
+    149-161 is left out because regdb allows 5725-5875 MHz there only at 25 mW, for short-range devices.
+  - US: 5 GHz 36-48, 52-64, 100-112, 116-128 and 132-144 with radar, 149-161; 6 GHz all fourteen blocks
+    (5925-7125 MHz).
+  - Every other region (the United Kingdom too: its rules in regdb differ from the EU's), and a region that cannot be
+    read: 5 GHz 36-48, 6 GHz 1-13 to 81-93.
+  - A radar block in a suggestion gets "radar check: the router may move". The window and the saved file say which
+    rules were used.
+- 3039A, a colour per network: eight colours, each in two shades of the same hue (light on the dark themes, deep on
+  the light ones, chosen by the brightness of the dialog's background); every shade is at least 4.7:1 against the
+  dialog and list backgrounds of the themes it is used on, so the names drawn in it read as text. A name gets the
+  next colour when it is first heard (names first heard in the same reading in name order) and keeps it while the
+  window is open; with more than eight names the colours repeat and the names on the shapes tell them apart. Hidden
+  networks are grey. Shapes are filled with their colour faintly and outlined in it; the clicked row's shapes get a
+  stronger fill and a thicker outline. The dot is at the start of the Network column. (Built first with one name per
+  network and channel; 3041A replaced that, below.)
+- 3041A, a label per access point: every shape has its own label in its colour, the network's name and the last two
+  bytes of its address as the list writes them ("(hidden network) · xx-xx" for a hidden one), just above the shape.
+  Labels that would overlap move up above each other and the graph grows to hold them; each label has the window's
+  background faintly behind it, so the outlines it crosses do not cut through the text. The counts over the
+  channels are gone.
+- 3040A, maker names: a Maker column after Access point, and a "Get maker names" button (then "Update maker
+  names") beside Rescan. It fetches `https://standards-oui.ieee.org/oui/oui.csv` (about 4 MB) and keeps it as
+  `oui.csv` in Roda's data folder; in RodaPE in `\ianitorpe\roda` on the stick, which survives a restart. The file is
+  read when the window opens. A maker is looked up by the first three bytes of the address; an address with the
+  "locally administered" bit set (made up by the device, as phone hotspots do) reads "(private address)", and one not
+  in the list is left blank. Copy and Save get a Maker column once the list is there. Without a network, RodaPE says
+  to copy `oui.csv` from a PC's Roda folder onto the stick.
+- 3042A, the window's height: at each reading in its first 15 seconds the window takes the height that shows the
+  list's rows, up to 12, centred where it was and kept inside its screen's work area (never below its smallest
+  height). After that it does not resize itself while open. Built first to fit at the first reading only, but that
+  reading is Windows' cached list: in the test program (13 Dec 2026) the fresh scan added a seventh access point
+  seconds later, which slid behind a scrollbar.
+- The network item: with "access denied" the Wi-Fi section says why and offers "Open location settings"
+  (`ms-settings:privacy-location`; not in RodaPE). When the connection's details are withheld, the item still shows
+  Wi-Fi as connected, with "name hidden by Windows" and no signal.
+
 ## 4. Later (ask again when this list is planned)
+
+- Short maker names in the Wi-Fi scanner (Erlend, 13 Dec 2026, after 3040A: "in the future, we might want to make an alias table - ie. "ASUSTEK COMPUTER INC." = "Asus", but let us not overcomplicate this further"). Section 3at.
 
 - Code review and move to .NET 10 for Roda's older parts (Erlend, 9 Dec 2026, with 2509A): review the older code, and bring every part still on an older .NET (for example the .NET 6 helpers found in the Ianitor PE round of 4 Dec: RodaFind, RodaSearchHost) up to .NET 10. Today all 35 projects in the repository's `src` target net10.0-windows, so first check which parts are meant.
 

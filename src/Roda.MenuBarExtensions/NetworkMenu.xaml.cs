@@ -33,6 +33,7 @@ namespace Roda.MenuBarExtensions
         private bool _pendingHidden;
         private bool _checkingInternet;
         private bool _refreshing, _refreshAgain, _busy, _detailsOpen;
+        private bool _listBlocked;   // the last list read was refused (location is off); kept over header-only refreshes
 
         public NetworkMenu()
         {
@@ -100,11 +101,15 @@ namespace Roda.MenuBarExtensions
                 {
                     List<WiredLink> wired = NetworkService.GetWiredLinks();
                     WifiState wifi = svc.GetWifiState();
-                    List<WifiNetwork> nets = withList && wifi.Availability == WifiAvailability.Ok && !wifi.RadioOff ? svc.GetNetworks(wifi.InterfaceGuid) : null;
-                    return (wired, wifi, nets);
+                    List<WifiNetwork> nets = null;
+                    bool blocked = false;
+                    if (withList && wifi.Availability == WifiAvailability.Ok && !wifi.RadioOff)
+                        nets = svc.GetNetworks(wifi.InterfaceGuid, out blocked);
+                    return (wired, wifi, nets, blocked);
                 });
                 _wired = r.wired;
                 _wifi = r.wifi;
+                if (r.nets != null) _listBlocked = r.blocked;
                 ShowIcon();
                 ShowTexts();
                 ShowWifiSection(r.nets);
@@ -167,7 +172,7 @@ namespace Roda.MenuBarExtensions
                 wiredIcon.Visibility = Visibility.Visible;
                 wifiIcon.Visibility = Visibility.Collapsed;
                 string wiredTip = $"{w.Label}: {w.Address}";
-                if (_wifi.Connected) wiredTip += $"\nWi-Fi: {_wifi.Ssid}";
+                if (_wifi.Connected) wiredTip += $"\nWi-Fi: {_wifi.Name}";
                 NetworkMenuItem.ToolTip = wiredTip + "\nClick for networks.";
                 return;
             }
@@ -181,7 +186,7 @@ namespace Roda.MenuBarExtensions
                 arc2.Opacity = bars >= 2 ? 1 : Unlit;
                 arc3.Opacity = bars >= 3 ? 1 : Unlit;
                 crossLine.Visibility = Visibility.Collapsed;
-                string wifiTip = $"Wi-Fi: {_wifi.Ssid} ({_wifi.Signal}%)";
+                string wifiTip = _wifi.LocationBlocked ? $"Wi-Fi: {_wifi.Name}" : $"Wi-Fi: {_wifi.Ssid} ({_wifi.Signal}%)";
                 if (_wifi.Link?.Address != null) wifiTip += "\n" + _wifi.Link.Address;
                 NetworkMenuItem.ToolTip = wifiTip + "\nClick for networks.";
             }
@@ -224,9 +229,9 @@ namespace Roda.MenuBarExtensions
             else if (_wifi.Connected)
             {
                 LinkInfo l = _wifi.Link;
-                titleText.Text = $"Wi-Fi: {_wifi.Ssid}";
+                titleText.Text = $"Wi-Fi: {_wifi.Name}";
                 detailText.Text = Join(l?.Address ?? "no address yet", l?.SelfAssigned == true ? "the router did not answer" : null,
-                                       l?.Gateway != null ? $"gateway {l.Gateway}" : null, $"signal {_wifi.Signal}%", InternetText());
+                                       l?.Gateway != null ? $"gateway {l.Gateway}" : null, _wifi.LocationBlocked ? null : $"signal {_wifi.Signal}%", InternetText());
             }
             else if (_wired.Count > 0)
             {
@@ -290,13 +295,15 @@ namespace Roda.MenuBarExtensions
             btnRescan.Content = ok && !_wifi.RadioOff ? "Rescan" : "Look again";
             btnRescan.ToolTip = ok ? "Look for Wi-Fi networks again" : "Check for a Wi-Fi adapter and the Wi-Fi service again";
             btnDisconnect.Visibility = ok && _wifi.Connected ? Visibility.Visible : Visibility.Collapsed;
+            btnNearby.Visibility = ok && !_wifi.RadioOff ? Visibility.Visible : Visibility.Collapsed;
             btnRadioOn.Visibility = Visibility.Collapsed;
             btnFindDriver.Visibility = Visibility.Collapsed;
+            btnLocation.Visibility = Visibility.Collapsed;
 
             // the connected Wi-Fi's own row (1190A)
             if (ok && _wifi.Connected && _wifi.Link != null)
             {
-                wifiLinkText.Text = _wifi.Ssid + ": " + (_wifi.Link.Address ?? "no address") + (_wifi.Link.SelfAssigned ? " (the router did not answer)" : "");
+                wifiLinkText.Text = _wifi.Name + ": " + (_wifi.Link.Address ?? "no address") + (_wifi.Link.SelfAssigned ? " (the router did not answer)" : "");
                 btnRenewWifi.Style = (Style)FindResource(_wifi.Link.NoAddress ? "NetButtonHot" : "NetButton");
                 wifiLinkRow.Visibility = Visibility.Visible;
             }
@@ -321,12 +328,18 @@ namespace Roda.MenuBarExtensions
                 message = "Wi-Fi is switched off in software.";
                 btnRadioOn.Visibility = Visibility.Visible;
             }
+            else if (_wifi.LocationBlocked || _listBlocked)
+            {
+                message = NetworkService.LocationBlockedText;
+                btnLocation.Visibility = RodaShellRole.IsPE ? Visibility.Collapsed : Visibility.Visible;
+            }
 
             if (message != null)
             {
                 wifiMessage.Text = message;
                 wifiMessage.Visibility = Visibility.Visible;
                 wifiActions.Visibility = btnRadioOn.Visibility == Visibility.Visible || btnFindDriver.Visibility == Visibility.Visible
+                                         || btnLocation.Visibility == Visibility.Visible
                     ? Visibility.Visible : Visibility.Collapsed;
                 lstNetworks.ItemsSource = null;
                 lstNetworks.Visibility = Visibility.Collapsed;
@@ -639,7 +652,7 @@ namespace Roda.MenuBarExtensions
                 }
                 if (wifiPrimary)
                 {
-                    Step("Rejoining " + wifi.Ssid + " ...");
+                    Step("Rejoining " + wifi.Name + " ...");
                     NetworkService.Result r = await Task.Run(() => svc.Rejoin(wifi.InterfaceGuid, wifi.ProfileName, wifi.Ssid));
                     lines[lines.Count - 1] = r.Message;
                     ShowStatus(string.Join("\n", lines));
@@ -756,6 +769,20 @@ namespace Roda.MenuBarExtensions
                 ShellLogger.Error($"Network: could not open the Wi-Fi window: {ex.Message}");
                 ShowStatus("Could not open the Wi-Fi window: " + ex.Message);
             }
+        }
+
+        /// <summary>3032A: the Wi-Fi scanner in a window of its own.</summary>
+        private void btnNearby_Click(object sender, RoutedEventArgs e)
+        {
+            NetworkMenuItem.IsSubmenuOpen = false;
+            WifiScannerWindow.Open();
+        }
+
+        private void btnLocation_Click(object sender, RoutedEventArgs e)
+        {
+            string problem = NetworkService.OpenLocationSettings();
+            if (problem == null) NetworkMenuItem.IsSubmenuOpen = false;
+            else ShowStatus(problem);
         }
 
         private void btnSettings_Click(object sender, RoutedEventArgs e)

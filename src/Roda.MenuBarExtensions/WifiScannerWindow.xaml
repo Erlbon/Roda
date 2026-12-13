@@ -1,0 +1,125 @@
+<!-- Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
+     The Wi-Fi scanner (Erlend, 13 Dec 2026: 3032A-3037B), opened by "Nearby networks..." in the network item. Every
+     access point in a list sortable by any column; under it a graph per band of how crowded each channel is; the least
+     crowded channel of each band; Copy and Save. In the theme's dialog colours (RodaDialogWindow). -->
+<Window x:Class="Roda.MenuBarExtensions.WifiScannerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Nearby networks"
+        Width="960" Height="760" MinWidth="560" MinHeight="460"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="True">
+    <Window.Resources>
+        <!-- column headers and rows in the theme's colours (WPF's own are light whatever the theme) -->
+        <Style TargetType="GridViewColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource SettingsTextBoxBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SettingsButtonBorder}" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="6,3,6,3" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridViewColumnHeader">
+                        <Grid>
+                            <Border Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="0,0,1,1" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                            </Border>
+                            <Thumb Name="PART_HeaderGripper" HorizontalAlignment="Right" Width="8" Margin="0,0,-4,0" Cursor="SizeWE">
+                                <Thumb.Template>
+                                    <ControlTemplate TargetType="Thumb">
+                                        <Border Background="Transparent" />
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PointRow" TargetType="ListViewItem">
+            <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Border Name="Bd" Background="Transparent" Padding="0,2,0,2">
+                            <GridViewRowPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SettingsButtonPressedBackground}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <!-- the connected network's own access points -->
+                <DataTrigger Binding="{Binding Yours}" Value="True">
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="150" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- why there is nothing to show (no adapter, Wi-Fi off, Windows' location block), and the button for it -->
+        <StackPanel Name="messagePanel" Grid.Row="0" Margin="0,0,0,8" Visibility="Collapsed">
+            <TextBlock Name="messageText" TextWrapping="Wrap" />
+            <Button Name="btnLocation" Content="Open location settings" HorizontalAlignment="Left" Margin="0,6,0,0"
+                    ToolTip="Windows' Privacy &amp; security, Location" Click="btnLocation_Click" Visibility="Collapsed" />
+        </StackPanel>
+
+        <ListView Name="lstPoints" Grid.Row="1"
+                  Background="{DynamicResource SettingsTextBoxBackground}"
+                  Foreground="{DynamicResource SettingsText}"
+                  BorderBrush="{DynamicResource SettingsButtonBorder}"
+                  SelectionMode="Single"
+                  ItemContainerStyle="{StaticResource PointRow}"
+                  SelectionChanged="lstPoints_SelectionChanged"
+                  GridViewColumnHeader.Click="Header_Click">
+            <ListView.View>
+                <GridView x:Name="columns" />
+            </ListView.View>
+        </ListView>
+
+        <!-- one graph per band heard: each access point as a shape over the channels it uses, as high as its signal -->
+        <StackPanel Name="graphs" Grid.Row="2" Margin="0,10,0,0" />
+
+        <StackPanel Grid.Row="3" Margin="0,8,0,0">
+            <StackPanel Name="advicePanel" />
+            <!-- which region's channels are suggested (3038B) and the rule; filled in code -->
+            <TextBlock Name="adviceRule" Margin="0,4,0,0" TextWrapping="Wrap" Opacity="0.75" />
+        </StackPanel>
+
+        <DockPanel Grid.Row="4" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <!-- 3040A: content and tooltip set in code -->
+                <Button Name="btnMakers" MinWidth="80" Padding="8,0,8,0" AutomationProperties.Name="Maker names" Click="btnMakers_Click" />
+                <Button Name="btnRescan" Content="Rescan" MinWidth="80" Margin="8,0,0,0"
+                        ToolTip="Look for access points again now (the window also looks every few seconds)" Click="btnRescan_Click" />
+                <Button Name="btnCopy" Content="Copy" MinWidth="80" Margin="8,0,0,0"
+                        ToolTip="Put the list on the clipboard as text" Click="btnCopy_Click" />
+                <Button Name="btnSave" Content="Save..." MinWidth="80" Margin="8,0,0,0"
+                        ToolTip="Save the list and the least crowded channels as a Markdown (.md) file" Click="btnSave_Click" />
+                <Button Content="Close" MinWidth="80" Margin="8,0,0,0" IsCancel="True" Click="btnClose_Click" />
+            </StackPanel>
+            <TextBlock Name="statusText" VerticalAlignment="Center" TextWrapping="Wrap" Opacity="0.85" />
+        </DockPanel>
+    </Grid>
+</Window>

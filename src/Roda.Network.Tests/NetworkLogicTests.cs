@@ -276,6 +276,325 @@ namespace Roda.Network.Tests
             Assert.False(NetworkLogic.IsConnectTestAnswer(null));
         }
 
+        // ---- The Wi-Fi scanner (3032A-3037B). Sample networks and addresses are invented. ----
+
+        private static string Same(string s) => s;
+
+        private static AccessPoint Ap(int mhz, int rssi = -60, string ssid = "Sample", bool yours = false) => new AccessPoint
+        {
+            SsidBytes = Encoding.UTF8.GetBytes(ssid),
+            Bssid = new byte[] { 0x02, 0x00, 0x5E, 0x10, 0x00, (byte)(mhz % 256) },
+            Rssi = rssi,
+            FrequencyKHz = mhz * 1000L,
+            PhyType = NetworkLogic.PhyHt,
+            Security = "WPA2",
+            Yours = yours
+        };
+
+        [Theory]
+        [InlineData(2412000, 1)]
+        [InlineData(2472000, 13)]
+        [InlineData(2484000, 14)]
+        [InlineData(5180000, 36)]
+        [InlineData(5825000, 165)]
+        [InlineData(4920000, 184)]
+        [InlineData(5935000, 2)]
+        [InlineData(5955000, 1)]
+        [InlineData(7115000, 233)]
+        [InlineData(900000, 0)]
+        public void Channel_of_a_frequency(long kHz, int channel)
+        {
+            Assert.Equal(channel, NetworkLogic.ChannelOf(kHz));
+        }
+
+        [Fact]
+        public void Wifi_kind_from_the_phy_type()
+        {
+            Assert.Equal("Wi-Fi 4", NetworkLogic.WifiGeneration(NetworkLogic.PhyHt, WifiBand.Ghz24));
+            Assert.Equal("Wi-Fi 5", NetworkLogic.WifiGeneration(NetworkLogic.PhyVht, WifiBand.Ghz5));
+            Assert.Equal("Wi-Fi 6", NetworkLogic.WifiGeneration(NetworkLogic.PhyHe, WifiBand.Ghz5));
+            Assert.Equal("Wi-Fi 6E", NetworkLogic.WifiGeneration(NetworkLogic.PhyHe, WifiBand.Ghz6));
+            Assert.Equal("Wi-Fi 7", NetworkLogic.WifiGeneration(NetworkLogic.PhyEht, WifiBand.Ghz6));
+            Assert.Equal("802.11g", NetworkLogic.WifiGeneration(NetworkLogic.PhyErp, WifiBand.Ghz24));
+        }
+
+        /// <summary>An RSN element (id 48) with one CCMP pairwise suite and the given AKM suite types.</summary>
+        private static byte[] Rsn(params byte[] akms)
+        {
+            var body = new System.Collections.Generic.List<byte> { 1, 0, 0x00, 0x0F, 0xAC, 4, 1, 0, 0x00, 0x0F, 0xAC, 4, (byte)akms.Length, 0 };
+            foreach (byte a in akms) body.AddRange(new byte[] { 0x00, 0x0F, 0xAC, a });
+            body.AddRange(new byte[] { 0, 0 });   // RSN capabilities
+            var ie = new System.Collections.Generic.List<byte> { 48, (byte)body.Count };
+            ie.AddRange(body);
+            return ie.ToArray();
+        }
+
+        private static readonly byte[] SsidElement = { 0, 6, (byte)'S', (byte)'a', (byte)'m', (byte)'p', (byte)'l', (byte)'e' };
+
+        [Fact]
+        public void Security_from_the_beacon()
+        {
+            byte[] With(byte[] rsn) => System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(SsidElement, rsn));
+            Assert.Equal("WPA2", NetworkLogic.SecurityOf(With(Rsn(2)), 0x0011));
+            Assert.Equal("WPA2/WPA3", NetworkLogic.SecurityOf(With(Rsn(2, 8)), 0x0011));
+            Assert.Equal("WPA3", NetworkLogic.SecurityOf(With(Rsn(8)), 0x0011));
+            Assert.Equal("enterprise", NetworkLogic.SecurityOf(With(Rsn(1)), 0x0011));
+            Assert.Equal("enhanced open", NetworkLogic.SecurityOf(With(Rsn(18)), 0x0011));
+            byte[] wpa = { 221, 8, 0x00, 0x50, 0xF2, 1, 1, 0, 0, 0 };
+            Assert.Equal("WPA", NetworkLogic.SecurityOf(With(wpa), 0x0011));
+            Assert.Equal("WEP", NetworkLogic.SecurityOf(SsidElement, 0x0011));
+            Assert.Equal("open", NetworkLogic.SecurityOf(SsidElement, 0x0001));
+        }
+
+        [Fact]
+        public void A_cut_off_element_is_not_read_past_its_end()
+        {
+            byte[] rsn = Rsn(2);
+            byte[] cut = new byte[rsn.Length - 6];
+            System.Array.Copy(rsn, cut, cut.Length);
+            Assert.Equal("WEP", NetworkLogic.SecurityOf(cut, 0x0011));   // the element claims more than is there: skipped
+            Assert.Equal("open", NetworkLogic.SecurityOf(new byte[0], 0));
+        }
+
+        [Fact]
+        public void A_hidden_network_has_no_name_of_its_own()
+        {
+            Assert.Equal("(hidden network)", new AccessPoint { SsidBytes = new byte[8] }.Name);
+            Assert.Equal("(hidden network)", new AccessPoint().Name);
+        }
+
+        [Fact]
+        public void A_network_keeps_its_colour_across_readings_and_hidden_networks_share_the_muted_one()
+        {
+            var colours = new NetworkColours(3);
+            var first = new[] { Ap(2412, ssid: "Oak"), Ap(2437, ssid: "Birch"), Ap(5180, ssid: "Oak"), Ap(2462, ssid: "") };
+            colours.Add(first);
+            int birch = colours.Of(first[1]), oak = colours.Of(first[0]);
+            Assert.NotEqual(birch, oak);
+            Assert.Equal(oak, colours.Of(first[2]));
+            Assert.Equal(NetworkColours.Hidden, colours.Of(first[3]));
+            Assert.Equal(NetworkColours.Hidden, colours.Of(new AccessPoint { SsidBytes = new byte[4] }));
+
+            // the next reading comes in another order and brings two new names: the old ones keep theirs, past the end
+            // of the palette the colours repeat
+            var second = new[] { Ap(2412, ssid: "Pine"), Ap(2437, ssid: "Oak"), Ap(2437, ssid: "Elm"), Ap(2462, ssid: "Birch") };
+            colours.Add(second);
+            Assert.Equal(oak, colours.Of(second[1]));
+            Assert.Equal(birch, colours.Of(second[3]));
+            Assert.Equal(2, colours.Of(second[2]));   // Elm before Pine: names new in one reading go in name order
+            Assert.Equal(0, colours.Of(second[0]));
+        }
+
+        [Fact]
+        public void Names_on_one_channel_are_stacked_instead_of_drawn_over_each_other()
+        {
+            const double height = 13;
+            var labels = new System.Collections.Generic.List<(double Left, double Right, double Bottom)>
+            {
+                (100, 160, 50),   // two networks on the same channel, shapes of nearly the same height
+                (95, 170, 52),
+                (400, 450, 50),   // far away: stays where it is
+            };
+            double[] tops = NetworkLogic.StackLabels(labels, height);
+            Assert.Equal(52 - height, tops[1]);           // the lower one is placed first, just above its shape
+            Assert.True(tops[0] + height <= tops[1]);     // the other goes above it, not over it
+            Assert.Equal(50 - height, tops[2]);
+        }
+
+        [Fact]
+        public void Two_units_of_one_network_on_one_channel_get_two_labels_that_do_not_overlap()
+        {
+            AccessPoint first = Ap(2412, rssi: -50, ssid: "Oak"), second = Ap(2412, rssi: -50, ssid: "Oak");
+            first.Bssid = new byte[] { 0x02, 0x00, 0x5E, 0x10, 0x1A, 0x01 };
+            second.Bssid = new byte[] { 0x02, 0x00, 0x5E, 0x10, 0x2B, 0x02 };
+            Assert.Equal("Oak · 1A-01", NetworkLogic.GraphLabel(first, Same));
+            Assert.Equal("Oak · 2B-02", NetworkLogic.GraphLabel(second, Same));
+            Assert.Equal("(hidden network) · 00-85", NetworkLogic.GraphLabel(Ap(2437, ssid: ""), Same));
+
+            // same channel and signal: the two labels start in the same place, and one moves above the other
+            double[] tops = NetworkLogic.StackLabels(new[] { (100.0, 160.0, 40.0), (100.0, 160.0, 40.0) }, 13);
+            Assert.True(System.Math.Abs(tops[0] - tops[1]) >= 13);
+        }
+
+        [Fact]
+        public void On_2_4_GHz_the_least_crowded_of_1_6_and_11_wins_and_your_own_network_is_not_counted()
+        {
+            var aps = new[] { Ap(2412), Ap(2412), Ap(2437, yours: true, ssid: "Home"), Ap(2462) };
+            ChannelAdvice a = Assert.Single(NetworkLogic.Advise(aps, "DE"));
+            Assert.Equal(WifiBand.Ghz24, a.Band);
+            Assert.Equal(6, a.Best);
+            Assert.Equal(0, a.Crowding);
+            Assert.Equal(new[] { 6 }, a.Yours);
+            Assert.Equal("2.4 GHz: channel 6 is the least crowded: no other networks there, and your network already uses it.", a.Line(Same));
+        }
+
+        [Fact]
+        public void On_2_4_GHz_an_access_point_between_channels_counts_against_both_and_a_tie_goes_to_the_quieter()
+        {
+            // channel 3 is 10 MHz from 1 and 15 MHz from 6: it overlaps both. 11 has one weaker neighbour.
+            var aps = new[] { Ap(2422, rssi: -50), Ap(2462, rssi: -80) };
+            ChannelAdvice a = Assert.Single(NetworkLogic.Advise(aps, "DE"));
+            Assert.Equal(11, a.Best);
+            Assert.Equal(1, a.Crowding);
+            Assert.Equal("2.4 GHz: channel 11 is the least crowded: 1 other access point there.", a.Line(Same));
+        }
+
+        [Fact]
+        public void Channel_14_overlaps_11_but_not_6()
+        {
+            var aps = new[] { Ap(2484), Ap(2412) };
+            Assert.Equal(6, Assert.Single(NetworkLogic.Advise(aps, "DE")).Best);
+        }
+
+        [Fact]
+        public void On_5_and_6_GHz_80_MHz_blocks_are_compared()
+        {
+            var aps = new[] { Ap(5180), Ap(5200), Ap(5220, yours: true, ssid: "Home"), Ap(5500), Ap(5975) };
+            var advice = NetworkLogic.Advise(aps, "DE");
+            Assert.Equal(new[] { WifiBand.Ghz5, WifiBand.Ghz6 }, System.Linq.Enumerable.Select(advice, x => x.Band));
+            Assert.Equal(52, advice[0].Best);   // 36-48 has two others, 100-112 one, 52-64 none
+            Assert.Equal("5 GHz: channels 52-64 are the least crowded: no other networks there; your network uses 44; radar check: the router may move.", advice[0].Line(Same));
+            Assert.Equal(17, advice[1].Best);   // 6 GHz channel 5 lies in the 1-13 block
+        }
+
+        [Fact]
+        public void An_EU_region_never_suggests_149_161_and_marks_a_radar_channel()
+        {
+            // 36-48 is busiest; 52, 100 and 116 have one each (all radar); 149-161 is empty but not allowed in the EU/EEA.
+            var aps = new[] { Ap(5180), Ap(5200), Ap(5260), Ap(5500), Ap(5580) };
+            foreach (string region in new[] { "DE", "no", "IS", "LI", "CH" })
+            {
+                ChannelAdvice eu = Assert.Single(NetworkLogic.Advise(aps, region));
+                Assert.Equal(52, eu.Best);
+                Assert.True(eu.Radar);
+            }
+            Assert.Equal("5 GHz: channels 52-64 are the least crowded: 1 other access point there; radar check: the router may move.",
+                         Assert.Single(NetworkLogic.Advise(aps, "DE")).Line(Same));
+            ChannelAdvice us = Assert.Single(NetworkLogic.Advise(aps, "US"));
+            Assert.Equal(149, us.Best);
+            Assert.False(us.Radar);
+        }
+
+        [Fact]
+        public void A_tie_goes_to_the_channel_without_radar_even_with_a_louder_neighbour()
+        {
+            var aps = new[] { Ap(5180, rssi: -40), Ap(5260, rssi: -90), Ap(5500, rssi: -90), Ap(5580, rssi: -90) };
+            ChannelAdvice a = Assert.Single(NetworkLogic.Advise(aps, "FR"));
+            Assert.Equal(36, a.Best);
+            Assert.False(a.Radar);
+            Assert.Equal("5 GHz: channels 36-48 are the least crowded: 1 other access point there.", a.Line(Same));
+        }
+
+        [Fact]
+        public void An_unknown_or_unread_region_gets_only_the_channels_allowed_almost_everywhere()
+        {
+            // 5 GHz: 52-64 is empty but only 36-48 is safe. 6 GHz: blocks 1 to 81 have one each, 97 is empty but not safe.
+            var aps = new[] { Ap(5180), Ap(5955), Ap(6035), Ap(6115), Ap(6195), Ap(6275), Ap(6355) };
+            foreach (string region in new[] { null, "", "JP", "GB" })
+            {
+                var advice = NetworkLogic.Advise(aps, region);
+                Assert.Equal(36, advice[0].Best);
+                Assert.Equal(1, advice[0].Crowding);
+                Assert.Equal(1, advice[1].Best);
+                Assert.False(advice[0].Radar || advice[1].Radar);
+            }
+            Assert.Equal(97, NetworkLogic.Advise(aps, "US")[1].Best);
+            Assert.StartsWith("Windows' region could not be read", NetworkLogic.RegionText(null, Same));
+            Assert.StartsWith("Roda has no channel rules for JP", NetworkLogic.RegionText("JP", Same));
+        }
+
+        [Fact]
+        public void An_empty_list_gives_no_advice_and_says_so_in_the_file()
+        {
+            Assert.Empty(NetworkLogic.Advise(new AccessPoint[0], "DE"));
+            Assert.Equal("Network\tAccess point\tSignal\tBand\tChannel\tWi-Fi\tSecurity\r\n", NetworkLogic.ListText(new AccessPoint[0], Same));
+            string md = NetworkLogic.MarkdownReport(new AccessPoint[0], new ChannelAdvice[0], "DE", new System.DateTime(2026, 12, 13, 20, 0, 0), Same);
+            Assert.Contains("No access points heard.", md);
+            Assert.DoesNotContain("|", md);
+        }
+
+        [Fact]
+        public void Copy_and_save_hold_every_access_point_and_the_suggestions()
+        {
+            var aps = new[] { Ap(2437, rssi: -48, ssid: "Cafe|Guest"), Ap(5180, rssi: -71, ssid: "") };
+            string copy = NetworkLogic.ListText(aps, Same);
+            Assert.Contains("Cafe|Guest\t02-00-5E-10-00-85\t-48 dBm\t2.4 GHz\t6\tWi-Fi 4\tWPA2", copy);
+            Assert.Contains("(hidden network)\t", copy);
+
+            string md = NetworkLogic.MarkdownReport(aps, NetworkLogic.Advise(aps, "DE"), "DE", new System.DateTime(2026, 12, 13, 20, 0, 0), Same);
+            Assert.Contains("Scanned 2026-12-13 20:00.", md);
+            Assert.Contains("| Cafe\\|Guest | 02-00-5E-10-00-85 | -48 dBm |", md);   // a | in a name does not split the table
+            Assert.Contains("- 2.4 GHz: channel 1 is the least crowded: no other networks there.", md);   // 6 is taken; 1 and 11 tie, the lower wins
+            Assert.Contains("- 5 GHz: channels 52-64 are the least crowded: no other networks there; radar check: the router may move.", md);
+            Assert.Contains("Channels allowed in DE are suggested (EU/EEA rules).", md);
+            Assert.Contains(NetworkLogic.AdviceRule, md);
+        }
+
+        [Fact]
+        public void Makers_come_from_IEEEs_list_and_show_in_copy_and_save()
+        {
+            // the shape of IEEE's oui.csv; the makers are invented
+            string csv = "Registry,Assignment,Organization Name,Organization Address\r\n"
+                       + "MA-L,0C005E,\"Oak Radios, Ltd.\",\"1 Oak Road\r\nOakham  GB \"\r\n"
+                       + "MA-L,A4B1C2,\"Birch \"\"Wi-Fi\"\" AS\",Birch Street NO \r\n";
+            var makers = NetworkLogic.ReadMakers(new System.IO.StringReader(csv));
+            Assert.Equal(2, makers.Count);
+            Assert.Equal("Oak Radios, Ltd.", makers["0C005E"]);
+            Assert.Equal("Birch \"Wi-Fi\" AS", makers["A4B1C2"]);
+
+            AccessPoint known = Ap(2437), unknown = Ap(5180), made_up = Ap(2412);
+            known.Bssid = new byte[] { 0x0C, 0x00, 0x5E, 0x10, 0x00, 0x01 };
+            unknown.Bssid = new byte[] { 0x0C, 0x11, 0x22, 0x10, 0x00, 0x02 };
+            Assert.Equal("Oak Radios, Ltd.", NetworkLogic.MakerOf(known.Bssid, makers, Same));
+            Assert.Equal("", NetworkLogic.MakerOf(unknown.Bssid, makers, Same));
+            Assert.Equal("(private address)", NetworkLogic.MakerOf(made_up.Bssid, makers, Same));   // 02-...: made up by the device
+
+            known.Maker = "Oak Radios, Ltd.";
+            string copy = NetworkLogic.ListText(new[] { known, unknown }, Same);
+            Assert.StartsWith("Network\tAccess point\tMaker\tSignal\t", copy);
+            Assert.Contains("\t0C-00-5E-10-00-01\tOak Radios, Ltd.\t-60 dBm\t", copy);
+            Assert.Contains("| Sample | 0C-00-5E-10-00-01 | Oak Radios, Ltd. | -60 dBm |",
+                NetworkLogic.MarkdownReport(new[] { known }, new ChannelAdvice[0], "DE", new System.DateTime(2026, 12, 13, 20, 0, 0), Same));
+        }
+
+        [Fact]
+        public void The_scanner_window_fills_without_being_shown()
+        {
+            // Built and laid out off screen, never shown: no Wi-Fi is read (the window reads only once it is loaded).
+            System.Exception failed = null;
+            int graphParts = -1, adviceLines = -1;
+            bool messageShown = true;
+            var thread = new System.Threading.Thread(() =>
+            {
+                try
+                {
+                    Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
+                    var window = new WifiScannerWindow();
+                    var state = new WifiState { Availability = WifiAvailability.Ok, Connected = true, Ssid = "Home" };
+                    var aps = new System.Collections.Generic.List<AccessPoint> { Ap(2412), Ap(2437, ssid: "Home"), Ap(5180), Ap(6055) };
+                    window.Fill(state, aps, false, "NO");
+                    var root = (System.Windows.FrameworkElement)window.Content;
+                    root.Measure(new System.Windows.Size(800, 760));
+                    root.Arrange(new System.Windows.Rect(0, 0, 800, 760));
+                    root.UpdateLayout();
+                    var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(800, 760, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                    bitmap.Render(root);   // draws the channel graphs
+                    graphParts = ((System.Windows.Controls.Panel)window.FindName("graphs")).Children.Count;
+                    adviceLines = ((System.Windows.Controls.Panel)window.FindName("advicePanel")).Children.Count;
+                    messageShown = ((System.Windows.UIElement)window.FindName("messagePanel")).Visibility == System.Windows.Visibility.Visible;
+                    window.Close();
+                }
+                catch (System.Exception ex) { failed = ex; }
+            });
+            thread.SetApartmentState(System.Threading.ApartmentState.STA);
+            thread.Start();
+            Assert.True(thread.Join(System.TimeSpan.FromSeconds(60)), "the window test hung");
+            Assert.Null(failed);
+            Assert.Equal(6, graphParts);    // a title and a graph for each of the three bands
+            Assert.Equal(3, adviceLines);
+            Assert.False(messageShown);
+        }
+
         [Fact]
         public void Ssid_text()
         {
