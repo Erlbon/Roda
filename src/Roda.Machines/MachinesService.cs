@@ -254,6 +254,9 @@ namespace Roda.Machines
                     case MachineKind.FileServer:
                         OpenEntry(m);
                         break;
+                    case MachineKind.Ica:
+                        ClientPrograms.OpenIca(m.Remote);
+                        break;
                     default:
                         var sshGw = Store.FindGateway(m.Remote?.GatewayId);
                         if (sshGw != null && sshGw.IsSshJump) Remote.ConnectSsh(m.Remote, sshGw);

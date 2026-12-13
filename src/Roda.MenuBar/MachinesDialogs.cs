@@ -897,5 +897,115 @@ namespace Roda.MenuBar
             Close();
         }
     }
+
+    /// <summary>2935D: adds or edits a Citrix (ICA) entry: an .ica file or a Workspace address. Windows opens it with what is
+    /// installed for it; Roda holds no password.</summary>
+    internal sealed class AddIcaWindow : Window
+    {
+        private static AddIcaWindow _open;
+
+        private readonly MachinesStore _store;
+        private readonly RemoteComputer _editing;
+        private readonly TextBox _name = new TextBox { Width = 260 };
+        private readonly TextBox _address = new TextBox { Width = 260 };
+        private readonly TextBlock _problem = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
+
+        public static void ShowFor(MachinesStore store, RemoteComputer editing = null)
+        {
+            if (_open != null) { _open.Activate(); return; }
+            _open = new AddIcaWindow(store, editing);
+            _open.Closed += (s, e) => _open = null;
+            _open.Show();
+        }
+
+        private AddIcaWindow(MachinesStore store, RemoteComputer editing)
+        {
+            _store = store;
+            _editing = editing;
+            Title = editing == null ? L("Add a Citrix entry") : L("Edit Citrix entry");
+            SetResourceReference(StyleProperty, "RodaDialogWindow");
+            SizeToContent = SizeToContent.WidthAndHeight;
+            ResizeMode = ResizeMode.NoResize;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            ShowInTaskbar = true;
+            Topmost = true;
+            _name.Text = editing?.Name ?? "";
+            _address.Text = editing?.Address ?? "";
+
+            var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            int row = 0;
+            void Row(string label, FrameworkElement content, FrameworkElement extra = null)
+            {
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 12, 4) };
+                Grid.SetRow(l, row);
+                grid.Children.Add(l);
+                content.Margin = new Thickness(0, 4, 0, 4);
+                Grid.SetRow(content, row);
+                Grid.SetColumn(content, 1);
+                grid.Children.Add(content);
+                if (extra != null)
+                {
+                    extra.Margin = new Thickness(6, 4, 0, 4);
+                    Grid.SetRow(extra, row);
+                    Grid.SetColumn(extra, 2);
+                    grid.Children.Add(extra);
+                }
+                row++;
+            }
+            var browse = new Button { Content = L("Browse..."), MinWidth = 70 };
+            browse.Click += (s, e) =>
+            {
+                var dialog = new Microsoft.Win32.OpenFileDialog { Filter = L("Citrix files") + " (*.ica)|*.ica", CheckFileExists = true };
+                if (dialog.ShowDialog(this) == true) _address.Text = dialog.FileName;
+            };
+            Row(L("Name in Roda"), _name);
+            Row(L("File or address"), _address, browse);
+            panel.Children.Add(grid);
+            panel.Children.Add(new TextBlock { Text = L("An .ica file, or the address of your Citrix Workspace (https://...). Windows opens it with Citrix Workspace or your browser. No password here."), TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0) });
+            panel.Children.Add(_problem);
+
+            var ok = new Button { Content = editing == null ? L("Add") : L("Save"), IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+            ok.Click += (s, e) => Save();
+            var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+            buttons.Children.Add(ok);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            Content = panel;
+            Loaded += (s, e) => _address.Focus();
+        }
+
+        private void Save()
+        {
+            string address = _address.Text.Trim();
+            try { ClientPrograms.IcaTarget(new RemoteComputer { Address = address }, _ => true); }
+            catch (ArgumentException)
+            {
+                _problem.Text = L("Type an .ica file or an address that starts with https://.");
+                _problem.Visibility = Visibility.Visible;
+                return;
+            }
+            string fallback = address.EndsWith(".ica", StringComparison.OrdinalIgnoreCase) ? System.IO.Path.GetFileNameWithoutExtension(address) : address;
+            string name = string.IsNullOrWhiteSpace(_name.Text) ? fallback : _name.Text.Trim();
+            _store.Update(d =>
+            {
+                var pc = _editing != null ? d.Computers.FirstOrDefault(c => c.Id == _editing.Id) : null;
+                if (pc == null)
+                {
+                    pc = new RemoteComputer();
+                    d.Computers.Add(pc);
+                }
+                pc.Protocol = "ica";
+                pc.Name = name;
+                pc.Address = address;
+            });
+            Close();
+        }
+    }
 }
 #endif
