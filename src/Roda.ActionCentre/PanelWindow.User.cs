@@ -12,18 +12,17 @@ using Microsoft.Win32;
 namespace Roda.ActionCentre
 {
     /// <summary>
-    /// The panel's footer shows who is signed in: Windows' account picture (the one Settings, Accounts, Your info
-    /// shows) in a small circle, and the name Windows shows for the account; the first letter in a circle when there is
-    /// no picture. Erlend, 7 Dec 2026: "Also a small profile image of the logged in user."
+    /// You, in the rail's corner (2789C), shows who is signed in: Windows' account picture (the one Settings, Accounts,
+    /// Your info shows), or the first letter of the name Windows shows for the account; the name is its tooltip.
+    /// Erlend, 7 Dec 2026: "Also a small profile image of the logged in user."
     /// </summary>
     public partial class PanelWindow
     {
         private void LoadUser()
         {
             string name = DisplayName();
-            UserName.Text = name;
-            UserName.ToolTip = Environment.UserDomainName + "\\" + Environment.UserName;
-            UserInitial.Text = string.IsNullOrEmpty(name) ? "" : name.Substring(0, 1).ToUpperInvariant();
+            RailUserInitial.Text = string.IsNullOrEmpty(name) ? "" : name.Substring(0, 1).ToUpperInvariant();
+            RailUser.ToolTip = name;
 
             string picture = AccountPicturePath();
             if (picture == null) return;
@@ -36,8 +35,8 @@ namespace Roda.ActionCentre
                 bmp.UriSource = new Uri(picture);
                 bmp.EndInit();
                 bmp.Freeze();
-                UserPicture.Fill = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };
-                UserPicture.Visibility = Visibility.Visible;
+                RailUserPicture.Fill = new ImageBrush(bmp) { Stretch = Stretch.UniformToFill };   // You, in the rail's corner (2789C)
+                RailUserPicture.Visibility = Visibility.Visible;
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: account picture: " + ex.Message); }
         }

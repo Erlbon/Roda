@@ -24,8 +24,8 @@ namespace Roda.ActionCentre
         public PanelSide Side { get; }
 
         public EdgeStrip(AppBarManager appBarManager, ExplorerHelper explorerHelper, FullScreenHelper fullScreenHelper, AppBarScreen screen,
-            PanelSide side = PanelSide.Right)
-            : base(appBarManager, explorerHelper, fullScreenHelper, screen, side == PanelSide.Left ? AppBarEdge.Left : AppBarEdge.Right, AppBarMode.Normal, StripWidthDip)
+            PanelSide side = PanelSide.Right, double restWidthDip = StripWidthDip)
+            : base(appBarManager, explorerHelper, fullScreenHelper, screen, side == PanelSide.Left ? AppBarEdge.Left : AppBarEdge.Right, AppBarMode.Normal, restWidthDip)
         {
             Side = side;
             AllowsTransparency = true;
@@ -38,6 +38,7 @@ namespace Roda.ActionCentre
             _band = new Border { BorderThickness = side == PanelSide.Left ? new Thickness(0, 0, 1, 0) : new Thickness(1, 0, 0, 0) };
             _band.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
             _band.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            ShowBandFor(restWidthDip);
             Content = _band;
         }
 
@@ -52,12 +53,14 @@ namespace Roda.ActionCentre
         {
             if (Math.Abs(DesiredWidth - dip) < 0.5) return;
             DesiredWidth = dip;
-            // Roda change (7 Dec 2026): widened under a pinned panel the strip draws nothing. The panel is see-through
-            // (1878B), so an opaque band behind it showed as a blank light-grey column instead of the desktop.
-            _band.Visibility = dip > StripWidthDip + 0.5 ? Visibility.Hidden : Visibility.Visible;
+            ShowBandFor(dip);
             UpdatePosition();
             FitBand();
         }
+
+        // Roda change (7 Dec 2026): wider than the borderline, the strip lies under a panel and draws nothing. The panel is
+        // see-through (1878B), so an opaque band behind it showed as a blank light-grey column instead of the desktop.
+        private void ShowBandFor(double dip) => _band.Visibility = dip > StripWidthDip + 0.5 ? Visibility.Hidden : Visibility.Visible;
 
         /// <summary>A file dragged onto the strip opens the panel, so it can be dropped there (the app bar pins a
         /// dropped program, 1820A). Only real drag-and-drop reaches this; moving a window to the edge does not.</summary>

@@ -10,7 +10,7 @@ namespace Roda.ActionCentre
 {
     public partial class PanelWindow : Window
     {
-        public const double PanelWidthDip = 380;
+        public const double PanelWidthDip = Roda.Common.StatusColumn.PanelWidth;
 
         private readonly AlertCenter _center;
         private readonly IActionCentreOptions _options;
@@ -26,7 +26,11 @@ namespace Roda.ActionCentre
         /// <summary>The panel's rectangle in device pixels while it is open (or sliding open).</summary>
         public System.Drawing.Rectangle OpenBounds => _target;
 
+        /// <summary>Open: the whole panel is on screen. Closed, only the rail shows (2788B).</summary>
         public bool IsShown { get; private set; }
+
+        /// <summary>Stepped aside for a full-screen program on its screen.</summary>
+        private bool _yielded;
 
         public PanelWindow(AlertCenter center, IActionCentreOptions options)
         {
@@ -44,6 +48,7 @@ namespace Roda.ActionCentre
             _options = options;
             _hwnd = Native.MakeNoActivate(this);
             Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open panel
+            KeepRailOnTop();
 
             _center.Changed += (s, e) => Refresh();
             _slideTimer.Tick += SlideTick;
@@ -51,24 +56,26 @@ namespace Roda.ActionCentre
             BuildClockBlock();   // 2546A (9 Dec 2026), PanelWindow.Clock.cs
             BuildTimers();   // 1922A (6 Dec 2026), PanelWindow.Timers.cs
             Refresh();
-            UpdatePinLook();
             LoadUser();   // 7 Dec 2026: who is signed in, in the footer (PanelWindow.User.cs)
 
             // The movable objects (1761): those placed in the panel; a dragged object may be dropped here (1765).
-            BarObjectUi.AcceptDrops(this, BarPlace.Panel);
+            BarObjectUi.AcceptDrops(this, BarPlace.Panel, RailSpot);
             // 2553A (10 Dec 2026): the three buttons move the same two ways as the icons (right-click, drag). They are
-            // made once, so they get their ways to move once; RebuildStrip only puts them in or takes them out.
+            // made once, so they get their ways to move once; RebuildRail only puts them in or takes them out.
             ActionCentreHost host = ActionCentreHost.Instance;
             foreach (BarObject o in Placements.All.Where(Placements.IsPanelButton))
             {
                 Button button = PanelButton(o);
                 if (button != null) BarObjectUi.AttachMoving(button, o, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place));
             }
-            RebuildStrip();
-            host.PlacementsChanged += (s, e) => RebuildStrip();
+            RebuildRail();
+            host.PlacementsChanged += (s, e) => RebuildRail();
+            center.Changed += (s, e) => ShowAlertCount();
+            ShowAlertCount();
+            TickRailClock();
         }
 
-        /// <summary>The gap around each item of the top group, so its two lines do not touch (2553A).</summary>
+        /// <summary>The gap around each item of the rail, so they do not touch (2553A).</summary>
         private static readonly Thickness SlotMargin = new Thickness(2);
 
         /// <summary>The panel's own button for one of the three (2553A). Null for light/dark in RodaPE, which has no light/dark mode.</summary>
@@ -87,83 +94,47 @@ namespace Roda.ActionCentre
             }
         }
 
-        /// <summary>
-        /// Puts the top group together (2553A): the pin first, then every object placed in the panel, in
-        /// <see cref="Placements.All"/>'s order. The WrapPanel takes it to a second line when it is full.
-        /// </summary>
-        private void RebuildStrip()
+        /// <summary>The window's scale (device pixels per DIP).</summary>
+        public double DpiScale => VisualTreeHelper.GetDpi(this).DpiScaleX;
+
+        /// <summary>The rail's width in device pixels at the window's scale.</summary>
+        private int RailPx => (int)Math.Round(Roda.Common.StatusColumn.RailWidth * DpiScale);
+
+        /// <summary>The left edge for how far the panel is open: 0 = closed (only the rail on screen), 1 = open.</summary>
+        private int XFor(double open) => _target.Right - RailPx - (int)Math.Round((_target.Width - RailPx) * Math.Max(0, Math.Min(1, open)));
+
+        /// <summary>Puts the closed panel, the rail, at the right edge of <paramref name="target"/>'s screen (device pixels:
+        /// the open panel's rectangle). Called once when the status panel starts.</summary>
+        public void Rest(System.Drawing.Rectangle target)
         {
-            ActionCentreHost host = ActionCentreHost.Instance;
-            TopGroup.Children.Clear();
-            PinButton.Margin = SlotMargin;
-            TopGroup.Children.Add(PinButton);   // the pin stays in the panel and does not move
-            foreach (BarObject o in host.Placements.In(BarPlace.Panel))
-            {
-                if (Placements.IsPanelButton(o))
-                {
-                    Button button = PanelButton(o);
-                    if (button == null) continue;
-                    button.Margin = SlotMargin;
-                    TopGroup.Children.Add(button);
-                    continue;
-                }
-
-                UIElement live = null;
-                try { live = host.CreateObject(o); }
-                catch (Exception ex) { Debug.WriteLine("Action centre: could not make the " + o + " item: " + ex.Message); }
-
-                // Roda change (7 Dec 2026): an object with nothing behind it (Bluetooth and brightness until they are
-                // built, the battery on a PC without one) is not shown; Erlend: "Why are we showing icons with functions
-                // we don't have?"
-                if (!(live is FrameworkElement content)) continue;
-                var slot = new Border
-                {
-                    MinWidth = 44, Height = 40, Margin = SlotMargin,
-                    Background = Brushes.Transparent,
-                    Child = content
-                };
-                // an item that hides itself (the mouse and keyboard item while no device answers, 2881) takes its slot along
-                slot.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(Visibility)) { Source = content });
-                BarObject captured = o;
-                BarObjectUi.AttachMoving(slot, captured, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place));
-                TopGroup.Children.Add(slot);
-            }
+            _target = target;
+            FitRailClock();
+            Place();
         }
 
-        /// <summary>Slides the panel in at the right edge of the primary screen's work area (no reserved strip).</summary>
-        public void SlideIn()
-        {
-            System.Drawing.Rectangle wa = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea;
-            double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-            int w = (int)Math.Round(PanelWidthDip * scale);
-            SlideIn(new System.Drawing.Rectangle(wa.Right - w, wa.Top, w, wa.Height));
-        }
-
-        /// <summary>Slides the panel in to the given rectangle (device pixels), from beyond its right side.</summary>
+        /// <summary>Slides the panel open to the given rectangle (device pixels): the rail moves left with it, and the
+        /// content opens on its right against the screen edge (2788B).</summary>
         public void SlideIn(System.Drawing.Rectangle target)
         {
             if (IsShown) return;
             _target = target;
+            FitRailClock();
 
             Refresh();
             IsShown = true;
-            Roda.Common.StatusColumn.Set(true, _options.Pinned);   // 2614B: the window bar's foot widens to the panel's width
+            Roda.Common.StatusColumn.Set(true, _options.Pinned);   // the menu bar's arrow turns (2795B)
             TimersShownChanged();   // the live cards tick only while the panel shows
             ClockBlockShownChanged();   // so does the big clock; the month view is read again
-            if (!IsVisible) Show();
-            _slideOpening = true;
-            _slideStart = DateTime.UtcNow;
-            _sliding = true;
-            Native.PlaceTopmost(_hwnd, _target.Right, _target.Top, _target.Width, _target.Height);
-            _slideTimer.Start();
+            StartSlide(opening: true);
         }
 
-        /// <summary>Moves an open panel to a new rectangle at once (the work area changed while it was pinned).</summary>
+        /// <summary>Moves the panel, open or closed, to a new rectangle at once (the screens or the pin changed).</summary>
         public void MoveTo(System.Drawing.Rectangle target)
         {
-            if (!IsShown || _sliding || target == _target) return;
+            if (_sliding || target == _target) return;
             _target = target;
-            Native.PlaceTopmost(_hwnd, _target.Left, _target.Top, _target.Width, _target.Height);
+            FitRailClock();
+            Place();
         }
 
         /// <summary>Raised when the pin is switched on or off (the host widens or narrows the reserved strip, 1796A).</summary>
@@ -173,27 +144,50 @@ namespace Roda.ActionCentre
         {
             if (!IsShown) return;
             IsShown = false;
-            Roda.Common.StatusColumn.Set(false, _options.Pinned);   // 2614B: the foot narrows again (pinned, it stays wide)
+            Roda.Common.StatusColumn.Set(false, _options.Pinned);
             TimersShownChanged();   // stops the tick and folds the timers block (2172A)
             ClockBlockShownChanged();
-            _slideOpening = false;
+            StartSlide(opening: false);
+        }
+
+        /// <summary>A full-screen program on the rail's screen: the rail steps aside, and comes back when it leaves.</summary>
+        public void SetYielded(bool yielded)
+        {
+            if (_yielded == yielded) return;
+            _yielded = yielded;
+            Place();
+        }
+
+        private void StartSlide(bool opening)
+        {
+            _slideOpening = opening;
             _slideStart = DateTime.UtcNow;
             _sliding = true;
             _slideTimer.Start();
+        }
+
+        /// <summary>Shows the window where it belongs now (open or closed), or hides it while it has stepped aside.</summary>
+        private void Place()
+        {
+            if (_yielded)
+            {
+                Hide();
+                return;
+            }
+            if (!IsVisible) Show();
+            Native.PlaceTopmost(_hwnd, XFor(IsShown ? 1 : 0), _target.Top, _target.Width, _target.Height);
         }
 
         private void SlideTick(object sender, EventArgs e)
         {
             double t = Math.Min(1, (DateTime.UtcNow - _slideStart).TotalMilliseconds / SlideMs);
             double eased = 1 - Math.Pow(1 - t, 3);
-            double shown = _slideOpening ? eased : 1 - eased;      // 0 = off screen, 1 = fully in
-            int x = EdgeGeometry.SlideX(PanelSide.Right, _target, shown);
-            Native.PlaceTopmost(_hwnd, x, _target.Top, _target.Width, _target.Height);
+            double open = _slideOpening ? eased : 1 - eased;
+            if (!_yielded) Native.PlaceTopmost(_hwnd, XFor(open), _target.Top, _target.Width, _target.Height);
             if (t >= 1)
             {
                 _slideTimer.Stop();
                 _sliding = false;
-                if (!_slideOpening) Hide();
             }
         }
 
@@ -231,19 +225,6 @@ namespace Roda.ActionCentre
             SetSelected(DndButton, s.Manual);
         }
 
-        private void UpdatePinLook()
-        {
-            Brush on = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
-            PinButton.ToolTip = _options.Pinned ? "Unpin: close when the pointer leaves" : "Keep the panel open";
-            SetSelected(PinButton, _options.Pinned);
-            // 10 Dec 2026: pinned, the pushpin is filled amber and its part lines (head, waist, collar) are drawn in the
-            // colour behind it, so they stay visible (approved with PIN-CANDIDATE-9AD8C562)
-            // pinned: the pin pushed in (IconPin); unpinned: the pin out of the cork (IconPinOff)
-            PinIcon.Data = (Geometry)TryFindResource(_options.Pinned ? "IconPin" : "IconPinOff");
-            PinIcon.Stroke = _options.Pinned ? PinCutBrush(PinButton) : (Brush)TryFindResource("RodaBarText");
-            PinIcon.Fill = _options.Pinned ? on : Brushes.Transparent;
-        }
-
         /// <summary>The colour of the pinned pushpin's part lines: what is behind the pin, so the lines read as cut into
         /// the amber. The button's own background when it has one (a switched-on button), otherwise the panel's.</summary>
         internal static Brush PinCutBrush(Button button)
@@ -268,15 +249,12 @@ namespace Roda.ActionCentre
             }
         }
 
-        private void Pin_Click(object sender, RoutedEventArgs e) => SetPinned(!_options.Pinned);
-
-        /// <summary>The pin button, or the control channel (1804A).</summary>
+        /// <summary>The control channel (1804A), or closing a panel pinned before the pin left it (2795B).</summary>
         public void SetPinned(bool pinned)
         {
             if (_options.Pinned == pinned) return;
             _options.Pinned = pinned;
-            UpdatePinLook();
-            Roda.Common.StatusColumn.Set(IsShown, pinned);   // 2614B
+            Roda.Common.StatusColumn.Set(IsShown, pinned);
             PinChanged?.Invoke();
         }
 

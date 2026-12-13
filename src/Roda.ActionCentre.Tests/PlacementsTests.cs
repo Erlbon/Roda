@@ -1,3 +1,4 @@
+using System.Linq;
 using Xunit;
 
 namespace Roda.ActionCentre.Tests
@@ -56,11 +57,12 @@ namespace Roda.ActionCentre.Tests
         // ---- 2553A (10 Dec 2026): the panel's three buttons move like the icons ----
 
         [Fact]
-        public void AllTenObjects_theIconsThenTheButtons()
+        public void EveryObject_theIconsThenTheButtons()
         {
             Assert.Equal(new[]
             {
                 BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard, BarObject.Mouse,
+                BarObject.Search, BarObject.Camera, BarObject.Tray,
                 BarObject.LightDark, BarObject.Timers, BarObject.Dnd
             }, Placements.All);
         }
@@ -111,6 +113,7 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(new[]
             {
                 BarObject.WiFi, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard, BarObject.Mouse,
+                BarObject.Search, BarObject.Camera, BarObject.Tray,
                 BarObject.Timers, BarObject.Dnd
             }, p.In(BarPlace.Panel));
             Assert.Equal(new[] { BarObject.Volume, BarObject.LightDark }, p.In(BarPlace.MenuBar));
@@ -134,6 +137,35 @@ namespace Roda.ActionCentre.Tests
             // nor numbers as objects (2553A: "7" would have been Timers), nor a place given as a number ("1" = MenuBar)
             var q = Placements.Parse("7=MenuBar;Dnd=1");
             foreach (BarObject o in Placements.All) Assert.True(q.IsInPanel(o));
+        }
+
+        [Fact]
+        public void MoveBefore_reordersTheRail_andRoundTripsWithThePlaces()
+        {
+            var p = new Placements();
+            Assert.True(p.MoveBefore(BarObject.Tray, BarObject.WiFi));
+            Assert.True(p.MoveBefore(BarObject.WiFi, null));   // last
+            Assert.False(p.MoveBefore(BarObject.WiFi, null));  // already last
+            p.Move(BarObject.Volume, BarPlace.MenuBar);
+
+            var back = Placements.Parse(p.ToString());
+            Assert.Equal(p.In(BarPlace.Panel), back.In(BarPlace.Panel));
+            Assert.Equal(BarObject.Tray, back.In(BarPlace.Panel).First());
+            Assert.Equal(BarObject.WiFi, back.In(BarPlace.Panel).Last());
+            Assert.True(back.IsInMenuBar(BarObject.Volume));
+        }
+
+        [Fact]
+        public void Order_badNamesAreDropped_andMissingOnesKeepTheirPlaceAfterTheSavedOnes()
+        {
+            // a text saved before the order existed reads as before; a saved order with a repeat, a number and an
+            // unknown name keeps only the real names, and every object is still there once
+            Assert.Equal("Volume=MenuBar", Placements.Parse("Volume=MenuBar").ToString());
+            var p = Placements.Parse("Order=Dnd,Dnd,7,Nothing,Camera");
+            var order = p.In(BarPlace.Panel).ToList();
+            Assert.Equal(new[] { BarObject.Dnd, BarObject.Camera }, order.Take(2));
+            Assert.Equal(Placements.All.Length, order.Distinct().Count());
+            Assert.Equal(order.Count, Placements.All.Length);
         }
     }
 }
