@@ -30,6 +30,20 @@ namespace Roda.Search.Shell
                                          MaxPrograms, MaxFiles, "Search box");
         }
 
+        private bool _rail;
+
+        /// <summary>In the status panel's rail: the rail's magnifier, and the box takes the keyboard when it opens (the
+        /// panel never takes it by itself, so it does not steal it from a game or a document).</summary>
+        internal void ForRail()
+        {
+            _rail = true;
+            RodaSearchMenu.Header = Roda.ActionCentre.BarObjectUi.CreateIcon(Roda.ActionCentre.BarObject.Search, 22, "RodaBarText");
+            RodaSearchMenu.ToolTip = Roda.ActionCentre.BarObjectUi.Name(Roda.ActionCentre.BarObject.Search);
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
         /// <summary>Whether the box is open now.</summary>
         internal bool IsOpen => RodaSearchMenu.IsSubmenuOpen;
 
@@ -93,6 +107,8 @@ namespace Roda.Search.Shell
 
         private void FocusSearchBox()
         {
+            if (_rail && Window.GetWindow(this) is Window w)
+                SetForegroundWindow(new System.Windows.Interop.WindowInteropHelper(w).Handle);
             searchStr.Focusable = true;
             searchStr.Focus();
             Keyboard.Focus(searchStr);

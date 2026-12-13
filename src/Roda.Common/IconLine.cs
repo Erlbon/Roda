@@ -204,7 +204,49 @@ namespace Roda.Common
 #endif
         }
 
+        /// <summary>13 Dec 2026 (the rail: "Are these orderly icons or an odd collection of different things?"): shows an
+        /// icon drawn on its own grid (16 or 24) so its drawing is <paramref name="size"/> DIP across, as the panel's own
+        /// icons are, still on whole pixels. Every path in <paramref name="icon"/> is enlarged alike; the parts with a size
+        /// of their own (a dot, the grid round the paths) grow with them. Call once it is loaded. Nothing in RodaPE.</summary>
+        public static void FitTo(FrameworkElement icon, double size)
+        {
 #if !RODAPE
+            var paths = new System.Collections.Generic.List<Path>();
+            var others = new System.Collections.Generic.List<FrameworkElement>();
+            Collect(icon, paths, others);
+            // the parts shown now (the network's Wi-Fi arcs or its plug, not both)
+            Rect drawn = Rect.Empty;
+            foreach (Path path in paths)
+                if (path.IsVisible && (path.GetValue(SourceProperty) as Geometry ?? path.Data) is Geometry g)
+                    drawn.Union(g.Bounds);
+            if (drawn.IsEmpty || Math.Max(drawn.Width, drawn.Height) <= 0) return;
+            double k = size / Math.Max(drawn.Width, drawn.Height);
+            icon.Margin = new Thickness(0);
+            foreach (FrameworkElement e in others)
+            {
+                if (!double.IsNaN(e.Width)) e.Width *= k;
+                if (!double.IsNaN(e.Height)) e.Height *= k;
+                if (!ReferenceEquals(e, icon)) { Thickness m = e.Margin; e.Margin = new Thickness(m.Left * k, m.Top * k, m.Right * k, m.Bottom * k); }
+            }
+            foreach (Path path in paths)
+            {
+                if (ReferenceEquals(path, icon)) path.Margin = new Thickness(0);
+                if (path.GetValue(SourceProperty) == null) { Sharpen(path, k); continue; }
+                path.SetValue(ScaleProperty, k);
+                Apply(path);
+            }
+#endif
+        }
+
+#if !RODAPE
+        private static void Collect(DependencyObject at, System.Collections.Generic.List<Path> paths, System.Collections.Generic.List<FrameworkElement> others)
+        {
+            if (at is Path path) { paths.Add(path); return; }
+            if (at is FrameworkElement e && !(e is System.Windows.Controls.Panel panel && double.IsNaN(panel.Width))) others.Add(e);
+            foreach (object child in LogicalTreeHelper.GetChildren(at))
+                if (child is DependencyObject d) Collect(d, paths, others);
+        }
+
         private static readonly DependencyProperty SourceProperty = DependencyProperty.RegisterAttached("Source", typeof(Geometry), typeof(IconLine));
         private static readonly DependencyProperty ScaleProperty = DependencyProperty.RegisterAttached("Scale", typeof(double), typeof(IconLine), new PropertyMetadata(1.0));
         private static readonly DependencyProperty DrawnSizeProperty = DependencyProperty.RegisterAttached("DrawnSize", typeof(Size), typeof(IconLine));

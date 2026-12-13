@@ -17,6 +17,12 @@ namespace Roda.Common
         /// <summary>The action centre's width (PanelWindow.PanelWidthDip).</summary>
         public const double WidthDip = 380;
 
+        /// <summary>The status panel's window (set by the panel): what opens from its rail opens beside the rail.</summary>
+        public static Window Rail { get; set; }
+
+        /// <summary>The panel's content beside the rail (StatusColumn.PanelWidth less the rail).</summary>
+        private const double ContentDip = StatusColumn.PanelWidth - StatusColumn.RailWidth;
+
         /// <summary>The item's own menu (its template's "SubMenuPopup") opens in the column.</summary>
         public static void Follow(MenuItem item)
         {
@@ -40,11 +46,47 @@ namespace Roda.Common
                 // the frame's own margin on the right (room for a shadow) would leave a gap at the screen edge
                 Thickness m = child.Margin;
                 if (m.Right != 0) child.Margin = new Thickness(m.Left, m.Top, 0, m.Bottom);
-                child.Width = WidthDip;
+                child.Width = OnRail(target) ? ContentDip : WidthDip;
             }
             popup.PlacementTarget = target;
             popup.Placement = PlacementMode.Custom;
-            popup.CustomPopupPlacementCallback = (popupSize, targetSize, offset) => Place(target, popupSize, targetSize);
+            popup.CustomPopupPlacementCallback = (popupSize, targetSize, offset) =>
+                OnRail(target) ? BesideRail(target, popupSize) : Place(target, popupSize, targetSize);
+        }
+
+        /// <summary>A right-click menu of something on the rail opens beside the rail, as its other menus do.</summary>
+        public static void Fit(ContextMenu menu, FrameworkElement target)
+        {
+            menu.PlacementTarget = target;
+            if (!OnRail(target)) return;
+            menu.Placement = PlacementMode.Custom;
+            menu.CustomPopupPlacementCallback = (popupSize, targetSize, offset) => BesideRail(target, popupSize);
+        }
+
+        private static bool OnRail(FrameworkElement target) => Rail != null && ReferenceEquals(Window.GetWindow(target), Rail);
+
+        /// <summary>13 Dec 2026 (Erlend: "all the right-click menus open underneath"): beside the rail, level with the item.
+        /// Closed, the rail is at the screen's edge and the menu opens on its left; open, it opens on its right, over the
+        /// panel's content, when it fits there. Kept on the screen at the bottom.</summary>
+        private static CustomPopupPlacement[] BesideRail(FrameworkElement target, Size popupSize)
+        {
+            double x = 0, y = 0;
+            try
+            {
+                Point topLeft = target.PointToScreen(new Point(0, 0));
+                Point railLeft = Rail.PointToScreen(new Point(0, 0));
+                Point railRight = Rail.PointToScreen(new Point(StatusColumn.RailWidth, 0));
+                var screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)railLeft.X + 1, (int)topLeft.Y + 1));
+                // open: over the content when it fits before the screen's edge; a wider menu (the network's) opens on the
+                // rail's left. The screen's edge, not the work area's: pinned, the work area ends where the rail begins
+                // and every menu went left (13 Dec 2026, Erlend: "When the panel is pinned, I want menus from the full
+                // bar to open on the right side")
+                bool right = StatusColumn.IsOpen && railRight.X + popupSize.Width <= screen.Bounds.Right;
+                x = right ? railRight.X - topLeft.X : railLeft.X - topLeft.X - popupSize.Width;
+                y = Math.Min(0, screen.Bounds.Bottom - topLeft.Y - popupSize.Height);
+            }
+            catch (InvalidOperationException) { }   // not on screen (yet): WPF's own place
+            return new[] { new CustomPopupPlacement(new Point(x, y), PopupPrimaryAxis.None) };
         }
 
         // Device pixels, relative to the target's top-left corner.

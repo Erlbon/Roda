@@ -95,7 +95,7 @@ namespace Roda.MenuBarExtensions
             // Windows Action Center item, 1530A). Started before the menu bar extensions are added, so the menu-bar
             // button finds it.
             BarObjects.NotificationArea = _shellManager.NotificationArea;   // the program icons in the rail (12 Dec 2026)
-            BarObjects.OpenCentreSearch = () => _commandService.InvokeCommand("ToggleSearch", ("centre", true));
+            BarObjects.CreateSearchBox = MenuExtras.OfType<FileSearchMenuBarExtension>().First().RailBox;
             _rodaApplication.Dispatch(() =>
             {
                 Roda.Common.Logging.StartupMarks.Mark("queued before action centre");   // Roda addition (8 Dec 2026): fine laps

@@ -93,8 +93,21 @@ namespace Roda.ActionCentre
         private const uint SWP_NOSIZE = 0x0001;
         private const uint SWP_NOMOVE = 0x0002;
 
-        /// <summary>Puts the window back on top of the always-on-top windows, where it is.</summary>
-        public static void RaiseTopmost(IntPtr hwnd) =>
-            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
+
+        /// <summary>13 Dec 2026: puts the window just above the highest of <paramref name="bars"/> that is above it, and
+        /// leaves it where it is when none is. A menu or tooltip over it stays in front (Erlend: the rail's menus opened
+        /// "underneath" while it put itself on top of everything once a second).</summary>
+        public static void RaiseAbove(IntPtr hwnd, System.Collections.Generic.IReadOnlyCollection<IntPtr> bars)
+        {
+            const uint GW_HWNDPREV = 3;
+            IntPtr highest = IntPtr.Zero;
+            for (IntPtr w = GetWindow(hwnd, GW_HWNDPREV); w != IntPtr.Zero; w = GetWindow(w, GW_HWNDPREV))
+                if (System.Linq.Enumerable.Contains(bars, w)) highest = w;
+            if (highest == IntPtr.Zero) return;
+            IntPtr over = GetWindow(highest, GW_HWNDPREV);
+            SetWindowPos(hwnd, over == IntPtr.Zero ? HWND_TOPMOST : over, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
     }
 }

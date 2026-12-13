@@ -79,13 +79,23 @@ namespace Roda.Common
         /// it): the status panel's rail goes back on top of the bars' ends (2788B).</summary>
         public static event Action BarRestacked;
 
+        /// <summary>The bars' windows, as their window procedures report in: the rail goes back on top of these, and only
+        /// of these, so a menu or tooltip that opened over the rail stays in front of it (13 Dec 2026).</summary>
+        public static IReadOnlyCollection<IntPtr> Bars => _bars;
+
+        private static readonly HashSet<IntPtr> _bars = new HashSet<IntPtr>();
+
         /// <summary>For the bars' window procedures: raises <see cref="BarRestacked"/> on a WM_WINDOWPOSCHANGED that moved the
         /// bar in the stacking order.</summary>
-        public static void BarMessage(int msg, IntPtr lParam)
+        public static void BarMessage(IntPtr hwnd, int msg, IntPtr lParam)
         {
             const int WM_WINDOWPOSCHANGED = 0x0047;
+            const int WM_DESTROY = 0x0002;
             const int SWP_NOZORDER = 0x0004;
-            if (msg != WM_WINDOWPOSCHANGED || BarRestacked == null) return;
+            if (msg == WM_DESTROY) { _bars.Remove(hwnd); return; }
+            if (msg != WM_WINDOWPOSCHANGED) return;
+            _bars.Add(hwnd);
+            if (BarRestacked == null) return;
             int flags = System.Runtime.InteropServices.Marshal.ReadInt32(lParam, 2 * IntPtr.Size + 16);   // WINDOWPOS.flags
             if ((flags & SWP_NOZORDER) == 0) BarRestacked();
         }
@@ -96,6 +106,19 @@ namespace Roda.Common
             if (_open == open && _pinned == pinned) return;
             _open = open;
             _pinned = pinned;
+            Changed?.Invoke();
+        }
+
+        /// <summary>2950 (13 Dec 2026): how wide the time at the screen's top-right corner is (DIP, at least the rail's
+        /// width). Closed, the menu bar's right side ends where it begins.</summary>
+        public static double CornerWidth { get; private set; } = RailWidth;
+
+        /// <summary>Set by the corner clock when its text changes width.</summary>
+        public static void SetCornerWidth(double width)
+        {
+            width = Math.Max(RailWidth, width);
+            if (Math.Abs(CornerWidth - width) < 0.5) return;
+            CornerWidth = width;
             Changed?.Invoke();
         }
 

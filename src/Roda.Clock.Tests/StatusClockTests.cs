@@ -36,14 +36,17 @@ namespace Roda.Clock.Tests
         }
 
         [Fact]
-        public void Face_starts_plain_and_the_list_order_is_the_enums()
+        public void Face_starts_minimal_and_the_list_order_is_the_enums()
         {
-            Assert.Equal(BigClockFace.Plain, StatusClock.ParseFace(null));
-            Assert.Equal(BigClockFace.Plain, StatusClock.ParseFace("Sundial"));
+            Assert.Equal(BigClockFace.Minimal, StatusClock.ParseFace(null));
+            Assert.Equal(BigClockFace.Minimal, StatusClock.ParseFace("Sundial"));
+            Assert.Equal(BigClockFace.Plain, StatusClock.ParseFace("Plain"));   // a saved choice stays
             Assert.Equal(BigClockFace.Classic, StatusClock.ParseFace("Classic"));
             Assert.Equal(BigClockFace.Classic, StatusClock.ParseFace("dress"));   // saved before 10 Dec 2026
             Assert.Equal(BigClockFace.Commander, StatusClock.ParseFace("Commander"));
             Assert.Equal(2, (int)BigClockFace.Commander);   // Settings saves the list's index
+            Assert.Equal(4, (int)BigClockFace.Minimal);
+            Assert.Empty(StatusClock.DialsOf(BigClockFace.Minimal));
         }
 
         [Fact]
@@ -91,6 +94,8 @@ namespace Roda.Clock.Tests
         public void Top_line_has_the_date_and_the_week()
         {
             Assert.Equal("Wednesday 9 December", StatusClock.HeadDate(Mockup));
+            Assert.Equal("Wed 9 December", StatusClock.HeadDate(Mockup, shortDay: true));   // when four tabs leave too little room
+            Assert.Equal("9 December", StatusClock.HeadDayMonth(Mockup));
             Assert.Equal("Week 50", StatusClock.HeadWeek(Mockup));
             // 1 January 2027 is a Friday in ISO week 53 of 2026
             Assert.Equal("Week 53", StatusClock.HeadWeek(new DateTime(2027, 1, 1)));

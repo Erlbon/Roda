@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using Roda.Common;
 
 namespace Roda.ActionCentre
 {
@@ -112,7 +113,7 @@ namespace Roda.ActionCentre
                 item.Click += (s2, e2) => move(o, now == BarPlace.Panel ? BarPlace.MenuBar : BarPlace.Panel);
                 var menu = new ContextMenu();
                 menu.Items.Add(item);
-                menu.PlacementTarget = element;
+                PanelColumn.Fit(menu, element);
                 menu.IsOpen = true;
                 e.Handled = true;
             };
