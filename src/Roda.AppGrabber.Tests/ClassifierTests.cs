@@ -130,6 +130,8 @@ namespace Roda.AppGrabber.Tests
         [InlineData("Foo Website", @"C:\Start\Foo\Foo Website.lnk", @"C:\Program Files\Foo\foo.exe", true)]
         [InlineData("WinHTTrack Website Copier", @"C:\Start\WinHTTrack\WinHTTrack Website Copier.lnk", @"C:\Program Files\WinHTTrack\WinHTTrack.exe", false)]
         [InlineData("Foo", @"C:\Start\Foo\Foo.lnk", @"C:\Program Files\Foo\foo.exe", false)]
+        [InlineData("Go back to Explorer", @"C:\Start\Roda\Go back to Explorer.lnk", @"C:\Programs\Roda\Roda.exe", true)]
+        [InlineData("Roda", @"C:\Start\Roda\Roda.lnk", @"C:\Programs\Roda\Roda.exe", false)]
         [InlineData("Visual Studio Installer", @"C:\Start\VS\Visual Studio Installer.lnk", @"C:\Program Files\VS\setup.exe", false)]
         [InlineData("Get Help", "appx:Microsoft.GetHelp_8wekyb3d8bbwe!App", "Microsoft.GetHelp_8wekyb3d8bbwe!App", false)]
         public void Shortcuts_that_are_not_programs_are_helpers(string name, string path, string target, bool helper) =>

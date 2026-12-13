@@ -262,7 +262,9 @@ namespace Roda.AppGrabber
             "uninstall", "uninstaller", "remove", "help", "readme", "read me", "read first", "documentation", "manual",
             "user guide", "website", "web site", "on the web", "home page", "homepage", "what's new", "whats new",
             "release notes", "changelog", "change log", "license", "licence", "faq", "support", "more info",
-            "setup", "install", "safe mode", "module docs"
+            "setup", "install", "safe mode", "module docs",
+            // 3021A: Roda's own way back, in the Start-menu folder Roda's setup makes; Roda.exe, but not a program
+            "go back to explorer"
         };
 
         private static readonly string[] HelperExtensions =
