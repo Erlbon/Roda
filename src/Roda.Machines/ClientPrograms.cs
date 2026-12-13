@@ -176,6 +176,28 @@ namespace Roda.Machines
             else Start(program, ArgumentsFor(pc, program));
         }
 
+        /// <summary>2935D: a Citrix entry is an .ica file or a Workspace address, and Windows hands either to what is installed
+        /// for it (Citrix Workspace for the file, the browser for the address). Only an existing .ica file or an http(s)
+        /// address is started; Roda holds no password.</summary>
+        public static void OpenIca(RemoteComputer pc)
+        {
+            string target = IcaTarget(pc, File.Exists);
+            using var p = Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+        }
+
+        /// <summary>The file or address a Citrix entry starts; throws where it would start anything else.</summary>
+        public static string IcaTarget(RemoteComputer pc, Func<string, bool> fileExists)
+        {
+            string value = (pc.Address ?? "").Trim();
+            if (value.EndsWith(".ica", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!fileExists(value)) throw new FileNotFoundException("The .ica file of this entry is not there.", value);
+                return value;
+            }
+            if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)) return uri.AbsoluteUri;
+            throw new ArgumentException("A Citrix entry is an .ica file or an http(s) address.");
+        }
+
         /// <summary>What a program is given to open an entry.</summary>
         public static string[] ArgumentsFor(RemoteComputer pc, ClientProgram program) => program.Id switch
         {

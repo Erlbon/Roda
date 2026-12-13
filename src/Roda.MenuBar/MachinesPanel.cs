@@ -216,6 +216,7 @@ namespace Roda.MenuBar
             Add("Add an SSH computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "ssh"));
             Add("Add a database...", () => AddServerWindow.ShowFor(svc.Store, true));   // 2976A
             Add("Add a file server...", () => AddServerWindow.ShowFor(svc.Store, false));   // 2981A
+            Add("Add a Citrix (ICA) entry...", () => AddIcaWindow.ShowFor(svc.Store));   // 2935D
             menu.IsOpen = true;
         }
 
