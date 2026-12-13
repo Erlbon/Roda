@@ -238,23 +238,28 @@ namespace Roda.ActionCentre
                 }
                 default:
                 {
-                    var row = new DockPanel { VerticalAlignment = VerticalAlignment.Center, LastChildFill = true };
-                    // 180 px (was the mockup's 150): it fills the block's height, which the month view sets (Erlend, 9 Dec
-                    // 2026: "Lots of space around the clock")
-                    FrameworkElement round = MakeFace(180);
-                    round.Margin = new Thickness(0, 0, 14, 0);
-                    round.VerticalAlignment = VerticalAlignment.Center;
+                    // 13 Dec 2026: in two, the face over the time, since the panel's content is 320 DIP since the rail
+                    // (2789C); side by side they needed about 330 and the time was cut off (Erlend: "How did you miss
+                    // cutting the clock field in two?"). Both fit the block's height, which the month view sets.
+                    var stack = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
+                    FrameworkElement round = MakeFace(148);
+                    round.HorizontalAlignment = HorizontalAlignment.Center;
+                    round.Margin = new Thickness(0, 0, 0, 8);
                     MakeFaceClickable(round);
                     _bigFace = (IBigFace)round;
-                    DockPanel.SetDock(round, Dock.Left);
-                    row.Children.Add(round);
+                    DockPanel.SetDock(round, Dock.Top);
+                    stack.Children.Add(round);
+                    FrameworkElement digits = DigitsRow(34, 15, HorizontalAlignment.Left);
+                    digits.Margin = new Thickness(0, 0, 12, 0);
+                    digits.VerticalAlignment = VerticalAlignment.Center;
+                    DockPanel.SetDock(digits, Dock.Left);
+                    stack.Children.Add(digits);
                     var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                    column.Children.Add(DigitsRow(44, 18, HorizontalAlignment.Left));
-                    column.Children.Add(_bigDate = BigLine(13, false, new Thickness(0, 8, 0, 0), TextAlignment.Left));
+                    column.Children.Add(_bigDate = BigLine(13, false, new Thickness(0), TextAlignment.Left));
                     column.Children.Add(_bigYear = BigLine(11, true, new Thickness(0, 1, 0, 0), TextAlignment.Left));
                     column.Children.Add(_bigUtc = BigLine(11, true, new Thickness(0, 1, 0, 0), TextAlignment.Left));
-                    row.Children.Add(column);
-                    _bigClock = row;
+                    stack.Children.Add(column);
+                    _bigClock = stack;
                     break;
                 }
             }

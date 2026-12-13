@@ -200,7 +200,7 @@ namespace Roda.Taskbar
                 return new IntPtr(NativeMethods.MA_NOACTIVATE);
             }
 #if !RODAPE
-            StatusColumn.BarMessage(msg, lParam);   // 2788B: the rail goes back on top of the bar's end
+            StatusColumn.BarMessage(hwnd, msg, lParam);   // 2788B: the rail goes back on top of the bar's end
 #endif
             return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
         }
