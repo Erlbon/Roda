@@ -1906,7 +1906,14 @@
   "Remote computer": "Ekstern datamaskin",
   "Connect with SSH": "Koble til med SSH",
   "Connect with VNC": "Koble til med VNC",
+  "Connect with Quadrum": "Koble til med Quadrum",
+  "Connecting to {0} needs Spoke-Quadrum.": "Tilkobling til {0} trenger Spoke-Quadrum.",
   "VNC (opens Spoke-Quadrum)": "VNC (åpner Spoke-Quadrum)",
+  "Quadrum (LAN / Tailscale, opens Spoke-Quadrum)": "Quadrum (lokalt nett / Tailscale, åpner Spoke-Quadrum)",
+  "Share with this computer": "Del med denne datamaskinen",
+  "Sound from remote computer": "Lyd fra ekstern datamaskin",
+  "Smart cards": "Smartkort",
+  "USB devices": "USB-enheter",
   "Roda's remote desktop and machine viewer: opens each VNC, QEMU and remote session in a Roda window of its own.": "Rodas eksterne skrivebord og maskinvisning: åpner hver VNC-, QEMU- og eksternøkt i et eget Roda-vindu.",
   "VNC computers and QEMU screens in Roda's own window (Machines menu)": "VNC-datamaskiner og QEMU-skjermer i Rodas eget vindu (Maskiner-menyen)",
   "Could not connect to {0}": "Kunne ikke koble til {0}",
@@ -5946,6 +5953,8 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Quadrum": "name (Spoke-Quadrum remote protocol name in MachinesHost and MachinesMenu)",
+  "authentication level:i:2": "data (Windows .rdp file setting line written by RemoteParse.RdpFileText, card 2566A)",
   "Claude Code CLI": "name (the quota strip's label when the quota file has none; the program's name)",
   "Claude Code": "name (the program's name, a part of a job's line in the Jobs list)",
   "Claude Code, {0}": "name (the program's name and its model, a part of a job's line in the Jobs list)",

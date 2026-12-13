@@ -77,6 +77,7 @@ namespace Roda.Machines
             MachineKind.Ssh => "SSH",
             MachineKind.Qemu => "QEMU",
             MachineKind.Vnc => "VNC",
+            MachineKind.Quadrum => "Quadrum",
             _ => MachinesText.L("Remote Desktop"),
         };
     }

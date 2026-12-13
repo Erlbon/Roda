@@ -448,6 +448,7 @@ namespace Roda.MenuBar
             MachineKind.Ssh => "SSH",
             MachineKind.Qemu => "QEMU",
             MachineKind.Vnc => "VNC",
+            MachineKind.Quadrum => "Quadrum",
             _ => L("Remote Desktop"),
         };
 
@@ -574,7 +575,7 @@ namespace Roda.MenuBar
         {
             string what = MachinesMenu.EngineWord(m);
             string tip = m.DisplayName != m.InternalName ? $"{m.InternalName} ({what})" : what;
-            if (m.IsConnected && (m.Kind == MachineKind.Rdp || m.Kind == MachineKind.Vnc)) return tip + Environment.NewLine + L("Connected: click to show the window");
+            if (m.IsConnected && (m.Kind == MachineKind.Rdp || m.Kind == MachineKind.Vnc || m.Kind == MachineKind.Quadrum)) return tip + Environment.NewLine + L("Connected: click to show the window");
             if (m.IsConnected) return tip + Environment.NewLine + L("Connected: click to open another SSH session");
             if (m.IsRemote) return tip;
             return tip + Environment.NewLine + (m.State == MachineState.Off || m.State == MachineState.Saved ? L("Click to connect (starts it first)") : L("Click to connect"));
@@ -638,8 +639,11 @@ namespace Roda.MenuBar
                     Add("Open its files", () => MachinesMenu.Run(() => Wsl.OpenFiles(m), L("The files of {0}", m.DisplayName)));
                     break;
                 default:
-                    if (m.IsConnected && (m.Kind == MachineKind.Rdp || m.Kind == MachineKind.Vnc)) Add("Show the open connection", () => svc.Connect(m));
-                    else Add(m.Kind == MachineKind.Ssh ? "Connect with SSH" : m.Kind == MachineKind.Vnc ? "Connect with VNC" : "Connect with Remote Desktop", () => svc.Connect(m));
+                    if (m.IsConnected && (m.Kind == MachineKind.Rdp || m.Kind == MachineKind.Vnc || m.Kind == MachineKind.Quadrum)) Add("Show the open connection", () => svc.Connect(m));
+                    else Add(m.Kind == MachineKind.Ssh ? "Connect with SSH"
+                        : m.Kind == MachineKind.Vnc ? "Connect with VNC"
+                        : m.Kind == MachineKind.Quadrum ? "Connect with Quadrum"
+                        : "Connect with Remote Desktop", () => svc.Connect(m));
                     break;
             }
         }

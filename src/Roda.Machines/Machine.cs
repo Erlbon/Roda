@@ -4,7 +4,7 @@ using System;
 namespace Roda.Machines
 {
     /// <summary>What runs a line in the Machines menu.</summary>
-    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu, Vnc }
+    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu, Vnc, Quadrum }
 
     /// <summary>A machine's state as the menu shows it. Remote computers are <see cref="Unknown"/>, or
     /// <see cref="Running"/> while a Remote Desktop or SSH window to them is open on this PC (10 Dec 2026): Roda reads
@@ -75,9 +75,23 @@ namespace Roda.Machines
         public bool AddedFolder { get; set; }
 
         public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox || Kind == MachineKind.Qemu;
-        public bool IsRemote => Kind == MachineKind.Rdp || Kind == MachineKind.Ssh || Kind == MachineKind.Vnc;
+        public bool IsRemote => Kind == MachineKind.Rdp || Kind == MachineKind.Ssh || Kind == MachineKind.Vnc || Kind == MachineKind.Quadrum;
 
         public override string ToString() => $"{Id} {DisplayName} {State}";
+    }
+
+    /// <summary>2562A: per-computer device redirection choices. Clipboard and audio playback default on;
+    /// microphone, camera, printers, smart cards, USB devices, and drives default off.</summary>
+    public sealed class RemoteDeviceOptions
+    {
+        public bool Clipboard { get; set; } = true;
+        public bool AudioPlayback { get; set; } = true;
+        public bool Microphone { get; set; }
+        public bool Camera { get; set; }
+        public bool Printers { get; set; }
+        public bool SmartCards { get; set; }
+        public bool Usb { get; set; }
+        public System.Collections.Generic.List<string> Drives { get; set; } = new System.Collections.Generic.List<string>();
     }
 
     /// <summary>A remote computer in Roda's own list (1934B). Never holds a password: those stay in Windows' Credential
@@ -86,17 +100,17 @@ namespace Roda.Machines
     {
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
-        /// <summary>"rdp", "ssh" or "vnc".</summary>
+        /// <summary>"rdp", "ssh", "vnc" or "quadrum".</summary>
         public string Protocol { get; set; } = "rdp";
 
         public string Name { get; set; }
 
-        /// <summary>Host name or address, with ":port" for RDP/VNC when not default.</summary>
+        /// <summary>Host name or address, with ":port" for RDP/VNC/Quadrum when not default.</summary>
         public string Address { get; set; }
 
         public string User { get; set; }
 
-        /// <summary>SSH or VNC port when not default; 0 = default.</summary>
+        /// <summary>SSH, VNC or Quadrum port when not default; 0 = default.</summary>
         public int Port { get; set; }
 
         /// <summary>An SSH host from .ssh\config is opened by its alias, so the config's own settings apply.</summary>
@@ -105,9 +119,13 @@ namespace Roda.Machines
         /// <summary>An .rdp file it came from, opened as it is.</summary>
         public string RdpFile { get; set; }
 
+        /// <summary>2562A: per-computer device sharing choices (null = default safe values).</summary>
+        public RemoteDeviceOptions Devices { get; set; }
+
         public MachineKind Kind =>
             string.Equals(Protocol, "ssh", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ssh
             : string.Equals(Protocol, "vnc", StringComparison.OrdinalIgnoreCase) ? MachineKind.Vnc
+            : string.Equals(Protocol, "quadrum", StringComparison.OrdinalIgnoreCase) ? MachineKind.Quadrum
             : MachineKind.Rdp;
     }
 }

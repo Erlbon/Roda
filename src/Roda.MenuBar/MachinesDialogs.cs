@@ -402,6 +402,13 @@ namespace Roda.MenuBar
         private readonly TextBox _address = new TextBox { Width = 260 };
         private readonly TextBox _user = new TextBox { Width = 260 };
         private readonly ComboBox _protocol = new ComboBox { Width = 260 };
+        private readonly StackPanel _devicesPanel = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+        private readonly CheckBox _devClipboard = new CheckBox { Content = L("Clipboard"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devAudio = new CheckBox { Content = L("Sound from remote computer"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devMic = new CheckBox { Content = L("Microphone"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devPrinters = new CheckBox { Content = L("Printers"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devSmartCards = new CheckBox { Content = L("Smart cards"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devUsb = new CheckBox { Content = L("USB devices"), Margin = new Thickness(0, 2, 12, 2) };
         private readonly List<(CheckBox box, RemoteComputer pc)> _found = new List<(CheckBox, RemoteComputer)>();
         private readonly TextBlock _problem = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
 
@@ -428,10 +435,22 @@ namespace Roda.MenuBar
             _protocol.Items.Add(L("Remote Desktop (opens Remote Desktop Connection)"));
             _protocol.Items.Add(L("SSH (opens Windows Terminal)"));
             _protocol.Items.Add(L("VNC (opens Spoke-Quadrum)"));
-            _protocol.SelectedIndex = editing?.Kind == MachineKind.Ssh ? 1 : editing?.Kind == MachineKind.Vnc ? 2 : 0;
+            _protocol.Items.Add(L("Quadrum (LAN / Tailscale, opens Spoke-Quadrum)"));
+            _protocol.SelectedIndex = editing?.Kind == MachineKind.Ssh ? 1
+                : editing?.Kind == MachineKind.Vnc ? 2
+                : editing?.Kind == MachineKind.Quadrum ? 3 : 0;
+            _protocol.SelectionChanged += (s, e) => UpdateProtocolVisibility();
             _name.Text = editing?.Name ?? "";
             _address.Text = editing?.Address ?? "";
             _user.Text = editing?.User ?? "";
+
+            var dev = editing?.Devices ?? new RemoteDeviceOptions();
+            _devClipboard.IsChecked = dev.Clipboard;
+            _devAudio.IsChecked = dev.AudioPlayback;
+            _devMic.IsChecked = dev.Microphone;
+            _devPrinters.IsChecked = dev.Printers;
+            _devSmartCards.IsChecked = dev.SmartCards;
+            _devUsb.IsChecked = dev.Usb;
 
             var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
             var grid = new Grid();
@@ -453,6 +472,20 @@ namespace Roda.MenuBar
             Row(2, L("User name"), _user);
             Row(3, L("Connect with"), _protocol);
             panel.Children.Add(grid);
+
+            // 2562A: Per-computer device sharing choices for RDP (clipboard & sound on; sensitive devices off)
+            _devicesPanel.Children.Add(new TextBlock { Text = L("Share with this computer"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+            var devWrap = new WrapPanel();
+            devWrap.Children.Add(_devClipboard);
+            devWrap.Children.Add(_devAudio);
+            devWrap.Children.Add(_devMic);
+            devWrap.Children.Add(_devPrinters);
+            devWrap.Children.Add(_devSmartCards);
+            devWrap.Children.Add(_devUsb);
+            _devicesPanel.Children.Add(devWrap);
+            panel.Children.Add(_devicesPanel);
+            UpdateProtocolVisibility();
+
             panel.Children.Add(new TextBlock
             {
                 Text = L("No password here: Windows asks for it when you connect, and keeps it in Credential Manager if you tick \"Remember me\"."),
@@ -492,6 +525,11 @@ namespace Roda.MenuBar
             Loaded += (s, e) => _address.Focus();
         }
 
+        private void UpdateProtocolVisibility()
+        {
+            _devicesPanel.Visibility = _protocol.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         private void Save()
         {
             var ticked = _found.Where(f => f.box.IsChecked == true).Select(f => f.pc).ToList();
@@ -502,7 +540,10 @@ namespace Roda.MenuBar
                 _problem.Visibility = Visibility.Visible;
                 return;
             }
-            string protocol = _protocol.SelectedIndex == 1 ? "ssh" : _protocol.SelectedIndex == 2 ? "vnc" : "rdp";
+            string protocol = _protocol.SelectedIndex == 1 ? "ssh"
+                : _protocol.SelectedIndex == 2 ? "vnc"
+                : _protocol.SelectedIndex == 3 ? "quadrum"
+                : "rdp";
             _store.Update(d =>
             {
                 if (typed)
@@ -521,6 +562,19 @@ namespace Roda.MenuBar
                     pc.Name = string.IsNullOrWhiteSpace(_name.Text) ? address : _name.Text.Trim();
                     pc.User = user;
                     pc.Protocol = protocol;
+                    if (protocol == "rdp")
+                    {
+                        pc.Devices = new RemoteDeviceOptions
+                        {
+                            Clipboard = _devClipboard.IsChecked == true,
+                            AudioPlayback = _devAudio.IsChecked == true,
+                            Microphone = _devMic.IsChecked == true,
+                            Printers = _devPrinters.IsChecked == true,
+                            SmartCards = _devSmartCards.IsChecked == true,
+                            Usb = _devUsb.IsChecked == true,
+                            Drives = pc.Devices?.Drives ?? new List<string>(),
+                        };
+                    }
                 }
                 d.Computers.AddRange(ticked);
             });
