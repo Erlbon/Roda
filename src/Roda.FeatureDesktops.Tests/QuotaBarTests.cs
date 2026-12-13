@@ -81,6 +81,36 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void AgysQuotaIsDrawnAfterClaudesWhenItHasAReadingAndLeftOutWhenItHasNot()
+        {
+            string home = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "roda-agyquota-" + Guid.NewGuid().ToString("N"));
+            string old = Environment.GetEnvironmentVariable("STRUO_HOME");
+            try
+            {
+                Environment.SetEnvironmentVariable("STRUO_HOME", home);
+                System.IO.Directory.CreateDirectory(System.IO.Path.Combine(home, "quota"));
+                string at = DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(home, "quota", "agy-gemini.json"),
+                    "{ \"schema\": 1, \"source\": \"agy-gemini\", \"label\": \"Antigravity: Gemini models\", \"plan\": null, \"writtenAt\": \"" + at + "\", " +
+                    "\"fiveHour\": { \"usedPercent\": 47, \"resetsAt\": null }, \"sevenDay\": { \"usedPercent\": 86.4, \"resetsAt\": null } }");
+
+                BarQuota q = AiQuotaBar.Read(DateTimeOffset.Now);
+
+                Assert.True(q.Unknown);   // Claude has no file here, and says so
+                BarQuota agy = Assert.Single(q.More);   // agy-claude has none: nothing is drawn for it
+                Assert.Equal("agy-gemini", agy.Source);
+                Assert.Equal("Gemini (agy)", agy.Title);
+                Assert.Equal(new[] { "47%", "86%" }, agy.Windows.Select(w => w.Text));
+                Assert.DoesNotContain(agy.Lines, l => l.Contains("terminal session"));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("STRUO_HOME", old);
+                try { System.IO.Directory.Delete(home, true); } catch (System.IO.IOException) { }
+            }
+        }
+
+        [Fact]
         public void TheKeyChangesWhenWhatIsDrawnChanges()
         {
             string a = AiQuotaBar.From(Ok(Now.AddMinutes(-1), 45, 27), Now).Key;

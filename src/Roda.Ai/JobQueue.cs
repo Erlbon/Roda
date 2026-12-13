@@ -32,6 +32,8 @@ namespace Roda.Ai
         public string Name { get; set; }
         public string Agent { get; set; }
         public bool IsClaude { get; set; }
+        /// <summary>An Antigravity CLI (agy) prompt job (card 3004A).</summary>
+        public bool IsAgy { get; set; }
         public JobState State { get; set; }
         public List<string> Parts { get; set; } = new List<string>();
         public string Prompt { get; set; }
@@ -46,14 +48,22 @@ namespace Roda.Ai
 
     public enum JobQuotaLimit { None, FiveHour, WaitForReset }
 
+    public enum JobTool { ClaudeCode, Agy }
+
     /// <summary>What the Jobs list's New job form asks for (card 2752B and the Code room's job form, 12 Dec 2026).</summary>
     public sealed class NewJob
     {
         public string Name { get; set; }
         public string Prompt { get; set; }
         public string WorkDir { get; set; }
-        /// <summary>A claude --model value ("haiku", "sonnet", "opus"); empty = Claude's own default.</summary>
+        /// <summary>The agent that runs the prompt (card 3004A).</summary>
+        public JobTool Tool { get; set; }
+        /// <summary>A claude --model value ("haiku", "sonnet", "opus") or an agy model slug ("claude-sonnet-5-5-low"); empty = the tool's own default.</summary>
         public string Model { get; set; }
+        /// <summary>agy's --mode: accept-edits, auto or plan; empty = agy's own setting (card 3005C).</summary>
+        public string AgyMode { get; set; }
+        /// <summary>agy's --dangerously-skip-permissions: every tool call is approved. Replaces <see cref="AgyMode"/> (card 3005C).</summary>
+        public bool ApproveEverything { get; set; }
         public JobStart Start { get; set; }
         public DateTime At { get; set; }
         public string FilePath { get; set; }
@@ -155,10 +165,10 @@ namespace Roda.Ai
             string id = Str(n?["id"]);
             if (!SafeId(id)) return null;
             string agent = Str(n["agent"]) ?? "script";
-            bool claude = agent == "claude-code";
+            bool claude = agent == "claude-code", agy = agent == "agy";
             JsonNode action = n["action"];
 
-            var e = new JobEntry { Id = id, Agent = agent, IsClaude = claude, Name = NameOf(id), Created = Time(Str(n["createdAt"])) };
+            var e = new JobEntry { Id = id, Agent = agent, IsClaude = claude, IsAgy = agy, Name = NameOf(id), Created = Time(Str(n["createdAt"])) };
 
             bool needsAllow = n["needsAllow"] is JsonValue nv && nv.TryGetValue(out bool b) && b;
             if (inQueue) e.State = needsAllow && string.IsNullOrEmpty(Str(n["allowedAt"])) ? JobState.Waiting : JobState.Queued;
@@ -176,10 +186,10 @@ namespace Roda.Ai
                 e.CanRerun = (e.State == JobState.Lost || e.State == JobState.Failed) && Str(action?["command"]) != null;
             }
 
-            if (claude)
+            if (claude || agy)
             {
                 string model = ModelOf(action?["args"]);
-                e.Parts.Add(model == null ? "Claude Code" : $"Claude Code, {model}");
+                e.Parts.Add(claude ? (model == null ? "Claude Code" : $"Claude Code, {model}") : (model == null ? "Antigravity CLI" : $"Antigravity CLI, {model}"));
                 e.Prompt = Shorten(Str(action?["stdin"]), 90);
             }
             else e.Parts.Add("Script");
@@ -350,6 +360,9 @@ namespace Roda.Ai
             return null;
         }
 
+        /// <summary>The values agy's --mode takes (read from `agy --help`, 13 Dec 2026); the form offers them in this order.</summary>
+        public static readonly string[] AgyModes = { "auto", "accept-edits", "plan" };
+
         /// <summary>A whole number of minutes, 1 or more, typed in a box; null when it is not one.</summary>
         public static int? ParseMinutes(string text) =>
             int.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int m) && m >= 1 ? m : (int?)null;
@@ -375,7 +388,12 @@ namespace Roda.Ai
             return s.Length > 50 ? s.Substring(0, 50) : s;
         }
 
-        /// <summary>Queues a Claude Code prompt job: the same file Spoke-Struo's enqueue-claude.ps1 writes, so the
+        /// <summary>Which of agy's quota files a job's limit reads: the Claude and GPT group for a claude-* model, else the Gemini
+        /// group (agy's own default model is assumed to be a Gemini one). Spoke-Struo writes both, dispatcher/adapters/agy.ps1.</summary>
+        public static string AgyQuotaSource(string model) =>
+            model != null && model.Trim().StartsWith("claude-", StringComparison.OrdinalIgnoreCase) ? "agy-claude" : "agy-gemini";
+
+        /// <summary>Queues a prompt job: the same file Spoke-Struo's enqueue-claude.ps1 or enqueue-agy.ps1 writes, so the
         /// dispatcher starts it like any other. With <see cref="NewJob.AllowNow"/> the file already carries allowedAt (the
         /// form's checkbox is the user's OK); without it the job waits for Allow. Returns the job's id.</summary>
         public static string Enqueue(string root, NewJob j, DateTime now)
@@ -389,22 +407,25 @@ namespace Roda.Ai
             if (j.Start == JobStart.After) condition = new JsonObject { ["type"] = "after", ["at"] = j.At.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) };
             else if (j.Start == JobStart.FileAppears) condition = new JsonObject { ["type"] = "fileExists", ["path"] = j.FilePath.Trim() };
 
-            var args = new JsonArray { "-p", "--output-format", "json" };
-            if (!string.IsNullOrEmpty(j.Model)) { args.Add("--model"); args.Add(j.Model); }
+            bool agy = j.Tool == JobTool.Agy;
+            var args = agy ? new JsonArray { "--input-format", "stream-json", "--output-format", "stream-json" } : new JsonArray { "-p", "--output-format", "json" };
+            if (!string.IsNullOrWhiteSpace(j.Model)) { args.Add("--model"); args.Add(j.Model.Trim()); }
+            if (agy && j.ApproveEverything) args.Add("--dangerously-skip-permissions");
+            else if (agy && !string.IsNullOrEmpty(j.AgyMode)) { args.Add("--mode"); args.Add(j.AgyMode); }
 
             var job = new JsonObject
             {
                 ["id"] = id,
-                ["agent"] = "claude-code",
+                ["agent"] = agy ? "agy" : "claude-code",
                 ["createdAt"] = stamp,
                 ["needsAllow"] = true,
                 ["allowedAt"] = j.AllowNow ? stamp : null,
                 ["condition"] = condition,
-                ["action"] = new JsonObject { ["command"] = "claude", ["args"] = args, ["workdir"] = string.IsNullOrWhiteSpace(j.WorkDir) ? null : j.WorkDir.Trim(), ["stdin"] = j.Prompt },
+                ["action"] = new JsonObject { ["command"] = agy ? "agy" : "claude", ["args"] = args, ["workdir"] = string.IsNullOrWhiteSpace(j.WorkDir) ? null : j.WorkDir.Trim(), ["stdin"] = j.Prompt },
             };
             if (j.Limit != JobQuotaLimit.None || j.WeekPercent != null)
             {
-                var limit = new JsonObject { ["source"] = "claude-code-cli" };
+                var limit = new JsonObject { ["source"] = agy ? AgyQuotaSource(j.Model) : "claude-code-cli" };
                 if (j.Limit == JobQuotaLimit.FiveHour) limit["fiveHourMaxPercent"] = j.FiveHourPercent;
                 if (j.WeekPercent != null) limit["weekMaxPercent"] = j.WeekPercent.Value;
                 if (j.Limit == JobQuotaLimit.WaitForReset) limit["waitForFiveHourReset"] = true;

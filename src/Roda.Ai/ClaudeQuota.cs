@@ -49,13 +49,15 @@ namespace Roda.Ai
 
     public static class ClaudeQuota
     {
-        /// <summary>The quota file's place: STRUO_HOME if set, else the user's profile (not AppData).</summary>
-        public static string DefaultPath()
+        /// <summary>The quota file's place: STRUO_HOME if set, else the user's profile (not AppData). The source is the file's
+        /// name: claude-code-cli, or agy-gemini and agy-claude, which the dispatcher writes from `agy usage --json` (card 3006A,
+        /// the same format, so <see cref="Read"/> reads all three).</summary>
+        public static string DefaultPath(string source = "claude-code-cli")
         {
             string home = Environment.GetEnvironmentVariable("STRUO_HOME");
             if (string.IsNullOrWhiteSpace(home))
                 home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".spoke-struo");
-            return Path.Combine(home, "quota", "claude-code-cli.json");
+            return Path.Combine(home, "quota", source + ".json");
         }
 
         public static QuotaReading Read(string path = null, DateTimeOffset? now = null)
@@ -151,20 +153,24 @@ namespace Roda.Ai
             return local.ToString(soon ? "HH:mm" : "ddd d MMM HH:mm", CultureInfo.InvariantCulture);
         }
 
-        private static string WindowLine(bool week, QuotaWindow w, DateTimeOffset now)
+        private static string WindowLine(bool week, QuotaWindow w, DateTimeOffset now, bool terminal)
         {
             if (w == null) return week ? "Week: not reported" : "5-hour: not reported";
             if (w.ResetPassed)
+            {
+                if (!terminal) return week ? "Week: reset since the last reading, no number until the next reading" : "5-hour: reset since the last reading, no number until the next reading";
                 return week ? "Week: reset since the last reading, no number until a terminal session reports"
                             : "5-hour: reset since the last reading, no number until a terminal session reports";
+            }
             string used = Percent(w);
             if (w.ResetsAt == null) return week ? $"Week: {used} used" : $"5-hour: {used} used";
             string reset = Reset(w.ResetsAt.Value, now);
             return week ? $"Week: {used} used, resets {reset}" : $"5-hour: {used} used, resets {reset}";
         }
 
-        /// <summary>The hover box: the label, the two windows, and how old the numbers are (or why there are none).</summary>
-        public static IReadOnlyList<string> HoverLines(QuotaReading r, DateTimeOffset now)
+        /// <summary>The hover box: the label, the two windows, and how old the numbers are (or why there are none).
+        /// <paramref name="terminal"/> false is a reading the dispatcher took itself (agy's), not a terminal session's.</summary>
+        public static IReadOnlyList<string> HoverLines(QuotaReading r, DateTimeOffset now, bool terminal = true)
         {
             var lines = new List<string> { r.Label };
             if (r.State != QuotaState.Ok)
@@ -173,9 +179,9 @@ namespace Roda.Ai
                 if (!string.IsNullOrEmpty(r.Note)) lines.Add(r.Note);
                 return lines;
             }
-            lines.Add(WindowLine(false, r.FiveHour, now));
-            lines.Add(WindowLine(true, r.SevenDay, now));
-            lines.Add(ReadLine(r.Age));
+            lines.Add(WindowLine(false, r.FiveHour, now, terminal));
+            lines.Add(WindowLine(true, r.SevenDay, now, terminal));
+            lines.Add(terminal ? ReadLine(r.Age) : AgeNote(r.Age));
             return lines;
         }
     }
