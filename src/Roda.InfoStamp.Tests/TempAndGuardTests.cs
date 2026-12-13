@@ -67,7 +67,7 @@ namespace Roda.InfoStamp.Tests
             Assert.False(W11ppiHandover.PanelDrawnSince(null, on));
             Assert.False(W11ppiHandover.PanelDrawnSince(on.AddMinutes(-5), on));   // from before
             Assert.False(W11ppiHandover.PanelDrawnSince(on.AddSeconds(40), on));   // under way when it came on
-            Assert.True(W11ppiHandover.PanelDrawnSince(on.AddMinutes(6), on));     // 19:10, as on erbo2
+            Assert.True(W11ppiHandover.PanelDrawnSince(on.AddMinutes(6), on));     // 6 min later, after the stamp came on
         }
 
         [Fact]

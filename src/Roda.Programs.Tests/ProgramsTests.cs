@@ -170,6 +170,8 @@ namespace Roda.Programs.Tests
                 ProgramsService.HelperArguments(OperationKind.Update, "chocolatey", "git", "r.json", accept: false));
             Assert.Equal("uninstall \"chocolatey\" \"badid\" \"r.json\"",
                 ProgramsService.HelperArguments(OperationKind.Uninstall, "chocolatey", "bad\"id", "r.json", accept: false));
+            Assert.Equal("install \"chocolatey\" \"git\" \"C:\\T\\\\\"",
+                ProgramsService.HelperArguments(OperationKind.Install, "chocolatey", "git", "C:\\T\\", accept: false));
         }
     }
 }

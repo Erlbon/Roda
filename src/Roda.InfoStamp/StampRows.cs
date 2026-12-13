@@ -108,7 +108,7 @@ namespace Roda.InfoStamp
         public static string GroupOf(string key) => key != null && GroupByKey.TryGetValue(key, out string g) ? g : "";
 
         /// <summary>
-        /// 2339B: the header on one line, "ERBO2 · Erlend", "ERBO2 · CORP\anna" for a user of another domain, and
+        /// 2339B: the header on one line, "WORKSTATION · alex", "WORKSTATION · CORP\anna" for a user of another domain, and
         /// "remotely connected" added for a Remote Desktop session (at the machine, nothing is said). With the user ticked
         /// off, the host name alone.
         /// </summary>

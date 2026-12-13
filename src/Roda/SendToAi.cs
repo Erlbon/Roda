@@ -164,7 +164,7 @@ namespace Roda
         {
             if (grab?.Image == null) return;
             Choose(grab.Title, grab.Window.ToInt64(), grab.PickWindow, new System.Windows.Point(grab.Mouse.X, grab.Mouse.Y),
-                   target => { using (grab.Image) DeliverPicture(target, grab.Image); },
+                   target => DeliverPictureCore(target, grab.Image),
                    () => grab.Image.Dispose());
         }
 
@@ -174,11 +174,11 @@ namespace Roda
             var files = (paths ?? new string[0]).Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
             if (files.Count == 0) return;
             GetCursorPos(out POINT m);
-            Choose(null, 0, pick, new System.Windows.Point(m.X, m.Y), target => DeliverFiles(target, files), null);
+            Choose(null, 0, pick, new System.Windows.Point(m.X, m.Y), target => DeliverFilesCore(target, files), null);
         }
 
         // the AI window used last, or the list (Shift held, or none used yet: 2139A)
-        private static void Choose(string grabbedTitle, long grabbedHwnd, bool pick, System.Windows.Point mouse, Action<SendTarget> deliver, Action cancelled)
+        private static void Choose(string grabbedTitle, long grabbedHwnd, bool pick, System.Windows.Point mouse, Func<SendTarget, Task> deliver, Action cancelled)
         {
             List<SendTarget> targets;
             try { targets = Targets(); }
@@ -206,9 +206,9 @@ namespace Roda
             ShowList(SendTargets.Order(targets, grabbedTitle, grabbedHwnd), mouse, t => Run(t, deliver), cancelled);
         }
 
-        private static void Run(SendTarget target, Action<SendTarget> deliver)
+        private static async void Run(SendTarget target, Func<SendTarget, Task> deliver)
         {
-            try { deliver(target); }
+            try { await deliver(target); }
             catch (Exception ex)
             {
                 ShellLogger.Warning($"Send to AI: {ex.GetType().Name}: {ex.Message}");
@@ -237,36 +237,26 @@ namespace Roda
             menu.IsOpen = true;
         }
 
-        // 12 Dec 2026, card 2833: an async void's error goes to nobody, so each has its own guard
-        private static async void DeliverPicture(SendTarget target, Bitmap image)
-        {
-            try { await DeliverPictureCore(target, image); }
-            catch (Exception ex) { ShellLogger.Error($"Send to AI: could not send the picture: {ex}"); }
-        }
-
         private static async Task DeliverPictureCore(SendTarget target, Bitmap image)
         {
-            if (target.Takes == SendTakes.Path)
+            using (image)
             {
-                string folder = PicturesFolder;
-                Directory.CreateDirectory(folder);
-                string path = AiPictures.FreeName(folder, DateTime.Now, File.Exists);
-                image.Save(path, ImageFormat.Png);
-                await TypeInto(target, SendTargets.PathsToType(new[] { path }));
-                return;
+                if (target.Takes == SendTakes.Path)
+                {
+                    string folder = PicturesFolder;
+                    Directory.CreateDirectory(folder);
+                    string path = AiPictures.FreeName(folder, DateTime.Now, File.Exists);
+                    image.Save(path, ImageFormat.Png);
+                    await TypeInto(target, SendTargets.PathsToType(new[] { path }));
+                    return;
+                }
+                var data = new WinForms.DataObject();
+                data.SetData(WinForms.DataFormats.Bitmap, true, image);
+                byte[] pngBytes = PngCodec.EncodeOrFallback(image, lossy: true, line => ShellLogger.Warning(line));
+                using var png = new MemoryStream(pngBytes, writable: false);
+                data.SetData("PNG", false, png);
+                await PasteInto(target, data);
             }
-            var data = new WinForms.DataObject();
-            data.SetData(WinForms.DataFormats.Bitmap, true, image);
-            var png = new MemoryStream();
-            image.Save(png, ImageFormat.Png);
-            data.SetData("PNG", false, png);
-            await PasteInto(target, data);
-        }
-
-        private static async void DeliverFiles(SendTarget target, List<string> files)
-        {
-            try { await DeliverFilesCore(target, files); }
-            catch (Exception ex) { ShellLogger.Error($"Send to AI: could not send the files: {ex}"); }
         }
 
         private static async Task DeliverFilesCore(SendTarget target, List<string> files)
@@ -280,17 +270,26 @@ namespace Roda
             var drop = new StringCollection();
             drop.AddRange(files.ToArray());
             data.SetFileDropList(drop);
+            Bitmap pastedBitmap = null;
             // one picture file: the picture itself too, for apps that take a pasted picture but not a pasted file
             if (files.Count == 1 && PictureExtensions.Contains(Path.GetExtension(files[0]).ToLowerInvariant()))
             {
                 try
                 {
                     using var bmp = new Bitmap(files[0]);
-                    data.SetData(WinForms.DataFormats.Bitmap, true, new Bitmap(bmp));
+                    pastedBitmap = new Bitmap(bmp);
+                    data.SetData(WinForms.DataFormats.Bitmap, true, pastedBitmap);
                 }
                 catch (Exception) { }
             }
-            await PasteInto(target, data);
+            try
+            {
+                await PasteInto(target, data);
+            }
+            finally
+            {
+                pastedBitmap?.Dispose();
+            }
         }
 
         // 2137B: the clipboard gets the picture, Ctrl+V, then what it held before

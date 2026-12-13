@@ -30,21 +30,21 @@
                                    FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                    Margin="0,1,0,0"
                                    Text="{Binding Path=(l10n:DisplayString.sSearch_Title)}" />
-                        <Border Background="{DynamicResource ResourceKey=SearchResultBackground1}"
-                                CornerRadius="10"
-                                Margin="10,0,0,0"
-                                Padding="7,1,4,1">
+                        <deco:DecoBorder Background="{DynamicResource ResourceKey=SearchResultBackground1}"
+                                         CornerRadius="4"
+                                         Margin="10,0,0,0"
+                                         Padding="7,1,4,1">
                             <StackPanel Orientation="Horizontal">
                                 <TextBox Style="{StaticResource SearchTextBox}"
                                          Name="searchStr"
                                          PreviewKeyDown="searchStr_KeyDown"
                                          PreviewLostKeyboardFocus="searchStr_PreviewLostKeyboardFocus" />
                                 <Button Style="{StaticResource SearchTextBoxClearButton}"
-                                        Content="r"
+                                        AutomationProperties.Name="Clear search"
                                         Name="btnClearSearch"
                                         Click="btnClearSearch_Click" />
                             </StackPanel>
-                        </Border>
+                        </deco:DecoBorder>
                     </StackPanel>
                     <StackPanel.Style>
                         <Style TargetType="{x:Type StackPanel}">

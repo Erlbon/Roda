@@ -489,17 +489,20 @@
              search box and the bin) -->
         <DockPanel Grid.Row="0" LastChildFill="True">
         <ToggleButton x:Name="editToggle" DockPanel.Dock="Right" Margin="0,6,10,4" Padding="13,3" VerticalAlignment="Center"
-                      Checked="editToggle_Changed" Unchecked="editToggle_Changed" PreviewMouseLeftButtonDown="editToggle_PreviewMouseLeftButtonDown" Focusable="False" Cursor="Hand"
+                      Checked="editToggle_Changed" Unchecked="editToggle_Changed" PreviewMouseLeftButtonDown="editToggle_PreviewMouseLeftButtonDown" FocusVisualStyle="{x:Null}" Cursor="Hand"
                       AutomationProperties.Name="Edit the menu">
             <ToggleButton.Template>
                 <ControlTemplate TargetType="ToggleButton">
                     <deco:DecoBorder x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="4" BorderThickness="1"
-                            BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarActive}">
+                            BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarRise}">
                         <TextBlock x:Name="txt" Text="Edit" Foreground="{DynamicResource RodaBarText}" />
                     </deco:DecoBorder>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource EditTickBrush}" />
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{StaticResource EditTickBrush}" />
@@ -513,17 +516,20 @@
         <!-- Roda addition (10 Dec 2026, Spoke-Capio slice 5): "Add recommended programs", left of Edit (desktop build;
              shown from code) -->
         <Button x:Name="btnAddPrograms" DockPanel.Dock="Right" Margin="0,6,6,4" Padding="13,3" VerticalAlignment="Center"
-                PreviewMouseLeftButtonDown="btnAddPrograms_PreviewMouseLeftButtonDown" Focusable="False" Cursor="Hand"
+                PreviewMouseLeftButtonDown="btnAddPrograms_PreviewMouseLeftButtonDown" FocusVisualStyle="{x:Null}" Cursor="Hand"
                 Visibility="Collapsed" ToolTip="Add recommended programs" AutomationProperties.Name="Add recommended programs">
             <Button.Template>
                 <ControlTemplate TargetType="Button">
                     <deco:DecoBorder x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="4" BorderThickness="1"
-                            BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarActive}">
+                            BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarRise}">
                         <TextBlock x:Name="txt" Text="Add" Foreground="{DynamicResource RodaBarText}" />
                     </deco:DecoBorder>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource EditTickBrush}" />
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -562,7 +568,7 @@
         <!-- Roda addition (8 Dec 2026, 2383A 2387B): what edit mode does, and the one uninstall button -->
         <DockPanel x:Name="editBar" Grid.Row="1" Margin="10,0,8,6" Visibility="Collapsed">
             <Button x:Name="btnUninstall" DockPanel.Dock="Right" Padding="8,2" Margin="8,0,0,0" VerticalAlignment="Center"
-                    PreviewMouseLeftButtonDown="btnUninstall_Click" Visibility="Collapsed" Focusable="False">
+                    PreviewMouseLeftButtonDown="btnUninstall_Click" Visibility="Collapsed">
                 <TextBlock x:Name="txtUninstall" />
             </Button>
             <TextBlock x:Name="txtEditHint" TextWrapping="Wrap" Foreground="{DynamicResource RodaMuted}" FontSize="11.5" MaxWidth="480"
@@ -608,7 +614,8 @@
                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" Padding="12,8,0,10"
                     Visibility="Collapsed">
                 <StackPanel>
-                    <TextBlock Text="Left out of the menu" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource RodaAccent}" />
+                    <!-- 2883A (13 Dec 2026): heading in plain bold text -->
+                    <TextBlock Text="Left out of the menu" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource MenuItemForeground}" />
                     <TextBlock Text="These are not programs of their own. Tick one to put it back. The search finds them either way." Margin="0,1,0,5"
                                Foreground="{DynamicResource RodaMuted}" />
                     <ItemsControl x:Name="leftOutList" ItemTemplate="{StaticResource LeftOutTemplate}">

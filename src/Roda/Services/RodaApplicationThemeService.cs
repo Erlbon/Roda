@@ -43,9 +43,9 @@ namespace Roda.Services
             _windowsLight = WindowsMode.SystemIsLight();
             FollowWindows();
             SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
-            // 2033A 2037A (7 Dec 2026): the bars follow the four shares of the day, after Windows' own mode was read
+            // 2033A 2037A (7 Dec 2026): the bars follow the four shares of the day, after Windows' own mode was read.
+            // Initial FollowDay() runs in SetThemeFromSettings() after SetIsRodaRunningAsShell() has completed.
             DayClock.Shared.ShareChanged += DayClock_ShareChanged;
-            FollowDay();
             // 1629B (11 Dec 2026): "dark mode on" in the search fields
             LightDarkSwitch.Set = SetLight;
             LightDarkSwitch.IsLight = () => WindowsIsLight;
@@ -167,6 +167,17 @@ namespace Roda.Services
 
         #endregion
 
+        private bool _initialDayCycleApplied;
+
+        private void ApplyInitialDayCycleIfNeeded()
+        {
+            if (_initialDayCycleApplied) return;
+            _initialDayCycleApplied = true;
+#if !RODAPE
+            FollowDay();
+#endif
+        }
+
         private void MigrateSettings()
         {
             if (_settings.Theme.EndsWith(".xaml"))
@@ -184,6 +195,7 @@ namespace Roda.Services
 
         public void SetThemeFromSettings()
         {
+            ApplyInitialDayCycleIfNeeded();
             SetTheme(ThemeNames.ToDisplay(_settings.Theme));
         }
 
@@ -291,6 +303,14 @@ namespace Roda.Services
         private const bool IsPeBuild = false;
 #endif
 
+        private static bool IsSafeThemeName(string theme) =>
+            !string.IsNullOrWhiteSpace(theme)
+            && theme != "."
+            && theme != ".."
+            && theme.IndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar, ':' }) < 0
+            && !theme.Contains("..")
+            && string.Equals(Path.GetFileName(theme), theme, StringComparison.Ordinal);
+
         private void LoadThemeFile(string theme)
         {
             string themeFilePath = "";
@@ -301,12 +321,21 @@ namespace Roda.Services
             }
             else
             {
+                if (!IsSafeThemeName(theme))
+                {
+                    ShellLogger.Warning($"ThemeService: refused unsafe theme name {theme}");
+                    return;
+                }
                 // RodaPE change (2 Dec 2026, card 428): the "not found" check could never be true (the path of the last
                 // location was left in themeFilePath); now a theme found nowhere is logged and skipped.
                 bool found = false;
                 foreach (var location in THEME_LOCATIONS)
                 {
-                    themeFilePath = Path.ChangeExtension(Path.Combine(location, THEME_FOLDER, theme), THEME_EXT);
+                    string themeDir = Path.GetFullPath(Path.Combine(location, THEME_FOLDER))
+                        .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                    string candidate = Path.GetFullPath(Path.ChangeExtension(Path.Combine(themeDir, theme), THEME_EXT));
+                    if (!candidate.StartsWith(themeDir, StringComparison.OrdinalIgnoreCase)) continue;
+                    themeFilePath = candidate;
 
                     if (File.Exists(themeFilePath))
                     {

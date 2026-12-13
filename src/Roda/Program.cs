@@ -249,59 +249,17 @@ namespace Roda
             ApkSignal.Listen(apk => app.Dispatch(() => Roda.MenuBar.AndroidRoomService.Instance?.AddFromExplorer(apk)));
             // 2016B 2025D: the info stamp's alerts go to the action centre (looked up when one is posted)
             Roda.DynamicDesktop.InfoStamp.InfoStampService.PostAlert = (key, title, message, red, actionText, act) =>
-            {
-                var host = Roda.ActionCentre.ActionCentreHost.Instance;
-                if (host == null) return false;   // not made yet: the stamp tries again
-                host.Center.Post(new Roda.ActionCentre.Alert
-                {
-                    Key = key,
-                    Source = "Info stamp",
-                    Title = title,
-                    Message = message,
-                    Colour = red ? Roda.ActionCentre.AlertColour.Red : Roda.ActionCentre.AlertColour.Blue,
-                    ActionText = actionText,
-                    Act = act,
-                });
-                return true;
-            };
+                PostActionCentreAlert("Info stamp", key, title, message, red, actionText, act);
             // 2318A (7 Dec 2026): the setup an earlier "Update now" downloaded is deleted (logged)
             Roda.Updates.RodaUpdater.CleanUp();
             // 1995D 2039A (7 Dec 2026): the wheel wallpaper tells what it changes in Windows' wallpaper
             Roda.DynamicDesktop.Wallpaper.WheelWallpaperService.PostAlert = (key, title, message, actionText, act) =>
-            {
-                var host = Roda.ActionCentre.ActionCentreHost.Instance;
-                if (host == null) return false;
-                host.Center.Post(new Roda.ActionCentre.Alert
-                {
-                    Key = key,
-                    Source = "Wallpaper",
-                    Title = title,
-                    Message = message,
-                    Colour = Roda.ActionCentre.AlertColour.Blue,
-                    ActionText = actionText,
-                    Act = act,
-                });
-                return true;
-            };
+                PostActionCentreAlert("Wallpaper", key, title, message, red: false, actionText, act);
             // Spoke-Capio slice 5 (10 Dec 2026): program updates are offered in the action centre (checked 2 minutes
             // after start, then every 6 hours; nothing is installed without a click)
             Roda.Programs.ProgramsText.Translate = Roda.Common.Localization.AutoTranslate.Text;
             Roda.Programs.ProgramsService.PostAlert = (key, title, message, actionText, act) =>
-            {
-                var host = Roda.ActionCentre.ActionCentreHost.Instance;
-                if (host == null) return false;
-                host.Center.Post(new Roda.ActionCentre.Alert
-                {
-                    Key = key,
-                    Source = "Programs",
-                    Title = title,
-                    Message = message,
-                    Colour = Roda.ActionCentre.AlertColour.Blue,
-                    ActionText = actionText,
-                    Act = act,
-                });
-                return true;
-            };
+                PostActionCentreAlert("Programs", key, title, message, red: false, actionText, act);
             Roda.Programs.ProgramsService.DismissAlert = key => Roda.ActionCentre.ActionCentreHost.Instance?.Center.DismissKey(key);
             Roda.Programs.ProgramsService.Instance.Start();
 #endif
@@ -324,6 +282,25 @@ namespace Roda
 #endif
             return exitCode;
         }
+
+#if !RODAPE
+        private static bool PostActionCentreAlert(string source, string key, string title, string message, bool red, string actionText, Action act)
+        {
+            var host = Roda.ActionCentre.ActionCentreHost.Instance;
+            if (host == null) return false;
+            host.Center.Post(new Roda.ActionCentre.Alert
+            {
+                Key = key,
+                Source = source,
+                Title = title,
+                Message = message,
+                Colour = red ? Roda.ActionCentre.AlertColour.Red : Roda.ActionCentre.AlertColour.Blue,
+                ActionText = actionText,
+                Act = act,
+            });
+            return true;
+        }
+#endif
 
         /// <summary>12 Dec 2026: lets go of the single-instance mutex before this copy ends after an error, so the
         /// new copy does not wait for it. Call it on the main thread (the one that took it); never throws.</summary>

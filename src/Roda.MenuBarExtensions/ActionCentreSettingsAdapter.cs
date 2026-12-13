@@ -5,7 +5,7 @@ using System;
 namespace Roda.MenuBarExtensions
 {
     /// <summary>Roda change (5 Dec 2026, 1760A, 1763, 1765): keeps the action centre's pin, do-not-disturb switch and object places in Roda's settings file.</summary>
-    internal sealed class ActionCentreSettingsAdapter : IActionCentreOptions
+    internal sealed class ActionCentreSettingsAdapter : IActionCentreOptions, IDisposable
     {
         private readonly Settings _settings;
         private readonly Roda.Application.Interfaces.ICommandService _commandService;
@@ -14,15 +14,22 @@ namespace Roda.MenuBarExtensions
         {
             _settings = settings;
             _commandService = commandService;
-            _settings.PropertyChanged += (s, e) =>
-            {
-                if (e.PropertyName == nameof(Settings.ActionCentrePlacements))
-                    PlacementsChanged?.Invoke(this, EventArgs.Empty);
-                if (e.PropertyName == nameof(Settings.TasksFile))
-                    TasksFileChanged?.Invoke(this, EventArgs.Empty);
-                if (e.PropertyName == nameof(Settings.ClockCounts))
-                    ClockCountsChanged?.Invoke(this, EventArgs.Empty);
-            };
+            _settings.PropertyChanged += OnSettingsPropertyChanged;
+        }
+
+        private void OnSettingsPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(Settings.ActionCentrePlacements))
+                PlacementsChanged?.Invoke(this, EventArgs.Empty);
+            if (e.PropertyName == nameof(Settings.TasksFile))
+                TasksFileChanged?.Invoke(this, EventArgs.Empty);
+            if (e.PropertyName == nameof(Settings.ClockCounts))
+                ClockCountsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void Dispose()
+        {
+            _settings.PropertyChanged -= OnSettingsPropertyChanged;
         }
 
         public bool Pinned
