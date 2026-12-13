@@ -38,12 +38,16 @@ namespace Roda.Places
         /// any other path as it is.</summary>
         public static string Rebase(string path, string from, string to)
         {
-            if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(from) || string.IsNullOrEmpty(to)) return path;
-            from = from.TrimEnd('\\');
-            to = to.TrimEnd('\\');
-            if (path.Equals(from, StringComparison.OrdinalIgnoreCase)) return to;
-            if (path.StartsWith(from + "\\", StringComparison.OrdinalIgnoreCase)) return to + path.Substring(from.Length);
-            return path;
+            if (string.IsNullOrEmpty(to) || !IsInside(path, from)) return path;
+            return to.TrimEnd('\\') + path.Substring(from.TrimEnd('\\').Length);
+        }
+
+        /// <summary>True when <paramref name="path"/> is <paramref name="folder"/> or lies inside it.</summary>
+        public static bool IsInside(string path, string folder)
+        {
+            if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(folder)) return false;
+            folder = folder.TrimEnd('\\');
+            return path.Equals(folder, StringComparison.OrdinalIgnoreCase) || path.StartsWith(folder + "\\", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>Every <paramref name="from"/> path inside a text (a shortcut's arguments) changed to
