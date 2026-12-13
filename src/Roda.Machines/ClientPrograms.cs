@@ -38,6 +38,7 @@ namespace Roda.Machines
     public static class ClientPrograms
     {
         public static readonly ClientProgram RemoteDesktopConnection = new ClientProgram { Id = "mstsc", English = "Remote Desktop Connection", Protocols = new[] { "rdp" } };
+        public static readonly ClientProgram SpokeQuadrum = new ClientProgram { Id = "quadrum", English = "Spoke-Quadrum", Protocols = new[] { "rdp" }, Exe = QuadrumLauncher.ExeName, DownloadUrl = "https://github.com/Erlbon/Spoke-Quadrum/releases" };
         public static readonly ClientProgram WindowsSsh = new ClientProgram { Id = "ssh", English = "Windows' own ssh in Windows Terminal", Protocols = new[] { "ssh" } };
         public static readonly ClientProgram Putty = new ClientProgram { Id = "putty", English = "PuTTY", Protocols = new[] { "ssh" }, Exe = "putty.exe", DownloadUrl = "https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html" };
 
@@ -58,7 +59,7 @@ namespace Roda.Machines
         public static readonly ClientProgram MobaXterm = new ClientProgram { Id = "mobaxterm", English = "MobaXterm", Exe = "MobaXterm.exe", DownloadUrl = "https://mobaxterm.mobatek.net/download.html" };
 
         /// <summary>The programs that open an entry of a protocol, Windows' own first: the order an entry's default follows.</summary>
-        public static readonly IReadOnlyList<ClientProgram> Handlers = new[] { RemoteDesktopConnection, WindowsSsh, Putty, Ssms, DBeaver, FileExplorer, WinScp, FileZilla };
+        public static readonly IReadOnlyList<ClientProgram> Handlers = new[] { RemoteDesktopConnection, SpokeQuadrum, WindowsSsh, Putty, Ssms, DBeaver, FileExplorer, WinScp, FileZilla };
 
         /// <summary>The programs that open an SSH computer's files, the first one found is used (2921A, 2572A).</summary>
         public static readonly IReadOnlyList<ClientProgram> FileProgramsOrder = new[] { WinScp, FileZilla };
@@ -90,7 +91,10 @@ namespace Roda.Machines
         private static readonly object CacheLock = new object();
         private const char Quote = (char)34;   // App Paths values may be quoted
 
-        public static bool IsOnThisPc(ClientProgram p) => p.IsWindowsOwn || Locate(p) != null;
+        public static bool IsOnThisPc(ClientProgram p) =>
+            p.IsWindowsOwn
+            || (p.Id == SpokeQuadrum.Id && QuadrumLauncher.FindExe() != null)
+            || Locate(p) != null;
 
         public static string Locate(ClientProgram p) => Locate(p.Exe, p.InFolders);
 

@@ -189,6 +189,15 @@ namespace Roda.Machines
         /// <summary>2567A: id of a saved gateway in MachinesData.Gateways, or null.</summary>
         public string GatewayId { get; set; }
 
+        /// <summary>2569A: network card MAC address (AA:BB:CC:DD:EE:FF) for Wake-on-LAN, learned on LAN or typed in.</summary>
+        public string MacAddress { get; set; }
+
+        /// <summary>2569A: send Wake-on-LAN before connecting.</summary>
+        public bool WakeBeforeConnect { get; set; }
+
+        /// <summary>2569A: optional saved SSH jump host id used to relay Wake-on-LAN when away from the target LAN.</summary>
+        public string WakeRelayGatewayId { get; set; }
+
         public MachineKind Kind =>
             string.Equals(Protocol, "ssh", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ssh
             : string.Equals(Protocol, "vnc", StringComparison.OrdinalIgnoreCase) ? MachineKind.Vnc
