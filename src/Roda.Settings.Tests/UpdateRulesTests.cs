@@ -47,6 +47,13 @@ namespace Roda.Settings.Tests
             Assert.Equal(Version.Parse(expected), UpdateRules.ParseVersion(text));
 
         [Theory]
+        [InlineData(false, 1, true)]    // just started: looks, though it looked an hour ago
+        [InlineData(true, 1, false)]
+        [InlineData(true, 25, true)]
+        public void LookIsDue_after_a_start_and_once_a_day(bool foundSinceStart, int hoursAgo, bool due) =>
+            Assert.Equal(due, UpdateRules.LookIsDue(foundSinceStart, DateTime.Now.AddHours(-hoursAgo), DateTime.Now));
+
+        [Theory]
         [InlineData("0.4.605", "0.4.640", true)]
         [InlineData("0.4.605", "0.5.0", true)]
         [InlineData("0.4.605", "0.4.605", false)]

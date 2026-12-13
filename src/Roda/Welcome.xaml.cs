@@ -137,7 +137,7 @@ namespace Roda
                     }
                     if (lookup.Release == null || lookup.File == null)
                     {
-                        status.Text = DisplayString.Translate("Roda's wallpapers are not released yet. Roda's Spokes page can get them later.");
+                        status.Text = DisplayString.Translate("Roda's wallpapers are not released yet. Roda and its parts, in Roda settings, can get them later.");
                         return;
                     }
                     // 2773: the first part put in the Roda folder asks where that is, once

@@ -614,7 +614,7 @@ namespace Roda.MenuBar
         // the part changes (SpokeManager.Changed).
         private void GetRodas()
         {
-            if (Roda.MenuBar.Spokes.SpokeManager.ShowPage == null) { Status(L("Roda's Spokes page could not be opened.")); return; }
+            if (Roda.MenuBar.Spokes.SpokeManager.ShowPage == null) { Status(L("Roda and its parts could not be opened.")); return; }
             Status(null);
             Roda.MenuBar.Spokes.SpokeManager.ShowPage("winedroid");
             DialogResult = false;
