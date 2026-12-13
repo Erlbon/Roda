@@ -12,6 +12,7 @@
             <local:NotificationBalloonWidthConverter x:Key="balloonWidthConverter" />
             <!-- 12 Dec 2026, card 2833 (B3): texts from other programs, cut to Windows' own lengths for them -->
             <local:TrayTextConverter x:Key="trayTextConverter" />
+            <local:GreyIconConverter x:Key="greyIconConverter" />
         </ResourceDictionary>
     </UserControl.Resources>
     <StackPanel Style="{DynamicResource NotifyIconPanel}">
@@ -23,7 +24,7 @@
                 Background="Transparent" 
                 ToolTip="{Binding Path=Title, Converter={StaticResource trayTextConverter}, ConverterParameter=128}" 
                 ToolTipService.Placement="Bottom">
-            <Image Source="{Binding Path=Icon, Mode=OneWay}"
+            <Image Source="{Binding Path=Icon, Mode=OneWay, Converter={StaticResource greyIconConverter}}"
                    Name="NotifyIconImage"
                    Style="{DynamicResource NotifyIconImage}" />
         </Border>

@@ -25,12 +25,13 @@ namespace Roda.Clock
     }
 
     /// <summary>What the status panel's block shows (2547A); the corner signs flip it and it is remembered. The task
-    /// list is the third state (2549B).</summary>
+    /// list is the third state (2549B); timers, stopwatch and alarms the fourth (2952A, 13 Dec 2026).</summary>
     public enum StatusBlockView
     {
         Month,
         Clock,
-        Tasks
+        Tasks,
+        Timers
     }
 
     /// <summary>Roda addition (9 Dec 2026, 2546A-2548C): the words and angles of the status panel's block with the big
@@ -90,7 +91,10 @@ namespace Roda.Clock
             => Enum.TryParse(saved, true, out StatusBlockView view) && Enum.IsDefined(typeof(StatusBlockView), view) ? view : StatusBlockView.Month;
 
         /// <summary>The block's top line, shown in every state: "Wednesday 9 December".</summary>
-        public static string HeadDate(DateTime now) => now.ToString("dddd d MMMM", En);
+        public static string HeadDate(DateTime now, bool shortDay = false) => now.ToString(shortDay ? "ddd d MMMM" : "dddd d MMMM", En);
+
+        /// <summary>The same with no weekday, for the narrowest line: "9 December".</summary>
+        public static string HeadDayMonth(DateTime now) => now.ToString("d MMMM", En);
 
         /// <summary>Beside it: "Week 50" (the ISO week).</summary>
         public static string HeadWeek(DateTime now) => $"Week {IsoWeek.Of(now)}";

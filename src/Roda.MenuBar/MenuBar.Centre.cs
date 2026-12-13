@@ -92,12 +92,13 @@ namespace Roda.MenuBar
 
         /// <summary>2789C, 2795B: where the status panel's rail runs down the right edge (a full bar with a free right edge and
         /// the panel on), the right side ends where the rail begins: 60 DIP from the edge, and the whole panel's width
-        /// while it is open, so the arrow stays just left of the rail and can close it.</summary>
+        /// while it is open, so the arrow stays just left of the rail and can close it. Closed, a time wider than the rail
+        /// (2950) pushes it further left.</summary>
         private void updateHead()
         {
             if (_head == null) return;
             bool belongs = StatusColumn.BelongsOn(MenuBarItemSwitches.PanelOn(_settings), IsShortBar, IsFeatureBar, StatusColumn.RightEdgeIsFreeFor(Screen.DeviceName));
-            double rail = StatusColumn.IsOpen ? StatusColumn.PanelWidth : StatusColumn.RailWidth;
+            double rail = StatusColumn.IsOpen ? StatusColumn.PanelWidth : StatusColumn.CornerWidth;
             _head.Margin = new Thickness(0, 0, belongs ? rail : 0, 0);
         }
 

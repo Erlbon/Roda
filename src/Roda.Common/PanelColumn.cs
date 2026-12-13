@@ -77,9 +77,11 @@ namespace Roda.Common
                 Point railLeft = Rail.PointToScreen(new Point(0, 0));
                 Point railRight = Rail.PointToScreen(new Point(StatusColumn.RailWidth, 0));
                 var screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)railLeft.X + 1, (int)topLeft.Y + 1));
-                // open: over the content when it fits; Windows keeps a popup inside the work area, which ends where the
-                // rail begins, so a wider menu (the network's) would be pushed back over the rail and opens on its left
-                bool right = StatusColumn.IsOpen && railRight.X + popupSize.Width <= screen.WorkingArea.Right;
+                // open: over the content when it fits before the screen's edge; a wider menu (the network's) opens on the
+                // rail's left. The screen's edge, not the work area's: pinned, the work area ends where the rail begins
+                // and every menu went left (13 Dec 2026, Erlend: "When the panel is pinned, I want menus from the full
+                // bar to open on the right side")
+                bool right = StatusColumn.IsOpen && railRight.X + popupSize.Width <= screen.Bounds.Right;
                 x = right ? railRight.X - topLeft.X : railLeft.X - topLeft.X - popupSize.Width;
                 y = Math.Min(0, screen.Bounds.Bottom - topLeft.Y - popupSize.Height);
             }

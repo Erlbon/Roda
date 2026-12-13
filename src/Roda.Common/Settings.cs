@@ -512,6 +512,14 @@ namespace Roda.Common
             set => Set(ref _sysTrayAlwaysExpanded, value);
         }
 
+        // 13 Dec 2026 (Erlend): the programs' tray icons in grey, so their colours do not stand out; off at first
+        private bool _greyTrayIcons;
+        public bool GreyTrayIcons
+        {
+            get => _greyTrayIcons;
+            set => Set(ref _greyTrayIcons, value);
+        }
+
         private bool _enableMenuHotKey = true;
         public bool EnableMenuHotKey
         {
