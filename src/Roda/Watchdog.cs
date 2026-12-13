@@ -65,6 +65,10 @@ namespace Roda
             return true;
         }
 
+        /// <summary>This sign-in had a watchdog before this start: Windows (AutoRestartShell) started Roda again,
+        /// without /restart=true, after a restart or a crash (card 2821).</summary>
+        internal static bool StartedAgain { get; private set; }
+
         /// <summary>Called first in Main of a normal start: the Shift escape, then the watchdog's start.
         /// True means "stop here" (Explorer was started instead of Roda).</summary>
         internal static bool BeforeShellStart(string[] args)
@@ -77,6 +81,13 @@ namespace Roda
                 Log("Shift held at logon: Explorer started instead of Roda.");
                 StartExplorer();
                 return true;
+            }
+
+            if (Mutex.TryOpenExisting(MutexName, out Mutex watching))
+            {
+                watching.Dispose();
+                StartedAgain = true;
+                return false;
             }
 
             try

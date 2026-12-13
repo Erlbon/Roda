@@ -14,7 +14,8 @@ namespace Roda
         /// again; Explorer after a second one within a minute).</summary>
         public const int GaveUp = 3;
 
-        /// <summary>This copy started a new copy after an error and ended at once: the watchdog watches the new one.</summary>
+        /// <summary>This copy started a new copy (a restart asked for, or after an error): the watchdog watches the new
+        /// one.</summary>
         public const int Restarting = 4;
 
         /// <summary>A restarted copy that never got Roda's single-instance name, because another copy holds it (the
