@@ -83,11 +83,15 @@ namespace Roda
                 Text = "See-through:",
                 ToolTip = "How much of what is behind shows through the menu bar, the status panel, the program panel and the window bar. Each theme keeps its own step; Glass starts at Strong."
             });
+            // the steps carry their own translations (ThemeModes.StepName), so the automatic translation leaves the box alone
+            // (the steps are numbered 0 to 3 in the order they are added, so a step is its box position)
             _cboSeeThrough = new ComboBox { IsEditable = false };
-            foreach (SeeThroughStep step in Enum.GetValues(typeof(SeeThroughStep))) _cboSeeThrough.Items.Add(step);
+            Roda.Common.Localization.AutoTranslate.SetKeep(_cboSeeThrough, true);
+            foreach (SeeThroughStep step in Enum.GetValues(typeof(SeeThroughStep))) _cboSeeThrough.Items.Add(ThemeModes.StepName(step));
             _cboSeeThrough.SelectionChanged += (s, e) =>
             {
-                if (_loadingThemeModes || !(_cboSeeThrough.SelectedItem is SeeThroughStep step)) return;
+                if (_loadingThemeModes || _cboSeeThrough.SelectedIndex < 0) return;
+                var step = (SeeThroughStep)_cboSeeThrough.SelectedIndex;
                 if (ThemeModes.StepFor(_settings.SeeThroughSteps, _settings.Theme) == step) return;
                 _settings.SeeThroughSteps = ThemeModes.WithStep(_settings.SeeThroughSteps, _settings.Theme, step, ThemePanelPe);
             };
@@ -162,7 +166,7 @@ namespace Roda
             try
             {
                 SeeThroughStep step = ThemeModes.StepFor(_settings.SeeThroughSteps, _settings.Theme);
-                _cboSeeThrough.SelectedItem = step;
+                _cboSeeThrough.SelectedIndex = (int)step;
                 // 1880A; handled in code with 3as (13 Dec 2026): hidden while Off, not greyed
                 chkEnableMenuBarBlur.Visibility = step != SeeThroughStep.Off ? Visibility.Visible : Visibility.Collapsed;
 
