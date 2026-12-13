@@ -331,16 +331,16 @@ Detail rows: [section 3aa](#3aa-decided-yes-remote-desktop-out-of-this-pc-and-in
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 2560A, 2561A | Each session in its own Quadrum process; MsRdpEx control | medium / small | Not built | No Quadrum, no MsRdpEx | "The Machines menu stays in Roda until Quadrum's first build" |
-| 2563A-2566A | Screens per computer; Windows keys only when full screen; quiet reconnect; certificate trust | small to medium | Not built | All belong to Roda's own window | Roda's own remote desktop window (1950A) |
-| 2567A | Saved gateways (RD Gateway, SSH jump host) | medium | Not built | Not found | - |
+| 2560A, 2561A | Each session in its own Quadrum process; MsRdpEx control | medium / small | Built | Slice 1 + Slice 2 built (13 Dec 2026, `2910A–2915A`): `Spoke-Quadrum` (`Quadrum.exe`, VNC + `Devolutions.MsRdpEx` native RDP ActiveX + LAN/Tailscale TLS 1.3 Quadrum host/client + Session-0 `SYSTEM` service `2911A`), Roda per-session launcher with MSJW fallback to `mstsc.exe` | "The Machines menu stays in Roda until Quadrum's first build" |
+| 2563A-2566A | Screens per computer; Windows keys only when full screen; quiet reconnect; certificate trust | small to medium | Built | Multi-screen picker drawing (`2563A`, `.rdp` `use multimon`/`selectedmonitors` + `Quadrum.exe` span & `OnDpiChanged` DPI tracking), fullscreen `Ctrl+Alt+Home` / top borderline reveal (`2564A`), 2-min quiet reconnect over dimmed last picture (`2565A`, `2915A`), and first-time + red changed-certificate trust dialog & NLA (`2566A`) built across Roda & `Spoke-Quadrum` (13 Dec 2026) | Roda's own remote desktop window (1950A) |
+| 2567A | Saved gateways (RD Gateway, SSH jump host) | medium | Built | Saved RD Gateways & SSH jump hosts (`MachinesData.Gateways`, `GatewaysWindow`), `ssh -J` for SSH computers, `SshTunnel` via Windows' `ssh.exe` for RDP/VNC/Quadrum behind a jump host, and RD Gateway lines in `.rdp` + `Quadrum.exe` `TransportSettings2` (13 Dec 2026) | - |
 | 2568A-2572A | Reachability dot; Wake-on-LAN; "Look on this network"; "Save as .rdp file..."; "Open its files" on SSH computers | small each | Not built | Not found | - |
 | 2573A, 2574A | Incoming-connection line in the panel; NLA-only and firewall limits for 1812C | medium / small | Not built | Not found | 1812C |
-| 2575D | A way in where Windows has none: FreeRDP shadow server vs RustDesk probe | medium (probe) | Not built | Not found | A Windows Home VM |
+| 2575D (updated by 2911A) | A way in where Windows has none: OpenUU Session-0 (MIT) vs FreeRDP shadow server probe (replaces AGPL RustDesk in the probe) | medium (probe) | Not built | Probe not run yet | A Windows Home VM |
 | 2576A | "Help the signed-in user" through `/shadow` | small | Not built | Not found | - |
 | 2577B | RodaPE connects out through Roda's own FreeRDP client | small | Not built | Not found | "once it is built" (Roda's own client) |
 | 2870A, 2871A, 2873A | The PC's screens in an incoming session: each missing screen becomes a desktop with the next free number, the main one shown, the others through the desktop button's list, with a live picture on hover | large | Partly built (13 Dec 2026, not tried) | Built: the note of each window's screen, and the desktops made and undone (`FeatureDesktopHost.SessionScreens.cs`). Not built: a room on its own desktop (1972A), the live picture (2871A) | A test with several screens in a VM; 1812C; 1972A |
-| 2579A (and Proxmox part of 2580B) | VNC computers opened in a viewer on the PC; Proxmox machines | small, then medium | Not built | No VNC kind in `Roda.Machines`; no Proxmox. (The QEMU SPICE viewer line of 2580B is built.) | Roda's own VNC session waits on Quadrum |
+| 2579A (and Proxmox part of 2580B) | VNC computers opened in Quadrum or a viewer on the PC; Proxmox machines | small, then medium | Part built | VNC kind in `Roda.Machines` and `Quadrum.exe` (`MarcusW.VncClient`, MIT) + QEMU `-vnc` built (13 Dec 2026, `2940A`); Proxmox not built | Proxmox |
 
 ### Section 3ad: Android room
 
@@ -460,7 +460,7 @@ Rows whose status could not be settled from the code, with the reason.
 | 1969B | Unplugged feature-desktop screen: pause media, minimise or move windows, restore on return | `FeatureDesktopHost.Frames.cs` and `EveryDesktop.cs` handle unplug for frames and every-desktop windows; the media pause was not found, and the roadmap's second slice says "the unplug pause not yet" (tried live) |
 | 2500A, 2501B, 2502A, 2504A, 2505A | Spyware checks | The roadmap says 2504A and 2505A are built in Spoke-Vigil (PR 2, private repository). The repository is not in this checkout, so not checked. Roda has no code that calls them |
 | 2507A, 2514A, low storage, overheating | Vigil's ClamAV runner and PowerShell-to-C# port | Roadmap: "Still to build"; Vigil repository not searched |
-| 2562A | Per-computer choices (clipboard, sound, drives, devices) written into Roda's .rdp file | `Launchers.cs` mentions Roda's own .rdp files (2114A); whether per-computer device choices are written was not read |
+| 2562A | Per-computer choices (clipboard, sound, drives, devices) written into Roda's .rdp file and passed to `Quadrum.exe` | Built (13 Dec 2026): `RemoteDeviceOptions` on `RemoteComputer`, checkboxes in `AddRemoteComputerWindow`, written by `RemoteParse.RdpFileText` and passed in `QuadrumSessionFile` |
 | 1963B | Windows kept off a feature screen | A guard exists in `FeatureDesktopHost.Placing.cs` per the handover; its rules were not read card by card |
 | 2000A | Wheel wallpaper offered on the Welcome page, unticked | Welcome page was rewritten (2010); the wallpaper line was not checked, and since 2672C the wallpapers are a downloadable part |
 | 2003-2006 | New pictures for the tour taken from a running Roda | Pictures are not visible to a text search |
@@ -1122,6 +1122,17 @@ Into this PC:
 | 2871A | The desktop button's list in the session is rows, as the desktop list today: number, name, how many windows. Erlend's addition: "Hover the live screens on the left on mouseover", read as: pointing at a row shows a live picture of that screen to the left of the list | medium | - |
 | 2872 | Withdrawn, not answered: how the numbers work with several virtual desktops. The code had already settled it: the number is the desktop's, at the PC and in a session alike, and a missing screen takes the next free one (2870A) | - | - |
 | 2873A | When the computer you connect from has several screens, the session still takes one and shows the PC's main screen; the PC's other screens are behind the button | small | - |
+
+Spoke-Quadrum first slice & OpenUU reuse (13 Dec 2026, cards 2940–2945 — answered as `2910A–2915A` on decision page `roda-quadrum-slice1` outside the repo, renumbered +30 on merge with `main` because `2910–2937` were claimed by the Machines panel in section 3aq; all six answers were the recommendation):
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 2940A | Slice 1 of `Spoke-Quadrum` (`Quadrum.exe`): live VNC sessions via `MarcusW.VncClient` (MIT) for QEMU (`2633A`) and VNC computers (`2579A`), plus OpenUU's MIT `openuu_win_media.cpp` (`quadrum_media.dll`) and `VideoDisplayRenderer` behind the shared display surface (verified with a local capture loopback). Zero Rust build in Slice 1; RDP (`MsRdpEx`, `2561A`) and LAN OpenUU followed in Slice 2 | medium | OpenUU (MIT), MarcusW.VncClient (MIT) |
+| 2941A | Updates `2575D`: OpenUU's MIT Session-0 `SYSTEM` host replaces AGPL-3.0 RustDesk in the Windows Home VM probe against FreeRDP's shadow server (Apache-2.0); AGPL RustDesk is dropped unless both fail | medium | OpenUU (MIT), FreeRDP (Apache-2.0) |
+| 2942A | OpenUU network defaults in Quadrum: LAN and Tailscale direct only by default; all hardcoded public coordination, relay, `n0` fallback, and third-party STUN endpoints are stripped. Self-hosted relay / browser client (`2578A`) is explicit opt-in by URL | small | - |
+| 2943A | Quadrum viewer chrome: a 28 px thin Roda top bar (45° cut corners, double bottom hairline, raised sentence-case buttons `Send keys`, `Scale`, `Full screen`, `Disconnect`) always visible in windowed mode and auto-tucked in full screen (`Ctrl+Alt+Home` or top borderline reveals it, `2564A`). Metal Light and Dark themes | small | - |
+| 2944A | Single-app seamless remote window identity: thin accent double top rule, flat machine badge beside the title, and per-app `AppUserModelID` for independent window-bar buttons | small | OpenUU (MIT) |
+| 2945A | Reconnect overlay (`2565A`): last decoded frame kept dimmed (45% opacity) with a top cut-corner reconnect strip (`Reconnecting to <name>… try n` and `Stop`, then `Reconnect now`) before Roda posts its status-panel alert (`1936B`, `2560A`) | small | - |
 
 ## 3ab. Decided Yes: the desktop button in the middle, and the status panel down the whole right side (10 Dec 2026, cards 2610-2616)
 

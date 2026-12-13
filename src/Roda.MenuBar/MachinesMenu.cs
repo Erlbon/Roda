@@ -23,10 +23,29 @@ namespace Roda.MenuBar
         private readonly MachinesPanel _panel;
 
         /// <summary>The shared service (MachinesHost), started by the first menu bar; the search box uses it too.</summary>
-        public static MachinesService Service => MachinesHost.Start(RodaPaths.DataFolder, PostAlert);
+        public static MachinesService Service
+        {
+            get
+            {
+                var svc = MachinesHost.Start(RodaPaths.DataFolder, PostAlert);
+                svc.QuadrumTheme ??= () => Settings.Instance.Theme;
+                return svc;
+            }
+        }
 
         // the Machines texts in Roda's chosen language (texts.json); the Roda.Machines library has no Roda.Common
-        static MachinesMenu() => MachinesText.Translate = Roda.Common.Localization.DisplayString.Translate;
+        static MachinesMenu()
+        {
+            MachinesText.Translate = Roda.Common.Localization.DisplayString.Translate;
+            QuadrumLauncher.ResolveExe = () =>
+            {
+                var part = Roda.MenuBar.Spokes.SpokeManager.Instance.Find("quadrum");
+                var place = Roda.MenuBar.Spokes.SpokeManager.Instance.PlaceOf(part);
+                return place.There && !string.IsNullOrEmpty(place.Folder)
+                    ? System.IO.Path.Combine(place.Folder, QuadrumLauncher.ExeName)
+                    : null;
+            };
+        }
 
         public MenuItem Root => _root;
 
@@ -154,6 +173,7 @@ namespace Roda.MenuBar
                 try
                 {
                     ShellLogger.Info($"Machines: {alert.Title}: {alert.Message}");
+                    bool customAction = !string.IsNullOrEmpty(alert.ActionText) && alert.Action != null;
                     Roda.ActionCentre.ActionCentreHost.Instance?.Center.Post(new Roda.ActionCentre.Alert
                     {
                         Key = alert.Key,
@@ -161,9 +181,11 @@ namespace Roda.MenuBar
                         Title = alert.Title,
                         Message = alert.Message,
                         Colour = alert.IsFailure ? Roda.ActionCentre.AlertColour.Red : Roda.ActionCentre.AlertColour.Yellow,
-                        // 2628A: an alert about a missing part carries "Get it...", which opens the Spokes page at it
-                        ActionText = alert.GetPart != null && Roda.MenuBar.Spokes.SpokeManager.ShowPage != null ? L("Get it...") : null,
-                        Act = alert.GetPart == null ? null : () => Roda.MenuBar.Spokes.SpokeManager.ShowPage?.Invoke(alert.GetPart),
+                        // 2560A / 1936B: Reconnect on dropped Quadrum sessions; else 2628A "Get it..." for missing parts
+                        ActionText = customAction ? alert.ActionText
+                            : alert.GetPart != null && Roda.MenuBar.Spokes.SpokeManager.ShowPage != null ? L("Get it...") : null,
+                        Act = customAction ? alert.Action
+                            : alert.GetPart == null ? null : () => Roda.MenuBar.Spokes.SpokeManager.ShowPage?.Invoke(alert.GetPart),
                     });
                 }
                 catch (Exception ex)

@@ -95,6 +95,18 @@
       "folder": "programs:Spoke-Generalmajor",
       "check": "Generalmajor.exe",
       "licence": "Apache-2.0; the programs it starts come with their own licences, and their source is on its release"
+    },
+    {
+      "id": "quadrum",
+      "name": "Spoke-Quadrum",
+      "kind": "spoke",
+      "about": "Roda's remote desktop and machine viewer: opens each VNC, QEMU and remote session in a Roda window of its own.",
+      "repository": "Erlbon/Spoke-Quadrum",
+      "asset": "Spoke-Quadrum-*-win-x64.zip",
+      "folder": "programs:Spoke-Quadrum",
+      "check": "Quadrum.exe",
+      "licence": "Apache-2.0; carries MIT code from OpenUU and MarcusW.VncClient",
+      "neededBy": "VNC computers and QEMU screens in Roda's own window (Machines menu)"
     }
   ]
 }

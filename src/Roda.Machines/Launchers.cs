@@ -223,16 +223,16 @@ namespace Roda.Machines
         private static string SafeRdpSubfolder(string id)
         {
             if (string.IsNullOrEmpty(RdpFolder) || string.IsNullOrWhiteSpace(id)) return null;
-            if (id.IndexOfAny(new[] { '\\', '/', ':', '*' , '?' }) >= 0 || id == "." || id == "..") return null;
+            if (id.IndexOfAny(new[] { '\\', '/', ':', '*', '?' }) >= 0 || id == "." || id == "..") return null;
             string root = Path.GetFullPath(RdpFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             string full = Path.GetFullPath(Path.Combine(RdpFolder, id));
             if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return null;
             return full;
         }
 
-        public static void ConnectRdp(RemoteComputer pc)
+        public static void ConnectRdp(RemoteComputer pc, RemoteGateway gateway = null, string addressOverride = null)
         {
-            if (!string.IsNullOrWhiteSpace(pc.RdpFile) && File.Exists(pc.RdpFile))
+            if (string.IsNullOrEmpty(addressOverride) && !string.IsNullOrWhiteSpace(pc.RdpFile) && File.Exists(pc.RdpFile))
             {
                 var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
                 psi.ArgumentList.Add(pc.RdpFile);
@@ -241,7 +241,7 @@ namespace Roda.Machines
             }
             if (!string.IsNullOrEmpty(RdpFolder))
             {
-                string file = WriteOwnRdpFile(pc);
+                string file = WriteOwnRdpFile(pc, gateway, addressOverride);
                 var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
                 psi.ArgumentList.Add(file);
                 using var p = Process.Start(psi);
@@ -249,7 +249,7 @@ namespace Roda.Machines
             }
             {
                 var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
-                psi.ArgumentList.Add("/v:" + pc.Address);
+                psi.ArgumentList.Add("/v:" + (addressOverride ?? pc.Address));
                 using var p = Process.Start(psi);
             }
         }
@@ -258,7 +258,7 @@ namespace Roda.Machines
         /// (its id), the file named after the computer, because Remote Desktop Connection shows the file's name in its
         /// title and on the taskbar ("ba042b8ada114..." before). The file under an earlier name (the computer was
         /// renamed), or the old "&lt;id&gt;.rdp" beside the folders, gives its settings and goes.</summary>
-        public static string WriteOwnRdpFile(RemoteComputer pc)
+        public static string WriteOwnRdpFile(RemoteComputer pc, RemoteGateway gateway = null, string addressOverride = null)
         {
             string folder = SafeRdpSubfolder(pc?.Id)
                 ?? throw new ArgumentException("Invalid remote computer identifier.", nameof(pc));
@@ -273,7 +273,10 @@ namespace Roda.Machines
                 older.Add(other);
             }
             // mstsc writes its .rdp files as UTF-16; reading takes either, writing keeps UTF-16
-            File.WriteAllText(file, RemoteParse.RdpFileText(existing, pc.Address, pc.User, Defaults), Encoding.Unicode);
+            File.WriteAllText(
+                file,
+                RemoteParse.RdpFileText(existing, addressOverride ?? pc.Address, pc.User, pc.Devices, pc.Screens, gateway, Defaults),
+                Encoding.Unicode);
             foreach (var other in older)
             {
                 try { File.Delete(other); } catch { }
@@ -363,11 +366,18 @@ namespace Roda.Machines
             && token[0] != '-'
             && !token.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c == ';' || c == '"' || c == '\'');
 
-        /// <summary>1811B: Windows' own ssh in Windows Terminal.</summary>
-        public static void ConnectSsh(RemoteComputer pc)
+        /// <summary>1811B, 2567A: Windows' own ssh in Windows Terminal, with optional -J jump host.</summary>
+        public static void ConnectSsh(RemoteComputer pc, RemoteGateway jump = null)
         {
             if (pc == null) return;
             var args = new List<string>();
+            if (jump != null && jump.IsSshJump && !string.IsNullOrWhiteSpace(jump.Host))
+            {
+                string spec = SshTunnel.FormatJumpSpec(jump);
+                if (!IsSafeSshToken(spec)) return;
+                args.Add("-J");
+                args.Add(spec);
+            }
             if (!string.IsNullOrWhiteSpace(pc.SshAlias))
             {
                 if (!IsSafeSshToken(pc.SshAlias)) return;
@@ -394,6 +404,12 @@ namespace Roda.Machines
                 args.Add(dest);
             }
             Terminal.Open(string.IsNullOrWhiteSpace(pc.Name) ? pc.Address : pc.Name, "ssh.exe", args.ToArray());
+        }
+
+        public static void Connect(RemoteComputer pc, RemoteGateway gateway = null)
+        {
+            if (pc.Kind == MachineKind.Ssh) ConnectSsh(pc, gateway);
+            else ConnectRdp(pc, gateway);
         }
     }
 

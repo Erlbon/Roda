@@ -505,6 +505,18 @@ namespace Roda.MenuBar
         private readonly TextBox _address = new TextBox { Width = 260 };
         private readonly TextBox _user = new TextBox { Width = 260 };
         private readonly ComboBox _protocol = new ComboBox { Width = 260 };
+        private readonly ComboBox _screens = new ComboBox { Width = 260 };
+        private readonly ScreenDrawingPicker _screenDrawing;
+        private readonly List<FrameworkElement> _screensRow = new List<FrameworkElement>();
+        private readonly ComboBox _gateway = new ComboBox { Width = 178 };
+        private readonly List<string> _gatewayIds = new List<string>();
+        private readonly StackPanel _devicesPanel = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+        private readonly CheckBox _devClipboard = new CheckBox { Content = L("Clipboard"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devAudio = new CheckBox { Content = L("Sound from remote computer"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devMic = new CheckBox { Content = L("Microphone"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devPrinters = new CheckBox { Content = L("Printers"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devSmartCards = new CheckBox { Content = L("Smart cards"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devUsb = new CheckBox { Content = L("USB devices"), Margin = new Thickness(0, 2, 12, 2) };
         private readonly List<(CheckBox box, RemoteComputer pc)> _found = new List<(CheckBox, RemoteComputer)>();
         private readonly TextBlock _problem = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
 
@@ -531,16 +543,39 @@ namespace Roda.MenuBar
 
             _protocol.Items.Add(L("Remote Desktop (opens Remote Desktop Connection)"));
             _protocol.Items.Add(L("SSH (opens Windows Terminal)"));
-            _protocol.SelectedIndex = (editing?.Kind == MachineKind.Ssh || editing == null && protocol == "ssh") ? 1 : 0;
+            _protocol.Items.Add(L("VNC (opens Spoke-Quadrum)"));
+            _protocol.Items.Add(L("Quadrum (LAN / Tailscale, opens Spoke-Quadrum)"));
+            string initialProto = editing?.Protocol ?? protocol ?? "rdp";
+            _protocol.SelectedIndex = string.Equals(initialProto, "ssh", StringComparison.OrdinalIgnoreCase) ? 1
+                : string.Equals(initialProto, "vnc", StringComparison.OrdinalIgnoreCase) ? 2
+                : string.Equals(initialProto, "quadrum", StringComparison.OrdinalIgnoreCase) ? 3 : 0;
+            _protocol.SelectionChanged += (s, e) => { ReloadGateways(SelectedGatewayId()); UpdateProtocolVisibility(); };
             _name.Text = editing?.Name ?? "";
             _address.Text = editing?.Address ?? "";
             _user.Text = editing?.User ?? "";
+
+            // 2563A: Screens picker (this screen, all screens, or picked on a drawing)
+            _screens.Items.Add(L("This screen"));
+            _screens.Items.Add(L("All screens"));
+            _screens.Items.Add(L("Pick screens..."));
+            string screenMode = (editing?.Screens?.Mode ?? "this").Trim().ToLowerInvariant();
+            _screens.SelectedIndex = screenMode == "all" ? 1 : screenMode == "selected" ? 2 : 0;
+            _screens.SelectionChanged += (s, e) => UpdateProtocolVisibility();
+            _screenDrawing = new ScreenDrawingPicker(editing?.Screens?.MonitorIndices);
+
+            var dev = editing?.Devices ?? new RemoteDeviceOptions();
+            _devClipboard.IsChecked = dev.Clipboard;
+            _devAudio.IsChecked = dev.AudioPlayback;
+            _devMic.IsChecked = dev.Microphone;
+            _devPrinters.IsChecked = dev.Printers;
+            _devSmartCards.IsChecked = dev.SmartCards;
+            _devUsb.IsChecked = dev.Usb;
 
             var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            void Row(int r, string label, FrameworkElement content)
+            List<FrameworkElement> Row(int r, string label, FrameworkElement content)
             {
                 grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 12, 4) };
@@ -550,12 +585,45 @@ namespace Roda.MenuBar
                 Grid.SetRow(content, r);
                 Grid.SetColumn(content, 1);
                 grid.Children.Add(content);
+                return new List<FrameworkElement> { l, content };
             }
             Row(0, L("Name in Roda"), _name);
             Row(1, L("Address"), _address);
             Row(2, L("User name"), _user);
             Row(3, L("Connect with"), _protocol);
+
+            // 2567A: Saved gateway picker + "Gateways..." manager button
+            var gwRow = new StackPanel { Orientation = Orientation.Horizontal };
+            gwRow.Children.Add(_gateway);
+            var manageGw = new Button { Content = L("Gateways..."), Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(6, 2, 6, 2) };
+            manageGw.Click += (s, e) =>
+            {
+                string keepId = SelectedGatewayId();
+                var dlg = new GatewaysWindow(_store) { Owner = this };
+                dlg.ShowDialog();
+                ReloadGateways(keepId);
+            };
+            gwRow.Children.Add(manageGw);
+            Row(4, L("Gateway"), gwRow);
+            _screensRow.AddRange(Row(5, L("Screens"), _screens));
             panel.Children.Add(grid);
+            panel.Children.Add(_screenDrawing);
+
+            ReloadGateways(editing?.GatewayId);
+
+            // 2562A: Per-computer device sharing choices for RDP (clipboard & sound on; sensitive devices off)
+            _devicesPanel.Children.Add(new TextBlock { Text = L("Share with this computer"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+            var devWrap = new WrapPanel();
+            devWrap.Children.Add(_devClipboard);
+            devWrap.Children.Add(_devAudio);
+            devWrap.Children.Add(_devMic);
+            devWrap.Children.Add(_devPrinters);
+            devWrap.Children.Add(_devSmartCards);
+            devWrap.Children.Add(_devUsb);
+            _devicesPanel.Children.Add(devWrap);
+            panel.Children.Add(_devicesPanel);
+            UpdateProtocolVisibility();
+
             panel.Children.Add(new TextBlock
             {
                 Text = L("No password here: Windows asks for it when you connect, and keeps it in Credential Manager if you tick \"Remember me\"."),
@@ -595,6 +663,40 @@ namespace Roda.MenuBar
             Loaded += (s, e) => _address.Focus();
         }
 
+        private string SelectedGatewayId() =>
+            _gateway.SelectedIndex > 0 && _gateway.SelectedIndex - 1 < _gatewayIds.Count
+                ? _gatewayIds[_gateway.SelectedIndex - 1]
+                : null;
+
+        private void ReloadGateways(string selectId)
+        {
+            bool isRdp = _protocol.SelectedIndex == 0;
+            _gateway.Items.Clear();
+            _gatewayIds.Clear();
+            _gateway.Items.Add(L("None"));
+            int pick = 0;
+            foreach (var gw in _store.Data.Gateways)
+            {
+                if (!isRdp && gw.IsRdGateway) continue; // RD Gateways apply to RDP; SSH jump hosts work for all
+                _gatewayIds.Add(gw.Id);
+                string kindText = gw.IsSshJump ? L("SSH jump host") : L("RD Gateway");
+                _gateway.Items.Add($"{gw.DisplayName} ({kindText})");
+                if (string.Equals(gw.Id, selectId, StringComparison.OrdinalIgnoreCase))
+                    pick = _gatewayIds.Count;
+            }
+            _gateway.SelectedIndex = pick;
+        }
+
+        private void UpdateProtocolVisibility()
+        {
+            bool isRdp = _protocol.SelectedIndex == 0;
+            bool isQuadrum = _protocol.SelectedIndex == 3;
+            bool showScreens = isRdp || isQuadrum;
+            _devicesPanel.Visibility = isRdp ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var el in _screensRow) el.Visibility = showScreens ? Visibility.Visible : Visibility.Collapsed;
+            _screenDrawing.Visibility = showScreens && _screens.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         private void Save()
         {
             var ticked = _found.Where(f => f.box.IsChecked == true).Select(f => f.pc).ToList();
@@ -605,7 +707,11 @@ namespace Roda.MenuBar
                 _problem.Visibility = Visibility.Visible;
                 return;
             }
-            string protocol = _protocol.SelectedIndex == 1 ? "ssh" : "rdp";
+            string protocol = _protocol.SelectedIndex == 1 ? "ssh"
+                : _protocol.SelectedIndex == 2 ? "vnc"
+                : _protocol.SelectedIndex == 3 ? "quadrum"
+                : "rdp";
+            string gatewayId = SelectedGatewayId();
             _store.Update(d =>
             {
                 if (typed)
@@ -625,6 +731,28 @@ namespace Roda.MenuBar
                     pc.Name = string.IsNullOrWhiteSpace(_name.Text) ? address : _name.Text.Trim();
                     pc.User = user;
                     pc.Protocol = protocol;
+                    pc.GatewayId = gatewayId;
+                    if (protocol == "rdp")
+                    {
+                        pc.Devices = new RemoteDeviceOptions
+                        {
+                            Clipboard = _devClipboard.IsChecked == true,
+                            AudioPlayback = _devAudio.IsChecked == true,
+                            Microphone = _devMic.IsChecked == true,
+                            Printers = _devPrinters.IsChecked == true,
+                            SmartCards = _devSmartCards.IsChecked == true,
+                            Usb = _devUsb.IsChecked == true,
+                            Drives = pc.Devices?.Drives ?? new List<string>(),
+                        };
+                    }
+                    if (protocol == "rdp" || protocol == "quadrum")
+                    {
+                        pc.Screens = new RemoteScreenOptions
+                        {
+                            Mode = _screens.SelectedIndex == 1 ? "all" : _screens.SelectedIndex == 2 ? "selected" : "this",
+                            MonitorIndices = _screens.SelectedIndex == 2 ? _screenDrawing.SelectedIndices : new List<int>(),
+                        };
+                    }
                 }
                 d.Computers.AddRange(ticked);
             });

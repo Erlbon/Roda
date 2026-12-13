@@ -39,6 +39,9 @@ namespace Roda.Machines
 
         /// <summary>2934B: the outgoing Remote Desktop defaults.</summary>
         public RdpDefaults RdpDefaults { get; set; } = new RdpDefaults();
+
+        /// <summary>2567A: saved gateways (RD Gateways and SSH jump hosts), picked per remote computer.</summary>
+        public List<RemoteGateway> Gateways { get; set; } = new List<RemoteGateway>();
     }
 
     public sealed class MachinesStore
@@ -70,6 +73,7 @@ namespace Roda.Machines
                         data.Tags ??= new Dictionary<string, List<string>>();
                         data.RodaNames ??= new Dictionary<string, string>();
                         data.QemuFolders ??= new List<string>();
+                        data.Gateways ??= new List<RemoteGateway>();
                         data.DefaultPrograms ??= new Dictionary<string, string>();
                         data.RdpDefaults ??= new RdpDefaults();
                         MigrateFolders(data);
@@ -132,6 +136,11 @@ namespace Roda.Machines
                 }
             }
         }
+
+        public RemoteGateway FindGateway(string id) =>
+            string.IsNullOrWhiteSpace(id)
+                ? null
+                : Data.Gateways.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
 
         public List<Machine> RemoteMachines() => Data.Computers.Select(c => new Machine
         {
