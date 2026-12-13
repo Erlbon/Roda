@@ -6,7 +6,7 @@
         xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
         Width="380" Height="600" Background="{DynamicResource RodaSurfaceBack}"
-        Focusable="False">
+        FontFamily="{DynamicResource GlobalFontFamily}" Title="Roda status panel">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -49,17 +49,20 @@
             <Setter Property="Width" Value="30"/>
             <Setter Property="Height" Value="24"/>
             <Setter Property="Foreground" Value="{DynamicResource RodaBarMuted}"/>
-            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="Transparent">
+                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </deco:DecoBorder>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
                             </Trigger>
                             <Trigger Property="Tag" Value="sel">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarActive}"/>
@@ -76,7 +79,7 @@
             <Setter Property="Height" Value="30"/>
             <Setter Property="Margin" Value="6,0,0,0"/>
             <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
-            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Template">
@@ -90,6 +93,9 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
                                 <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarHoverLine}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -106,7 +112,7 @@
             <Setter Property="Background" Value="{DynamicResource RodaBarActive}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource RodaBarLine}"/>
             <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
-            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Template">
@@ -119,6 +125,9 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarText}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="bd" Property="Opacity" Value="0.4"/>
@@ -142,17 +151,20 @@
         <Style x:Key="TabChip" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource RodaBarMuted}"/>
             <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="Transparent" Padding="0,4">
+                        <deco:DecoBorder x:Name="bd" CornerRadius="4" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="0,4">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </deco:DecoBorder>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
                             </Trigger>
                             <Trigger Property="Tag" Value="sel">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarActive}"/>
@@ -170,7 +182,7 @@
             <Setter Property="Margin" Value="0,0,4,0"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Foreground" Value="{DynamicResource RodaBarText}"/>
-            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -182,6 +194,9 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarText}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarAmber}"/>
@@ -199,7 +214,7 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Foreground" Value="{DynamicResource RodaBarAmber}"/>
-            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -207,6 +222,9 @@
                         <TextBlock x:Name="tb" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="13"/>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="tb" Property="TextDecorations" Value="Underline"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="tb" Property="TextDecorations" Value="Underline"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -223,7 +241,7 @@
              box that lights on hover. As amber link text it read as more of the message (Erlend, real-PC test). -->
         <Style x:Key="AlertActionButton" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource RodaBarAmber}"/>
-            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -234,6 +252,9 @@
                         </deco:DecoBorder>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="{DynamicResource RodaBarHover}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
@@ -250,7 +271,7 @@
              CheckBox underneath, so Click, IsChecked and screen readers work as before. -->
         <Style x:Key="SlideSwitch" TargetType="CheckBox">
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
@@ -301,8 +322,8 @@
     <!-- 2788B, 2789C, 2795B (12 Dec 2026): one long part from the screen's top edge to its bottom edge. The rail (60 DIP)
          is always on screen; opening slides the whole window left, so the rail moves unchanged and the content (320 DIP)
          opens on its right against the screen edge. The pin left the panel (2795B): the menu bar's arrow opens and
-         closes it. -->
-    <Border BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1,0,0,0">
+         closes it. 2901A (13 Dec 2026): thin double line on the panel's inner (left) edge. -->
+    <deco:DecoBorder BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1,0,0,0" Rule="{DynamicResource RodaBarLine}" RuleEdge="Left">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="59"/>
@@ -511,5 +532,5 @@
         </Grid>
         </Border>
         </Grid>
-    </Border>
+    </deco:DecoBorder>
 </Window>

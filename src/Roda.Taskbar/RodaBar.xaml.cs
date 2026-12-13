@@ -80,6 +80,9 @@ namespace Roda.Taskbar
             : base(rodaApplication, shellManager, windowManager, screen, AppBarEdge.Bottom, 0, BarHeight)
         {
             InitializeComponent();
+#if RODAPE
+            Title = "RodaPE window bar";
+#endif
             SetResourceReference(SurfaceBlurProperty, "RodaSurfaceBlur");   // 1878B (6 Dec 2026)
             IsVisibleChanged += (s, e) => ShellLogger.Debug($"RodaBar: visible = {e.NewValue}");   // RodaPE (1 Dec): hidden vs hung; Debug level (card 434A)
             _shellManager = shellManager;

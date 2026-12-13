@@ -21,6 +21,27 @@ namespace Roda.Machines
             return File.Exists(alias) ? alias : null;
         }
 
+        private static string EscapeWtArg(string arg) =>
+            (arg ?? "").Replace(";", "\\;");
+
+        private static string QuoteArg(string arg)
+        {
+            if (string.IsNullOrEmpty(arg)) return "\"\"";
+            if (!arg.Any(c => char.IsWhiteSpace(c) || c == '"')) return arg;
+            var sb = new StringBuilder();
+            sb.Append('"');
+            int backslashes = 0;
+            foreach (char c in arg)
+            {
+                if (c == '\\') { backslashes++; }
+                else if (c == '"') { sb.Append('\\', backslashes * 2 + 1).Append('"'); backslashes = 0; }
+                else { if (backslashes > 0) { sb.Append('\\', backslashes); backslashes = 0; } sb.Append(c); }
+            }
+            if (backslashes > 0) sb.Append('\\', backslashes * 2);
+            sb.Append('"');
+            return sb.ToString();
+        }
+
         /// <summary>Runs a console program in a new Windows Terminal tab titled <paramref name="title"/>, or in a
         /// console window of its own when Windows Terminal is missing.</summary>
         public static void Open(string title, string program, string arguments)
@@ -29,34 +50,54 @@ namespace Roda.Machines
             if (wt != null)
             {
                 string safeTitle = (title ?? "").Replace("\"", "'").Replace(";", ",");
-                Process.Start(new ProcessStartInfo(wt, $"-w new new-tab --title \"{safeTitle}\" {program} {arguments}") { UseShellExecute = true });
+                string safeArgs = EscapeWtArg(arguments);
+                using var p = Process.Start(new ProcessStartInfo(wt, $"-w new new-tab --title \"{safeTitle}\" {QuoteArg(program)} {safeArgs}") { UseShellExecute = true });
             }
             else
             {
-                Process.Start(new ProcessStartInfo(program, arguments) { UseShellExecute = true });
+                using var p = Process.Start(new ProcessStartInfo(program, arguments) { UseShellExecute = true });
             }
         }
 
+        /// <summary>Runs a console program with an explicit argument list, safely escaping Windows Terminal delimiters.</summary>
+        public static void Open(string title, string program, params string[] args)
+        {
+            string joined = string.Join(" ", (args ?? Array.Empty<string>()).Select(QuoteArg));
+            Open(title, program, joined);
+        }
+
         /// <summary>Runs a program hidden and returns what it wrote (stdout), read with the given encoding.</summary>
-        public static string Capture(string program, string arguments, Encoding encoding, int timeoutMs = 8000)
+        public static string Capture(string program, string arguments, Encoding encoding, int timeoutMs = 8000) =>
+            CaptureCore(new ProcessStartInfo(program, arguments), encoding, timeoutMs);
+
+        /// <summary>Runs a program hidden with an explicit argument list and returns stdout.</summary>
+        public static string Capture(string program, IEnumerable<string> arguments, Encoding encoding, int timeoutMs = 8000)
+        {
+            var psi = new ProcessStartInfo(program);
+            foreach (string a in arguments ?? Array.Empty<string>()) psi.ArgumentList.Add(a);
+            return CaptureCore(psi, encoding, timeoutMs);
+        }
+
+        private static string CaptureCore(ProcessStartInfo psi, Encoding encoding, int timeoutMs)
         {
             try
             {
-                using var p = Process.Start(new ProcessStartInfo(program, arguments)
-                {
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    StandardOutputEncoding = encoding,
-                });
+                psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
+                psi.RedirectStandardOutput = true;
+                psi.RedirectStandardError = true;
+                psi.StandardOutputEncoding = encoding;
+                using var p = Process.Start(psi);
+                if (p == null) return null;
                 var output = p.StandardOutput.ReadToEndAsync();
+                var error = p.StandardError.ReadToEndAsync();
                 if (!p.WaitForExit(timeoutMs))
                 {
                     try { p.Kill(); } catch { }
                     return null;
                 }
-                return output.Result;
+                _ = error.GetAwaiter().GetResult();
+                return output.GetAwaiter().GetResult();
             }
             catch
             {
@@ -112,15 +153,18 @@ namespace Roda.Machines
 
         /// <summary>WSL's Connect: Windows Terminal with the distribution, in its home folder. Starts it if stopped.</summary>
         public static void Connect(Machine m) =>
-            Terminal.Open(m.DisplayName, "wsl.exe", $"-d {m.InternalName} --cd ~");
+            Terminal.Open(m.DisplayName, "wsl.exe", "-d", m.InternalName, "--cd", "~");
 
         /// <summary>Stops one distribution ("wsl --terminate"); the others keep running.</summary>
         public static void Stop(Machine m) =>
-            Terminal.Capture(WslPath, $"--terminate {m.InternalName}", Encoding.Unicode, 20000);
+            Terminal.Capture(WslPath, new[] { "--terminate", m.InternalName }, Encoding.Unicode, 20000);
 
         /// <summary>Its files in Explorer (\\wsl.localhost\name).</summary>
-        public static void OpenFiles(Machine m) =>
-            Process.Start(new ProcessStartInfo(@"\\wsl.localhost\" + m.InternalName) { UseShellExecute = true });
+        public static void OpenFiles(Machine m)
+        {
+            if (string.IsNullOrWhiteSpace(m?.InternalName) || m.InternalName.IndexOfAny(new[] { '\\', '/', ':' }) >= 0) return;
+            using var p = Process.Start(new ProcessStartInfo(@"\\wsl.localhost\" + m.InternalName) { UseShellExecute = true });
+        }
     }
 
     /// <summary>1943A: Windows Sandbox through wsb.exe (Windows 11 24H2 and later), shown only when the feature is on.</summary>
@@ -150,10 +194,16 @@ namespace Roda.Machines
         /// <summary>Starts a sandbox and returns its id (null on failure).</summary>
         public static string Start() => SandboxParse.Ids(Terminal.Capture(WsbPath, "start", Encoding.UTF8, 120000)).FirstOrDefault();
 
-        public static void Connect(string id) =>
-            Process.Start(new ProcessStartInfo(WsbPath, $"connect --id {id}") { UseShellExecute = false, CreateNoWindow = true });
+        public static void Connect(string id)
+        {
+            var psi = new ProcessStartInfo(WsbPath) { UseShellExecute = false, CreateNoWindow = true };
+            psi.ArgumentList.Add("connect");
+            psi.ArgumentList.Add("--id");
+            psi.ArgumentList.Add(id);
+            using var p = Process.Start(psi);
+        }
 
-        public static void Stop(string id) => Terminal.Capture(WsbPath, $"stop --id {id}", Encoding.UTF8, 60000);
+        public static void Stop(string id) => Terminal.Capture(WsbPath, new[] { "stop", "--id", id }, Encoding.UTF8, 60000);
     }
 
     public static class Remote
@@ -163,23 +213,45 @@ namespace Roda.Machines
         /// <summary>Where Roda keeps its own .rdp files (2114A); set by the host (beside machines.json).</summary>
         public static string RdpFolder { get; set; }
 
+        /// <summary>2898B: what every outgoing Remote Desktop entry uses unless it was opened from an .rdp file of its
+        /// own; set by the host from the saved list.</summary>
+        public static RdpDefaults Defaults { get; set; }
+
         /// <summary>1810C step 1: Windows' own Remote Desktop Connection. An .rdp file in Documents it came from is
         /// opened as it is; otherwise Roda's own .rdp file for the computer (2114A: address and user name from Roda's
         /// list, no password; the rest is whatever Remote Desktop Connection saved there).</summary>
+        private static string SafeRdpSubfolder(string id)
+        {
+            if (string.IsNullOrEmpty(RdpFolder) || string.IsNullOrWhiteSpace(id)) return null;
+            if (id.IndexOfAny(new[] { '\\', '/', ':', '*' , '?' }) >= 0 || id == "." || id == "..") return null;
+            string root = Path.GetFullPath(RdpFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string full = Path.GetFullPath(Path.Combine(RdpFolder, id));
+            if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return null;
+            return full;
+        }
+
         public static void ConnectRdp(RemoteComputer pc)
         {
             if (!string.IsNullOrWhiteSpace(pc.RdpFile) && File.Exists(pc.RdpFile))
             {
-                Process.Start(new ProcessStartInfo(MstscPath, "\"" + pc.RdpFile + "\"") { UseShellExecute = true });
+                var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
+                psi.ArgumentList.Add(pc.RdpFile);
+                using var p = Process.Start(psi);
                 return;
             }
             if (!string.IsNullOrEmpty(RdpFolder))
             {
                 string file = WriteOwnRdpFile(pc);
-                Process.Start(new ProcessStartInfo(MstscPath, "\"" + file + "\"") { UseShellExecute = true });
+                var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
+                psi.ArgumentList.Add(file);
+                using var p = Process.Start(psi);
                 return;
             }
-            Process.Start(new ProcessStartInfo(MstscPath, "/v:" + pc.Address) { UseShellExecute = true });
+            {
+                var psi = new ProcessStartInfo(MstscPath) { UseShellExecute = false };
+                psi.ArgumentList.Add("/v:" + pc.Address);
+                using var p = Process.Start(psi);
+            }
         }
 
         /// <summary>Writes Roda's own .rdp file for a computer and returns its path. 10 Dec 2026: a folder per computer
@@ -188,7 +260,8 @@ namespace Roda.Machines
         /// renamed), or the old "&lt;id&gt;.rdp" beside the folders, gives its settings and goes.</summary>
         public static string WriteOwnRdpFile(RemoteComputer pc)
         {
-            string folder = Path.Combine(RdpFolder, pc.Id);
+            string folder = SafeRdpSubfolder(pc?.Id)
+                ?? throw new ArgumentException("Invalid remote computer identifier.", nameof(pc));
             Directory.CreateDirectory(folder);
             string file = Path.Combine(folder, RemoteParse.RdpFileName(pc));
             var older = new List<string>();
@@ -200,7 +273,7 @@ namespace Roda.Machines
                 older.Add(other);
             }
             // mstsc writes its .rdp files as UTF-16; reading takes either, writing keeps UTF-16
-            File.WriteAllText(file, RemoteParse.RdpFileText(existing, pc.Address, pc.User), Encoding.Unicode);
+            File.WriteAllText(file, RemoteParse.RdpFileText(existing, pc.Address, pc.User, Defaults), Encoding.Unicode);
             foreach (var other in older)
             {
                 try { File.Delete(other); } catch { }
@@ -213,8 +286,8 @@ namespace Roda.Machines
         {
             try
             {
-                if (string.IsNullOrEmpty(RdpFolder) || string.IsNullOrWhiteSpace(pc?.Id)) return;
-                string folder = Path.Combine(RdpFolder, pc.Id);
+                string folder = SafeRdpSubfolder(pc?.Id);
+                if (folder == null) return;
                 if (Directory.Exists(folder)) Directory.Delete(folder, true);
                 string old = Path.Combine(RdpFolder, pc.Id + ".rdp");
                 if (File.Exists(old)) File.Delete(old);
@@ -285,14 +358,42 @@ namespace Roda.Machines
             return list;
         }
 
-        /// <summary>1811B: Windows' own ssh in Windows Terminal.</summary>
-        public static void ConnectSsh(RemoteComputer pc) =>
-            Terminal.Open(string.IsNullOrWhiteSpace(pc.Name) ? pc.Address : pc.Name, "ssh.exe", RemoteParse.SshTarget(pc));
+        internal static bool IsSafeSshToken(string token) =>
+            !string.IsNullOrWhiteSpace(token)
+            && token[0] != '-'
+            && !token.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c == ';' || c == '"' || c == '\'');
 
-        public static void Connect(RemoteComputer pc)
+        /// <summary>1811B: Windows' own ssh in Windows Terminal.</summary>
+        public static void ConnectSsh(RemoteComputer pc)
         {
-            if (pc.Kind == MachineKind.Ssh) ConnectSsh(pc);
-            else ConnectRdp(pc);
+            if (pc == null) return;
+            var args = new List<string>();
+            if (!string.IsNullOrWhiteSpace(pc.SshAlias))
+            {
+                if (!IsSafeSshToken(pc.SshAlias)) return;
+                args.Add("--");
+                args.Add(pc.SshAlias);
+            }
+            else
+            {
+                string addr = (pc.Address ?? "").Trim();
+                if (!IsSafeSshToken(addr)) return;
+                if (pc.Port > 0 && pc.Port != 22 && pc.Port <= 65535)
+                {
+                    args.Add("-p");
+                    args.Add(pc.Port.ToString());
+                }
+                string dest = addr;
+                if (!string.IsNullOrWhiteSpace(pc.User))
+                {
+                    string user = pc.User.Trim();
+                    if (!IsSafeSshToken(user)) return;
+                    dest = user + "@" + addr;
+                }
+                args.Add("--");
+                args.Add(dest);
+            }
+            Terminal.Open(string.IsNullOrWhiteSpace(pc.Name) ? pc.Address : pc.Name, "ssh.exe", args.ToArray());
         }
     }
 

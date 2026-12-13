@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Roda.Search.Shell"
+        xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
         Title="Roda search"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -100,42 +101,56 @@
                    Fill="#55000000"
                    MouseLeftButtonDown="Dim_MouseLeftButtonDown" />
 
-        <Border x:Name="SearchPanel"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Width="960"
-                Height="640"
-                Background="{DynamicResource ResourceKey=SearchResultBackground0}"
-                BorderBrush="{DynamicResource ResourceKey=MenuBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="16"
-                RenderTransformOrigin="0.5,0.5">
-            <Border.RenderTransform>
+        <!-- 2881A (13 Dec 2026): 6 px cut corners and top thin double line, matching Roda's menus and panels -->
+        <deco:DecoBorder x:Name="SearchPanel"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         Width="960"
+                         Height="640"
+                         Background="{DynamicResource ResourceKey=SearchResultBackground0}"
+                         BorderBrush="{DynamicResource ResourceKey=MenuBorderBrush}"
+                         BorderThickness="1"
+                         CornerRadius="6"
+                         ClipContent="True"
+                         Rule="{DynamicResource ResourceKey=MenuBorderBrush}"
+                         RuleEdge="Top"
+                         RenderTransformOrigin="0.5,0.5">
+            <deco:DecoBorder.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform x:Name="PanelScale" />
                     <TranslateTransform x:Name="PanelMove" />
                 </TransformGroup>
-            </Border.RenderTransform>
-            <Border.Effect>
+            </deco:DecoBorder.RenderTransform>
+            <deco:DecoBorder.Effect>
                 <DropShadowEffect BlurRadius="40"
                                   ShadowDepth="8"
                                   Opacity="0.5" />
-            </Border.Effect>
+            </deco:DecoBorder.Effect>
             <DockPanel>
                 <Border DockPanel.Dock="Top"
                         Background="{DynamicResource ResourceKey=SearchTitleBackground}"
-                        CornerRadius="15,15,0,0"
+                        BorderBrush="{DynamicResource ResourceKey=MenuBorderBrush}"
+                        BorderThickness="0,0,0,1"
                         Padding="28,22,24,22">
                     <DockPanel>
-                        <Image DockPanel.Dock="Left"
-                               Source="{DynamicResource SearchIcon}"
-                               Width="52"
-                               Height="30"
-                               Margin="0,0,16,0" />
+                        <!-- crisp vector magnifying glass in the bar's text colour (was a stretched raster PNG) -->
+                        <Viewbox DockPanel.Dock="Left"
+                                 Width="28"
+                                 Height="28"
+                                 Margin="0,0,18,0"
+                                 VerticalAlignment="Center">
+                            <Path Data="M10.5,3 A7.5,7.5 0 1 1 10.49,3 Z M16,16 L21,21"
+                                  Width="24"
+                                  Height="24"
+                                  Stroke="{DynamicResource ResourceKey=SearchTitleText}"
+                                  StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round" />
+                        </Viewbox>
                         <!-- the name searchStr is used by the theme's clear-button style -->
                         <Button DockPanel.Dock="Right"
                                 Style="{StaticResource SearchTextBoxClearButton}"
-                                Content="r"
+                                AutomationProperties.Name="Clear search"
                                 Name="btnClearSearch"
                                 VerticalAlignment="Center"
                                 Margin="12,0,0,0"
@@ -150,6 +165,7 @@
                                        Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
                                        Text="Programs, files, machines and the clock" />
                             <TextBox Name="searchStr"
+                                     AutomationProperties.Name="Search programs, files, machines and the clock"
                                      FontSize="30"
                                      FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                      Background="Transparent"
@@ -185,33 +201,22 @@
                         </Viewbox.RenderTransform>
                         <local:PocketCalculator x:Name="calc" />
                     </Viewbox>
-                    <!-- shown while the field is empty: what can be typed here -->
+                    <!-- 2882B (13 Dec 2026): quiet 3-line cheatsheet while the field is empty; plain-word commands work without a leading space -->
                     <StackPanel x:Name="pnlHelp"
                                 Margin="36,30,36,20"
-                                MaxWidth="640"
+                                MaxWidth="680"
                                 HorizontalAlignment="Left">
                         <TextBlock Style="{StaticResource HintText}"
-                                   Text="Type a few letters of a program, a file or a folder. Enter opens the chosen row, or the search window with every match." />
+                                   x:Name="txtHelpFind">
+                            <Run Text="Find:" FontWeight="SemiBold" Foreground="{DynamicResource ResourceKey=SearchResultText}" /><Run Text=" any program, open window, file, folder, or machine." />
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource HintText}">
+                            <Run Text="Calculate:" FontWeight="SemiBold" Foreground="{DynamicResource ResourceKey=SearchResultText}" /><Run Text=" 250*1,08 · (2+3)^2 · sqrt(2) — Enter copies the answer." />
+                        </TextBlock>
                         <TextBlock Style="{StaticResource HintText}"
-                                   Text="Type part of a window's title or its program's name to switch to it, on whichever desktop it is." />
-                        <TextBlock Style="{StaticResource HintText}"
-                                   Text="Sums are worked out as you type: 250*1,08 or (2+3)^2 or sqrt(2). Enter copies the answer." />
-                        <TextBlock Style="{StaticResource HintText}"
-                                   x:Name="txtHelpVolume"
-                                   Text="vol 40 sets the volume to 40 %, vol 0 mutes and vol 100 is full." />
-                        <TextBlock Style="{StaticResource HintText}"
-                                   x:Name="txtHelpSettings"
-                                   Text="bri 60 sets the screen brightness, airplane on and airplane off switch airplane mode." />
-                        <TextBlock Style="{StaticResource HintText}"
-                                   x:Name="txtHelpRadios"
-                                   Text="wifi on, wifi off, bluetooth on and bluetooth off switch those radios." />
-                        <TextBlock Style="{StaticResource HintText}"
-                                   x:Name="txtHelpDark"
-                                   Text="dark mode on and dark mode off switch Windows and Roda between dark and light." />
-                        <TextBlock Style="{StaticResource HintText}"
-                                   Text="A space first makes it a command: &quot; timer 25&quot;, &quot; stopwatch&quot;, &quot; until 24.12&quot;, &quot; task Call the bank&quot;." />
-                        <TextBlock Style="{StaticResource HintText}"
-                                   Text="Up and Down choose a row. Alt+Space or a click outside closes the search." />
+                                   x:Name="txtHelpAct">
+                            <Run Text="Act:" FontWeight="SemiBold" Foreground="{DynamicResource ResourceKey=SearchResultText}" /><Run Text=" timer 25 · stopwatch · until 24.12 · task Call the bank · vol 40 · bri 60 · wifi off · dark mode." />
+                        </TextBlock>
                     </StackPanel>
                     <ListView BorderThickness="0"
                               Background="{x:Null}"
@@ -235,22 +240,26 @@
                                     <Setter.Value>
                                         <ControlTemplate TargetType="{x:Type ListViewItem}">
                                             <Border x:Name="Border"
-                                                    BorderThickness="0"
+                                                    BorderThickness="3,0,0,0"
+                                                    BorderBrush="Transparent"
                                                     Background="Transparent">
                                                 <ContentPresenter VerticalAlignment="Stretch" />
                                             </Border>
                                             <ControlTemplate.Triggers>
-                                                <Trigger Property="IsSelected"
-                                                         Value="True">
-                                                    <Setter TargetName="Border"
-                                                            Property="Background"
-                                                            Value="{DynamicResource ResourceKey=SearchResultHover}" />
-                                                </Trigger>
                                                 <Trigger Property="IsMouseOver"
                                                          Value="True">
                                                     <Setter TargetName="Border"
                                                             Property="Background"
                                                             Value="{DynamicResource ResourceKey=SearchResultHover}" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected"
+                                                         Value="True">
+                                                    <Setter TargetName="Border"
+                                                            Property="Background"
+                                                            Value="{DynamicResource ResourceKey=SearchResultHover}" />
+                                                    <Setter TargetName="Border"
+                                                            Property="BorderBrush"
+                                                            Value="{DynamicResource ResourceKey=RodaAccent}" />
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -277,6 +286,6 @@
                     </ListView>
                 </Grid>
             </DockPanel>
-        </Border>
+        </deco:DecoBorder>
     </Grid>
 </Window>

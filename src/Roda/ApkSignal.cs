@@ -17,6 +17,7 @@ namespace Roda
     {
         private const string EventName = "Roda.AddApk";   // this session only, like the quit event
 
+        private static readonly object _takeLock = new object();
         private static EventWaitHandle _event;
         private static RegisteredWaitHandle _wait;
 
@@ -57,21 +58,24 @@ namespace Roda
         private static List<string> Take()
         {
             var list = new List<string>();
-            try
+            lock (_takeLock)
             {
-                if (!Directory.Exists(QueueFolder)) return list;
-                foreach (string f in Directory.GetFiles(QueueFolder, "*.txt").OrderBy(File.GetCreationTimeUtc))
+                try
                 {
-                    try
+                    if (!Directory.Exists(QueueFolder)) return list;
+                    foreach (string f in Directory.GetFiles(QueueFolder, "*.txt").OrderBy(File.GetCreationTimeUtc))
                     {
-                        string apk = File.ReadAllText(f).Trim();
-                        File.Delete(f);
-                        if (apk.EndsWith(".apk", StringComparison.OrdinalIgnoreCase) && File.Exists(apk)) list.Add(apk);
+                        try
+                        {
+                            string apk = File.ReadAllText(f).Trim();
+                            File.Delete(f);
+                            if (apk.EndsWith(".apk", StringComparison.OrdinalIgnoreCase) && File.Exists(apk)) list.Add(apk);
+                        }
+                        catch { }
                     }
-                    catch { }
                 }
+                catch { }
             }
-            catch { }
             return list;
         }
     }

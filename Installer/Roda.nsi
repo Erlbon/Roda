@@ -120,13 +120,13 @@ Section /o "Start Roda when I sign in (beside Explorer)" secStartup
   ; the Run key itself where Windows refuses the task
   ExecWait '"$INSTDIR\Roda.exe" /signin-start=on' $0
   ${If} $0 != "0"
-    WriteRegStr HKCU "${RUNKEY}" "Roda" "$INSTDIR\Roda.exe"
+    WriteRegStr HKCU "${RUNKEY}" "Roda" '"$INSTDIR\Roda.exe"'
   ${EndIf}
 SectionEnd
 
 Section /o "Make Roda my logon shell (in place of Explorer)" secShell
   ; the same as the Start-menu item and Roda's settings: only the current user's Shell value
-  WriteRegStr HKCU "${WINLOGON}" "Shell" "$INSTDIR\Roda.exe"
+  WriteRegStr HKCU "${WINLOGON}" "Shell" '"$INSTDIR\Roda.exe"'
   ExecWait '"$INSTDIR\Roda.exe" /signin-start=off'
   DeleteRegValue HKCU "${RUNKEY}" "Roda"
   DeleteRegValue HKCU "${RUNKEY}" "CairoShell"
@@ -160,9 +160,14 @@ Function CloseRodaIfRunning
     Quit
   close:
     DetailPrint "Closing Roda"
-    ; every Roda.exe at once: the shell and its watchdog (card 482). The watchdog waits 5 s before restarting a
-    ; vanished Roda, so it is gone before it could start the old copy again.
-    nsExec::Exec 'taskkill.exe /F /IM Roda.exe'
+    ; Ask Roda to quit cleanly first so Explorer's taskbar and settings are restored, then force-close any stragglers.
+    IfFileExists "$INSTDIR\Roda.exe" 0 forceClose
+      nsExec::Exec /TIMEOUT=4000 '"$INSTDIR\Roda.exe" /quit'
+      Pop $0
+      Sleep 500
+    forceClose:
+    ; every remaining Roda.exe at once: the shell and its watchdog (card 482).
+    nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM Roda.exe'
     Pop $0
     Sleep 1500
   done:
@@ -178,7 +183,12 @@ Section "Uninstall"
     MessageBox MB_OKCANCEL|MB_ICONQUESTION "Roda is running and will be closed now." /SD IDOK IDOK closeIt
     Quit
   closeIt:
-    nsExec::Exec 'taskkill.exe /F /IM Roda.exe'
+    IfFileExists "$INSTDIR\Roda.exe" 0 forceCloseUn
+      nsExec::Exec /TIMEOUT=4000 '"$INSTDIR\Roda.exe" /quit'
+      Pop $0
+      Sleep 500
+    forceCloseUn:
+    nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM Roda.exe'
     Pop $0
     Sleep 1500
   notRunning:
@@ -210,14 +220,18 @@ Section "Uninstall"
   StrCpy $3 "0"
   IfFileExists "$PROGRAMFILES64\Roda\SearchHost\*.*" 0 +2
     StrCpy $3 "1"
-  nsExec::Exec 'schtasks.exe /query /tn "Roda search"'
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /query /tn "Roda search"'
   Pop $0
   ${If} $0 == "0"
     StrCpy $3 "1"
   ${EndIf}
+  ; Prefer the administrator-protected copy in %ProgramFiles%\Roda\SearchHost so uninstall does not elevate a user-writable binary.
   ${If} $3 == "1"
-  ${AndIf} ${FileExists} "$INSTDIR\RodaSearchHost.exe"
-    ExecShellWait "runas" "$INSTDIR\RodaSearchHost.exe" "--uninstall"
+    ${If} ${FileExists} "$PROGRAMFILES64\Roda\SearchHost\RodaSearchHost.exe"
+      ExecShellWait "runas" "$PROGRAMFILES64\Roda\SearchHost\RodaSearchHost.exe" "--uninstall"
+    ${ElseIf} ${FileExists} "$INSTDIR\RodaSearchHost.exe"
+      ExecShellWait "runas" "$INSTDIR\RodaSearchHost.exe" "--uninstall"
+    ${EndIf}
   ${EndIf}
 
   ; 11 Dec 2026: one's own mouse cursors come back, if Roda's are in use (their files go with Roda's folder)
@@ -231,8 +245,10 @@ Section "Uninstall"
   DeleteRegKey HKCU "${UNINSTKEY}"
   DeleteRegKey HKCU "Software\Roda"
   RMDir /r "$SMPROGRAMS\Roda"
-  ; the install folder is Roda's own (it cannot be chosen), so removing all of it is safe
-  RMDir /r "$INSTDIR"
+  ; Guard against tampered Install_Dir / /D= pointing outside a Roda folder
+  ${If} ${FileExists} "$INSTDIR\Roda.exe"
+    RMDir /r "$INSTDIR"
+  ${EndIf}
 SectionEnd
 
 ; 2674A (11 Dec 2026): the Spoke Manager keeps %LOCALAPPDATA%\Roda\parts-outside.txt (UTF-16LE, CRLF), listing what it
@@ -255,9 +271,15 @@ Function un.PartsOutside
     Call un.TrimNewLine
     Pop $R1
     StrCpy $R2 $R1 5
-    StrCmp $R2 "name=" 0 names
+    StrCmp $R2 "name=" 0 checkFolderLine
     StrCpy $R3 $R1 "" 5
     StrCpy $R6 "$R6$\r$\n    $R3"
+    Goto names
+  checkFolderLine:
+    StrCpy $R2 $R1 7
+    StrCmp $R2 "folder=" 0 names
+    StrCpy $R3 $R1 "" 7
+    StrCpy $R6 "$R6 ($R3)"
     Goto names
   namesDone:
   FileClose $R0
@@ -278,11 +300,22 @@ Function un.PartsOutside
     StrCpy $R2 $R1 7
     StrCmp $R2 "folder=" 0 notFolder
       StrCpy $R3 $R1 "" 7
-      ; only a full path deeper than a drive's root (C:\x at least)
-      StrLen $R4 $R3
-      IntCmp $R4 4 items items
-      StrCpy $R2 $R3 1 1
-      StrCmp $R2 ":" 0 items
+      ; Reject path traversal segments ("..")
+      Push $R3
+      Push ".."
+      Call un.StrContains
+      Pop $R4
+      StrCmp $R4 "1" items
+      ; Only allow deleting folders directly beneath %LOCALAPPDATA%\Programs\ or %LOCALAPPDATA%\Roda\
+      StrLen $R4 "$LOCALAPPDATA\Programs\"
+      StrCpy $R2 $R3 $R4
+      StrCmp $R2 "$LOCALAPPDATA\Programs\" folderAllowed
+      StrLen $R4 "$LOCALAPPDATA\Roda\"
+      StrCpy $R2 $R3 $R4
+      StrCmp $R2 "$LOCALAPPDATA\Roda\" folderAllowed items
+      folderAllowed:
+      StrLen $R2 $R3
+      IntCmp $R2 $R4 items items
       DetailPrint "Removing $R3"
       RMDir /r "$R3"
       Goto items

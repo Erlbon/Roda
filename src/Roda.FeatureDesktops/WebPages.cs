@@ -162,11 +162,21 @@ namespace Roda.FeatureDesktops
         public static LinkVerdict Decide(string pageAddress, string target, bool userClicked, bool redirect)
         {
             if (!Uri.TryCreate(target ?? "", UriKind.Absolute, out Uri u)) return LinkVerdict.Stay;
-            if (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps)
-                return u.Scheme == "about" || u.Scheme == "data" || u.Scheme == "blob" ? LinkVerdict.Stay : LinkVerdict.ToBrowser;
+            if (u.Scheme == "about" || u.Scheme == "data" || u.Scheme == "blob") return LinkVerdict.Stay;
             if (redirect || !userClicked) return LinkVerdict.Stay;
+            if (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps)
+                return u.Scheme.Equals(Uri.UriSchemeMailto, StringComparison.OrdinalIgnoreCase) ? LinkVerdict.ToBrowser : LinkVerdict.Stay;
             if (SameSite(pageAddress, target) || LooksLikeSignIn(target)) return LinkVerdict.Stay;
             return LinkVerdict.ToBrowser;
+        }
+
+        /// <summary>True only for schemes safe to hand off to Windows' default handler (http, https, mailto).</summary>
+        public static bool IsSafeExternalScheme(string address)
+        {
+            if (!Uri.TryCreate(address ?? "", UriKind.Absolute, out Uri u)) return false;
+            return u.Scheme == Uri.UriSchemeHttp
+                || u.Scheme == Uri.UriSchemeHttps
+                || u.Scheme.Equals(Uri.UriSchemeMailto, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>2280B: a link that asks for a new window opens in the browser, unless it is a sign-in (those

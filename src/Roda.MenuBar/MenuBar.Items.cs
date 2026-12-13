@@ -131,7 +131,8 @@ namespace Roda.MenuBar
         /// <summary>True when the click was on the bar itself, not on a menu, an item or a stack.</summary>
         private bool IsEmptyPartOfBar(DependencyObject source)
         {
-            for (DependencyObject d = source; d != null; d = VisualTreeHelper.GetParent(d) ?? LogicalTreeHelper.GetParent(d))
+            for (DependencyObject d = source; d != null;
+                d = (d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : null) ?? LogicalTreeHelper.GetParent(d))
             {
                 if (d is MenuItem || d is ButtonBase || d is TextBoxBase) return false;
                 if (d is FrameworkElement fe && fe.Parent == MenuExtrasHost) return false;

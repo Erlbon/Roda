@@ -103,6 +103,9 @@ namespace Roda.Machines
         /// <summary>An .rdp file it came from, opened as it is.</summary>
         public string RdpFile { get; set; }
 
+        /// <summary>The program it opens with (<see cref="ClientProgram.Id"/>), or null for the default of its protocol (2897A).</summary>
+        public string OpenWith { get; set; }
+
         public MachineKind Kind => string.Equals(Protocol, "ssh", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ssh : MachineKind.Rdp;
     }
 }

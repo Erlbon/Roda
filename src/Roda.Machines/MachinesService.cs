@@ -234,7 +234,7 @@ namespace Roda.Machines
                     default:
                         // a Remote Desktop window that is open already comes to the front: a second mstsc to the
                         // same computer would take over the session and close the first window
-                        if (!Remote.ShowConnection(m)) Remote.Connect(m.Remote);
+                        if (!Remote.ShowConnection(m)) ClientPrograms.Open(m.Remote, ClientPrograms.Choose(m.Remote, Store.Data, ClientPrograms.IsOnThisPc));
                         break;
                 }
             }

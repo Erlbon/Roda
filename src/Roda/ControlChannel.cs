@@ -99,7 +99,7 @@ namespace Roda
         private readonly DateTime _started = DateTime.Now;
         private Thread _thread;
         private volatile bool _running;
-        private NamedPipeServerStream _waiting;
+        private volatile NamedPipeServerStream _waiting;
 
         private ControlServer(RodaApplication app, Common.Settings settings)
         {
@@ -192,10 +192,10 @@ namespace Roda
                 }
 
                 // everything else reads or changes Roda's windows: on the UI thread, with a time limit
-                object result = null;
-                var op = System.Windows.Application.Current.Dispatcher.InvokeAsync(() => result = ControlCommands.Run(cmd, args, this));
+                var op = System.Windows.Application.Current.Dispatcher.InvokeAsync(() => ControlCommands.Run(cmd, args, this));
                 if (op.Wait(TimeSpan.FromSeconds(10)) != System.Windows.Threading.DispatcherOperationStatus.Completed)
                     return Fail("Roda's window thread did not answer within 10 seconds (busy or hung).");
+                object result = op.Task.GetAwaiter().GetResult();
                 return Ok(result);
             }
             catch (ControlException ex) { return Fail(ex.Message); }

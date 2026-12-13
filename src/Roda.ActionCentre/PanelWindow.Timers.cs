@@ -89,12 +89,20 @@ namespace Roda.ActionCentre
                 _dayButtons[i].SetResourceReference(StyleProperty, "DayToggle");
             }
 
-            T.Changed += (s, e) => Dispatcher.BeginInvoke(new Action(RefreshTimers));
-            _options.ClockCountsChanged += (s, e) => Dispatcher.BeginInvoke(new Action(() =>
+            EventHandler onTimersChanged = (s, e) => Dispatcher.BeginInvoke(new Action(RefreshTimers));
+            EventHandler onClockCountsChanged = (s, e) => Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (_blockOpen && _tab == TimersTab.Counts) RefreshTimers();
             }));
+            T.Changed += onTimersChanged;
+            _options.ClockCountsChanged += onClockCountsChanged;
             _timersTick.Tick += (s, e) => UpdateTimerTexts();
+            Closed += (s, e) =>
+            {
+                _timersTick.Stop();
+                T.Changed -= onTimersChanged;
+                _options.ClockCountsChanged -= onClockCountsChanged;
+            };
             RefreshTimers();
         }
 

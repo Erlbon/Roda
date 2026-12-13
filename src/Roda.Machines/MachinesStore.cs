@@ -33,6 +33,12 @@ namespace Roda.Machines
 
         /// <summary>A QEMU on the PC picked in Settings (2630A), or null for Roda's own in C:\Roda\QEMU.</summary>
         public string QemuPath { get; set; }
+
+        /// <summary>Protocol ("rdp", "ssh") to the <see cref="ClientProgram.Id"/> its computers open with (2897A).</summary>
+        public Dictionary<string, string> DefaultPrograms { get; set; } = new Dictionary<string, string>();
+
+        /// <summary>2898B: the outgoing Remote Desktop defaults.</summary>
+        public RdpDefaults RdpDefaults { get; set; } = new RdpDefaults();
     }
 
     public sealed class MachinesStore
@@ -64,6 +70,8 @@ namespace Roda.Machines
                         data.Tags ??= new Dictionary<string, List<string>>();
                         data.RodaNames ??= new Dictionary<string, string>();
                         data.QemuFolders ??= new List<string>();
+                        data.DefaultPrograms ??= new Dictionary<string, string>();
+                        data.RdpDefaults ??= new RdpDefaults();
                         MigrateFolders(data);
                         return data;
                     }
@@ -114,11 +122,14 @@ namespace Roda.Machines
         /// <summary>Puts the Roda name and tags on each machine.</summary>
         public void Apply(IEnumerable<Machine> machines)
         {
-            foreach (var m in machines)
+            lock (_lock)
             {
-                // a remote computer's Roda name is its name in Roda's list (1847C); its address shows on hover
-                m.RodaName = m.Remote != null ? m.Remote.Name : Data.RodaNames.TryGetValue(m.Id, out var name) ? name : null;
-                m.Tags = Data.Tags.TryGetValue(m.Id, out var tags) ? new List<string>(tags) : new List<string>();
+                foreach (var m in machines)
+                {
+                    // a remote computer's Roda name is its name in Roda's list (1847C); its address shows on hover
+                    m.RodaName = m.Remote != null ? m.Remote.Name : Data.RodaNames.TryGetValue(m.Id, out var name) ? name : null;
+                    m.Tags = Data.Tags.TryGetValue(m.Id, out var tags) ? new List<string>(tags) : new List<string>();
+                }
             }
         }
 

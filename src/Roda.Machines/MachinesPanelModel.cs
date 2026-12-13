@@ -12,7 +12,7 @@ namespace Roda.Machines
     public enum PanelBoxKind { VirtualMachines, All, Outgoing, Incoming, Tools }
 
     /// <summary>A line of Tools that does something when clicked.</summary>
-    public enum PanelTool { SwitchOnWhpx, AllowHyperV, RodaQemu, QemuSettings, HyperVManager }
+    public enum PanelTool { SwitchOnWhpx, AllowHyperV, RodaQemu, QemuSettings, HyperVManager, RemoteDesktopSetup, Program }
 
     public sealed class PanelLine
     {
@@ -22,8 +22,11 @@ namespace Roda.Machines
         /// <summary>The words of a line that is not a machine's.</summary>
         public string Text { get; set; }
 
-        /// <summary>What a click on a tool line does; null on a note or an Incoming line.</summary>
+        /// <summary>What a click on a tool line does; null on a note; on the Incoming Remote Desktop line it opens the setup window.</summary>
         public PanelTool? Tool { get; set; }
+
+        /// <summary>For <see cref="PanelTool.Program"/>: the <see cref="ClientProgram.Id"/> it starts.</summary>
+        public string ProgramId { get; set; }
 
         /// <summary>A line that mends something (drawn to be noticed).</summary>
         public bool IsFix { get; set; }
@@ -87,6 +90,9 @@ namespace Roda.Machines
 
         /// <summary>Hyper-V Manager is on this PC (a file check, so the caller makes it).</summary>
         public bool HyperVManagerPresent { get; set; }
+
+        /// <summary>The <see cref="ClientProgram.Id"/>s of the programs found on this PC (the caller looks).</summary>
+        public ISet<string> ProgramsFound { get; set; } = new HashSet<string>();
     }
 
     public static class MachinesPanelModel
@@ -139,7 +145,7 @@ namespace Roda.Machines
             if (!narrowed)
             {
                 view.Band = shown.Where(m => !m.IsRemote && m.State != MachineState.Off && m.State != MachineState.Saved && m.State != MachineState.Unknown).ToList();
-                var tools = ToolLines(snap, q.HyperVManagerPresent);
+                var tools = ToolLines(snap, q.HyperVManagerPresent, q.ProgramsFound);
                 if (tools.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tools, Heading = L("Tools"), Lines = tools });
             }
 
@@ -160,6 +166,7 @@ namespace Roda.Machines
                 {
                     Incoming = true,
                     Text = L("Remote Desktop"),
+                    Tool = PanelTool.RemoteDesktopSetup,
                     On = on,
                     HasDot = true,
                     Marks = new List<string> { "RDP", on ? L("on, port {0}", snap.RemoteDesktopPort) : L("off") },
@@ -179,7 +186,7 @@ namespace Roda.Machines
             return lines;
         }
 
-        private static List<PanelLine> ToolLines(MachinesSnapshot snap, bool hyperVManagerPresent)
+        private static List<PanelLine> ToolLines(MachinesSnapshot snap, bool hyperVManagerPresent, ISet<string> programsFound)
         {
             var lines = new List<PanelLine>();
             bool qemuCan = snap.Qemu != null || snap.WhpxOn || snap.QemuMachines.Count > 0;
@@ -217,6 +224,12 @@ namespace Roda.Machines
             if (snap.HyperV != HyperVAvailability.NotInstalled && hyperVManagerPresent)
             {
                 lines.Add(new PanelLine { Text = L("Hyper-V Manager"), Tool = PanelTool.HyperVManager });
+            }
+            lines.Add(new PanelLine { Text = L("Remote Desktop setup..."), Tool = PanelTool.RemoteDesktopSetup });
+            // 2897A: programs that handle several protocols themselves are lines here, when they are on the PC
+            foreach (var p in ClientPrograms.Several.Where(p => programsFound.Contains(p.Id)))
+            {
+                lines.Add(new PanelLine { Text = p.Name, Tool = PanelTool.Program, ProgramId = p.Id });
             }
             return lines;
         }

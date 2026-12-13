@@ -59,6 +59,8 @@ namespace Roda.MenuBar
                 default:
                     if (m.IsConnected && m.Kind == MachineKind.Rdp) Add("Show the open connection", () => Svc.Connect(m));
                     else Add(m.Kind == MachineKind.Ssh ? "Connect with SSH" : "Connect with Remote Desktop", () => Svc.Connect(m));
+                    if (m.Kind == MachineKind.Ssh) Add("Files", () => OpenFiles(m));   // 2885A, 2572A
+                    if (ClientPrograms.For(m.Remote.Protocol).Count() > 1) menu.Items.Add(OpenWithMenu(m, close));   // 2897A
                     break;
             }
 
@@ -120,6 +122,78 @@ namespace Roda.MenuBar
             menu.Items.Add(SnapshotsMenu(m, close));
             add("Settings...", () => QemuMachineSettingsWindow.ShowFor(m), true);
             add("Open its folder", () => MachinesMenu.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(m.QemuFolder) { UseShellExecute = true })?.Dispose(), L("The folder of {0}", m.DisplayName)), true);
+            // 2881A: only a machine Roda made, and only while it is not running
+            if (!m.AddedFolder)
+            {
+                menu.Items.Add(new Separator());
+                add("Delete...", () => ConfirmDelete(m), off);
+            }
+        }
+
+        // 2881A: asks first, with the folder and its size; a disk the machine only ran in place is never deleted
+        private static void ConfirmDelete(Machine m)
+        {
+            var deletion = Qemu.DeletionOf(m);
+            if (deletion == null) return;
+            string size = DiskImage.SizeText(deletion.Bytes);
+            string question = deletion.DiskKeptAt == null
+                ? L("Delete {0}? Its folder {1} ({2}) is deleted, with everything in it. This cannot be undone.", m.DisplayName, deletion.Folder, size)
+                : L("Delete {0}? Its folder {1} ({2}) is deleted, with everything in it. The disk it ran, {3}, was only run in place and is not deleted. This cannot be undone.", m.DisplayName, deletion.Folder, size, deletion.DiskKeptAt);
+            RodaMessage.ShowOkCancel(question, L("Delete"), RodaMessageImage.Warning, L("Delete"), null, result =>
+            {
+                if (result != true) return;
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    string failure = null;
+                    try { Qemu.Delete(deletion); }
+                    catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException) { failure = ex.Message; }
+                    System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (failure != null) RodaMessage.Show(L("{0} could not be deleted: {1}", m.DisplayName, failure), L("Machines"), RodaMessageImage.Error);
+                        else Svc.Store.Update(d => { d.Tags.Remove(m.Id); d.RodaNames.Remove(m.Id); });
+                        Svc.Refresh();
+                    }));
+                });
+            });
+        }
+
+        // 2885A, 2572A: the computer's files in the file program found on this PC; Roda moves no files itself
+        internal static void OpenFiles(Machine m)
+        {
+            var program = ClientPrograms.FileProgram(ClientPrograms.IsOnThisPc);
+            if (program != null)
+            {
+                MachinesMenu.Run(() => ClientPrograms.OpenFiles(m.Remote, program), L("The files of {0}", m.DisplayName));
+                return;
+            }
+            var get = ClientPrograms.FileProgramsOrder[0];
+            RodaMessage.ShowOkCancel(L("No file program is on this PC. Roda moves no files itself: it opens the computer in a program such as WinSCP or FileZilla."),
+                L("Files"), RodaMessageImage.Default, L("Get {0}...", get.Name), null, result => { if (result == true) OpenUrl(get.DownloadUrl); });
+        }
+
+        internal static void OpenUrl(string url) =>
+            MachinesMenu.Run(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(), url);
+
+        // 2897A: the programs for this computer's protocol; a missing one gives "Get it..."
+        private static MenuItem OpenWithMenu(Machine m, Action close)
+        {
+            var menu = new MenuItem { Header = L("Open with") };
+            var chosen = ClientPrograms.Choose(m.Remote, Svc.Store.Data, ClientPrograms.IsOnThisPc);
+            void Add(string text, Action act, bool check = false)
+            {
+                var mi = new MenuItem { Header = text, IsCheckable = false, IsChecked = check };
+                mi.Click += (s, e) => { e.Handled = true; close(); act(); };
+                menu.Items.Add(mi);
+            }
+            foreach (var p in ClientPrograms.For(m.Remote.Protocol))
+            {
+                var program = p;
+                if (ClientPrograms.IsOnThisPc(program)) Add(program.Name, () => Svc.Store.Update(d => { var c = d.Computers.FirstOrDefault(x => x.Id == m.Remote.Id); if (c != null) c.OpenWith = program.Id; }), program == chosen);
+                else Add(L("Get {0}...", program.Name), () => OpenUrl(program.DownloadUrl));
+            }
+            menu.Items.Add(new Separator());
+            Add(L("Use {0} for every {1} computer", chosen.Name, EngineWord(m)), () => Svc.Store.Update(d => d.DefaultPrograms[m.Remote.Protocol.ToLowerInvariant()] = chosen.Id));
+            return menu;
         }
 
         // 2636A: "Take a snapshot..." at the top, then the snapshots newest first, each with "Go back to this one..."
