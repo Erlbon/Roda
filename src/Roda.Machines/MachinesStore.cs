@@ -46,11 +46,11 @@ namespace Roda.Machines
         /// <summary>2567A: saved gateways (RD Gateways and SSH jump hosts), picked per remote computer.</summary>
         public List<RemoteGateway> Gateways { get; set; } = new List<RemoteGateway>();
 
-        /// <summary>The ids of the machines pinned to the band (2952B): they stay there whether they run or not.</summary>
+        /// <summary>The ids of the machines pinned to the band (2972B): they stay there whether they run or not.</summary>
         public List<string> Pinned { get; set; } = new List<string>();
 
         /// <summary>Box name (a <see cref="PanelBoxKind"/> name, or a Programs menu category's name) to its colour's
-        /// <see cref="BoxColourSet"/> id (2959B, 2960A); a box not listed has its own default.</summary>
+        /// <see cref="BoxColourSet"/> id (2979B, 2980A); a box not listed has its own default.</summary>
         public Dictionary<string, string> BoxColours { get; set; } = new Dictionary<string, string>();
     }
 

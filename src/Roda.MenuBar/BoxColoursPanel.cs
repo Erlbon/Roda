@@ -1,7 +1,7 @@
-// Roda addition (13 Dec 2026, roadmap 3aq, 2959B 2960A). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition (13 Dec 2026, roadmap 3aq, 2979B 2980A). Licensed under the Apache License 2.0, like the rest of this tree.
 // The Settings group "Box colours": one choice from the fixed set (BoxColourSet) for each box of the Machines panel. Built
 // here because the service and its store are this assembly's; the Settings window (Roda) only places the group.
-// The Programs menu's boxes read the same setting when its owner connects them (2959B). Desktop build only.
+// The Programs menu's boxes read the same setting when its owner connects them (2979B). Desktop build only.
 #if !RODAPE
 using System.Linq;
 using System.Windows;

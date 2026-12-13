@@ -760,7 +760,7 @@ namespace Roda.MenuBar
         }
     }
 
-    /// <summary>2956A, 2957A, 2961A: adds or edits a database (SQL Server, PostgreSQL) or a file server (FTP, FTPS, SFTP,
+    /// <summary>2976A, 2977A, 2981A: adds or edits a database (SQL Server, PostgreSQL) or a file server (FTP, FTPS, SFTP,
     /// WebDAV, SMB). It holds what a program needs to find the entry and never a password.</summary>
     internal sealed class AddServerWindow : Window
     {

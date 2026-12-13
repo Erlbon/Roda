@@ -11,7 +11,7 @@ namespace Roda.Machines
 {
     public enum PanelBoxKind { VirtualMachines, Containers, All, Outgoing, Tailscale, Incoming, Tools, FileServers }
 
-    /// <summary>A small button on a line (2930A, 2954A): a way in that Roda can vouch for, drawn as a bordered word (2955A).</summary>
+    /// <summary>A small button on a line (2930A, 2974A): a way in that Roda can vouch for, drawn as a bordered word (2975A).</summary>
     public enum LineButton { Files, Screen, Quadrum }
 
     /// <summary>A line of Tools that does something when clicked.</summary>
@@ -73,7 +73,7 @@ namespace Roda.Machines
     {
         public List<PanelBox> Boxes { get; set; } = new List<PanelBox>();
 
-        /// <summary>The running machines and the pinned ones, on top with their buttons (2924C, 2952B).</summary>
+        /// <summary>The running machines and the pinned ones, on top with their buttons (2924C, 2972B).</summary>
         public List<Machine> Band { get; set; } = new List<Machine>();
 
         /// <summary>WSL distributions of other programs that are left out (1949A).</summary>
@@ -190,7 +190,7 @@ namespace Roda.Machines
 
             if (!narrowed)
             {
-                // 2952B: a machine is in the band while it runs, and always while it is pinned (remote computers cannot be pinned)
+                // 2972B: a machine is in the band while it runs, and always while it is pinned (remote computers cannot be pinned)
                 view.Band = shown.Where(m => !m.IsRemote && (IsUp(m) || data.Pinned.Contains(m.Id))).ToList();
                 var tools = ToolLines(snap, q.HyperVManagerPresent, q.ProgramsFound);
                 if (tools.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tools, Heading = HeadingOf(PanelBoxKind.Tools), Lines = tools });
@@ -303,7 +303,7 @@ namespace Roda.Machines
         /// <summary>The machine runs (or is starting, stopping, saving, paused): it is in the band.</summary>
         public static bool IsUp(Machine m) => m.State != MachineState.Off && m.State != MachineState.Saved && m.State != MachineState.Unknown;
 
-        /// <summary>The small buttons of a line: the ways in that Roda can see are there (2954A): a distribution's or an SSH
+        /// <summary>The small buttons of a line: the ways in that Roda can see are there (2974A): a distribution's or an SSH
         /// computer's files, and a running QEMU machine's screen and Quadrum (each only while its port is there, and for the
         /// screen a SPICE viewer is on the PC).</summary>
         private static List<LineButton> ButtonsOf(Machine m, bool spiceViewerFound)
@@ -355,7 +355,7 @@ namespace Roda.Machines
         public string Name => L(English);
     }
 
-    /// <summary>2960A: the fixed set of colours a box can be given in the settings window (2959B: the Machines panel first;
+    /// <summary>2980A: the fixed set of colours a box can be given in the settings window (2979B: the Machines panel first;
     /// the Programs menu reads the same setting when its owner connects it). Every pair of text and ground holds a contrast
     /// of 4.5 or more in both themes, so the heading is readable on any of them.</summary>
     public static class BoxColourSet

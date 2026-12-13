@@ -41,7 +41,7 @@ namespace Roda.Machines
         public static readonly ClientProgram WindowsSsh = new ClientProgram { Id = "ssh", English = "Windows' own ssh in Windows Terminal", Protocols = new[] { "ssh" } };
         public static readonly ClientProgram Putty = new ClientProgram { Id = "putty", English = "PuTTY", Protocols = new[] { "ssh" }, Exe = "putty.exe", DownloadUrl = "https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html" };
 
-        // 2958A: the programs a database entry opens in (the page addresses are from memory, not opened)
+        // 2978A: the programs a database entry opens in (the page addresses are from memory, not opened)
         public static readonly ClientProgram Ssms = new ClientProgram
         {
             Id = "ssms", English = "SQL Server Management Studio", Protocols = new[] { "sqlserver" }, Exe = "Ssms.exe",
@@ -50,7 +50,7 @@ namespace Roda.Machines
         };
         public static readonly ClientProgram DBeaver = new ClientProgram { Id = "dbeaver", English = "DBeaver", Protocols = new[] { "sqlserver", "postgresql" }, Exe = "dbeaver.exe", DownloadUrl = "https://dbeaver.io/download/" };
 
-        // 2961A: the programs a file server entry opens in; Explorer opens a share (SMB)
+        // 2981A: the programs a file server entry opens in; Explorer opens a share (SMB)
         public static readonly ClientProgram FileExplorer = new ClientProgram { Id = "explorer", English = "File Explorer", Protocols = new[] { "smb" } };
         public static readonly ClientProgram WinScp = new ClientProgram { Id = "winscp", English = "WinSCP", Protocols = new[] { "ftp", "ftps", "sftp", "webdav" }, Exe = "WinSCP.exe", DownloadUrl = "https://winscp.net/eng/download.php" };
         public static readonly ClientProgram FileZilla = new ClientProgram { Id = "filezilla", English = "FileZilla", Protocols = new[] { "ftp", "ftps", "sftp" }, Exe = "filezilla.exe", DownloadUrl = "https://filezilla-project.org/download.php?type=client" };
