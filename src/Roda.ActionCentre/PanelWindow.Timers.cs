@@ -26,7 +26,11 @@ namespace Roda.ActionCentre
         private StackPanel _block, _tabContent;
         private readonly Dictionary<TimersTab, Button> _tabButtons = new Dictionary<TimersTab, Button>();
         private TimersTab _tab = TimersTab.Timer;
-        private bool _blockOpen, _otherOpen, _eggOpen;
+        private bool _otherOpen, _eggOpen;
+        private ScrollViewer _timersView;
+
+        /// <summary>2952A (13 Dec 2026): the timers are the clock card's fourth state.</summary>
+        private bool _blockOpen => !_blockFolded && _blockView == StatusBlockView.Timers;
         private ClockAlarm _editing;          // the alarm in the editor; a new one while adding
         private bool _editingIsNew;
         private TextBox _lengthBox, _nameBox, _alarmTime, _alarmName;
@@ -45,7 +49,9 @@ namespace Roda.ActionCentre
         private void BuildTimers()
         {
             _block = new StackPanel();
-            TimersHost.Child = _block;
+            // in the card's body, as tall as its other states; a long list scrolls
+            _timersView = new ScrollViewer { Content = _block, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Visibility = Visibility.Collapsed };
+            BlockBody.Children.Add(_timersView);
 
             // the tabs (2170A)
             var tabs = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(2), Margin = new Thickness(0, 0, 0, 10) };
@@ -108,18 +114,19 @@ namespace Roda.ActionCentre
 
         // ---- folding (2171A, 2172A) ----
 
+        /// <summary>2953B: the rail's stopwatch, there only while something is going, opens the panel on the timers.</summary>
         private void TimersButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_blockOpen) FoldTimersBlock();
-            else OpenTimersBlock();
+            ActionCentreHost.Instance?.OpenPanel();
+            OpenTimersBlock();
         }
 
-        /// <summary>Opens the block on the tab used last (the clock's menu, the bar's mark with nothing going).</summary>
+        /// <summary>Shows the timers in the clock card, on the tab used last (the clock's menu, the bar's mark).</summary>
         internal void OpenTimersBlock()
         {
-            _blockOpen = true;
-            RefreshTimers();
-            TimersHost.BringIntoView();
+            SetBlockView(StatusBlockView.Timers);
+            RefreshTimers();   // already on the tab: the egg row or another tab may have been asked for
+            ClockBlock.BringIntoView();
         }
 
         /// <summary>Developer tools ("/ctl timers open tab=... egg=true"): opens the block on a tab, the egg row if asked.</summary>
@@ -135,16 +142,16 @@ namespace Roda.ActionCentre
         internal bool TimersBlockOpen => _blockOpen;
         internal string TimersTabName => _tab.ToString();
 
-        private void FoldTimersBlock()
+        /// <summary>Closing the panel leaves the timers on their tab, with the typing rows and the editor shut.</summary>
+        private void ResetTimersRows()
         {
-            _blockOpen = false;
             _otherOpen = false;
             _eggOpen = false;
             _editing = null;
             RefreshTimers();
         }
 
-        /// <summary>The panel opened or closed: the tick runs only while it shows; closing folds the block (2172A).</summary>
+        /// <summary>The panel opened or closed: the tick runs only while it shows.</summary>
         private void TimersShownChanged()
         {
             if (IsShown)
@@ -155,7 +162,7 @@ namespace Roda.ActionCentre
             else
             {
                 _timersTick.Stop();
-                if (_blockOpen) FoldTimersBlock();
+                ResetTimersRows();
             }
         }
 
@@ -166,14 +173,12 @@ namespace Roda.ActionCentre
             if (_block == null) return;
             _tickers.Clear();
 
-            // the strip's icon: amber with a dot while something is going; the "open" fill while the block is open
-            TimersButton.SetResourceReference(ForegroundProperty, T.AnyActive ? "RodaBarAmber" : "RodaBarText");
-            TimersDot.Visibility = T.AnyActive ? Visibility.Visible : Visibility.Collapsed;
-            if (_blockOpen) TimersButton.SetResourceReference(BackgroundProperty, "RodaBarActive");
-            else TimersButton.ClearValue(BackgroundProperty);
+            // the rail's stopwatch (2953B): there only while something is going, amber with a dot
+            TimersButton.SetResourceReference(ForegroundProperty, "RodaBarAmber");
+            TimersDot.Visibility = Visibility.Visible;
+            TimersButton.Visibility = T.AnyActive ? Visibility.Visible : Visibility.Collapsed;
 
-            TimersHost.Visibility = _blockOpen ? Visibility.Visible : Visibility.Collapsed;
-            SetSelected(TimersButton, _blockOpen);   // 7 Dec 2026: pushed while the block is open
+            _timersView.Visibility = _blockOpen ? Visibility.Visible : Visibility.Collapsed;
             if (_blockOpen)
             {
                 foreach (var pair in _tabButtons) pair.Value.Tag = pair.Key == _tab ? "sel" : null;
@@ -209,7 +214,7 @@ namespace Roda.ActionCentre
                     eggRow.Children.Add(Chip(ClockRequests.PresetText(length, egg.Kind), "Chip", () =>
                     {
                         T.StartCountdown(length, name);
-                        FoldTimersBlock();
+                        ResetTimersRows();
                     }));
                 }
                 eggRow.Children.Add(Chip("Back", "ChipGhost", () => { _eggOpen = false; RefreshTimers(); }));
@@ -227,7 +232,7 @@ namespace Roda.ActionCentre
                     row.Children.Add(Chip(ClockRequests.PresetText(length, name), "Chip", () =>
                     {
                         T.StartCountdown(length, name);
-                        FoldTimersBlock();   // 2172A: the live card is what stays
+                        ResetTimersRows();
                     }));
                 }
                 row.Children.Add(Chip("Egg...", "ChipGhost", () => { _eggOpen = true; RefreshTimers(); }));
@@ -261,7 +266,7 @@ namespace Roda.ActionCentre
             T.StartCountdown(length, _nameBox.Text);
             _lengthBox.Text = "";
             _nameBox.Text = "";
-            FoldTimersBlock();
+            ResetTimersRows();
         }
 
         private void BuildStopwatchTab()
@@ -477,7 +482,6 @@ namespace Roda.ActionCentre
                 else T.Alarms.Add(parsed);
             }
             _editing = null;
-            if (wasNew) _blockOpen = false;   // 2172A: adding an alarm folds the block
             SaveAlarmsChanged();
         }
 

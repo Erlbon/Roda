@@ -200,7 +200,7 @@ namespace Roda.Taskbar
                 return new IntPtr(NativeMethods.MA_NOACTIVATE);
             }
 #if !RODAPE
-            StatusColumn.BarMessage(msg, lParam);   // 2788B: the rail goes back on top of the bar's end
+            StatusColumn.BarMessage(hwnd, msg, lParam);   // 2788B: the rail goes back on top of the bar's end
 #endif
             return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
         }
@@ -686,7 +686,9 @@ namespace Roda.Taskbar
             // The press on the rail's button closed the open list (an outside click); the click, which arrives through
             // the command a moment later, must not open it again.
             if (DateTime.Now - bar._popupClosedAt < TimeSpan.FromSeconds(1)) return true;
-            double railLeft = bar.Screen.Bounds.Right / bar.DpiScale - StatusColumn.RailWidth;
+            // 13 Dec 2026: the open rail stands the panel's width from the edge; the list is wider than the content, so it
+            // opens left of the rail either way
+            double railLeft = bar.Screen.Bounds.Right / bar.DpiScale - (StatusColumn.IsOpen ? StatusColumn.PanelWidth : StatusColumn.RailWidth);
             double y = System.Windows.Forms.Control.MousePosition.Y / bar.DpiScale;
             bar.listPopup.PlacementTarget = null;
             bar.listPopup.Placement = PlacementMode.Left;

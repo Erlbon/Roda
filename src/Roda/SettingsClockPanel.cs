@@ -153,7 +153,7 @@ namespace Roda
             var faceLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
             faceLine.Children.Add(RowLabel("Face", 200));
             var faceBox = new ComboBox { Width = 190, IsEditable = false };
-            foreach (string name in new[] { "Plain", "Classic", "Commander", "Skeleton" }) faceBox.Items.Add(name);
+            foreach (string name in new[] { "Plain", "Classic", "Commander", "Skeleton", "Minimal" }) faceBox.Items.Add(name);
             faceBox.SelectedIndex = (int)StatusClock.ParseFace(_settings.StatusPanelFace);
             faceLine.Children.Add(faceBox);
             pnlStatus.Children.Add(faceLine);
@@ -165,11 +165,15 @@ namespace Roda
             pnlStatus.Children.Add(dialLine);
             bool filling = false;
             string[] DialsOf(int f) => StatusClock.DialsOf((BigClockFace)f);
+            var dial24 = new CheckBox { Content = new Label { Content = "24-hour dial" }, IsChecked = _settings.StatusPanelDial24, Margin = new Thickness(200, 3, 0, 0) };
             void FillDials()
             {
                 filling = true;
                 int f = faceBox.SelectedIndex;
                 string[] list = DialsOf(f);
+                // Minimal has no dial and no numerals to count to 24
+                dialLine.Visibility = dial24.Visibility = list.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+                if (list.Length == 0) { filling = false; return; }
                 string inUse = f == (int)BigClockFace.Commander ? StatusClock.ParseDial(_settings.StatusPanelCommanderDial)
                     : f == (int)BigClockFace.Classic ? StatusClock.ParseOf(list, _settings.StatusPanelDressDial)
                     : f == (int)BigClockFace.Skeleton ? StatusClock.ParseOf(list, _settings.StatusPanelSkeletonDial) : StatusClock.ParseOf(list, _settings.StatusPanelPlainDial);
@@ -196,7 +200,6 @@ namespace Roda
                 FillDials();
             };
 
-            var dial24 = new CheckBox { Content = new Label { Content = "24-hour dial" }, IsChecked = _settings.StatusPanelDial24, Margin = new Thickness(200, 3, 0, 0) };
             dial24.Checked += (s, e) => _settings.StatusPanelDial24 = true;
             dial24.Unchecked += (s, e) => _settings.StatusPanelDial24 = false;
             pnlStatus.Children.Add(dial24);

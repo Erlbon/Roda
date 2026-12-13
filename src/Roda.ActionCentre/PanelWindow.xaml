@@ -330,19 +330,23 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- The rail, top to bottom: the clock on the menu bar's line (2788B), the status icons and the panel's three
-                 buttons (each placed in the panel, 1765; PanelWindow.Rail.cs puts them together), the alerts; at the foot
-                 You, Window list, Show desktop and power, power the very last item in the lower-right corner (2789C). -->
+            <!-- The rail, top to bottom: the pin on the menu bar's line (2951; closed, the time covers that cell:
+                 CornerClock), the status icons and the panel's three buttons (each placed in the panel, 1765;
+                 PanelWindow.Rail.cs puts them together), the alerts; at the foot You, Window list, Show desktop and power,
+                 power the very last item in the lower-right corner (2789C). -->
             <DockPanel x:Name="Rail" Grid.Column="0" LastChildFill="False">
-                <Button x:Name="RailClock" DockPanel.Dock="Top" Style="{StaticResource StripButton}" Width="56" Height="28" Margin="1,0,2,4"
-                        Click="RailOpen_Click">
-                    <TextBlock x:Name="RailTime" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource RodaBarText}"/>
+                <!-- 13 Dec 2026 (Erlend), 2951: the pin, in the cell the time left; shown while the panel is open. Pinned,
+                     the panel stays open and keeps its 380 DIP of the screen, so windows end at it. -->
+                <Button x:Name="RailPin" DockPanel.Dock="Top" Style="{StaticResource StripButton}" Width="56" Height="28" Margin="1,0,2,4"
+                        Click="RailPin_Click" ToolTip="Keep the panel open" Visibility="Hidden">
+                    <Path x:Name="RailPinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPinOff}"/>
                 </Button>
                 <StackPanel x:Name="RailGroup" DockPanel.Dock="Top">
                 <!-- 1887C (6 Dec 2026): Windows and Roda between light and dark (Roda's command SwitchLightDark) -->
                 <Button x:Name="LightDarkButton" Style="{StaticResource StripButton}" Tag="SwitchLightDark" Click="Power_Click"
                         ToolTip="Switch Windows and Roda between light and dark"><ContentControl ContentTemplate="{DynamicResource Icon.LightDark}" Focusable="False"/></Button>
-                <!-- "A plus B" (7 Dec 2026): the timers block, folded away until used; amber with a dot while one is going -->
+                <!-- "A plus B" (7 Dec 2026): amber with a dot while one is going. 2953B (13 Dec 2026): on the rail only
+                     while a timer, the stopwatch or an alarm is going; the timers are the clock card's fourth tab (2952A). -->
                 <Button x:Name="TimersButton" Style="{StaticResource StripButton}" Click="TimersButton_Click"
                         ToolTip="Timers, stopwatch and alarms">
                     <Grid>
@@ -403,7 +407,7 @@
         <Border Grid.Column="1" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1,0,0,0">
         <Grid x:Name="Root">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>   <!-- (empty since 2788B: the top group moved to the rail) -->
+                <RowDefinition Height="Auto"/>   <!-- the menu bar's line: the time sits at its right end (2950) -->
                 <RowDefinition Height="Auto"/>   <!-- (empty since 2553A: was the buttons' row) -->
                 <RowDefinition Height="Auto"/>   <!-- do not disturb -->
                 <RowDefinition Height="Auto"/>   <!-- timers, stopwatch, alarms (1922A) -->
@@ -413,6 +417,9 @@
             <!-- 3. Do not disturb (1763): moved into the row above as a button (7 Dec 2026) -->
             <!-- Roda addition (6 Dec 2026, 1911B, 1922A; redone 7 Dec, 2170-2184): the timers block (folded away until
                  the clock icon opens it) and the live cards of what is going, built in PanelWindow.Timers.cs -->
+            <!-- 2950 (13 Dec 2026): as tall as the menu bar, so the clock card starts one slot down; the time is drawn
+                 over its right end by CornerClock, the same place open or closed -->
+            <Border x:Name="ContentTop" Grid.Row="0" Height="28" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource RodaBarLine}"/>
             <StackPanel Grid.Row="3" Margin="12,10,12,0">
                 <!-- Roda addition (9 Dec 2026, 2546A, 2547A, 2548C): the block with the big clock or the month view,
                      always shown under the top rows and above the alerts. Its top line keeps the date and the week in
@@ -441,6 +448,10 @@
                                     <Button x:Name="BlockTasksButton" Style="{StaticResource BlockToggle}" Click="BlockTasks_Click" ToolTip="Tasks">
                                         <Path Style="{StaticResource IconPath}" Data="{StaticResource IconList}" Width="16" Height="16"/>
                                     </Button>
+                                    <!-- 2952A (13 Dec 2026): timers, stopwatch and alarms, the card's fourth state -->
+                                    <Button x:Name="BlockTimersButton" Style="{StaticResource BlockToggle}" Click="BlockTimers_Click" ToolTip="Timers, stopwatch and alarms">
+                                        <Path Style="{StaticResource IconPath}" Data="{StaticResource IconStopwatch}" Width="16" Height="16"/>
+                                    </Button>
                                 </StackPanel>
                             </deco:DecoBorder>
                             <!-- 10 Dec 2026 (2633A): the small drawn face (round, binary) in the folded line, instead of the text -->
@@ -458,8 +469,6 @@
                         <Grid x:Name="BlockBody" Height="212"/>
                     </StackPanel>
                 </deco:DecoBorder>
-                <deco:DecoBorder x:Name="TimersHost" Margin="0,0,0,8" Padding="12,10" CornerRadius="6" Visibility="Collapsed"
-                        Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"/>
                 <StackPanel x:Name="LiveCards"/>
                 <!-- Roda addition (9 Dec 2026): the last 3 screen grabs, newest on top, while the panel is pinned open
                      (PanelWindow.Grabs.cs); hidden while there are none -->

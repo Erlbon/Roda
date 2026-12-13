@@ -11,7 +11,8 @@ namespace Roda.ActionCentre
     // Roda addition (9 Dec 2026, 2546A, 2547A, 2548C): the block with the big clock or the month view, always shown
     // under the top rows and above the alerts. The date and the week stay in its top line; the two signs in its corner
     // flip it and the last state is remembered (IActionCentreOptions.StatusBlockView). The big clock's look (round
-    // face and digits, round face only, digits only) is a choice in Settings, Clock. The face is "Plain"; the other
+    // face and digits, round face only, digits only) is a choice in Settings, Clock. The face is "Minimal" unless another
+    // is chosen; the other
     // faces come in a later slice. The task list is the block's third state (2549B, PanelWindow.Tasks.cs). The words and the hands' angles
     // are Roda.Clock.StatusClock's, which has tests. The tick runs only while the panel shows. 10 Dec 2026: the fold
     // sign after the corner signs folds the block to its top line, which then shows the menu bar clock's own text
@@ -43,6 +44,7 @@ namespace Roda.ActionCentre
             BuildTasksView();   // 2549B, PanelWindow.Tasks.cs
             BuildClockMenu();   // 10 Dec 2026, 2631A-2638A: the retired menu bar clock's menu, card and lines (PanelWindow.ClockMenu.cs)
             _blockTick.Tick += (s, e) => UpdateClockBlock(DateTime.Now);
+            BlockHead.SizeChanged += (s, e) => { if (!_blockFolded) FitHeadDate(DateTime.Now); };
             ShowBlockView();
         }
 
@@ -51,6 +53,40 @@ namespace Roda.ActionCentre
         private void BlockMonth_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Month);
 
         private void BlockTasks_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Tasks);
+
+        private void BlockTimers_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Timers);
+
+        /// <summary>The card's head line within the room the four tabs (2952A) leave (seen cut to "Sunday 13 Decen" in the
+        /// Roda-Test VM, 13 Dec 2026): the week goes first, it is also under the clock; then the weekday is shortened, then
+        /// left out. Again when the line changes width.</summary>
+        private void FitHeadDate(DateTime now)
+        {
+            double room = BlockHead.ActualWidth - 8;   // a little air before the tabs
+            foreach (UIElement child in BlockHead.Children)
+                if (child != BlockDate && child != BlockWeek && child.Visibility == Visibility.Visible && child is FrameworkElement fe)
+                    room -= fe.ActualWidth + fe.Margin.Left + fe.Margin.Right;
+            var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
+            BlockWeek.Text = StatusClock.HeadWeek(now);
+            BlockWeek.Visibility = Visibility.Visible;   // a collapsed text measures 0
+            BlockWeek.Measure(any);
+            double week = BlockWeek.DesiredSize.Width;
+            BlockDate.Text = StatusClock.HeadDate(now);
+            BlockDate.Measure(any);
+            _headWeekFits = room <= 0 || BlockDate.DesiredSize.Width + week <= room;
+            ShowHeadWeek();
+            if (_headWeekFits) return;
+            foreach (string text in new[] { StatusClock.HeadDate(now), StatusClock.HeadDate(now, shortDay: true), StatusClock.HeadDayMonth(now) })
+            {
+                BlockDate.Text = text;
+                BlockDate.Measure(any);
+                if (BlockDate.DesiredSize.Width <= room) return;
+            }
+        }
+
+        private bool _headWeekFits = true;
+
+        private void ShowHeadWeek() =>
+            BlockWeek.Visibility = !_blockFolded && _headWeekFits ? Visibility.Visible : Visibility.Collapsed;
 
         private void BlockFold_Click(object sender, RoutedEventArgs e) => SetBlockFolded(!_blockFolded);
 
@@ -84,6 +120,7 @@ namespace Roda.ActionCentre
             BlockClockButton.Tag = !_blockFolded && _blockView == StatusBlockView.Clock ? "sel" : null;
             BlockMonthButton.Tag = !_blockFolded && _blockView == StatusBlockView.Month ? "sel" : null;
             BlockTasksButton.Tag = !_blockFolded && _blockView == StatusBlockView.Tasks ? "sel" : null;
+            BlockTimersButton.Tag = _blockOpen ? "sel" : null;
             BlockFoldIcon.Data = (System.Windows.Media.Geometry)FindResource(_blockFolded ? "IconFoldDown" : "IconFoldUp");
             BlockFoldButton.ToolTip = _blockFolded ? "Open the block" : "Fold to one line";
             BlockBody.Visibility = _blockFolded ? Visibility.Collapsed : Visibility.Visible;
@@ -97,6 +134,7 @@ namespace Roda.ActionCentre
             UpdateWorkLine(DateTime.Now, force: true);
             ShowTasksView(!_blockFolded && _blockView == StatusBlockView.Tasks);
             _blockMonth.Visibility = _blockView == StatusBlockView.Month ? Visibility.Visible : Visibility.Collapsed;
+            RefreshTimers();   // 2952A: the timers' state shows or hides, and is drawn
             if (_blockView == StatusBlockView.Clock) BuildBigClock(force: false);
             if (_bigClock != null) _bigClock.Visibility = _blockView == StatusBlockView.Clock ? Visibility.Visible : Visibility.Collapsed;
             _bigShownSecond = DateTime.MinValue;
@@ -133,8 +171,8 @@ namespace Roda.ActionCentre
             {
                 bool newDay = _blockShownDay != DateTime.MinValue;
                 _blockShownDay = now.Date;
-                if (!_blockFolded) BlockDate.Text = StatusClock.HeadDate(now);
                 BlockWeek.Text = StatusClock.HeadWeek(now);
+                if (!_blockFolded) FitHeadDate(now);
                 if (newDay)
                 {
                     // midnight passed while the panel was open (pinned)
@@ -143,7 +181,7 @@ namespace Roda.ActionCentre
                     RefreshTasks();   // what was due tomorrow is due today
                 }
             }
-            BlockWeek.Visibility = _blockFolded ? Visibility.Collapsed : Visibility.Visible;
+            ShowHeadWeek();
             UpdateWorkLine(now);    // 2638A
             UpdateClockCard(now);   // 2634A: an open hover card follows the clock
             if (_blockFolded)
@@ -163,6 +201,9 @@ namespace Roda.ActionCentre
             if (_bigDigits != null)
             {
                 _bigDigits.Text = StatusClock.Digits(now);
+            }
+            if (_bigSeconds != null)
+            {
                 _bigSeconds.Text = StatusClock.Seconds(now);
                 _bigDate.Text = StatusClock.DateLine(now, weekday: _bigLook == BigClockLook.DigitsOnly);
                 _bigYear.Text = _bigLook == BigClockLook.DigitsOnly ? StatusClock.YearLine(now) + "  ·  " + StatusClock.UtcLine(now) : StatusClock.YearLine(now);
@@ -189,6 +230,7 @@ namespace Roda.ActionCentre
                 BigClockFace.Classic => new WatchFace(size, classicDark ? WatchKind.ClassicDark : WatchKind.Classic, dial24, dial),
                 BigClockFace.Commander => new WatchFace(size, WatchKind.Commander, dial24, dial),
                 BigClockFace.Skeleton => new WatchFace(size, WatchKind.Skeleton, dial24, skeleton),
+                BigClockFace.Minimal => new MinimalFace(size),
                 _ => new PlainFace(size, dial24, plainDark)
             };
             if (_bigClock != null) BlockBody.Children.Remove(_bigClock);
@@ -216,25 +258,45 @@ namespace Roda.ActionCentre
                     _bigClock = column;
                     break;
                 }
+                case BigClockLook.FaceAndDigits when face == BigClockFace.Minimal:
+                {
+                    // the mockup's card: the face over one large time, no seconds and no date column
+                    var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                    FrameworkElement ring = MakeFace(132);
+                    ring.HorizontalAlignment = HorizontalAlignment.Center;
+                    ring.Margin = new Thickness(0, 0, 0, 6);
+                    MakeFaceClickable(ring);
+                    _bigFace = (IBigFace)ring;
+                    column.Children.Add(ring);
+                    column.Children.Add(DigitsRow(24, 0, HorizontalAlignment.Center));
+                    _bigDigits.FontWeight = FontWeights.SemiBold;
+                    _bigClock = column;
+                    break;
+                }
                 default:
                 {
-                    var row = new DockPanel { VerticalAlignment = VerticalAlignment.Center, LastChildFill = true };
-                    // 180 px (was the mockup's 150): it fills the block's height, which the month view sets (Erlend, 9 Dec
-                    // 2026: "Lots of space around the clock")
-                    FrameworkElement round = MakeFace(180);
-                    round.Margin = new Thickness(0, 0, 14, 0);
-                    round.VerticalAlignment = VerticalAlignment.Center;
+                    // 13 Dec 2026: in two, the face over the time, since the panel's content is 320 DIP since the rail
+                    // (2789C); side by side they needed about 330 and the time was cut off (Erlend: "How did you miss
+                    // cutting the clock field in two?"). Both fit the block's height, which the month view sets.
+                    var stack = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
+                    FrameworkElement round = MakeFace(148);
+                    round.HorizontalAlignment = HorizontalAlignment.Center;
+                    round.Margin = new Thickness(0, 0, 0, 8);
                     MakeFaceClickable(round);
                     _bigFace = (IBigFace)round;
-                    DockPanel.SetDock(round, Dock.Left);
-                    row.Children.Add(round);
+                    DockPanel.SetDock(round, Dock.Top);
+                    stack.Children.Add(round);
+                    FrameworkElement digits = DigitsRow(34, 15, HorizontalAlignment.Left);
+                    digits.Margin = new Thickness(0, 0, 12, 0);
+                    digits.VerticalAlignment = VerticalAlignment.Center;
+                    DockPanel.SetDock(digits, Dock.Left);
+                    stack.Children.Add(digits);
                     var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                    column.Children.Add(DigitsRow(44, 18, HorizontalAlignment.Left));
-                    column.Children.Add(_bigDate = BigLine(13, false, new Thickness(0, 8, 0, 0), TextAlignment.Left));
+                    column.Children.Add(_bigDate = BigLine(13, false, new Thickness(0), TextAlignment.Left));
                     column.Children.Add(_bigYear = BigLine(11, true, new Thickness(0, 1, 0, 0), TextAlignment.Left));
                     column.Children.Add(_bigUtc = BigLine(11, true, new Thickness(0, 1, 0, 0), TextAlignment.Left));
-                    row.Children.Add(column);
-                    _bigClock = row;
+                    stack.Children.Add(column);
+                    _bigClock = stack;
                     break;
                 }
             }
@@ -284,6 +346,9 @@ namespace Roda.ActionCentre
             menu.Items.Add(Face(BigClockFace.Classic, StatusClock.ClassicDials, StatusClock.ParseOf(StatusClock.ClassicDials, _options.ClassicDial), v => _options.ClassicDial = v));
             menu.Items.Add(Face(BigClockFace.Commander, StatusClock.CommanderDials, StatusClock.ParseDial(_options.CommanderDial), v => _options.CommanderDial = v));
             menu.Items.Add(Face(BigClockFace.Skeleton, StatusClock.SkeletonDials, StatusClock.ParseOf(StatusClock.SkeletonDials, _options.SkeletonDial), v => _options.SkeletonDial = v));
+            var minimal = new MenuItem { Header = BigClockFace.Minimal.ToString(), IsChecked = current == BigClockFace.Minimal };   // it has no dials
+            minimal.Click += (s, e) => { _options.ClockFace = BigClockFace.Minimal.ToString(); UpdateClockBlock(DateTime.Now); };
+            menu.Items.Add(minimal);
             menu.Items.Add(new Separator());
             var dial24 = new MenuItem { Header = "24-hour dial", IsCheckable = true, IsChecked = _options.ClockDial24 };
             dial24.Click += (s, e) => { _options.ClockDial24 = dial24.IsChecked; UpdateClockBlock(DateTime.Now); };
@@ -291,7 +356,7 @@ namespace Roda.ActionCentre
             menu.IsOpen = true;
         }
 
-        /// <summary>The big digits with the small, muted seconds after them, on one baseline.</summary>
+        /// <summary>The big digits with the small, muted seconds after them, on one baseline; no seconds at size 0.</summary>
         private FrameworkElement DigitsRow(double size, double secondsSize, HorizontalAlignment align)
         {
             // two runs of one line of text share its baseline, so the seconds stand on the digits' line
@@ -303,11 +368,14 @@ namespace Roda.ActionCentre
                 ShowClockMenu(row);
             };
             _bigDigits = new Run { FontSize = size, FontWeight = FontWeights.Light };
-            _bigSeconds = new Run { FontSize = secondsSize };
-            _bigSeconds.SetResourceReference(TextElement.ForegroundProperty, "RodaBarMuted");
             row.Inlines.Add(_bigDigits);
-            row.Inlines.Add(new Run(" ") { FontSize = secondsSize });
-            row.Inlines.Add(_bigSeconds);
+            if (secondsSize > 0)
+            {
+                _bigSeconds = new Run { FontSize = secondsSize };
+                _bigSeconds.SetResourceReference(TextElement.ForegroundProperty, "RodaBarMuted");
+                row.Inlines.Add(new Run(" ") { FontSize = secondsSize });
+                row.Inlines.Add(_bigSeconds);
+            }
             return row;
         }
 
