@@ -110,7 +110,7 @@
         <DockPanel Grid.Row="4" Margin="0,12,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <!-- 3040A: content and tooltip set in code -->
-                <Button Name="btnMakers" MinWidth="80" Padding="8,0,8,0" Click="btnMakers_Click" />
+                <Button Name="btnMakers" MinWidth="80" Padding="8,0,8,0" AutomationProperties.Name="Maker names" Click="btnMakers_Click" />
                 <Button Name="btnRescan" Content="Rescan" MinWidth="80" Margin="8,0,0,0"
                         ToolTip="Look for access points again now (the window also looks every few seconds)" Click="btnRescan_Click" />
                 <Button Name="btnCopy" Content="Copy" MinWidth="80" Margin="8,0,0,0"

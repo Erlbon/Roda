@@ -2070,6 +2070,8 @@ now use too) and the rules are in `NetworkLogic`, with tests in `Roda.Network.Te
 
 ## 4. Later (ask again when this list is planned)
 
+- Short maker names in the Wi-Fi scanner (Erlend, 13 Dec 2026, after 3040A: "in the future, we might want to make an alias table - ie. "ASUSTEK COMPUTER INC." = "Asus", but let us not overcomplicate this further"). Section 3at.
+
 - Code review and move to .NET 10 for Roda's older parts (Erlend, 9 Dec 2026, with 2509A): review the older code, and bring every part still on an older .NET (for example the .NET 6 helpers found in the Ianitor PE round of 4 Dec: RodaFind, RodaSearchHost) up to .NET 10. Today all 35 projects in the repository's `src` target net10.0-windows, so first check which parts are meant.
 
 - RetroArch as a second engine in the Games room (Erlend, 12 Dec 2026: "I think we can skip retroarch until further notice"): a part fetched on a yes, for the consoles ares lacks (Nintendo DS, PSP, Dreamcast, arcade, DOS, Amiga, C64), with only cores free to use and share (2802A). Licences and the comparison with ares: section 3ao.

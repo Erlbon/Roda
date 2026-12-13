@@ -3055,6 +3055,7 @@
   "{0}; radar check: the router may move": "{0}; radarsjekk: ruteren kan bytte kanal",
   "Maker": "Produsent",
   "(private address)": "(privat adresse)",
+  "Maker names": "Produsentnavn",
   "Get maker names": "Hent produsentnavn",
   "Update maker names": "Oppdater produsentnavn",
   "Getting IEEE's list of makers (about 4 MB)...": "Henter IEEEs liste over produsenter (omtrent 4 MB) ...",
