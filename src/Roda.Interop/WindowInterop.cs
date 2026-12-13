@@ -1,0 +1,201 @@
+// Roda addition. Licensed under the Apache License 2.0, like the rest of this tree.
+// Consolidated, architecture-safe Win32 window and process helpers shared across Roda's shell projects.
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace Roda.Interop
+{
+    public static class WindowInterop
+    {
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+        public const int GWL_STYLE = -16;
+        public const int GWL_EXSTYLE = -20;
+        public const long WS_EX_TOOLWINDOW = 0x80;
+        public const long WS_EX_APPWINDOW = 0x40000;
+        public const long WS_EX_NOACTIVATE = 0x08000000;
+        public const long WS_CHILD = 0x40000000;
+        public const uint GW_OWNER = 4;
+        public const int GCLP_HICON = -14;
+        public const int GCLP_HICONSM = -34;
+        private const int DWMWA_CLOAKED = 14;
+        private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+
+        private static readonly uint OwnPid = (uint)Environment.ProcessId;
+
+        /// <summary>Explorer desktop, taskbar, and shell host window classes excluded from window lists.</summary>
+        public static readonly IReadOnlySet<string> ShellClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Progman",
+            "WorkerW",
+            "Shell_TrayWnd",
+            "Shell_SecondaryTrayWnd",
+            "NotifyIconOverflowWindow",
+            "XamlExplorerHostIslandWindow"
+        };
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        public static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
+
+        [DllImport("user32.dll")]
+        public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        public static extern int GetWindowTextLength(IntPtr hWnd);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+        private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+        private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+        private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
+        private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int dwNewLong);
+
+        [DllImport("user32.dll", EntryPoint = "GetClassLongPtrW")]
+        private static extern IntPtr GetClassLongPtr64(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "GetClassLongW")]
+        private static extern int GetClassLong32(IntPtr hWnd, int nIndex);
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr handle);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool QueryFullProcessImageName(IntPtr hProcess, uint flags, StringBuilder text, ref uint size);
+
+        public static IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex) =>
+            IntPtr.Size == 8 ? GetWindowLongPtr64(hWnd, nIndex) : new IntPtr(GetWindowLong32(hWnd, nIndex));
+
+        public static IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr newValue) =>
+            IntPtr.Size == 8 ? SetWindowLongPtr64(hWnd, nIndex, newValue) : new IntPtr(SetWindowLong32(hWnd, nIndex, newValue.ToInt32()));
+
+        public static IntPtr GetClassLongPtr(IntPtr hWnd, int nIndex) =>
+            IntPtr.Size == 8 ? GetClassLongPtr64(hWnd, nIndex) : new IntPtr(GetClassLong32(hWnd, nIndex));
+
+        public static uint GetProcessId(IntPtr hWnd)
+        {
+            GetWindowThreadProcessId(hWnd, out uint pid);
+            return pid;
+        }
+
+        public static string GetWindowTitle(IntPtr hWnd)
+        {
+            int len = GetWindowTextLength(hWnd);
+            if (len <= 0) return string.Empty;
+            var sb = new StringBuilder(len + 1);
+            GetWindowText(hWnd, sb, sb.Capacity);
+            return sb.ToString();
+        }
+
+        public static string GetWindowClassName(IntPtr hWnd)
+        {
+            var sb = new StringBuilder(128);
+            return GetClassName(hWnd, sb, sb.Capacity) > 0 ? sb.ToString() : string.Empty;
+        }
+
+        public static bool IsShellClass(IntPtr hWnd)
+        {
+            string cls = GetWindowClassName(hWnd);
+            return cls.Length > 0 && ShellClasses.Contains(cls);
+        }
+
+        public static bool IsCloaked(IntPtr hWnd)
+        {
+            try
+            {
+                return DwmGetWindowAttribute(hWnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Full executable path of <paramref name="pid"/>, or null when inaccessible.</summary>
+        public static string? GetProcessImagePath(uint pid)
+        {
+            if (pid == 0) return null;
+            IntPtr h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+            if (h == IntPtr.Zero) return null;
+            try
+            {
+                var sb = new StringBuilder(1024);
+                uint size = (uint)sb.Capacity;
+                return QueryFullProcessImageName(h, 0, sb, ref size) ? sb.ToString(0, (int)size) : null;
+            }
+            finally
+            {
+                CloseHandle(h);
+            }
+        }
+
+        /// <summary>Full executable path of the process owning <paramref name="hWnd"/>, or empty string.</summary>
+        public static string GetWindowProcessImagePath(IntPtr hWnd) =>
+            GetProcessImagePath(GetProcessId(hWnd)) ?? string.Empty;
+
+        /// <summary>
+        /// Classic top-level taskbar window filter: visible, non-empty title, non-child, non-toolwindow,
+        /// unowned (or WS_EX_APPWINDOW), uncloaked (unless <paramref name="allowCloaked"/> permits it),
+        /// not owned by Roda, and not an Explorer shell class.
+        /// </summary>
+        public static bool IsTaskbarWindow(IntPtr hWnd, Func<IntPtr, bool>? allowCloaked = null)
+        {
+            if (!IsWindowVisible(hWnd)) return false;
+            if (GetWindowTextLength(hWnd) == 0) return false;
+            long style = GetWindowLongPtr(hWnd, GWL_STYLE).ToInt64();
+            long ex = GetWindowLongPtr(hWnd, GWL_EXSTYLE).ToInt64();
+            if ((style & WS_CHILD) != 0) return false;
+            if ((ex & WS_EX_TOOLWINDOW) != 0) return false;
+            bool appWindow = (ex & WS_EX_APPWINDOW) != 0;
+            if (!appWindow && GetWindow(hWnd, GW_OWNER) != IntPtr.Zero) return false;
+            if (!appWindow && (ex & WS_EX_NOACTIVATE) != 0) return false;
+            if (IsCloaked(hWnd) && !(allowCloaked?.Invoke(hWnd) ?? false)) return false;
+            if (GetProcessId(hWnd) == OwnPid) return false;
+            if (IsShellClass(hWnd)) return false;
+            return true;
+        }
+
+        public static List<IntPtr> FindTaskbarWindows(Func<IntPtr, bool>? allowCloaked = null)
+        {
+            var found = new List<IntPtr>();
+            EnumWindows((h, _) =>
+            {
+                try
+                {
+                    if (IsTaskbarWindow(h, allowCloaked)) found.Add(h);
+                }
+                catch
+                {
+                }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+    }
+}

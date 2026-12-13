@@ -43,9 +43,9 @@ namespace Roda.Services
             _windowsLight = WindowsMode.SystemIsLight();
             FollowWindows();
             SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
-            // 2033A 2037A (7 Dec 2026): the bars follow the four shares of the day, after Windows' own mode was read
+            // 2033A 2037A (7 Dec 2026): the bars follow the four shares of the day, after Windows' own mode was read.
+            // Initial FollowDay() runs in SetThemeFromSettings() after SetIsRodaRunningAsShell() has completed.
             DayClock.Shared.ShareChanged += DayClock_ShareChanged;
-            FollowDay();
             // 1629B (11 Dec 2026): "dark mode on" in the search fields
             LightDarkSwitch.Set = SetLight;
             LightDarkSwitch.IsLight = () => WindowsIsLight;
@@ -167,6 +167,17 @@ namespace Roda.Services
 
         #endregion
 
+        private bool _initialDayCycleApplied;
+
+        private void ApplyInitialDayCycleIfNeeded()
+        {
+            if (_initialDayCycleApplied) return;
+            _initialDayCycleApplied = true;
+#if !RODAPE
+            FollowDay();
+#endif
+        }
+
         private void MigrateSettings()
         {
             if (_settings.Theme.EndsWith(".xaml"))
@@ -184,6 +195,7 @@ namespace Roda.Services
 
         public void SetThemeFromSettings()
         {
+            ApplyInitialDayCycleIfNeeded();
             SetTheme(ThemeNames.ToDisplay(_settings.Theme));
         }
 
@@ -224,13 +236,16 @@ namespace Roda.Services
         /// 1878B 1879B 1880A 1891B: the four surfaces' colour at the theme's see-through step. RodaSurfaceBack is the
         /// background of the action centre, the app bar and RodaBar (RodaBarBack at the step); the menu bar's
         /// MenuBarBackground is set at the step as well, over a clear window. A gradient (Metal) fades as a whole: the brush's opacity.
-        /// RodaSurfaceBlur says whether the four draw Windows' blur behind them. The PE build stays solid.
+        /// 2880A 2881A 2882A (12 Dec 2026): MenuDropBack is the ground of the bar's own menus at the step; the boxes in them
+        /// stay solid. MenuBackgroundGradient itself stays whole: it is also a text colour on accent buttons.
+        /// RodaSurfaceBlur says whether the four, and those menus, draw Windows' blur behind them. The PE build stays solid.
         /// </summary>
         private void ApplySeeThrough(ResourceDictionary values)
         {
             SeeThroughStep step = IsPeBuild ? SeeThroughStep.Off : ThemeModes.StepFor(_settings.SeeThroughSteps, _settings.Theme);
             double opacity = ThemeModes.Opacity(step);
             values["RodaSurfaceBack"] = AtOpacity(RodaApplication.Current.TryFindResource("RodaBarBack") as Brush, opacity);
+            values["MenuDropBack"] = AtOpacity(RodaApplication.Current.TryFindResource("MenuBackgroundGradient") as Brush, opacity);
             if (step != SeeThroughStep.Off)
             {
                 values["MenuBarBackground"] = AtOpacity(RodaApplication.Current.TryFindResource("MenuBarBackground") as Brush, opacity);
@@ -288,6 +303,14 @@ namespace Roda.Services
         private const bool IsPeBuild = false;
 #endif
 
+        private static bool IsSafeThemeName(string theme) =>
+            !string.IsNullOrWhiteSpace(theme)
+            && theme != "."
+            && theme != ".."
+            && theme.IndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar, ':' }) < 0
+            && !theme.Contains("..")
+            && string.Equals(Path.GetFileName(theme), theme, StringComparison.Ordinal);
+
         private void LoadThemeFile(string theme)
         {
             string themeFilePath = "";
@@ -298,12 +321,21 @@ namespace Roda.Services
             }
             else
             {
+                if (!IsSafeThemeName(theme))
+                {
+                    ShellLogger.Warning($"ThemeService: refused unsafe theme name {theme}");
+                    return;
+                }
                 // RodaPE change (2 Dec 2026, card 428): the "not found" check could never be true (the path of the last
                 // location was left in themeFilePath); now a theme found nowhere is logged and skipped.
                 bool found = false;
                 foreach (var location in THEME_LOCATIONS)
                 {
-                    themeFilePath = Path.ChangeExtension(Path.Combine(location, THEME_FOLDER, theme), THEME_EXT);
+                    string themeDir = Path.GetFullPath(Path.Combine(location, THEME_FOLDER))
+                        .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                    string candidate = Path.GetFullPath(Path.ChangeExtension(Path.Combine(themeDir, theme), THEME_EXT));
+                    if (!candidate.StartsWith(themeDir, StringComparison.OrdinalIgnoreCase)) continue;
+                    themeFilePath = candidate;
 
                     if (File.Exists(themeFilePath))
                     {

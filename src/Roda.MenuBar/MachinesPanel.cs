@@ -187,7 +187,6 @@ namespace Roda.MenuBar
         {
             var svc = _service;
             var snap = svc.Current;
-            bool qemuCan = snap.Qemu != null || snap.WhpxOn || snap.QemuMachines.Count > 0;
             var menu = new ContextMenu { PlacementTarget = anchor, Placement = PlacementMode.Bottom };
             void Add(string text, Action act)
             {
@@ -195,8 +194,10 @@ namespace Roda.MenuBar
                 mi.Click += (s, e) => { e.Handled = true; _close(); act(); };
                 menu.Items.Add(mi);
             }
-            if (snap.HyperV == HyperVAvailability.Ready || qemuCan) Add("New machine from a disk or disc...", () => NewMachineWindow.ShowFor());   // 1948B, 2116A, 2637A
-            Add("Add a remote computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store));
+            // 2895A: one Add button lists what can be added; 2875A: New machine is always there, also with no engine on the PC
+            Add("New machine...", () => NewMachineWindow.ShowFor());
+            Add("Add a remote desktop...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "rdp"));
+            Add("Add an SSH computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "ssh"));
             menu.IsOpen = true;
         }
 
@@ -231,6 +232,7 @@ namespace Roda.MenuBar
                 AtoZ = _atoZ,
                 ShowHidden = svc.Store.Data.ShowHidden,
                 HyperVManagerPresent = _managerPresent == true,
+                ProgramsFound = ClientPrograms.Several.Where(ClientPrograms.IsOnThisPc).Select(p => p.Id).ToHashSet(),
             });
             if (!force && view.Signature == _signature) return;
             _signature = view.Signature;
@@ -384,7 +386,7 @@ namespace Roda.MenuBar
         {
             var m = l.Machine;
             var grid = new Grid();
-            for (int i = 0; i < 5; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 1 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+            for (int i = 0; i < 6; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 1 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
 
             // a remote computer has a dot only while a Remote Desktop or SSH window to it is open (10 Dec 2026)
             Put(grid, Dot(DotBrush(m.State), l.HasDot), 0);
@@ -408,10 +410,18 @@ namespace Roda.MenuBar
                 Put(grid, word, 3);
             }
 
+            if (m.Kind == MachineKind.Ssh)
+            {
+                // 2885A: the computer's files in the file program found on this PC
+                var files = Chip(L("Files"), () => { _close(); MachineActions.OpenFiles(m); }, false, true);
+                files.ToolTip = L("Open the files of this computer in a file program");
+                Put(grid, files, 4);
+            }
+
             var more = new TextBlock { Text = "…", FontWeight = FontWeights.Bold, Padding = new Thickness(7, 0, 5, 2), VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand, ToolTip = L("More") };
             AutomationProperties.SetName(more, L("More"));
             Click(more, () => ShowMachineMenu(m, more));
-            Put(grid, more, 4);
+            Put(grid, more, 5);
 
             var row = Row(grid, true);
             row.ToolTip = Tip(m);
@@ -447,7 +457,16 @@ namespace Roda.MenuBar
             var chips = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (var mark in l.Marks) chips.Children.Add(Chip(mark));
             Put(grid, chips, 2);
-            return new DecoBorder { Child = grid, Padding = new Thickness(4, 2, 4, 2), MinHeight = 24 };
+            var row = Row(grid, l.Tool != null);
+            if (l.Tool is PanelTool tool)
+            {
+                // Windows' Remote Desktop line opens its setup (2898B)
+                row.Cursor = Cursors.Hand;
+                row.ToolTip = L("Set up Remote Desktop");
+                AutomationProperties.SetName(row, l.Text);
+                Click(row, () => { _close(); RunTool(tool, null); });
+            }
+            return row;
         }
 
         private UIElement ToolLine(PanelLine l, bool dark)
@@ -460,12 +479,12 @@ namespace Roda.MenuBar
             {
                 row.Cursor = Cursors.Hand;
                 AutomationProperties.SetName(row, l.Text);
-                Click(row, () => { _close(); RunTool(tool); });
+                Click(row, () => { _close(); RunTool(tool, l.ProgramId); });
             }
             return row;
         }
 
-        private static void RunTool(PanelTool tool)
+        private static void RunTool(PanelTool tool, string programId)
         {
             switch (tool)
             {
@@ -474,6 +493,11 @@ namespace Roda.MenuBar
                 case PanelTool.RodaQemu: Roda.MenuBar.Spokes.SpokeManager.ShowPage?.Invoke("qemu"); break;   // 2628A: the Spokes page at QEMU
                 case PanelTool.QemuSettings: QemuSettingsWindow.ShowFor(); break;   // 2630A, until it moves to the Spokes page
                 case PanelTool.HyperVManager: MachinesMenu.Run(() => HyperV.OpenManager(), L("Hyper-V Manager")); break;
+                case PanelTool.RemoteDesktopSetup: RemoteDesktopSetupWindow.ShowFor(MachinesMenu.Service.Store); break;
+                case PanelTool.Program:
+                    var program = ClientPrograms.ById(programId);
+                    MachinesMenu.Run(() => ClientPrograms.StartProgram(program), program.Name);
+                    break;
             }
         }
 
@@ -504,9 +528,9 @@ namespace Roda.MenuBar
             return stack;
         }
 
-        private DecoBorder Chip(string text, Action click = null, bool tag = false)
+        private DecoBorder Chip(string text, Action click = null, bool tag = false, bool button = false)
         {
-            var label = new TextBlock { Text = text, FontSize = 10.5, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
+            var label = new TextBlock { Text = text, FontSize = button ? 11.5 : 10.5, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
             label.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             var chip = new DecoBorder { Child = label, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Padding = new Thickness(4, 0, 4, 1), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             chip.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");

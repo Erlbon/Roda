@@ -13,7 +13,7 @@
 
   <ItemGroup>
     <!-- Hyper-V's own interface, root\virtualization\v2 (MIT) -->
-    <PackageReference Include="System.Management" Version="6.0.2" />
+    <PackageReference Include="System.Management" Version="10.0.0" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
     <!-- the Phone room's pairing code (2743A): a QR code made from text (MIT) -->
     <PackageReference Include="QRCoder" Version="1.9.0" />
@@ -23,6 +23,11 @@
     <!-- Roda's helper on the phone (2742A, the apps' icons): built from PhoneHelper\src by PhoneHelper\build.ps1 and
          kept as built, so Roda builds without a Java kit. Sent to the phone through adb; never installed there. -->
     <EmbeddedResource Include="PhoneHelper\roda-phone-icons.jar" LogicalName="Roda.Machines.roda-phone-icons.jar" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 2877A: the makers' download pages the New machine window links to; a file beside Roda, so it can be updated without a build -->
+    <Content Include="install-links.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

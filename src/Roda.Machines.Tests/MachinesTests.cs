@@ -49,10 +49,10 @@ namespace Roda.Machines.Tests
         [Fact]
         public void SshConfigHostsWithoutWildcards()
         {
-            const string text = "Host *\n  ForwardAgent no\n\nHost homelab nas\n  HostName 192.168.1.20\n  User erl\n  Port 2222\n\nHost gh-*\n  User git\n\nHost=work\n    HostName = work.example.org\n";
+            const string text = "Host *\n  ForwardAgent no\n\nHost homelab nas\n  HostName 192.0.2.20\n  User alice\n  Port 2222\n\nHost gh-*\n  User git\n\nHost=work\n    HostName = work.example.org\n";
             var hosts = RemoteParse.SshConfig(text);
             Assert.Equal(new[] { "homelab", "nas", "work" }, hosts.Select(h => h.Name));
-            Assert.All(hosts.Take(2), h => { Assert.Equal("192.168.1.20", h.Address); Assert.Equal("erl", h.User); Assert.Equal(2222, h.Port); });
+            Assert.All(hosts.Take(2), h => { Assert.Equal("192.0.2.20", h.Address); Assert.Equal("alice", h.User); Assert.Equal(2222, h.Port); });
             Assert.Equal("work.example.org", hosts[2].Address);
             Assert.Equal("ssh", hosts[2].Protocol);
             Assert.Equal("work", RemoteParse.SshTarget(hosts[2]));   // opened by its alias, so the config applies
@@ -69,7 +69,7 @@ namespace Roda.Machines.Tests
         [Fact]
         public void RdpFileIsNamedAfterTheComputer()
         {
-            Assert.Equal("Homeserver3 (Tailscale).rdp", RemoteParse.RdpFileName(new RemoteComputer { Name = "Homeserver3 (Tailscale)", Address = "100.64.0.1" }));
+            Assert.Equal("Server1 (Tailscale).rdp", RemoteParse.RdpFileName(new RemoteComputer { Name = "Server1 (Tailscale)", Address = "100.64.0.1" }));
             Assert.Equal("100.64.0.1_3390.rdp", RemoteParse.RdpFileName(new RemoteComputer { Address = "100.64.0.1:3390" }));
             Assert.Equal("Work_Lab_ PC.rdp", RemoteParse.RdpFileName(new RemoteComputer { Name = "Work/Lab: PC", Address = "x" }));
             Assert.Equal("CON_.rdp", RemoteParse.RdpFileName(new RemoteComputer { Name = "CON", Address = "x" }));
@@ -496,6 +496,148 @@ namespace Roda.Machines.Tests
         {
             Assert.Equal(new[] { "Work", "home lab" }, PanelTags.Parse(" Work, home lab ,, work"));
             Assert.Empty(PanelTags.Parse("  "));
+        }
+
+        [Fact]
+        public void ToolsHoldTheRemoteDesktopSetupAndOnlyTheMultiProtocolProgramsFound()
+        {
+            var view = MachinesPanelModel.Build(new MachinesSnapshot(), new MachinesData(), new PanelQuery { ProgramsFound = new HashSet<string> { "mobaxterm", "putty" } });
+            var tools = view.Boxes.Single(b => b.Kind == PanelBoxKind.Tools).Lines;
+            Assert.Contains(tools, l => l.Tool == PanelTool.RemoteDesktopSetup);
+            Assert.Equal(new[] { "mobaxterm" }, tools.Where(l => l.Tool == PanelTool.Program).Select(l => l.ProgramId));
+        }
+    }
+
+    // Slice 2 (13 Dec 2026): the New machine window's facts, the programs a computer opens with, and Remote Desktop setup.
+    public class SliceTwoTests
+    {
+        [Theory]
+        [InlineData("Win11_24H2_English_x64.iso", true)]
+        [InlineData("windows 11 pro.iso", true)]
+        [InlineData("Windows_10_22H2.iso", false)]
+        [InlineData("ubuntu-24.04.iso", false)]
+        public void AWindows11DiscIsRecognisedByItsName(string file, bool expected) => Assert.Equal(expected, DiskImage.LooksLikeWindows11(file));
+
+        [Fact]
+        public void AnImageOnANetworkShareIsNotInternal()
+        {
+            Assert.Equal(ImageStorage.Network, DiskImage.StorageOf(@"\\server\share\disk.qcow2"));
+            Assert.Equal(ImageStorage.Internal, DiskImage.StorageOf(Path.Combine(Environment.SystemDirectory, "disk.qcow2")));
+        }
+
+        [Fact]
+        public void TheLinksFileOnlyOffersWebPages()
+        {
+            var links = DiskImage.ParseLinks("[{\"name\":\"Ubuntu\",\"url\":\"https://ubuntu.com/download\"},{\"name\":\"Run\",\"url\":\"file:///c:/x.exe\"},{\"name\":\"\",\"url\":\"https://a.example\"}]");
+            Assert.Equal(new[] { "Ubuntu" }, links.Select(l => l.Name));
+            Assert.Empty(DiskImage.ParseLinks("not json"));
+        }
+
+        [Fact]
+        public void TheShippedLinksFileCanBeRead() =>
+            Assert.NotEmpty(DiskImage.LoadLinks(AppContext.BaseDirectory));
+
+        [Fact]
+        public void AComputerOpensWithItsOwnChoiceThenTheProtocolsDefaultThenWindowsOwn()
+        {
+            var data = new MachinesData();
+            var ssh = new RemoteComputer { Protocol = "ssh", Address = "a.example" };
+            Func<ClientProgram, bool> all = _ => true;
+            Assert.Same(ClientPrograms.WindowsSsh, ClientPrograms.Choose(ssh, data, all));
+
+            data.DefaultPrograms["ssh"] = "putty";
+            Assert.Same(ClientPrograms.Putty, ClientPrograms.Choose(ssh, data, all));
+
+            ssh.OpenWith = "ssh";
+            Assert.Same(ClientPrograms.WindowsSsh, ClientPrograms.Choose(ssh, data, all));
+
+            // a program that was uninstalled falls back instead of failing
+            ssh.OpenWith = "putty";
+            Assert.Same(ClientPrograms.WindowsSsh, ClientPrograms.Choose(ssh, data, p => p.IsWindowsOwn));
+        }
+
+        [Fact]
+        public void PuttyAndSftpGetTheComputersPortAndUser()
+        {
+            var pc = new RemoteComputer { Protocol = "ssh", Address = "files.example", User = "me", Port = 2222 };
+            Assert.Equal(new[] { "-ssh", "-P", "2222", "me@files.example" }, ClientPrograms.PuttyArguments(pc));
+            Assert.Equal("sftp://me@files.example:2222/", ClientPrograms.SftpUrl(pc));
+            pc.Port = 0;
+            Assert.Equal("sftp://me@files.example/", ClientPrograms.SftpUrl(pc));
+        }
+
+        [Fact]
+        public void AnAddressThatLooksLikeAnOptionIsNeverHandedToAProgram()
+        {
+            var pc = new RemoteComputer { Protocol = "ssh", Address = "-oProxyCommand=calc" };
+            Assert.Throws<ArgumentException>(() => ClientPrograms.PuttyArguments(pc));
+            Assert.Throws<ArgumentException>(() => ClientPrograms.SftpUrl(pc));
+        }
+
+        [Fact]
+        public void RdpDefaultsFillWhatTheEntryDoesNotSayAndReplaceTheirOwnLines()
+        {
+            var defaults = new RdpDefaults { Set = true, User = "me", Domain = "CORP", FullScreen = false, Drives = true };
+            string text = RemoteParse.RdpFileText("screen mode id:i:2\r\nsession bpp:i:32\r\n", "pc.example", null, defaults);
+            Assert.Equal("full address:s:pc.example\r\nusername:s:CORP\\me\r\nsession bpp:i:32\r\nscreen mode id:i:1\r\nuse multimon:i:0\r\nredirectclipboard:i:1\r\nredirectdrives:i:1\r\nredirectprinters:i:0\r\n", text);
+            // the entry's own user name wins over the default
+            Assert.Contains("username:s:other\r\n", RemoteParse.RdpFileText(null, "pc.example", "other", defaults));
+        }
+
+        [Fact]
+        public void RdpDefaultsDoNothingUntilTheSetupWindowHasSavedThem()
+        {
+            Assert.Equal("full address:s:pc.example\r\nscreen mode id:i:2\r\n", RemoteParse.RdpFileText("screen mode id:i:2\r\n", "pc.example", null, new RdpDefaults()));
+        }
+
+        [Theory]
+        [InlineData("Core", true)]
+        [InlineData("CoreSingleLanguage", true)]
+        [InlineData("Professional", false)]
+        [InlineData("Enterprise", false)]
+        [InlineData(null, false)]
+        public void WindowsHomeCannotHostRemoteDesktop(string edition, bool home) => Assert.Equal(home, RemoteDesktopSetup.IsHomeEdition(edition));
+
+        [Fact]
+        public void TheSetupReadsWhoIsConnectedAndWhatTheFirewallAllows()
+        {
+            var names = RemoteDesktopSetup.ParseConnected(" USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME\r\n>erlbon                console             1  Active      none   12.12.2026 00:33\r\n anna                  rdp-tcp#4           2  Active          .   12.12.2026 01:10\r\n");
+            Assert.Equal(new[] { "erlbon", "anna" }, names);
+
+            var state = new RemoteDesktopState();
+            RemoteDesktopSetup.ParseReading("PROFILE=Domain, Private\r\nREMOTE=100.64.0.0/10,100.64.0.0/10\r\nACCOUNT=PC\\anna\r\n", state);
+            Assert.True(state.Domain);
+            Assert.True(state.Private);
+            Assert.False(state.Public);
+            Assert.True(state.TailnetOnly);
+            Assert.Equal(new[] { "PC\\anna" }, state.Accounts);
+        }
+
+        [Fact]
+        public void TheAdministratorScriptHoldsOnlyPlainAccountNames()
+        {
+            // the script runs with administrator rights: a quote must never get into it
+            var evil = new RemoteDesktopChange { On = true, AddAccounts = { "x'; Remove-Item C:\\ -Recurse; '" } };
+            Assert.Throws<ArgumentException>(() => RemoteDesktopSetup.BuildScript(evil));
+
+            string script = RemoteDesktopSetup.BuildScript(new RemoteDesktopChange
+            {
+                On = true, OldPort = 3389, Port = 3390, Private = true, TailnetOnly = true, AddAccounts = { "PC\\anna" },
+            });
+            Assert.Contains("fDenyTSConnections -Value 0", script);
+            Assert.Contains("PortNumber -Value 3390", script);
+            Assert.Contains("Add-LocalGroupMember -SID S-1-5-32-555 -Member 'PC\\anna'", script);
+            Assert.Contains("-Profile Private -RemoteAddress 100.64.0.0/10", script);
+            Assert.Contains("-LocalPort 3390", script);
+        }
+
+        [Fact]
+        public void SwitchingOffNeedsNoNetworkAndClosesTheFirewall()
+        {
+            string script = RemoteDesktopSetup.BuildScript(new RemoteDesktopChange { On = false, Private = false });
+            Assert.Contains("fDenyTSConnections -Value 1", script);
+            Assert.Contains("Disable-NetFirewallRule", script);
+            Assert.Throws<ArgumentException>(() => RemoteDesktopSetup.BuildScript(new RemoteDesktopChange { On = true, Private = false }));
         }
     }
 }

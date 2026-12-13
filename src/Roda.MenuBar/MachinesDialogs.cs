@@ -46,16 +46,17 @@ namespace Roda.MenuBar
         }
     }
 
-    /// <summary>1948B, 2116A "New machine from a disk or disc...": one small window with sensible values to change;
-    /// "Make and start" makes the machine, starts it and opens its screen. 2637A (10 Dec 2026): a "Run with" row picks
-    /// Hyper-V or QEMU, shown only when both engines are there; the file picks first (.qcow2, .img, .vmdk, .vdi to
-    /// QEMU; .vhdx, .vhd to Hyper-V; an .iso to Hyper-V where it is on, else QEMU).</summary>
+    /// <summary>2875A-2879A, 2882A-2884A: one small window. Name and Install from (Browse), a line of links to the makers'
+    /// download pages, the question about where the file lives, the engine in one line, and Create; the rest sits
+    /// behind "More options" with values worked out. Create makes the machine, starts it and opens its screen. 2637A: the
+    /// file picks the engine (.qcow2, .img, .vmdk, .vdi to QEMU; .vhdx, .vhd to Hyper-V; an .iso to Hyper-V where it is on,
+    /// else QEMU); a "Run with" row in More options changes it when both engines are there.</summary>
     internal sealed class NewMachineWindow : Window
     {
         private static NewMachineWindow _open;
 
-        private readonly TextBox _file = new TextBox { Width = 250, IsReadOnly = true };
-        private readonly TextBox _name = new TextBox { Width = 290 };
+        private readonly TextBox _file = new TextBox { Width = 290, IsReadOnly = true };
+        private readonly TextBox _name = new TextBox { Width = 370 };
         private readonly ComboBox _runWith = new ComboBox { Width = 290 };
         private readonly ComboBox _memory = new ComboBox { Width = 290 };
         private readonly ComboBox _cpu = new ComboBox { Width = 290 };
@@ -67,12 +68,19 @@ namespace Roda.MenuBar
         private readonly ComboBox _disk = new ComboBox { Width = 290 };
         private readonly ComboBox _secureBoot = new ComboBox { Width = 290 };
         private readonly TextBlock _note = new TextBlock { Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 420 };
-        private readonly TextBlock _problem = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 420 };
+        private readonly TextBlock _engineLine = new TextBlock { Margin = new Thickness(0, 10, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
+        private readonly TextBlock _qemuMissing = new TextBlock { Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 440, Visibility = Visibility.Collapsed };
+        private readonly TextBlock _windows11 = new TextBlock { Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 440, Visibility = Visibility.Collapsed };
+        private readonly TextBlock _problem = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
+        private readonly StackPanel _placeAsk = new StackPanel { Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed };
+        private readonly RadioButton _asIs = new RadioButton { Content = L("Run it as it is"), GroupName = "place", IsChecked = true, Margin = new Thickness(0, 0, 0, 2) };
+        private readonly RadioButton _copy = new RadioButton { GroupName = "place" };
+        private readonly TextBlock _placeNote = new TextBlock { Margin = new Thickness(0, 10, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 440, Visibility = Visibility.Collapsed };
         private static readonly int[] MemoryGb = { 1, 2, 4, 8, 16, 32 };
         private static readonly int[] DiskGb = { 32, 64, 128, 256, 512 };
         private static readonly string[] SecureBootValues = { "Windows", "Linux", "Off" };   // what NewMachine takes
         private static readonly string[] GuestValues = { "linux", "windows", "other" };       // what QemuNewMachine takes
-        private readonly Button _make = new Button { Content = L("Make and start"), IsDefault = true, MinWidth = 110, Margin = new Thickness(0, 0, 8, 0) };
+        private readonly Button _make = new Button { IsDefault = true, MinWidth = 110, Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
         private readonly List<FrameworkElement> _runWithRow = new List<FrameworkElement>();
         private readonly List<FrameworkElement> _diskRow = new List<FrameworkElement>();
         private readonly List<FrameworkElement> _secureRow = new List<FrameworkElement>();
@@ -80,29 +88,22 @@ namespace Roda.MenuBar
         private readonly List<FrameworkElement> _qemuRows = new List<FrameworkElement>();
         private readonly bool _hyperV;
         private readonly bool _qemu;
+        private ImageStorage _storage = ImageStorage.Internal;
+        private string _suggested = "";
+        private bool _busy;
 
-        private static bool _picking;
-
-        // The file dialog comes first, alone; the form opens only once a file is picked, so Cancel opens nothing.
+        // 2876A: the window opens at once; Browse is beside an empty "Install from" and Create waits for a file
         public static void ShowFor()
         {
             if (_open != null) { _open.Activate(); return; }
-            if (_picking) return;
-            var window = new NewMachineWindow();
-            _picking = true;
-            string file;
-            try { file = window.PickFile(); }
-            finally { _picking = false; }
-            if (file == null) return;
-            _open = window;
+            _open = new NewMachineWindow();
             _open.Closed += (s, e) => _open = null;
             _open.Show();
-            _open.UseFile(file);
         }
 
         private NewMachineWindow()
         {
-            Title = L("New machine from a disk or disc");
+            Title = L("New machine");
             SetResourceReference(StyleProperty, "RodaDialogWindow");
             SizeToContent = SizeToContent.WidthAndHeight;
             ResizeMode = ResizeMode.NoResize;
@@ -112,7 +113,7 @@ namespace Roda.MenuBar
 
             var snap = MachinesMenu.Service.Current;
             _hyperV = snap.HyperV == HyperVAvailability.Ready;
-            // QEMU counts as there when it is on the PC, or when it can be fetched (2630A: offered at the first make)
+            // QEMU counts as there when it is on the PC, or when it can be fetched (2879A: "Get it and create")
             _qemu = snap.Qemu != null || !_hyperV;
 
             // the lists show translated words; the values are taken by position (MemoryGb, DiskGb, SecureBootValues)
@@ -146,16 +147,31 @@ namespace Roda.MenuBar
             foreach (var v in SecureBootValues) _secureBoot.Items.Add(L(v));
             _secureBoot.SelectedIndex = 0;
 
-            var browse = new Button { Content = "...", Width = 32, Margin = new Thickness(8, 0, 0, 0) };
+            var browse = new Button { Content = L("Browse..."), MinWidth = 70, Margin = new Thickness(8, 0, 0, 0) };
             browse.Click += (s, e) => Browse();
             var fileRow = new StackPanel { Orientation = Orientation.Horizontal };
             fileRow.Children.Add(_file);
             fileRow.Children.Add(browse);
 
+            var top = new DialogRows();
+            top.Row(L("Name"), _name);
+            top.Row(L("Install from"), fileRow);
+
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            panel.Children.Add(top.Grid);
+            AddLinks(panel);
+            _copy.Checked += (s, e) => ShowRows();
+            _asIs.Checked += (s, e) => ShowRows();
+            _placeAsk.Children.Add(_copy);
+            _placeAsk.Children.Add(_asIs);
+            panel.Children.Add(_placeAsk);
+            panel.Children.Add(_placeNote);
+            panel.Children.Add(_windows11);
+            panel.Children.Add(_engineLine);
+            panel.Children.Add(_qemuMissing);
+
             var rows = new DialogRows();
-            rows.Row(L("Disk or disc"), fileRow);
             _runWithRow.AddRange(rows.Row(L("Run with"), _runWith));
-            rows.Row(L("Name"), _name);
             rows.Row(L("Memory"), _memory);
             rows.Row(L("Processors"), _cpu);
             _hyperVRows.AddRange(rows.Row(L("Network"), _switch));
@@ -165,10 +181,11 @@ namespace Roda.MenuBar
             _qemuRows.AddRange(rows.Row(L("System inside"), _guest));
             _diskRow.AddRange(rows.Row(L("New disk"), _disk));
             _secureRow.AddRange(rows.Row(L("Secure Boot"), _secureBoot));
+            var more = new StackPanel();
+            more.Children.Add(rows.Grid);
+            more.Children.Add(_note);
+            panel.Children.Add(new Expander { Header = L("More options"), Content = more, Margin = new Thickness(0, 12, 0, 0) });
 
-            var panel = new StackPanel { Margin = new Thickness(14) };
-            panel.Children.Add(rows.Grid);
-            panel.Children.Add(_note);
             panel.Children.Add(_problem);
             _make.Click += (s, e) => Make();
             var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
@@ -180,6 +197,24 @@ namespace Roda.MenuBar
             ShowRows();
         }
 
+        // 2877A: links to the makers' download pages; Roda downloads nothing. The list is a file beside Roda.
+        private void AddLinks(StackPanel panel)
+        {
+            var links = DiskImage.LoadLinks(AppContext.BaseDirectory);
+            if (links.Count == 0) return;
+            var line = new TextBlock { Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
+            line.Inlines.Add(new System.Windows.Documents.Run(L("Get a disc to install from:")));
+            foreach (var link in links)
+            {
+                var url = link.Url;
+                var hyperlink = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(link.Name));
+                hyperlink.Click += (s, e) => MachineActions.OpenUrl(url);
+                line.Inlines.Add(new System.Windows.Documents.Run("  "));
+                line.Inlines.Add(hyperlink);
+            }
+            panel.Children.Add(line);
+        }
+
         private bool Qemu() => _runWith.SelectedIndex == 1;
 
         private void EngineChanged()
@@ -189,20 +224,36 @@ namespace Roda.MenuBar
             ShowRows();
         }
 
+        private static bool QemuIsMissing() =>
+            MachinesMenu.Service.Current.Qemu == null && QemuFinder.Find(MachinesMenu.Service.Store.Data.QemuPath) == null;
+
         private void ShowRows()
         {
             bool qemu = Qemu();
             bool iso = NewMachine.IsIso(_file.Text);
+            bool hasFile = _file.Text.Length > 0;
             foreach (var e in _runWithRow) e.Visibility = _hyperV && _qemu ? Visibility.Visible : Visibility.Collapsed;
             foreach (var e in _hyperVRows) e.Visibility = qemu ? Visibility.Collapsed : Visibility.Visible;
             foreach (var e in _qemuRows) e.Visibility = qemu ? Visibility.Visible : Visibility.Collapsed;
             foreach (var e in _diskRow) e.Visibility = iso ? Visibility.Visible : Visibility.Collapsed;
             foreach (var e in _secureRow) e.Visibility = !qemu && _generation.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            // 2878A: the engine in one line; 2879A: QEMU missing is said at once and Create offers to fetch it
+            _engineLine.Text = L("Runs with {0}", qemu ? "QEMU" : "Hyper-V");
+            bool missing = qemu && QemuIsMissing();
+            _qemuMissing.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;
+            if (missing) _qemuMissing.Text = L("QEMU is not on this PC yet. Create asks once, then fetches Roda's QEMU and makes the machine.");
+            if (!_busy) _make.Content = missing ? L("Get it and create") : L("Create");
+            _make.IsEnabled = hasFile && !_busy;
+
             _note.Text = qemu
-                ? (iso || string.IsNullOrEmpty(_file.Text) ? L("Made in its own folder in {0}; change anything later in the machine's Settings.", RodaDrive.Machines)
-                    : L("Made in its own folder in {0}. The disk stays where it is and is only read; changes are kept in the machine's folder.", RodaDrive.Machines))
+                ? (iso || !hasFile || PlaceCopies() ? L("Made in its own folder in {0}; change anything later in the machine's Settings.", RodaDrive.Machines)
+                    : L("Made in its own folder in {0}. It runs the disk where it lies, so changes go into that file; change anything later in the machine's Settings.", RodaDrive.Machines))
                 : L("Made in Hyper-V's own folders; change anything later in Hyper-V Manager.");
         }
+
+        /// <summary>The file is copied first: it lies on a network or USB disk (2884A), or the copy was picked (2883A).</summary>
+        private bool PlaceCopies() => _file.Text.Length > 0 && (_storage != ImageStorage.Internal || !NewMachine.IsIso(_file.Text) && _copy.IsChecked == true);
 
         private void Problem(string text)
         {
@@ -236,13 +287,13 @@ namespace Roda.MenuBar
                     ? L("Disks and discs") + $" (*.iso;*.vhdx;*.vhd;{qemuKinds})|*.iso;*.vhdx;*.vhd;{qemuKinds}"
                     : L("Disks and discs") + " (*.vhdx;*.vhd;*.iso)|*.vhdx;*.vhd;*.iso|" + L("Other programs' disks, converted with qemu-img") + $" ({qemuKinds})|{qemuKinds}",
             };
-            return (IsVisible ? dlg.ShowDialog(this) : dlg.ShowDialog()) == true ? dlg.FileName : null;
+            return dlg.ShowDialog(this) == true ? dlg.FileName : null;
         }
 
         private void UseFile(string file)
         {
             Problem(null);
-            // 2637A: the file picks the engine first
+            // 2637A, 2878A: the file picks the engine
             _runWith.SelectedIndex = _hyperV && _qemu ? (QemuCommandLine.EngineFor(file, true, true) == "qemu" ? 1 : 0) : _hyperV ? 0 : 1;
             bool converted = false;
             if (!Qemu() && NewMachine.ConvertibleExtensions.Contains(System.IO.Path.GetExtension(file).ToLowerInvariant()))
@@ -275,16 +326,33 @@ namespace Roda.MenuBar
             _file.Text = file;
             _file.ToolTip = file;
             var snap = MachinesMenu.Service.Current;
-            _name.Text = NewMachine.SuggestName(file, snap.VirtualMachines.Concat(snap.QemuMachines).Select(m => m.InternalName));
+            string suggestion = NewMachine.SuggestName(file, snap.VirtualMachines.Concat(snap.QemuMachines).Select(m => m.InternalName));
+            if (_name.Text.Length == 0 || _name.Text == _suggested) _name.Text = suggestion;
+            _suggested = suggestion;
             _generation.SelectedIndex = converted || NewMachine.GenerationFor(file) == 1 ? 1 : 0;
             _secureBoot.SelectedIndex = Math.Max(0, Array.IndexOf(SecureBootValues, NewMachine.GuessSecureBoot(file)));
             // a disk from another program mostly starts with BIOS; a disc starts the modern way
             _firmware.SelectedIndex = NewMachine.IsIso(file) ? 0 : 1;
             _guest.SelectedIndex = NewMachine.GuessSecureBoot(file) == "Windows" ? 1 : 0;
+            ShowPlace(file);
+            _windows11.Text = L("Windows 11's installer asks for a TPM, which a machine made here does not have, so it may stop. You can go on.");
+            _windows11.Visibility = DiskImage.LooksLikeWindows11(file) ? Visibility.Visible : Visibility.Collapsed;
             ShowRows();
         }
 
-        private void Make()
+        // 2883A, 2884A: on a network or USB disk Roda says it copies the file first; on an internal disk it asks
+        private void ShowPlace(string file)
+        {
+            _storage = DiskImage.StorageOf(file);
+            string size = DiskImage.SizeText(new System.IO.FileInfo(file).Length);
+            bool iso = NewMachine.IsIso(file);
+            _placeAsk.Visibility = _storage == ImageStorage.Internal && !iso ? Visibility.Visible : Visibility.Collapsed;
+            _copy.Content = L("Copy it into Roda's folders ({0})", size);
+            _placeNote.Visibility = _storage != ImageStorage.Internal ? Visibility.Visible : Visibility.Collapsed;
+            _placeNote.Text = L("This file is on a network or USB disk, which is badly suited to running a machine from. Roda copies it into its own folder first ({0}).", size);
+        }
+
+        private async void Make()
         {
             string file = _file.Text;
             string name = _name.Text.Trim();
@@ -296,18 +364,58 @@ namespace Roda.MenuBar
                 Problem(L("A machine with this name exists already."));
                 return;
             }
-            if (Qemu()) MakeQemu(file, name);
-            else MakeHyperV(file, name);
+            bool copy = PlaceCopies();
+            if (!Qemu()) { MakeHyperV(file, name, copy); return; }
+            if (QemuIsMissing() && !await GetQemu()) return;
+            MakeQemu(file, name, copy);
         }
 
         private void Busy(bool busy)
         {
-            _make.IsEnabled = !busy;
-            _make.Content = busy ? L("Making...") : L("Make and start");
-            if (busy) Problem(null);
+            _busy = busy;
+            ShowRows();
+            if (busy) { _make.Content = L("Making..."); Problem(null); }
         }
 
-        private void MakeHyperV(string file, string name)
+        /// <summary>2879A: one yes fetches Roda's QEMU through the Spokes page's download, then the machine is made.
+        /// False when it was not fetched (the reason is shown, with "Get it...").</summary>
+        private async System.Threading.Tasks.Task<bool> GetQemu()
+        {
+            var manager = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            var part = manager.Find("qemu");
+            Busy(true);
+            try
+            {
+                _make.Content = L("Asking GitHub...");
+                var lookup = part == null ? null : manager.LookupOf(part);
+                if (part != null && (lookup == null || lookup.Error != null)) lookup = await manager.LookUpAsync(part);
+                var state = part == null ? null : manager.StateOf(part);
+                if (part == null || state == null || !state.CanAdd && !state.CanUpdate || lookup?.File == null || lookup.Release == null)
+                {
+                    Problem(lookup?.Error != null ? L("Roda's QEMU cannot be fetched now: {0}", L(lookup.Error)) : L("Roda's QEMU cannot be fetched now."));
+                    AddGetIt(_problem, "qemu");
+                    return false;
+                }
+                string question = L("Download {0} {1} ({2}) from github.com/{3} and put it in {4}?",
+                    part.ShownName, lookup.Release.Version?.ToString() ?? lookup.Release.Tag, Roda.Common.Updates.UpdateRules.SizeText(lookup.File.Size), lookup.Release.Repository, manager.FolderOf(part));
+                if (MessageBox.Show(this, question, L("Add a part"), MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return false;
+                string error = await manager.InstallAsync(part, new Progress<double>(p => _make.Content = L("Downloading {0}... {1} %", part.ShownName, Math.Round(p * 100))));
+                if (error != null)
+                {
+                    Problem(L("Roda's QEMU was not put in place: {0}", L(error)));
+                    AddGetIt(_problem, "qemu");
+                    return false;
+                }
+                MachinesMenu.Service.RefreshNow(true);
+                return true;
+            }
+            finally
+            {
+                Busy(false);
+            }
+        }
+
+        private void MakeHyperV(string file, string name, bool copy)
         {
             if (NewMachine.ConvertibleExtensions.Contains(System.IO.Path.GetExtension(file).ToLowerInvariant()))
             {
@@ -324,6 +432,7 @@ namespace Roda.MenuBar
                 Generation = _generation.SelectedIndex == 1 ? 1 : 2,
                 NewDiskGb = DiskGb[Math.Max(0, _disk.SelectedIndex)],
                 SecureBoot = SecureBootValues[Math.Max(0, _secureBoot.SelectedIndex)],
+                CopyIn = copy,
             };
             Busy(true);
             System.Threading.Tasks.Task.Run(() =>
@@ -339,26 +448,19 @@ namespace Roda.MenuBar
                 }
                 catch (Exception ex)
                 {
-                    Dispatcher.BeginInvoke(new Action(() => { Problem(ex.Message); Busy(false); }));
+                    Dispatcher.BeginInvoke(new Action(() => { Busy(false); Problem(ex.Message); }));
                 }
             });
         }
 
-        private void MakeQemu(string file, string name)
+        private void MakeQemu(string file, string name, bool copy)
         {
             var install = MachinesMenu.Service.Current.Qemu ?? QemuFinder.Find(MachinesMenu.Service.Store.Data.QemuPath);
-            if (install == null)
-            {
-                // 2630A: the first QEMU machine offers Roda's QEMU (fetched only on a yes, after the size is shown)
-                Problem(L("There is no QEMU on this PC yet. Get Roda's QEMU, or pick one on this PC, in QEMU settings; then make the machine."));
-                AddGetIt(_problem, "qemu");   // 2628A: "Get it..." opens the Spokes page at QEMU
-                QemuSettingsWindow.ShowFor();
-                return;
-            }
             var request = new QemuNewMachine
             {
                 Name = name,
                 File = file,
+                CopyIn = copy,
                 Modern = _firmware.SelectedIndex == 0,
                 Guest = GuestValues[Math.Max(0, _guest.SelectedIndex)],
                 MemoryGb = MemoryGb[Math.Max(0, _memory.SelectedIndex)],
@@ -383,7 +485,7 @@ namespace Roda.MenuBar
                 }
                 catch (Exception ex)
                 {
-                    Dispatcher.BeginInvoke(new Action(() => { Problem(ex.Message); Busy(false); }));
+                    Dispatcher.BeginInvoke(new Action(() => { Busy(false); Problem(ex.Message); }));
                 }
             });
         }
@@ -405,15 +507,16 @@ namespace Roda.MenuBar
         private readonly List<(CheckBox box, RemoteComputer pc)> _found = new List<(CheckBox, RemoteComputer)>();
         private readonly TextBlock _problem = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
 
-        public static void ShowFor(MachinesStore store, RemoteComputer editing = null)
+        /// <summary><paramref name="protocol"/> ("rdp" or "ssh") is what a new computer starts as: the Add menu has a line for each.</summary>
+        public static void ShowFor(MachinesStore store, RemoteComputer editing = null, string protocol = null)
         {
             if (_open != null) { _open.Activate(); return; }
-            _open = new AddRemoteComputerWindow(store, editing);
+            _open = new AddRemoteComputerWindow(store, editing, protocol);
             _open.Closed += (s, e) => _open = null;
             _open.Show();
         }
 
-        private AddRemoteComputerWindow(MachinesStore store, RemoteComputer editing)
+        private AddRemoteComputerWindow(MachinesStore store, RemoteComputer editing, string protocol)
         {
             _store = store;
             _editing = editing;
@@ -427,7 +530,7 @@ namespace Roda.MenuBar
 
             _protocol.Items.Add(L("Remote Desktop (opens Remote Desktop Connection)"));
             _protocol.Items.Add(L("SSH (opens Windows Terminal)"));
-            _protocol.SelectedIndex = editing?.Kind == MachineKind.Ssh ? 1 : 0;
+            _protocol.SelectedIndex = (editing?.Kind == MachineKind.Ssh || editing == null && protocol == "ssh") ? 1 : 0;
             _name.Text = editing?.Name ?? "";
             _address.Text = editing?.Address ?? "";
             _user.Text = editing?.User ?? "";
@@ -516,6 +619,7 @@ namespace Roda.MenuBar
                     string user = string.IsNullOrWhiteSpace(_user.Text) ? null : _user.Text.Trim();
                     // a changed address, user or kind no longer matches the alias or .rdp file it came from
                     if (pc.Protocol != protocol || pc.Address != address || pc.User != user) { pc.SshAlias = null; pc.RdpFile = null; }
+                    if (pc.Protocol != protocol) pc.OpenWith = null;
                     pc.Address = address;
                     pc.Name = string.IsNullOrWhiteSpace(_name.Text) ? address : _name.Text.Trim();
                     pc.User = user;

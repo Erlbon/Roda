@@ -69,7 +69,9 @@ namespace Roda.ActionCentre
             _tasksView.Children.Add(scroller);
             BlockBody.Children.Add(_tasksView);
 
-            Store.Changed += (s, e) => Dispatcher.BeginInvoke(new Action(TasksChanged));
+            EventHandler onTasksChanged = (s, e) => Dispatcher.BeginInvoke(new Action(TasksChanged));
+            Store.Changed += onTasksChanged;
+            Closed += (s, e) => Store.Changed -= onTasksChanged;
             Deactivated += (s, e) => EndTyping(giveBack: false);   // another program was clicked: it has the keyboard now
         }
 

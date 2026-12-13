@@ -73,6 +73,7 @@ namespace Roda.MenuBarExtensions
 
         private void Disconnect()
         {
+            _flyout?.CloseAndDetach();
             if (_svc != null) { _svc.Changed -= OnChanged; _svc = null; }
         }
 
@@ -150,18 +151,27 @@ namespace Roda.MenuBarExtensions
         public VolumeFlyout(FrameworkElement target, AudioService svc)
         {
             _svc = svc;
-            _frame = new Border { Padding = new Thickness(12), BorderThickness = new Thickness(1), Child = _body, MinWidth = 300 };
-            _frame.SetResourceReference(Border.BackgroundProperty, "RodaBarPanel");
-            _frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-            _popup = new Popup { PlacementTarget = target, StaysOpen = false, AllowsTransparency = false, Child = _frame };
+            // 2881A (13 Dec 2026): cut corners (6 px) and top thin double line, like Roda's menus and panels.
+            var frame = new DecoBorder { Padding = new Thickness(12), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), RuleEdge = Dock.Top, Child = _body, MinWidth = 300 };
+            frame.SetResourceReference(Border.BackgroundProperty, "RodaBarPanel");
+            frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            frame.SetResourceReference(DecoBorder.RuleProperty, "RodaBarLine");
+            _frame = frame;
+            _popup = new Popup { PlacementTarget = target, StaysOpen = false, AllowsTransparency = true, Child = _frame };
             PanelColumn.Fit(_popup, target);   // 2360A: in the action centre's column
             _popup.Opened += (s, e) => { _svc.Changed += OnChanged; Rebuild(); _meter.Start(); };
-            // The popup closes on the mouse-down that lands outside it (the speaker included), but its Closed event comes
-            // later: note the moment IsOpen turns false, so the release of that same click does not open it again.
-            System.ComponentModel.DependencyPropertyDescriptor.FromProperty(Popup.IsOpenProperty, typeof(Popup))
-                .AddValueChanged(_popup, (s, e) => { if (!_popup.IsOpen) _closedAt = Environment.TickCount64; });
-            _popup.Closed += (s, e) => { _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
+            _popup.Closed += (s, e) => { _closedAt = Environment.TickCount64; _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
+            // Track mouse-down-outside closes without leaking a strong DependencyPropertyDescriptor static listener.
+            _popup.PreviewMouseDown += (s, e) => { if (!_popup.IsOpen) _closedAt = Environment.TickCount64; };
             _meter.Tick += (s, e) => Meter();
+        }
+
+        public void CloseAndDetach()
+        {
+            _meter.Stop();
+            _svc.Changed -= OnChanged;
+            if (_popup.IsOpen) _popup.IsOpen = false;
+            ClearMeters();
         }
 
         private long _closedAt;

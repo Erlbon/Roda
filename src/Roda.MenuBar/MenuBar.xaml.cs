@@ -9,6 +9,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using Roda.Infrastructure.ObjectModel;
 using ManagedShell.AppBar;
@@ -57,6 +58,7 @@ namespace Roda.MenuBar
             _menuSwitchTimer.Tick += MenuSwitchTimer_Tick;
             EventManager.RegisterClassHandler(typeof(MenuItem), Mouse.MouseEnterEvent, new MouseEventHandler(BarItem_MouseEnter));
             EventManager.RegisterClassHandler(typeof(MenuItem), Mouse.MouseLeaveEvent, new MouseEventHandler(BarItem_MouseLeave));
+            EventManager.RegisterClassHandler(typeof(MenuItem), MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(BarMenu_Opened));
         }
 
         /// <summary>Runs before WPF's own handling: a bar button entered while another button's menu is open waits.</summary>
@@ -91,6 +93,18 @@ namespace Roda.MenuBar
             _menuSwitchLetThrough = item;
             try { item.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseEnterEvent }); }
             finally { _menuSwitchLetThrough = null; }
+        }
+        #endregion
+
+        #region See-through system menus
+        /// <summary>2880A 2881A 2882A (12 Dec 2026): a menu dropping from the bar gets Windows' blur behind it while the theme
+        /// is see-through and "Blur behind" is on (SurfaceGlass); its ground comes from the theme (MenuDropBack).</summary>
+        private static void BarMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            if (!(sender is MenuItem item) || !ReferenceEquals(e.OriginalSource, item) || item.Role != MenuItemRole.TopLevelHeader) return;
+            if (!(GetWindow(item) is MenuBar) || !(item.Template?.FindName("SubMenuPopup", item) is Popup popup)
+                || !(item.Template.FindName("SubMenuBorder", item) is Border menu)) return;
+            item.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => SurfaceGlass.UnderMenu(popup, menu)));
         }
         #endregion
 
@@ -847,7 +861,9 @@ namespace Roda.MenuBar
             }
             StopMenuBarExtensions();
             ClearCommandHandlers();
+            try { programsMenuControl?.Detach(); } catch { }
 #if !RODAPE
+            if (Screen.Primary) Roda.Machines.MachinesHost.Control = null;
             // Roda addition (7 Dec 2026, 2040A): this bar's Settings menu lets go of the settings, its key and the channel
             if (_settingsMenu != null)
             {

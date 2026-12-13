@@ -48,6 +48,8 @@ namespace Roda.ActionCentre
         /// <summary>Raised after an object moved, from the panel, the menu bar or the settings page.</summary>
         public event EventHandler PlacementsChanged;
 
+        private readonly EventHandler _onOptionsPlacementsChanged;
+
         private ActionCentreHost(IActionCentreOptions options, Action<string> runCommand, Func<BarObject, UIElement> createObject, ShellManager shell)
         {
             _options = options;
@@ -55,13 +57,14 @@ namespace Roda.ActionCentre
             _runCommand = runCommand;
             _createObject = createObject;
             Placements = Placements.Parse(options.Placements);
-            _options.PlacementsChanged += (s, e) =>
+            _onOptionsPlacementsChanged = (s, e) =>
             {
                 Placements fresh = Placements.Parse(_options.Placements);
                 if (fresh.ToString() == Placements.ToString()) return;   // our own save coming back
                 Placements = fresh;
                 PlacementsChanged?.Invoke(this, EventArgs.Empty);
             };
+            _options.PlacementsChanged += _onOptionsPlacementsChanged;
         }
 
         /// <summary>The live control for an object in the panel (null = the stand-in).</summary>
@@ -161,6 +164,8 @@ namespace Roda.ActionCentre
         private void End()
         {
             _slowTimer.Stop();
+            _options.PlacementsChanged -= _onOptionsPlacementsChanged;
+            if (_options is IDisposable disp) disp.Dispose();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             ScreenRoles.Changed -= OnDisplaySettingsChanged;
             _sources?.Stop();

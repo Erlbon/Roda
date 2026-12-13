@@ -69,98 +69,15 @@ namespace Roda.Taskbar
 
         private static readonly uint OwnPid = (uint)Process.GetCurrentProcess().Id;
 
-        /// <summary>Every top-level window that a taskbar should show, by our own rule (Windows' classic rule):
-        /// visible, has a title, not a tool window, not a child, not owned unless it asks for a button
-        /// (WS_EX_APPWINDOW), not cloaked, and not one of the shell's own windows (Cairo's bars and desktop).</summary>
-        internal static List<IntPtr> FindTaskbarWindows()
-        {
-            var found = new List<IntPtr>();
-            EnumWindows((h, l) =>
-            {
-                try
-                {
-                    if (IsTaskbarWindow(h)) found.Add(h);
-                }
-                catch { }
-                return true;
-            }, IntPtr.Zero);
-            return found;
-        }
+        internal static List<IntPtr> FindTaskbarWindows() => Roda.Interop.WindowInterop.FindTaskbarWindows();
 
-        internal static bool IsTaskbarWindow(IntPtr h)
-        {
-            if (!IsWindowVisible(h)) return false;
-            if (GetWindowTextLength(h) == 0) return false;
-            long style = GetWindowLongPtr(h, GWL_STYLE).ToInt64();
-            long ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
-            if ((style & WS_CHILD) != 0) return false;
-            if ((ex & WS_EX_TOOLWINDOW) != 0) return false;
-            bool appWindow = (ex & WS_EX_APPWINDOW) != 0;
-            if (!appWindow && GetWindow(h, GW_OWNER) != IntPtr.Zero) return false;
-            if (!appWindow && (ex & WS_EX_NOACTIVATE) != 0) return false;
-            if (IsCloaked(h)) return false;
-            GetWindowThreadProcessId(h, out uint pid);
-            if (pid == OwnPid) return false;
-            if (IsShellClass(h)) return false;
-            return true;
-        }
+        internal static bool IsTaskbarWindow(IntPtr h) => Roda.Interop.WindowInterop.IsTaskbarWindow(h);
 
-        // RodaPE change (2 Dec 2026, card 426): Explorer's desktop and taskbar windows ("Program Manager" and friends)
-        // are never listed, on a normal Windows where Explorer runs beside Roda.
-        private static readonly HashSet<string> ShellClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "Progman", "WorkerW", "Shell_TrayWnd" };
+        internal static string GetTitle(IntPtr h) => Roda.Interop.WindowInterop.GetWindowTitle(h);
 
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+        internal static uint GetProcessId(IntPtr h) => Roda.Interop.WindowInterop.GetProcessId(h);
 
-        private static bool IsShellClass(IntPtr h)
-        {
-            var sb = new StringBuilder(64);
-            return GetClassName(h, sb, sb.Capacity) > 0 && ShellClasses.Contains(sb.ToString());
-        }
-
-        private static bool IsCloaked(IntPtr h)
-        {
-            try
-            {
-                return DwmGetWindowAttribute(h, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0;
-            }
-            catch
-            {
-                return false; // no DWM (plain WinPE): nothing is cloaked
-            }
-        }
-
-        internal static string GetTitle(IntPtr h)
-        {
-            int len = GetWindowTextLength(h);
-            if (len <= 0) return "";
-            var sb = new StringBuilder(len + 1);
-            GetWindowText(h, sb, sb.Capacity);
-            return sb.ToString();
-        }
-
-        internal static uint GetProcessId(IntPtr h)
-        {
-            GetWindowThreadProcessId(h, out uint pid);
-            return pid;
-        }
-
-        internal static string GetExePath(IntPtr h)
-        {
-            uint pid = GetProcessId(h);
-            IntPtr hp = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
-            if (hp == IntPtr.Zero) return "";
-            try
-            {
-                var sb = new StringBuilder(1024);
-                int size = sb.Capacity;
-                return QueryFullProcessImageName(hp, 0, sb, ref size) ? sb.ToString() : "";
-            }
-            finally
-            {
-                CloseHandle(hp);
-            }
-        }
+        internal static string GetExePath(IntPtr h) => Roda.Interop.WindowInterop.GetWindowProcessImagePath(h);
 
         /// <summary>The window's own small icon, or its class icon. Null if it has none (the caller then falls
         /// back to the program file's icon, then to a plain window glyph).</summary>
