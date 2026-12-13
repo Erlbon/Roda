@@ -9,7 +9,7 @@ using static Roda.Machines.MachinesText;
 
 namespace Roda.Machines
 {
-    public enum PanelBoxKind { VirtualMachines, All, Outgoing, Incoming, Tools }
+    public enum PanelBoxKind { VirtualMachines, Containers, All, Outgoing, Tailscale, Incoming, Tools }
 
     /// <summary>A line of Tools that does something when clicked.</summary>
     public enum PanelTool { SwitchOnWhpx, AllowHyperV, RodaQemu, QemuSettings, HyperVManager, RemoteDesktopSetup, Program }
@@ -40,7 +40,10 @@ namespace Roda.Machines
         /// <summary>A line of the Incoming box.</summary>
         public bool Incoming { get; set; }
 
-        /// <summary>For an Incoming line only: lit (on) or not.</summary>
+        /// <summary>A line of the Tailscale box: a computer on the tailnet that is not saved by hand.</summary>
+        public TailscalePeer Peer { get; set; }
+
+        /// <summary>For an Incoming or Tailscale line, or a saved computer that is a peer (2926A): lit (on) or not.</summary>
         public bool? On { get; set; }
     }
 
@@ -54,7 +57,10 @@ namespace Roda.Machines
         public List<PanelLine> Lines { get; set; } = new List<PanelLine>();
 
         /// <summary>Lines that are machines (the heading's count); a note or a fix does not count.</summary>
-        public int Count => Lines.Count(l => l.Machine != null || l.Incoming);
+        public int Count => Lines.Count(l => l.Machine != null || l.Incoming || l.Peer != null);
+
+        /// <summary>Folded by the user: only the heading and the count show.</summary>
+        public bool Folded { get; set; }
     }
 
     public sealed class PanelView
@@ -116,25 +122,53 @@ namespace Roda.Machines
                 (search.Length == 0 || new[] { m.DisplayName, m.InternalName, MarkOf(m) }.Concat(m.Tags)
                     .Any(s => !string.IsNullOrEmpty(s) && s.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0));
 
-            PanelLine Line(Machine m) => new PanelLine
+            var tailnet = snap.TailscalePeers;
+            PanelLine Line(Machine m)
             {
-                Machine = m,
-                Marks = MarkOf(m) is string mark ? new List<string> { mark } : new List<string>(),
-                HasDot = !m.IsRemote || m.IsConnected,
-            };
+                var line = new PanelLine
+                {
+                    Machine = m,
+                    Marks = MarkOf(m) is string mark ? new List<string> { mark } : new List<string>(),
+                    HasDot = !m.IsRemote || m.IsConnected,
+                };
+                // 2926A: a computer saved by hand that is also on the tailnet takes the peer's online dot
+                var peer = m.IsRemote && tailnet != null ? tailnet.FirstOrDefault(p => p.Matches(m.Remote?.Address)) : null;
+                if (peer != null)
+                {
+                    line.HasDot = true;
+                    line.On = m.IsConnected || peer.Online;
+                    line.Marks.Add("Tailscale");
+                }
+                return line;
+            }
 
-            var vms = shown.Where(m => !m.IsRemote && Matches(m)).ToList();
+            // 2926A: the Tailscale box lists only the peers that are not saved by hand
+            var peerLines = new List<PanelLine>();
+            if (tailnet != null && tag == null)
+            {
+                foreach (var p in tailnet.Where(p => !snap.Remote.Any(r => p.Matches(r.Remote?.Address))))
+                {
+                    if (search.Length > 0 && !new[] { p.HostName, p.DnsName, p.Os }.Any(s => !string.IsNullOrEmpty(s) && s.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0)) continue;
+                    peerLines.Add(new PanelLine { Peer = p, Text = p.HostName, On = p.Online, HasDot = true, Marks = string.IsNullOrEmpty(p.Os) ? new List<string>() : new List<string> { p.Os } });
+                }
+            }
+
+            var vms = shown.Where(m => !m.IsRemote && !IsContainer(m) && Matches(m)).ToList();
+            var containers = shown.Where(m => IsContainer(m) && Matches(m)).ToList();
             var outgoing = shown.Where(m => m.IsRemote && Matches(m)).ToList();
 
             if (q.AtoZ)
             {
-                var every = vms.Concat(outgoing).OrderBy(m => m.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
-                if (every.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.All, Heading = L("A to Z"), Lines = every.Select(Line).ToList() });
+                var every = vms.Concat(containers).Concat(outgoing).Select(Line).Concat(peerLines)
+                    .OrderBy(l => l.Machine?.DisplayName ?? l.Text, StringComparer.CurrentCultureIgnoreCase).ToList();
+                if (every.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.All, Heading = L("A to Z"), Lines = every });
             }
             else
             {
                 if (vms.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.VirtualMachines, Heading = L("Virtual machines"), Lines = vms.Select(Line).ToList() });
+                if (containers.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Containers, Heading = L("Containers"), Lines = containers.Select(Line).ToList() });
                 if (outgoing.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Outgoing, Heading = L("Outgoing connections"), Lines = outgoing.Select(Line).ToList() });
+                if (peerLines.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tailscale, Heading = L("Tailscale"), Lines = peerLines });
                 if (!narrowed)
                 {
                     var incoming = IncomingLines(snap);
@@ -149,9 +183,11 @@ namespace Roda.Machines
                 if (tools.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tools, Heading = L("Tools"), Lines = tools });
             }
 
+            foreach (var box in view.Boxes) box.Folded = data.FoldedBoxes.Contains(box.Kind.ToString());
+
             view.Signature = string.Join("|", view.Boxes.SelectMany(b => b.Lines).Select(l =>
-                l.Machine != null ? $"{l.Machine.Id}/{l.Machine.DisplayName}/{l.Machine.State}/{l.Machine.IsConnected}/{string.Join(",", l.Machine.Tags)}"
-                                  : $"{l.Text}/{l.On}")) +
+                l.Machine != null ? $"{l.Machine.Id}/{l.Machine.DisplayName}/{l.Machine.State}/{l.Machine.IsConnected}/{l.On}/{string.Join(",", l.Machine.Tags)}"
+                                  : $"{l.Text}/{l.On}")) + "|" + string.Join(",", view.Boxes.Where(b => b.Folded).Select(b => b.Kind)) +
                 $"||{string.Join(",", view.Band.Select(m => m.Id + m.State))}||{view.HiddenCount}/{q.ShowHidden}";
             return view;
         }
@@ -234,14 +270,19 @@ namespace Roda.Machines
             return lines;
         }
 
+        /// <summary>WSL 1 is not a virtual machine: it sits with the containers (2928A).</summary>
+        public static bool IsContainer(Machine m) => m.Kind == MachineKind.Wsl && m.WslVersion == 1;
+
         /// <summary>The small mark after a machine's name: its engine or protocol. Windows Sandbox is named by its line.</summary>
         public static string MarkOf(Machine m) => m.Kind switch
         {
             MachineKind.HyperV => "Hyper-V",
-            MachineKind.Wsl => "WSL",
+            MachineKind.Wsl => m.WslVersion > 0 ? "WSL " + m.WslVersion : "WSL",
             MachineKind.Qemu => "QEMU",
             MachineKind.Ssh => "SSH",
             MachineKind.Rdp => "RDP",
+            MachineKind.Vnc => "VNC",
+            MachineKind.Quadrum => "Quadrum",
             _ => null,
         };
 
@@ -256,10 +297,28 @@ namespace Roda.Machines
             {
                 int at = Array.IndexOf(height, height.Min());
                 columns[at].Add(box);
-                height[at] += box.Lines.Count + 2;
+                height[at] += (box.Folded ? 0 : box.Lines.Count) + 2;
             }
             return columns.Where(c => c.Count > 0).ToList();
         }
+    }
+
+    /// <summary>2924C: what a running machine's card says about it: how long it has run, and the memory it holds where
+    /// the engine tells.</summary>
+    public static class RunningText
+    {
+        public static string Of(Machine m, DateTime now)
+        {
+            var parts = new List<string>();
+            if (m.Started is DateTime started && now > started) parts.Add(L("up {0}", Span(now - started)));
+            if (m.MemoryBytes > 0) parts.Add(DiskImage.SizeText(m.MemoryBytes));
+            return string.Join(", ", parts);
+        }
+
+        public static string Span(TimeSpan t) =>
+            t.TotalDays >= 1 ? L("{0} d {1} h", (int)t.TotalDays, t.Hours)
+            : t.TotalHours >= 1 ? L("{0} h {1} min", (int)t.TotalHours, t.Minutes)
+            : L("{0} min", Math.Max(1, (int)t.TotalMinutes));
     }
 
     /// <summary>His own tags: one or more labels on a machine or connection (2932A).</summary>
