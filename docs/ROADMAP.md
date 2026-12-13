@@ -124,7 +124,7 @@ Detail rows: [section 3at](#3at-decided-a-wi-fi-scanner-13-dec-2026-cards-3032-3
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 3032A-3038B | "Nearby networks..." at the foot of the network item's Wi-Fi list opens a window: every access point in a list, a channel graph per band, the least crowded channels (5 and 6 GHz only those Windows' region allows, radar channels marked; 3038B "B, follow the region"), Copy and Save as .md; in both builds, on Roda's own Wi-Fi code | medium | Built (branch `claude/wifi-scanner`, not in main) | Not run live: the window was filled, laid out and drawn off screen in a unit test, never opened on a desktop. The access-point fields were read once on a Windows 11 PC against one real access point (layout checked, not the window). RodaPE built, not run; whether Windows PE has a Save As box is not known (without one the file goes straight to the stick). Which region Windows PE reports was not checked (an unread region gets the safe channels) | - |
+| 3032A-3039A | "Nearby networks..." at the foot of the network item's Wi-Fi list opens a window: every access point in a list, a channel graph per band (each network in its own colour with its name on its shapes; 3039A "a"), the least crowded channels (5 and 6 GHz only those Windows' region allows, radar channels marked; 3038B "B, follow the region"), Copy and Save as .md; in both builds, on Roda's own Wi-Fi code | medium | Built (branch `claude/wifi-scanner`, not in main) | Not run inside Roda: Erlend saw the window once on his desktop in a test program (13 Dec 2026, before 3039A); 3039A was checked only drawn off screen, in the dark and light shades. The access-point fields were read once on a Windows 11 PC against one real access point (layout checked, not the window). RodaPE built, not run; whether Windows PE has a Save As box is not known (without one the file goes straight to the stick). Which region Windows PE reports was not checked (an unread region gets the safe channels) | - |
 | (rule, with 3032) | When Windows' location switch blocks Wi-Fi lists (Windows 11 24H2 and later), the scanner and the network item say why and offer "Open location settings" | small | Built (branch `claude/wifi-scanner`, not in main) | Not run live: no PC with location off was tried, so Windows' "access denied" and the texts were not seen. RodaPE shows the text with no button | - |
 
 ### Section 2: Decided Yes, depends on the VM test first
@@ -1983,7 +1983,8 @@ would be useful", about https://github.com/PichlerMartin/wifi-analyzer-visual-st
 (checked 13 Dec 2026), so it gives ideas only: no code from it is used. Roda's network item already calls `WlanScan`
 and `WlanGetNetworkBssList` (`NetworkService.cs`) but reads only the name and frequency of each access point. Decision
 page "Roda: a Wi-Fi scanner", outside the repository. Answered: "3032A 3033B 3034A 3035A 3036A 3037B". Then in chat,
-13 Dec 2026, on which 5 and 6 GHz channels may be suggested: "B, follow the region" (3038B).
+13 Dec 2026, on which 5 and 6 GHz channels may be suggested: "B, follow the region" (3038B). Then, after trying the
+window (13 Dec 2026, "How can you tell which is which net?"), in chat: "a" (3039A).
 
 | Card | What |
 |---|---|
@@ -1994,6 +1995,7 @@ page "Roda: a Wi-Fi scanner", outside the repository. Answered: "3032A 3033B 303
 | 3036A | Built on Roda's own Wi-Fi code: the extra fields are read from the access-point entries `NetworkService` already fetches. No ManagedNativeWifi, one Wi-Fi layer |
 | 3037B | "Copy" puts the list on the clipboard as text; "Save..." writes the list and the suggested channels to a .md file where the user chooses (in RodaPE, the stick by default) |
 | 3038B | "B, follow the region": the 5 and 6 GHz suggestions follow Windows' region. EU/EEA and US get their own channel rules; every other region, and one that cannot be read, gets the channels allowed almost everywhere (5 GHz 36-48, 6 GHz 1-93). Radar (DFS) channels may be suggested but are marked; on a tie a channel without radar wins |
+| 3039A | "a": Every network name gets its own colour. All its access points are drawn in that colour, and the name is written on top of each shape. The rows in the list get a colour dot to match. Clicking a row still makes its shape stand out. Hidden networks share one muted colour, labelled "(hidden network)". Where two networks share a channel the names are stacked rather than drawn over each other |
 | (Roda decides, 3013A) | The window rescans by itself every few seconds while open and stops when it closes; a Rescan button too |
 | (rule: never ship broken) | Since Windows 11 24H2 a program gets "access denied" from the Wi-Fi list calls unless location is on and desktop apps may use it (Microsoft, "Changes to API behavior for Wi-Fi access and location"). The scanner and the network item say so and offer "Open location settings". Not checked: whether Windows PE asks for this consent |
 
@@ -2026,6 +2028,15 @@ now use too) and the rules are in `NetworkLogic`, with tests in `Roda.Network.Te
     read: 5 GHz 36-48, 6 GHz 1-13 to 81-93.
   - A radar block in a suggestion gets "radar check: the router may move". The window and the saved file say which
     rules were used.
+- 3039A, a colour per network: eight colours, each in two shades of the same hue (light on the dark themes, deep on
+  the light ones, chosen by the brightness of the dialog's background); every shade is at least 4.7:1 against the
+  dialog and list backgrounds of the themes it is used on, so the names drawn in it read as text. A name gets the
+  next colour when it is first heard (names first heard in the same reading in name order) and keeps it while the
+  window is open; with more than eight names the colours repeat and the names on the shapes tell them apart. Hidden
+  networks are grey. Shapes are filled with their colour faintly and outlined in it; the clicked row's shapes get a
+  stronger fill and a thicker outline. One name per network and channel sits above its highest shape; names that
+  would overlap move up above each other, and the graph grows to hold them. The dot is at the start of the Network
+  column.
 - The network item: with "access denied" the Wi-Fi section says why and offers "Open location settings"
   (`ms-settings:privacy-location`; not in RodaPE). When the connection's details are withheld, the item still shows
   Wi-Fi as connected, with "name hidden by Windows" and no signal.

@@ -5,7 +5,8 @@
 // Decided by Erlend on 4 Dec 2026: 1177A, 1178B, 1179B, 1180A, 1181C; additions 1190A-1202A.
 // The Wi-Fi scanner's rules (13 Dec 2026, 3032A-3037B): channels, Wi-Fi kinds, security from the beacon, the least
 // crowded channel per band, and the text for Copy and Save. 3038B ("B, follow the region"): only channels Windows'
-// region allows are suggested, radar channels marked.
+// region allows are suggested, radar channels marked. 3039A ("a"): a colour per network name, and names stacked in
+// the graphs.
 
 using System;
 using System.Collections.Generic;
@@ -99,6 +100,31 @@ namespace Roda.MenuBarExtensions
             if (notes.Count == 0) return string.Format(tr("{0}: least crowded: {1} ({2})."), band, where, count);
             return string.Format(tr("{0}: least crowded: {1} ({2}); {3}."), band, where, count, string.Join("; ", notes));
         }
+    }
+
+    /// <summary>
+    /// 3039A: each network name keeps one colour of the palette while the scanner is open. Names get the next colours
+    /// in the order they are first heard (names first heard in the same reading in name order); past the end of the
+    /// palette the colours repeat. Hidden networks share <see cref="Hidden"/>, the muted colour.
+    /// </summary>
+    public sealed class NetworkColours
+    {
+        public const int Hidden = -1;
+        private readonly int _paletteSize;
+        private readonly Dictionary<string, int> _order = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        public NetworkColours(int paletteSize) { _paletteSize = paletteSize; }
+
+        /// <summary>Gives the names not seen before their colours; call with each reading before <see cref="Of"/>.</summary>
+        public void Add(IEnumerable<AccessPoint> points)
+        {
+            foreach (string name in points.Select(p => p.Ssid).Where(s => s.Length > 0 && !_order.ContainsKey(s))
+                                          .Distinct().OrderBy(s => s, StringComparer.Ordinal).ToList())
+                _order[name] = _order.Count;
+        }
+
+        /// <summary>The palette index of an access point's network, or <see cref="Hidden"/>.</summary>
+        public int Of(AccessPoint p) => p.Ssid.Length == 0 ? Hidden : _order[p.Ssid] % _paletteSize;
     }
 
     public static class NetworkLogic
@@ -410,6 +436,39 @@ namespace Roda.MenuBarExtensions
                 });
             }
             return result;
+        }
+
+        /// <summary>
+        /// 3039A: where the network names go in a channel graph. Each label starts just above its shape (its
+        /// <c>Bottom</c> is the shape's top, y growing downwards); one that would overlap a label already placed moves
+        /// up above it, so names that share a channel stack instead of covering each other. Labels are placed from the
+        /// lowest up. Returns each label's top.
+        /// </summary>
+        public static double[] StackLabels(IList<(double Left, double Right, double Bottom)> labels, double height)
+        {
+            double[] tops = new double[labels.Count];
+            List<int> placed = new List<int>();
+            foreach (int i in Enumerable.Range(0, labels.Count).OrderByDescending(i => labels[i].Bottom).ThenBy(i => labels[i].Left))
+            {
+                double top = labels[i].Bottom - height;
+                bool moved = true;
+                while (moved)
+                {
+                    moved = false;
+                    foreach (int j in placed)
+                    {
+                        bool across = labels[i].Left < labels[j].Right && labels[j].Left < labels[i].Right;
+                        if (across && top < tops[j] + height && tops[j] < top + height)
+                        {
+                            top = tops[j] - height;
+                            moved = true;
+                        }
+                    }
+                }
+                tops[i] = top;
+                placed.Add(i);
+            }
+            return tops;
         }
 
         /// <summary>Which rules the suggestions follow, for the window and the saved file (3038B).</summary>
