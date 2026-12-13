@@ -224,13 +224,16 @@ namespace Roda.Services
         /// 1878B 1879B 1880A 1891B: the four surfaces' colour at the theme's see-through step. RodaSurfaceBack is the
         /// background of the action centre, the app bar and RodaBar (RodaBarBack at the step); the menu bar's
         /// MenuBarBackground is set at the step as well, over a clear window. A gradient (Metal) fades as a whole: the brush's opacity.
-        /// RodaSurfaceBlur says whether the four draw Windows' blur behind them. The PE build stays solid.
+        /// 2880A 2881A 2882A (12 Dec 2026): MenuDropBack is the ground of the bar's own menus at the step; the boxes in them
+        /// stay solid. MenuBackgroundGradient itself stays whole: it is also a text colour on accent buttons.
+        /// RodaSurfaceBlur says whether the four, and those menus, draw Windows' blur behind them. The PE build stays solid.
         /// </summary>
         private void ApplySeeThrough(ResourceDictionary values)
         {
             SeeThroughStep step = IsPeBuild ? SeeThroughStep.Off : ThemeModes.StepFor(_settings.SeeThroughSteps, _settings.Theme);
             double opacity = ThemeModes.Opacity(step);
             values["RodaSurfaceBack"] = AtOpacity(RodaApplication.Current.TryFindResource("RodaBarBack") as Brush, opacity);
+            values["MenuDropBack"] = AtOpacity(RodaApplication.Current.TryFindResource("MenuBackgroundGradient") as Brush, opacity);
             if (step != SeeThroughStep.Off)
             {
                 values["MenuBarBackground"] = AtOpacity(RodaApplication.Current.TryFindResource("MenuBarBackground") as Brush, opacity);

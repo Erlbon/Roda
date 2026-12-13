@@ -1,4 +1,4 @@
-// Roda addition (12 Dec 2026, 2880-2882). Licensed under the Apache License 2.0.
+// Roda addition (12 Dec 2026, 2890-2892). Licensed under the Apache License 2.0.
 using OpenLogi.Core.DeviceInfo;
 using OpenLogi.Hid;
 using Roda.MenuBarExtensions;

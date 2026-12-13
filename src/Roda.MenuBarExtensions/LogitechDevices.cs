@@ -1,6 +1,6 @@
-// Roda addition (12-13 Dec 2026, 2880-2882). Licensed under the Apache License 2.0.
+// Roda addition (12-13 Dec 2026, 2890-2892). Licensed under the Apache License 2.0.
 // The Logitech mice and keyboards that answer over HID++, read and set through OpenLogi.net (MIT, ThirdParty/openlogi-net):
-// which are there, their batteries, and for 2882A the speed, the free-spinning wheel and which computer they talk to.
+// which are there, their batteries, and for 2892A the speed, the free-spinning wheel and which computer they talk to.
 // Desktop build only. Every talk with a device runs off the UI thread, one at a time, with a time limit. A new read
 // starts when Windows reports a Logitech device coming or going, when the item's pop-up opens, when the screen comes
 // back on, and every 15 minutes while the screen is on (1304: "Do not scan while the windows screen is off").

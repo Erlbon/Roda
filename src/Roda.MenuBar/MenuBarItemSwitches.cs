@@ -101,7 +101,7 @@ namespace Roda.MenuBar
                         // like Wi-Fi and volume; the item is on in the panel unless its own setting is off
                         if (panel && s.EnableMenuExtraKeyboardLayout) PlaceSwitch(sw, s, BarObject.Keyboard);
                         break;
-                    case MenuBarItemOrder.Mouse:   // 2881B (13 Dec 2026): as the keyboard layout item
+                    case MenuBarItemOrder.Mouse:   // 2891B (13 Dec 2026): as the keyboard layout item
                         sw.On = s.EnableMenuExtraMouse; sw.Set = v => s.EnableMenuExtraMouse = v;
                         if (panel && s.EnableMenuExtraMouse)
                         {

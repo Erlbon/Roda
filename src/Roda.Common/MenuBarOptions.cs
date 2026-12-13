@@ -20,7 +20,7 @@ namespace Roda.Common
         public const string ActionCentre = "ActionCentre";
         public const string WiFi = "WiFi";
         public const string Keyboard = "Keyboard";
-        public const string Mouse = "Mouse";   // 2881B (13 Dec 2026): Logitech mice and keyboards; the desktop build only
+        public const string Mouse = "Mouse";   // 2891B (13 Dec 2026): Logitech mice and keyboards; the desktop build only
         public const string Clock = "Clock";
         public const string Search = "Search";
         // 2553A (10 Dec 2026): the status panel's three buttons, when moved to the menu bar (the names of
