@@ -112,10 +112,13 @@ namespace Roda.Machines
             bool alive = QemuProcess.IsRunning(pid);
             m.ProcessId = alive ? pid : 0;
             m.SpicePort = 0;
+            m.VncPort = 0;
             m.SaveBlocked = null;
             if (alive)
             {
-                m.SpicePort = ReadRunInfo(folder)?.SpicePort ?? 0;
+                var run = ReadRunInfo(folder);
+                m.SpicePort = run?.SpicePort ?? 0;
+                m.VncPort = run?.VncPort ?? 0;
                 try
                 {
                     using var qmp = QmpClient.Connect(Path.Combine(folder, QemuMachineConfig.QmpName), TimeSpan.FromSeconds(2));
@@ -166,6 +169,7 @@ namespace Roda.Machines
         {
             public int ProcessId { get; set; }
             public int SpicePort { get; set; }
+            public int VncPort { get; set; }
             public DateTime Started { get; set; }
         }
 
@@ -205,12 +209,14 @@ namespace Roda.Machines
             }
             bool whpx = install.HasWhpx && Whpx.IsAvailable();
             string viewer = QemuFinder.FindSpiceViewer(install);
+            bool hasQuadrum = QuadrumLauncher.FindExe() != null;
             var options = new QemuRunOptions
             {
                 Whpx = whpx,
                 UefiCode = install.UefiCode,
                 Display = install.HasGtk ? "gtk" : install.HasSdl ? "sdl" : "none",
                 SpicePort = viewer != null ? FreePort() : 0,
+                VncPort = hasQuadrum ? FreePort() : 0,
                 Restore = restore,
             };
             if (config.IsModern)
@@ -228,7 +234,7 @@ namespace Roda.Machines
                 QemuCommandLine.Join(install.Exe, args) + Environment.NewLine);
             TryDelete(Path.Combine(folder, QemuMachineConfig.PidName));
             int pid = QemuProcess.StartDetached(install.Exe, args, folder, log);
-            File.WriteAllText(Path.Combine(folder, QemuMachineConfig.RunName), JsonSerializer.Serialize(new RunInfo { ProcessId = pid, SpicePort = options.SpicePort, Started = DateTime.Now }));
+            File.WriteAllText(Path.Combine(folder, QemuMachineConfig.RunName), JsonSerializer.Serialize(new RunInfo { ProcessId = pid, SpicePort = options.SpicePort, VncPort = options.VncPort, Started = DateTime.Now }));
 
             // wait for QMP: a start that fails at once (a wrong option, a locked disk) ends within a second or two
             var until = DateTime.Now + TimeSpan.FromSeconds(restore ? 120 : 30);

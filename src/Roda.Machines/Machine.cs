@@ -4,7 +4,7 @@ using System;
 namespace Roda.Machines
 {
     /// <summary>What runs a line in the Machines menu.</summary>
-    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu }
+    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu, Vnc }
 
     /// <summary>A machine's state as the menu shows it. Remote computers are <see cref="Unknown"/>, or
     /// <see cref="Running"/> while a Remote Desktop or SSH window to them is open on this PC (10 Dec 2026): Roda reads
@@ -65,6 +65,9 @@ namespace Roda.Machines
         /// <summary>For a running QEMU machine: its SPICE port on 127.0.0.1, or 0.</summary>
         public int SpicePort { get; set; }
 
+        /// <summary>For a running QEMU machine: its VNC port on 127.0.0.1 (for Spoke-Quadrum, 2633A), or 0.</summary>
+        public int VncPort { get; set; }
+
         /// <summary>For a running QEMU machine: QEMU's process id, or 0.</summary>
         public int ProcessId { get; set; }
 
@@ -72,7 +75,7 @@ namespace Roda.Machines
         public bool AddedFolder { get; set; }
 
         public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox || Kind == MachineKind.Qemu;
-        public bool IsRemote => Kind == MachineKind.Rdp || Kind == MachineKind.Ssh;
+        public bool IsRemote => Kind == MachineKind.Rdp || Kind == MachineKind.Ssh || Kind == MachineKind.Vnc;
 
         public override string ToString() => $"{Id} {DisplayName} {State}";
     }
@@ -83,17 +86,17 @@ namespace Roda.Machines
     {
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
-        /// <summary>"rdp" or "ssh".</summary>
+        /// <summary>"rdp", "ssh" or "vnc".</summary>
         public string Protocol { get; set; } = "rdp";
 
         public string Name { get; set; }
 
-        /// <summary>Host name or address, with ":port" for RDP when not 3389.</summary>
+        /// <summary>Host name or address, with ":port" for RDP/VNC when not default.</summary>
         public string Address { get; set; }
 
         public string User { get; set; }
 
-        /// <summary>SSH port when not 22; 0 = default.</summary>
+        /// <summary>SSH or VNC port when not default; 0 = default.</summary>
         public int Port { get; set; }
 
         /// <summary>An SSH host from .ssh\config is opened by its alias, so the config's own settings apply.</summary>
@@ -102,6 +105,9 @@ namespace Roda.Machines
         /// <summary>An .rdp file it came from, opened as it is.</summary>
         public string RdpFile { get; set; }
 
-        public MachineKind Kind => string.Equals(Protocol, "ssh", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ssh : MachineKind.Rdp;
+        public MachineKind Kind =>
+            string.Equals(Protocol, "ssh", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ssh
+            : string.Equals(Protocol, "vnc", StringComparison.OrdinalIgnoreCase) ? MachineKind.Vnc
+            : MachineKind.Rdp;
     }
 }

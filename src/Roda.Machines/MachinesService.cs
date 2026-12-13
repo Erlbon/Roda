@@ -61,6 +61,9 @@ namespace Roda.Machines
         /// <summary>1936B alerts (on a worker thread).</summary>
         public event Action<MachineAlert> Alert;
 
+        /// <summary>Returns Roda's active theme name so Quadrum.exe matches Metal Light or Dark (2913A).</summary>
+        public Func<string> QuadrumTheme { get; set; }
+
         /// <summary>Starts the background reading: every <paramref name="period"/>, for the alerts.</summary>
         public void Start(TimeSpan period)
         {
@@ -119,6 +122,7 @@ namespace Roda.Machines
                 }
                 snap.Remote = Store.RemoteMachines();
                 try { Remote.MarkOpenConnections(snap.Remote); } catch { }
+                try { QuadrumLauncher.MarkOpenConnections(snap.Remote); } catch { }
                 Store.Apply(snap.All);
                 ApplyPending(snap);
 
@@ -168,6 +172,7 @@ namespace Roda.Machines
                 {
                     m.ProcessId = b.ProcessId;
                     m.SpicePort = b.SpicePort;
+                    m.VncPort = b.VncPort;
                     m.SaveBlocked = b.SaveBlocked;
                 }
             }
@@ -222,6 +227,9 @@ namespace Roda.Machines
                         {
                             StartQemu(m);
                         }
+                        break;
+                    case MachineKind.Vnc:
+                        ConnectVncInQuadrum(m);
                         break;
                     default:
                         // a Remote Desktop window that is open already comes to the front: a second mstsc to the
@@ -446,6 +454,73 @@ namespace Roda.Machines
                 Report(m, "Could not open {0} in the SPICE viewer", ex.Message);
             }
         });
+
+        /// <summary>"Open in Quadrum" for a running QEMU machine's VNC console (2560A, 2633A, 2910A).</summary>
+        public void OpenQemuInQuadrum(Machine m) => Task.Run(() =>
+        {
+            if (m == null || m.VncPort < 5900)
+            {
+                Report(m, "Could not open {0} in Quadrum", MachinesText.L("The machine was started without a VNC console."));
+                return;
+            }
+            if (QuadrumLauncher.ShowSession(m.Id)) return;
+            string exe = QuadrumLauncher.FindExe();
+            if (exe == null)
+            {
+                Post(new MachineAlert
+                {
+                    Key = "quadrum:missing",
+                    Title = MachinesText.L("Spoke-Quadrum is not installed"),
+                    Message = MachinesText.L("Opening {0} in Roda's own window needs Spoke-Quadrum.", m.DisplayName),
+                    IsFailure = false,
+                    GetPart = "quadrum",
+                });
+                return;
+            }
+            string theme = QuadrumTheme?.Invoke();
+            QuadrumLauncher.StartVncSession(exe, m.Id, m.DisplayName, "127.0.0.1", m.VncPort, theme, exitCode =>
+            {
+                var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => OpenQemuInQuadrum(m));
+                if (alert != null) Post(alert);
+                Refresh();
+            });
+            Refresh();
+        });
+
+        private void ConnectVncInQuadrum(Machine m)
+        {
+            if (m?.Remote == null) return;
+            if (QuadrumLauncher.ShowSession(m.Id)) return;
+            string exe = QuadrumLauncher.FindExe();
+            if (exe == null)
+            {
+                Post(new MachineAlert
+                {
+                    Key = "quadrum:missing",
+                    Title = MachinesText.L("Spoke-Quadrum is not installed"),
+                    Message = MachinesText.L("Connecting to {0} over VNC needs Spoke-Quadrum.", m.DisplayName),
+                    IsFailure = false,
+                    GetPart = "quadrum",
+                });
+                return;
+            }
+            var (host, port) = QuadrumLauncher.ParseHostPort(m.Remote.Address, m.Remote.Port, 5900);
+            if (string.IsNullOrWhiteSpace(host))
+            {
+                Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("No address is set for this computer."), IsFailure = true });
+                return;
+            }
+            string theme = QuadrumTheme?.Invoke();
+            if (!QuadrumLauncher.StartVncSession(exe, m.Id, m.DisplayName, host, port, theme, exitCode =>
+            {
+                var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => Connect(m));
+                if (alert != null) Post(alert);
+                Refresh();
+            }))
+            {
+                Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("Quadrum did not start."), IsFailure = true });
+            }
+        }
 
         /// <summary>2641A: before a sign-out or shutdown, saves every running QEMU machine (in parallel), within
         /// <paramref name="limit"/>. Blocks; returns how many were saved and the names of those that were not.</summary>
