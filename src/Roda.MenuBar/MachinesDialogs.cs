@@ -759,5 +759,143 @@ namespace Roda.MenuBar
             Close();
         }
     }
+
+    /// <summary>2976A, 2977A, 2981A: adds or edits a database (SQL Server, PostgreSQL) or a file server (FTP, FTPS, SFTP,
+    /// WebDAV, SMB). It holds what a program needs to find the entry and never a password.</summary>
+    internal sealed class AddServerWindow : Window
+    {
+        private static AddServerWindow _open;
+
+        private readonly MachinesStore _store;
+        private readonly RemoteComputer _editing;
+        private readonly string[] _protocols;
+        private readonly TextBox _name = new TextBox { Width = 260 };
+        private readonly ComboBox _kind = new ComboBox { Width = 260 };
+        private readonly TextBox _server = new TextBox { Width = 260 };
+        private readonly TextBox _port = new TextBox { Width = 80, HorizontalAlignment = HorizontalAlignment.Left };
+        private readonly TextBox _path = new TextBox { Width = 260 };
+        private readonly TextBox _user = new TextBox { Width = 260 };
+        private readonly List<FrameworkElement> _portRow = new List<FrameworkElement>();
+        private readonly TextBlock _note = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0) };
+        private readonly TextBlock _problem = new TextBlock { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
+
+        public static void ShowFor(MachinesStore store, bool database, RemoteComputer editing = null)
+        {
+            if (_open != null) { _open.Activate(); return; }
+            _open = new AddServerWindow(store, database, editing);
+            _open.Closed += (s, e) => _open = null;
+            _open.Show();
+        }
+
+        private AddServerWindow(MachinesStore store, bool database, RemoteComputer editing)
+        {
+            _store = store;
+            _editing = editing;
+            _protocols = database ? ServerProtocols.Databases : ServerProtocols.Files;
+            Title = database ? (editing == null ? L("Add a database") : L("Edit database")) : (editing == null ? L("Add a file server") : L("Edit file server"));
+            SetResourceReference(StyleProperty, "RodaDialogWindow");
+            SizeToContent = SizeToContent.WidthAndHeight;
+            ResizeMode = ResizeMode.NoResize;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            ShowInTaskbar = true;
+            Topmost = true;
+
+            foreach (var protocol in _protocols) _kind.Items.Add(ServerProtocols.Mark(protocol));
+            int at = editing == null ? 0 : Array.IndexOf(_protocols, editing.Protocol?.ToLowerInvariant());
+            _kind.SelectedIndex = Math.Max(0, at);
+            _kind.SelectionChanged += (s, e) => ShowKind();
+            _name.Text = editing?.Name ?? "";
+            _server.Text = editing?.Address ?? "";
+            _port.Text = editing != null && editing.Port > 0 ? editing.Port.ToString() : "";
+            _path.Text = editing?.Path ?? "";
+            _user.Text = editing?.User ?? "";
+
+            var panel = new StackPanel { Margin = new Thickness(14), MaxWidth = 460 };
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            int row = 0;
+            List<FrameworkElement> Row(string label, FrameworkElement content)
+            {
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 12, 4) };
+                Grid.SetRow(l, row);
+                grid.Children.Add(l);
+                content.Margin = new Thickness(0, 4, 0, 4);
+                Grid.SetRow(content, row);
+                Grid.SetColumn(content, 1);
+                grid.Children.Add(content);
+                row++;
+                return new List<FrameworkElement> { l, content };
+            }
+            Row(L("Name in Roda"), _name);
+            Row(L("Kind"), _kind);
+            Row(L("Server"), _server);
+            _portRow.AddRange(Row(L("Port (empty: the usual one)"), _port));
+            Row(database ? L("Database") : L("Folder or share"), _path);
+            Row(L("User name"), _user);
+            panel.Children.Add(grid);
+            panel.Children.Add(_note);
+            panel.Children.Add(_problem);
+
+            var ok = new Button { Content = editing == null ? L("Add") : L("Save"), IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+            ok.Click += (s, e) => Save();
+            var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+            buttons.Children.Add(ok);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            Content = panel;
+            ShowKind();
+            Loaded += (s, e) => _server.Focus();
+        }
+
+        private string Protocol => _protocols[Math.Max(0, _kind.SelectedIndex)];
+
+        private void ShowKind()
+        {
+            // a share is reached on Windows' own port: the port row does not apply
+            foreach (var el in _portRow) el.Visibility = Protocol == "smb" ? Visibility.Collapsed : Visibility.Visible;
+            _note.Text = Protocol == "sqlserver"
+                ? L("No password here: the program asks for it. An empty user name means your Windows sign-in.")
+                : L("No password here: the program asks for it when it opens.");
+        }
+
+        private void Save()
+        {
+            string server = _server.Text.Trim();
+            int port = 0;
+            string problem = server.Length == 0 ? L("Type the server's address.")
+                : _port.Text.Trim().Length > 0 && Protocol != "smb" && (!int.TryParse(_port.Text.Trim(), out port) || port < 1 || port > 65535) ? L("The port is a number from 1 to 65535.")
+                : null;
+            if (problem != null)
+            {
+                _problem.Text = problem;
+                _problem.Visibility = Visibility.Visible;
+                return;
+            }
+            string protocol = Protocol;
+            string path = string.IsNullOrWhiteSpace(_path.Text) ? null : _path.Text.Trim();
+            string user = string.IsNullOrWhiteSpace(_user.Text) ? null : _user.Text.Trim();
+            string name = string.IsNullOrWhiteSpace(_name.Text) ? (path == null ? server : server + " / " + path) : _name.Text.Trim();
+            _store.Update(d =>
+            {
+                var pc = _editing != null ? d.Computers.FirstOrDefault(c => c.Id == _editing.Id) : null;
+                if (pc == null)
+                {
+                    pc = new RemoteComputer();
+                    d.Computers.Add(pc);
+                }
+                if (pc.Protocol != protocol) pc.OpenWith = null;
+                pc.Protocol = protocol;
+                pc.Name = name;
+                pc.Address = server;
+                pc.Port = protocol == "smb" ? 0 : port;
+                pc.Path = path;
+                pc.User = user;
+            });
+            Close();
+        }
+    }
 }
 #endif
