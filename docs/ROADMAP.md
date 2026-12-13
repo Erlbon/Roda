@@ -118,6 +118,15 @@ Detail rows: [section 3as](#3as-decided-roda-settings-the-setup-and-the-roda-men
 | 3013A | The expert lines go and Roda decides; only the developer channel stays | small | Built | - | - |
 | (3010-3013, handled in code) | Dead settings removed, no restart box, one notification-area switch, the Space key, lines that cannot apply hidden, RodaPE without a status panel page, "window bar" everywhere, AI profiles watched | medium | Built | Run in the VM on 13 Dec 2026: a taken key and its "use Win+M", the Space key. RodaPE built, not run | - |
 
+### Section 3at: A Wi-Fi scanner (13 Dec 2026, cards 3032-3037)
+
+Detail rows: [section 3at](#3at-decided-a-wi-fi-scanner-13-dec-2026-cards-3032-3037). Added on 13 Dec 2026 when decided.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3032A-3037B | "Nearby networks..." at the foot of the network item's Wi-Fi list opens a window: every access point in a list, a channel graph per band, the least crowded channels, Copy and Save as .md; in both builds, on Roda's own Wi-Fi code | medium | Not built | All of it | - |
+| (rule, with 3032) | When Windows' location switch blocks Wi-Fi lists (Windows 11 24H2 and later), the scanner and the network item say why and offer "Open location settings" | small | Not built | All of it; the network item has no handling today | - |
+
 ### Section 2: Decided Yes, depends on the VM test first
 
 Detail rows: [section 2](#2-decided-yes-depends-on-the-vm-test-first).
@@ -1966,6 +1975,25 @@ This PC boxes, but put them in horisontally, like the program menu instead of ve
 | 3012A | Starting Roda: "When you sign in" as three cards (Windows only, Roda beside Windows, Roda as your desktop), with the way back said under them, and Roda's folder below. Replaces "Start Roda when logging in", General's shell switch and Advanced's "Set Roda as Shell" |
 | 3013A | Logging level, software rendering, time and date format strings, the auto-hide delay and the file manager path go; Roda decides each. The developer channel stays as one tick at the foot of Roda and its parts |
 | Handled in code | "Automatically check for updates", "Default programs category", "Programs menu layout" and "Date format" removed (they do nothing); no "Restart Roda to apply" box (changes apply at once; language and drawing restart Roda when the window closes, after saying so once); one notification-area switch with no restart; "Search in the centre" can be Space; a taken key offers the nearest free one; lines that cannot apply are hidden, not greyed; RodaPE shows no status panel settings; "window bar" everywhere; Roda watches the AI profiles folder; Hibernate shows when the PC can (the ShowHibernate tick goes); "Sign out" and "Shut down" everywhere; Exit Roda gets a "Restart Roda" button in place of Shift |
+
+## 3at. Decided: a Wi-Fi scanner (13 Dec 2026, cards 3032-3037)
+
+Erlend, 13 Dec 2026: "Roda - wifi - I want to look at how to integrate this code. We do not have a wifiscanner, it
+would be useful", about https://github.com/PichlerMartin/wifi-analyzer-visual-studio. That repository has no licence
+(checked 13 Dec 2026), so it gives ideas only: no code from it is used. Roda's network item already calls `WlanScan`
+and `WlanGetNetworkBssList` (`NetworkService.cs`) but reads only the name and frequency of each access point. Decision
+page "Roda: a Wi-Fi scanner", outside the repository. Answered: "3032A 3033B 3034A 3035A 3036A 3037B".
+
+| Card | What |
+|---|---|
+| 3032A | A "Nearby networks..." line at the foot of the network item's Wi-Fi list (menu bar or status panel, as 1761 places it) opens the scanner in a window of its own |
+| 3033B | The window lists every access point (network, access point address, signal in dBm, band, channel, Wi-Fi kind, security), sortable by any column, and under it a graph per band of how crowded each channel is; clicking a row marks its access point in the graph |
+| 3034A | A line names the least crowded channel for each band the adapter can hear, beside the channels the connected network uses. Roda only advises; it does not change the router |
+| 3035A | In both builds: the desktop Roda and RodaPE in Ianitor |
+| 3036A | Built on Roda's own Wi-Fi code: the extra fields are read from the access-point entries `NetworkService` already fetches. No ManagedNativeWifi, one Wi-Fi layer |
+| 3037B | "Copy" puts the list on the clipboard as text; "Save..." writes the list and the suggested channels to a .md file where the user chooses (in RodaPE, the stick by default) |
+| (Roda decides, 3013A) | The window rescans by itself every few seconds while open and stops when it closes; a Rescan button too |
+| (rule: never ship broken) | Since Windows 11 24H2 a program gets "access denied" from the Wi-Fi list calls unless location is on and desktop apps may use it (Microsoft, "Changes to API behavior for Wi-Fi access and location"). The scanner and the network item say so and offer "Open location settings". Not checked: whether Windows PE asks for this consent |
 
 ## 4. Later (ask again when this list is planned)
 
