@@ -108,6 +108,21 @@ namespace Roda.Settings.Tests
             Assert.Empty(Directory.EnumerateFileSystemEntries(to));
         }
 
+        // ---- 2773 (step 4): the first put asks only while no folder is set ----
+
+        [Fact]
+        public void The_first_put_asks_only_when_nothing_is_set_and_the_folder_is_empty()
+        {
+            string root = Temp("root");
+            Assert.Equal(FolderStep.Go, RodaFolder.FirstPut(chosen: true, root));
+            Assert.Equal(FolderStep.Ask, RodaFolder.FirstPut(chosen: false, root));
+            Assert.Equal(FolderStep.Ask, RodaFolder.FirstPut(chosen: false, Path.Combine(root, "not-there")));
+            Directory.CreateDirectory(Path.Combine(root, "QEMU"));
+            Assert.Equal(FolderStep.KeepQuietly, RodaFolder.FirstPut(chosen: false, root));
+            Assert.True(RodaFolderMove.IsInside(Path.Combine(root, "Spokes", "Vigil"), root));
+            Assert.False(RodaFolderMove.IsInside(root + "2", root));
+        }
+
         private sealed class SyncProgress : IProgress<long>
         {
             private readonly Action<long> _report;

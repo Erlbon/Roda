@@ -355,6 +355,7 @@ namespace Roda.MenuBar
                 QemuSettingsWindow.ShowFor();
                 return;
             }
+            if (!RodaFolderQuestion.EnsureChosen(this)) return;   // 2773: the machine's folder goes in the Roda folder
             var request = new QemuNewMachine
             {
                 Name = name,

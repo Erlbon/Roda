@@ -92,6 +92,13 @@ namespace Roda.MenuBar.Spokes
 
         public string FolderOf(PartEntry e) => e == null ? null : SpokeList.ResolveFolder(e.Folder, Places);
 
+        /// <summary>True when the part goes in the Roda folder, so its first add asks where that is (2773).</summary>
+        public bool InRodaFolder(PartEntry e)
+        {
+            string folder = FolderOf(e);
+            return folder != null && Roda.Places.RodaFolderMove.IsInside(folder, Roda.Places.RodaFolder.Root);
+        }
+
         public string DataFolderOf(PartEntry e) => e?.Data == null ? null : SpokeList.ResolveFolder(e.Data, Places, data: true);
 
         /// <summary>Where a part is (2625B): a Spoke by its registry record first, then by its own folder.</summary>

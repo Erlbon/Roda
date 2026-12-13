@@ -11,9 +11,12 @@
 // Step 5 changes only this file: everything in Root (2774B).
 using System;
 using System.IO;
+using System.Linq;
 
 namespace Roda.Places
 {
+    public enum FolderStep { Go, KeepQuietly, Ask }
+
     public static class RodaFolder
     {
         public const string Name = "Roda";
@@ -53,6 +56,14 @@ namespace Roda.Places
 
         /// <summary>True once the folder was chosen: the setup, the first download and Settings ask only until then.</summary>
         public static bool IsChosen => Chosen != null;
+
+        /// <summary>2773, step 4: what the first put in the folder does. Go on when a folder is set; keep the folder
+        /// quietly when it already holds Roda's things (put there before Roda asked); else ask.</summary>
+        public static FolderStep FirstPut(bool chosen, string root)
+        {
+            if (chosen) return FolderStep.Go;
+            return Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any() ? FolderStep.KeepQuietly : FolderStep.Ask;
+        }
 
         /// <summary>Keeps <paramref name="folder"/> as the Roda folder. Moving what is in it is RodaFolderMove's.</summary>
         public static void Choose(string folder)
