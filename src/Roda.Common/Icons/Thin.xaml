@@ -85,14 +85,25 @@
               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" common:IconLine.Thin="True"
               Data="M7 6a7.75 7.75 0 1 0 10 0 M12 3v9" />
     </DataTemplate>
+    <!-- yin and yang (Erlend, 13 Dec 2026: the hatching "makes it looked handdrawn"): a thin ring, one half filled -->
     <DataTemplate x:Key="Icon.LightDark">
-        <Path Width="22" Height="22" Stretch="Uniform" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" StrokeThickness="1.7"
-              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" common:IconLine.Thin="True"
-              Data="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 3v18 M12 7.5l4.5-3 M12 12l7.5-5 M12 16.5l8.5-5.7 M12 20.5l6-4" />
+        <Viewbox Width="22" Height="22">
+            <Canvas Width="19.7" Height="19.7">
+                <Path Canvas.Left="-2.15" Canvas.Top="-2.15" Fill="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}"
+                      Data="F0 M12,3 A9,9 0 0 1 12,21 A4.5,4.5 0 0 1 12,12 A4.5,4.5 0 0 0 12,3 Z M12,15.1 a1.4,1.4 0 1 0 0.01,0 Z M12,6.1 a1.4,1.4 0 1 0 0.01,0 Z" />
+                <Path Canvas.Left="-2.15" Canvas.Top="-2.15" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" StrokeThickness="1.7"
+                      common:IconLine.Thin="True" Data="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z" />
+            </Canvas>
+        </Viewbox>
     </DataTemplate>
     <DataTemplate x:Key="Icon.LightDarkBar">
-        <Path Width="18" Height="18" Stretch="Uniform" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" StrokeThickness="1.7"
-              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" common:IconLine.Thin="True"
-              Data="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 3v18 M12 7.5l4.5-3 M12 12l7.5-5 M12 16.5l8.5-5.7 M12 20.5l6-4" />
+        <Viewbox Width="18" Height="18">
+            <Canvas Width="19.7" Height="19.7">
+                <Path Canvas.Left="-2.15" Canvas.Top="-2.15" Fill="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}"
+                      Data="F0 M12,3 A9,9 0 0 1 12,21 A4.5,4.5 0 0 1 12,12 A4.5,4.5 0 0 0 12,3 Z M12,15.1 a1.4,1.4 0 1 0 0.01,0 Z M12,6.1 a1.4,1.4 0 1 0 0.01,0 Z" />
+                <Path Canvas.Left="-2.15" Canvas.Top="-2.15" Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" StrokeThickness="1.7"
+                      common:IconLine.Thin="True" Data="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z" />
+            </Canvas>
+        </Viewbox>
     </DataTemplate>
 </ResourceDictionary>
