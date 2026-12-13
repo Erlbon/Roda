@@ -763,6 +763,15 @@ namespace Roda.MenuBar
 
         private void txtSearch_TextChanged(object sender, TextChangedEventArgs e) => UpdateResults();
 
+        /// <summary>With the pointer resting where the menu opens (mid-screen after a boot), a row takes the keyboard on
+        /// hover, and the menu takes it back when the results move the row away: typing is lost. The search box keeps it;
+        /// arrows and Tab still leave.</summary>
+        private void txtSearch_PreviewLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (e.NewFocus is MenuItem item && (item == MenuBar.ProgramsMenu || IsAncestorOf(item))
+                && !Keyboard.IsKeyDown(Key.Down) && !Keyboard.IsKeyDown(Key.Tab)) e.Handled = true;
+        }
+
         /// <summary>A click anywhere in the rounded box, the magnifier too, goes to the text.</summary>
         private void searchBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
