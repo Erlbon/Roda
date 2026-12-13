@@ -7,7 +7,7 @@ namespace Roda.ActionCentre
     /// <summary>The objects that can sit in the menu bar or in the status panel (1761). Keyboard: 7 Dec 2026.
     /// LightDark, Timers and Dnd (do not disturb): 10 Dec 2026, 2553A, the panel's buttons move like its icons.
     /// New names go at the end; the saved text uses the names, so an old file reads the same.</summary>
-    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd }
+    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, Mouse, LightDark, Timers, Dnd }   // Mouse: 2881B (13 Dec 2026)
 
     public enum BarPlace { Panel, MenuBar }
 
@@ -21,7 +21,7 @@ namespace Roda.ActionCentre
         /// <summary>Every object, in the order the panel's top group shows them: the icons, then the buttons (2553A).</summary>
         public static readonly BarObject[] All =
         {
-            BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard,
+            BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard, BarObject.Mouse,
             BarObject.LightDark, BarObject.Timers, BarObject.Dnd
         };
 

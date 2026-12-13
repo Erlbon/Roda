@@ -14,7 +14,17 @@
             <!-- a drawn keyboard beside the code (1 Dec 2026, 172A), shown when the theme says so -->
             <MenuItem.Header>
                 <StackPanel Orientation="Horizontal">
-                    <Path Data="M1.5,4.5 h13 v8 h-13 z M4,7 h1 M7.5,7 h1 M11,7 h1 M5,10 h6"
+                    <!-- 2880C (13 Dec 2026), the desktop build: a keyboard with its rows of keys on the 24 grid, in the
+                         36-wide slot of the other status icons; the layout's name is in the tooltip and atop the list.
+                         Shown from code (not in RodaPE, which keeps the small keyboard and the code beside it). -->
+                    <Path x:Name="keyboardIcon" Visibility="Collapsed"
+                          Data="M3.5,6.5 H20.5 Q21.5,6.5 21.5,7.5 V17.5 Q21.5,18.5 20.5,18.5 H3.5 Q2.5,18.5 2.5,17.5 V7.5 Q2.5,6.5 3.5,6.5 Z M6,10 h.5 M9,10 h.5 M12,10 h.5 M15,10 h.5 M18,10 h.5 M7.5,12.5 h.5 M10.5,12.5 h.5 M13.5,12.5 h.5 M16.5,12.5 h.5 M8,15.5 H16"
+                          Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+                          StrokeThickness="1.9" deco:IconLine.Thin="True" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                          Width="24" Height="24" Stretch="None" SnapsToDevicePixels="True"
+                          VerticalAlignment="Center" Margin="9,0" />
+                    <Path x:Name="smallKeyboardIcon"
+                          Data="M1.5,4.5 h13 v8 h-13 z M4,7 h1 M7.5,7 h1 M11,7 h1 M5,10 h6"
                           Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
                           StrokeThickness="1.3" deco:IconLine.Thin="True" Width="16" Height="16" Stretch="None" SnapsToDevicePixels="True"
                           VerticalAlignment="Center" Margin="0,0,6,0"

@@ -56,11 +56,11 @@ namespace Roda.ActionCentre.Tests
         // ---- 2553A (10 Dec 2026): the panel's three buttons move like the icons ----
 
         [Fact]
-        public void AllNineObjects_theIconsThenTheButtons()
+        public void AllTenObjects_theIconsThenTheButtons()
         {
             Assert.Equal(new[]
             {
-                BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard,
+                BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard, BarObject.Mouse,
                 BarObject.LightDark, BarObject.Timers, BarObject.Dnd
             }, Placements.All);
         }
@@ -110,7 +110,7 @@ namespace Roda.ActionCentre.Tests
             var p = Placements.Parse("Volume=MenuBar;LightDark=MenuBar");
             Assert.Equal(new[]
             {
-                BarObject.WiFi, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard,
+                BarObject.WiFi, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard, BarObject.Mouse,
                 BarObject.Timers, BarObject.Dnd
             }, p.In(BarPlace.Panel));
             Assert.Equal(new[] { BarObject.Volume, BarObject.LightDark }, p.In(BarPlace.MenuBar));

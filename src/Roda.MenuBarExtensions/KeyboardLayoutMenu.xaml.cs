@@ -24,6 +24,12 @@ namespace Roda.MenuBarExtensions
         {
             InitializeComponent();
             Roda.Common.PanelColumn.Follow(KeyboardMenu);   // 2360A (7 Dec 2026): opens in the action centre's column
+#if !RODAPE
+            // 2880C (13 Dec 2026): the keyboard alone, the width of the other status icons; the code is not on the bar
+            keyboardIcon.Visibility = Visibility.Visible;
+            smallKeyboardIcon.Visibility = Visibility.Collapsed;
+            layoutText.Visibility = Visibility.Collapsed;
+#endif
         }
 
         /// <summary>The list, read once (registry + DLLs present + font check). Null-safe: an empty list on error.</summary>
