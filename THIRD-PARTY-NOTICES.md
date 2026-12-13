@@ -223,6 +223,13 @@ and `RodaPrograms.exe` (10 Dec 2026). Spoke-Capio adapts code from UniGetUI (MIT
 and Devolutions.Psign.Core (both MIT), which land beside Roda.exe. Their notices are in
 `Spokes/Spoke-Capio/THIRD-PARTY-NOTICES.md` (distributed beside Roda.exe as `THIRD-PARTY-NOTICES-Capio.md`).
 
+## Spoke-Vigil (Apache 2.0) and the libraries it brings
+
+Source: https://github.com/Erlbon/Spoke-Vigil, in `Spokes/Spoke-Vigil` (a git submodule). The checks behind "Check this
+PC" (`Spoke.Vigil.Core`, 13 Dec 2026; desktop build only). It ships Eric Zimmerman's Registry (MIT) and, through it,
+Serilog (Apache 2.0) and System.Text.Encoding.CodePages (MIT), which land beside `Roda.exe`. Its notices are in
+`Spokes/Spoke-Vigil/THIRD-PARTY-NOTICES.md` (distributed beside Roda.exe as `THIRD-PARTY-NOTICES-Vigil.md`).
+
 ## Microsoft.Web.WebView2 (Microsoft WebView2 SDK License)
 
 Source: https://www.nuget.org/packages/Microsoft.Web.WebView2. Used by `src/Roda.FeatureDesktops` for Web page feature

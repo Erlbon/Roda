@@ -3,39 +3,20 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Roda.Places;
+#if !RODAPE
+using Spoke.Vigil;
+#endif
 
 namespace Roda.ActionCentre
 {
-    public sealed class VigilFinding
-    {
-        public string Id { get; init; }
-        public string Area { get; init; }
-        public string Mark { get; init; }
-        public string Title { get; init; }
-        public string Reason { get; init; }
-        public string Where { get; init; }
-    }
-
-    public sealed class VigilSummary
-    {
-        public int ExitCode { get; init; }
-        public List<string> Notes { get; init; } = new List<string>();
-        public List<VigilFinding> Findings { get; init; } = new List<VigilFinding>();
-    }
-
     /// <summary>
-    /// Talks to external Spokes (Spoke-Vigil, Spoke-Generalmajor, PEroxide) from outside via CLI / process launch
-    /// (ROADMAP section 5 &amp; 2503C / 1769). Roda works without any of them installed.
+    /// "Check this PC" (2503C) with Spoke-Vigil, which Roda carries (2670A), and the low-disk hand-off (1769) to
+    /// Spoke-Generalmajor and PEroxide, started from outside (ROADMAP section 5): Roda works without either installed.
     /// </summary>
     public static class VigilRunnerBridge
     {
-        public static string FindVigilExe() =>
-            FindSpokeFile("Vigil", "Spoke-Vigil", "vigil.exe")
-            ?? FirstExisting(Path.Combine(AppContext.BaseDirectory, "vigil.exe"));
-
         public static string FindGeneralmajorExe() =>
             FindSpokeFile("Generalmajor", "Spoke-Generalmajor", "Generalmajor.exe");
 
@@ -63,57 +44,13 @@ namespace Roda.ActionCentre
         private static string FirstExisting(params string[] paths) =>
             paths.FirstOrDefault(p => !string.IsNullOrEmpty(p) && File.Exists(p));
 
-        /// <summary>Parses Vigil's JSON report (`vigil check --live --json -`). Null on invalid JSON.</summary>
-        public static VigilSummary ParseReport(string json)
-        {
-            if (string.IsNullOrWhiteSpace(json)) return null;
-            try
-            {
-                using var doc = JsonDocument.Parse(json);
-                var root = doc.RootElement;
-                if (root.ValueKind != JsonValueKind.Object) return null;
-
-                int exitCode = root.TryGetProperty("exitCode", out var ec) && ec.TryGetInt32(out int code) ? code : 0;
-                var notes = new List<string>();
-                if (root.TryGetProperty("notes", out var nEl) && nEl.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var n in nEl.EnumerateArray())
-                        if (n.ValueKind == JsonValueKind.String) notes.Add(n.GetString());
-                }
-
-                var findings = new List<VigilFinding>();
-                if (root.TryGetProperty("findings", out var fEl) && fEl.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var f in fEl.EnumerateArray())
-                    {
-                        if (f.ValueKind != JsonValueKind.Object) continue;
-                        findings.Add(new VigilFinding
-                        {
-                            Id = Str(f, "id"),
-                            Area = Str(f, "area"),
-                            Mark = Str(f, "mark"),
-                            Title = Str(f, "title"),
-                            Reason = Str(f, "reason"),
-                            Where = Str(f, "where"),
-                        });
-                    }
-                }
-                return new VigilSummary { ExitCode = exitCode, Notes = notes, Findings = findings };
-            }
-            catch (JsonException)
-            {
-                return null;
-            }
-        }
-
-        /// <summary>Turns a parsed Vigil report into status-panel alerts (summary + up to 5 actionable items).</summary>
-        public static List<Alert> ToAlerts(VigilSummary summary)
+#if !RODAPE
+        /// <summary>Turns a Vigil report into status-panel alerts (summary + up to 5 actionable items).</summary>
+        public static List<Alert> ToAlerts(VigilReport report)
         {
             var alerts = new List<Alert>();
-            if (summary == null) return alerts;
-
-            var suspicious = summary.Findings.Where(f => IsMark(f.Mark, "suspicious")).ToList();
-            var lookAt = summary.Findings.Where(f => IsMark(f.Mark, "lookAtThis")).ToList();
+            var suspicious = report.Findings.Where(f => f.Mark == Mark.Suspicious).ToList();
+            var lookAt = report.Findings.Where(f => f.Mark == Mark.LookAtThis).ToList();
 
             if (suspicious.Count == 0 && lookAt.Count == 0)
             {
@@ -122,7 +59,7 @@ namespace Roda.ActionCentre
                     Key = "vigil:check",
                     Source = "Vigil",
                     Title = "This PC looks fine",
-                    Message = summary.Notes.Count > 0 ? summary.Notes[0] : "No suspicious programs, certificates or low drives found.",
+                    Message = report.Notes.Count > 0 ? report.Notes[0] : "No suspicious programs, certificates or low drives found.",
                     Colour = AlertColour.Green,
                     Urgency = AlertUrgency.Normal,
                 });
@@ -147,12 +84,13 @@ namespace Roda.ActionCentre
 
             foreach (var f in suspicious.Concat(lookAt).Take(5))
             {
-                bool isSusp = IsMark(f.Mark, "suspicious");
+                bool isSusp = f.Mark == Mark.Suspicious;
                 alerts.Add(new Alert
                 {
-                    Key = "vigil:finding:" + (f.Id ?? f.Title),
-                    Source = string.IsNullOrEmpty(f.Area) ? "Vigil" : "Vigil · " + f.Area,
-                    Title = f.Title ?? "Needs attention",
+                    // Vigil's id names the check, not the thing: two added certificates share it
+                    Key = "vigil:finding:" + f.Id + ":" + (f.Where ?? f.Title),
+                    Source = "Vigil · " + f.Area,
+                    Title = f.Title,
                     Message = string.IsNullOrEmpty(f.Where) ? f.Reason : $"{f.Reason} ({f.Where})",
                     Colour = isSusp ? AlertColour.Red : AlertColour.Yellow,
                     Urgency = isSusp ? AlertUrgency.Urgent : AlertUrgency.Normal,
@@ -161,31 +99,10 @@ namespace Roda.ActionCentre
             return alerts;
         }
 
-        private static bool IsMark(string value, string expected) =>
-            !string.IsNullOrEmpty(value) && value.Equals(expected, StringComparison.OrdinalIgnoreCase);
-
-        private static string Str(JsonElement obj, string prop) =>
-            obj.TryGetProperty(prop, out var el) && el.ValueKind == JsonValueKind.String ? el.GetString() : null;
-
         /// <summary>Runs "Check this PC" (2503C) in the background and posts the results to the status panel.</summary>
         public static void RunCheckThisPc(AlertCenter center)
         {
             if (center == null) return;
-            string exe = FindVigilExe();
-            if (exe == null)
-            {
-                var missing = new Alert
-                {
-                    Key = "vigil:check",
-                    Source = "Vigil",
-                    Title = "Spoke-Vigil is not installed",
-                    Message = "Check this PC needs it, and it is not released yet.",
-                    Colour = AlertColour.Neutral,
-                };
-                center.Post(missing);
-                return;
-            }
-
             center.Post(new Alert
             {
                 Key = "vigil:check",
@@ -195,56 +112,32 @@ namespace Roda.ActionCentre
                 Colour = AlertColour.Blue,
             });
 
-            Task.Run(() =>
-            {
-                try
-                {
-                    var psi = new ProcessStartInfo(exe, "check --live --json -")
-                    {
-                        UseShellExecute = false,
-                        RedirectStandardOutput = true,
-                        RedirectStandardError = true,
-                        CreateNoWindow = true,
-                    };
-                    using var p = Process.Start(psi);
-                    if (p == null) return (null, "Could not start vigil.exe.");
-                    string stdout = p.StandardOutput.ReadToEnd();
-                    string stderr = p.StandardError.ReadToEnd();
-                    p.WaitForExit(60_000);
-                    var parsed = ParseReport(stdout);
-                    if (parsed == null)
-                        return (null, string.IsNullOrWhiteSpace(stderr) ? "Vigil returned an unreadable report." : stderr.Trim());
-                    return (parsed, (string)null);
-                }
-                catch (Exception ex)
-                {
-                    return ((VigilSummary)null, ex.Message);
-                }
-            }).ContinueWith(t =>
+            Task.Run(() => VigilRunner.Run(new LiveTarget())).ContinueWith(t =>
             {
                 var disp = System.Windows.Application.Current?.Dispatcher;
                 Action finish = () =>
                 {
-                    var (summary, err) = t.Result;
-                    if (summary == null)
+                    if (t.IsFaulted)
                     {
                         center.Post(new Alert
                         {
                             Key = "vigil:check",
                             Source = "Vigil",
                             Title = "Check this PC could not finish",
-                            Message = err ?? "Unknown error.",
+                            Message = t.Exception.GetBaseException().Message,
                             Colour = AlertColour.Yellow,
                         });
                         return;
                     }
-                    foreach (var a in ToAlerts(summary))
+                    // the panel shows the newest first: posted backwards, the summary is above its "items below"
+                    foreach (var a in Enumerable.Reverse(ToAlerts(t.Result)))
                         center.Post(a);
                 };
                 if (disp != null) disp.BeginInvoke(finish);
                 else finish();
             });
         }
+#endif
 
         /// <summary>Launches PEroxide (--live preview) if installed, else Windows Storage Cleanup.</summary>
         public static void LaunchCleanup(string driveRoot)

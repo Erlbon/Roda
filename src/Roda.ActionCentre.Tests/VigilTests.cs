@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Roda.ActionCentre;
 using Roda.Places;
+using Spoke.Vigil;
 using Xunit;
 
 namespace Roda.ActionCentre.Tests
@@ -83,34 +84,29 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
-        public void VigilRunnerBridge_parses_clean_and_flagged_reports()
+        public void A_clean_and_a_flagged_report_become_alerts()
         {
-            string cleanJson = "{\"mode\":\"live\",\"exitCode\":0,\"notes\":[],\"findings\":[]}";
-            var clean = VigilRunnerBridge.ParseReport(cleanJson);
-            Assert.NotNull(clean);
-            var cleanAlerts = VigilRunnerBridge.ToAlerts(clean);
-            var ok = Assert.Single(cleanAlerts);
+            var ok = Assert.Single(VigilRunnerBridge.ToAlerts(Report()));
             Assert.Equal(AlertColour.Green, ok.Colour);
             Assert.Equal("This PC looks fine", ok.Title);
 
-            string badJson = @"{
-                ""mode"": ""live"",
-                ""exitCode"": 2,
-                ""notes"": [],
-                ""findings"": [
-                    { ""id"": ""disk.c"", ""area"": ""Storage space"", ""mark"": ""suspicious"", ""title"": ""C: is almost full"", ""reason"": ""3 GB free"", ""where"": ""C:\\"" },
-                    { ""id"": ""av.none"", ""area"": ""Virus protection"", ""mark"": ""lookAtThis"", ""title"": ""No AV"", ""reason"": ""Turn on Windows Security"" }
-                ]
-            }";
-            var bad = VigilRunnerBridge.ParseReport(badJson);
-            Assert.NotNull(bad);
-            var badAlerts = VigilRunnerBridge.ToAlerts(bad);
-            Assert.Equal(3, badAlerts.Count);
-            Assert.Equal(AlertColour.Red, badAlerts[0].Colour);
-            Assert.Contains("1 suspicious", badAlerts[0].Title);
-            Assert.Equal(AlertColour.Red, badAlerts[1].Colour);
-            Assert.Equal(AlertColour.Yellow, badAlerts[2].Colour);
-            Assert.Null(VigilRunnerBridge.ParseReport("not json"));
+            var alerts = VigilRunnerBridge.ToAlerts(Report(
+                new Finding("av.none", "Virus protection", Mark.LookAtThis, "No AV", "Turn on Windows Security", null, null),
+                new Finding("disk.c", "Storage space", Mark.Suspicious, "C: is almost full", "3 GB free", "C:\\", null)));
+            Assert.Equal(3, alerts.Count);
+            Assert.Equal(AlertColour.Red, alerts[0].Colour);
+            Assert.Contains("1 suspicious", alerts[0].Title);
+            Assert.Equal("C: is almost full", alerts[1].Title);      // the suspicious one first
+            Assert.Equal(AlertColour.Yellow, alerts[2].Colour);
+
+            // two findings of one check must both stay in the panel
+            var roots = VigilRunnerBridge.ToAlerts(Report(
+                new Finding("cert.added-root", "Certificates", Mark.LookAtThis, "Root A", "why", "path\\A", null),
+                new Finding("cert.added-root", "Certificates", Mark.LookAtThis, "Root B", "why", "path\\B", null)));
+            Assert.Equal(3, roots.Select(a => a.Key).Distinct().Count());
         }
+
+        private static VigilReport Report(params Finding[] findings) =>
+            new VigilReport("live", "this PC", DateTimeOffset.Now, Array.Empty<string>(), findings);
     }
 }
