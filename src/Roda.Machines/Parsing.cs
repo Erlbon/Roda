@@ -159,11 +159,25 @@ namespace Roda.Machines
             return new RemoteComputer { Protocol = "rdp", Name = name, Address = address, User = string.IsNullOrWhiteSpace(user) ? null : user };
         }
 
-        /// <summary>2114A: the text of Roda's own .rdp file for a computer. An existing file keeps every line Remote
-        /// Desktop Connection wrote (screens, size); only the address and user name lines are set from Roda's list.
-        /// A password line is never written, and any found is dropped.</summary>
-        public static string RdpFileText(string existing, string address, string user)
+        /// <summary>2114A, 2562A, 2566A: the text of Roda's own .rdp file for a computer. An existing file keeps every
+        /// line Remote Desktop Connection wrote (screens, size); address, user name and 2562A device choices are set
+        /// from Roda's list. A password line is never written, and any found is dropped.</summary>
+        public static string RdpFileText(string existing, string address, string user) =>
+            RdpFileText(existing, address, user, null);
+
+        public static string RdpFileText(string existing, string address, string user, RemoteDeviceOptions devices)
         {
+            static bool IsManagedDeviceLine(string line) =>
+                line.StartsWith("redirectclipboard:", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("audiomode:", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("audiocapturemode:", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("redirectprinters:", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("redirectsmartcards:", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("drivestoredirect:", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("devicestoredirect:", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("authentication level:", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("enablecredsspsupport:", StringComparison.OrdinalIgnoreCase);
+
             var lines = new List<string>();
             if (!string.IsNullOrEmpty(existing))
             {
@@ -174,11 +188,27 @@ namespace Roda.Machines
                     if (line.StartsWith("full address:", StringComparison.OrdinalIgnoreCase)) continue;
                     if (line.StartsWith("username:", StringComparison.OrdinalIgnoreCase)) continue;
                     if (line.StartsWith("password", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (devices != null && IsManagedDeviceLine(line)) continue;
                     lines.Add(line);
                 }
             }
             lines.Insert(0, "full address:s:" + address);
             if (!string.IsNullOrWhiteSpace(user)) lines.Insert(1, "username:s:" + user);
+            if (devices != null)
+            {
+                lines.Add("enablecredsspsupport:i:1");
+                lines.Add("authentication level:i:2");
+                lines.Add("redirectclipboard:i:" + (devices.Clipboard ? "1" : "0"));
+                lines.Add("audiomode:i:" + (devices.AudioPlayback ? "0" : "2"));
+                lines.Add("audiocapturemode:i:" + (devices.Microphone ? "1" : "0"));
+                lines.Add("redirectprinters:i:" + (devices.Printers ? "1" : "0"));
+                lines.Add("redirectsmartcards:i:" + (devices.SmartCards ? "1" : "0"));
+                string drives = devices.Drives != null && devices.Drives.Count > 0
+                    ? string.Join(";", devices.Drives.Where(d => !string.IsNullOrWhiteSpace(d))) + ";"
+                    : "";
+                lines.Add("drivestoredirect:s:" + drives);
+                lines.Add("devicestoredirect:s:" + (devices.Usb ? "*" : ""));
+            }
             return string.Join("\r\n", lines) + "\r\n";
         }
 

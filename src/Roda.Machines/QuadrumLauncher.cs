@@ -24,7 +24,12 @@ namespace Roda.Machines
         public string Title { get; set; } = "";
         public string Host { get; set; } = "127.0.0.1";
         public int Port { get; set; } = 5900;
+        public string Username { get; set; }
         public string Theme { get; set; } = "metal-light";
+        public bool SingleApp { get; set; }
+        public string MachineBadge { get; set; }
+        public uint RemoteWindowId { get; set; }
+        public RemoteDeviceOptions Devices { get; set; }
         public int ParentPid { get; set; }
     }
 
@@ -121,7 +126,7 @@ namespace Roda.Machines
 
         private static int NormalizeVncPort(int value, int defaultPort)
         {
-            if (value >= 0 && value < 100) return 5900 + value;
+            if (defaultPort == 5900 && value >= 0 && value < 100) return 5900 + value;
             return value >= 1 && value <= 65535 ? value : defaultPort;
         }
 
@@ -174,13 +179,13 @@ namespace Roda.Machines
             }
         }
 
-        /// <summary>Marks VNC remote computers that have a live Quadrum.exe process.</summary>
+        /// <summary>Marks remote computers (RDP, VNC, Quadrum) that have a live Quadrum.exe process.</summary>
         public static void MarkOpenConnections(IList<Machine> remote)
         {
             if (remote == null) return;
             foreach (var m in remote)
             {
-                if (m.Kind != MachineKind.Vnc) continue;
+                if (m.Kind != MachineKind.Vnc && m.Kind != MachineKind.Rdp && m.Kind != MachineKind.Quadrum) continue;
                 if (!OpenSessions.TryGetValue(m.Id, out int pid)) continue;
                 try
                 {
@@ -196,8 +201,7 @@ namespace Roda.Machines
             }
         }
 
-        /// <summary>Launches one Quadrum.exe process for a VNC session (2560A) and invokes <paramref name="onExited"/>
-        /// with the process exit code once it closes.</summary>
+        /// <summary>Launches one Quadrum.exe process for a VNC session (2560A, 2579A, 2633A).</summary>
         public static bool StartVncSession(
             string quadrumExe,
             string machineId,
@@ -205,11 +209,8 @@ namespace Roda.Machines
             string host,
             int port,
             string rodaTheme,
-            Action<int> onExited)
-        {
-            if (string.IsNullOrWhiteSpace(quadrumExe) || !File.Exists(quadrumExe)) return false;
-
-            var descriptor = new QuadrumSessionFile
+            Action<int> onExited) =>
+            StartSession(quadrumExe, new QuadrumSessionFile
             {
                 Protocol = "vnc",
                 MachineId = machineId ?? "",
@@ -218,7 +219,57 @@ namespace Roda.Machines
                 Port = port,
                 Theme = ThemeToken(rodaTheme),
                 ParentPid = Environment.ProcessId,
-            };
+            }, onExited);
+
+        /// <summary>Launches one Quadrum.exe process for a native RDP session (2560A, 2561A, 2562A, 2566A).</summary>
+        public static bool StartRdpSession(
+            string quadrumExe,
+            string machineId,
+            string title,
+            string host,
+            int port,
+            string username,
+            RemoteDeviceOptions devices,
+            string rodaTheme,
+            Action<int> onExited) =>
+            StartSession(quadrumExe, new QuadrumSessionFile
+            {
+                Protocol = "rdp",
+                MachineId = machineId ?? "",
+                Title = title ?? host ?? "Remote Desktop",
+                Host = host ?? "",
+                Port = port > 0 && port <= 65535 ? port : 3389,
+                Username = string.IsNullOrWhiteSpace(username) ? null : username.Trim(),
+                Devices = devices ?? new RemoteDeviceOptions(),
+                Theme = ThemeToken(rodaTheme),
+                ParentPid = Environment.ProcessId,
+            }, onExited);
+
+        /// <summary>Launches one Quadrum.exe process for a LAN/Tailscale Quadrum host session (2910A, 2912A, 2914A).</summary>
+        public static bool StartQuadrumSession(
+            string quadrumExe,
+            string machineId,
+            string title,
+            string host,
+            int port,
+            RemoteDeviceOptions devices,
+            string rodaTheme,
+            Action<int> onExited) =>
+            StartSession(quadrumExe, new QuadrumSessionFile
+            {
+                Protocol = "quadrum",
+                MachineId = machineId ?? "",
+                Title = title ?? host ?? "Quadrum",
+                Host = host ?? "",
+                Port = port > 0 && port <= 65535 ? port : 39481,
+                Devices = devices ?? new RemoteDeviceOptions(),
+                Theme = ThemeToken(rodaTheme),
+                ParentPid = Environment.ProcessId,
+            }, onExited);
+
+        public static bool StartSession(string quadrumExe, QuadrumSessionFile descriptor, Action<int> onExited)
+        {
+            if (string.IsNullOrWhiteSpace(quadrumExe) || !File.Exists(quadrumExe) || descriptor == null) return false;
 
             string tempFile = Path.Combine(Path.GetTempPath(), $"roda-quadrum-{Guid.NewGuid():N}.json");
             File.WriteAllText(tempFile, BuildSessionJson(descriptor));
@@ -239,6 +290,7 @@ namespace Roda.Machines
                 return false;
             }
 
+            string machineId = descriptor.MachineId;
             if (!string.IsNullOrEmpty(machineId))
                 OpenSessions[machineId] = proc.Id;
 

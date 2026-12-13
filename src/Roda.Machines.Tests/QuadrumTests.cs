@@ -72,5 +72,83 @@ namespace Roda.Machines.Tests
             Assert.True(idx >= 0 && idx + 1 < args.Count);
             Assert.Equal("127.0.0.1:12", args[idx + 1]);
         }
+
+        [Fact]
+        public void RemoteComputer_QuadrumProtocolMapsToQuadrumKindAndParsesDefaultPort()
+        {
+            var pc = new RemoteComputer { Protocol = "quadrum", Name = "Home PC", Address = "100.64.0.12" };
+            Assert.Equal(MachineKind.Quadrum, pc.Kind);
+
+            var store = new MachinesStore(null);
+            store.Update(d => d.Computers.Add(pc));
+            var machines = store.RemoteMachines();
+            Assert.Single(machines);
+            Assert.Equal(MachineKind.Quadrum, machines[0].Kind);
+            Assert.True(machines[0].IsRemote);
+            Assert.Equal("Quadrum", MachineSearch.KindWord(machines[0]));
+
+            var (host, port) = QuadrumLauncher.ParseHostPort(pc.Address, pc.Port, 39481);
+            Assert.Equal("100.64.0.12", host);
+            Assert.Equal(39481, port);
+
+            // Non-VNC default ports must not shift small port numbers by +5900
+            var (rdpHost, rdpPort) = QuadrumLauncher.ParseHostPort("10.0.0.9:3390", 0, 3389);
+            Assert.Equal("10.0.0.9", rdpHost);
+            Assert.Equal(3390, rdpPort);
+        }
+
+        [Fact]
+        public void RdpFileText_Writes2562ADeviceChoicesAnd2566ANlaAndDropsPasswords()
+        {
+            var devices = new RemoteDeviceOptions
+            {
+                Clipboard = true,
+                AudioPlayback = false,
+                Microphone = true,
+                Printers = true,
+                SmartCards = false,
+                Usb = true,
+                Drives = new List<string> { "C:", "D:" },
+            };
+
+            string existing = "screen mode id:i:2\r\npassword 51:b:deadbeef\r\nredirectclipboard:i:0\r\n";
+            string text = RemoteParse.RdpFileText(existing, "office.local", "alex", devices);
+
+            Assert.Contains("full address:s:office.local", text);
+            Assert.Contains("username:s:alex", text);
+            Assert.Contains("screen mode id:i:2", text);
+            Assert.DoesNotContain("password 51", text);
+            Assert.Contains("enablecredsspsupport:i:1", text);
+            Assert.Contains("authentication level:i:2", text);
+            Assert.Contains("redirectclipboard:i:1", text);
+            Assert.DoesNotContain("redirectclipboard:i:0", text);
+            Assert.Contains("audiomode:i:2", text);
+            Assert.Contains("audiocapturemode:i:1", text);
+            Assert.Contains("redirectprinters:i:1", text);
+            Assert.Contains("redirectsmartcards:i:0", text);
+            Assert.Contains("drivestoredirect:s:C:;D:;", text);
+            Assert.Contains("devicestoredirect:s:*", text);
+        }
+
+        [Fact]
+        public void BuildSessionJson_SerializesRdpAndDevicesWithoutPasswords()
+        {
+            string json = QuadrumLauncher.BuildSessionJson(new QuadrumSessionFile
+            {
+                Protocol = "rdp",
+                MachineId = "remote:42",
+                Title = "Work PC",
+                Host = "192.168.1.50",
+                Port = 3389,
+                Username = "alex",
+                Theme = "metal-light",
+                Devices = new RemoteDeviceOptions { Clipboard = true, AudioPlayback = true, Printers = true },
+            });
+
+            Assert.Contains("\"protocol\": \"rdp\"", json);
+            Assert.Contains("\"username\": \"alex\"", json);
+            Assert.Contains("\"printers\": true", json);
+            Assert.DoesNotContain("password", json, System.StringComparison.OrdinalIgnoreCase);
+        }
     }
 }

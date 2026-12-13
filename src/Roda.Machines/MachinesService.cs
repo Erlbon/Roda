@@ -231,9 +231,13 @@ namespace Roda.Machines
                     case MachineKind.Vnc:
                         ConnectVncInQuadrum(m);
                         break;
+                    case MachineKind.Quadrum:
+                        ConnectQuadrumHost(m);
+                        break;
+                    case MachineKind.Rdp:
+                        ConnectRdp(m);
+                        break;
                     default:
-                        // a Remote Desktop window that is open already comes to the front: a second mstsc to the
-                        // same computer would take over the session and close the first window
                         if (!Remote.ShowConnection(m)) Remote.Connect(m.Remote);
                         break;
                 }
@@ -512,6 +516,70 @@ namespace Roda.Machines
             }
             string theme = QuadrumTheme?.Invoke();
             if (!QuadrumLauncher.StartVncSession(exe, m.Id, m.DisplayName, host, port, theme, exitCode =>
+            {
+                var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => Connect(m));
+                if (alert != null) Post(alert);
+                Refresh();
+            }))
+            {
+                Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("Quadrum did not start."), IsFailure = true });
+            }
+        }
+
+        private void ConnectRdp(Machine m)
+        {
+            if (m?.Remote == null) return;
+            // Bring an already-open Quadrum or mstsc window to the front before opening a second session
+            if (QuadrumLauncher.ShowSession(m.Id) || Remote.ShowConnection(m)) return;
+
+            string exe = QuadrumLauncher.FindExe();
+            if (exe != null && string.IsNullOrWhiteSpace(m.Remote.RdpFile))
+            {
+                var (host, port) = QuadrumLauncher.ParseHostPort(m.Remote.Address, m.Remote.Port, 3389);
+                if (!string.IsNullOrWhiteSpace(host))
+                {
+                    string theme = QuadrumTheme?.Invoke();
+                    if (QuadrumLauncher.StartRdpSession(exe, m.Id, m.DisplayName, host, port, m.Remote.User, m.Remote.Devices, theme, exitCode =>
+                    {
+                        var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => Connect(m));
+                        if (alert != null) Post(alert);
+                        Refresh();
+                    }))
+                    {
+                        return;
+                    }
+                }
+            }
+
+            // MSJW fallback: when Spoke-Quadrum is absent (or for imported .rdp files), open Windows' mstsc.exe
+            Remote.ConnectRdp(m.Remote);
+        }
+
+        private void ConnectQuadrumHost(Machine m)
+        {
+            if (m?.Remote == null) return;
+            if (QuadrumLauncher.ShowSession(m.Id)) return;
+            string exe = QuadrumLauncher.FindExe();
+            if (exe == null)
+            {
+                Post(new MachineAlert
+                {
+                    Key = "quadrum:missing",
+                    Title = MachinesText.L("Spoke-Quadrum is not installed"),
+                    Message = MachinesText.L("Connecting to {0} needs Spoke-Quadrum.", m.DisplayName),
+                    IsFailure = false,
+                    GetPart = "quadrum",
+                });
+                return;
+            }
+            var (host, port) = QuadrumLauncher.ParseHostPort(m.Remote.Address, m.Remote.Port, 39481);
+            if (string.IsNullOrWhiteSpace(host))
+            {
+                Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("No address is set for this computer."), IsFailure = true });
+                return;
+            }
+            string theme = QuadrumTheme?.Invoke();
+            if (!QuadrumLauncher.StartQuadrumSession(exe, m.Id, m.DisplayName, host, port, m.Remote.Devices, theme, exitCode =>
             {
                 var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => Connect(m));
                 if (alert != null) Post(alert);

@@ -200,7 +200,7 @@ namespace Roda.Machines
                 older.Add(other);
             }
             // mstsc writes its .rdp files as UTF-16; reading takes either, writing keeps UTF-16
-            File.WriteAllText(file, RemoteParse.RdpFileText(existing, pc.Address, pc.User), Encoding.Unicode);
+            File.WriteAllText(file, RemoteParse.RdpFileText(existing, pc.Address, pc.User, pc.Devices), Encoding.Unicode);
             foreach (var other in older)
             {
                 try { File.Delete(other); } catch { }
