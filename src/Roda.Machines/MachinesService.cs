@@ -355,6 +355,10 @@ namespace Roda.Machines
                         MaybeWakeAndLearnMac(m);
                         ConnectRdp(m);
                         break;
+                    case MachineKind.TailRemote:
+                        MaybeWakeAndLearnMac(m);
+                        ClientPrograms.OpenTailRemote(m.Remote, Current.TailscalePeers);
+                        break;
                     case MachineKind.Database:
                     case MachineKind.FileServer:
                         OpenEntry(m);
