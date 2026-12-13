@@ -32,6 +32,7 @@ namespace Roda.FeatureDesktops
         private static readonly Brush Edge = Frozen(Color.FromRgb(0x3A, 0x4D, 0x7A));
         private static readonly Brush Divider = Frozen(Color.FromArgb(0x60, 0x3A, 0x4D, 0x7A));
         private static readonly Brush ClaudeBadge = Frozen(Color.FromRgb(0xD9, 0x77, 0x57));
+        private static readonly Brush AgyBadge = Frozen(Color.FromRgb(0x4A, 0x7F, 0xD9));
 
         private readonly Button _button = new Button { Height = 26, Padding = new Thickness(6, 0, 6, 0), Focusable = false, Margin = new Thickness(0, 0, 6, 0) };
         private readonly Popup _popup = new Popup { Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true };
@@ -126,8 +127,9 @@ namespace Roda.FeatureDesktops
         /// <summary>Set by the host: queues the job the New job form describes; returns an error to show, or null when it is queued.</summary>
         public Func<NewJob, string> JobCreate { get; set; }
 
-        /// <summary>The quota as the form shows it beside the tool ("5 h 45%  ·  Week 27%"); null when it is unknown.</summary>
-        public string QuotaNote { get; set; }
+        /// <summary>The quota as the form shows it beside the tool ("5 h 45%  ·  Week 27%"), by the quota file it was read from
+        /// ("claude-code-cli", "agy-gemini", "agy-claude"); a source with no reading is not in it.</summary>
+        public IReadOnlyDictionary<string, string> QuotaNotes { get; set; } = new Dictionary<string, string>();
 
         // ------------------------------------------------------------------------------------------- the New job form
 
@@ -150,7 +152,7 @@ namespace Roda.FeatureDesktops
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             _body.Children.Add(grid);
             int row = 0;
-            void Add(string label, UIElement field)
+            Action<bool> Add(string label, UIElement field)
             {
                 grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 var l = Line(label, 0.7, new Thickness(0, 6, 8, 0));
@@ -162,11 +164,19 @@ namespace Roda.FeatureDesktops
                 grid.Children.Add(l);
                 grid.Children.Add(field);
                 row++;
+                return on => l.Visibility = field.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             }
 
-            var tool = new DockPanel { Margin = new Thickness(0, 4, 0, 2) };
-            if (!string.IsNullOrEmpty(QuotaNote)) { var q = Line(QuotaNote, 0.7, new Thickness(0)); DockPanel.SetDock(q, Dock.Right); tool.Children.Add(q); }
-            tool.Children.Add(Text("Claude Code CLI"));
+            // Tool (card 3004A): Claude Code CLI or Antigravity CLI (agy). The quota beside it follows the tool and, for agy, its model.
+            var toolPick = new ComboBox { Width = 170, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 2) };
+            toolPick.Items.Add("Claude Code CLI");
+            toolPick.Items.Add("Antigravity CLI (agy)");
+            toolPick.SelectedIndex = 0;
+            var quotaNote = Line("", 0.7, new Thickness(8, 0, 0, 0));
+            quotaNote.VerticalAlignment = VerticalAlignment.Center;
+            var tool = new StackPanel { Orientation = Orientation.Horizontal };
+            tool.Children.Add(toolPick);
+            tool.Children.Add(quotaNote);
             Add("Tool", tool);
 
             var model = new WrapPanel { Margin = new Thickness(0, 3, 0, 2) };
@@ -178,7 +188,44 @@ namespace Roda.FeatureDesktops
                 modelRadios.Add(r);
                 model.Children.Add(r);
             }
-            Add("Model", model);
+            Action<bool> showClaudeModel = Add("Model", model);
+
+            TextBox agyModel = Box(260);
+            Action<bool> showAgyModel = Add("Model (agy slug, optional)", agyModel);
+
+            // Mode (card 3005C): agy's --mode, and the tick box that approves every action. Off by default and marked dangerous.
+            var modes = new WrapPanel { Margin = new Thickness(0, 3, 0, 2) };
+            var modeRadios = new List<RadioButton>();
+            foreach (string m in JobQueue.AgyModes)
+            {
+                RadioButton r = Radio(m, "mode", m == JobQueue.AgyModes[0]);
+                r.Margin = new Thickness(0, 0, 14, 0);
+                modeRadios.Add(r);
+                modes.Children.Add(r);
+            }
+            TextBlock approveText = Text("Approve everything (dangerous: every command and edit runs without asking)");
+            approveText.TextWrapping = TextWrapping.Wrap;
+            approveText.MaxWidth = 300;
+            var approveAll = new CheckBox { Content = approveText, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
+            var modeHost = new StackPanel();
+            modeHost.Children.Add(modes);
+            modeHost.Children.Add(approveAll);
+            approveAll.Checked += (s, e) => modes.IsEnabled = false;
+            approveAll.Unchecked += (s, e) => modes.IsEnabled = true;
+            Action<bool> showMode = Add("Mode", modeHost);
+
+            bool Agy() => toolPick.SelectedIndex == 1;
+            void RefreshTool()
+            {
+                showClaudeModel(!Agy());
+                showAgyModel(Agy());
+                showMode(Agy());
+                string source = Agy() ? JobQueue.AgyQuotaSource(agyModel.Text) : "claude-code-cli";
+                quotaNote.Text = QuotaNotes.TryGetValue(source, out string note) ? note : "";
+            }
+            toolPick.SelectionChanged += (s, e) => RefreshTool();
+            agyModel.TextChanged += (s, e) => RefreshTool();
+            RefreshTool();
 
             TextBox name = Box(null), prompt = Box(null), folder = Box(null);
             prompt.AcceptsReturn = true;
@@ -228,7 +275,10 @@ namespace Roda.FeatureDesktops
                 var job = new NewJob
                 {
                     Name = name.Text, Prompt = prompt.Text, WorkDir = folder.Text,
-                    Model = Models[modelRadios.FindIndex(r => r.IsChecked == true)],
+                    Tool = Agy() ? JobTool.Agy : JobTool.ClaudeCode,
+                    Model = Agy() ? agyModel.Text : Models[modelRadios.FindIndex(r => r.IsChecked == true)],
+                    AgyMode = JobQueue.AgyModes[modeRadios.FindIndex(r => r.IsChecked == true)],
+                    ApproveEverything = approveAll.IsChecked == true,
                     Start = file.IsChecked == true ? JobStart.FileAppears : after.IsChecked == true ? JobStart.After : JobStart.NextCheck,
                     FilePath = path.Text,
                     Limit = five.IsChecked == true ? JobQuotaLimit.FiveHour : reset.IsChecked == true ? JobQuotaLimit.WaitForReset : JobQuotaLimit.None,
@@ -418,9 +468,9 @@ namespace Roda.FeatureDesktops
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            if (j.IsClaude)
+            if (j.IsClaude || j.IsAgy)
             {
-                var mark = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(4), Background = ClaudeBadge, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 8, 0), Child = new TextBlock { Text = "C", Foreground = Brushes.White, FontSize = 10, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                var mark = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(4), Background = j.IsAgy ? AgyBadge : ClaudeBadge, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 8, 0), Child = new TextBlock { Text = j.IsAgy ? "A" : "C", Foreground = Brushes.White, FontSize = 10, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
                 Grid.SetColumn(mark, 0);
                 grid.Children.Add(mark);
             }

@@ -50,7 +50,27 @@ namespace Roda.FeatureDesktops
     /// <summary>2751A: the quota file's reading as the Code bar's strip draws it. Pure, so it is tested.</summary>
     public static class AiQuotaBar
     {
-        public static BarQuota From(QuotaReading r, DateTimeOffset now)
+        /// <summary>agy's model groups on the strip (3006A): the quota files the dispatcher writes, with the name each block carries.</summary>
+        private static readonly (string Source, string Title)[] AgyGroups = { ("agy-gemini", "Gemini (agy)"), ("agy-claude", "Claude (agy)") };
+
+        /// <summary>Claude's quota with agy's after it. An agy quota that has no reading is left out: there is nothing to say about it.</summary>
+        public static BarQuota Read(DateTimeOffset now)
+        {
+            BarQuota main = From(ClaudeQuota.Read(), now);
+            var more = new List<BarQuota>();
+            foreach ((string source, string title) in AgyGroups)
+            {
+                BarQuota b = From(ClaudeQuota.Read(ClaudeQuota.DefaultPath(source)), now, terminal: false);
+                if (b.Unknown) continue;
+                b.Source = source;
+                b.Title = title;
+                more.Add(b);
+            }
+            main.More = more;
+            return main;
+        }
+
+        public static BarQuota From(QuotaReading r, DateTimeOffset now, bool terminal = true)
         {
             if (r.WrittenAt != null) r.Age = now - r.WrittenAt.Value < TimeSpan.Zero ? TimeSpan.Zero : now - r.WrittenAt.Value;
             var windows = new List<BarQuotaWindow>();
@@ -68,7 +88,7 @@ namespace Roda.FeatureDesktops
                 Dim = r.IsStale,
                 Windows = windows,
                 AgeNote = r.IsStale ? QuotaText.AgeNote(r.Age) : null,
-                Lines = QuotaText.HoverLines(r, now),
+                Lines = QuotaText.HoverLines(r, now, terminal),
             };
         }
     }
@@ -109,21 +129,21 @@ namespace Roda.FeatureDesktops
         }
 
         private System.Windows.Threading.DispatcherTimer _quotaTimer;
-        private QuotaReading _quotaReading;
+        private BarQuota _quotaBar;
         private DateTime _quotaReadAt;
 
-        /// <summary>2751A: what the Code bar's quota strip shows now, from Spoke-Struo's quota file. The file is read at
-        /// most every 15 seconds, and always by the 30-second timer.</summary>
+        /// <summary>2751A: what the Code bar's quota strip shows now, from Spoke-Struo's quota files (Claude's, and agy's when
+        /// the dispatcher has read them, 3006A). The files are read at most every 15 seconds, and always by the 30-second timer.</summary>
         private BarQuota AiQuota(bool reread = false)
         {
             DateTime t = DateTime.UtcNow;
-            if (reread || _quotaReading == null || t - _quotaReadAt > TimeSpan.FromSeconds(15))
+            if (reread || _quotaBar == null || t - _quotaReadAt > TimeSpan.FromSeconds(15))
             {
-                try { _quotaReading = ClaudeQuota.Read(); }
-                catch (Exception ex) { Debug.WriteLine("Feature desktops: quota file: " + ex.Message); _quotaReading = new QuotaReading { Note = "The quota file cannot be read." }; }
+                try { _quotaBar = AiQuotaBar.Read(DateTimeOffset.Now); }
+                catch (Exception ex) { Debug.WriteLine("Feature desktops: quota file: " + ex.Message); _quotaBar = AiQuotaBar.From(new QuotaReading { Note = "The quota file cannot be read." }, DateTimeOffset.Now); }
                 _quotaReadAt = t;
             }
-            return AiQuotaBar.From(_quotaReading, DateTimeOffset.Now);
+            return _quotaBar;
         }
 
         private JobQueueSnapshot _jobsSnapshot;
