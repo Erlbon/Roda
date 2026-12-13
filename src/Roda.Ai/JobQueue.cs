@@ -38,6 +38,8 @@ namespace Roda.Ai
         public string Answer { get; set; }
         public DateTime? Ended { get; set; }
         public DateTime? Created { get; set; }
+        /// <summary>A lost or failed job whose file still says what to run: the list offers Run again (card 2984C).</summary>
+        public bool CanRerun { get; set; }
     }
 
     public enum JobStart { NextCheck, After, FileAppears }
@@ -58,6 +60,8 @@ namespace Roda.Ai
         public JobQuotaLimit Limit { get; set; }
         public int FiveHourPercent { get; set; }
         public int? WeekPercent { get; set; }
+        /// <summary>Minutes the dispatcher lets the job run before it stops it (card 2982B); null = never (written as 0).</summary>
+        public int? TimeLimitMinutes { get; set; }
         /// <summary>The form's "Allow it to start" box: the user's OK, so the job need not wait for Allow.</summary>
         public bool AllowNow { get; set; }
     }
@@ -169,6 +173,7 @@ namespace Roda.Ai
                     default: e.State = JobState.Failed; break;
                 }
                 e.Ended = Time(Str(n["endedAt"]));
+                e.CanRerun = (e.State == JobState.Lost || e.State == JobState.Failed) && Str(action?["command"]) != null;
             }
 
             if (claude)
@@ -341,8 +346,13 @@ namespace Roda.Ai
             if (j.Start == JobStart.FileAppears && string.IsNullOrWhiteSpace(j.FilePath)) return "Enter the path of the file to wait for";
             if (j.Limit == JobQuotaLimit.FiveHour && !IsPercent(j.FiveHourPercent)) return "A limit must be a whole number from 0 to 100";
             if (j.WeekPercent != null && !IsPercent(j.WeekPercent.Value)) return "A limit must be a whole number from 0 to 100";
+            if (j.TimeLimitMinutes != null && j.TimeLimitMinutes.Value < 1) return "The time limit must be a whole number of minutes";
             return null;
         }
+
+        /// <summary>A whole number of minutes, 1 or more, typed in a box; null when it is not one.</summary>
+        public static int? ParseMinutes(string text) =>
+            int.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int m) && m >= 1 ? m : (int?)null;
 
         private static bool IsPercent(int p) => p >= 0 && p <= 100;
 
@@ -373,8 +383,7 @@ namespace Roda.Ai
             string queue = Path.Combine(root, "queue");
             Directory.CreateDirectory(queue);
             string stamp = now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-            string baseId = now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + SafeName(j.Name), id = baseId;
-            for (int n = 2; File.Exists(Path.Combine(queue, id + ".json")); n++) id = baseId + "-" + n;
+            string id = NewId(queue, now, j.Name);
 
             JsonNode condition = null;
             if (j.Start == JobStart.After) condition = new JsonObject { ["type"] = "after", ["at"] = j.At.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) };
@@ -401,9 +410,42 @@ namespace Roda.Ai
                 if (j.Limit == JobQuotaLimit.WaitForReset) limit["waitForFiveHourReset"] = true;
                 job["quotaLimit"] = limit;
             }
+            job["timeLimitMinutes"] = j.TimeLimitMinutes ?? 0;
             WriteAtomic(Path.Combine(queue, id + ".json"), job);
             Log(root, "NEW " + id, now);
             return id;
+        }
+
+        private static string NewId(string queue, DateTime now, string name)
+        {
+            string baseId = now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + SafeName(name), id = baseId;
+            for (int n = 2; File.Exists(Path.Combine(queue, id + ".json")); n++) id = baseId + "-" + n;
+            return id;
+        }
+
+        /// <summary>Run again (card 2984C): a lost or failed job goes back into the queue as a new job with the same command
+        /// and prompt, due at the next check. An agent prompt waits for Allow again. Returns the new id; null when the job
+        /// is not a lost or failed one in done\, or its file does not say what to run (an unreadable file).</summary>
+        public static string Rerun(string root, string id, DateTime now)
+        {
+            if (!SafeId(id)) return null;
+            string path = Path.Combine(root, "done", id + ".json");
+            if (!File.Exists(path)) return null;
+            JsonObject job = JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8)) as JsonObject;
+            string state = Str(job?["state"]);
+            if ((state != "lost" && state != "failed") || Str(job["action"]?["command"]) == null) return null;
+
+            foreach (string key in new[] { "state", "exitCode", "note", "result", "runnerPid", "startedAt", "endedAt", "quotaHold", "quotaResetAt" }) job.Remove(key);
+            string queue = Path.Combine(root, "queue");
+            Directory.CreateDirectory(queue);
+            string newId = NewId(queue, now, NameOf(id));
+            job["id"] = newId;
+            job["createdAt"] = now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+            job["allowedAt"] = null;
+            job["condition"] = null;
+            WriteAtomic(Path.Combine(queue, newId + ".json"), job);
+            Log(root, "RERUN " + id + " as " + newId, now);
+            return newId;
         }
 
         private static void WriteAtomic(string path, JsonNode n)

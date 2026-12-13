@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -44,6 +45,9 @@ namespace Roda.FeatureDesktops
         /// <summary>Set by the host: Allow (true) or Cancel (false) for a job id; the host changes the file and calls Show again.</summary>
         public Action<string, bool> JobAction { get; set; }
 
+        /// <summary>Set by the host: Run again for a lost or failed job id (card 2984C); the host puts it in the queue and calls Show again.</summary>
+        public Action<string> JobRerun { get; set; }
+
         /// <summary>Raised when the list is about to open, so the host reads the queue again first.</summary>
         public event Action Opening;
 
@@ -73,6 +77,8 @@ namespace Roda.FeatureDesktops
             if (_popup.IsOpen) { _popup.IsOpen = false; return; }
             if (DateTime.UtcNow - _closedAt < TimeSpan.FromMilliseconds(250)) return;   // the click that closed it
             Opening?.Invoke();
+            _askInstall = null;
+            _footNote = null;
             Build();
             _popup.IsOpen = true;
         }
@@ -209,6 +215,10 @@ namespace Roda.FeatureDesktops
             limits.Children.Add(Inline(weekOn, weekPct, Text("%")));
             Add("Quota limit", limits);
 
+            TextBox stop = Box(54);
+            stop.Text = "120";
+            Add("Stop after", Inline(stop, Text("minutes (empty: never stopped)")));
+
             var allow = new CheckBox { Content = Text("Allow it to start (no second OK)"), IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
             var error = new Border { Margin = new Thickness(12, 2, 12, 0) };
 
@@ -239,6 +249,11 @@ namespace Roda.FeatureDesktops
                 {
                     int? p = JobQueue.ParsePercent(weekPct.Text);
                     if (p == null) problem = problem ?? "A limit must be a whole number from 0 to 100"; else job.WeekPercent = p.Value;
+                }
+                if (stop.Text.Trim().Length > 0)
+                {
+                    int? m = JobQueue.ParseMinutes(stop.Text);
+                    if (m == null) problem = problem ?? "The time limit must be a whole number of minutes"; else job.TimeLimitMinutes = m.Value;
                 }
                 problem = problem ?? JobQueue.Validate(job) ?? JobCreate?.Invoke(job);
                 if (problem == null) { Build(); return; }
@@ -336,9 +351,53 @@ namespace Roda.FeatureDesktops
             if (s.DispatcherRunning) foot = $"Dispatcher running, last check {Clock(s.Heartbeat)}";
             else if (s.Heartbeat != null) foot = $"Dispatcher not running, last check {Clock(s.Heartbeat)}";
             else foot = "Dispatcher not running: no check yet";
-            var f = Line(foot, 0.7, new Thickness(12, 6, 12, 6));
+            if (_askInstall != null)
+                foot = _askInstall.Value ? "Register the Spoke-Struo dispatcher in Task Scheduler?" : "Remove the Spoke-Struo dispatcher from Task Scheduler? Jobs in the queue will not start.";
+            var f = Line(foot, _askInstall == null ? 0.7 : 0.9, new Thickness(12, 6, 12, 6));
             f.FontSize = 11;
-            _body.Children.Add(new Border { BorderBrush = Divider, BorderThickness = new Thickness(0, 1, 0, 0), Child = f });
+            f.VerticalAlignment = VerticalAlignment.Center;
+            f.TextWrapping = TextWrapping.Wrap;
+            var footRow = new DockPanel { LastChildFill = true };
+            if (DispatcherChange != null)
+            {
+                UIElement ask = _askInstall == null
+                    ? Action(s.DispatcherRunning ? "Remove" : "Start it", !s.DispatcherRunning, () => { _askInstall = !s.DispatcherRunning; _footNote = null; Build(); })
+                    : DispatcherAnswer(_askInstall.Value);
+                DockPanel.SetDock(ask, Dock.Right);
+                ((FrameworkElement)ask).Margin = new Thickness(0, 0, 8, 0);
+                footRow.Children.Add(ask);
+            }
+            if (_askInstall != null) _inForm = true;   // an open question is not drawn over by the next reading
+            footRow.Children.Add(f);
+            _body.Children.Add(new Border { BorderBrush = Divider, BorderThickness = new Thickness(0, 1, 0, 0), Child = footRow });
+            if (_footNote != null)
+            {
+                var n = Line(_footNote, 0.85, new Thickness(12, 0, 12, 6));
+                n.FontSize = 11;
+                n.TextWrapping = TextWrapping.Wrap;
+                _body.Children.Add(n);
+            }
+        }
+
+        // Card 2986C: the foot's Start it / Remove. It asks first (registering a task changes the system's scheduled tasks).
+        private bool? _askInstall;
+        private string _footNote;
+
+        /// <summary>Set by the host: registers (true) or removes (false) the dispatcher's scheduled task; returns an error to show, or null.</summary>
+        public Func<bool, Task<string>> DispatcherChange { get; set; }
+
+        private UIElement DispatcherAnswer(bool install)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            row.Children.Add(Action("Yes", true, async () =>
+            {
+                _askInstall = null;
+                string error = await DispatcherChange(install);
+                _footNote = error != null ? error : install ? "The dispatcher is registered. The first check comes within a minute." : "The dispatcher is removed.";
+                Build();
+            }));
+            row.Children.Add(Action("Cancel", false, () => { _askInstall = null; Build(); }));
+            return row;
         }
 
         private static string Clock(DateTime? t) => t?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "-";
@@ -402,6 +461,7 @@ namespace Roda.FeatureDesktops
             string id = j.Id;
             if (allow) buttons.Children.Add(Action("Allow", true, () => JobAction?.Invoke(id, true)));
             if (cancel) buttons.Children.Add(Action("Cancel", false, () => JobAction?.Invoke(id, false)));
+            if (j.CanRerun) buttons.Children.Add(Action("Run again", false, () => JobRerun?.Invoke(id)));
             Grid.SetColumn(buttons, 2);
             grid.Children.Add(buttons);
 
