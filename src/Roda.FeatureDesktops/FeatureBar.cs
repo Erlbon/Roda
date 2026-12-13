@@ -54,6 +54,16 @@ namespace Roda.FeatureDesktops
     {
         public bool Unknown { get; set; }
         public bool Dim { get; set; }
+
+        /// <summary>The quota file it was read from ("claude-code-cli", "agy-gemini", "agy-claude"); the New job form picks its note by it.</summary>
+        public string Source { get; set; } = "claude-code-cli";
+
+        /// <summary>The block's name on the strip; null for Claude's own block, which has none (3006A).</summary>
+        public string Title { get; set; }
+
+        /// <summary>agy's quotas that have a reading, drawn after this one (3006A).</summary>
+        public IReadOnlyList<BarQuota> More { get; set; } = Array.Empty<BarQuota>();
+
         public IReadOnlyList<BarQuotaWindow> Windows { get; set; } = Array.Empty<BarQuotaWindow>();
 
         /// <summary>"read 3 h ago", shown to the right of the two rows of a stale reading; null for a fresh one.</summary>
@@ -62,8 +72,9 @@ namespace Roda.FeatureDesktops
         public IReadOnlyList<string> Lines { get; set; } = Array.Empty<string>();
 
         /// <summary>What is drawn, so the bar can tell that nothing changed and leave the strip alone.</summary>
-        public string Key => (Unknown ? "u" : "k") + "|" + Dim + "|" + AgeNote + "|"
-            + string.Join(";", Windows.Select(w => w.Name + "=" + w.Text + "/" + w.Percent)) + "|" + string.Join("\n", Lines);
+        public string Key => (Unknown ? "u" : "k") + "|" + Dim + "|" + Title + "|" + AgeNote + "|"
+            + string.Join(";", Windows.Select(w => w.Name + "=" + w.Text + "/" + w.Percent)) + "|" + string.Join("\n", Lines)
+            + string.Concat(More.Select(m => "‖" + m.Key));
     }
 
     public sealed class FeatureBar : AppBarWindow
@@ -297,7 +308,8 @@ namespace Roda.FeatureDesktops
         {
             _quota.Show(q);
 #if !RODAPE
-            _jobs.QuotaNote = q == null || q.Unknown ? null : string.Join("  ·  ", q.Windows.Select(w => w.Name + " " + w.Text));
+            _jobs.QuotaNotes = q == null ? new Dictionary<string, string>()
+                : new[] { q }.Concat(q.More).Where(b => !b.Unknown).ToDictionary(b => b.Source, b => string.Join("  ·  ", b.Windows.Select(w => w.Name + " " + w.Text)));
 #endif
         }
 
