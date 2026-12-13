@@ -101,18 +101,21 @@ namespace Roda.Ai.Tests
         {
             Put("running", "20261212-184900-nightly", Script("20261212-184900-nightly").Replace("\"action\"", "\"startedAt\": \"2026-12-12 18:49:05\", \"action\""));
             Put("done", "20261212-184900-realrun",
-                @"{ ""id"": ""20261212-184900-realrun"", ""agent"": ""claude-code"", ""state"": ""done"", ""endedAt"": ""2026-12-12 18:49:30"", ""note"": """",
+                @"{ ""id"": ""20261212-184900-realrun"", ""agent"": ""claude-code"", ""state"": ""done"", ""startedAt"": ""2026-12-12 18:49:05"", ""endedAt"": ""2026-12-12 18:49:30"", ""note"": """",
                     ""action"": { ""args"": [""-p"", ""--model"", ""haiku""], ""stdin"": ""Reply with the single word ok."" },
                     ""result"": { ""costUsd"": 0.0056, ""resultFile"": ""logs\\20261212-184900-realrun.result.txt"" } }");
             Directory.CreateDirectory(Path.Combine(_root, "logs"));
-            File.WriteAllText(Path.Combine(_root, "logs", "20261212-184900-realrun.result.txt"), "ok", new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(_root, "logs", "20261212-184900-realrun.result.txt"), "ok\n\n- and a second paragraph", new UTF8Encoding(false));
             Put("done", "20261211-090000-old", @"{ ""id"": ""20261211-090000-old"", ""agent"": ""script"", ""state"": ""done"", ""endedAt"": ""2026-12-11 09:01:00"", ""action"": { } }");
             JobQueueSnapshot s = JobQueue.Read(_root, Now);
             Assert.Equal(new[] { "Script", "Started 18:49" }, Assert.Single(s.Running).Parts);
             JobEntry d = Assert.Single(s.Today);
             Assert.Equal(JobState.Done, d.State);
             Assert.Equal(new[] { "Claude Code, haiku", "Done 18:49", "about 0.006 US dollars" }, d.Parts);
-            Assert.Equal("ok", d.Answer);
+            Assert.Equal("ok", d.Answer);   // the list's one line
+            Assert.Equal("ok\n\n- and a second paragraph", d.AnswerText);   // the answer window's whole answer (3008A)
+            Assert.Equal("Reply with the single word ok.", d.FullPrompt);
+            Assert.Equal(new DateTime(2026, 12, 12, 18, 49, 5), d.Started);
         }
 
         [Fact]
