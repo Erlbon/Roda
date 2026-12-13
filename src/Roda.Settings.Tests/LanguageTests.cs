@@ -12,6 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Roda.Common;
 using Roda.Common.Localization;
 using Xunit;
 
@@ -53,6 +54,20 @@ namespace Roda.Settings.Tests
                 Assert.Equal("Gjennomsiktighet:", AutoTranslate.Text("See-through:"));
                 AutoTranslate.LanguageShown = "en_US";
                 Assert.Equal("Settings", AutoTranslate.Text("Settings"));
+            }
+            finally { AutoTranslate.LanguageShown = before; }
+        }
+
+        [Fact]
+        public void The_see_through_steps_have_their_own_Norwegian_and_English_stays_English()
+        {
+            string before = AutoTranslate.LanguageShown;
+            try
+            {
+                AutoTranslate.LanguageShown = "nb_NO";
+                Assert.Equal(new[] { "Av", "Lett", "Middels", "Sterk" }, Enum.GetValues(typeof(SeeThroughStep)).Cast<SeeThroughStep>().Select(ThemeModes.StepName));
+                AutoTranslate.LanguageShown = "en_US";
+                Assert.Equal(new[] { "Off", "Light", "Medium", "Strong" }, Enum.GetValues(typeof(SeeThroughStep)).Cast<SeeThroughStep>().Select(ThemeModes.StepName));
             }
             finally { AutoTranslate.LanguageShown = before; }
         }
