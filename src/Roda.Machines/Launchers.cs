@@ -166,27 +166,27 @@ namespace Roda.Machines
         /// <summary>1810C step 1: Windows' own Remote Desktop Connection. An .rdp file in Documents it came from is
         /// opened as it is; otherwise Roda's own .rdp file for the computer (2114A: address and user name from Roda's
         /// list, no password; the rest is whatever Remote Desktop Connection saved there).</summary>
-        public static void ConnectRdp(RemoteComputer pc)
+        public static void ConnectRdp(RemoteComputer pc, RemoteGateway gateway = null, string addressOverride = null)
         {
-            if (!string.IsNullOrWhiteSpace(pc.RdpFile) && File.Exists(pc.RdpFile))
+            if (string.IsNullOrEmpty(addressOverride) && !string.IsNullOrWhiteSpace(pc.RdpFile) && File.Exists(pc.RdpFile))
             {
                 Process.Start(new ProcessStartInfo(MstscPath, "\"" + pc.RdpFile + "\"") { UseShellExecute = true });
                 return;
             }
             if (!string.IsNullOrEmpty(RdpFolder))
             {
-                string file = WriteOwnRdpFile(pc);
+                string file = WriteOwnRdpFile(pc, gateway, addressOverride);
                 Process.Start(new ProcessStartInfo(MstscPath, "\"" + file + "\"") { UseShellExecute = true });
                 return;
             }
-            Process.Start(new ProcessStartInfo(MstscPath, "/v:" + pc.Address) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(MstscPath, "/v:" + (addressOverride ?? pc.Address)) { UseShellExecute = true });
         }
 
         /// <summary>Writes Roda's own .rdp file for a computer and returns its path. 10 Dec 2026: a folder per computer
         /// (its id), the file named after the computer, because Remote Desktop Connection shows the file's name in its
         /// title and on the taskbar ("ba042b8ada114..." before). The file under an earlier name (the computer was
         /// renamed), or the old "&lt;id&gt;.rdp" beside the folders, gives its settings and goes.</summary>
-        public static string WriteOwnRdpFile(RemoteComputer pc)
+        public static string WriteOwnRdpFile(RemoteComputer pc, RemoteGateway gateway = null, string addressOverride = null)
         {
             string folder = Path.Combine(RdpFolder, pc.Id);
             Directory.CreateDirectory(folder);
@@ -200,7 +200,10 @@ namespace Roda.Machines
                 older.Add(other);
             }
             // mstsc writes its .rdp files as UTF-16; reading takes either, writing keeps UTF-16
-            File.WriteAllText(file, RemoteParse.RdpFileText(existing, pc.Address, pc.User, pc.Devices), Encoding.Unicode);
+            File.WriteAllText(
+                file,
+                RemoteParse.RdpFileText(existing, addressOverride ?? pc.Address, pc.User, pc.Devices, pc.Screens, gateway),
+                Encoding.Unicode);
             foreach (var other in older)
             {
                 try { File.Delete(other); } catch { }
@@ -285,14 +288,14 @@ namespace Roda.Machines
             return list;
         }
 
-        /// <summary>1811B: Windows' own ssh in Windows Terminal.</summary>
-        public static void ConnectSsh(RemoteComputer pc) =>
-            Terminal.Open(string.IsNullOrWhiteSpace(pc.Name) ? pc.Address : pc.Name, "ssh.exe", RemoteParse.SshTarget(pc));
+        /// <summary>1811B, 2567A: Windows' own ssh in Windows Terminal, with optional -J jump host.</summary>
+        public static void ConnectSsh(RemoteComputer pc, RemoteGateway jump = null) =>
+            Terminal.Open(string.IsNullOrWhiteSpace(pc.Name) ? pc.Address : pc.Name, "ssh.exe", RemoteParse.SshTarget(pc, jump));
 
-        public static void Connect(RemoteComputer pc)
+        public static void Connect(RemoteComputer pc, RemoteGateway gateway = null)
         {
-            if (pc.Kind == MachineKind.Ssh) ConnectSsh(pc);
-            else ConnectRdp(pc);
+            if (pc.Kind == MachineKind.Ssh) ConnectSsh(pc, gateway);
+            else ConnectRdp(pc, gateway);
         }
     }
 

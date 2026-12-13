@@ -94,6 +94,45 @@ namespace Roda.Machines
         public System.Collections.Generic.List<string> Drives { get; set; } = new System.Collections.Generic.List<string>();
     }
 
+    /// <summary>2563A: per-computer screen selection ("this", "all", or "selected" with 0-based monitor indices).</summary>
+    public sealed class RemoteScreenOptions
+    {
+        public string Mode { get; set; } = "this";
+        public System.Collections.Generic.List<int> MonitorIndices { get; set; } = new System.Collections.Generic.List<int>();
+
+        public string SelectedMonitorsCsv()
+        {
+            if (MonitorIndices == null || MonitorIndices.Count == 0) return "";
+            var sorted = new System.Collections.Generic.SortedSet<int>();
+            foreach (int i in MonitorIndices) if (i >= 0) sorted.Add(i);
+            return string.Join(",", sorted);
+        }
+    }
+
+    /// <summary>2567A: a saved gateway (RD Gateway or SSH jump host), picked per remote computer. Never holds passwords.</summary>
+    public sealed class RemoteGateway
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString("N");
+
+        /// <summary>"rdg" (RD Gateway) or "ssh-jump" (SSH jump host).</summary>
+        public string Kind { get; set; } = "rdg";
+
+        public string Name { get; set; }
+
+        /// <summary>Host name or address (optionally host:port).</summary>
+        public string Host { get; set; }
+
+        /// <summary>Optional user name (never a password).</summary>
+        public string User { get; set; }
+
+        /// <summary>Optional explicit port (0 = default: 443 for RD Gateway, 22 for SSH).</summary>
+        public int Port { get; set; }
+
+        public bool IsRdGateway => string.Equals(Kind, "rdg", StringComparison.OrdinalIgnoreCase);
+        public bool IsSshJump => string.Equals(Kind, "ssh-jump", StringComparison.OrdinalIgnoreCase);
+        public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Host : Name;
+    }
+
     /// <summary>A remote computer in Roda's own list (1934B). Never holds a password: those stay in Windows' Credential
     /// Manager (1810C).</summary>
     public sealed class RemoteComputer
@@ -121,6 +160,12 @@ namespace Roda.Machines
 
         /// <summary>2562A: per-computer device sharing choices (null = default safe values).</summary>
         public RemoteDeviceOptions Devices { get; set; }
+
+        /// <summary>2563A: per-computer screen selection (null = this screen).</summary>
+        public RemoteScreenOptions Screens { get; set; }
+
+        /// <summary>2567A: id of a saved gateway in MachinesData.Gateways, or null.</summary>
+        public string GatewayId { get; set; }
 
         public MachineKind Kind =>
             string.Equals(Protocol, "ssh", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ssh

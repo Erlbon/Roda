@@ -16,6 +16,14 @@ using Roda.Places;
 
 namespace Roda.Machines
 {
+    /// <summary>Matches Quadrum.Core's GatewayOptions JSON schema (no passwords).</summary>
+    public sealed class QuadrumGatewayDescriptor
+    {
+        public string Kind { get; set; } = "rdg";
+        public string Host { get; set; } = "";
+        public string User { get; set; }
+    }
+
     /// <summary>Matches Quadrum.Core's SessionLaunchOptions JSON schema (no passwords).</summary>
     public sealed class QuadrumSessionFile
     {
@@ -30,6 +38,8 @@ namespace Roda.Machines
         public string MachineBadge { get; set; }
         public uint RemoteWindowId { get; set; }
         public RemoteDeviceOptions Devices { get; set; }
+        public RemoteScreenOptions Screens { get; set; }
+        public QuadrumGatewayDescriptor Gateway { get; set; }
         public int ParentPid { get; set; }
     }
 
@@ -221,7 +231,7 @@ namespace Roda.Machines
                 ParentPid = Environment.ProcessId,
             }, onExited);
 
-        /// <summary>Launches one Quadrum.exe process for a native RDP session (2560A, 2561A, 2562A, 2566A).</summary>
+        /// <summary>Launches one Quadrum.exe process for a native RDP session (2560A, 2561A, 2562A, 2563A, 2566A, 2567A).</summary>
         public static bool StartRdpSession(
             string quadrumExe,
             string machineId,
@@ -231,8 +241,18 @@ namespace Roda.Machines
             string username,
             RemoteDeviceOptions devices,
             string rodaTheme,
-            Action<int> onExited) =>
-            StartSession(quadrumExe, new QuadrumSessionFile
+            Action<int> onExited,
+            RemoteScreenOptions screens = null,
+            RemoteGateway rdGateway = null)
+        {
+            QuadrumGatewayDescriptor gw = null;
+            if (rdGateway != null && rdGateway.IsRdGateway && !string.IsNullOrWhiteSpace(rdGateway.Host))
+            {
+                string gwHost = rdGateway.Host.Trim();
+                if (rdGateway.Port > 0 && rdGateway.Port != 443 && !gwHost.Contains(':')) gwHost += ":" + rdGateway.Port;
+                gw = new QuadrumGatewayDescriptor { Kind = "rdg", Host = gwHost, User = rdGateway.User };
+            }
+            return StartSession(quadrumExe, new QuadrumSessionFile
             {
                 Protocol = "rdp",
                 MachineId = machineId ?? "",
@@ -241,11 +261,14 @@ namespace Roda.Machines
                 Port = port > 0 && port <= 65535 ? port : 3389,
                 Username = string.IsNullOrWhiteSpace(username) ? null : username.Trim(),
                 Devices = devices ?? new RemoteDeviceOptions(),
+                Screens = screens ?? new RemoteScreenOptions(),
+                Gateway = gw,
                 Theme = ThemeToken(rodaTheme),
                 ParentPid = Environment.ProcessId,
             }, onExited);
+        }
 
-        /// <summary>Launches one Quadrum.exe process for a LAN/Tailscale Quadrum host session (2910A, 2912A, 2914A).</summary>
+        /// <summary>Launches one Quadrum.exe process for a LAN/Tailscale Quadrum host session (2563A, 2910A, 2912A, 2914A).</summary>
         public static bool StartQuadrumSession(
             string quadrumExe,
             string machineId,
@@ -254,7 +277,8 @@ namespace Roda.Machines
             int port,
             RemoteDeviceOptions devices,
             string rodaTheme,
-            Action<int> onExited) =>
+            Action<int> onExited,
+            RemoteScreenOptions screens = null) =>
             StartSession(quadrumExe, new QuadrumSessionFile
             {
                 Protocol = "quadrum",
@@ -263,6 +287,7 @@ namespace Roda.Machines
                 Host = host ?? "",
                 Port = port > 0 && port <= 65535 ? port : 39481,
                 Devices = devices ?? new RemoteDeviceOptions(),
+                Screens = screens ?? new RemoteScreenOptions(),
                 Theme = ThemeToken(rodaTheme),
                 ParentPid = Environment.ProcessId,
             }, onExited);

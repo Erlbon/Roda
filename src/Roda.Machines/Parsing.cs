@@ -159,13 +159,19 @@ namespace Roda.Machines
             return new RemoteComputer { Protocol = "rdp", Name = name, Address = address, User = string.IsNullOrWhiteSpace(user) ? null : user };
         }
 
-        /// <summary>2114A, 2562A, 2566A: the text of Roda's own .rdp file for a computer. An existing file keeps every
-        /// line Remote Desktop Connection wrote (screens, size); address, user name and 2562A device choices are set
-        /// from Roda's list. A password line is never written, and any found is dropped.</summary>
+        /// <summary>2114A, 2562A, 2563A, 2566A, 2567A: the text of Roda's own .rdp file for a computer. An existing
+        /// file keeps every line Remote Desktop Connection wrote; address, user name, 2562A device choices, 2563A
+        /// multi-screen lines, and 2567A RD Gateway lines are set from Roda's list. Passwords are never written.</summary>
         public static string RdpFileText(string existing, string address, string user) =>
-            RdpFileText(existing, address, user, null);
+            RdpFileText(existing, address, user, null, null, null);
 
-        public static string RdpFileText(string existing, string address, string user, RemoteDeviceOptions devices)
+        public static string RdpFileText(
+            string existing,
+            string address,
+            string user,
+            RemoteDeviceOptions devices,
+            RemoteScreenOptions screens = null,
+            RemoteGateway rdGateway = null)
         {
             static bool IsManagedDeviceLine(string line) =>
                 line.StartsWith("redirectclipboard:", StringComparison.OrdinalIgnoreCase)
@@ -178,6 +184,17 @@ namespace Roda.Machines
                 || line.StartsWith("authentication level:", StringComparison.OrdinalIgnoreCase)
                 || line.StartsWith("enablecredsspsupport:", StringComparison.OrdinalIgnoreCase);
 
+            static bool IsManagedScreenLine(string line) =>
+                line.StartsWith("use multimon:", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("selectedmonitors:", StringComparison.OrdinalIgnoreCase);
+
+            static bool IsManagedGatewayLine(string line) =>
+                line.StartsWith("gatewayhostname:", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("gatewayusagemethod:", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("gatewayprofileusagemethod:", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("gatewaycredentialssource:", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("gatewaybrokeringtype:", StringComparison.OrdinalIgnoreCase);
+
             var lines = new List<string>();
             if (!string.IsNullOrEmpty(existing))
             {
@@ -189,6 +206,8 @@ namespace Roda.Machines
                     if (line.StartsWith("username:", StringComparison.OrdinalIgnoreCase)) continue;
                     if (line.StartsWith("password", StringComparison.OrdinalIgnoreCase)) continue;
                     if (devices != null && IsManagedDeviceLine(line)) continue;
+                    if (screens != null && IsManagedScreenLine(line)) continue;
+                    if (rdGateway != null && IsManagedGatewayLine(line)) continue;
                     lines.Add(line);
                 }
             }
@@ -208,6 +227,34 @@ namespace Roda.Machines
                     : "";
                 lines.Add("drivestoredirect:s:" + drives);
                 lines.Add("devicestoredirect:s:" + (devices.Usb ? "*" : ""));
+            }
+            if (screens != null)
+            {
+                string mode = (screens.Mode ?? "this").Trim().ToLowerInvariant();
+                if (mode == "all")
+                {
+                    lines.Add("use multimon:i:1");
+                }
+                else if (mode == "selected")
+                {
+                    string csv = screens.SelectedMonitorsCsv();
+                    lines.Add("use multimon:i:" + (csv.Length > 0 ? "1" : "0"));
+                    if (csv.Length > 0) lines.Add("selectedmonitors:s:" + csv);
+                }
+                else
+                {
+                    lines.Add("use multimon:i:0");
+                }
+            }
+            if (rdGateway != null && rdGateway.IsRdGateway && !string.IsNullOrWhiteSpace(rdGateway.Host))
+            {
+                string gwHost = rdGateway.Host.Trim();
+                if (rdGateway.Port > 0 && rdGateway.Port != 443 && !gwHost.Contains(':')) gwHost += ":" + rdGateway.Port;
+                lines.Add("gatewayhostname:s:" + gwHost);
+                lines.Add("gatewayusagemethod:i:1");
+                lines.Add("gatewayprofileusagemethod:i:1");
+                lines.Add("gatewaycredentialssource:i:4");
+                lines.Add("gatewaybrokeringtype:i:0");
             }
             return string.Join("\r\n", lines) + "\r\n";
         }
@@ -281,12 +328,22 @@ namespace Roda.Machines
             return string.Equals(Squash(rest), Squash(SshTarget(pc)), StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>The "user@host -p port" or alias that Windows' ssh is given.</summary>
-        public static string SshTarget(RemoteComputer pc)
+        /// <summary>The "[-J jump] user@host -p port" or alias that Windows' ssh is given (2567A).</summary>
+        public static string SshTarget(RemoteComputer pc, RemoteGateway jump = null)
         {
-            if (!string.IsNullOrWhiteSpace(pc.SshAlias)) return pc.SshAlias;
-            string target = string.IsNullOrWhiteSpace(pc.User) ? pc.Address : pc.User + "@" + pc.Address;
-            return pc.Port > 0 && pc.Port != 22 ? target + " -p " + pc.Port : target;
+            string baseTarget;
+            if (!string.IsNullOrWhiteSpace(pc.SshAlias))
+            {
+                baseTarget = pc.SshAlias;
+            }
+            else
+            {
+                string target = string.IsNullOrWhiteSpace(pc.User) ? pc.Address : pc.User + "@" + pc.Address;
+                baseTarget = pc.Port > 0 && pc.Port != 22 ? target + " -p " + pc.Port : target;
+            }
+            if (jump != null && jump.IsSshJump && !string.IsNullOrWhiteSpace(jump.Host))
+                return "-J " + SshTunnel.FormatJumpSpec(jump) + " " + baseTarget;
+            return baseTarget;
         }
 
         /// <summary>One entry per protocol and address: later duplicates (same protocol, address and user) are
