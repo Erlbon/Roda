@@ -21,7 +21,7 @@ namespace Roda.Clock
         Classic,
         Commander,
         Skeleton,  // the movement shows through a cut-out dial (9 Dec 2026; rates in Movement)
-        Minimal    // a thin ring and two hands, one large time under it; follows the theme (13 Dec 2026)
+        Minimal    // a thin ring and two hands; follows the theme (13 Dec 2026)
     }
 
     /// <summary>What the status panel's block shows (2547A); the corner signs flip it and it is remembered. The task
