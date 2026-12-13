@@ -373,6 +373,10 @@ Detail rows: [section 3ah](#3ah-decided-yes-the-code-rooms-job-dispatcher-and-qu
 | 2984C | A "Run again" button on a lost or failed job in the Jobs list (an agent prompt waits for Allow again) | small | Built 13 Dec 2026 (Spoke-Struo PR 7, Roda PR for the buttons) | Not seen in a running Roda | - |
 | 2985A | The task is named "Spoke-Struo dispatcher" (was AgentDispatcherTest); the installer replaces the old one | small | Built 13 Dec 2026 (Spoke-Struo PR 7, Roda PR for the buttons) | The installer has not been run on the real task yet | - |
 | 2986C | "Start it" and "Remove" buttons in the Jobs list foot, with a question first | small | Built 13 Dec 2026 (Spoke-Struo PR 7, Roda PR for the buttons) | Not seen in a running Roda | - |
+| 3004A | The New job form's Tool row is a drop-down (Claude Code CLI, Antigravity CLI (agy)); the Jobs list marks each job with its tool (C or A); `enqueue-agy.ps1` queues one from the command line | small | Built 13 Dec 2026 (Spoke-Struo PR 8, Roda PR for the form) | Not seen in a running Roda (a scratch render of the form was); the drop-down is a plain Windows one | - |
+| 3005C | agy jobs have a Mode row (auto, accept-edits, plan; auto filled in) and an "approve everything" box (`--dangerously-skip-permissions`), marked dangerous and ticked by default in the form (Erlend, 13 Dec: an unattended mode without it is not unattended; ticked, it replaces the mode). The card also listed "default" as a mode; agy's `--mode` takes only the other three | small | Built 13 Dec 2026 (Spoke-Struo PR 8, Roda PR for the form) | What a refused action looks like in an unattended run is not seen | - |
+| 3006A | agy's quota from `agy usage --json`, read by the dispatcher while an agy job waits or runs (at most every 5 minutes), drawn on the strip as "Gemini (agy)" and "Claude (agy)" blocks and usable in a job's quota limit | medium | Built 13 Dec 2026 (Spoke-Struo PR 8, Roda PR for the form) | Not seen in a running Roda (a scratch render was); an account signed in with a Gemini API key has no `agy usage` | - |
+| 3007A | Built against the real agy 1.5.30 (Erlend installed it and signed in); one real job ran through the scripts in a scratch folder | small | Done 13 Dec 2026 | Not run through Task Scheduler (only the scripts in a shell) | - |
 
 ### Section 3al: Roda's folder, anywhere you choose (12 Dec 2026, cards 2770-2774)
 
@@ -1367,6 +1371,10 @@ Erlend, 11 Dec 2026, in order: "is there absolutely NO way to have a reliable cl
 | 2984C | A lost or failed job gets a "Run again" button in the Jobs list; an agent prompt waits for Allow again | - | Built 13 Dec 2026 |
 | 2985A | The scheduled task is named "Spoke-Struo dispatcher"; the installer removes the old AgentDispatcherTest | - | Built 13 Dec 2026; installer not yet run on the real task |
 | 2986C | The Jobs list foot has "Start it" (registers the task) and, when it runs, "Remove"; both ask first | - | Built 13 Dec 2026 |
+| 3004A | The Tool row of the New job form is a drop-down: Claude Code CLI or Antigravity CLI (agy). The quota beside it follows the tool. The Jobs list marks each job with its tool; `enqueue-agy.ps1` queues an agy job from the command line | - | Built 13 Dec 2026 |
+| 3005C | An agy job has a Mode (auto, accept-edits, plan) and an "approve everything" box, marked dangerous and ticked by default in the form | - | Built 13 Dec 2026 |
+| 3006A | agy's quota is read with `agy usage --json` while an agy job waits or runs, shown in the strip, usable in a job's quota limit | - | Built 13 Dec 2026 |
+| 3007A | Built against the real agy: Erlend installs it and signs in | - | Done 13 Dec 2026 |
 
 Already settled before the cards (his words and rules, 8 and 11 Dec 2026): the dispatcher serves all AI agents; the Code room shows the 5-hour and the weekly quotas; an engine is its own program and process (so the dispatcher is not inside Roda; the Code room shows and controls it).
 

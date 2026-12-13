@@ -9,6 +9,7 @@
 // looked at without a bar (the roda-quota-strip scratch harness).
 
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -55,53 +56,77 @@ namespace Roda.FeatureDesktops
             Children.Clear();
             RowDefinitions.Clear();
             ColumnDefinitions.Clear();
-            Opacity = q.Dim || q.Unknown ? 0.55 : 1;
 
-            if (q.Unknown) Children.Add(Text("Quota unknown", 0));
-            else
-            {
-                // One row per window, beneath each other: name, bar, percent; the bars line up. The age note, when
-                // there is one, stands to the right of both rows.
-                for (int c = 0; c < 4; c++) ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                int row = 0;
-                foreach (BarQuotaWindow w in q.Windows)
-                {
-                    RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                    Place(Text(w.Name, 5), row, 0);
-                    var track = new Border { Width = BarWidth, Height = BarHeight, CornerRadius = new CornerRadius(BarHeight / 2), Background = Track, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0) };
-                    if (w.Percent != null)
-                    {
-                        double p = Math.Max(0, Math.Min(100, w.Percent.Value));
-                        track.Child = new Border { Width = BarWidth * p / 100, Height = BarHeight, CornerRadius = new CornerRadius(BarHeight / 2), HorizontalAlignment = HorizontalAlignment.Left, Background = p >= 80 ? High : Fill };
-                    }
-                    Place(track, row, 1);
-                    var pct = Text(w.Text, 0);
-                    pct.MinWidth = 28;
-                    pct.TextAlignment = TextAlignment.Right;
-                    Place(pct, row, 2);
-                    row++;
-                }
-                if (!string.IsNullOrEmpty(q.AgeNote))
-                {
-                    var age = Text(q.AgeNote, 0);
-                    age.Margin = new Thickness(8, 0, 0, 0);
-                    Place(age, 0, 3);
-                    Grid.SetRowSpan(age, Math.Max(1, row));
-                }
-            }
-
+            // One block per quota: Claude's, then each of agy's model groups that has a reading (card 3006A).
+            var blocks = new List<BarQuota> { q };
+            blocks.AddRange(q.More);
             var box = new StackPanel();
-            for (int i = 0; i < q.Lines.Count; i++)
-                box.Children.Add(new TextBlock { Text = q.Lines[i], FontWeight = i == 0 ? FontWeights.SemiBold : FontWeights.Normal, Opacity = i == 0 ? 1 : 0.85 });
+            for (int b = 0; b < blocks.Count; b++)
+            {
+                ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                Grid block = Block(blocks[b]);
+                if (b > 0) block.Margin = new Thickness(12, 0, 0, 0);
+                Grid.SetColumn(block, b);
+                Children.Add(block);
+
+                if (b > 0) box.Children.Add(new TextBlock { Height = 6 });
+                for (int i = 0; i < blocks[b].Lines.Count; i++)
+                    box.Children.Add(new TextBlock { Text = blocks[b].Lines[i], FontWeight = i == 0 ? FontWeights.SemiBold : FontWeights.Normal, Opacity = i == 0 ? 1 : 0.85 });
+            }
             ToolTip = new ToolTip { Content = box };
             ToolTipService.SetShowDuration(this, int.MaxValue);
         }
 
-        private void Place(UIElement e, int row, int column)
+        /// <summary>One quota as drawn before: (title,) then one row per window, beneath each other: name, bar, percent;
+        /// the bars line up. The age note, when there is one, stands to the right of both rows.</summary>
+        private static Grid Block(BarQuota q)
+        {
+            var g = new Grid { Opacity = q.Dim || q.Unknown ? 0.55 : 1 };
+            int first = 0;
+            if (q.Title != null)
+            {
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var title = Text(q.Title, 6);
+                title.FontWeight = FontWeights.SemiBold;
+                Place(g, title, 0, 0);
+                first = 1;
+            }
+            if (q.Unknown) { Place(g, Text("Quota unknown", 0), 0, first); return g; }
+
+            for (int c = 0; c < 4; c++) g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            int row = 0;
+            foreach (BarQuotaWindow w in q.Windows)
+            {
+                g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Place(g, Text(w.Name, 5), row, first);
+                var track = new Border { Width = BarWidth, Height = BarHeight, CornerRadius = new CornerRadius(BarHeight / 2), Background = Track, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0) };
+                if (w.Percent != null)
+                {
+                    double p = Math.Max(0, Math.Min(100, w.Percent.Value));
+                    track.Child = new Border { Width = BarWidth * p / 100, Height = BarHeight, CornerRadius = new CornerRadius(BarHeight / 2), HorizontalAlignment = HorizontalAlignment.Left, Background = p >= 80 ? High : Fill };
+                }
+                Place(g, track, row, first + 1);
+                var pct = Text(w.Text, 0);
+                pct.MinWidth = 28;
+                pct.TextAlignment = TextAlignment.Right;
+                Place(g, pct, row, first + 2);
+                row++;
+            }
+            if (!string.IsNullOrEmpty(q.AgeNote))
+            {
+                var age = Text(q.AgeNote, 0);
+                age.Margin = new Thickness(8, 0, 0, 0);
+                Place(g, age, 0, first + 3);
+                Grid.SetRowSpan(age, Math.Max(1, row));
+            }
+            return g;
+        }
+
+        private static void Place(Grid g, UIElement e, int row, int column)
         {
             Grid.SetRow(e, row);
             Grid.SetColumn(e, column);
-            Children.Add(e);
+            g.Children.Add(e);
         }
 
         private static TextBlock Text(string s, double right)

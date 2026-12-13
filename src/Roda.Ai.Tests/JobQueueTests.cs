@@ -295,6 +295,38 @@ namespace Roda.Ai.Tests
         public void TheFormRefusesATimeLimitOfZeroMinutes() =>
             Assert.Equal("The time limit must be a whole number of minutes", JobQueue.Validate(Form(j => j.TimeLimitMinutes = 0)));
 
+        private System.Text.Json.Nodes.JsonNode Queued(string id) => System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(_root, "queue", id + ".json")));
+
+        [Fact]
+        public void AnAgyJobIsTheFileEnqueueAgyWritesAndTheListReadsIt()
+        {
+            string id = JobQueue.Enqueue(_root, Form(j => { j.Tool = JobTool.Agy; j.Model = "claude-sonnet-5-5-low"; j.AgyMode = "plan"; j.Limit = JobQuotaLimit.FiveHour; j.FiveHourPercent = 80; }), Now);
+            var raw = Queued(id);
+            Assert.Equal("agy", (string)raw["agent"]);
+            Assert.Equal("agy", (string)raw["action"]["command"]);
+            Assert.Equal(new[] { "--input-format", "stream-json", "--output-format", "stream-json", "--model", "claude-sonnet-5-5-low", "--mode", "plan" }, raw["action"]["args"].AsArray().Select(a => (string)a));
+            Assert.Equal("Read the README and list three problems.", (string)raw["action"]["stdin"]);   // plain text: the dispatcher wraps it
+            Assert.Equal("agy-claude", (string)raw["quotaLimit"]["source"]);
+
+            JobEntry e = Assert.Single(JobQueue.Read(_root, Now).Queued);
+            Assert.True(e.IsAgy);
+            Assert.False(e.IsClaude);
+            Assert.Equal("Antigravity CLI, claude-sonnet-5-5-low", e.Parts[0]);
+            Assert.Equal("Read the README and list three problems.", e.Prompt);
+        }
+
+        [Fact]
+        public void ApproveEverythingReplacesTheModeAndAnAgyModelOtherThanClaudeReadsTheGeminiQuota()
+        {
+            string id = JobQueue.Enqueue(_root, Form(j => { j.Tool = JobTool.Agy; j.Model = "gemini-4-neon-low"; j.AgyMode = "auto"; j.ApproveEverything = true; j.WeekPercent = 90; }), Now);
+            var raw = Queued(id);
+            string[] args = raw["action"]["args"].AsArray().Select(a => (string)a).ToArray();
+            Assert.Contains("--dangerously-skip-permissions", args);
+            Assert.DoesNotContain("--mode", args);
+            Assert.Equal("agy-gemini", (string)raw["quotaLimit"]["source"]);
+            Assert.Equal("agy-gemini", JobQueue.AgyQuotaSource(""));
+        }
+
         private string Ended(string id, string state)
         {
             string job = Claude(id, true, condition: @"{ ""type"": ""after"", ""at"": ""2026-12-12T09:00:00"" }");
