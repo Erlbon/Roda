@@ -43,7 +43,8 @@ namespace Roda.MenuBar.Spokes
         public static bool ReadOnly => false;
 #endif
 
-        private readonly Dictionary<string, PartLookup> _lookups = new Dictionary<string, PartLookup>(StringComparer.Ordinal);
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, PartLookup> _lookups =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, PartLookup>(StringComparer.Ordinal);
         private readonly SemaphoreSlim _one = new SemaphoreSlim(1, 1);
 
         private SpokeManager()
@@ -90,6 +91,13 @@ namespace Roda.MenuBar.Spokes
         public PartEntry Find(string id) => Parts.FirstOrDefault(p => p.Id == id);
 
         public string FolderOf(PartEntry e) => e == null ? null : SpokeList.ResolveFolder(e.Folder, Places);
+
+        /// <summary>True when the part goes in the Roda folder, so its first add asks where that is (2773).</summary>
+        public bool InRodaFolder(PartEntry e)
+        {
+            string folder = FolderOf(e);
+            return folder != null && Roda.Places.RodaFolderMove.IsInside(folder, Roda.Places.RodaFolder.Root);
+        }
 
         public string DataFolderOf(PartEntry e) => e?.Data == null ? null : SpokeList.ResolveFolder(e.Data, Places, data: true);
 
@@ -267,6 +275,30 @@ namespace Roda.MenuBar.Spokes
             {
                 ShellLogger.Warning($"Spokes: the uninstaller's list could not be written: {e.Message}");
             }
+        }
+
+        /// <summary>2772A: after the Roda folder moved, the part records and the Spokes' own records name the new place.</summary>
+        public void Rebase(string from, string to)
+        {
+            foreach (var (id, part) in Records.All())
+            {
+                string folder = Roda.Places.RodaFolderMove.Rebase(part.Folder, from, to);
+                if (folder == part.Folder) continue;
+                part.Folder = folder;
+                Records.Set(id, part);
+            }
+            foreach (var e in Parts)
+            {
+                string name = SpokeRecords.NameOf(e);
+                if (name == null) continue;
+                var record = Registry.Read(name);
+                if (record == null) continue;
+                string folder = Roda.Places.RodaFolderMove.Rebase(record.Folder, from, to);
+                if (folder == record.Folder) continue;
+                var moved = new SpokeRecord { Folder = folder, Version = record.Version, PutBy = record.PutBy };
+                TryRegistry(() => Registry.Write(name, moved), e.Id);
+            }
+            WriteOutsideList();
         }
 
         private static bool SamePath(string a, string b) =>

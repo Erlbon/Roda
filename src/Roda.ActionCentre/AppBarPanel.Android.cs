@@ -26,8 +26,18 @@ namespace Roda.ActionCentre
 
         private void SetupRooms()
         {
-            AndroidRooms.CurrentChanged += (s, e) => Dispatcher.BeginInvoke(new Action(AttachAndroid));
-            PhoneRooms.CurrentChanged += (s, e) => Dispatcher.BeginInvoke(new Action(AttachPhone));
+            EventHandler onAndroidCurrentChanged = (s, e) => Dispatcher.BeginInvoke(new Action(AttachAndroid));
+            EventHandler onPhoneCurrentChanged = (s, e) => Dispatcher.BeginInvoke(new Action(AttachPhone));
+            AndroidRooms.CurrentChanged += onAndroidCurrentChanged;
+            PhoneRooms.CurrentChanged += onPhoneCurrentChanged;
+            Closed += (s, e) =>
+            {
+                _slideTimer.Stop();
+                AndroidRooms.CurrentChanged -= onAndroidCurrentChanged;
+                PhoneRooms.CurrentChanged -= onPhoneCurrentChanged;
+                if (_android != null) { _android.Changed -= OnAndroidChanged; _android = null; }
+                if (_phone != null) { _phone.Changed -= OnPhoneChanged; _phone = null; }
+            };
             SwapPhone();
             AttachAndroid();
             SearchBox.TextChanged += (s, e) =>
@@ -166,7 +176,7 @@ namespace Roda.ActionCentre
             List<AndroidTile> apps = AndroidDrawer.Filter(_android?.Apps, SearchBox.Text);
             foreach (AndroidTile app in apps) Drawer.Children.Add(MakeTile(app));
             DrawerEmpty.Text = (_android?.Apps.Count ?? 0) == 0
-                ? "No Android apps yet. Add an APK, or drop one here."
+                ? "No Android apps yet. Add an app, or drop one here."
                 : "No app matches the search.";
             DrawerEmpty.Visibility = apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }

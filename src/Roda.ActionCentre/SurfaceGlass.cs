@@ -1,6 +1,9 @@
 using System;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
+using System.Windows.Media;
 using ManagedShell.Common.Helpers;
 
 namespace Roda.ActionCentre
@@ -28,6 +31,37 @@ namespace Roda.ActionCentre
             window.SetValue(ApplyProperty, apply);
             window.SetResourceReference(BlurProperty, "RodaSurfaceBlur");
             window.SourceInitialized += (s, e) => Set(window);
+        }
+
+        /// <summary>
+        /// 2880A 2881A 2882A (12 Dec 2026): a system menu's pop-up follows "RodaSurfaceBlur" too. Windows blurs the whole
+        /// pop-up window and ignores a window region on it (a WPF pop-up with a clear background, seen 13 Dec 2026), so while
+        /// the blur is on the frame round the menu loses its shadow margin and the window is the menu; off, the theme's
+        /// margin and shadow come back.
+        /// </summary>
+        public static void UnderMenu(Popup popup, Border menu)
+        {
+            if (!popup.IsOpen || !(PresentationSource.FromVisual(menu) is HwndSource source)
+                || !(VisualTreeHelper.GetParent(menu) is FrameworkElement frame)) return;
+            bool on = menu.TryFindResource("RodaSurfaceBlur") is bool b && b;
+            try
+            {
+                if (on)
+                {
+                    frame.Margin = new Thickness(0);
+                    frame.Effect = null;
+                }
+                else
+                {
+                    frame.ClearValue(FrameworkElement.MarginProperty);
+                    frame.ClearValue(UIElement.EffectProperty);
+                }
+                WindowHelper.SetWindowBlur(source.Handle, on);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("SurfaceGlass: menu blur not set: " + ex.Message);
+            }
         }
 
         private static void OnBlurChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)

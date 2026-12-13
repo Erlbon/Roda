@@ -246,13 +246,32 @@ namespace Roda.Machines
             o.ValueKind == JsonValueKind.Object && o.TryGetProperty(property, out JsonElement v) && v.ValueKind == JsonValueKind.String
                 ? v.GetString() : null;
 
+        private const long MaxInnerApkBytes = 512L * 1024 * 1024;   // 512 MB cap against crafted ZIP bombs
+
+        private static bool CopyBounded(Stream source, Stream destination, long maxBytes)
+        {
+            byte[] buf = new byte[81920];
+            long total = 0;
+            int n;
+            while ((n = source.Read(buf, 0, buf.Length)) > 0)
+            {
+                total += n;
+                if (total > maxBytes) return false;
+                destination.Write(buf, 0, n);
+            }
+            return true;
+        }
+
         /// <summary>An APK inside the container: ZipArchive needs a stream it can seek in.</summary>
         private static Candidate ReadInner(ZipArchiveEntry entry, string language)
         {
             if (entry.Length <= MaxInMemory)
             {
-                var memory = new MemoryStream(checked((int)entry.Length));
-                using (Stream s = entry.Open()) s.CopyTo(memory);
+                using var memory = new MemoryStream(entry.Length > 0 && entry.Length <= MaxInMemory ? (int)entry.Length : 4096);
+                using (Stream s = entry.Open())
+                {
+                    if (!CopyBounded(s, memory, MaxInMemory)) return null;
+                }
                 memory.Position = 0;
                 using var apk = new ZipArchive(memory, ZipArchiveMode.Read);
                 return apk.GetEntry(ManifestEntry) == null ? null : ReadApk(apk, language);
@@ -260,7 +279,11 @@ namespace Roda.Machines
             string temp = Path.Combine(Path.GetTempPath(), "roda-apk-" + Guid.NewGuid().ToString("N") + ".apk");
             try
             {
-                entry.ExtractToFile(temp);
+                using (Stream s = entry.Open())
+                using (var fs = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    if (!CopyBounded(s, fs, MaxInnerApkBytes)) return null;
+                }
                 using ZipArchive apk = ZipFile.OpenRead(temp);
                 return apk.GetEntry(ManifestEntry) == null ? null : ReadApk(apk, language);
             }
@@ -272,9 +295,12 @@ namespace Roda.Machines
 
         private static byte[] ReadEntry(ZipArchiveEntry entry, long limit)
         {
-            if (entry == null || entry.Length > limit) return null;
-            var memory = new MemoryStream((int)entry.Length);
-            using (Stream s = entry.Open()) s.CopyTo(memory);
+            if (entry == null || entry.Length > limit || limit <= 0) return null;
+            using var memory = new MemoryStream(entry.Length > 0 && entry.Length <= limit ? (int)entry.Length : 4096);
+            using (Stream s = entry.Open())
+            {
+                if (!CopyBounded(s, memory, limit)) return null;
+            }
             return memory.ToArray();
         }
     }

@@ -2,7 +2,7 @@
 // The Programs menu's categories are stacked in a few columns under their amber headings, the columns filled evenly,
 // within the 768-pixel rule (the menu fits the screen's height without scrolling). This picks the fewest columns that
 // fit and splits the categories, in their order, so the tallest column is as short as it can be.
-// Moved here from Roda.AppGrabber (13 Dec 2026, 2910): the menus in boxes (MenuBoxes) fill their columns the same way.
+// Moved here from Roda.AppGrabber (13 Dec 2026, 2938): the menus in boxes (MenuBoxes) fill their columns the same way.
 
 using System;
 using System.Collections.Generic;

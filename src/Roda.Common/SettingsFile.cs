@@ -132,31 +132,37 @@ namespace Roda.Common
             return false;
         }
 
+        private readonly object _saveLock = new object();
+
         private void SaveToFile()
         {
-            try
+            lock (_saveLock)
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(_fileName));
+                string jsonString = null;
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(_fileName));
 
-                string jsonString = JsonSerializer.Serialize(Settings, options);
-                // RodaPE change (2 Dec 2026, card 425): written to .tmp, then swapped in (one .bak kept), never in place
-                Roda.Common.Helpers.AtomicFile.WriteAllText(_fileName, jsonString);
-            }
-            catch (Exception ex)
-            {
-                ShellLogger.Error($"SettingsFile: Error saving settings file: {ex.Message}");
-            }
+                    jsonString = JsonSerializer.Serialize(Settings, options);
+                    // RodaPE change (2 Dec 2026, card 425): written to .tmp, then swapped in (one .bak kept), never in place
+                    Roda.Common.Helpers.AtomicFile.WriteAllText(_fileName, jsonString);
+                }
+                catch (Exception ex)
+                {
+                    ShellLogger.Error($"SettingsFile: Error saving settings file: {ex.Message}");
+                }
 
-            // RodaPE change (3 Dec 2026): then the copy that survives a reboot, written the same safe way
-            string copy = CopyPath();
-            if (string.IsNullOrEmpty(copy)) return;
-            try
-            {
-                Roda.Common.Helpers.AtomicFile.WriteAllText(copy, JsonSerializer.Serialize(Settings, options));
-            }
-            catch (Exception ex)
-            {
-                ShellLogger.Error($"SettingsFile: Error saving the settings copy {copy}: {ex.Message}");
+                // RodaPE change (3 Dec 2026): then the copy that survives a reboot, written the same safe way
+                string copy = CopyPath();
+                if (string.IsNullOrEmpty(copy)) return;
+                try
+                {
+                    Roda.Common.Helpers.AtomicFile.WriteAllText(copy, jsonString ?? JsonSerializer.Serialize(Settings, options));
+                }
+                catch (Exception ex)
+                {
+                    ShellLogger.Error($"SettingsFile: Error saving the settings copy {copy}: {ex.Message}");
+                }
             }
         }
 

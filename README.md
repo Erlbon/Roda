@@ -4,7 +4,7 @@
 
 Roda is a desktop shell for Windows: It aims to be both a little bit simpler (just a menu bar on top with a window bar below) and a little smarter (file finder, a better wifi selector, window pinner and other tools built in).
 
-**Status: early work, no release yet.** There is nothing to download so far; build it yourself (below).
+**Status: early releases available.** Pre-release builds are published on [GitHub Releases](https://github.com/Erlbon/Roda/releases), or build it yourself below.
 
 ## Why Roda
 
@@ -58,9 +58,11 @@ change" comment, every new file in a "RodaPE addition" header.
 Roda is a fork of the [Cairo Desktop Environment](https://github.com/cairoshell/cairoshell) v0.4.434. Credit for the
 shell it is built on goes to Cairo's development team and community contributors; Cairo's own README is kept in
 [docs/cairo-readme.md](docs/cairo-readme.md). Roda also stands on
-[ManagedShell](https://github.com/cairoshell/ManagedShell), and on code ported from the MIT-licensed
-[PowerToys](https://github.com/microsoft/PowerToys) and [Captura](https://github.com/MathewSachin/Captura); their
-notices are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[ManagedShell](https://github.com/cairoshell/ManagedShell), the Roda Spokes (`Spoke-Indago`, `Spoke-Fanum`,
+`Spoke-Capio`), and code/libraries from [PowerToys](https://github.com/microsoft/PowerToys),
+[Captura](https://github.com/MathewSachin/Captura), [WSA-Next](https://github.com/wesmar/wsa-next),
+[QRCoder](https://github.com/Shane32/QRCoder), and the Jost & Atkinson Hyperlegible Next fonts; their notices are in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Licence
 

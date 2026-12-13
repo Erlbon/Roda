@@ -331,17 +331,27 @@ namespace Roda.Clock.Tests
         }
 
         [Fact]
-        public void A_command_typed_in_the_search_box_starts_with_a_space()
+        public void Commands_typed_in_the_search_box_work_with_or_without_a_leading_space()
         {
-            // 2558A: the space is the mark; the same words without it are a plain search
+            // 2882B (13 Dec 2026): plain-word commands work directly without a leading space; leading space is still
+            // accepted, and Windows system names ("task manager", "task scheduler", "task view") stay plain searches.
             Assert.Equal(ClockRequestKind.Task, ClockRequests.ParseTyped(" task buy milk", Today).Kind);
             Assert.Equal(ClockRequestKind.Timer, ClockRequests.ParseTyped(" timer 25", Today).Kind);
             Assert.Equal(ClockRequestKind.Stopwatch, ClockRequests.ParseTyped(" stopwatch", Today).Kind);
             Assert.Equal(ClockRequestKind.Until, ClockRequests.ParseTyped(" until 24.12", Today).Kind);
             Assert.Equal(ClockRequestKind.OldStyle, ClockRequests.ParseTyped(" 25.10.1917 os", Today).Kind);
-            Assert.Null(ClockRequests.ParseTyped("task buy milk", Today));
+
+            Assert.Equal(ClockRequestKind.Task, ClockRequests.ParseTyped("task buy milk", Today).Kind);
+            Assert.Equal(ClockRequestKind.Timer, ClockRequests.ParseTyped("timer 25", Today).Kind);
+            Assert.Equal(ClockRequestKind.Stopwatch, ClockRequests.ParseTyped("stopwatch", Today).Kind);
+            Assert.Equal(ClockRequestKind.Until, ClockRequests.ParseTyped("until 24.12", Today).Kind);
+            Assert.Equal(ClockRequestKind.OldStyle, ClockRequests.ParseTyped("25.10.1917 os", Today).Kind);
+
             Assert.Null(ClockRequests.ParseTyped("task manager", Today));
-            Assert.Null(ClockRequests.ParseTyped("timer 25", Today));
+            Assert.Null(ClockRequests.ParseTyped("task scheduler", Today));
+            Assert.Null(ClockRequests.ParseTyped("task view", Today));
+            Assert.Equal(ClockRequestKind.Task, ClockRequests.ParseTyped(" task manager", Today).Kind);
+
             Assert.Null(ClockRequests.ParseTyped("", Today));
             Assert.Null(ClockRequests.ParseTyped(null, Today));
             Assert.Null(ClockRequests.ParseTyped("   ", Today));
