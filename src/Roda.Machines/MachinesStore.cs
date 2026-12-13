@@ -30,6 +30,9 @@ namespace Roda.Machines
 
         /// <summary>A QEMU on the PC picked in Settings (2630A), or null for Roda's own in C:\Roda\QEMU.</summary>
         public string QemuPath { get; set; }
+
+        /// <summary>2567A: saved gateways (RD Gateways and SSH jump hosts), picked per remote computer.</summary>
+        public List<RemoteGateway> Gateways { get; set; } = new List<RemoteGateway>();
     }
 
     public sealed class MachinesStore
@@ -62,6 +65,7 @@ namespace Roda.Machines
                         data.FolderOf ??= new Dictionary<string, string>();
                         data.RodaNames ??= new Dictionary<string, string>();
                         data.QemuFolders ??= new List<string>();
+                        data.Gateways ??= new List<RemoteGateway>();
                         return data;
                     }
                 }
@@ -105,6 +109,11 @@ namespace Roda.Machines
                 m.Folder = Data.FolderOf.TryGetValue(m.Id, out var folder) ? folder : null;
             }
         }
+
+        public RemoteGateway FindGateway(string id) =>
+            string.IsNullOrWhiteSpace(id)
+                ? null
+                : Data.Gateways.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
 
         public List<Machine> RemoteMachines() => Data.Computers.Select(c => new Machine
         {

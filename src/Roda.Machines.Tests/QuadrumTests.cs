@@ -150,5 +150,42 @@ namespace Roda.Machines.Tests
             Assert.Contains("\"printers\": true", json);
             Assert.DoesNotContain("password", json, System.StringComparison.OrdinalIgnoreCase);
         }
+
+        [Fact]
+        public void RdpFileText_Writes2563AScreensAnd2567ARdGateway()
+        {
+            var screens = new RemoteScreenOptions { Mode = "selected", MonitorIndices = new List<int> { 2, 0 } };
+            var gw = new RemoteGateway { Kind = "rdg", Name = "Office GW", Host = "rdg.company.example", User = "alex" };
+
+            string text = RemoteParse.RdpFileText(
+                "use multimon:i:0\r\ngatewayhostname:s:old.example\r\n",
+                "work.internal",
+                "alex",
+                new RemoteDeviceOptions(),
+                screens,
+                gw);
+
+            Assert.Contains("use multimon:i:1", text);
+            Assert.Contains("selectedmonitors:s:0,2", text);
+            Assert.Contains("gatewayhostname:s:rdg.company.example", text);
+            Assert.Contains("gatewayusagemethod:i:1", text);
+            Assert.Contains("gatewaycredentialssource:i:4", text);
+            Assert.DoesNotContain("old.example", text);
+        }
+
+        [Fact]
+        public void SshTargetAndTunnel_Support2567ASshJumpHost()
+        {
+            var jump = new RemoteGateway { Kind = "ssh-jump", Name = "Bastion", Host = "bastion.example", User = "ops", Port = 2222 };
+            var sshPc = new RemoteComputer { Protocol = "ssh", Address = "10.20.0.5", User = "alex" };
+
+            Assert.Equal("ops@bastion.example:2222", SshTunnel.FormatJumpSpec(jump));
+            Assert.Equal("-J ops@bastion.example:2222 alex@10.20.0.5", RemoteParse.SshTarget(sshPc, jump));
+
+            string tunnelArgs = SshTunnel.BuildTunnelArgs(54321, "10.20.0.8", 3389, jump);
+            Assert.Contains("-L 127.0.0.1:54321:10.20.0.8:3389", tunnelArgs);
+            Assert.Contains("-p 2222", tunnelArgs);
+            Assert.Contains("ops@bastion.example", tunnelArgs);
+        }
     }
 }

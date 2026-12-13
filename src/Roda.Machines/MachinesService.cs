@@ -238,7 +238,7 @@ namespace Roda.Machines
                         ConnectRdp(m);
                         break;
                     default:
-                        if (!Remote.ShowConnection(m)) Remote.Connect(m.Remote);
+                        if (!Remote.ShowConnection(m)) Remote.Connect(m.Remote, Store.FindGateway(m.Remote?.GatewayId));
                         break;
                 }
             }
@@ -514,14 +514,29 @@ namespace Roda.Machines
                 Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("No address is set for this computer."), IsFailure = true });
                 return;
             }
+            var gateway = Store.FindGateway(m.Remote.GatewayId);
+            SshTunnel tunnel = null;
+            if (gateway != null && gateway.IsSshJump)
+            {
+                tunnel = SshTunnel.Open(host, port, gateway, out string tunErr);
+                if (tunnel == null)
+                {
+                    Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = tunErr, IsFailure = true });
+                    return;
+                }
+                host = "127.0.0.1";
+                port = tunnel.LocalPort;
+            }
             string theme = QuadrumTheme?.Invoke();
             if (!QuadrumLauncher.StartVncSession(exe, m.Id, m.DisplayName, host, port, theme, exitCode =>
             {
+                tunnel?.Dispose();
                 var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => Connect(m));
                 if (alert != null) Post(alert);
                 Refresh();
             }))
             {
+                tunnel?.Dispose();
                 Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("Quadrum did not start."), IsFailure = true });
             }
         }
@@ -532,19 +547,40 @@ namespace Roda.Machines
             // Bring an already-open Quadrum or mstsc window to the front before opening a second session
             if (QuadrumLauncher.ShowSession(m.Id) || Remote.ShowConnection(m)) return;
 
+            var gateway = Store.FindGateway(m.Remote.GatewayId);
+            var (host, port) = QuadrumLauncher.ParseHostPort(m.Remote.Address, m.Remote.Port, 3389);
+
+            // 2567A: RDP behind an SSH jump host -> open a local loopback tunnel with Windows' own ssh.exe
+            SshTunnel tunnel = null;
+            if (gateway != null && gateway.IsSshJump && !string.IsNullOrWhiteSpace(host))
+            {
+                tunnel = SshTunnel.Open(host, port, gateway, out string tunErr);
+                if (tunnel == null)
+                {
+                    Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = tunErr, IsFailure = true });
+                    return;
+                }
+                host = "127.0.0.1";
+                port = tunnel.LocalPort;
+            }
+
             string exe = QuadrumLauncher.FindExe();
             if (exe != null && string.IsNullOrWhiteSpace(m.Remote.RdpFile))
             {
-                var (host, port) = QuadrumLauncher.ParseHostPort(m.Remote.Address, m.Remote.Port, 3389);
                 if (!string.IsNullOrWhiteSpace(host))
                 {
                     string theme = QuadrumTheme?.Invoke();
-                    if (QuadrumLauncher.StartRdpSession(exe, m.Id, m.DisplayName, host, port, m.Remote.User, m.Remote.Devices, theme, exitCode =>
-                    {
-                        var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => Connect(m));
-                        if (alert != null) Post(alert);
-                        Refresh();
-                    }))
+                    if (QuadrumLauncher.StartRdpSession(
+                        exe, m.Id, m.DisplayName, host, port, m.Remote.User, m.Remote.Devices, theme,
+                        exitCode =>
+                        {
+                            tunnel?.Dispose();
+                            var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => Connect(m));
+                            if (alert != null) Post(alert);
+                            Refresh();
+                        },
+                        m.Remote.Screens,
+                        gateway))
                     {
                         return;
                     }
@@ -552,7 +588,7 @@ namespace Roda.Machines
             }
 
             // MSJW fallback: when Spoke-Quadrum is absent (or for imported .rdp files), open Windows' mstsc.exe
-            Remote.ConnectRdp(m.Remote);
+            Remote.ConnectRdp(m.Remote, gateway, tunnel != null ? $"127.0.0.1:{tunnel.LocalPort}" : null);
         }
 
         private void ConnectQuadrumHost(Machine m)
@@ -578,14 +614,29 @@ namespace Roda.Machines
                 Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("No address is set for this computer."), IsFailure = true });
                 return;
             }
+            var gateway = Store.FindGateway(m.Remote.GatewayId);
+            SshTunnel tunnel = null;
+            if (gateway != null && gateway.IsSshJump)
+            {
+                tunnel = SshTunnel.Open(host, port, gateway, out string tunErr);
+                if (tunnel == null)
+                {
+                    Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = tunErr, IsFailure = true });
+                    return;
+                }
+                host = "127.0.0.1";
+                port = tunnel.LocalPort;
+            }
             string theme = QuadrumTheme?.Invoke();
             if (!QuadrumLauncher.StartQuadrumSession(exe, m.Id, m.DisplayName, host, port, m.Remote.Devices, theme, exitCode =>
             {
+                tunnel?.Dispose();
                 var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => Connect(m));
                 if (alert != null) Post(alert);
                 Refresh();
-            }))
+            }, m.Remote.Screens))
             {
+                tunnel?.Dispose();
                 Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("Quadrum did not start."), IsFailure = true });
             }
         }
