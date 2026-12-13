@@ -202,6 +202,35 @@ namespace Roda.Machines
             throw new ArgumentException("A Citrix entry is an .ica file or an http(s) address.");
         }
 
+        /// <summary>The port of TailRemote's page over Tailscale (its own CLI prints https://&lt;MagicDNS name&gt;:7443).</summary>
+        public const int TailRemotePort = 7443;
+
+        /// <summary>TailRemote (AGPL-3.0) runs as its own program on the other computer and is seen in a web browser, so Roda
+        /// opens its page in the default browser and carries none of its code (13 Dec 2026). Tailscale's certificate is made
+        /// for the MagicDNS name, so a short name is widened to the peer's MagicDNS name when the tailnet lists it.</summary>
+        public static void OpenTailRemote(RemoteComputer pc, IEnumerable<TailscalePeer> peers)
+        {
+            using var p = Process.Start(new ProcessStartInfo(TailRemoteLink(pc, peers)) { UseShellExecute = true });
+        }
+
+        /// <summary>The page a TailRemote entry opens: https://host:port/. The address is a name or an address, with ":port"
+        /// when not 7443, or such a link. Throws for anything else, and for a link with a query: TailRemote's LAN mode puts
+        /// its secret token there, and Roda keeps no secrets.</summary>
+        public static string TailRemoteLink(RemoteComputer pc, IEnumerable<TailscalePeer> peers)
+        {
+            string value = (pc.Address ?? "").Trim();
+            if (!value.Contains("://", StringComparison.Ordinal)) value = "https://" + value;
+            if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps
+                || uri.UserInfo.Length > 0 || uri.Query.Length > 0
+                || (uri.HostNameType != UriHostNameType.Dns && uri.HostNameType != UriHostNameType.IPv4 && uri.HostNameType != UriHostNameType.IPv6))
+                throw new ArgumentException("A TailRemote entry is a Tailscale name or address, with :port when it is not 7443.");
+            string host = uri.Host;
+            if (uri.HostNameType == UriHostNameType.Dns && !host.Contains('.'))
+                host = peers?.FirstOrDefault(p => !string.IsNullOrEmpty(p.DnsName) && p.Matches(host))?.DnsName ?? host;
+            int port = uri.IsDefaultPort ? TailRemotePort : uri.Port;
+            return "https://" + host + ":" + port + "/";
+        }
+
         /// <summary>What a program is given to open an entry.</summary>
         public static string[] ArgumentsFor(RemoteComputer pc, ClientProgram program) => program.Id switch
         {

@@ -81,6 +81,7 @@ namespace Roda.Machines
             MachineKind.Qemu => "QEMU",
             MachineKind.Vnc => "VNC",
             MachineKind.Quadrum => "Quadrum",
+            MachineKind.TailRemote => "TailRemote",
             MachineKind.Database or MachineKind.FileServer or MachineKind.Ica => ServerProtocols.Mark(m.Remote?.Protocol),
             _ => MachinesText.L("Remote Desktop"),
         };

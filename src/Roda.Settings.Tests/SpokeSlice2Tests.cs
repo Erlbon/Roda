@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using Roda.Common.Spokes;
 using Roda.Common.Updates;
 using Xunit;
@@ -261,18 +260,6 @@ namespace Roda.Settings.Tests
             Assert.Equal(2, text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Length);
             Assert.DoesNotContain("\r\nfolder=C:\\Windows", text);
         }
-
-        // the uninstaller removes a drive: part only when it names its folder; a new one must be added there too
-        [Fact]
-        public void The_uninstaller_names_every_drive_part()
-        {
-            string nsi = File.ReadAllText(InstallerScript());
-            foreach (var part in SpokeList.BuiltInList().Where(p => p.Folder != null && p.Folder.StartsWith("drive:")))
-                Assert.Contains("StrCmp $R3 \"$R7\\" + part.Folder.Substring("drive:".Length) + "\" yes", nsi);
-        }
-
-        private static string InstallerScript([CallerFilePath] string here = "") =>
-            Path.Combine(Path.GetDirectoryName(here), "..", "..", "Installer", "Roda.nsi");
 
         [Fact]
         public void PartRecords_keeps_the_name_and_folder()

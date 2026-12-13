@@ -4,9 +4,15 @@
 ; Compile Roda_x64.nsi (it sets the defines below). By default the files come from the x64 publish profile's folder;
 ; another folder can be given: makensis /DSRCDIR=C:\path\to\publish Roda_x64.nsi
 ;
-; Per user, no administrator rights: Roda goes to %LOCALAPPDATA%\Programs\Roda and only the current user's settings
-; are written (HKCU). That also means the installer can start Roda again after an update as you, not as an
-; administrator (an elevated installer cannot hand a program back to you when Explorer is not running).
+; Per user, no administrator rights: only the current user's settings are written (HKCU). That also means the
+; installer can start Roda again after an update as you, not as an administrator (an elevated installer cannot hand a
+; program back to you when Explorer is not running).
+;
+; 2775A 2776A (13 Dec 2026): Roda goes in <Roda folder>\System, one copy for the PC. The Roda folder is the one in
+; HKCU\Software\Roda "Folder" (2773), else C:\Roda on the system drive. A folder or System the setup makes gets Roda's
+; permissions (Roda.Places' RodaFolderAccess). A System another account put there, which this account may not change, is
+; used as it is. An update from %LOCALAPPDATA%\Programs\Roda removes the old copy; Roda moves its settings into Home
+; itself at its next start.
 ;
 ; 3020A (13 Dec 2026): one page, Roda's folder, shown only on a first install and only while the folder is not set; then
 ; Install. A first install starts Roda at sign-in beside Windows, unless Roda is the logon shell already. Roda always
@@ -28,8 +34,8 @@
 Name "Roda"
 Unicode True
 OutFile "RodaSetup_${ARCNAME}.exe"
+; set in .onInit from the Roda folder: <Roda folder>\System
 InstallDir "$LOCALAPPDATA\Programs\Roda"
-InstallDirRegKey HKCU "Software\Roda" "Install_Dir"
 RequestExecutionLevel user
 ; no Finish page (3020A): the window closes when the files are in, and Roda starts
 AutoCloseWindow true
@@ -46,17 +52,29 @@ SpaceTexts none
 !include "LogicLib.nsh"
 !include "InUse.nsh"
 !include "FileFunc.nsh"
+!include "nsDialogs.nsh"
 
 Var Update
 Var StartedSilent
 Var RodaIsShell
-Var RodaFolder
+Var RodaFolder   ; the Roda folder; Roda itself goes in its System
 Var StartsText
+Var OldDir       ; where the setup put Roda last (Install_Dir)
+Var Shared       ; 1 when System is another account's copy, used as it is
+Var UnRoot       ; the uninstaller's Roda folder, one up from System
+Var UnUser
+Var UnHome       ; 2778A: the page's boxes, then their states
+Var UnMachines
+Var UnAndroid
+Var UnTools
+Var UnSpokes
+Var UnBoxes      ; how many boxes the page shows
+Var UnY
 
 ; Roda's folder (2773): the same value Roda reads and writes, RodaFolder.ChoiceKey and ChoiceValue
 !define MUI_PAGE_HEADER_TEXT "Roda's folder"
 !define MUI_PAGE_HEADER_SUBTEXT "Where should Roda keep its things?"
-!define MUI_DIRECTORYPAGE_TEXT_TOP "Machines, QEMU, Android apps and Spokes go in one folder. You can copy it by hand, and change it later in Settings.$\r$\n$\r$\n$StartsText"
+!define MUI_DIRECTORYPAGE_TEXT_TOP "Roda keeps everything in one folder: Roda itself, your settings, machines, Android apps and Spokes. You can copy it by hand, and change it later in Settings.$\r$\n$\r$\n$StartsText"
 !define MUI_DIRECTORYPAGE_TEXT_DESTINATION "Roda's folder"
 !define MUI_DIRECTORYPAGE_VARIABLE $RodaFolder
 ; FolderPageLeave checks the folder, so a whole drive can become <drive>\Roda instead of greying out Install
@@ -66,6 +84,7 @@ Var StartsText
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_UNPAGE_CONFIRM
+UninstPage custom un.KeepPage un.KeepPageLeave
 !insertmacro MUI_UNPAGE_INSTFILES
 
 !insertmacro MUI_LANGUAGE "English"
@@ -74,10 +93,41 @@ Var StartsText
 ; Install
 
 Section "Roda"
-  SetOutPath "$INSTDIR"
+  StrCpy $INSTDIR "$RodaFolder\System"
 
   Call CloseRodaIfRunning
 
+  ; the Roda folder and its System get Roda's permissions when the setup makes them (as RodaFolderAccess's shared and
+  ; program folders: SYSTEM, Administrators; every account may look in and make its own folder, or read and run)
+  ${IfNot} ${FileExists} "$RodaFolder\*.*"
+    CreateDirectory "$RodaFolder"
+    nsExec::Exec '"$SYSDIR\icacls.exe" "$RodaFolder" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-11:(RX,AD) *S-1-3-0:(OI)(CI)(IO)F'
+    Pop $0
+  ${EndIf}
+  ${IfNot} ${FileExists} "$INSTDIR\*.*"
+    CreateDirectory "$INSTDIR"
+    ReadEnvStr $1 "USERNAME"
+    ReadEnvStr $2 "USERDOMAIN"
+    nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX "$2\$1:(OI)(CI)M"'
+    Pop $0
+  ${EndIf}
+
+  ; one copy for the PC: a System another account put there, which this account may not change, is used as it is
+  StrCpy $Shared "0"
+  ${If} ${FileExists} "$INSTDIR\Roda.exe"
+    ClearErrors
+    FileOpen $0 "$INSTDIR\setup-test.tmp" w
+    ${If} ${Errors}
+      StrCpy $Shared "1"
+      DetailPrint "Roda is in $INSTDIR already, put there by another account; this account uses that copy"
+    ${Else}
+      FileClose $0
+      Delete "$INSTDIR\setup-test.tmp"
+    ${EndIf}
+  ${EndIf}
+  SetOutPath "$INSTDIR"
+
+  ${If} $Shared == "0"
   ; 1866A-1868A (6 Dec 2026): the parts were CairoDesktop.*.dll and the default theme Themes\Cairo.xaml before the
   ; rename; an install over an older Roda removes them, so the theme list does not offer "Cairo" again.
   DetailPrint "Removing the old CairoDesktop.*.dll files and Themes\Cairo.xaml"
@@ -113,29 +163,39 @@ Section "Roda"
     Pop $0
   helperDone:
   RMDir /r "$INSTDIR\in-use" ; what a helper that has now stopped no longer holds; else the next setup takes it
+  ${EndIf}
+
+  ; 2775A: an update from the old place (%LOCALAPPDATA%\Programs\Roda) removes the old copy; Roda moves its settings
+  ${If} $OldDir != $INSTDIR
+  ${AndIf} ${FileExists} "$OldDir\Roda.exe"
+    DetailPrint "Removing Roda's old copy in $OldDir"
+    RMDir /r "$OldDir"
+  ${EndIf}
 
   CreateDirectory "$SMPROGRAMS\Roda"
   CreateShortcut "$SMPROGRAMS\Roda\Roda.lnk" "$INSTDIR\Roda.exe"
   ; 3021A (13 Dec 2026): Roda's settings make Roda the shell; an older setup's shortcut for it goes
   Delete "$SMPROGRAMS\Roda\Make Roda my shell.lnk"
   CreateShortcut "$SMPROGRAMS\Roda\Go back to Explorer.lnk" "$INSTDIR\Roda.exe" "/explorershell=true"
-  CreateShortcut "$SMPROGRAMS\Roda\Uninstall Roda.lnk" "$INSTDIR\Uninstall Roda.exe"
 
+  WriteRegStr HKCU "Software\Roda" "Folder" "$RodaFolder"
   WriteRegStr HKCU "Software\Roda" "Install_Dir" "$INSTDIR"
-  WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "Roda"
-  WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" '"$INSTDIR\Roda.exe"'
-  ; The version shown in Windows' list of installed apps, read from Roda.exe when the installer is compiled
-  ; (was the placeholder "BUILD_VERSION", 7 Dec 2026)
-  WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${RODA_VERSION}"
-  WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "Roda"
-  WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall Roda.exe"'
-  WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
-  WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
-  WriteUninstaller "$INSTDIR\Uninstall Roda.exe"
+  ; 2776A 2777A: the logon shell and the sign-in start name this copy, never the old place
+  ExecWait '"$INSTDIR\Roda.exe" /follow-roda'
 
-  ${If} $RodaFolder != ""
-    WriteRegStr HKCU "Software\Roda" "Folder" "$RodaFolder"
+  ${If} $Shared == "0"   ; else the uninstaller and its entry are the other account's
+    CreateShortcut "$SMPROGRAMS\Roda\Uninstall Roda.lnk" "$INSTDIR\Uninstall Roda.exe"
+    WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "Roda"
+    WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" '"$INSTDIR\Roda.exe"'
+    ; The version shown in Windows' list of installed apps, read from Roda.exe when the installer is compiled
+    ; (was the placeholder "BUILD_VERSION", 7 Dec 2026)
+    WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${RODA_VERSION}"
+    WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "Roda"
+    WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
+    WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall Roda.exe"'
+    WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
+    WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
+    WriteUninstaller "$INSTDIR\Uninstall Roda.exe"
   ${EndIf}
 
   ; 3020A: a first install starts Roda at sign-in beside Windows. A sign-in task (Windows delays programs in the Run key
@@ -150,10 +210,20 @@ Section "Roda"
 SectionEnd
 
 Function .onInit
+  ReadRegStr $OldDir HKCU "Software\Roda" "Install_Dir"
+  ${If} $OldDir == ""
+    StrCpy $OldDir "$LOCALAPPDATA\Programs\Roda"
+  ${EndIf}
   StrCpy $Update "0"
-  ${If} ${FileExists} "$INSTDIR\Roda.exe"
+  ${If} ${FileExists} "$OldDir\Roda.exe"
     StrCpy $Update "1"
   ${EndIf}
+  ReadRegStr $RodaFolder HKCU "Software\Roda" "Folder"
+  ${If} $RodaFolder == ""
+    StrCpy $0 $WINDIR 3   ; the system drive, "C:\"
+    StrCpy $RodaFolder "$0Roda"
+  ${EndIf}
+  StrCpy $INSTDIR "$RodaFolder\System"
 
   ReadRegStr $0 HKCU "${WINLOGON}" "Shell"
   Push $0
@@ -179,6 +249,8 @@ Function .onInstFailed
   ; 3020A: the setup always leaves Roda running, so an update that failed starts the Roda that is still there
   ${If} ${FileExists} "$INSTDIR\Roda.exe"
     Exec '"$INSTDIR\Roda.exe"'
+  ${ElseIf} ${FileExists} "$OldDir\Roda.exe"
+    Exec '"$OldDir\Roda.exe"'
   ${EndIf}
   ; no /SD: a silent update says so too
   MessageBox MB_OK|MB_ICONSTOP "Roda was not updated: a file in its folder is in use. Restart Windows, then install the update again."
@@ -253,8 +325,13 @@ Function CloseRodaIfRunning
   close:
     DetailPrint "Closing Roda"
     ; Ask Roda to quit cleanly first so Explorer's taskbar and settings are restored, then force-close any stragglers.
-    IfFileExists "$INSTDIR\Roda.exe" 0 forceClose
-      nsExec::Exec /TIMEOUT=4000 '"$INSTDIR\Roda.exe" /quit'
+    ; The running copy may be in the old place.
+    StrCpy $1 "$INSTDIR"
+    ${If} ${FileExists} "$OldDir\Roda.exe"
+      StrCpy $1 "$OldDir"
+    ${EndIf}
+    IfFileExists "$1\Roda.exe" 0 forceClose
+      nsExec::Exec /TIMEOUT=4000 '"$1\Roda.exe" /quit'
       Pop $0
       Sleep 500
     forceClose:
@@ -335,33 +412,166 @@ Section "Uninstall"
   ExecWait '"$INSTDIR\Roda.exe" /signin-start=off'   ; the sign-in task
   DeleteRegValue HKCU "${RUNKEY}" "Roda"
   DeleteRegKey HKCU "${UNINSTKEY}"
-  DeleteRegKey HKCU "Software\Roda"
   RMDir /r "$SMPROGRAMS\Roda"
   ; Guard against tampered Install_Dir / /D= pointing outside a Roda folder
   ${If} ${FileExists} "$INSTDIR\Roda.exe"
     RMDir /r "$INSTDIR"
   ${EndIf}
+
+  ; 2778A: what was ticked on the page goes; the rest of the Roda folder stays
+  ${If} $UnHome == ${BST_CHECKED}
+    RMDir /r "$UnRoot\Home\$UnUser"
+  ${EndIf}
+  ${If} $UnMachines == ${BST_CHECKED}
+    RMDir /r "$UnRoot\Machines"   ; another account's machines stay (they are not this account's to delete)
+  ${EndIf}
+  ${If} $UnAndroid == ${BST_CHECKED}
+    RMDir /r "$UnRoot\Android"
+  ${EndIf}
+  ${If} $UnTools == ${BST_CHECKED}
+    RMDir /r "$UnRoot\QEMU"
+    RMDir /r "$UnRoot\Drivers"
+    RMDir /r "$UnRoot\WineDroid"
+    RMDir /r "$UnRoot\scrcpy"
+  ${EndIf}
+  ${If} $UnSpokes == ${BST_CHECKED}
+    RMDir /r "$UnRoot\Spokes"
+    DeleteRegKey HKCU "Software\Spokes"
+  ${EndIf}
+  ; the folder and its note stay unless nothing is left in it
+  RMDir "$UnRoot\Home"
+  RMDir "$UnRoot"
+  ${If} ${FileExists} "$UnRoot\*.*"
+    DeleteRegValue HKCU "Software\Roda" "Install_Dir"
+  ${Else}
+    DeleteRegKey HKCU "Software\Roda"
+  ${EndIf}
 SectionEnd
 
-; 2674A (11 Dec 2026): the Spoke Manager keeps %LOCALAPPDATA%\Roda\parts-outside.txt (UTF-16LE, CRLF), listing what it
-; added outside the setup's folder: "name=" starts an item, "folder=" is its program folder, "record=" a Spoke's
-; registry record under HKCU\Software\Spokes. A Spoke installed by its own setup is never listed, and Roda's wallpapers
-; live in the setup's folder and go with it. One question, only when something can be removed; No is the default (and the
-; answer of a silent uninstall). Yes takes away the program folders and their records; settings and data stay. While a
-; listed folder is still there, the lists stay too.
+; 2778A (13 Dec 2026): Roda itself goes; one page lists the rest of the Roda folder with sizes, nothing ticked. A silent
+; uninstall takes Roda itself only.
+Function un.onInit
+  ${GetParent} "$INSTDIR" $UnRoot
+  ReadEnvStr $UnUser "USERNAME"
+FunctionEnd
+
+; Pushes the size of a folder in MB (0 when it is missing). Call with: Push folder, Call un.SizeMB, Pop size
+Function un.SizeMB
+  Exch $R0
+  Push $R1
+  Push $R2
+  StrCpy $R1 0
+  ${If} ${FileExists} "$R0\*.*"
+    ${GetSize} "$R0" "/S=0K /G=1" $R1 $R2 $R2
+    IntOp $R1 $R1 + 1023   ; rounded up, so a small folder is not "0 MB"
+    IntOp $R1 $R1 / 1024
+  ${EndIf}
+  StrCpy $R0 $R1
+  Pop $R2
+  Pop $R1
+  Exch $R0
+FunctionEnd
+
+; Adds a folder's size in MB to $R3. Call with: Push folder, Call un.AddSize
+Function un.AddSize
+  Call un.SizeMB
+  Pop $R2
+  IntOp $R3 $R3 + $R2
+FunctionEnd
+
+; one box with the size in $R3, when $R3 is not empty: Box <var> "<text>"
+!macro KeepBox VAR TEXT
+  ${If} $R3 != ""
+    StrCpy $R4 $UnY
+    ${NSD_CreateCheckbox} 0 $R4u 100% 12u "${TEXT}, $R3 MB"
+    Pop ${VAR}
+    IntOp $UnY $UnY + 16
+    IntOp $UnBoxes $UnBoxes + 1
+  ${EndIf}
+!macroend
+
+; the size of one folder in $R3, or "" when it is missing
+!macro FolderSize FOLDER
+  StrCpy $R3 ""
+  ${If} ${FileExists} "${FOLDER}\*.*"
+    StrCpy $R3 0
+    Push "${FOLDER}"
+    Call un.AddSize
+  ${EndIf}
+!macroend
+
+Function un.KeepPage
+  ${GetFileName} "$INSTDIR" $0
+  ${If} $0 != "System"
+    Abort   ; not a Roda folder's System: nothing else to ask about
+  ${EndIf}
+  !insertmacro MUI_HEADER_TEXT "Roda's folder" "Roda itself is removed. The rest of $UnRoot stays unless you tick it."
+  nsDialogs::Create 1018
+  Pop $0
+  ${NSD_CreateLabel} 0 0 100% 20u "Tick what should go too. What is not ticked stays in $UnRoot, and a new Roda finds it there."
+  Pop $0
+  StrCpy $UnY 26
+  StrCpy $UnBoxes 0
+  !insertmacro FolderSize "$UnRoot\Home\$UnUser"
+  !insertmacro KeepBox $UnHome "Your settings, logs and lists"
+  !insertmacro FolderSize "$UnRoot\Machines"
+  !insertmacro KeepBox $UnMachines "Machines"
+  !insertmacro FolderSize "$UnRoot\Android"
+  !insertmacro KeepBox $UnAndroid "Android apps and their data"
+  StrCpy $R3 ""
+  ${If} ${FileExists} "$UnRoot\QEMU\*.*"
+  ${OrIf} ${FileExists} "$UnRoot\Drivers\*.*"
+  ${OrIf} ${FileExists} "$UnRoot\WineDroid\*.*"
+  ${OrIf} ${FileExists} "$UnRoot\scrcpy\*.*"
+    StrCpy $R3 0
+    Push "$UnRoot\QEMU"
+    Call un.AddSize
+    Push "$UnRoot\Drivers"
+    Call un.AddSize
+    Push "$UnRoot\WineDroid"
+    Call un.AddSize
+    Push "$UnRoot\scrcpy"
+    Call un.AddSize
+  ${EndIf}
+  !insertmacro KeepBox $UnTools "QEMU, drivers, WineDroid and scrcpy"
+  !insertmacro FolderSize "$UnRoot\Spokes"
+  !insertmacro KeepBox $UnSpokes "Spokes"
+  ${If} $UnBoxes == 0
+    Abort
+  ${EndIf}
+  nsDialogs::Show
+FunctionEnd
+
+Function un.KeepPageLeave
+  ${If} $UnHome != ""
+    ${NSD_GetState} $UnHome $UnHome
+  ${EndIf}
+  ${If} $UnMachines != ""
+    ${NSD_GetState} $UnMachines $UnMachines
+  ${EndIf}
+  ${If} $UnAndroid != ""
+    ${NSD_GetState} $UnAndroid $UnAndroid
+  ${EndIf}
+  ${If} $UnTools != ""
+    ${NSD_GetState} $UnTools $UnTools
+  ${EndIf}
+  ${If} $UnSpokes != ""
+    ${NSD_GetState} $UnSpokes $UnSpokes
+  ${EndIf}
+FunctionEnd
+
+; 2674A (11 Dec 2026): the Spoke Manager keeps parts-outside.txt in Roda's small files (UTF-16LE, CRLF), listing what it
+; added: "name=" starts an item, "folder=" is its program folder, "record=" a Spoke's registry record under
+; HKCU\Software\Spokes. A Spoke installed by its own setup is never listed. What is in Roda's folder is the page's (2778A);
+; this one question is for what is outside it, only when something there can be removed. No is the default (and the answer
+; of a silent uninstall). Yes takes away the program folders and their records; settings and data stay. While a listed
+; folder is still there, the lists stay too.
 Function un.PartsOutside
-  StrCpy $R5 "$LOCALAPPDATA\Roda\parts-outside.txt"
+  ; 2775A: in Home since step 5; in the old place while the new Roda has not started yet
+  StrCpy $R5 "$UnRoot\Home\$UnUser\parts-outside.txt"
+  IfFileExists "$R5" +2
+    StrCpy $R5 "$LOCALAPPDATA\Roda\parts-outside.txt"
   IfFileExists "$R5" 0 partsDone
-  ; Roda's folder, as Roda reads it (RodaFolder.Root)
-  ReadRegStr $R7 HKCU "Software\Roda" "Folder"
-  ${If} $R7 == ""
-    StrCpy $R7 $WINDIR 3
-    StrCpy $R7 "$R7Roda"
-  ${EndIf}
-  StrCpy $0 $R7 1 -1
-  ${If} $0 == "\"
-    StrCpy $R7 $R7 -1
-  ${EndIf}
   StrCpy $R6 ""
   ClearErrors
   FileOpen $R0 "$R5" r
@@ -388,7 +598,7 @@ Function un.PartsOutside
   namesDone:
   FileClose $R0
   StrCmp $R6 "" partsDone
-  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Roda's Spoke Manager added these:$\r$\n$R6$\r$\n$\r$\nRemove them too? Their settings and data stay." /SD IDNO IDYES removeParts
+  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Roda's Spoke Manager added these outside Roda's folder:$\r$\n$R6$\r$\n$\r$\nRemove them too? Their settings and data stay." /SD IDNO IDYES removeParts
   Goto partsDone
   removeParts:
   ClearErrors
@@ -435,15 +645,16 @@ Function un.PartsOutside
   ${If} $R9 != "1"
     Delete "$R5"
     ; the manager's record of them goes with them
-    Delete "$LOCALAPPDATA\Roda\parts-installed.json"
+    ${GetParent} "$R5" $R7
+    Delete "$R7\parts-installed.json"
   ${EndIf}
   DeleteRegKey /ifempty HKCU "Software\Spokes"
   partsDone:
 FunctionEnd
 
-; $R4 = "1" when Yes may remove the folder in $R3: it is there, and it is a place the Spoke Manager puts parts
-; (SpokeList.ResolveFolder and OldSpokeFolder; $R7 is Roda's folder). Anything running as the user can write the list, so
-; nothing else is ever removed.
+; $R4 = "1" when Yes may remove the folder in $R3: it is there, and it is a Spoke's folder outside Roda's folder, where
+; it went before 2771B (SpokeList.OldSpokeFolder). Anything running as the user can write the list, so nothing else is
+; ever removed.
 Function un.MayRemovePart
   StrCpy $R4 "0"
   IfFileExists "$R3\*.*" 0 done
@@ -452,26 +663,12 @@ Function un.MayRemovePart
   Call un.StrContains
   Pop $0
   StrCmp $0 "1" done
-  ; the drive: parts in spokes.json
-  StrCmp $R3 "$R7\QEMU" yes
-  StrCmp $R3 "$R7\WineDroid" yes
-  StrCmp $R3 "$R7\scrcpy" yes
-  ; or one Spoke's folder: in Roda's folder, or where it went before 2771B
-  StrCpy $1 "$R7\Spokes\"
-  StrLen $0 $1
-  StrCpy $2 $R3 $0
-  StrCmp $2 $1 oneName
   StrCpy $1 "$LOCALAPPDATA\Programs\Spoke-"
   StrLen $0 $1
   StrCpy $2 $R3 $0
   StrCmp $2 $1 0 done
-  oneName:
+  ; directly in Programs, nothing deeper
   StrCpy $2 $R3 "" $0
-  StrCmp $2 "" done
-  ; Windows drops a final dot or space, so "Spokes\." is Spokes itself
-  StrCpy $1 $2 1 -1
-  StrCmp $1 "." done
-  StrCmp $1 " " done
   Push $2
   Push "\"
   Call un.StrContains
@@ -482,7 +679,6 @@ Function un.MayRemovePart
   Call un.StrContains
   Pop $1
   StrCmp $1 "1" done
-  yes:
   StrCpy $R4 "1"
   done:
 FunctionEnd
