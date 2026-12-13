@@ -16,5 +16,9 @@ namespace Roda
 
         /// <summary>This copy started a new copy after an error and ended at once: the watchdog watches the new one.</summary>
         public const int Restarting = 4;
+
+        /// <summary>A restarted copy that never got Roda's single-instance name, because another copy holds it (the
+        /// watchdog's copy when Windows started one too).</summary>
+        public const int PlaceTaken = 5;
     }
 }

@@ -137,7 +137,7 @@ namespace Roda
                 // 12 Dec 2026: a second start beside a running Roda ends "on purpose" as before. A restarted copy
                 // that never got the old copy's place has not: with 1 the watchdog stopped and no shell was left.
                 bool restart = System.Linq.Enumerable.Any(args, a => a.TrimStart('/', '-').StartsWith("restart=true", StringComparison.OrdinalIgnoreCase));
-                return restart ? ExitCodes.GaveUp : ExitCodes.Intentional;
+                return restart ? ExitCodes.PlaceTaken : ExitCodes.Intentional;
             }
             StartupMarks.Mark("single-instance");
             bool afterUncleanEnd = File.Exists(RunMarker);
