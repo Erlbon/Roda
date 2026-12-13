@@ -244,7 +244,7 @@ namespace Roda.Common.Localization
             { "sSettings_Taskbar_MultiMonMode_All", "All monitors" },
             { "sSettings_Taskbar_MultiMonMode_PerMonitor", "Same monitor as window" },
             { "sSettings_Taskbar_MultiMonMode_Primary", "Same monitor as window and primary" },
-            { "sSettings_Advanced_OpenLogsFolder", "Open folder" },
+            { "sSettings_Advanced_OpenLogsFolder", "Open the log folder" },
             // Roda addition (6 Dec 2026, 2003-2014): the first run's "Set up Roda" page and "What is where". English
             // only for now; the other tables fall back to these (909 brings the tables up to date).
             { "sSetup_Title", "Set up Roda" },
@@ -3772,7 +3772,7 @@ namespace Roda.Common.Localization
             { "sSettings_Taskbar_MultiMonMode_All", "Alle skjermer" },
             { "sSettings_Taskbar_MultiMonMode_PerMonitor", "Samme skjerm som vindu" },
             { "sSettings_Taskbar_MultiMonMode_Primary", "Samme skjerm som vindu og primær" },
-            { "sSettings_Advanced_OpenLogsFolder", "Åpne mappe" },
+            { "sSettings_Advanced_OpenLogsFolder", "Åpne loggmappen" },
             { "sCommand_OpenFile", "Åpne fil" },
             { "sCommand_OpenLocation", "Åpne plassering" },
             { "sCommand_OpenDesktopOverlay", "Åpne skrivebordsoverlegg" },

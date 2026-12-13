@@ -130,6 +130,7 @@ namespace Roda
             txtScreensHeader.Visibility = pnlScreens.Visibility = Shown(screens);
             chkEnableTaskbarMultiMon.Visibility = Shown(screens);
             pnlTaskbarMultiMonMode.Visibility = Shown(screens && _settings.EnableTaskbarMultiMon);
+            txtWindowBarBehavior.Visibility = pnlTaskbarMultiMonMode.Visibility;   // the group's only line shown today
         }
 
         // Roda addition (4 Dec 2026): one start step, timed; "starting" with no "done" after it is the step that hung
@@ -692,13 +693,16 @@ namespace Roda
             {
                 if (way == StartWay.AsDesktop)
                 {
-                    if (ShellSwitch.MakeRodaTheShell()) ShellSwitch.OfferSignOut("Roda is now your shell (in place of Explorer).");
+                    if (ShellSwitch.MakeRodaTheShell()) ShellSwitch.OfferSignOut(Roda.Common.Localization.AutoTranslate.Text("Roda becomes your whole desktop."));
                 }
                 else if (now != StartWay.AsDesktop || ShellSwitch.MakeExplorerTheShell())
                 {
                     // Roda change (11 Dec 2026): a sign-in task in place of the Run value, which Windows delays
                     SignInStart.Set(way == StartWay.BesideWindows);
-                    if (now == StartWay.AsDesktop) ShellSwitch.OfferSignOut("Explorer is your shell again.");
+                    if (now == StartWay.AsDesktop)
+                        ShellSwitch.OfferSignOut(Roda.Common.Localization.AutoTranslate.Text(way == StartWay.BesideWindows
+                            ? "Windows' desktop comes back, with Roda beside it."
+                            : "Windows' desktop comes back."));
                 }
             }
             catch (Exception exception)

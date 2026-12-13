@@ -353,7 +353,7 @@ namespace Roda
             }
             ComboBox mod1 = Combo(KeyModifiers, 0, 55);
             ComboBox mod2 = Combo(new[] { "None" }.Concat(KeyModifiers), 1, 55);
-            ComboBox key = Combo(KeyLetters, 2, 40);
+            ComboBox key = Combo(KeyLetters, 2, 62);   // wide enough for "Space"
             SelectionChangedEventHandler save = (s, e) =>
             {
                 if (mod1.SelectedItem == null || mod2.SelectedItem == null || key.SelectedItem == null) return;
