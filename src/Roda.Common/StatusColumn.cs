@@ -109,6 +109,19 @@ namespace Roda.Common
             Changed?.Invoke();
         }
 
+        /// <summary>2950 (13 Dec 2026): how wide the time at the screen's top-right corner is (DIP, at least the rail's
+        /// width). Closed, the menu bar's right side ends where it begins.</summary>
+        public static double CornerWidth { get; private set; } = RailWidth;
+
+        /// <summary>Set by the corner clock when its text changes width.</summary>
+        public static void SetCornerWidth(double width)
+        {
+            width = Math.Max(RailWidth, width);
+            if (Math.Abs(CornerWidth - width) < 0.5) return;
+            CornerWidth = width;
+            Changed?.Invoke();
+        }
+
         /// <summary>Set by the main menu bar: how much of the head is used, so a move to the bar can be refused (2615A).</summary>
         public static Func<double> HeadUsedWidth { get; set; }
     }

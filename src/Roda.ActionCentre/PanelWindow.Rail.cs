@@ -18,7 +18,6 @@ namespace Roda.ActionCentre
     /// </summary>
     public partial class PanelWindow
     {
-        private string _railTime;
         /// <summary>The rail's rectangle on screen (device pixels), open or closed; and its window. The program icons in
         /// the rail tell Windows where they are with it.</summary>
         public System.Drawing.Rectangle RailBounds => new System.Drawing.Rectangle(XFor(IsShown ? 1 : 0), _target.Top, RailPx, _target.Height);
@@ -177,27 +176,20 @@ namespace Roda.ActionCentre
             return (true, null);
         }
 
-        /// <summary>The rail's clock line is as tall as the menu bar, so the time sits on the bar's line (2788B).</summary>
+        /// <summary>The menu bar's line: the rail's top cell (the pin), the content's top line and the time at the corner are
+        /// as tall as the menu bar (2788B, 2950).</summary>
         private void FitRailClock()
         {
-            System.Drawing.Rectangle screen = System.Windows.Forms.Screen.FromRectangle(_target).Bounds;
-            System.Drawing.Rectangle work = System.Windows.Forms.Screen.FromRectangle(_target).WorkingArea;
+            System.Windows.Forms.Screen on = System.Windows.Forms.Screen.FromRectangle(_target);
             double scale = DpiScale > 0 ? DpiScale : 1;
-            RailClock.Height = Math.Max(24, (work.Top - screen.Top) / scale);
+            double line = Math.Max(24, (on.WorkingArea.Top - on.Bounds.Top) / scale);
+            RailPin.Height = line;
+            ContentTop.Height = line;
+            if (!_yielded) _corner.PlaceOn(on.Bounds, line, scale);
         }
 
-        /// <summary>Once a second (the host's slow timer): the rail's time, written again only when the minute turns.</summary>
-        internal void TickRailClock()
-        {
-            DateTime now = DateTime.Now;
-            // the culture's short time without AM/PM, so it fits the 60 DIP rail
-            string pattern = CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Replace("tt", "").Trim();
-            string time = now.ToString(pattern, CultureInfo.CurrentCulture);
-            if (time == _railTime) return;
-            _railTime = time;
-            RailTime.Text = time;
-            RailClock.ToolTip = now.ToString("D", CultureInfo.CurrentCulture);
-        }
+        /// <summary>Once a second (the host's slow timer): the time at the corner.</summary>
+        internal void TickRailClock() => _corner.Tick();
 
         /// <summary>The number of alerts showing, under the bell; nothing when there are none.</summary>
         private void ShowAlertCount()
