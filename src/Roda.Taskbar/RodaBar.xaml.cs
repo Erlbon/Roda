@@ -595,6 +595,22 @@ namespace Roda.Taskbar
             QueueRefresh();
         }
 
+        /// <summary>3010A (13 Dec 2026): "Window bar settings..." on the bar's own right-click (a window's entry has its
+        /// own menu); set by TaskbarWindowService.</summary>
+        public Action OpenSettings { get; set; }
+
+        protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
+        {
+            base.OnMouseRightButtonUp(e);
+            if (e.Handled || OpenSettings == null) return;
+            e.Handled = true;
+            var menu = new ContextMenu { Placement = PlacementMode.MousePoint };
+            var settings = new MenuItem { Header = "Window bar settings..." };
+            settings.Click += (s, a) => OpenSettings();
+            menu.Items.Add(settings);
+            menu.IsOpen = true;
+        }
+
         private void Entry_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
             var entry = EntryOf(sender);

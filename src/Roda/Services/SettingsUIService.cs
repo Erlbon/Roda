@@ -50,11 +50,18 @@ namespace Roda.Services
 
         public void Show(string tabIdentifier)
         {
-            // Eventually extensions should be able to add their own tab to the settings window. To show their tab, they pass their extension GUID here.
+            // 3010A (13 Dec 2026): a part's settings open as a card beside the mouse, from the part's right-click; the five
+            // pages open in Roda settings itself
+            System.Func<SettingsUI, System.Windows.Controls.TabItem> part = PartPage(tabIdentifier);
+            if (part != null)
+            {
+                ShowCard(part);
+                return;
+            }
 
             Show();
 
-            // Roda addition (10 Dec 2026, 2621A 2671A): "spokes" or "spokes:<part>", the Spokes page at that part
+            // Roda addition (10 Dec 2026, 2621A 2671A): "spokes" or "spokes:<part>", Roda and its parts at that part
             if (tabIdentifier != null && (tabIdentifier == "spokes" || tabIdentifier.StartsWith("spokes:")))
             {
                 SettingsUi.ShowSpokes(tabIdentifier.Length > 7 ? tabIdentifier.Substring(7) : null);
@@ -63,25 +70,58 @@ namespace Roda.Services
 
             switch (tabIdentifier)
             {
-                case "desktop":
-                    SettingsUi.TabDesktop.IsSelected = true;
-                    break;
-                case "menubar": // Roda addition (6 Dec 2026, 1900B): "Menu bar settings..." on the bar's right-click
-                    SettingsUi.TabMenuBar.IsSelected = true;
-                    break;
-                case "statuspanel": // Roda addition (9 Dec 2026): the Status panel page
-                    if (SettingsUi.TabStatusPanel != null) SettingsUi.TabStatusPanel.IsSelected = true;
-                    break;
-                case "featuredesktops": // Roda addition (7 Dec 2026, 2169A): "Feature desktops in Settings..." on a feature desktop's menu
-                    if (SettingsUi.TabFeatureDesktops != null) SettingsUi.TabFeatureDesktops.IsSelected = true;
-                    break;
-                case "updates": // Roda addition (7 Dec 2026, 2315C): the Roda menu's "Check for updates"
+                case "updates": // Roda addition (7 Dec 2026, 2315C): the Roda menu's "Roda x is ready" (3024A)
                     SettingsUi.ShowUpdates();
                     break;
                 case "ai": // Roda addition (7 Dec 2026, 2140A): the AI page (hidden in RodaPE)
                     if (SettingsUi.TabAi.Visibility == System.Windows.Visibility.Visible) SettingsUi.TabAi.IsSelected = true;
                     break;
+                case "keys":
+                    SettingsUi.TabKeys.IsSelected = true;
+                    break;
+                case "starting":
+                    SettingsUi.TabStarting.IsSelected = true;
+                    break;
             }
+        }
+
+        /// <summary>The part page an identifier names, or null for one of the five pages.</summary>
+        private static System.Func<SettingsUI, System.Windows.Controls.TabItem> PartPage(string tabIdentifier)
+        {
+            switch (tabIdentifier)
+            {
+                case "menubar": return ui => ui.TabMenuBar;                 // 1900B: the bar's right-click
+                case "statuspanel": return ui => ui.TabStatusPanel;         // the clock block's "Clock settings..."
+                case "desktop": return ui => ui.TabDesktop;                 // the desktop's right-click
+                case "infostamp": return ui => ui.TabInfoStamp;             // the stamp's right-click
+                case "featuredesktops": return ui => ui.TabFeatureDesktops; // 2169A: a room's menu
+                case "windowbar": return ui => ui.TabWindowBar;
+                case "rodamenu": return ui => ui.TabRodaMenu;
+                case "screengrabber": return ui => ui.TabScreenGrabber;
+                case "clipboard": return ui => ui.TabClipboard;
+                case "notificationarea": return ui => ui.TabNotificationArea;
+                default: return null;
+            }
+        }
+
+        private SettingsUI _card;
+
+        /// <summary>One part's page alone, in a window of its own beside the mouse. One card at a time; Roda settings
+        /// itself stays as it is.</summary>
+        private void ShowCard(System.Func<SettingsUI, System.Windows.Controls.TabItem> part)
+        {
+            _card?.Close();
+            var card = new SettingsUI(_rodaApplication, this, _shellManager, _updateService, _appGrabber, _themeService, _commandService, _settings);
+            System.Windows.Controls.TabItem tab = part(card);
+            if (tab == null)   // a page this build or this PC does not make (Rooms without rooms)
+            {
+                card.Close();
+                Show();
+                return;
+            }
+            _card = card;
+            card.Closed += (s, e) => { if (_card == s) _card = null; };
+            card.ShowAsCard(tab);
         }
     }
 }

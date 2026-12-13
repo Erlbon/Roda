@@ -88,7 +88,7 @@ namespace Roda.DynamicDesktop.Services
             // 2002C: the info stamp, whether or not Roda's desktop is on (without it, the stamp has windows of its own)
             _infoStamp = new InfoStamp.InfoStampService(_settings)
             {
-                OpenSettings = () => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "desktop"))
+                OpenSettings = () => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "infostamp"))   // 3010A: the stamp's card
             };
             _windowManager.ScreensChanged += ScreensChanged;
             _windowManager.TaskbarCreated += TaskbarCreated;

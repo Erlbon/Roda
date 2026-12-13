@@ -463,7 +463,6 @@ namespace Roda.Common.Localization
 
         public static string sError_CantOpenAppWiz => getString();
 
-        public static string sSettings_General => getString();
 
         public static string sSettings_MenuBar => getString();
 
@@ -482,7 +481,6 @@ namespace Roda.Common.Localization
         public static string sSettings_Restarting => getString();
 
 
-        public static string sSettings_General_RunAtLogOn => getString();
 
         public static string sSettings_General_Language => getString();
 
@@ -494,7 +492,6 @@ namespace Roda.Common.Localization
 
 
 
-        public static string sSettings_General_FilesAndFolders => getString();
 
         public static string sSettings_General_ShowFileExtensions => getString();
 

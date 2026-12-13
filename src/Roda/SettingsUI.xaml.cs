@@ -57,6 +57,7 @@ namespace Roda
 #endif
 #if RODAPE
             cboRodaBarProgramText.Items.RemoveAt(3);   // 2592A: the program's own name is not in RodaPE (the file name is the useful fact)
+            SettingsTabs.Items.Remove(TabClipboard);   // clipboard history is desktop build only
 #endif
 
             _appGrabber = appGrabber;
@@ -108,8 +109,7 @@ namespace Roda
             Step("menu bar lists", loadMenuBarPanels);
             Step("what applies", showWhatApplies);
 
-            Step("run at log on", checkRunAtLogOn);
-            Step("shell switch", showShellSwitch);   // Roda change (card 490)
+            Step("starting roda", showStartPick);   // 3012A
 
             ContentRendered += (s, e) => ShellLogger.Info("Settings: first frame drawn");
             Loaded += (s, e) => ShellLogger.Info("Settings: loaded");
@@ -629,63 +629,93 @@ namespace Roda
 
         #endregion
 
-        #region Startup checks
-        private void checkRunAtLogOn()
-        {
-            if (EnvironmentHelper.IsAppConfiguredAsShell.Equals(true))
-            {
-                chkRunAtLogOn.Visibility = Visibility.Collapsed;
-            }
+        #region Starting Roda (3012A)
 
+        private enum StartWay { WindowsOnly, BesideWindows, AsDesktop }
+
+        /// <summary>3012A (13 Dec 2026): "When you sign in", one pick in three cards: Windows only, Roda beside Windows,
+        /// Roda as your desktop. It replaces the sign-in tick and the shell switch (card 490).</summary>
+        private void showStartPick()
+        {
+#if RODAPE
+            SettingsTabs.Items.Remove(TabStarting);   // in a PE Roda is always the desktop, and its folder is the stick's
+#else
+            StartWay now = StartWay.WindowsOnly;
             try
             {
-#if !RODAPE
-                chkRunAtLogOn.IsChecked = SignInStart.IsOn();   // 11 Dec 2026: the sign-in task, or a Run value
-#endif
+                now = ShellSwitch.IsRodaTheShell() ? StartWay.AsDesktop : SignInStart.IsOn() ? StartWay.BesideWindows : StartWay.WindowsOnly;
             }
             catch (Exception e)
             {
-                ShellLogger.Error($"SettingsWindow: Unable to load autorun setting from registry: {e.Message}");
+                ShellLogger.Error($"SettingsWindow: Unable to read how Roda starts: {e.Message}");
             }
-        }
-
-        // Roda change (2 Dec 2026, card 490): "Roda is your shell [Go back to Explorer]" or the other way round.
-        private void showShellSwitch()
-        {
-#if !RODAPE
-            bool roda = ShellSwitch.IsRodaTheShell();
-            txtShellState.Text = roda ? "Roda is your logon shell." : "Explorer is your logon shell.";
-            btnShellSwitch.Content = roda ? "Go back to Explorer" : "Make Roda my shell";
-            pnlShellSwitch.Visibility = Visibility.Visible;
-#else
-            // Roda change (3 Dec 2026): Settings is back in the PE menu. In a PE, Roda is always the shell: Cairo's
-            // "change shell" (which offers a sign-out) and "run at log on" have nothing to do there, so they are hidden.
-            chkRunAtLogOn.Visibility = Visibility.Collapsed;
+            pnlStartPick.Children.Clear();
+            var cards = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(5, 4, 5, 4) };
+            cards.Children.Add(startCard(StartWay.WindowsOnly, "Windows only", "Roda starts when you open it.", now));
+            cards.Children.Add(startCard(StartWay.BesideWindows, "Roda beside Windows", "Roda starts when you sign in. Windows' taskbar and Explorer stay underneath.", now));
+            cards.Children.Add(startCard(StartWay.AsDesktop, "Roda as your desktop", "From the next sign-in Roda is the whole desktop.", now));
+            pnlStartPick.Children.Add(cards);
+            pnlStartPick.Children.Add(new TextBlock
+            {
+                Text = "If Roda as your desktop cannot start, Windows' desktop comes back by itself. \"Go back to Explorer\" in the Start menu also brings it back.",
+                Margin = new Thickness(5, 2, 5, 8), TextWrapping = TextWrapping.Wrap, MaxWidth = 560, Opacity = 0.75, HorizontalAlignment = HorizontalAlignment.Left,
+            });
 #endif
         }
 
-        private void btnShellSwitch_Click(object sender, RoutedEventArgs e)
-        {
 #if !RODAPE
-            if (ShellSwitch.IsRodaTheShell())
+        private Border startCard(StartWay way, string title, string text, StartWay now)
+        {
+            bool on = way == now;
+            var body = new StackPanel { Orientation = Orientation.Vertical };
+            body.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 3) });
+            body.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
+            var card = new Border
             {
-                if (ShellSwitch.MakeExplorerTheShell()) ShellSwitch.OfferSignOut("Explorer is your shell again.");
-            }
-            else
+                Child = body,
+                Padding = new Thickness(10, 8, 10, 10),
+                Margin = new Thickness(0, 0, 8, 0),
+                BorderThickness = new Thickness(on ? 2 : 1),
+                Cursor = System.Windows.Input.Cursors.Hand,
+            };
+            card.SetResourceReference(Border.BorderBrushProperty, on ? "RodaAccent" : "RodaBarLine");
+            if (on) card.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
+            else card.Background = System.Windows.Media.Brushes.Transparent;
+            card.MouseLeftButtonUp += (s, e) => pickStart(way, now);
+            return card;
+        }
+
+        private void pickStart(StartWay way, StartWay now)
+        {
+            if (way == now) return;
+            try
             {
-                if (ShellSwitch.MakeRodaTheShell())
+                if (way == StartWay.AsDesktop)
                 {
-                    chkRunAtLogOn.IsChecked = false;   // a shell starts by itself; the Run value is gone
-                    ShellSwitch.OfferSignOut("Roda is now your shell (in place of Explorer).");
+                    if (ShellSwitch.MakeRodaTheShell()) ShellSwitch.OfferSignOut("Roda is now your shell (in place of Explorer).");
+                }
+                else if (now != StartWay.AsDesktop || ShellSwitch.MakeExplorerTheShell())
+                {
+                    // Roda change (11 Dec 2026): a sign-in task in place of the Run value, which Windows delays
+                    SignInStart.Set(way == StartWay.BesideWindows);
+                    if (now == StartWay.AsDesktop) ShellSwitch.OfferSignOut("Explorer is your shell again.");
                 }
             }
-            showShellSwitch();
-#endif
+            catch (Exception exception)
+            {
+                ShellLogger.Error($"SettingsWindow: Unable to change how Roda starts: {exception.Message}");
+            }
+            showStartPick();
         }
+#endif
         #endregion
 
         // 2884A (13 Dec 2026): filter settings tabs by keyword in the sidebar search box, keeping RodaPE-hidden tabs hidden.
         private readonly HashSet<TabItem> _hiddenByFilter = new HashSet<TabItem>();
+        private readonly HashSet<TabItem> _shownByFilter = new HashSet<TabItem>();
+
+        /// <summary>3010A: a part's own page, hidden in the list (Tag "part" in SettingsUI.xaml or where it is made).</summary>
+        internal static bool IsPartPage(TabItem tab) => Equals(tab.Tag, "part");
 
         private void txtSettingsFilter_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
@@ -701,22 +731,29 @@ namespace Roda
             string query = (txtSettingsFilter.Text ?? "").Trim();
             txtSettingsFilterHint.Visibility = query.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            // restore tabs previously hidden by this filter before applying the new query
+            // restore tabs previously hidden or shown by this filter before applying the new query
             foreach (TabItem hidden in _hiddenByFilter) hidden.Visibility = Visibility.Visible;
             _hiddenByFilter.Clear();
+            foreach (TabItem shown in _shownByFilter) shown.Visibility = Visibility.Collapsed;
+            _shownByFilter.Clear();
 
             if (query.Length == 0) return;
 
+            // 3010A: the five pages and every part's own page (hidden in the list until a search finds it)
             TabItem firstMatch = null;
             foreach (object obj in SettingsTabs.Items)
             {
-                if (!(obj is TabItem tab) || tab.Visibility != Visibility.Visible) continue;
+                if (!(obj is TabItem tab)) continue;
+                bool part = IsPartPage(tab);
+                if (!part && tab.Visibility != Visibility.Visible) continue;
                 bool match = TabMatches(tab, query);
-                if (match)
+                if (match && firstMatch == null) firstMatch = tab;
+                if (match && part)
                 {
-                    if (firstMatch == null) firstMatch = tab;
+                    tab.Visibility = Visibility.Visible;
+                    _shownByFilter.Add(tab);
                 }
-                else
+                else if (!match && !part)
                 {
                     tab.Visibility = Visibility.Collapsed;
                     _hiddenByFilter.Add(tab);
@@ -765,7 +802,7 @@ namespace Roda
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             _settings.PropertyChanged -= Settings_PropertyChanged;
-            _uiService.SettingsUi = null;
+            if (_uiService.SettingsUi == this) _uiService.SettingsUi = null;   // a part's card is not Roda settings
             // handled in code with 3as (13 Dec 2026): a new language is drawn by a new Roda, started as the window closes
             if (_settings.Language != _languageAtOpen) _rodaApplication.RestartRoda();
         }
@@ -967,21 +1004,6 @@ namespace Roda
         private void btnOpenLogsFolder_OnClick(object sender, RoutedEventArgs e)
         {
             _commandService.InvokeCommand("OpenLocationInWindow", ("Path", RodaApplication.LogsFolder));
-        }
-
-        private void chkRunAtLogOn_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-#if !RODAPE
-                // Roda change (11 Dec 2026): a sign-in task in place of the Run value, which Windows delays
-                SignInStart.Set(((CheckBox)sender).IsChecked == true);
-#endif
-            }
-            catch (Exception exception)
-            {
-                ShellLogger.Error($"SettingsWindow: Unable to update registry autorun setting: {exception.Message}");
-            }
         }
 
         #region Desktop Background

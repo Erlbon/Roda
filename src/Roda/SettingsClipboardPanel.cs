@@ -1,4 +1,4 @@
-// Roda addition (13 Dec 2026, ROADMAP 1643A, 2920A-2927A): Clipboard history settings on the Menu Bar page (desktop build only).
+// Roda addition (13 Dec 2026, ROADMAP 1643A, 2920A-2927A): Clipboard history settings, its own part page since 3010A (desktop build only).
 #if !RODAPE
 using Roda.Common;
 using Roda.Places;
@@ -15,10 +15,6 @@ namespace Roda
         private void buildClipboardGroup()
         {
             pnlClipboard.Children.Clear();
-
-            var header = new TextBlock { Text = "Clipboard history" };
-            header.SetResourceReference(StyleProperty, "SettingGroupHeader");
-            pnlClipboard.Children.Add(header);
 
             var chkEnable = new CheckBox
             {

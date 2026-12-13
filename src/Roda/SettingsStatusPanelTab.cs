@@ -34,7 +34,7 @@ namespace Roda
 #else
             const string header = "Status panel";
 #endif
-            TabStatusPanel = new TabItem { Header = header, Content = new ScrollViewer { Content = pnlStatus, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
+            TabStatusPanel = new TabItem { Header = header, Tag = "part", Visibility = Visibility.Collapsed, Content = new ScrollViewer { Content = pnlStatus, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
             tabs.Items.Insert(tabs.Items.IndexOf(TabMenuBar) + 1, TabStatusPanel);
         }
     }
