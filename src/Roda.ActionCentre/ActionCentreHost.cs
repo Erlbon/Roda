@@ -135,12 +135,9 @@ namespace Roda.ActionCentre
         {
             Center.SetManualDnd(_options.DoNotDisturb);
             _panel = new PanelWindow(Center, _options);
-            _panel.CommandRequested += id =>
-            {
-                // the panel closes first, so the confirmation dialog is not hidden behind it
-                if (!_options.Pinned) Close();
-                _runCommand?.Invoke(id);
-            };
+            // 13 Dec 2026: the panel stays as it is; the rail is always there, and closing it on Window list or Show
+            // desktop was "inexplicable" (Erlend). Confirmation dialogs open in the screen's middle, clear of the panel.
+            _panel.CommandRequested += id => _runCommand?.Invoke(id);
             _panel.PinChanged += OnPinChanged;
             Center.ToastRequested += OnToast;
             BuildStrips();

@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Roda.Common;
 
 namespace Roda.ActionCentre
 {
@@ -48,6 +49,7 @@ namespace Roda.ActionCentre
             _options = options;
             _hwnd = Native.MakeNoActivate(this);
             Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open panel
+            PanelColumn.Rail = this;   // what opens from the rail opens beside it
             KeepRailOnTop();
 
             _center.Changed += (s, e) => Refresh();

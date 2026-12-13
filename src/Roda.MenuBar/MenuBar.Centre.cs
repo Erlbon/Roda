@@ -71,7 +71,7 @@ namespace Roda.MenuBar
 
         protected override System.IntPtr WndProc(System.IntPtr hwnd, int msg, System.IntPtr wParam, System.IntPtr lParam, ref bool handled)
         {
-            StatusColumn.BarMessage(msg, lParam);   // 2788B: the rail goes back on top of the bar's end
+            StatusColumn.BarMessage(hwnd, msg, lParam);   // 2788B: the rail goes back on top of the bar's end
             return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
         }
 

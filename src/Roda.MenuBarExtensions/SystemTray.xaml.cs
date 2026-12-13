@@ -72,7 +72,14 @@ namespace Roda.MenuBarExtensions
             column.SetValue(StackPanel.OrientationProperty, Orientation.Vertical);
             column.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
             var panel = new ItemsPanelTemplate(column);
-            foreach (var items in new[] { UnpinnedItems, PromotedItems, PinnedItems }) items.ItemsPanel = panel;
+            // 13 Dec 2026: each icon in a cell of the same height, so the column is evenly spaced (they touched)
+            var cell = new Style(typeof(ContentPresenter));
+            cell.Setters.Add(new Setter(HeightProperty, 30.0));
+            foreach (var items in new[] { UnpinnedItems, PromotedItems, PinnedItems })
+            {
+                items.ItemsPanel = panel;
+                items.ItemContainerStyle = cell;
+            }
         }
 
         public void SetTrayHostSizeData()
@@ -96,11 +103,21 @@ namespace Roda.MenuBarExtensions
             {
                 PinnedItems.Margin = new Thickness(0, 0, 0, 0);
             }
+            HideRailColumnWhenEmpty();
         }
 
         private void UnpinnedItems_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
             SetToggleVisibility();
+            HideRailColumnWhenEmpty();
+        }
+
+        /// <summary>13 Dec 2026: on the rail, no program icons means no column: its empty slot left a gap.</summary>
+        private void HideRailColumnWhenEmpty()
+        {
+            if (!_vertical) return;
+            bool any = PinnedItems.Items.Count > 0 || UnpinnedItems.Items.Count > 0;
+            Visibility = any ? Visibility.Visible : Visibility.Collapsed;
         }
 
         // 12 Dec 2026, card 2833 (B3): a balloon comes from another program, so what it carries may be missing, and an
