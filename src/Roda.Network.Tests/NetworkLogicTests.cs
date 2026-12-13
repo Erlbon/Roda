@@ -402,6 +402,21 @@ namespace Roda.Network.Tests
         }
 
         [Fact]
+        public void Two_units_of_one_network_on_one_channel_get_two_labels_that_do_not_overlap()
+        {
+            AccessPoint first = Ap(2412, rssi: -50, ssid: "Oak"), second = Ap(2412, rssi: -50, ssid: "Oak");
+            first.Bssid = new byte[] { 0x02, 0x00, 0x5E, 0x10, 0x1A, 0x01 };
+            second.Bssid = new byte[] { 0x02, 0x00, 0x5E, 0x10, 0x2B, 0x02 };
+            Assert.Equal("Oak · 1A-01", NetworkLogic.GraphLabel(first, Same));
+            Assert.Equal("Oak · 2B-02", NetworkLogic.GraphLabel(second, Same));
+            Assert.Equal("(hidden network) · 00-85", NetworkLogic.GraphLabel(Ap(2437, ssid: ""), Same));
+
+            // same channel and signal: the two labels start in the same place, and one moves above the other
+            double[] tops = NetworkLogic.StackLabels(new[] { (100.0, 160.0, 40.0), (100.0, 160.0, 40.0) }, 13);
+            Assert.True(System.Math.Abs(tops[0] - tops[1]) >= 13);
+        }
+
+        [Fact]
         public void On_2_4_GHz_the_least_crowded_of_1_6_and_11_wins_and_your_own_network_is_not_counted()
         {
             var aps = new[] { Ap(2412), Ap(2412), Ap(2437, yours: true, ssid: "Home"), Ap(2462) };

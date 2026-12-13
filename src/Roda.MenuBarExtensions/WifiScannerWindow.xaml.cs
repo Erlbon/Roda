@@ -394,19 +394,24 @@ namespace Roda.MenuBarExtensions
     /// <summary>
     /// One band's channel graph (3033B): the channels along the bottom, each access point as a shape over the channels it
     /// uses (2.4 GHz: 20 MHz, four channels wide; 5 and 6 GHz: its own channel, as its width is not read), as high as its
-    /// signal (-100 dBm at the bottom, -30 dBm at the top); above each channel the number of access points on it.
-    /// 3039A: each shape in its network's colour, the network's name above it (one name per network and channel, names
-    /// that would overlap stacked upwards; the graph grows to hold them); the access point marked in the list is drawn
-    /// last, filled stronger and outlined thicker.
+    /// signal (-100 dBm at the bottom, -30 dBm at the top). 3039A: each shape in its network's colour; the access point
+    /// marked in the list is drawn last, filled stronger and outlined thicker. 3041A: every shape has its own label, the
+    /// network's name and the end of its address, stacked upwards where labels would overlap (the graph grows to hold
+    /// them); no counts over the channels.
     /// </summary>
     internal sealed class ChannelGraph : FrameworkElement
     {
         public static readonly DependencyProperty InkProperty = DependencyProperty.Register(
             nameof(Ink), typeof(Brush), typeof(ChannelGraph), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
-        public Brush Ink { get => (Brush)GetValue(InkProperty); set => SetValue(InkProperty, value); }
+        public static readonly DependencyProperty BackProperty = DependencyProperty.Register(
+            nameof(Back), typeof(Brush), typeof(ChannelGraph), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
-        private const double Side = 4, CountRow = 13, ChannelRow = 14, PlotHeight = 83, NameSize = 9.5;
+        public Brush Ink { get => (Brush)GetValue(InkProperty); set => SetValue(InkProperty, value); }
+        /// <summary>The window's background, laid faintly behind each label so the outlines it crosses do not cut it.</summary>
+        public Brush Back { get => (Brush)GetValue(BackProperty); set => SetValue(BackProperty, value); }
+
+        private const double Side = 4, ChannelRow = 14, PlotHeight = 83, NameSize = 9.5;
         private readonly WifiBand _band;
         private readonly List<AccessPoint> _points;
         private readonly string _selected;
@@ -424,6 +429,7 @@ namespace Roda.MenuBarExtensions
             _colour = colour;
             Margin = new Thickness(0, 0, 0, 4);
             SetResourceReference(InkProperty, "SettingsText");
+            SetResourceReference(BackProperty, "SettingsContentBackground");
         }
 
         private double X(GraphLayout l, double index) => Side + (index + 0.5 + l.Pad) * l.Slot;
@@ -448,22 +454,20 @@ namespace Roda.MenuBarExtensions
             double dip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
             Typeface face = new Typeface(TextElement.GetFontFamily(this), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
             var bounds = new List<(double Left, double Right, double Bottom)>();
-            foreach (var group in l.Shapes.GroupBy(s => (s.Point.Ssid, s.Point.Channel)))
+            foreach (Shape s in l.Shapes)
             {
-                Shape highest = group.OrderBy(s => s.Top).First();
-                string text = highest.Point.Ssid.Length == 0 ? AutoTranslate.Text(highest.Point.Name) : highest.Point.Name;
-                Color colour = _colour(highest.Point);
-                FormattedText t = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, NameSize, new SolidColorBrush(colour), dip);
-                double left = Math.Max(0, Math.Min(w - t.Width, (highest.X0 + highest.X1 - t.Width) / 2));
+                FormattedText t = new FormattedText(NetworkLogic.GraphLabel(s.Point, AutoTranslate.Text), CultureInfo.InvariantCulture,
+                                                    FlowDirection.LeftToRight, face, NameSize, new SolidColorBrush(_colour(s.Point)), dip);
+                double left = Math.Max(0, Math.Min(w - t.Width, (s.X0 + s.X1 - t.Width) / 2));
                 l.Names.Add(new NameLabel { Formatted = t, Left = left });
-                bounds.Add((left, left + t.Width, highest.Top - 1));
+                bounds.Add((left, left + t.Width, s.Top - 1));
             }
             double lineHeight = Math.Ceiling(NameSize * 1.35);
             double[] tops = NetworkLogic.StackLabels(bounds, lineHeight);
             double above = tops.Length == 0 ? 0 : Math.Max(0, -tops.Min());
-            for (int i = 0; i < l.Names.Count; i++) l.Names[i].Top = CountRow + above + tops[i];
-            foreach (Shape s in l.Shapes) s.Top += CountRow + above;
-            l.Bottom = CountRow + above + PlotHeight;
+            for (int i = 0; i < l.Names.Count; i++) l.Names[i].Top = above + tops[i];
+            foreach (Shape s in l.Shapes) s.Top += above;
+            l.Bottom = above + PlotHeight;
             return l;
         }
 
@@ -479,8 +483,7 @@ namespace Roda.MenuBarExtensions
             if (w <= 0 || l.Slots.Count == 0) return;
 
             // with no theme (a test) the axis is drawn in grey
-            Brush ink = Ink ?? Brushes.Gray;
-            Brush line = Fade(ink, 0.55);
+            Brush line = Fade(Ink ?? Brushes.Gray, 0.55);
             double dip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
             Typeface face = new Typeface(TextElement.GetFontFamily(this), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
@@ -492,12 +495,8 @@ namespace Roda.MenuBarExtensions
 
             dc.DrawLine(new Pen(line, 1), new Point(Side, l.Bottom), new Point(w - Side, l.Bottom));
             int labelEvery = _band == WifiBand.Ghz6 ? 4 : 1;   // 6 GHz: the first channel of each 80 MHz block
-            for (int i = 0; i < l.Slots.Count; i++)
-            {
-                if (i % labelEvery == 0) Label(l.Slots[i].ToString(CultureInfo.InvariantCulture), X(l, i), l.Bottom + 1, line);
-                int n = _points.Count(p => p.Channel == l.Slots[i]);
-                if (n > 0) Label(n.ToString(CultureInfo.InvariantCulture), X(l, i), 0, ink);
-            }
+            for (int i = 0; i < l.Slots.Count; i += labelEvery)
+                Label(l.Slots[i].ToString(CultureInfo.InvariantCulture), X(l, i), l.Bottom + 1, line);
 
             foreach (Shape s in l.Shapes.OrderBy(s => s.Point.Address == _selected))
             {
@@ -515,7 +514,13 @@ namespace Roda.MenuBarExtensions
                 Color colour = _colour(s.Point);
                 dc.DrawGeometry(Fade(new SolidColorBrush(colour), marked ? 0.5 : 0.15), new Pen(new SolidColorBrush(colour), marked ? 2.5 : 1), g);
             }
-            foreach (NameLabel n in l.Names) dc.DrawText(n.Formatted, new Point(n.Left, n.Top));
+            // with no theme (a test) the labels have nothing behind them
+            Brush backing = Back == null ? null : Fade(Back, 0.8);
+            foreach (NameLabel n in l.Names)
+            {
+                if (backing != null) dc.DrawRectangle(backing, null, new Rect(n.Left - 1, n.Top, n.Formatted.Width + 2, n.Formatted.Height));
+                dc.DrawText(n.Formatted, new Point(n.Left, n.Top));
+            }
         }
 
         private static Brush Fade(Brush b, double opacity)
