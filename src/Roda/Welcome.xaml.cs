@@ -207,6 +207,9 @@ namespace Roda
             // in it once, when "Start using Roda" is pressed (Close or Esc: from Roda's next start).
             if (!(cboLangSelect.SelectedValue is string picked) || picked == _settings.Language) return;
             _settings.Language = picked;
+            // the note about the restart is the one text in the language just picked (the rest of the window keeps its language until the restart)
+            AutoTranslate.SetKeep(txtLanguageNote, true);
+            txtLanguageNote.Text = DisplayString.In(picked, nameof(DisplayString.sSetup_LanguageAtStart));
             txtLanguageNote.Visibility = _settings.Language != _initialLanguage ? Visibility.Visible : Visibility.Collapsed;
         }
 
