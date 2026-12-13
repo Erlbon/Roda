@@ -22,16 +22,39 @@ $go = Join-Path $root 'update.go'
 $taken = Join-Path $root 'update.taken'
 $announce = Join-Path $root 'announce'   # there when the host is waiting for a start that follows a Windows restart
 
-# Roda's own log line for "start-up work done" (Info level, Roda's default), in a log written since that Roda began
+# Roda's log of the Roda that began at $since (it starts a new file at every start)
+function Get-RodaLog([datetime]$since) {
+    Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Roda\Logs') -Filter '*.log' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^\d\d-\d\d-\d{4}\.log$' -and $_.LastWriteTime -ge $since } |
+        Get-Content
+}
+
+# What Windows and Roda say about a start that did not finish: the screen is black then, so update.log has to tell
+function Write-WhyNotReady([datetime]$since) {
+    try {
+        $running = Get-RodaProcess $target | Where-Object { $_.CommandLine -notmatch '/watchdog=' }
+        Write-Log "NOT READY: Roda $(if ($running) { 'is running but has not said it is ready' } else { 'is not running' })"
+        $events = @(Get-WinEvent -ErrorAction SilentlyContinue -FilterHashtable @{
+            LogName = 'Application'; ProviderName = '.NET Runtime', 'Application Error'; StartTime = $since
+        } | Where-Object { $_.Message -match 'Roda\.exe' })
+        # .NET's entry names the exception; Windows' own, written after it, only has a code
+        $crash = @($events | Where-Object { $_.ProviderName -eq '.NET Runtime' }) + $events | Select-Object -First 1
+        if ($crash) { Write-Log "Windows says: $(($crash.Message -split '\r?\n' | Select-Object -First 12) -join "`r`n    ")" }
+        $errors = Get-RodaLog $since | Where-Object { $_ -match '\] (Error|Fatal): ' } | Select-Object -Last 5
+        foreach ($line in $errors) { Write-Log "Roda's log: $line" }
+        if (-not $crash -and -not $errors) { Write-Log 'Neither the Windows Application log nor Roda''s log says why' }
+    }
+    catch { Write-Log "Could not read why: $($_.Exception.Message)" }
+}
+
+# Roda's own log line for "start-up work done" (Info level, Roda's default)
 function Wait-RodaReady([datetime]$since) {
-    $logs = Join-Path $env:LOCALAPPDATA 'Roda\Logs'
     $end = (Get-Date).AddSeconds(60)
     while ((Get-Date) -lt $end) {
-        $current = Get-ChildItem $logs -Filter '*.log' -ErrorAction SilentlyContinue |
-            Where-Object { $_.Name -match '^\d\d-\d\d-\d{4}\.log$' -and $_.LastWriteTime -ge $since }
-        if ($current -and ($current | Get-Content | Select-String -SimpleMatch 'Roda ready in')) { return $true }
+        if (Get-RodaLog $since | Select-String -SimpleMatch 'Roda ready in') { return $true }
         Start-Sleep -Milliseconds 500
     }
+    Write-WhyNotReady $since
     $false
 }
 
@@ -69,6 +92,7 @@ if (Test-Path $announce) {
     try {
         Remove-Item $announce -Force
         $shell = Get-RodaProcess $target | Where-Object { $_.CommandLine -notmatch '/watchdog=' } | Select-Object -First 1
+        if (-not $shell) { Write-WhyNotReady (Get-CimInstance Win32_OperatingSystem).LastBootUpTime }
         Show-Result ($shell -and (Wait-RodaReady $shell.CreationDate))
     }
     catch { Write-Log "FAILED to report: $($_.Exception.Message)" }
