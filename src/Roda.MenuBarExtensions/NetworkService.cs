@@ -4,7 +4,8 @@
 // stack). Nothing here polls: the Wi-Fi service and .NET report changes, and Changed is raised for them.
 // Additions of 4 Dec 2026 (1190A-1202A): renew an address, flush DNS, public DNS, the step-by-step internet check,
 // radio on/off, bands, Windows' failure reasons, Forget, hidden networks, networks remembered on the stick.
-// Additions of 13 Dec 2026 (3032A-3037B): every access point for the Wi-Fi scanner, and Windows' location block.
+// Additions of 13 Dec 2026 (3032A-3037B): every access point for the Wi-Fi scanner, and Windows' location block;
+// (3038B) Windows' region, for the channels the scanner may suggest.
 
 using Roda.Common;
 using ManagedShell.Common.Logging;
@@ -504,6 +505,16 @@ namespace Roda.MenuBarExtensions
             {
                 return string.Format("Could not open Windows' location settings: {0}", ex.Message);
             }
+        }
+
+        /// <summary>3038B: the country set in Windows' region settings, as its two-letter code (the GeoID, not the format
+        /// language); null when Windows has none or it has no code.</summary>
+        public static string WindowsRegion()
+        {
+            int geo = GeoNative.GetUserGeoID(GeoNative.GEOCLASS_NATION);
+            if (geo == GeoNative.GEOID_NOT_AVAILABLE) return null;
+            StringBuilder code = new StringBuilder(8);
+            return GeoNative.GetGeoInfoW(geo, GeoNative.GEO_ISO2, code, code.Capacity, 0) > 0 ? code.ToString() : null;
         }
 
         private void OnWlanNotification(IntPtr data, IntPtr context)
@@ -1177,6 +1188,19 @@ namespace Roda.MenuBarExtensions
 
         [DllImport("iphlpapi.dll")]
         public static extern void FreeMibTable(IntPtr memory);
+    }
+
+    internal static class GeoNative
+    {
+        public const int GEOCLASS_NATION = 16;
+        public const int GEO_ISO2 = 4;
+        public const int GEOID_NOT_AVAILABLE = -1;
+
+        [DllImport("kernel32.dll")]
+        public static extern int GetUserGeoID(int geoClass);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        public static extern int GetGeoInfoW(int location, int geoType, StringBuilder data, int dataChars, ushort language);
     }
 
     internal static class WlanNative
