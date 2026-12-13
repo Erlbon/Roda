@@ -177,9 +177,12 @@ namespace Roda.Common.Updates
             }
         }
 
-        /// <summary>A size for people: "79 MB", "512 KB".</summary>
+        /// <summary>A size for people: "1.4 GB", "79 MB", "512 KB".</summary>
         public static string SizeText(long bytes)
         {
+            const double Gb = 1024.0 * 1024 * 1024;
+            if (bytes >= 10 * Gb) return $"{Math.Round(bytes / Gb):0} GB";
+            if (bytes >= 1000L * 1024 * 1024) return $"{bytes / Gb:0.0} GB";
             if (bytes >= 1024L * 1024) return $"{Math.Round(bytes / (1024.0 * 1024)):0} MB";
             if (bytes >= 1024) return $"{Math.Round(bytes / 1024.0):0} KB";
             return $"{bytes} bytes";

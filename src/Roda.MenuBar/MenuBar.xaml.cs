@@ -292,9 +292,12 @@ namespace Roda.MenuBar
 #else
             AboutMenu.Visibility = Visibility.Collapsed;
             PlacesMenu.Visibility = _settings.EnablePlacesMenu && !IsFeatureBar ? Visibility.Visible : Visibility.Collapsed;
-            // 2833 (B5): the folders' names are asked for now, off the UI thread, so the first open finds them ready
-            if (PlacesMenu.Visibility == Visibility.Visible && !isPlacesFoldersInitialized && placesNames == null)
-                placesNames = LookUpPlacesNames(PlacesPaths());
+            // 2833 (B5): the folders are read now, off the UI thread, so the first open finds them ready
+            if (PlacesMenu.Visibility == Visibility.Visible)
+            {
+                _filesMenu ??= new FilesMenu(PlacesMenu, _commandService, () => _settings.FoldersOpenDesktopOverlay, _rodaApplication);
+                _filesMenu.ReadAhead();
+            }
 #endif
         }
 
@@ -550,172 +553,18 @@ namespace Roda.MenuBar
             isPlacesMenuInitialized = true;
         }
 
-        private bool isPlacesFoldersInitialized;
-        private bool isPlacesFoldersBuilding;
-        private System.Threading.Tasks.Task<StaAnswer<string>[]> placesNames;
+#if !RODAPE
+        // 2910A and 2913A (13 Dec 2026): the Places menu is the Files menu, in boxes side by side (FilesMenu.cs). Until
+        // then it was Cairo's list of folders (roadmap 3t), with Android storage (2655A), which is now on its top line.
+        private FilesMenu _filesMenu;
+#endif
 
-        // 2833 (B5): how long the Places menu waits for its folders' names. A folder that has not answered by then (an
-        // unreachable mapped folder) is shown greyed under its own folder name and asked again at the next open.
-        private static readonly TimeSpan PlacesNameLimit = TimeSpan.FromSeconds(2);
-
-        private static string[] PlacesPaths() => new string[]
+        private void PlacesMenu_Opened(object sender, RoutedEventArgs e)
         {
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
-            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify),
-            KnownFolders.GetPath(KnownFolder.Downloads),
-            Environment.GetFolderPath(Environment.SpecialFolder.MyMusic, Environment.SpecialFolderOption.DoNotVerify),
-            Environment.GetFolderPath(Environment.SpecialFolder.MyPictures, Environment.SpecialFolderOption.DoNotVerify),
-            Environment.GetFolderPath(Environment.SpecialFolder.MyVideos, Environment.SpecialFolderOption.DoNotVerify),
-            "",
-            ShellFolderPath.ComputerFolder.Value,
-            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolderOption.DoNotVerify),
-            "",
-            ShellFolderPath.RecycleBinFolder.Value
-        };
-
-        /// <summary>2833 (B5): the Places folders' display names, each asked on a thread of its own with a time limit,
-        /// so a folder that does not answer never holds the menu bar. Null for a folder that is not there (it is left
-        /// out, as before).</summary>
-        private static System.Threading.Tasks.Task<StaAnswer<string>[]> LookUpPlacesNames(string[] paths)
-        {
-            var work = paths.Select(path => (Func<string>)(() =>
-            {
-                if (string.IsNullOrEmpty(path)) return null;
-                using var folder = new ShellFolder(path, IntPtr.Zero, true, false);   // as before; its files are not listed here
-                return folder.Loaded ? folder.DisplayName : null;
-            })).ToList();
-            return StaWork.All(work, PlacesNameLimit);
+#if !RODAPE
+            if (e.OriginalSource == PlacesMenu) _filesMenu?.Opened();
+#endif
         }
-
-        // Roda change (7 Dec 2026, roadmap 3t): Cairo's Places menu brought back for the desktop build (Cairo Desktop,
-        // Apache-2.0, before 75807a7): the user's folders, This PC and Program Files, the Recycle Bin, then any items
-        // shell extensions add to RodaApplication.Places. Not used in RodaPE (the menu is collapsed there).
-        // 2833 (B5, 12 Dec 2026): the folders' names are looked up off the UI thread (started ahead, when the bar is set
-        // up), with a time limit; the menu is filled once they are in.
-        private async void PlacesMenu_Opened(object sender, RoutedEventArgs e)
-        {
-            if (isPlacesFoldersInitialized)
-            {
-#if !RODAPE
-                UpdateAndroidPlace();
-#endif
-                return;
-            }
-            if (isPlacesFoldersBuilding) return;
-            isPlacesFoldersBuilding = true;
-
-            try
-            {
-                var placesMenuItems = PlacesPaths();
-                var lookUp = placesNames ?? LookUpPlacesNames(placesMenuItems);
-                placesNames = null;
-                StaAnswer<string>[] names = await lookUp;
-                if (names.Length != placesMenuItems.Length) names = await LookUpPlacesNames(placesMenuItems);
-
-                PlacesMenu.Items.Clear();
-#if !RODAPE
-                _androidPlace = null;
-                _androidPlaceAfter = null;
-#endif
-
-                var boldItems = new string[]
-                {
-                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify),
-                    ShellFolderPath.ComputerFolder.Value
-                };
-
-                var openInWindowItems = new string[]
-                {
-                    ShellFolderPath.RecycleBinFolder.Value
-                };
-
-                bool allAnswered = true;
-                for (int i = 0; i < placesMenuItems.Length; i++)
-                {
-                    string path = placesMenuItems[i];
-                    if (string.IsNullOrEmpty(path))
-                    {
-                        PlacesMenu.Items.Add(new Separator());
-                        continue;
-                    }
-
-                    string name;
-                    bool answered = names[i].Answered;
-                    if (answered)
-                    {
-                        if (names[i].Value == null) continue;   // not there: left out, as before
-                        name = names[i].Value;
-                    }
-                    else
-                    {
-                        allAnswered = false;
-                        name = PathNames.LastPart(path);
-                        ShellLogger.Warning($"MenuBar: Places: {path} did not answer in {PlacesNameLimit.TotalSeconds:0} s; shown greyed");
-                    }
-
-                    var menuItem = new MenuItem
-                    {
-                        Header = name.Replace("_", "__"),
-                        FontWeight = boldItems.Contains(path) ? FontWeights.Bold : FontWeights.Normal,
-                        IsEnabled = answered
-                    };
-                    menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(!_settings.FoldersOpenDesktopOverlay || openInWindowItems.Contains(path) ? "OpenLocationInWindow" : "OpenLocation", ("Path", path));
-                    PlacesMenu.Items.Add(menuItem);
-#if !RODAPE
-                    if (i == 8) _androidPlaceAfter = menuItem;   // 2655A: Android storage goes after Program Files
-#endif
-                }
-
-                if (_rodaApplication.Places.Count > 0)
-                {
-                    PlacesMenu.Items.Add(new Separator());
-                    foreach (var placesMenuItem in _rodaApplication.Places)
-                    {
-                        var menuItem = new MenuItem { Header = placesMenuItem.Header };
-                        menuItem.Click += placesMenuItem.MenuItem_Click;
-                        PlacesMenu.Items.Add(menuItem);
-                    }
-                }
-
-                // A folder that did not answer is asked again at the next open.
-                isPlacesFoldersInitialized = allAnswered;
-#if !RODAPE
-                UpdateAndroidPlace();
-#endif
-            }
-            catch (Exception ex)
-            {
-                ShellLogger.Warning($"MenuBar: Places menu: {ex.Message}");
-            }
-            finally
-            {
-                isPlacesFoldersBuilding = false;
-            }
-        }
-
-#if !RODAPE
-        // Roda addition (10 Dec 2026, 2655A): "Android storage" in Places, once an Android app has been added: the
-        // Android room's shared storage (C:\Roda\Android\storage), opened in Explorer.
-        private MenuItem _androidPlace;
-        private MenuItem _androidPlaceAfter;
-
-        private void UpdateAndroidPlace()
-        {
-            string storage = AndroidRoomService.StorageFolder;
-            bool show = AndroidRoomService.Instance?.HasApps == true && System.IO.Directory.Exists(storage);
-            if (!show)
-            {
-                if (_androidPlace != null) PlacesMenu.Items.Remove(_androidPlace);
-                _androidPlace = null;
-                return;
-            }
-            if (_androidPlace != null) return;
-            _androidPlace = new MenuItem { Header = Roda.Machines.MachinesText.L("Android storage") };
-            _androidPlace.Click += (s, e) => _commandService.InvokeCommand("OpenLocationInWindow", ("Path", storage));
-            int at = _androidPlaceAfter != null ? PlacesMenu.Items.IndexOf(_androidPlaceAfter) + 1 : PlacesMenu.Items.Count;
-            PlacesMenu.Items.Insert(Math.Max(0, at), _androidPlace);
-        }
-#endif
 
         private void setupShadow()
         {

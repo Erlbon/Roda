@@ -2,12 +2,13 @@
 // The Programs menu's categories are stacked in a few columns under their amber headings, the columns filled evenly,
 // within the 768-pixel rule (the menu fits the screen's height without scrolling). This picks the fewest columns that
 // fit and splits the categories, in their order, so the tallest column is as short as it can be.
+// Moved here from Roda.AppGrabber (13 Dec 2026, 2910): the menus in boxes (MenuBoxes) fill their columns the same way.
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Roda.AppGrabber
+namespace Roda.Common
 {
     public static class ColumnPacker
     {
@@ -15,9 +16,10 @@ namespace Roda.AppGrabber
         /// Splits blocks of the given heights, in order, into columns. Uses the fewest columns whose tallest column is
         /// no taller than <paramref name="maxHeight"/> (at most <paramref name="maxColumns"/>; when even that does not
         /// fit, that many), and among the splits into that many columns the one with the shortest tallest column.
+        /// Never fewer than <paramref name="minColumns"/> while there are that many blocks.
         /// Returns, for each column, the indexes of its blocks.
         /// </summary>
-        public static List<List<int>> Pack(IReadOnlyList<double> heights, double maxHeight, int maxColumns)
+        public static List<List<int>> Pack(IReadOnlyList<double> heights, double maxHeight, int maxColumns, int minColumns = 1)
         {
             var result = new List<List<int>>();
             int n = heights?.Count ?? 0;
@@ -25,7 +27,7 @@ namespace Roda.AppGrabber
             maxColumns = Math.Max(1, Math.Min(maxColumns, n));
 
             int columns = maxColumns;
-            for (int k = 1; k <= maxColumns; k++)
+            for (int k = Math.Min(Math.Max(1, minColumns), maxColumns); k <= maxColumns; k++)
             {
                 if (Split(heights, k).Max(c => c.Sum(i => heights[i])) <= maxHeight) { columns = k; break; }
             }
