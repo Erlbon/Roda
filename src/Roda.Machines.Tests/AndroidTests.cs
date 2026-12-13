@@ -238,6 +238,10 @@ namespace Roda.Machines.Tests
             Assert.Equal(new[] { "org.example.calc" }, AndroidShortcuts.Packages(temp.Path));
             // written again (a newer version): the same file
             Assert.Equal(path, AndroidShortcuts.Write(app, exe, @"C:\Roda\Android", null, temp.Path));
+            // 2772A: the Roda folder moved; the prefix in its arguments follows once, and the app is still found
+            Assert.Equal(1, AndroidShortcuts.Rebase(@"C:\Roda", @"D:\Roda", temp.Path));
+            Assert.Equal(0, AndroidShortcuts.Rebase(@"C:\Roda", @"D:\Roda", temp.Path));
+            Assert.Equal("org.example.calc", AndroidShortcuts.PackageOf(path));
             AndroidShortcuts.Remove("org.example.calc", temp.Path);
             Assert.False(File.Exists(path));
             Assert.Null(AndroidShortcuts.Find("org.example.calc", temp.Path));
