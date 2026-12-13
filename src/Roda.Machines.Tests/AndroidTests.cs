@@ -133,6 +133,7 @@ namespace Roda.Machines.Tests
         }
     }
 
+    [Collection("Roda drive")]   // reads RodaDrive, which QemuCreateAndDeleteTests moves for a while
     public class WineDroidFinderTests
     {
         [Fact]
@@ -168,6 +169,7 @@ namespace Roda.Machines.Tests
         }
     }
 
+    [Collection("Roda drive")]
     public class AndroidShortcutTests
     {
         [Fact]

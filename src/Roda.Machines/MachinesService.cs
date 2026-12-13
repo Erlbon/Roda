@@ -34,6 +34,9 @@ namespace Roda.Machines
 
         public int RemoteDesktopPort { get; set; } = 3389;
 
+        /// <summary>The computers on the tailnet, or null when Tailscale is not installed, running and signed in.</summary>
+        public List<TailscalePeer> TailscalePeers { get; set; }
+
         public IEnumerable<Machine> All =>
             VirtualMachines.Concat(QemuMachines).Concat(Sandbox != null ? new[] { Sandbox } : Array.Empty<Machine>()).Concat(Wsl).Concat(Remote);
 
@@ -107,6 +110,7 @@ namespace Roda.Machines
                     try { snap.Qemu = QemuFinder.Find(Store.Data.QemuPath); } catch { }
                     snap.WhpxOn = Whpx.IsAvailable();
                     (snap.RemoteDesktopOn, snap.RemoteDesktopPort) = WindowsRemoteDesktop.Read();
+                    try { snap.TailscalePeers = Tailscale.Read(); } catch { }
                     _fullDone = true;
                 }
                 else
@@ -117,6 +121,7 @@ namespace Roda.Machines
                     snap.WhpxOn = old.WhpxOn;
                     snap.RemoteDesktopOn = old.RemoteDesktopOn;
                     snap.RemoteDesktopPort = old.RemoteDesktopPort;
+                    snap.TailscalePeers = old.TailscalePeers;
                 }
                 try
                 {

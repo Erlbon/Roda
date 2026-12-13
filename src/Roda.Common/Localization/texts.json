@@ -1415,6 +1415,17 @@
   "{0} was saved": "{0}이(가) 저장되었습니다"
  },
  "nb_NO": {
+  "Add as a remote desktop": "Legg til som eksternt skrivebord",
+  "Add as an SSH computer": "Legg til som SSH-datamaskin",
+  "Containers": "Beholdere",
+  "Copy address": "Kopier adressen",
+  "Fold the box": "Brett sammen boksen",
+  "Open an SSH session": "Åpne en SSH-økt",
+  "Open with Remote Desktop": "Åpne med Remote Desktop",
+  "up {0}": "oppe {0}",
+  "{0} min": "{0} min",
+  "{0} h {1} min": "{0} t {1} min",
+  "{0} d {1} h": "{0} d {1} t",
   "Add a remote desktop...": "Legg til et eksternt skrivebord...",
   "Add an SSH computer...": "Legg til en SSH-datamaskin...",
   "Browse...": "Bla gjennom...",
@@ -5946,6 +5957,8 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Online": "data (JSON field name in the output of tailscale status --json, Tailscale.cs)",
+  "Peer": "data (JSON field name in the output of tailscale status --json, Tailscale.cs)",
   "Quadrum": "name (Spoke-Quadrum remote protocol name in MachinesHost and MachineActions)",
   "authentication level:i:2": "data (Windows .rdp file setting line written by RemoteParse.RdpFileText, card 2566A)",
   "use multimon:i:1": "data (Windows .rdp file setting line written by RemoteParse.RdpFileText, card 2563A)",
