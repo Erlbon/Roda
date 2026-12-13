@@ -12,13 +12,14 @@
                   ToolTip="{Binding Path=(l10n:DisplayString.sMenuBar_OpenActionCenter)}"
                   ToolTipService.Placement="Bottom">
             <MenuItem.Header>
-                <!-- 9 Dec 2026 (Erlend: the old icon, a monitor, did not say what it does): a sidebar, a window with
-                     a panel on its right side, where the status panel opens -->
-                <Path Name="ActionCenterIcon"
-                      Data="M1.5,2.5 H16.5 V13.5 H1.5 Z M11,2.5 V13.5 M12.6,5 H15 M12.6,7.5 H15 M12.6,10 H15"
+                <!-- 2795B (12 Dec 2026): an arrow opens and closes the status panel; it sits just left of the rail, on the
+                     clock's line. It points left, the way the panel opens, and turns to point right while it is open. Two slanted
+                     strokes small at the thin line read as dark grey (Erlend, 12 Dec 2026), so it is drawn larger, at search's weight. -->
+                <Path Name="ActionCenterIcon" Data="M6,1 L1,7 L6,13"
                       Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
-                      StrokeThickness="1.5" deco:IconLine.Thin="True" Width="23" Height="20" Stretch="Uniform" SnapsToDevicePixels="True"
-                      VerticalAlignment="Center" Margin="10,0" />
+                      StrokeThickness="1.9" deco:IconLine.Thin="True" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                      Width="10" Height="18" Stretch="Uniform" SnapsToDevicePixels="True"
+                      VerticalAlignment="Center" Margin="10,0" RenderTransformOrigin="0.5,0.5" />
             </MenuItem.Header>
         </MenuItem>
     </Menu>

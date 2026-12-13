@@ -1,5 +1,5 @@
-// Roda addition (10 Dec 2026, cards 2613A, 2614B, 2615A). The status panel as a column down the right side: the widths of
-// its head and foot, where the bars end and when the head is full.
+// Roda addition (10 Dec 2026, cards 2613A, 2615A). The status panel down the right side: when the menu bar's right side
+// is full, and which screens it belongs on.
 using System;
 using Roda.Common;
 using Xunit;
@@ -8,41 +8,6 @@ namespace Roda.Settings.Tests
 {
     public class StatusColumnTests
     {
-        [Fact]
-        public void The_head_is_380_DIP_always_and_the_foot_150_closed_380_open() // 2614B
-        {
-            Assert.Equal(380, StatusColumn.HeadWidth);
-            Assert.Equal(150, StatusColumn.FootWidth(open: false, pinned: false));
-            Assert.Equal(380, StatusColumn.FootWidth(open: true, pinned: false));
-            Assert.Equal(380, StatusColumn.FootWidth(open: false, pinned: true));
-            Assert.Equal(380, StatusColumn.FootWidth(open: true, pinned: true));
-        }
-
-        [Fact]
-        public void The_foot_shows_words_only_when_it_is_wide() // 2614B
-        {
-            Assert.False(StatusColumn.FootShowsWords(false, false));
-            Assert.True(StatusColumn.FootShowsWords(true, false));
-            Assert.True(StatusColumn.FootShowsWords(false, true));
-        }
-
-        [Fact]
-        public void The_menu_bar_ends_where_the_column_begins() // 2613A
-        {
-            Assert.Equal(1646 - 380, StatusColumn.MenuBarContentWidth(1646));
-            Assert.Equal(0, StatusColumn.MenuBarContentWidth(300));
-        }
-
-        [Fact]
-        public void The_window_buttons_have_what_the_foot_leaves() // 2613A
-        {
-            Assert.Equal(1646 - 150, StatusColumn.WindowButtonsWidth(1646, false, false));
-            Assert.Equal(1646 - 380, StatusColumn.WindowButtonsWidth(1646, true, false));
-            // pinned, the bar loses the foot's open width instead of its closed one: 230 DIP more
-            Assert.Equal(230, StatusColumn.WindowButtonsWidth(1646, false, false) - StatusColumn.WindowButtonsWidth(1646, false, true));
-            Assert.Equal(0, StatusColumn.WindowButtonsWidth(100, true, true));
-        }
-
         [Fact]
         public void An_item_fits_while_the_head_has_room() // 2615A
         {
