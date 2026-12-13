@@ -15,19 +15,13 @@ namespace Roda.Commands
         public IRodaCommandInfo Info => _info;
 
         private readonly CheckThisPcCommandInfo _info = new CheckThisPcCommandInfo();
-        private readonly ISettingsUIService _settingsUIService;
-
-        public CheckThisPcCommand(ISettingsUIService settingsUIService)
-        {
-            _settingsUIService = settingsUIService;
-        }
 
         public bool Execute(params (string name, object value)[] parameters)
         {
             var host = ActionCentreHost.Instance;
             if (host == null) return false;
             host.OpenPanel();
-            VigilRunnerBridge.RunCheckThisPc(host.Center, () => _settingsUIService?.Show("spokes"));
+            VigilRunnerBridge.RunCheckThisPc(host.Center);
             return true;
         }
     }

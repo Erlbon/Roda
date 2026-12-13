@@ -63,6 +63,11 @@ namespace Roda.Common.Updates
             return new Version(v.Major, v.Minor, Math.Max(v.Build, 0));
         }
 
+        /// <summary>3024A: a look once a day, and one after each start: what a look finds is only in memory, so a
+        /// restarted Roda has nothing to show until it has looked.</summary>
+        public static bool LookIsDue(bool foundSinceStart, DateTime? lookedAt, DateTime now) =>
+            !foundSinceStart || lookedAt == null || now - lookedAt.Value >= TimeSpan.FromDays(1);
+
         /// <summary>True when the release is newer than the running Roda (major.minor.build).</summary>
         public static bool IsNewer(Version running, Version release)
         {

@@ -168,7 +168,7 @@ namespace Roda.ActionCentre
             obj.TryGetProperty(prop, out var el) && el.ValueKind == JsonValueKind.String ? el.GetString() : null;
 
         /// <summary>Runs "Check this PC" (2503C) in the background and posts the results to the status panel.</summary>
-        public static void RunCheckThisPc(AlertCenter center, Action openSpokes = null)
+        public static void RunCheckThisPc(AlertCenter center)
         {
             if (center == null) return;
             string exe = FindVigilExe();
@@ -179,10 +179,8 @@ namespace Roda.ActionCentre
                     Key = "vigil:check",
                     Source = "Vigil",
                     Title = "Spoke-Vigil is not installed",
-                    Message = "Install Spoke-Vigil from Settings > Spokes to run Check this PC.",
+                    Message = "Check this PC needs it, and it is not released yet.",
                     Colour = AlertColour.Neutral,
-                    ActionText = openSpokes != null ? "Open Spokes..." : null,
-                    Act = openSpokes,
                 };
                 center.Post(missing);
                 return;

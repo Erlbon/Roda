@@ -43,7 +43,7 @@ namespace Roda
             var bars = new CheckBox
             {
                 Content = new Label { Content = "Light and dark bars follow the time of day (light 10-16, dark the rest)" },
-                ToolTip = "Like the light/dark switch: Windows' own light/dark mode goes with it, and Roda takes the theme from the \"when light\" or \"when dark\" list in Appearance on the General page.",
+                ToolTip = "Like the light/dark switch: Windows' own light/dark mode goes with it, and Roda takes the theme from the \"when light\" or \"when dark\" list on the Look page.",
                 IsChecked = DayCycle.IsOn(_settings.BarsFollowDay, shell),
             };
             bars.Click += (s, e) => _settings.BarsFollowDay = bars.IsChecked == true;

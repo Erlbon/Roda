@@ -309,7 +309,7 @@ namespace Roda.MenuBar
         // This window reads what is there again when it comes back to the front.
         private void GetRodasQemu()
         {
-            if (Roda.MenuBar.Spokes.SpokeManager.ShowPage == null) { Status(L("Roda's Spokes page could not be opened.")); return; }
+            if (Roda.MenuBar.Spokes.SpokeManager.ShowPage == null) { Status(L("Roda and its parts could not be opened.")); return; }
             Status(null);
             Roda.MenuBar.Spokes.SpokeManager.ShowPage("qemu");
         }
