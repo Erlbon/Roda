@@ -158,7 +158,7 @@ namespace Roda
             Rect(0, MenuH - 1, W, 1, line);
             Text(18, 7, "◎ Roda", text, 17, true);
             Text(120, 7, "Programs", text, 17);
-            Text(222, 7, "Files", text, 17);   // 2993A (13 Dec 2026): was Places
+            Text(222, 7, "Files", text, 17);   // 3003A (13 Dec 2026): was Places
             Text(310, 7, "Settings", text, 17);   // 2040A (7 Dec 2026)
             Text(418, 7, "▤ Projects", text, 17);
             Text(1250, 6, "📷", text, 17);

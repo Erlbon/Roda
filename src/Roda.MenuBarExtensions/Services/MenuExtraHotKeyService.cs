@@ -16,6 +16,9 @@ namespace Roda.MenuBarExtensions.Services
         private HotKey _searchHotKey;
         private HotKey _centreSearchHotKey;
         private HotKey _actionCentreHotKey;
+#if !RODAPE
+        private HotKey _clipboardHotKey;
+#endif
 
         private readonly IRodaApplication _rodaApplication;
         private readonly ICommandService _commandService;
@@ -58,6 +61,13 @@ namespace Roda.MenuBarExtensions.Services
                     RegisterActionCentreHotKey();
                     RegisterCalendarHotKey();   // 2640A: the calendar key follows the status panel
                     break;
+#if !RODAPE
+                case nameof(_settings.EnableClipboardHistory):
+                case nameof(_settings.EnableClipboardHotKey):
+                case nameof(_settings.ClipboardHotKey):
+                    RegisterClipboardHotKey();
+                    break;
+#endif
             }
         }
 
@@ -67,6 +77,9 @@ namespace Roda.MenuBarExtensions.Services
             RegisterSearchHotKey();
             RegisterCentreSearchHotKey();
             RegisterActionCentreHotKey();
+#if !RODAPE
+            RegisterClipboardHotKey();
+#endif
         }
 
         private void RegisterCalendarHotKey()
@@ -133,6 +146,28 @@ namespace Roda.MenuBarExtensions.Services
                 HotKeyStatus.Report(HotKeyStatus.ActionCentre, _actionCentreHotKey);
             });
         }
+
+#if !RODAPE
+        // Roda addition (13 Dec 2026, 1643A, 2921A): Win+V clipboard history shortcut (desktop build only).
+        private void RegisterClipboardHotKey()
+        {
+            _rodaApplication.Dispatch(() =>
+            {
+                HotKeyManager.UnregisterHotKey(_clipboardHotKey);
+                _clipboardHotKey = null;
+                if (_settings.EnableClipboardHistory && _settings.EnableClipboardHotKey)
+                {
+                    _clipboardHotKey = HotKeyManager.RegisterHotKey(_settings.ClipboardHotKey, OnToggleClipboard, Roda.Common.Localization.DisplayString.sKeys_Clipboard);
+                }
+                HotKeyStatus.Report(HotKeyStatus.Clipboard, _clipboardHotKey);
+            });
+        }
+
+        private void OnToggleClipboard(HotKey obj)
+        {
+            Clipboard.ClipboardService.Instance?.TogglePopup(fromHotKey: true);
+        }
+#endif
 
         private void OnToggleCalendar(HotKey obj)
         {

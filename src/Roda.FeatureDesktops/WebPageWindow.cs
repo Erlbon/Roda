@@ -460,7 +460,12 @@ namespace Roda.FeatureDesktops
                 CoreWebView2ContextMenuItem copy = env.CreateContextMenuItem("Copy address of this page", null, CoreWebView2ContextMenuItemKind.Command);
                 copy.CustomItemSelected += (s, a) => Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    try { Clipboard.SetText(Address); } catch (Exception ex) { Debug.WriteLine("Web page: copy: " + ex.Message); }
+                    for (int i = 0; i < 6; i++)
+                    {
+                        try { Clipboard.SetDataObject(Address ?? "", true); break; }
+                        catch (System.Runtime.InteropServices.ExternalException) when (i < 5) { System.Threading.Thread.Sleep(60); }
+                        catch (Exception ex) { Debug.WriteLine("Web page: copy: " + ex.Message); break; }
+                    }
                 }));
                 e.MenuItems.Insert(Math.Min(3, e.MenuItems.Count), copy);
             }

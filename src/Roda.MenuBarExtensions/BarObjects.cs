@@ -36,6 +36,8 @@ namespace Roda.MenuBarExtensions
 #if !RODAPE
                 // 2891B, 2892A (13 Dec 2026): Logitech mice and keyboards; hidden while no device answers
                 case BarObject.Mouse: return Settings.Instance.EnableMenuExtraMouse ? new MouseMenu() : null;
+                // 1643A, 2920A (13 Dec 2026): clipboard history button (rail by default, movable to menu bar)
+                case BarObject.Clipboard: return Settings.Instance.EnableClipboardHistory ? ClipboardButton() : null;
 #endif
                 // 2553A (10 Dec 2026): the status panel's three buttons, for the menu bar (the panel keeps its own buttons)
                 case BarObject.LightDark:
@@ -55,6 +57,18 @@ namespace Roda.MenuBarExtensions
             }
         }
 
+#if !RODAPE
+        /// <summary>Clipboard history button: opens Roda's clipboard pop-up (1643A, 2990A).</summary>
+        private static Button ClipboardButton()
+        {
+            var icon = BarObjectUi.CreateIcon(BarObject.Clipboard, 22, "RodaBarText");
+            var button = new Button { Content = icon, ToolTip = BarObjectUi.Name(BarObject.Clipboard) };
+            System.Windows.Automation.AutomationProperties.SetName(button, BarObjectUi.Name(BarObject.Clipboard));
+            button.SetResourceReference(FrameworkElement.StyleProperty, "StripButton");
+            button.Click += (s, e) => Clipboard.ClipboardService.Instance?.TogglePopup(fromHotKey: false);
+            return button;
+        }
+#endif
         /// <summary>Wraps an object's control for the menu bar and gives it its two ways to move (1765).</summary>
         public static UserControl ForMenuBar(BarObject o, UIElement live, bool innerFirst = false)
         {

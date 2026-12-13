@@ -194,7 +194,7 @@ Detail rows: [section 3g](#3g-from-the-feature-go-through-5-dec-2026-cards-1611-
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 1629B | Menu-bar search box becomes the launcher: programs, files, sums, commands; Alt+Space grows it | large | Part built | Alt+Space opens the search in the centre of the screen, and sums are worked out (3ak). Missing: learning what you pick (Launchy's feel), and saying which program holds Alt+Space when another one does | - |
-| 1643A | Roda's own clipboard history | medium | Not built | Not found | "First a GitHub survey of open-source clipboard managers" |
+| 1643A | Roda's own clipboard history | medium | Built | VM / live check | - |
 | 1653A | Screen readers and keyboard-only use | medium | Part built | Some work exists (`AccessibleNames.cs`, `AccessibleBorder.cs`, names on controls); no full pass | "before a release that is called finished" |
 | 1611B | Alt+Tab: check in the VM what Windows shows without Explorer, then decide | small | Not built | Test only | VM round |
 
@@ -636,7 +636,7 @@ Erlend went through every feature against the Windows 11 shell. Changes from his
 |---|---|---|---|
 | 1621B | Pinned programs taken off RodaBar ("if it is just pinned icons, then forget them"). The keep-on-top pin on title bars (854A) stays. 873 and 932 are dropped with them | small | **Done 5 Dec** (this commit). The vertical dock on the left became the app bar (1798A, section 3i) |
 | 1629B | The menu-bar search box becomes the launcher: programs, files, sums, commands. Alt+Space grows it into a big view that fits the screen (a mockup first). It should keep some of Launchy's feel: a few letters and Enter, and it learns what you pick. Roda claims Alt+Space as soon as it starts. If another program already holds the key (the Gemini, ChatGPT or Claude app, for example), Roda says which one, so its shortcut can be changed in that program's settings | large | Flow Launcher (MIT) as reference. Launchy (GPL) for the feel only, no code |
-| 1643A | Roda's own clipboard history (896), local only: text and pictures, search, pinned items. Not tied to Windows' Win+V. First a GitHub survey of open-source clipboard managers | medium | PearUI `Core/ClipboardHistory.cs` (MIT) is one source |
+| 1643A | Roda's own clipboard history (896), local only: text, images, and copied files; search, pinned items, Undo bar, privacy filter. Plain RFC-4180 `history.csv` + `blobs/` in `RodaFolder.Clipboard`. Desktop build only (2990A–2997A, answered as 2920A–2927A, 13 Dec 2026) | medium | **Built 13 Dec 2026** (`src/Roda.Clipboard`, `src/Roda.Clipboard.Tests`, `src/Roda.MenuBarExtensions/Clipboard`); selectively ported patterns from `Jeric-X/SyncClipboard` (MIT, without LGPL `SharpHook`/`Magick.NET`) |
 | 1637 | Bluetooth (891) and brightness (892) are Planned, in the action centre (1761); media keys (893) stays Later | - | - |
 | 1652A | Follow the Windows light/dark setting (496's first part) | small | Done 6 Dec (1875B, section 3o) |
 | 1653A | Screen readers and keyboard-only use (497), before a release that is called finished | medium | - |
@@ -1867,7 +1867,7 @@ Erlend asked for a critical review of the Machines menu and its windows (13 Dec 
 | 2920A | An image on a network or USB disk: "Tell the user that we need to copy it to the roda folder to be able to run it." Reading: the size is shown and nothing is copied without a yes. Not checked: how Windows tells a USB hard disk from an internal one; USB hard disks may report as fixed disks | medium | - |
 | 2937B | The branch `claude/qemu-update-button` (an update button in the QEMU settings window, which is leaving) stays until the Tools box is built, then is dropped. The Tools box is built (slice 1 and 2); the branch held one commit main does not (the button text). **Done:** the remote branch was deleted on 13 Dec 2026, 12:57, on Erlend's yes; commit `1a88766d` is left only in the local repository | - | - |
 
-## 3ar. Decided: the Files menu, in blocks side by side (13 Dec 2026, questions 2990-2993)
+## 3ar. Decided: the Files menu, in blocks side by side (13 Dec 2026, questions 3000-3003)
 
 Erlend, 13 Dec 2026: "We want to do horisontal block menus for Documents, Machines and Windows Settings". "Documents" is
 the folder button, Places in the code. Decision page https://claude.ai/artifact/FanVRGvFgqNaVmmZgesaZc (outside the
@@ -1877,16 +1877,17 @@ possible." and "2913A". 2911 (Machines) is done by another session; 2912 (Settin
 the page's first options: the Recycle Bin is no use in a menu, since nothing can be dragged to it there; the bin was left
 out ("Leave the bin out"), and a catch-all box ("More places") is not wanted.
 
-**Old numbers** (13 Dec 2026): these questions were claimed as 2910-2919 on branch claude/stoic-wiles-5ddcb2, moved to
-2938-2947 and then to 2990-2999 on two merges with main, which had taken the earlier numbers first; new = first number
-+ 80, letters unchanged. The decision page and Erlend's answers above use the first numbers: 2910A → 2990A, 2911 → 2991
-(Machines, answered by 3aq), 2912 → 2992 (Settings, not answered), 2913A → 2993A. This section was 3aq on the branch.
+**Old numbers** (13 Dec 2026): these questions were claimed as 2910-2919 on branch claude/stoic-wiles-5ddcb2 and moved
+three times on merges with main, which had taken each range first (2938-2947, then 2990-2999, now 3000-3009); new = first
+number + 90, letters unchanged. The decision page and Erlend's answers above use the first numbers: 2910A → 3000A,
+2911 → 3001 (Machines, answered by 3aq), 2912 → 3002 (Settings, not answered), 2913A → 3003A. This section was 3aq on
+the branch.
 
 | Card | What | Size | Source |
 |---|---|---|---|
-| 2990A (changed) | The Places menu shows your files in boxes side by side: a Recent box with the newest files from all your folders, by date; then Downloads, Documents and Desktop, each with its subfolders (and their size) and its newest files. A line on top finds any file; This PC beside it. No Music, Pictures or Videos boxes, no Home, Program Files or Recycle Bin, no catch-all box | medium | - |
-| 2993A | The folder button is called Files (Norwegian "Filer") | small | - |
-| (with 2990) | Boxes in a menu fill two columns at least, evenly, the last box in each column stretched so the columns end on one line; more columns when the screen's height needs them. Up and Down run through the lines in order, Left and Right jump between columns. The same rule as the Roda menu's answer of 13 Dec 2026 (its own branch; on main 2900-2909 are other cards), for every menu in boxes that asks for it | small | `MenuBoxes` |
+| 3000A (changed) | The Places menu shows your files in boxes side by side: a Recent box with the newest files from all your folders, by date; then Downloads, Documents and Desktop, each with its subfolders (and their size) and its newest files. A line on top finds any file; This PC beside it. No Music, Pictures or Videos boxes, no Home, Program Files or Recycle Bin, no catch-all box | medium | - |
+| 3003A | The folder button is called Files (Norwegian "Filer") | small | - |
+| (with 3000) | Boxes in a menu fill two columns at least, evenly, the last box in each column stretched so the columns end on one line; more columns when the screen's height needs them. Up and Down run through the lines in order, Left and Right jump between columns. The same rule as the Roda menu's answer of 13 Dec 2026 (its own branch; on main 2900-2909 are other cards), for every menu in boxes that asks for it | small | `MenuBoxes` |
 | (after the VM test) | Erlend, 13 Dec 2026, "Yes, all menus": in every Roda menu, the line chosen with the keys is lit as the line under the mouse is. Before, only the mouse lit a line, so the keys moved without showing where | small | `Themes/Default.xaml` |
 
 ## 4. Later (ask again when this list is planned)

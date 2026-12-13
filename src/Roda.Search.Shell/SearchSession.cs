@@ -357,8 +357,8 @@ namespace Roda.Search.Shell
 
         private void CopyAnswer(string copy)
         {
-            try { Clipboard.SetText(copy); }
-            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not copy: " + ex.Message); }
+            if (!Roda.Common.ClipboardWrite.TrySetText(copy))
+                ShellLogger.Warning($"{_logName}: could not copy because the clipboard stayed busy.");
         }
 
         // Roda addition (11 Dec 2026, 1629B; Erlend: "add switching to open windows by name"): open windows whose
@@ -455,8 +455,8 @@ namespace Roda.Search.Shell
                     ClockHub.ShowTasks?.Invoke();   // the status panel opens on the list, with the new task in it
                     break;
                 default:
-                    try { Clipboard.SetText(request.CopyText); }
-                    catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not copy: " + ex.Message); }
+                    if (!Roda.Common.ClipboardWrite.TrySetText(request.CopyText))
+                        ShellLogger.Warning($"{_logName}: could not copy because the clipboard stayed busy.");
                     break;
             }
         }
