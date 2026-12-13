@@ -132,6 +132,8 @@ namespace Roda.Machines
                 var run = ReadRunInfo(folder);
                 m.SpicePort = run?.SpicePort ?? 0;
                 m.VncPort = run?.VncPort ?? 0;
+                m.Started = run?.Started;
+                m.MemoryBytes = QemuProcess.WorkingSet(pid);
                 try
                 {
                     using var qmp = QmpClient.Connect(Path.Combine(folder, QemuMachineConfig.QmpName), TimeSpan.FromSeconds(2));

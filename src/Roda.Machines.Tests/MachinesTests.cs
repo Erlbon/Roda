@@ -508,6 +508,100 @@ namespace Roda.Machines.Tests
         }
     }
 
+    // Slice 3 (13 Dec 2026): Containers, the Tailscale box, running time and memory, folding boxes.
+    public class SliceThreeTests
+    {
+        private const string TailnetJson = @"{""BackendState"":""Running"",""Self"":{""HostName"":""this-pc"",""Online"":true},
+            ""Peer"":{""a"":{""HostName"":""nas"",""DNSName"":""nas.example.ts.net."",""OS"":""linux"",""Online"":true,""TailscaleIPs"":[""100.64.0.5"",""fd7a::5""]},
+                      ""b"":{""HostName"":""laptop"",""DNSName"":""laptop.example.ts.net."",""OS"":""windows"",""Online"":false,""TailscaleIPs"":[""100.64.0.9""]}}}";
+
+        private static Machine Wsl(string name, int version) =>
+            new Machine { Id = "wsl:" + name, Kind = MachineKind.Wsl, InternalName = name, State = MachineState.Off, WslVersion = version };
+
+        private static Machine Remote(string address, string protocol = "ssh") =>
+            new Machine { Id = "remote:" + address, Kind = protocol == "rdp" ? MachineKind.Rdp : MachineKind.Ssh, InternalName = address, Remote = new RemoteComputer { Protocol = protocol, Name = address, Address = address } };
+
+        [Fact]
+        public void WslOneSitsWithTheContainersAndWslTwoStaysAVirtualMachine()
+        {
+            var snap = new MachinesSnapshot { Wsl = { Wsl("old", 1), Wsl("new", 2) } };
+            var view = MachinesPanelModel.Build(snap, new MachinesData(), null);
+            Assert.Equal(new[] { "new" }, view.Boxes.Single(b => b.Kind == PanelBoxKind.VirtualMachines).Lines.Select(l => l.Machine.InternalName));
+            var container = view.Boxes.Single(b => b.Kind == PanelBoxKind.Containers).Lines.Single();
+            Assert.Equal("old", container.Machine.InternalName);
+            Assert.Equal("WSL 1", container.Marks.Single());
+        }
+
+        [Fact]
+        public void TheTailnetIsReadAndAStoppedOrSignedOutTailscaleGivesNothing()
+        {
+            var peers = Tailscale.ParsePeers(TailnetJson);
+            Assert.Equal(new[] { "nas", "laptop" }, peers.Select(p => p.HostName));   // online first
+            Assert.Equal("nas.example.ts.net", peers[0].DnsName);
+            Assert.False(peers[1].Online);
+            Assert.Null(Tailscale.ParsePeers(@"{""BackendState"":""NeedsLogin"",""Peer"":{}}"));
+            Assert.Null(Tailscale.ParsePeers("not json"));
+            Assert.Null(Tailscale.ParsePeers(null));
+        }
+
+        [Theory]
+        [InlineData("nas", true)]
+        [InlineData("NAS:2222", true)]
+        [InlineData("nas.example.ts.net", true)]
+        [InlineData("100.64.0.5", true)]
+        [InlineData("nas2", false)]
+        [InlineData("", false)]
+        public void ASavedAddressIsAPeerByNameOrAddress(string saved, bool expected)
+        {
+            Assert.Equal(expected, Tailscale.ParsePeers(TailnetJson)[0].Matches(saved));
+        }
+
+        [Fact]
+        public void ASavedComputerOnTheTailnetTakesTheOnlineDotAndLeavesTheTailscaleBox()
+        {
+            var snap = new MachinesSnapshot { TailscalePeers = Tailscale.ParsePeers(TailnetJson), Remote = { Remote("nas"), Remote("elsewhere") } };
+            var view = MachinesPanelModel.Build(snap, new MachinesData(), null);
+            var outgoing = view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Lines;
+            var nas = outgoing.Single(l => l.Machine.InternalName == "nas");
+            Assert.True(nas.HasDot);
+            Assert.True(nas.On);
+            Assert.Contains("Tailscale", nas.Marks);
+            Assert.False(outgoing.Single(l => l.Machine.InternalName == "elsewhere").HasDot);
+            Assert.Equal(new[] { "laptop" }, view.Boxes.Single(b => b.Kind == PanelBoxKind.Tailscale).Lines.Select(l => l.Peer.HostName));
+        }
+
+        [Fact]
+        public void NoTailscaleBoxWithoutTailscaleOrWhenATagNarrowsThePanel()
+        {
+            Assert.DoesNotContain(MachinesPanelModel.Build(new MachinesSnapshot(), new MachinesData(), null).Boxes, b => b.Kind == PanelBoxKind.Tailscale);
+            var snap = new MachinesSnapshot { TailscalePeers = Tailscale.ParsePeers(TailnetJson) };
+            Assert.DoesNotContain(MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { Tag = "Work" }).Boxes, b => b.Kind == PanelBoxKind.Tailscale);
+            var found = MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { Search = "lapt" });
+            Assert.Equal("laptop", found.Boxes.Single(b => b.Kind == PanelBoxKind.Tailscale).Lines.Single().Peer.HostName);
+        }
+
+        [Fact]
+        public void AFoldedBoxIsMarkedAndTakesNoRoomInTheColumns()
+        {
+            var snap = new MachinesSnapshot { Wsl = { Wsl("new", 2), Wsl("other", 2) }, Remote = { Remote("a"), Remote("b"), Remote("c") } };
+            var data = new MachinesData { FoldedBoxes = { nameof(PanelBoxKind.Outgoing) } };
+            var view = MachinesPanelModel.Build(snap, data, null);
+            Assert.True(view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Folded);
+            Assert.False(view.Boxes.Single(b => b.Kind == PanelBoxKind.VirtualMachines).Folded);
+            Assert.NotEqual(view.Signature, MachinesPanelModel.Build(snap, new MachinesData(), null).Signature);
+        }
+
+        [Fact]
+        public void RunningTextSaysHowLongAndHowMuchMemoryWhereKnown()
+        {
+            var now = new DateTime(2026, 12, 13, 12, 0, 0);
+            Assert.Equal("up 5 min", RunningText.Of(new Machine { Started = now.AddMinutes(-5) }, now));
+            Assert.Equal("up 2 h 5 min, 2 GB", RunningText.Of(new Machine { Started = now.AddMinutes(-125), MemoryBytes = 2_000_000_000 }, now));
+            Assert.Equal("up 3 d 4 h", RunningText.Of(new Machine { Started = now.AddHours(-76) }, now));
+            Assert.Equal("", RunningText.Of(new Machine(), now));
+        }
+    }
+
     // Slice 2 (13 Dec 2026): the New machine window's facts, the programs a computer opens with, and Remote Desktop setup.
     public class SliceTwoTests
     {

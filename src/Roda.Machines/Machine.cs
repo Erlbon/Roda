@@ -72,6 +72,15 @@ namespace Roda.Machines
         /// <summary>For a running QEMU machine: QEMU's process id, or 0.</summary>
         public int ProcessId { get; set; }
 
+        /// <summary>For a WSL distribution: 1 or 2 (2928A: WSL 1 is not a virtual machine), or 0 when not read.</summary>
+        public int WslVersion { get; set; }
+
+        /// <summary>For a running machine: when it started, where the engine says (Hyper-V, QEMU); null otherwise (2924C).</summary>
+        public DateTime? Started { get; set; }
+
+        /// <summary>For a running machine: the memory it uses now, in bytes, where it is read (QEMU); 0 otherwise (2924C).</summary>
+        public long MemoryBytes { get; set; }
+
         /// <summary>A machine folder added from elsewhere (2631A; the menu line that added them went with 2916), not in C:\Roda\Machines.</summary>
         public bool AddedFolder { get; set; }
 
