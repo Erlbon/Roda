@@ -41,10 +41,8 @@ namespace Roda.MenuBar
             Grid.SetColumn(_centreMenu, 1);
 
             var right = new DockPanel { LastChildFill = true };
-            // 2613A: the right side is the status panel's head: a column 380 DIP wide at the screen's right edge, as wide
-            // as the panel under it, with the panel's own line on its left. The bar's own parts end where it begins.
-            _head = new Border { BorderThickness = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Right };
-            _head.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            // 2613A, 2789C: the right side ends where the status panel's rail begins, so its items stay clear of the rail.
+            _head = new Border { HorizontalAlignment = HorizontalAlignment.Right };
             DockPanel.SetDock(_head, Dock.Right);
             MenuExtrasHost.HorizontalAlignment = HorizontalAlignment.Right;
             _head.Child = MenuExtrasHost;
@@ -68,7 +66,16 @@ namespace Roda.MenuBar
             _settings.PropertyChanged += _headSettingsHandler;
             if (Screen.Primary) StatusColumn.HeadUsedWidth = () => MenuExtrasHost.ActualWidth;   // 2615A: how full the head is
             ActionCentreHost.Started += OnPanelStarted;
+            StatusColumn.Changed += OnColumnChanged;
         }
+
+        protected override System.IntPtr WndProc(System.IntPtr hwnd, int msg, System.IntPtr wParam, System.IntPtr lParam, ref bool handled)
+        {
+            StatusColumn.BarMessage(msg, lParam);   // 2788B: the rail goes back on top of the bar's end
+            return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
+        }
+
+        private void OnColumnChanged() => Dispatcher.BeginInvoke(new System.Action(updateHead));
 
         /// <summary>12 Dec 2026: the status panel starts from a queued step, after the menu bar has made its items (seen in
         /// the Roda-Test VM: "menu bar shown", then "action centre" 3 s later). The panel's button is made only when the
@@ -83,14 +90,15 @@ namespace Roda.MenuBar
         private Border _head;
         private System.ComponentModel.PropertyChangedEventHandler _headSettingsHandler;
 
-        /// <summary>2613A, 2614B: the head is 380 DIP wide where the column belongs: a full bar with a free right edge (the
-        /// panel lives there) and the action centre on. Elsewhere the right side is as wide as its items.</summary>
+        /// <summary>2789C, 2795B: where the status panel's rail runs down the right edge (a full bar with a free right edge and
+        /// the panel on), the right side ends where the rail begins: 60 DIP from the edge, and the whole panel's width
+        /// while it is open, so the arrow stays just left of the rail and can close it.</summary>
         private void updateHead()
         {
             if (_head == null) return;
             bool belongs = StatusColumn.BelongsOn(MenuBarItemSwitches.PanelOn(_settings), IsShortBar, IsFeatureBar, StatusColumn.RightEdgeIsFreeFor(Screen.DeviceName));
-            _head.Width = belongs ? StatusColumn.HeadWidth : double.NaN;
-            _head.BorderThickness = new Thickness(belongs ? 1 : 0, 0, 0, 0);
+            double rail = StatusColumn.IsOpen ? StatusColumn.PanelWidth : StatusColumn.RailWidth;
+            _head.Margin = new Thickness(0, 0, belongs ? rail : 0, 0);
         }
 
         private void closeCentre()
@@ -98,6 +106,7 @@ namespace Roda.MenuBar
             if (_headSettingsHandler != null) _settings.PropertyChanged -= _headSettingsHandler;
             _headSettingsHandler = null;
             ActionCentreHost.Started -= OnPanelStarted;
+            StatusColumn.Changed -= OnColumnChanged;
             if (Screen.Primary) StatusColumn.HeadUsedWidth = null;
         }
 

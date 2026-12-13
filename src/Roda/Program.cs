@@ -221,6 +221,7 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, ToggleCalendarCommand>();
                     services.AddSingleton<IRodaCommand, ToggleSearchCommand>();
                     services.AddSingleton<IRodaCommand, Roda.Taskbar.ShowDesktopCommand>(); // Roda change (card 499)
+                    services.AddSingleton<IRodaCommand, Roda.Taskbar.WindowListCommand>(); // 2789C: the rail's Window list
                 })
                 .ConfigureLogging((context, logging) =>
                 {

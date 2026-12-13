@@ -89,9 +89,6 @@ namespace Roda.Taskbar
             _settings = settings;
             _settings.PropertyChanged += Settings_PropertyChanged;   // Roda (3 Dec 2026, 841A, 842B): switches apply at once
             ApplyButtonNames();
-#if !RODAPE
-            StatusColumn.Changed += StatusColumn_Changed;   // 2614B: the foot widens while the status panel is open or pinned
-#endif
 
             DesiredHeight = BarHeight;
             ProcessScreenChanges = !Screen.Primary && !_settings.EnableMenuBarMultiMon;
@@ -100,6 +97,9 @@ namespace Roda.Taskbar
             listItems.ItemsSource = _entries;
             switchItems.ItemsSource = _entries;
             _entries.CollectionChanged += (s, e) => { UpdateCount(); UpdateEntryWidths(); };
+            // 2789C (13 Dec 2026): a press outside closes the list, but Closed comes later than the click on the rail's
+            // Window list button (seen in the Roda-Test VM), which then opened the list again; the press is the moment
+            Mouse.AddPreviewMouseDownOutsideCapturedElementHandler(listPopup, (s, e) => _popupClosedAt = DateTime.Now);
 
             if (MsWindows is INotifyCollectionChanged ncc)
             {
@@ -199,6 +199,9 @@ namespace Roda.Taskbar
                 handled = true;
                 return new IntPtr(NativeMethods.MA_NOACTIVATE);
             }
+#if !RODAPE
+            StatusColumn.BarMessage(msg, lParam);   // 2788B: the rail goes back on top of the bar's end
+#endif
             return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
         }
 
@@ -217,7 +220,6 @@ namespace Roda.Taskbar
                 TitleBarPins.Stop();    // the last bar to close takes the pins away
                 if (_settings != null) _settings.PropertyChanged -= Settings_PropertyChanged;
 #if !RODAPE
-                StatusColumn.Changed -= StatusColumn_Changed;
                 if (Roda.VirtualDesktops.DesktopService.Instance != null) Roda.VirtualDesktops.DesktopService.Instance.Changed -= Desktops_Changed;
 #endif
             }
@@ -470,10 +472,10 @@ namespace Roda.Taskbar
             // The window count stays beside the list icon; without the name it needs less room on its left.
             txtCount.Margin = show ? new Thickness(5, 0, 0, 0) : new Thickness(4, 0, 0, 0);
         }
-        /// <summary>Roda addition (10 Dec 2026, 2613A, 2614B): the three buttons at the right end are the foot of the status
-        /// panel's column: 150 DIP with the panel closed, 380 open or pinned, with a line on its left that joins the
-        /// panel's. Returns whether the buttons may show their words: closed, the foot is too narrow for them. RodaPE
-        /// keeps its bar as it was (always true).</summary>
+        /// <summary>Roda addition (10 Dec 2026, 2613A; the rail 12 Dec 2026, 2788B, 2789C): where the status panel's rail
+        /// runs down the right edge, the bar ends where the rail begins, and Show desktop and Window list are in the
+        /// rail's corner instead of here. Returns whether the buttons may show their words. RodaPE keeps its bar as it
+        /// was (always true).</summary>
         private bool ApplyFoot()
         {
 #if RODAPE
@@ -481,13 +483,20 @@ namespace Roda.Taskbar
 #else
             bool belongs = StatusColumn.BelongsOn(_settings?.EnableMenuExtraActionCenter ?? false, false, false,
                 Screen == null || StatusColumn.RightEdgeIsFreeFor(Screen.DeviceName));
-            foot.Width = belongs ? StatusColumn.FootWidth(StatusColumn.IsOpen, StatusColumn.IsPinned) : double.NaN;
-            foot.BorderThickness = new Thickness(belongs ? 1 : 0, 0, 0, 0);
-            return !belongs || StatusColumn.FootShowsWords(StatusColumn.IsOpen, StatusColumn.IsPinned);
+            foot.Margin = new Thickness(0, 0, belongs ? StatusColumn.RailWidth : 0, 0);
+            btnDesktop.Visibility = belongs ? Visibility.Collapsed : Visibility.Visible;
+            btnList.Visibility = btnDesktop.Visibility;
+            if (!belongs)
+            {
+                // the list opens over its own button again (ToggleWindowList placed it beside the rail)
+                listPopup.PlacementTarget = btnList;
+                listPopup.Placement = PlacementMode.Top;
+                listPopup.PlacementRectangle = Rect.Empty;
+            }
+            return true;
 #endif
         }
 
-        private void StatusColumn_Changed() => Dispatcher.BeginInvoke(new Action(ApplyButtonNames));
         #endregion
 
         private void UpdateCount()
@@ -665,6 +674,25 @@ namespace Roda.Taskbar
                 listPopup.IsOpen = true;
             }
             btnList.IsChecked = listPopup.IsOpen;
+        }
+
+        /// <summary>Roda addition (12 Dec 2026, 2789C): the status panel's rail has Window list in its corner; it opens
+        /// the primary screen's bar's list just left of the rail, level with the pointer, so the list never lies under the
+        /// rail. Called on the UI thread; false when no bar is open.</summary>
+        public static bool ToggleWindowList()
+        {
+            var bar = Bars.FirstOrDefault(b => b.Screen.Primary) ?? Bars.FirstOrDefault();
+            if (bar == null) return false;
+            // The press on the rail's button closed the open list (an outside click); the click, which arrives through
+            // the command a moment later, must not open it again.
+            if (DateTime.Now - bar._popupClosedAt < TimeSpan.FromSeconds(1)) return true;
+            double railLeft = bar.Screen.Bounds.Right / bar.DpiScale - StatusColumn.RailWidth;
+            double y = System.Windows.Forms.Control.MousePosition.Y / bar.DpiScale;
+            bar.listPopup.PlacementTarget = null;
+            bar.listPopup.Placement = PlacementMode.Left;
+            bar.listPopup.PlacementRectangle = new Rect(railLeft, y, 0, 0);
+            bar.ListToggle_Click(bar, null);
+            return true;
         }
 
         private void ListPopup_Closed(object sender, EventArgs e)

@@ -57,6 +57,7 @@ namespace Roda.MenuBar
                 case MenuBarItemOrder.ActionCentre: return "Status panel button";
                 case MenuBarItemOrder.WiFi: return "Wi-Fi";
                 case MenuBarItemOrder.Keyboard: return "Keyboard layout";
+                case MenuBarItemOrder.Mouse: return "Mouse and keyboard";
                 case MenuBarItemOrder.Clock: return "Clock";
                 case MenuBarItemOrder.Search: return "Search box";
                 case MenuBarItemOrder.LightDark: return "Light/dark";       // 2553A
@@ -64,6 +65,14 @@ namespace Roda.MenuBar
                 case MenuBarItemOrder.Dnd: return "Do not disturb";
                 default: return id;
             }
+        }
+
+        /// <summary>With the status panel on, the tick says "in the menu bar" (the panel otherwise).</summary>
+        private static void PlaceSwitch(MenuBarItemSwitch sw, Settings s, BarObject o)
+        {
+            sw.Kind = MenuBarItemSwitchKind.Place;
+            sw.On = Placements.Parse(s.ActionCentrePlacements).IsInMenuBar(o);
+            sw.Set = v => Move(s, o, v ? BarPlace.MenuBar : BarPlace.Panel);
         }
 
         public static List<MenuBarItemSwitch> For(Settings s)
@@ -76,10 +85,13 @@ namespace Roda.MenuBar
                 switch (id)
                 {
                     case MenuBarItemOrder.Tray:
-                        sw.On = s.EnableSysTray; sw.Set = v => s.EnableSysTray = v; break;
+                        sw.On = s.EnableSysTray; sw.Set = v => s.EnableSysTray = v;
+                        if (panel && s.EnableSysTray) PlaceSwitch(sw, s, BarObject.Tray);   // 12 Dec 2026: in the rail otherwise
+                        break;
                     case MenuBarItemOrder.Camera:
                         sw.On = s.EnableMenuExtraScreenGrab; sw.Set = v => s.EnableMenuExtraScreenGrab = v;
                         if (!s.EnableScreenGrabber) { sw.Available = false; sw.Note = "the screen grabber is off"; }
+                        else if (panel && s.EnableMenuExtraScreenGrab) PlaceSwitch(sw, s, BarObject.Camera);
                         break;
                     case MenuBarItemOrder.ActionCentre:
                         sw.On = s.ShowActionCentreButton; sw.Set = v => s.ShowActionCentreButton = v; break;
@@ -87,25 +99,26 @@ namespace Roda.MenuBar
                         sw.On = s.EnableMenuExtraKeyboardLayout; sw.Set = v => s.EnableMenuExtraKeyboardLayout = v;
                         // 7 Dec 2026: with the action centre on, the tick says "in the menu bar" (the panel otherwise),
                         // like Wi-Fi and volume; the item is on in the panel unless its own setting is off
-                        if (panel && s.EnableMenuExtraKeyboardLayout)
+                        if (panel && s.EnableMenuExtraKeyboardLayout) PlaceSwitch(sw, s, BarObject.Keyboard);
+                        break;
+                    case MenuBarItemOrder.Mouse:   // 2891B (13 Dec 2026): as the keyboard layout item
+                        sw.On = s.EnableMenuExtraMouse; sw.Set = v => s.EnableMenuExtraMouse = v;
+                        if (panel && s.EnableMenuExtraMouse)
                         {
                             sw.Kind = MenuBarItemSwitchKind.Place;
-                            sw.On = Placements.Parse(s.ActionCentrePlacements).IsInMenuBar(BarObject.Keyboard);
-                            sw.Set = v => Move(s, BarObject.Keyboard, v ? BarPlace.MenuBar : BarPlace.Panel);
+                            sw.On = Placements.Parse(s.ActionCentrePlacements).IsInMenuBar(BarObject.Mouse);
+                            sw.Set = v => Move(s, BarObject.Mouse, v ? BarPlace.MenuBar : BarPlace.Panel);
                         }
                         break;
                     case MenuBarItemOrder.Clock:
                         sw.On = s.EnableMenuExtraClock; sw.Set = v => s.EnableMenuExtraClock = v; break;
                     case MenuBarItemOrder.Search:
-                        sw.On = s.EnableMenuExtraSearch; sw.Set = v => s.EnableMenuExtraSearch = v; break;
+                        sw.On = s.EnableMenuExtraSearch; sw.Set = v => s.EnableMenuExtraSearch = v;
+                        if (panel && s.EnableMenuExtraSearch) PlaceSwitch(sw, s, BarObject.Search);
+                        break;
                     default:
                         if (!Enum.TryParse(id, out BarObject o)) continue;
-                        if (panel)
-                        {
-                            sw.Kind = MenuBarItemSwitchKind.Place;
-                            sw.On = Placements.Parse(s.ActionCentrePlacements).IsInMenuBar(o);
-                            sw.Set = v => Move(s, o, v ? BarPlace.MenuBar : BarPlace.Panel);
-                        }
+                        if (panel) PlaceSwitch(sw, s, o);
                         else if (o == BarObject.WiFi)
                         {
                             sw.On = s.EnableMenuExtraNetwork; sw.Set = v => s.EnableMenuExtraNetwork = v;
@@ -159,7 +172,7 @@ namespace Roda.MenuBar
             nameof(Settings.EnableMenuExtraClock), nameof(Settings.EnableMenuExtraSearch),
             nameof(Settings.EnableMenuExtraVolume), nameof(Settings.EnableMenuExtraNetwork),
             nameof(Settings.EnableSysTray), nameof(Settings.EnableMenuExtraScreenGrab), nameof(Settings.EnableScreenGrabber),
-            nameof(Settings.ShowActionCentreButton), nameof(Settings.EnableMenuExtraKeyboardLayout),
+            nameof(Settings.ShowActionCentreButton), nameof(Settings.EnableMenuExtraKeyboardLayout), nameof(Settings.EnableMenuExtraMouse),
             nameof(Settings.MenuBarItemOrder), nameof(Settings.MenuBarScreenModes), nameof(Settings.EnableMenuBarMultiMon),
             nameof(Settings.ClockFaces), nameof(Settings.ClockCounts), nameof(Settings.WorldClocks)
         };

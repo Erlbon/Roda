@@ -16,6 +16,7 @@ namespace Roda.ActionCentre
         private readonly ShellManager _shell;
         private readonly string _owner;
         private readonly Action<EdgeStrip> _prepare;
+        private readonly double _restWidthDip;
 
         public PanelSide Side { get; }
         public List<EdgeStrip> Strips { get; } = new List<EdgeStrip>();
@@ -25,9 +26,11 @@ namespace Roda.ActionCentre
 
         /// <param name="owner">For log lines ("Action centre", "App bar").</param>
         /// <param name="prepare">Called for each new strip before it is shown (may be null).</param>
-        public EdgeStripSet(ShellManager shell, PanelSide side, string owner, Action<EdgeStrip> prepare = null)
+        /// <param name="restWidthDip">The strips' width while nothing is pinned: the borderline, or the status panel's rail.</param>
+        public EdgeStripSet(ShellManager shell, PanelSide side, string owner, Action<EdgeStrip> prepare = null, double restWidthDip = EdgeStrip.StripWidthDip)
         {
             _shell = shell;
+            _restWidthDip = restWidthDip;
             Side = side;
             _owner = owner;
             _prepare = prepare;
@@ -63,7 +66,7 @@ namespace Roda.ActionCentre
             {
                 try
                 {
-                    var strip = new EdgeStrip(_shell.AppBarManager, _shell.ExplorerHelper, _shell.FullScreenHelper, s, Side);
+                    var strip = new EdgeStrip(_shell.AppBarManager, _shell.ExplorerHelper, _shell.FullScreenHelper, s, Side, _restWidthDip);
                     _prepare?.Invoke(strip);
                     strip.PointerEntered += s => StripEntered?.Invoke(s);
                     strip.Show();
@@ -86,7 +89,7 @@ namespace Roda.ActionCentre
 
         /// <summary>The pin widens the current strip to the panel (programs end at the panel, 1796A); unpinning narrows it.</summary>
         public void SetPinned(bool pinned, double panelWidthDip) =>
-            Current?.SetReservedWidth(pinned ? panelWidthDip : EdgeStrip.StripWidthDip);
+            Current?.SetReservedWidth(pinned ? panelWidthDip : _restWidthDip);
 
         /// <summary>The strip the pointer is in (between the menu bar and RodaBar), or null.</summary>
         public EdgeStrip Hit(System.Drawing.Point p) => Strips.FirstOrDefault(s => EdgeGeometry.InStrip(s.Bounds, s.WorkArea, p));

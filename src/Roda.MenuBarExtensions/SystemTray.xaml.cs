@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using Roda.Application.Interfaces;
@@ -23,11 +24,20 @@ namespace Roda.MenuBarExtensions
 
         public ObservableCollection<NotifyIcon> PromotedIcons { get; private set; }
 
-        public SystemTray(IMenuBar host, NotificationArea notificationArea, Settings settings)
+        /// <summary>One above the other, for the status panel's rail (12 Dec 2026); side by side in the menu bar.</summary>
+        private readonly bool _vertical;
+
+        /// <summary>Every icon shown, no fold: the rail always (Erlend, 13 Dec 2026: "remove the fold and show every
+        /// icon"; the rail has the height), the menu bar when the setting says so.</summary>
+        private bool AlwaysExpanded => _vertical || _settings.SysTrayAlwaysExpanded;
+
+        public SystemTray(IMenuBar host, NotificationArea notificationArea, Settings settings, bool vertical = false)
         {
             PromotedIcons = new ObservableCollection<NotifyIcon>();
+            _vertical = vertical;
 
             InitializeComponent();
+            if (vertical) StackVertically();
             
             _notificationArea = notificationArea;
             _settings = settings;
@@ -36,8 +46,12 @@ namespace Roda.MenuBarExtensions
 
             ((INotifyCollectionChanged)PinnedItems.Items).CollectionChanged += PinnedItems_CollectionChanged;
             ((INotifyCollectionChanged)UnpinnedItems.Items).CollectionChanged += UnpinnedItems_CollectionChanged;
+            // 12 Dec 2026: a tray made when the icons are already there (the menu bar's when it is made again) got
+            // their list before it listened: the fold and the gap are set once now
+            PinnedItems_CollectionChanged(null, null);
+            SetToggleVisibility();
 
-            if (_settings.SysTrayAlwaysExpanded)
+            if (AlwaysExpanded)
             {
                 PromotedItems.Visibility = Visibility.Collapsed;
                 UnpinnedItems.Visibility = Visibility.Visible;
@@ -47,6 +61,18 @@ namespace Roda.MenuBarExtensions
             {
                 _notificationArea.Initialize();
             }
+        }
+
+        private void StackVertically()
+        {
+            Height = double.NaN;
+            Margin = new Thickness(0, 4, 0, 4);
+            TrayRow.Orientation = Orientation.Vertical;
+            var column = new FrameworkElementFactory(typeof(StackPanel));
+            column.SetValue(StackPanel.OrientationProperty, Orientation.Vertical);
+            column.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            var panel = new ItemsPanelTemplate(column);
+            foreach (var items in new[] { UnpinnedItems, PromotedItems, PinnedItems }) items.ItemsPanel = panel;
         }
 
         public void SetTrayHostSizeData()
@@ -61,7 +87,8 @@ namespace Roda.MenuBarExtensions
         private void PinnedItems_CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
             // Roda change (12 Dec 2026, 1761): Windows' doubles of Roda's own items are hidden, so they do not count
-            if (PinnedItems.Items.OfType<NotifyIcon>().Any(i => !TrayDoublesNow.IsDouble(i)))
+            // the rail shows every icon as one column, with no gap between pinned and the rest
+            if (!_vertical && PinnedItems.Items.OfType<NotifyIcon>().Any(i => !TrayDoublesNow.IsDouble(i)))
             {
                 PinnedItems.Margin = new Thickness(16, 0, 0, 0);
             }
@@ -152,7 +179,7 @@ namespace Roda.MenuBarExtensions
 
         private void SetToggleVisibility()
         {
-            if (_settings.SysTrayAlwaysExpanded)
+            if (AlwaysExpanded)
             {
                 return;
             }
@@ -198,7 +225,7 @@ namespace Roda.MenuBarExtensions
                 return;
             }
 
-            if (e.PropertyName != "SysTrayAlwaysExpanded")
+            if (e.PropertyName != "SysTrayAlwaysExpanded" || _vertical)
             {
                 return;
             }
