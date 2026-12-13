@@ -104,6 +104,20 @@ Detail rows: [section 3aq](#3aq-decided-yes-the-machines-panel-13-dec-2026-cards
 | 2970B-2981A | Edit mode; pins; the small buttons; databases and file servers with their programs; the File transfer box; box colours (details in section 3aq, "Slice 4") | large | Built, slice 4 | Not run live. Programs' command lines for SSMS, DBeaver and WinSCP were written from the makers' pages and not tried against the programs. The Programs menu took the colour setting on branch `claude/programs-box-colours` (2979B) | - |
 | 2937B | The branch `claude/qemu-update-button` stays until the Tools box is built, then is dropped | - | Done | The branch was deleted on 13 Dec 2026, 12:57, on Erlend's yes; commit `1a88766d` is left only in the local repository | - |
 
+### Section 3as: Roda settings, the setup and the Roda menu, cleared up (13 Dec 2026, cards 3010-3013, 3020-3024)
+
+Detail rows: [section 3as](#3as-decided-roda-settings-the-setup-and-the-roda-menu-cleared-up-13-dec-2026-cards-3010-3013-3020-3024). Added on 13 Dec 2026 when decided.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3020A, 3021A | The setup is one page (Roda's folder when not set, then Install), starts Roda at sign-in beside Windows and always starts it; the Start-menu folder drops "Make Roda my shell" | medium | Not built | All of it | - |
+| 3022B (changed), 3023A, 3024A | The Roda menu: the Roda card on top, Roda / Tools / This PC boxes in two columns; power also in the lower-right corner; Roda looks once a day and says so with a mark and a line | medium | Not built | All of it | - |
+| 3010A | Each part's settings on its own right-click; Roda settings keeps five pages: Look, Keys, Starting Roda, Roda and its parts, AI | large | Not built | All of it | - |
+| 3011A | One page, Roda and its parts: Roda first, then every part, one Update all, one "last looked" | medium | Not built | All of it | - |
+| 3012A | "When you sign in": Windows only, Roda beside Windows, Roda as your desktop, in three cards; Roda's folder under it; one switch in place of the tick and both shell switches | medium | Not built | All of it | - |
+| 3013A | The expert lines go and Roda decides; only the developer channel stays | small | Not built | All of it | - |
+| (3010-3013, handled in code) | Dead settings removed, no restart box, one notification-area switch, the Space key, lines that cannot apply hidden, RodaPE without a status panel page, "window bar" everywhere, AI profiles watched | medium | Not built | All of it | - |
+
 ### Section 2: Decided Yes, depends on the VM test first
 
 Detail rows: [section 2](#2-decided-yes-depends-on-the-vm-test-first).
@@ -1909,6 +1923,31 @@ the branch.
 | 3003A | The folder button is called Files (Norwegian "Filer") | small | - |
 | (with 3000) | Boxes in a menu fill two columns at least, evenly, the last box in each column stretched so the columns end on one line; more columns when the screen's height needs them. Up and Down run through the lines in order, Left and Right jump between columns. The same rule as the Roda menu's answer of 13 Dec 2026 (its own branch; on main 2900-2909 are other cards), for every menu in boxes that asks for it | small | `MenuBoxes` |
 | (after the VM test) | Erlend, 13 Dec 2026, "Yes, all menus": in every Roda menu, the line chosen with the keys is lit as the line under the mouse is. Before, only the mouse lit a line, so the keys moved without showing where | small | `Themes/Default.xaml` |
+
+## 3as. Decided: Roda settings, the setup and the Roda menu, cleared up (13 Dec 2026, cards 3010-3013, 3020-3024)
+
+Erlend, 13 Dec 2026, on the setup and the Roda menu: "I think it is very convoluted and stuff appears several times.
+The install menu has options I think should not be there, because it is just confusing. it is not MSJW." Then, on
+Roda settings: "You need to go through all the tabs. This is where insanity lives". Two decision pages outside the
+repo: https://claude.ai/artifact/PjBQzx7gSao9m5aGStv2pw (the setup and the Roda menu, which shows the old numbers
+2900-2904; new = old + 120) and https://claude.ai/artifact/Y6xE5jgvurJ1CHif2QwV8K (Roda settings).
+
+Answers: "2900A · 2901A · 2902B · 2903A · 2904A" (now 3020A 3021A 3022B 3023A 3024A), then "Give me back the Tools and
+This PC boxes, but put them in horisontally, like the program menu instead of vertically"; and "3010A · 3011A · 3012A ·
+3013A".
+
+| Card | What |
+|---|---|
+| 3020A | The setup asks only for Roda's folder, and only when it is not set; no Welcome, Licence, Components or Finish pages. A first install starts Roda at sign-in beside Windows; Roda always starts when the setup ends. "Make Roda my logon shell" leaves the setup. An update run shows no pages |
+| 3021A | The Start-menu folder: Roda, Go back to Explorer, Uninstall Roda. "Make Roda my shell" goes (and is removed on update); Roda's Programs menu hides "Go back to Explorer" |
+| 3022B (changed) | The Roda menu: the Roda card across the top (mark, version, how long on this PC, how it runs), then boxes in two columns, filled evenly with the last box of each column stretched: Roda (Roda settings, What is where..., Exit Roda...), Tools (Find files..., Run..., Task Manager), This PC (Lock, Sleep, Hibernate when the PC can, Sign out..., Restart..., Shut down...). Check for updates, Spokes..., Windows Settings and Control Panel leave the menu. RodaPE keeps its own menu |
+| 3023A (widened) | Power is in the lower-right corner as well: the status panel's power strip gets Lock, and Hibernate when the PC can |
+| 3024A | Roda looks for a newer Roda and its parts once a day (changes 411 in one point; nothing downloads without a yes). A mark on the Roda button and "Roda x is ready" as the Roda menu's first line, opening Roda and its parts |
+| 3010A | Every part keeps its own settings, on its right-click, in a card beside it: the clock, the info stamp, the desktop and wallpaper, the menu bar, the window bar, rooms, the screen grabber, the notification area, clipboard history, the Roda menu's own entries. Roda settings keeps five pages down the left side: Look, Keys, Starting Roda, Roda and its parts, AI. "Find setting..." searches both |
+| 3011A | Roda and its parts: one page, Roda as the first row, then every part with one button each (Update, Add or none); one "Update all" (parts first, Roda last); one "Roda looked at ..." line |
+| 3012A | Starting Roda: "When you sign in" as three cards (Windows only, Roda beside Windows, Roda as your desktop), with the way back said under them, and Roda's folder below. Replaces "Start Roda when logging in", General's shell switch and Advanced's "Set Roda as Shell" |
+| 3013A | Logging level, software rendering, time and date format strings, the auto-hide delay and the file manager path go; Roda decides each. The developer channel stays as one tick at the foot of Roda and its parts |
+| Handled in code | "Automatically check for updates", "Default programs category", "Programs menu layout" and "Date format" removed (they do nothing); no "Restart Roda to apply" box (changes apply at once; language and drawing restart Roda when the window closes, after saying so once); one notification-area switch with no restart; "Search in the centre" can be Space; a taken key offers the nearest free one; lines that cannot apply are hidden, not greyed; RodaPE shows no status panel settings; "window bar" everywhere; Roda watches the AI profiles folder; Hibernate shows when the PC can (the ShowHibernate tick goes); "Sign out" and "Shut down" everywhere; Exit Roda gets a "Restart Roda" button in place of Shift |
 
 ## 4. Later (ask again when this list is planned)
 
