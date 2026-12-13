@@ -40,6 +40,7 @@ RequestExecutionLevel user
 !define MUI_FINISHPAGE_RUN_FUNCTION StartRoda
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "InUse.nsh"
 
 Var WasRunning
 
@@ -79,6 +80,8 @@ Section "Roda (required)" secRoda
   Delete "$INSTDIR\Themes\Ianitor Light.xaml"
 
   DetailPrint "Installing Roda"
+  ; the search helper (and Find files, while open) can still be running from here
+  Call MoveInUseAside
   ; 2672C (10 Dec 2026): Roda's wallpapers are no longer in the setup. They are a part of their own on every Roda
   ; release (Roda-wallpapers.zip), fetched on Roda's Spokes page or its setup page. An update leaves the pictures an
   ; earlier setup put in $INSTDIR\Wallpapers where they are (File /r adds and replaces, it deletes nothing).
@@ -94,6 +97,7 @@ Section "Roda (required)" secRoda
     nsExec::Exec /TIMEOUT=60000 '"$INSTDIR\RodaSearchHost.exe" --after-update'
     Pop $0
   helperDone:
+  RMDir /r "$INSTDIR\in-use" ; what a helper that has now stopped no longer holds; else the next setup takes it
 
   CreateDirectory "$SMPROGRAMS\Roda"
   CreateShortcut "$SMPROGRAMS\Roda\Roda.lnk" "$INSTDIR\Roda.exe"
@@ -143,6 +147,15 @@ Function .onInstSuccess
   ${If} $WasRunning == "1"
     Call StartRoda
   ${EndIf}
+FunctionEnd
+
+Function .onInstFailed
+  ; Roda was closed for the update, so start it again: as the shell it is all there is on screen
+  ${If} $WasRunning == "1"
+    Call StartRoda
+  ${EndIf}
+  ; no /SD: a silent update says so too
+  MessageBox MB_OK|MB_ICONSTOP "Roda was not updated: a file in its folder is in use. Restart Windows, then install the update again."
 FunctionEnd
 
 Function StartRoda
