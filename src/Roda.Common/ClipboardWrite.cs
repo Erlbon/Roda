@@ -2,7 +2,11 @@
 // 12 Dec 2026, card 2833 (finding B6 in docs/shell-robustness.md): a write to the clipboard fails while another
 // program holds it open (clipboard managers, remote desktop). That is ordinary, short-lived and not Roda's fault:
 // try again a few times, then give up quietly and let the caller decide what to say.
+// 13 Dec 2026 (1643A): log who held the clipboard open (GetOpenClipboardWindow) when retries fail so dropped copies
+// can be diagnosed in Roda's log.
+using ManagedShell.Common.Logging;
 using System;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -12,6 +16,47 @@ namespace Roda.Common
     {
         public const int DefaultTries = 10;
         public const int DefaultWaitMs = 100;
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetOpenClipboardWindow();
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+        /// <summary>
+        /// Names the process currently holding the Windows clipboard open, or "unknown" if Windows reports none.
+        /// Used in diagnostics when a copy or paste hits CLIPBRD_E_CANT_OPEN.
+        /// </summary>
+        public static string DescribeLockHolder()
+        {
+            try
+            {
+                IntPtr hwnd = GetOpenClipboardWindow();
+                if (hwnd == IntPtr.Zero) return "none";
+                GetWindowThreadProcessId(hwnd, out uint pid);
+                if (pid == 0) return $"hwnd=0x{hwnd.ToInt64():X}";
+                try
+                {
+                    using Process p = Process.GetProcessById((int)pid);
+                    return $"{p.ProcessName} (pid {pid})";
+                }
+                catch
+                {
+                    return $"pid {pid}";
+                }
+            }
+            catch
+            {
+                return "unknown";
+            }
+        }
+
+        /// <summary>
+        /// Copies plain Unicode text to the clipboard with retries and flush (copy: true) so it stays available
+        /// even if the owning window closes.
+        /// </summary>
+        public static bool TrySetText(string text, int tries = DefaultTries, int waitMs = DefaultWaitMs)
+            => Try(() => System.Windows.Clipboard.SetDataObject(text ?? "", true), tries, waitMs);
 
         /// <summary>
         /// Runs the write, again after a short wait when the clipboard was busy. True when it went through; false
@@ -27,14 +72,19 @@ namespace Roda.Common
                 try
                 {
                     write();
+                    if (i > 1)
+                    {
+                        ShellLogger.Info($"ClipboardWrite: succeeded on attempt {i}/{tries}.");
+                    }
                     return true;
                 }
                 catch (ExternalException) when (i < tries)   // CLIPBRD_E_CANT_OPEN and its kin
                 {
                     wait(waitMs);
                 }
-                catch (ExternalException)
+                catch (ExternalException ex)
                 {
+                    ShellLogger.Warning($"ClipboardWrite: failed after {tries} tries (hr=0x{ex.ErrorCode:X8}, held by {DescribeLockHolder()}): {ex.Message}");
                     return false;
                 }
             }

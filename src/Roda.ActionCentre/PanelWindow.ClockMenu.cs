@@ -126,18 +126,7 @@ namespace Roda.ActionCentre
             return text;
         }
 
-        private static bool CopyText(string text)
-        {
-            try
-            {
-                Clipboard.SetText(text);
-                return true;
-            }
-            catch (Exception)
-            {
-                return false;   // the clipboard is held by another program
-            }
-        }
+        private static bool CopyText(string text) => Roda.Common.ClipboardWrite.TrySetText(text);
 
         /// <summary>The hover card's content, as the box beneath the menu bar clock had it (1908A): the full date in bold,
         /// then the lines, then the world clocks' table.</summary>

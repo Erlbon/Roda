@@ -79,6 +79,8 @@ namespace Roda.MenuBarExtensions
                                 new KeyboardLayoutMenuBarExtension(),
                                 // Roda addition (13 Dec 2026, 2891B): Logitech mice and keyboards, right of the keyboard layout item
                                 new MouseMenuBarExtension(),
+                                // Roda addition (13 Dec 2026, 1643A, 2920A): clipboard history button when moved to the menu bar
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Clipboard),
                                 // Roda change (10 Dec 2026, 2630C): no clock on the desktop build's menu bar; the status
                                 // panel's clock block took its place (Roda.ActionCentre, PanelWindow.ClockMenu.cs)
                                 // Roda change (3 Dec 2026, 825B): Roda's file search box (NTFS file table, via
@@ -110,6 +112,9 @@ namespace Roda.MenuBarExtensions
                 // the strips are told which screens are feature screens (none there) and rebuilt.
                 StartFeatureDesktops();
                 Roda.Common.Logging.StartupMarks.Mark("feature desktops");
+                // Roda addition (13 Dec 2026, 1643A, 2920A-2927A): clipboard history listener + pop-up (desktop only).
+                Clipboard.ClipboardService.Start(_settings);
+                Roda.Common.Logging.StartupMarks.Mark("clipboard history");
             });
 #endif
 
@@ -333,6 +338,7 @@ namespace Roda.MenuBarExtensions
         public void Stop()
         {
 #if !RODAPE
+            Clipboard.ClipboardService.Stop();
             _settings.PropertyChanged -= ActionCentreSettingChanged;
             StopActionCentre();
             _settings.PropertyChanged -= AppBarSettingChanged;

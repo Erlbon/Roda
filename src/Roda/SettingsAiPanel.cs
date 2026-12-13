@@ -155,8 +155,8 @@ namespace Roda
             };
             Button copy = SmallButton("Copy the lines", (s, e) =>
             {
-                try { Clipboard.SetText(lines.Text); }
-                catch (Exception ex) { ShellLogger.Warning($"AI settings: could not copy: {ex.Message}"); }
+                if (!Roda.Common.ClipboardWrite.TrySetText(lines.Text))
+                    ShellLogger.Warning("AI settings: could not copy because the clipboard stayed busy.");
             });
             copy.Visibility = Visibility.Collapsed;
             Button show = null;

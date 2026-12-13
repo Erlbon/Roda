@@ -571,8 +571,8 @@ namespace Roda.DynamicDesktop.InfoStamp
 
         private static void Copy(string text)
         {
-            try { Clipboard.SetText(text ?? ""); }
-            catch (Exception ex) { ShellLogger.Warning($"InfoStamp: copy failed: {ex.Message}"); }
+            if (!Roda.Common.ClipboardWrite.TrySetText(text ?? ""))
+                ShellLogger.Warning("InfoStamp: copy failed because the clipboard stayed busy.");
         }
 
         /// <summary>Roda's full version, with the source hash .NET adds ("0.4.605+b12c0edb60"), for Copy (2334A).</summary>
