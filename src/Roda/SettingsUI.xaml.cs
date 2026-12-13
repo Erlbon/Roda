@@ -84,7 +84,6 @@ namespace Roda
 #endif
             Step("languages", loadLanguages);
             Step("radio groups", loadRadioGroups);
-            Step("categories", loadCategories);
             Step("desktop background", loadDesktopBackgroundSettings);
             Step("wheel wallpaper", loadWheel);   // Roda addition (7 Dec 2026, 1995D 2032-2039): SettingsWheelPanel.cs
             Step("info stamp", loadInfoStamp);   // Roda addition (6 Dec 2026, 2015-2025): SettingsInfoStampPanel.cs
@@ -107,10 +106,8 @@ namespace Roda
             // of 1765 is now part of the items list)
             Step("menu bar lists", loadMenuBarPanels);
 
-            Step("update check", checkUpdateConfig);
             Step("run at log on", checkRunAtLogOn);
             Step("shell switch", showShellSwitch);   // Roda change (card 490)
-            Step("hibernate", checkIfCanHibernate);
 
             ContentRendered += (s, e) => ShellLogger.Info("Settings: first frame drawn");
             Loaded += (s, e) => ShellLogger.Info("Settings: loaded");
@@ -135,7 +132,6 @@ namespace Roda
                 case "DesktopLabelPosition":
                 case "DesktopIconSize":
                 case "MenuBarEdge":
-                case "ProgramsMenuLayout":
                 case "TaskbarMode":
                 case "TaskbarEdge":
                 case "TaskbarIconSize":
@@ -187,20 +183,6 @@ namespace Roda
                 case AppBarEdge.Bottom:
                     radMenuBarEdgeTop.IsChecked = false;
                     radMenuBarEdgeBottom.IsChecked = true;
-                    break;
-                default:
-                    break;
-            }
-
-            switch (_settings.ProgramsMenuLayout)
-            {
-                case 0:
-                    radProgramsMenuLayout0.IsChecked = true;
-                    radProgramsMenuLayout1.IsChecked = false;
-                    break;
-                case 1:
-                    radProgramsMenuLayout0.IsChecked = false;
-                    radProgramsMenuLayout1.IsChecked = true;
                     break;
                 default:
                     break;
@@ -365,18 +347,6 @@ namespace Roda
             foreach (KeyValuePair<string, string> lang in Common.Localization.DisplayString.Languages)
             {
                 cboLangSelect.Items.Add(lang);
-            }
-        }
-
-        private void loadCategories()
-        {
-            foreach (Category cat in _appGrabber.CategoryList)
-            {
-                if (cat.ShowInMenu)
-                {
-                    string cboCat = cat.DisplayName;
-                    cboDefaultProgramsCategory.Items.Add(cboCat);
-                }
             }
         }
 
@@ -647,18 +617,6 @@ namespace Roda
         #endregion
 
         #region Startup checks
-        private void checkUpdateConfig()
-        {
-            if (_applicationUpdateService.IsAvailable)
-            {
-                chkEnableAutoUpdates.IsChecked = _applicationUpdateService.AutomaticUpdatesEnabled;
-            }
-            else
-            {
-                chkEnableAutoUpdates.Visibility = Visibility.Collapsed;
-            }
-        }
-
         private void checkRunAtLogOn()
         {
             if (EnvironmentHelper.IsAppConfiguredAsShell.Equals(true))
@@ -713,25 +671,7 @@ namespace Roda
             showShellSwitch();
 #endif
         }
-
-        private void checkIfCanHibernate()
-        {
-            // Roda change (6 Dec 2026, 1902B): the Hibernate tick is in the Roda menu list, which greys it when this
-            // computer cannot hibernate (SettingsMenuBarPanels.cs)
-        }
         #endregion
-
-        private void EnableAutoUpdates_Click(object sender, RoutedEventArgs e)
-        {
-            if (chkEnableAutoUpdates.IsChecked != null)
-            {
-                _applicationUpdateService.AutomaticUpdatesEnabled = (bool)chkEnableAutoUpdates.IsChecked;
-            }
-            else
-            {
-                _applicationUpdateService.AutomaticUpdatesEnabled = false;
-            }
-        }
 
         private void ShowRestartButton()
         {
@@ -897,16 +837,6 @@ namespace Roda
         private void radMenuBarEdgeBottom_Click(object sender, RoutedEventArgs e)
         {
             _settings.MenuBarEdge = AppBarEdge.Bottom;
-        }
-
-        private void radProgramsMenuLayout0_Click(object sender, RoutedEventArgs e)
-        {
-            _settings.ProgramsMenuLayout = 0;
-        }
-
-        private void radProgramsMenuLayout1_Click(object sender, RoutedEventArgs e)
-        {
-            _settings.ProgramsMenuLayout = 1;
         }
 
         private void radTaskbarMode0_Click(object sender, RoutedEventArgs e)

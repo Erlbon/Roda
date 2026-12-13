@@ -483,7 +483,6 @@ namespace Roda.Common.Localization
 
         public static string sSettings_Restarting => getString();
 
-        public static string sSettings_General_UpdateCheck => getString();
 
         public static string sSettings_General_RunAtLogOn => getString();
 
@@ -497,9 +496,7 @@ namespace Roda.Common.Localization
 
         public static string sSettings_General_TimeFormatTooltip => getString();
 
-        public static string sSettings_General_DateFormat => getString();
 
-        public static string sSettings_General_DateFormatTooltip => getString();
 
         public static string sSettings_General_FilesAndFolders => getString();
 
@@ -511,7 +508,6 @@ namespace Roda.Common.Localization
 
         public static string sSettings_General_FoldersOpenDesktopOverlay => getString();
 
-        public static string sSettings_MenuBar_DefaultProgramsCategory => getString();
 
         public static string sSettings_MenuBar_EnableMenuBarAutoHide => getString();
 
@@ -546,11 +542,8 @@ namespace Roda.Common.Localization
 
         public static string sSettings_MenuBar_ShowStacksRemovableDrives => getString();
 
-        public static string sSettings_MenuBar_ProgramsMenuLayout => getString();
 
-        public static string sSettings_MenuBar_ProgramsMenuLayoutRight => getString();
 
-        public static string sSettings_MenuBar_ProgramsMenuLayoutLeft => getString();
 
         public static string sSettings_MenuBar_MenuExtras => getString();
 
