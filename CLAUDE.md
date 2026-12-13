@@ -28,6 +28,12 @@ before install. Gaps: ROADMAP 3ad, "As on the phone".
 **Choices, not fixes.** A change to what Roda looks like is Erlend's choice: a decision page with mockups first, then the
 build. Question numbers are claimed in `docs/action-centre-handover.md` before a page uses them.
 
+**Keep what we have first.** Before recommending a new library, port or rewrite, first check what already exists across
+Roda, its Spokes, Ianitor, Dossier and sibling repositories in the workspace. Start every evaluation with "Keep / extend
+what we have" as the baseline, naming the smallest change to it (lines of code, runtime, ongoing maintenance) and the
+real gap it cannot close. Prefer a surgical slice or a small flag on an existing engine over importing a whole app.
+"Skip this repo; what we have is simpler" is a good answer.
+
 **Public repository.** No drive paths or personal details from Erlend's PCs in code, tests or docs.
 
 **Builds.** The desktop build and RodaPE (`-p:RodaPE=true`); RodaPE keeps its own bars unless a card says otherwise.
