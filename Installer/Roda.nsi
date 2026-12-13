@@ -398,7 +398,7 @@ Function un.PartsOutside
       Call un.StrContains
       Pop $R4
       StrCmp $R4 "1" items
-      ; Only allow deleting folders directly beneath %LOCALAPPDATA%\Programs\ or %LOCALAPPDATA%\Roda\
+      ; Only allow deleting folders directly beneath %LOCALAPPDATA%\Programs\ or %LOCALAPPDATA%\Roda
       StrLen $R4 "$LOCALAPPDATA\Programs\"
       StrCpy $R2 $R3 $R4
       StrCmp $R2 "$LOCALAPPDATA\Programs\" folderAllowed
@@ -471,6 +471,7 @@ Function ${un}StrContains
   Pop $R4
   Pop $R3
   Pop $R2
+  Exch ; the two saved values lie the other way round: without this $$R0 and $$R1 come back swapped
   Pop $R1
   Exch $R0
 FunctionEnd
