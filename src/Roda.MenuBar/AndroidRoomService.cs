@@ -446,6 +446,7 @@ namespace Roda.MenuBar
             };
             if (ask && !Ui(() => MessageBox.Show(question, L("Android apps"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes))
                 return;
+            if (!Ui(() => RodaFolderQuestion.EnsureChosen(null))) return;   // 2773: the apps go in the Roda folder
             try
             {
                 RodaDrive.EnsurePrivateFolder(RodaDrive.Android);   // 2654B
