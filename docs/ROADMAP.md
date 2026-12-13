@@ -1751,6 +1751,22 @@ about a day, medium a few days, large a week or more. Every test is run in the `
 | 2853 | **The screen grabber as a program of its own** (C1, C2). Roda keeps the grab keys' registration, the camera menu and the grabs' place in the status panel; the picker, the hook, the text reader and the clipboard work run in Fanum's own program, started on the key. A fault there never reaches the shell | Spoke-Fanum (a new executable beside `Fanum.Engine`); `src/Roda.MenuBarExtensions/ScreenGrabService.cs`, `ScreenGrabMenu.xaml.cs`; `src/Roda/SendToAi.cs` | large | 2831 (shows how often it is needed); Spoke-Fanum's own repository | End Fanum's process while its picker is open: Roda's bars never flinch, the picture goes away, the next grab works |
 | 2854 | **Other programs' shell extensions out of the shell** (B1, B2). First measure: the crash notes and hang notes (2827) say how often another program's module is named. Then a helper program that shows right-click menus and fetches file icons and thumbnails; the shell asks it, with a time limit, and starts a new one when it dies | New helper; `src/Roda.DynamicDesktop/Desktop.xaml.cs:223`, `DesktopIcons.xaml.cs:252`; `src/Roda.MenuBar/StacksScroller.xaml.cs:229`; `src/Roda.AppGrabber/ApplicationInfo.cs` | large | 2827; a month of notes | Install a shell extension made to crash and one made to hang; right-click a desktop icon: the menu fails or is late, Roda stays up |
 
+## 3aq. Decided: the Files menu, in blocks side by side (13 Dec 2026, questions 2910-2913)
+
+Erlend, 13 Dec 2026: "We want to do horisontal block menus for Documents, Machines and Windows Settings". "Documents" is
+the folder button, Places in the code. Decision page https://claude.ai/artifact/FanVRGvFgqNaVmmZgesaZc (outside the
+repo). Answered: "2910A, but music video and pictures folders are generally not used much, if at all. We need a box from
+2910B, sorted by date of all the most recent user files. We would also like to see subfolders, and their size if
+possible." and "2913A". 2911 (Machines) is done by another session; 2912 (Settings) is not answered yet. Before that, on
+the page's first options: the Recycle Bin is no use in a menu, since nothing can be dragged to it there; the bin was left
+out ("Leave the bin out"), and a catch-all box ("More places") is not wanted.
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 2910A (changed) | The Places menu shows your files in boxes side by side: a Recent box with the newest files from all your folders, by date; then Downloads, Documents and Desktop, each with its subfolders (and their size) and its newest files. A line on top finds any file; This PC beside it. No Music, Pictures or Videos boxes, no Home, Program Files or Recycle Bin, no catch-all box | medium | - |
+| 2913A | The folder button is called Files (Norwegian "Filer") | small | - |
+| (with 2910) | Boxes in a menu fill two columns at least, evenly, the last box in each column stretched so the columns end on one line; more columns when the screen's height needs them. Up and Down run through the lines in order, Left and Right jump between columns. The same rule as the Roda menu's answer (2900-2904), for every menu in boxes that asks for it | small | `MenuBoxes` |
+
 ## 4. Later (ask again when this list is planned)
 
 - Code review and move to .NET 10 for Roda's older parts (Erlend, 9 Dec 2026, with 2509A): review the older code, and bring every part still on an older .NET (for example the .NET 6 helpers found in the Ianitor PE round of 4 Dec: RodaFind, RodaSearchHost) up to .NET 10. Today all 35 projects in the repository's `src` target net10.0-windows, so first check which parts are meant.
