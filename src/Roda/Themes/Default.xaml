@@ -1204,6 +1204,7 @@
 												  Grid.IsSharedSizeScope="True">
 												<common:BoxedMenuPanel IsItemsHost="True"
 															Boxed="{TemplateBinding common:MenuBoxes.On}"
+															Columns="{TemplateBinding common:MenuBoxes.Columns}"
 															Fill="{DynamicResource RodaBarRise}"
 															Line="{DynamicResource RodaBarLine}"
 															KeyboardNavigation.DirectionalNavigation="Cycle" />

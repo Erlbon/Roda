@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -25,24 +26,38 @@ namespace Roda
 
             var mouse = System.Windows.Forms.Cursor.Position;
             var area = System.Windows.Forms.Screen.FromPoint(mouse).WorkingArea;
+            // beside the window it was opened from when that is a narrow one (the status panel, which puts itself back
+            // on top of the card); beside the mouse on a bar or the desktop
+            int fromLeft = mouse.X, fromRight = mouse.X;
+            if (GetWindowRect(GetAncestor(WindowFromPoint(mouse), 2 /* GA_ROOT */), out var from) && from.Right - from.Left < area.Width / 2)
+                (fromLeft, fromRight) = (from.Left, from.Right);
             Width = 600;
             MinWidth = 0;
             MinHeight = 0;
-            MaxHeight = SystemParameters.WorkArea.Height * 0.85;
             SizeToContent = SizeToContent.Height;
             WindowStartupLocation = WindowStartupLocation.Manual;
-            Loaded += (s, e) =>
+            // wholly on the mouse's screen, placed again while the page settles its height
+            void Place()
             {
                 var toDip = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice ?? System.Windows.Media.Matrix.Identity;
                 Point at = toDip.Transform(new Point(mouse.X, mouse.Y));
+                double besideLeft = toDip.Transform(new Point(fromLeft, 0)).X, besideRight = toDip.Transform(new Point(fromRight, 0)).X;
                 Point topLeft = toDip.Transform(new Point(area.Left, area.Top));
                 Point bottomRight = toDip.Transform(new Point(area.Right, area.Bottom));
-                double left = at.X + 12 + ActualWidth <= bottomRight.X ? at.X + 12 : at.X - 12 - ActualWidth;
+                MaxHeight = (bottomRight.Y - topLeft.Y) * 0.85;
+                double left = besideRight + 12 + ActualWidth <= bottomRight.X ? besideRight + 12 : besideLeft - 12 - ActualWidth;
                 Left = Math.Max(topLeft.X, left);
                 Top = Math.Max(topLeft.Y, Math.Min(at.Y - 20, bottomRight.Y - ActualHeight));
-            };
+            }
+            Loaded += (s, e) => Place();
+            SizeChanged += (s, e) => { if (SizeToContent != SizeToContent.Manual) Place(); };   // until the user sizes it
             Show();
             Activate();
         }
+
+        [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+        [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(System.Drawing.Point point);
+        [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
     }
 }

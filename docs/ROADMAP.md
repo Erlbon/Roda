@@ -110,13 +110,13 @@ Detail rows: [section 3as](#3as-decided-roda-settings-the-setup-and-the-roda-men
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 3020A, 3021A | The setup is one page (Roda's folder when not set, then Install), starts Roda at sign-in beside Windows and always starts it; the Start-menu folder drops "Make Roda my shell" | medium | Not built | All of it | - |
-| 3022B (changed), 3023A, 3024A | The Roda menu: the Roda card on top, Roda / Tools / This PC boxes in two columns; power also in the lower-right corner; Roda looks once a day and says so with a mark and a line | medium | Not built | All of it | - |
-| 3010A | Each part's settings on its own right-click; Roda settings keeps five pages: Look, Keys, Starting Roda, Roda and its parts, AI | large | Not built | All of it | - |
-| 3011A | One page, Roda and its parts: Roda first, then every part, one Update all, one "last looked" | medium | Not built | All of it | - |
-| 3012A | "When you sign in": Windows only, Roda beside Windows, Roda as your desktop, in three cards; Roda's folder under it; one switch in place of the tick and both shell switches | medium | Not built | All of it | - |
-| 3013A | The expert lines go and Roda decides; only the developer channel stays | small | Not built | All of it | - |
-| (3010-3013, handled in code) | Dead settings removed, no restart box, one notification-area switch, the Space key, lines that cannot apply hidden, RodaPE without a status panel page, "window bar" everywhere, AI profiles watched | medium | Not built | All of it | - |
+| 3020A, 3021A | The setup is one page (Roda's folder when not set, then Install), starts Roda at sign-in beside Windows and always starts it; the Start-menu folder drops "Make Roda my shell" | medium | Built | Run in the VM on 13 Dec 2026: a first install (one page, C:\Roda, Install; Roda started; the Start-menu folder holds Roda, Go back to Explorer, Uninstall Roda) and a silent update over a running Roda (no pages, Roda back after about 100 s). Not seen: the start at the next sign-in, and an update from a build that still has "Make Roda my shell" | - |
+| 3022B (changed), 3023A, 3024A | The Roda menu: the Roda card on top, Roda / Tools / This PC boxes in two columns; power also in the lower-right corner; Roda looks once a day and says so with a mark and a line | medium | Built | Run in the VM on 13 Dec 2026: the card and the boxes in two columns, the power strip with Lock. Not seen: the ready mark and line (no newer release existed), Hibernate (the VM cannot) | - |
+| 3010A | Each part's settings on its own right-click; Roda settings keeps five pages: Look, Keys, Starting Roda, Roda and its parts, AI | large | Built | Run in the VM on 13 Dec 2026: the five pages, search finding a part page, the cards from the menu bar, the window bar, the desktop and the clock. Not seen: rooms (one screen) and the info stamp (off). No "... settings" line yet on the notification area, the screen grabber, clipboard history and the Roda menu | - |
+| 3011A | One page, Roda and its parts: Roda first, then every part, one Update all, one "last looked" | medium | Built | Run in the VM on 13 Dec 2026: Roda's row, the parts, Check now and the looked line. Not seen: Update all and Roda's Update (nothing was newer) | - |
+| 3012A | "When you sign in": Windows only, Roda beside Windows, Roda as your desktop, in three cards; Roda's folder under it; one switch in place of the tick and both shell switches | medium | Built | Run in the VM on 13 Dec 2026: the cards, a pick and its sign-out question (answered No). Not seen: the next sign-in after a pick | - |
+| 3013A | The expert lines go and Roda decides; only the developer channel stays | small | Built | - | - |
+| (3010-3013, handled in code) | Dead settings removed, no restart box, one notification-area switch, the Space key, lines that cannot apply hidden, RodaPE without a status panel page, "window bar" everywhere, AI profiles watched | medium | Built | Run in the VM on 13 Dec 2026: a taken key and its "use Win+M", the Space key. RodaPE built, not run | - |
 
 ### Section 2: Decided Yes, depends on the VM test first
 

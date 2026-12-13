@@ -10,7 +10,7 @@ namespace Roda
 {
     // Roda addition (6 Dec 2026, 1903A): the Clock group, on the Status panel page since 10 Dec 2026 (2641A; it was on
     // the Menu Bar page). The ticks compose TimeFormat
-    // (ClockFormatOptions); a format they cannot express stays as it is and shows as "Custom" (Advanced page).
+    // (ClockFormatOptions); a format they cannot express stays as it is and shows as "Custom".
     // Then the faces' switches (1915B) and the other calendar (1918C), counts (1919B), world clocks (1910B), the
     // working-day line (1913A), .ics files (1909B), the box pin (1916A) and the time-sync check (1914A).
     // String lists are saved by assigning a NEW array (Settings.Set compares by reference).
@@ -46,7 +46,7 @@ namespace Roda
             {
                 pnlClock.Children.Add(new TextBlock
                 {
-                    Text = "Custom format (Advanced page): " + _settings.TimeFormat + ". A tick above replaces it.",
+                    Text = "Custom format: " + _settings.TimeFormat + ". A tick above replaces it.",
                     Margin = new Thickness(5, 2, 5, 2), Opacity = 0.75, TextWrapping = TextWrapping.Wrap
                 });
             }
@@ -214,15 +214,15 @@ namespace Roda
         /// tasks.md in Roda's settings folder; "Choose..." points it at another file, which need not exist yet.</summary>
         private void buildTasksFile()
         {
-            var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
+            // the path takes the room the label and the buttons leave, so the buttons stay on the page
+            var line = new DockPanel { Margin = new Thickness(0, 3, 0, 0) };
             line.Children.Add(RowLabel("Tasks file", 200));
             var path = new TextBox
             {
-                Width = 330, IsReadOnly = true, VerticalContentAlignment = VerticalAlignment.Center,
+                IsReadOnly = true, VerticalContentAlignment = VerticalAlignment.Center,
                 Text = Roda.Common.Settings.TasksFileInUse(_settings.TasksFile)
             };
             path.ToolTip = path.Text;
-            line.Children.Add(path);
             Button own = null;
             void Show()
             {
@@ -230,7 +230,14 @@ namespace Roda
                 path.ToolTip = path.Text;
                 own.Visibility = string.IsNullOrWhiteSpace(_settings.TasksFile) ? Visibility.Collapsed : Visibility.Visible;
             }
-            line.Children.Add(SmallButton("Choose...", () =>
+            own = SmallButton("Roda's own file", () =>
+            {
+                _settings.TasksFile = "";
+                Show();
+            });
+            DockPanel.SetDock(own, Dock.Right);
+            line.Children.Add(own);
+            var choose = SmallButton("Choose...", () =>
             {
                 using var dlg = new System.Windows.Forms.OpenFileDialog
                 {
@@ -241,13 +248,10 @@ namespace Roda
                 if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
                 _settings.TasksFile = dlg.FileName;
                 Show();
-            }));
-            own = SmallButton("Roda's own file", () =>
-            {
-                _settings.TasksFile = "";
-                Show();
             });
-            line.Children.Add(own);
+            DockPanel.SetDock(choose, Dock.Right);
+            line.Children.Add(choose);
+            line.Children.Add(path);
             Show();
             pnlStatus.Children.Add(line);
             pnlStatus.Children.Add(new TextBlock

@@ -953,6 +953,7 @@
                         <Label Content="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_FullWidthTaskBar)}" />
                     </CheckBox>
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Behavior)}"
+                               Name="txtWindowBarBehavior"
                                Style="{StaticResource SettingGroupHeader}" />
                     <StackPanel Orientation="Horizontal"
                                 Style="{StaticResource RadioGroup}"
