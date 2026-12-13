@@ -2,7 +2,8 @@
 // The Wi-Fi scanner window (3032A-3037B). The Windows calls are in NetworkService, the rules in NetworkLogic. While the
 // window is open it asks for a scan every few seconds and reads the list when Windows says a scan is done (3013A: Roda
 // decides, no setting); closing it stops both. 3039A ("a"): each network gets a colour of its own, in the list's dot
-// and in the graphs, with its name on its shapes.
+// and in the graphs, with its name on its shapes. 3040A: the maker of each access point, from IEEE's list fetched at a
+// button. 3042A ("a"): the window opens as tall as the list needs.
 
 using Roda.Common;
 using Roda.Common.Localization;
@@ -12,12 +13,14 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -40,6 +43,7 @@ namespace Roda.MenuBarExtensions
         {
             new Column { Header = "Network", Shown = nameof(AccessPoint.Name), Width = 190, SortKey = p => p.Name },
             new Column { Header = "Access point", Shown = nameof(AccessPoint.Address), Width = 140, SortKey = p => p.Address },
+            new Column { Header = "Maker", Shown = nameof(AccessPoint.Maker), Width = 170, SortKey = p => p.Maker },
             new Column { Header = "Signal", Shown = nameof(AccessPoint.SignalText), Width = 80, SortKey = p => p.Rssi, DescendingFirst = true },
             new Column { Header = "Band", Shown = nameof(AccessPoint.BandName), Width = 70, SortKey = p => p.Band },
             new Column { Header = "Channel", Shown = nameof(AccessPoint.Channel), Width = 70, SortKey = p => p.Channel },
@@ -65,9 +69,26 @@ namespace Roda.MenuBarExtensions
         private List<ChannelAdvice> _advice = new List<ChannelAdvice>();
         private string _region;
         private string _selected;   // the marked access point's address
-        private Column _sortBy = Columns[2];
+        private Column _sortBy = Columns[3];
         private bool _descending = true;
         private bool _reading, _readAgain, _filling;
+        private DateTime _fitUntil;
+        private Dictionary<string, string> _makers;   // 3040A: null until IEEE's list is on this PC
+        private DateTime _makersFetched;
+
+        // 3042A: the most rows the window opens tall enough for; past them the list scrolls. It fits itself during its
+        // first seconds only: the first reading is Windows' cached list, and the fresh scan's access points come later.
+        private const int FitRows = 12;
+        private static readonly TimeSpan FitFor = TimeSpan.FromSeconds(15);
+        private const string MakersUrl = "https://standards-oui.ieee.org/oui/oui.csv";
+        private static readonly HttpClient Http = NewHttp();
+
+        private static HttpClient NewHttp()
+        {
+            HttpClient c = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("Roda");
+            return c;
+        }
 
         /// <summary>Opens the scanner, or brings the open one forward.</summary>
         public static void Open()
@@ -105,6 +126,9 @@ namespace Roda.MenuBarExtensions
             _scanTimer = new DispatcherTimer(ScanEvery, DispatcherPriority.Background, (s, a) => Read(true), Dispatcher);
             messageText.Text = "Looking for access points...";
             messagePanel.Visibility = Visibility.Visible;
+            ShowMakersButton();
+            LoadMakers();
+            _fitUntil = DateTime.UtcNow + FitFor;
             Read(true);
         }
 
@@ -194,7 +218,9 @@ namespace Roda.MenuBarExtensions
             _points = points;
             _colours.Add(points);
             _advice = NetworkLogic.Advise(points, region);
+            ApplyMakers();
             ShowList();
+            if (DateTime.UtcNow < _fitUntil && points.Count > 0) Dispatcher.BeginInvoke(new Action(FitToList), DispatcherPriority.Loaded);
             ShowGraphs();
             advicePanel.Children.Clear();
             foreach (ChannelAdvice a in _advice)
@@ -232,6 +258,27 @@ namespace Roda.MenuBarExtensions
             }
             finally { _filling = false; }
             if (scroller != null) Dispatcher.BeginInvoke(new Action(() => scroller.ScrollToVerticalOffset(offset)), DispatcherPriority.Loaded);
+        }
+
+        /// <summary>3042A: during its first seconds (<see cref="FitFor"/>) the window takes the height that shows the
+        /// list's rows (up to <see cref="FitRows"/>, then the list scrolls), centred where it was and kept on its screen.
+        /// After that it keeps its size, so it does not jump at later rescans, and a resize gives the list the room.</summary>
+        private void FitToList()
+        {
+            if (!IsVisible) return;
+            ScrollViewer scroller = FindScroller(lstPoints);
+            if (!(scroller?.Template.FindName("PART_ScrollContentPresenter", scroller) is ScrollContentPresenter rows)
+                || !(lstPoints.ItemContainerGenerator.ContainerFromIndex(0) is ListViewItem row) || row.ActualHeight <= 0) return;
+
+            System.Drawing.Rectangle work = System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle).WorkingArea;
+            Matrix toDip = PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice;
+            double workTop = work.Top * toDip.M22, workBottom = work.Bottom * toDip.M22;
+            double want = Math.Min(_shown.Count, FitRows) * row.ActualHeight;
+            double height = Math.Max(MinHeight, Math.Min(ActualHeight + want - rows.ActualHeight, workBottom - workTop));
+            if (Math.Abs(height - ActualHeight) < 1) return;
+            double centre = Top + ActualHeight / 2;
+            Height = height;
+            Top = Math.Max(workTop, Math.Min(workBottom - height, centre - height / 2));
         }
 
         private static ScrollViewer FindScroller(DependencyObject d)
@@ -385,6 +432,105 @@ namespace Roda.MenuBarExtensions
         }
 
         private void btnClose_Click(object sender, RoutedEventArgs e) => Close();
+
+        #endregion
+
+        #region Maker names (3040A)
+
+        // Roda ships no copy of IEEE's list (its terms forbid that): the user's own PC fetches it, at the button.
+
+        /// <summary>Where IEEE's list is kept: Roda's data folder; in RodaPE the stick, as the PE's own drive is gone at
+        /// restart (the PE's drive when there is no stick).</summary>
+        private static string MakersFile()
+        {
+#if RODAPE
+            string copy = RodaStick.SettingsCopyPath();   // <stick>\ianitorpe\roda\settings.json
+            if (copy != null) return Path.Combine(Path.GetDirectoryName(copy), "oui.csv");
+#endif
+            return Path.Combine(RodaPaths.DataFolder, "oui.csv");
+        }
+
+        private async void LoadMakers()
+        {
+            try
+            {
+                var r = await Task.Run(() =>
+                {
+                    string file = MakersFile();
+                    if (!File.Exists(file)) return (Makers: (Dictionary<string, string>)null, Fetched: DateTime.MinValue);
+                    using (StreamReader s = new StreamReader(file)) return (Makers: NetworkLogic.ReadMakers(s), Fetched: File.GetLastWriteTime(file));
+                });
+                if (r.Makers == null || r.Makers.Count == 0) return;
+                _makers = r.Makers;
+                _makersFetched = r.Fetched;
+                ShowMakersButton();
+                ApplyMakers();
+                ShowList();
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"Network: could not read the list of makers: {ex.Message}");
+            }
+        }
+
+        private async void btnMakers_Click(object sender, RoutedEventArgs e)
+        {
+            btnMakers.IsEnabled = false;
+            ShowStatus(AutoTranslate.Text("Getting IEEE's list of makers (about 4 MB)..."));
+            try
+            {
+                var r = await Task.Run(async () =>
+                {
+                    string file = MakersFile();
+                    string part = file + ".part";
+                    Directory.CreateDirectory(Path.GetDirectoryName(file));
+                    using (HttpResponseMessage answer = await Http.GetAsync(MakersUrl, HttpCompletionOption.ResponseHeadersRead))
+                    {
+                        answer.EnsureSuccessStatusCode();
+                        using (FileStream to = File.Create(part)) await answer.Content.CopyToAsync(to);
+                    }
+                    Dictionary<string, string> read;
+                    using (StreamReader s = new StreamReader(part)) read = NetworkLogic.ReadMakers(s);
+                    if (read.Count == 0)
+                    {
+                        File.Delete(part);
+                        throw new InvalidDataException(AutoTranslate.Text("the answer was not IEEE's list"));
+                    }
+                    File.Move(part, file, true);
+                    return (Makers: read, Fetched: File.GetLastWriteTime(file));
+                });
+                _makers = r.Makers;
+                _makersFetched = r.Fetched;
+                ApplyMakers();
+                ShowList();
+                ShowStatus(string.Format(AutoTranslate.Text("Maker names from IEEE's list, fetched {0}."), r.Fetched.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Warning($"Network: could not get IEEE's list of makers: {ex.Message}");
+                string onStick = RodaShellRole.IsPE ? " " + AutoTranslate.Text("Without a network, copy oui.csv from a PC's Roda folder (%LOCALAPPDATA%\\Roda) to \\ianitorpe\\roda on the stick.") : "";
+                ShowStatus(string.Format(AutoTranslate.Text("Could not get IEEE's list of makers: {0}"), ex.Message) + onStick);
+            }
+            finally
+            {
+                btnMakers.IsEnabled = true;
+                ShowMakersButton();
+            }
+        }
+
+        private void ShowMakersButton()
+        {
+            btnMakers.Content = AutoTranslate.Text(_makers == null ? "Get maker names" : "Update maker names");
+            string why = AutoTranslate.Text("Fetches IEEE's public list of makers (about 4 MB) to this PC. Only the file is asked for: no Wi-Fi addresses leave this PC.");
+            btnMakers.ToolTip = _makers == null ? why
+                : string.Format(AutoTranslate.Text("IEEE's list was fetched {0}."), _makersFetched.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) + " " + why;
+        }
+
+        private void ApplyMakers()
+        {
+            foreach (AccessPoint p in _points)
+                p.Maker = _makers == null ? "" : NetworkLogic.MakerOf(p.Bssid, _makers, AutoTranslate.Text);
+        }
 
         #endregion
 

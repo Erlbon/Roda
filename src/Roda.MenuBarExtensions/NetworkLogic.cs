@@ -58,6 +58,8 @@ namespace Roda.MenuBarExtensions
         public string Security { get; set; } = "";
         /// <summary>Of the network this PC is connected to (the same name): not counted against a channel.</summary>
         public bool Yours { get; set; }
+        /// <summary>3040A: the maker from IEEE's list (NetworkLogic.MakerOf); "" while the list is not fetched.</summary>
+        public string Maker { get; set; } = "";
 
         public string Ssid => NetworkLogic.SsidText(SsidBytes);
         public string Name => Ssid.Length == 0 ? "(hidden network)" : Ssid;
@@ -445,6 +447,60 @@ namespace Roda.MenuBarExtensions
         public static string GraphLabel(AccessPoint p, Func<string, string> tr) =>
             string.Format("{0} · {1}", p.Ssid.Length == 0 ? tr(p.Name) : p.Name, MacText(p.Bssid.Skip(p.Bssid.Length - 2).ToArray()));
 
+        /// <summary>3040A: IEEE's MA-L register (oui.csv, "Registry,Assignment,Organization Name,Organization Address",
+        /// quoted where a field holds a comma) read into the first three bytes of an address ("B06EBF") and the maker's
+        /// name.</summary>
+        public static Dictionary<string, string> ReadMakers(System.IO.TextReader csv)
+        {
+            Dictionary<string, string> makers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            List<string> record;
+            bool header = true;
+            while ((record = CsvRecord(csv)) != null)
+            {
+                if (header) { header = false; continue; }
+                if (record.Count < 3 || record[1].Length != 6) continue;
+                string name = record[2].Trim();
+                if (name.Length > 0) makers[record[1]] = name;
+            }
+            return makers;
+        }
+
+        /// <summary>One CSV record (fields may be quoted, with "" for a quote and line breaks inside quotes), or null at
+        /// the end.</summary>
+        private static List<string> CsvRecord(System.IO.TextReader r)
+        {
+            if (r.Peek() < 0) return null;
+            List<string> fields = new List<string>();
+            StringBuilder field = new StringBuilder();
+            bool quoted = false;
+            int c;
+            while ((c = r.Read()) >= 0)
+            {
+                if (quoted)
+                {
+                    if (c != '"') field.Append((char)c);
+                    else if (r.Peek() == '"') { r.Read(); field.Append('"'); }
+                    else quoted = false;
+                }
+                else if (c == '"') quoted = true;
+                else if (c == ',') { fields.Add(field.ToString()); field.Clear(); }
+                else if (c == '\n') break;
+                else if (c != '\r') field.Append((char)c);
+            }
+            fields.Add(field.ToString());
+            return fields;
+        }
+
+        /// <summary>3040A: the maker of an access point from <paramref name="makers"/> (<see cref="ReadMakers"/>); an
+        /// address the device made up itself (the "locally administered" bit set, as phones' hotspots and many mesh units
+        /// do) has no maker and says so; an address not in the list gives "".</summary>
+        public static string MakerOf(byte[] bssid, IReadOnlyDictionary<string, string> makers, Func<string, string> tr)
+        {
+            if (bssid == null || bssid.Length < 3) return "";
+            if ((bssid[0] & 0x02) != 0) return tr("(private address)");
+            return makers.TryGetValue(string.Concat(bssid.Take(3).Select(b => b.ToString("X2"))), out string name) ? name : "";
+        }
+
         /// <summary>
         /// 3039A, 3041A: where the labels go in a channel graph. Each label starts just above its shape (its
         /// <c>Bottom</c> is the shape's top, y growing downwards); one that would overlap a label already placed moves
@@ -494,19 +550,24 @@ namespace Roda.MenuBarExtensions
         /// <summary>The rule behind the suggestions, in one line for the window and the saved file.</summary>
         public const string AdviceRule = "Roda only advises: the channel is changed in the router's own settings. 2.4 GHz compares channels 1, 6 and 11 and counts every access point less than 25 MHz away; 5 and 6 GHz compare the 80 MHz blocks the region allows. Your own network's access points are not counted.";
 
-        private static string[] ListHeaders(Func<string, string> tr) =>
-            new[] { tr("Network"), tr("Access point"), tr("Signal"), tr("Band"), tr("Channel"), tr("Wi-Fi"), tr("Security") };
+        // 3040A: the Maker column only once the makers are known (IEEE's list fetched), so the files hold no empty column
+        private static string[] ListHeaders(bool makers, Func<string, string> tr) =>
+            new[] { tr("Network"), tr("Access point") }.Concat(makers ? new[] { tr("Maker") } : new string[0])
+                .Concat(new[] { tr("Signal"), tr("Band"), tr("Channel"), tr("Wi-Fi"), tr("Security") }).ToArray();
 
-        private static string[] ListCells(AccessPoint p) =>
-            new[] { new string(p.Name.Select(c => char.IsControl(c) ? ' ' : c).ToArray()), p.Address, p.SignalText, p.BandName,
-                    p.Channel.ToString(CultureInfo.InvariantCulture), p.Kind, p.Security };
+        private static string[] ListCells(AccessPoint p, bool makers) =>
+            new[] { new string(p.Name.Select(c => char.IsControl(c) ? ' ' : c).ToArray()), p.Address }
+                .Concat(makers ? new[] { p.Maker } : new string[0])
+                .Concat(new[] { p.SignalText, p.BandName, p.Channel.ToString(CultureInfo.InvariantCulture), p.Kind, p.Security }).ToArray();
 
         /// <summary>3037B, Copy: the list as text, one access point a line, columns split by tabs (pastes into a sheet).</summary>
         public static string ListText(IEnumerable<AccessPoint> points, Func<string, string> tr)
         {
+            List<AccessPoint> list = points.ToList();
+            bool makers = list.Any(p => p.Maker.Length > 0);
             StringBuilder sb = new StringBuilder();
-            sb.Append(string.Join("\t", ListHeaders(tr))).Append("\r\n");
-            foreach (AccessPoint p in points) sb.Append(string.Join("\t", ListCells(p))).Append("\r\n");
+            sb.Append(string.Join("\t", ListHeaders(makers, tr))).Append("\r\n");
+            foreach (AccessPoint p in list) sb.Append(string.Join("\t", ListCells(p, makers))).Append("\r\n");
             return sb.ToString();
         }
 
@@ -523,11 +584,12 @@ namespace Roda.MenuBarExtensions
                 sb.Append(tr("No access points heard.")).Append("\r\n");
                 return sb.ToString();
             }
-            string[] headers = ListHeaders(tr);
+            bool makers = list.Any(p => p.Maker.Length > 0);
+            string[] headers = ListHeaders(makers, tr);
             sb.Append("| ").Append(string.Join(" | ", headers)).Append(" |\r\n");
             sb.Append('|').Append(string.Concat(headers.Select(h => "---|"))).Append("\r\n");
             foreach (AccessPoint p in list)
-                sb.Append("| ").Append(string.Join(" | ", ListCells(p).Select(c => c.Replace("|", "\\|")))).Append(" |\r\n");
+                sb.Append("| ").Append(string.Join(" | ", ListCells(p, makers).Select(c => c.Replace("|", "\\|")))).Append(" |\r\n");
             sb.Append("\r\n## ").Append(tr("Least crowded channels")).Append("\r\n\r\n");
             foreach (ChannelAdvice a in lines) sb.Append("- ").Append(a.Line(tr)).Append("\r\n");
             sb.Append("\r\n").Append(RegionText(region, tr)).Append(' ').Append(tr(AdviceRule)).Append("\r\n");
