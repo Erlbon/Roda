@@ -26,6 +26,7 @@ namespace Roda.ActionCentre
                 case BarObject.Bluetooth: return "Bluetooth";
                 case BarObject.Keyboard: return "Keyboard layout";
                 case BarObject.Mouse: return "Mouse and keyboard";
+                case BarObject.Clipboard: return "Clipboard history";
                 case BarObject.LightDark: return "Light/dark";
                 case BarObject.Timers: return "Timers";
                 case BarObject.Dnd: return "Do not disturb";
@@ -47,6 +48,8 @@ namespace Roda.ActionCentre
                 case BarObject.Bluetooth: return "M7 8l10 8-5 4V4l5 4-10 8";
                 // 2891B (13 Dec 2026): the mouse of the bar item (MouseMenu.xaml), without its charge; the wheel drawn in line
                 case BarObject.Mouse: return "M12,3.5 C15.6,3.5 18,6 18,9.6 V14.4 C18,18 15.6,20.5 12,20.5 C8.4,20.5 6,18 6,14.4 V9.6 C6,6 8.4,3.5 12,3.5 Z M12,3.5 V11 M12,5.3 C12.6,5.3 13.1,5.8 13.1,6.4 V7.8 C13.1,8.4 12.6,8.9 12,8.9 C11.4,8.9 10.9,8.4 10.9,7.8 V6.4 C10.9,5.8 11.4,5.3 12,5.3 Z";
+                // 1643A, 2920A (13 Dec 2026): clipboard outline icon on a 24 grid
+                case BarObject.Clipboard: return "M9 5H7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V7a2 2 0 0 0 -2 -2h-2 M9 3h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1H9a1 1 0 0 1 -1 -1V4a1 1 0 0 1 1 -1z M9 12h6 M9 16h4";
                 case BarObject.Keyboard: return "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 10h.01 M10 10h.01 M14 10h.01 M18 10h.01 M8 14h8";
                 // 2553A (10 Dec 2026): the panel's three buttons, the same drawings as IconLightDark, IconStopwatch and
                 // IconBellOff in PanelWindow.xaml
