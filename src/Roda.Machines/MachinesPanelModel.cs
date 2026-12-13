@@ -296,7 +296,7 @@ namespace Roda.Machines
             MachineKind.Rdp => "RDP",
             MachineKind.Vnc => "VNC",
             MachineKind.Quadrum => "Quadrum",
-            MachineKind.Database or MachineKind.FileServer => ServerProtocols.Mark(m.Remote?.Protocol),
+            MachineKind.Database or MachineKind.FileServer or MachineKind.Ica => ServerProtocols.Mark(m.Remote?.Protocol),
             _ => null,
         };
 
