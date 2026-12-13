@@ -126,6 +126,8 @@ Detail rows: [section 3at](#3at-decided-a-wi-fi-scanner-13-dec-2026-cards-3032-3
 |---|---|---|---|---|---|
 | 3032A-3039A | "Nearby networks..." at the foot of the network item's Wi-Fi list opens a window: every access point in a list, a channel graph per band (each network in its own colour with its name on its shapes; 3039A "a"), the least crowded channels (5 and 6 GHz only those Windows' region allows, radar channels marked; 3038B "B, follow the region"), Copy and Save as .md; in both builds, on Roda's own Wi-Fi code | medium | Built (branch `claude/wifi-scanner`, not in main) | Not run inside Roda: Erlend saw the window once on his desktop in a test program (13 Dec 2026, before 3039A); 3039A was checked only drawn off screen, in the dark and light shades. The access-point fields were read once on a Windows 11 PC against one real access point (layout checked, not the window). RodaPE built, not run; whether Windows PE has a Save As box is not known (without one the file goes straight to the stick). Which region Windows PE reports was not checked (an unread region gets the safe channels) | - |
 | (rule, with 3032) | When Windows' location switch blocks Wi-Fi lists (Windows 11 24H2 and later), the scanner and the network item say why and offer "Open location settings" | small | Built (branch `claude/wifi-scanner`, not in main) | Not run live: no PC with location off was tried, so Windows' "access denied" and the texts were not seen. RodaPE shows the text with no button | - |
+| (rule: never ship broken, handled in code) | The suggestion line no longer contradicts the graph's count, and a 2.4 GHz shape on channel 1, 13 or 14 is drawn whole | small | Built (branch `claude/wifi-scanner`, not in main) | Checked only drawn off screen | - |
+| 3040A | The maker of each access point beside its address, from IEEE's public MA-L register, nothing looked up online | small | Not built | Whether IEEE's terms allow shipping a copy of its public listing with Roda: not clear (see section 3at) | Erlend |
 
 ### Section 2: Decided Yes, depends on the VM test first
 
@@ -1984,7 +1986,8 @@ would be useful", about https://github.com/PichlerMartin/wifi-analyzer-visual-st
 and `WlanGetNetworkBssList` (`NetworkService.cs`) but reads only the name and frequency of each access point. Decision
 page "Roda: a Wi-Fi scanner", outside the repository. Answered: "3032A 3033B 3034A 3035A 3036A 3037B". Then in chat,
 13 Dec 2026, on which 5 and 6 GHz channels may be suggested: "B, follow the region" (3038B). Then, after trying the
-window (13 Dec 2026, "How can you tell which is which net?"), in chat: "a" (3039A).
+window (13 Dec 2026, "How can you tell which is which net?"), in chat: "a" (3039A). Follow-ups 3040-3049, in chat:
+"Yes, that is what I wanted" (3040A).
 
 | Card | What |
 |---|---|
@@ -1996,6 +1999,8 @@ window (13 Dec 2026, "How can you tell which is which net?"), in chat: "a" (3039
 | 3037B | "Copy" puts the list on the clipboard as text; "Save..." writes the list and the suggested channels to a .md file where the user chooses (in RodaPE, the stick by default) |
 | 3038B | "B, follow the region": the 5 and 6 GHz suggestions follow Windows' region. EU/EEA and US get their own channel rules; every other region, and one that cannot be read, gets the channels allowed almost everywhere (5 GHz 36-48, 6 GHz 1-93). Radar (DFS) channels may be suggested but are marked; on a tie a channel without radar wins |
 | 3039A | "a": Every network name gets its own colour. All its access points are drawn in that colour, and the name is written on top of each shape. The rows in the list get a colour dot to match. Clicking a row still makes its shape stand out. Hidden networks share one muted colour, labelled "(hidden network)". Where two networks share a channel the names are stacked rather than drawn over each other |
+| 3040A | "Yes, that is what I wanted": the maker of each access point is shown next to its address, from IEEE's public MA-L register, with nothing looked up online. Not built: IEEE's pages offer the register as a free download but state no terms for copying it (only "All rights reserved"), and IEEE's site-wide terms page could not be read (it returns an empty page to automated readers). Whether Roda may ship a copy is put to Erlend |
+| Handled in code (rule: never ship broken) | The suggestion line said "least crowded: channel 1 (no access points)" while the graph showed 2 there (his own network's). It now reads, for example, "2.4 GHz: channel 1 is the least crowded: no other networks there, and your network already uses it.", counting other networks' access points, with the radar mark kept. On 2.4 GHz the axis now has room past channel 1 and the last channel, so a shape there is drawn whole; on 5 and 6 GHz the shapes already fitted |
 | (Roda decides, 3013A) | The window rescans by itself every few seconds while open and stops when it closes; a Rescan button too |
 | (rule: never ship broken) | Since Windows 11 24H2 a program gets "access denied" from the Wi-Fi list calls unless location is on and desktop apps may use it (Microsoft, "Changes to API behavior for Wi-Fi access and location"). The scanner and the network item say so and offer "Open location settings". Not checked: whether Windows PE asks for this consent |
 

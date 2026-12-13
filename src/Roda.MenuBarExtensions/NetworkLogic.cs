@@ -75,30 +75,32 @@ namespace Roda.MenuBarExtensions
         public WifiBand Band { get; set; }
         /// <summary>A channel on 2.4 GHz; on 5 and 6 GHz the first channel of an 80 MHz block.</summary>
         public int Best { get; set; }
-        /// <summary>How many access points count against it.</summary>
+        /// <summary>How many access points of other networks count against it (the graph's numbers count every one).</summary>
         public int Crowding { get; set; }
         /// <summary>A radar (DFS) channel: the router must listen for radar first and may have to move (3038B).</summary>
         public bool Radar { get; set; }
         public List<int> Yours { get; set; } = new List<int>();
 
-        /// <summary>One line, its words through <paramref name="tr"/> (the language shown).</summary>
+        /// <summary>One line, its words through <paramref name="tr"/> (the language shown), for example "2.4 GHz: channel
+        /// 1 is the least crowded: no other networks there, and your network already uses it."</summary>
         public string Line(Func<string, string> tr)
         {
-            string count = Crowding == 0 ? tr("no access points")
-                         : Crowding == 1 ? tr("1 access point")
-                         : string.Format(tr("{0} access points"), Crowding);
-            string where = Band == WifiBand.Ghz24 ? string.Format(tr("channel {0}"), Best)
-                                                  : string.Format(tr("channels {0}-{1}"), Best, Best + 12);
-            string band = NetworkLogic.BandText(Band);
-            List<string> notes = new List<string>();
-            if (Radar) notes.Add(tr("radar check: the router may move"));
+            bool single = Band == WifiBand.Ghz24;
+            string where = single ? string.Format(tr("channel {0} is the least crowded"), Best)
+                                  : string.Format(tr("channels {0}-{1} are the least crowded"), Best, Best + 12);
+            string others = Crowding == 0 ? tr("no other networks there")
+                          : Crowding == 1 ? tr("1 other access point there")
+                          : string.Format(tr("{0} other access points there"), Crowding);
+            string text = string.Format("{0}: {1}: {2}", NetworkLogic.BandText(Band), where, others);
             if (Yours.Count > 0)
             {
-                bool onIt = Yours.Any(c => Band == WifiBand.Ghz24 ? c == Best : NetworkLogic.BlockStart(Band, c) == Best);
-                notes.Add(onIt ? tr("your network is on it already") : string.Format(tr("your network uses {0}"), string.Join(", ", Yours)));
+                bool onIt = Yours.Any(c => single ? c == Best : NetworkLogic.BlockStart(Band, c) == Best);
+                text = !onIt ? string.Format(tr("{0}; your network uses {1}"), text, string.Join(", ", Yours))
+                     : single ? string.Format(tr("{0}, and your network already uses it"), text)
+                     : string.Format(tr("{0}, and your network already uses one of them"), text);
             }
-            if (notes.Count == 0) return string.Format(tr("{0}: least crowded: {1} ({2})."), band, where, count);
-            return string.Format(tr("{0}: least crowded: {1} ({2}); {3}."), band, where, count, string.Join("; ", notes));
+            if (Radar) text = string.Format(tr("{0}; radar check: the router may move"), text);
+            return string.Format("{0}.", text);
         }
     }
 
