@@ -67,7 +67,7 @@ namespace Roda.Common
 
         /// <summary>13 Dec 2026 (Erlend: "all the right-click menus open underneath"): beside the rail, level with the item.
         /// Closed, the rail is at the screen's edge and the menu opens on its left; open, it opens on its right, over the
-        /// panel's content. Kept on the screen at the bottom.</summary>
+        /// panel's content, when it fits there. Kept on the screen at the bottom.</summary>
         private static CustomPopupPlacement[] BesideRail(FrameworkElement target, Size popupSize)
         {
             double x = 0, y = 0;
@@ -76,8 +76,11 @@ namespace Roda.Common
                 Point topLeft = target.PointToScreen(new Point(0, 0));
                 Point railLeft = Rail.PointToScreen(new Point(0, 0));
                 Point railRight = Rail.PointToScreen(new Point(StatusColumn.RailWidth, 0));
-                x = StatusColumn.IsOpen ? railRight.X - topLeft.X : railLeft.X - topLeft.X - popupSize.Width;
                 var screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)railLeft.X + 1, (int)topLeft.Y + 1));
+                // open: over the content when it fits; Windows keeps a popup inside the work area, which ends where the
+                // rail begins, so a wider menu (the network's) would be pushed back over the rail and opens on its left
+                bool right = StatusColumn.IsOpen && railRight.X + popupSize.Width <= screen.WorkingArea.Right;
+                x = right ? railRight.X - topLeft.X : railLeft.X - topLeft.X - popupSize.Width;
                 y = Math.Min(0, screen.Bounds.Bottom - topLeft.Y - popupSize.Height);
             }
             catch (InvalidOperationException) { }   // not on screen (yet): WPF's own place

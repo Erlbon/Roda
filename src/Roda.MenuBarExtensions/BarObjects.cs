@@ -19,8 +19,8 @@ namespace Roda.MenuBarExtensions
         /// <summary>Windows' notification area, for the program icons in the rail; set when the extensions start.</summary>
         internal static ManagedShell.WindowsTray.NotificationArea NotificationArea;
 
-        /// <summary>Opens Roda's search in the centre of the screen (Alt+Space); set when the extensions start.</summary>
-        internal static Action OpenCentreSearch;
+        /// <summary>Makes the menu bar's search box for the rail; set when the extensions start.</summary>
+        internal static Func<UIElement> CreateSearchBox;
 
         /// <summary>The live control for an object, for the panel and for the menu bar. Null = the object does not exist yet (Bluetooth, brightness).</summary>
         public static UIElement CreateControl(BarObject o)
@@ -50,19 +50,9 @@ namespace Roda.MenuBarExtensions
                 case BarObject.Camera:
                     return Settings.Instance.EnableScreenGrabber && Settings.Instance.EnableMenuExtraScreenGrab ? new ScreenGrabMenu() : null;
                 case BarObject.Search:
-                    return RodaShellRole.FileSearchOn(Settings.Instance) && OpenCentreSearch != null ? SearchButton() : null;
+                    return RodaShellRole.FileSearchOn(Settings.Instance) ? CreateSearchBox?.Invoke() : null;
                 default: return null;
             }
-        }
-
-        /// <summary>Search in the rail: the magnifier opens the search in the centre of the screen, as Alt+Space does.</summary>
-        private static Button SearchButton()
-        {
-            var icon = BarObjectUi.CreateIcon(BarObject.Search, 22, "RodaBarText");
-            var button = new Button { Content = icon, ToolTip = BarObjectUi.Name(BarObject.Search) };
-            button.SetResourceReference(FrameworkElement.StyleProperty, "StripButton");
-            button.Click += (s, e) => OpenCentreSearch();
-            return button;
         }
 
         /// <summary>Wraps an object's control for the menu bar and gives it its two ways to move (1765).</summary>
