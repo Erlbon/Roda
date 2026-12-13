@@ -42,10 +42,12 @@ namespace Roda.Search.Shell
             InitializeComponent();
 #if RODAPE
             txtHint.Text = "Programs, files and the clock";   // the PE has no Machines
-            txtHelpVolume.Visibility = Visibility.Collapsed;     // nor sound
-            txtHelpSettings.Text = "bri 60 sets the screen brightness.";   // nor airplane mode
-            txtHelpRadios.Visibility = Visibility.Collapsed;     // nor Windows' radio switches
-            txtHelpDark.Visibility = Visibility.Collapsed;       // nor light and dark mode
+            txtHelpFind.Inlines.Clear();
+            txtHelpFind.Inlines.Add(new System.Windows.Documents.Run("Find:") { FontWeight = FontWeights.SemiBold });
+            txtHelpFind.Inlines.Add(new System.Windows.Documents.Run(" any program, open window, file, or folder."));
+            txtHelpAct.Inlines.Clear();
+            txtHelpAct.Inlines.Add(new System.Windows.Documents.Run("Act:") { FontWeight = FontWeights.SemiBold });
+            txtHelpAct.Inlines.Add(new System.Windows.Documents.Run(" timer 25 · stopwatch · until 24.12 · task Call the bank · bri 60."));
 #endif
             _session = new SearchSession(appGrabber, shell, searchStr, lstResults, () => IsOpen, HideView,
                                          MaxPrograms, MaxFiles, "Centre search");

@@ -110,7 +110,7 @@ Detail rows: [section 3b](#3b-decided-yes-from-the-shell-survey-4-dec-2026).
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 866 | Settings > Taskbar: hide Cairo's dock options RodaBar ignores | small | Not built | Not found | - |
+| 866 | Settings > Taskbar: hide Cairo's dock options RodaBar ignores | small | **Built** (13 Dec 2026) | Hidden in `SettingsUI.xaml` (IconSize, TaskbarEdge, DisplayMode, Badges, Labels, Thumbnails, FullWidth, GroupBy, MiddleClick) | - |
 | 867 | RodaBar auto-hide; keep bar shown while its menu is open | medium | Not built | Only Cairo's menu-bar auto-hide strings; none for RodaBar | "Before 933" |
 | 868 | Middle-click a bar button: new copy / close; Ctrl+Shift+click as administrator | small | Part built | Ctrl+Shift+click as administrator **built 12 Dec 2026** in the program panel and the window bar (`RunAsAdministrator.cs`), with "Run as administrator" on the program panel's right-click menu and "Start a new copy as administrator" on the window bar's; the Programs menu's right-click menu (with "Open as administrator") opens again. Middle-click exists only in the program panel (1817A); none in `Roda.Taskbar` | - |
 | 869 | Drag a file over a bar button: that window comes forward | small | Not built | No drag-over handler in `Roda.Taskbar` | - |
@@ -482,7 +482,7 @@ Survey of the Windows 11 shell against Roda and of open-source shells and tools;
 
 | Card | What | Effort | Source |
 |---|---|---|---|
-| 866 | Settings > Taskbar: hide Cairo's dock options that RodaBar ignores; show each again with the card that gives it a meaning | small | Roda |
+| 866 | Settings > Taskbar: hide Cairo's dock options that RodaBar ignores; show each again with the card that gives it a meaning. **Built** (13 Dec 2026) | small | Roda |
 | 867 | RodaBar auto-hide (honour the display-mode setting); keep the bar shown while its own menu is open. Before 933 | medium | ManagedShell; RetroBar (Apache) |
 | 868 | Middle-click a bar button: new copy (setting: or close); Shift reverses; Ctrl+Shift+click as administrator | small | RetroBar (Apache) |
 | 869 | Drag a file over a bar button: that window comes forward; the same on Show desktop | small | RetroBar `DelayedActivationHandler` (Apache) |
