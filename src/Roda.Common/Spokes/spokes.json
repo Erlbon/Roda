@@ -38,6 +38,15 @@
       "neededBy": "Console games in the Games room (being built)"
     },
     {
+      "id": "vigil",
+      "name": "Spoke-Vigil",
+      "kind": "builtin",
+      "about": "The PC's watchman: finds monitoring programs, ways in from outside, added certificates and low disk space. It only reads.",
+      "repository": "Erlbon/Spoke-Vigil",
+      "licence": "Apache-2.0",
+      "neededBy": "Check this PC (the Roda menu)"
+    },
+    {
       "id": "wallpapers",
       "name": "Roda's wallpapers",
       "kind": "roda",

@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Roda.ActionCentre\Roda.ActionCentre.csproj" />
+    <ProjectReference Include="..\..\Spokes\Spoke-Vigil\src\Spoke.Vigil.Core\Spoke.Vigil.Core.csproj" />
   </ItemGroup>
 
 </Project>

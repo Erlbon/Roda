@@ -320,7 +320,7 @@ Detail rows: [section 3w](#3w-decided-yes-spyware-checks-shared-with-ianitor-9-d
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 2503C | Roda's watcher on startup places with action-centre alerts (Turn off, Keep, Show in folder) and a "Check this PC" command | medium | Not built | No Vigil use in Roda `src` beyond Spoke Manager records; roadmap: "Still to build: Roda's own watcher and Check this PC (2503C)" | Spoke-Vigil first release (2511A: private until then) |
+| 2503C | Roda's watcher on startup places with action-centre alerts (Turn off, Keep, Show in folder) and a "Check this PC" command | medium | Built | The watcher and the command (PR 221); Spoke-Vigil carried inside Roda, its checks run in-process (2670A, 2510B; 13 Dec 2026). Check this PC run in the VM, 13 Dec 2026: a clean Windows 11 looks fine. Erlbon/Spoke-Vigil is public (2511A) | - |
 
 ### Section 3y: Tailscale, calendars, providers, tasks (no cards yet)
 
