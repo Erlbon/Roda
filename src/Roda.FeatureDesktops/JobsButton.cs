@@ -11,6 +11,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -180,7 +181,13 @@ namespace Roda.FeatureDesktops
             prompt.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
             Add("Name", name);
             Add("Prompt", prompt);
-            Add("Work folder (optional)", folder);
+            var folderRow = new DockPanel { LastChildFill = true };
+            UIElement browse = Action("Browse...", false, () => BrowseFolder(folder));
+            DockPanel.SetDock(browse, Dock.Right);
+            ((FrameworkElement)browse).VerticalAlignment = VerticalAlignment.Center;
+            folderRow.Children.Add(browse);
+            folderRow.Children.Add(folder);
+            Add("Work folder (optional)", folderRow);
 
             RadioButton next = Radio("At the next check", "start", true), after = Radio("After", "start", false), file = Radio("When a file appears", "start", false);
             TextBox clock = Box(54), path = Box(250);
@@ -248,6 +255,19 @@ namespace Roda.FeatureDesktops
             foot.Children.Insert(0, new Border { Child = allow, VerticalAlignment = VerticalAlignment.Center });
             _body.Children.Add(error);
             _body.Children.Add(new Border { BorderBrush = Divider, BorderThickness = new Thickness(0, 1, 0, 0), Margin = new Thickness(0, 6, 0, 0), Child = foot });
+        }
+
+        /// <summary>Picks the work folder. The list stays open meanwhile: a popup that is not kept open closes when the dialog takes focus, and the form would be lost.</summary>
+        private void BrowseFolder(TextBox folder)
+        {
+            var dlg = new Microsoft.Win32.OpenFolderDialog();
+            if (Directory.Exists(folder.Text)) dlg.InitialDirectory = folder.Text;
+            _popup.StaysOpen = true;
+            try
+            {
+                if (dlg.ShowDialog(Window.GetWindow(this)) == true) folder.Text = dlg.FolderName;
+            }
+            finally { _popup.StaysOpen = false; }
         }
 
         private static UIElement Inline(UIElement first, params UIElement[] rest)
