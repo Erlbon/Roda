@@ -20,6 +20,35 @@ Atkinson Hyperlegible Next Project Authors. The licence's full text is `src/Roda
 which is also copied beside the program. The fonts are not changed and are not sold on their own; the name is the font's,
 not Roda's.
 
+## ManagedShell (MIT)
+
+Source: https://github.com/cairoshell/ManagedShell (NuGet package `ManagedShell`). Used across Roda's shell, menu bar,
+taskbar, and dynamic desktop projects.
+
+```
+MIT License
+
+Copyright (c) ManagedShell contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Captura (MIT)
 
 Source: https://github.com/MathewSachin/Captura, `src/Captura/Windows/RegionPickerWindow.xaml.cs`.
@@ -31,12 +60,12 @@ MIT License
 
 Copyright (c) 2020 Mathew Sachin
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
@@ -101,16 +130,16 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ## QRCoder (MIT)
@@ -142,6 +171,11 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## Spoke-Indago (Apache 2.0)
+
+Source: https://github.com/Erlbon/Spoke-Indago, in `Spokes/Spoke-Indago` (a git submodule). Provides the NTFS
+file-search engine (`Indago.Engine`), `RodaFind.exe`, and `RodaSearchHost.exe`.
+
 ## Spoke-Fanum (Apache 2.0) and the libraries it brings
 
 Source: https://github.com/Erlbon/Spoke-Fanum, in `Spokes/Spoke-Fanum` (a git submodule). Provides the screen-grabbing
@@ -149,41 +183,19 @@ engine (`Fanum.Engine`), carrying adapted Captura and PowerToys notices above an
 `Sdcb.SimdCodecs.Webp` (MIT, Copyright (c) 2026 sdcb, https://github.com/sdcb/SimdCodecs), which land beside `Roda.exe`.
 Their notices are in `Spokes/Spoke-Fanum/THIRD-PARTY-NOTICES.md`.
 
-## Spoke-Capio (Apache 2.0) and the libraries it brings
+## OpenLogi.net (MIT) and the libraries it brings
 
-Source: https://github.com/Erlbon/Spoke-Capio, in `Spokes/Spoke-Capio` (a git submodule). Used by `src/Roda.Programs`
-and `RodaPrograms.exe` (10 Dec 2026). Spoke-Capio adapts code from UniGetUI (MIT) and ships Devolutions.Pinget.Core
-and Devolutions.Psign.Core (both MIT), which land beside Roda.exe. Their notices are in
-`Spokes/Spoke-Capio/THIRD-PARTY-NOTICES.md`.
-
-## EarTrumpet (MIT, with an exclusion clause)
-
-Source: https://github.com/File-New-Project/EarTrumpet, folders `EarTrumpet/Interop` and `EarTrumpet/Interop/MMDeviceAPI`
-(the COM interface declarations of Windows' Core Audio: the speaker and program volumes, the session and speaker events,
-IPolicyConfig, the unofficial per-program speaker setting `IAudioPolicyConfigFactory`), and
-`EarTrumpet/DataModel/WindowsAudio/Internal/AudioPolicyConfigService.cs` (the device id format of the per-program
-speaker setting). In Roda: `src/Roda.MenuBarExtensions/CoreAudioInterop.cs` and, built on it, `AudioService.cs` (the
-volume popup, 11 Dec 2026, cards 887 and 888). Adapted: one file, internal types, the Windows Runtime string handled by
-hand, only the calls Roda uses. The licence below has an exclusion clause. It stays with the code.
+Source: https://github.com/loxsmoke/openlogi-net, in `ThirdParty/openlogi-net` (a git submodule, pinned to v0.31.0).
+Roda builds its `OpenLogi.Core`, `OpenLogi.HidPP` and `OpenLogi.Hid` projects to talk to Logitech mice and keyboards
+over HID++ (`src/Roda.MenuBarExtensions/LogitechDevices.cs`, 12 Dec 2026; desktop build only). They bring HidSharp
+2.6.4 (Apache 2.0, Copyright 2010-2025 James F. Bellinger, http://software.seekye.com/hidsharp) and Tomlyn 0.17.0
+(BSD-2-Clause, Copyright Alexandre Mutel, https://github.com/xoofx/Tomlyn), which land beside `Roda.exe`. Not
+affiliated with Logitech.
 
 ```
-The following legal persons or entities (collectively, the "Excluded Entities") are
-expressly excluded from the licensing terms set forth below and, as such, do not
-have the right to reproduce, distribute, or create derivative works from the
-software or associated documentation files:
+MIT License
 
-    Yellow Elephant Productions
-    Tidal Media Inc.
-    Articent Group LLC
-
-The Excluded Entities may not exercise any of the rights granted to other users
-under these licensing terms.
-
----
-
-The MIT License (MIT)
-
-Copyright (c) 2015
+Copyright (c) 2026 LoxSmoke
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -203,3 +215,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Spoke-Capio (Apache 2.0) and the libraries it brings
+
+Source: https://github.com/Erlbon/Spoke-Capio, in `Spokes/Spoke-Capio` (a git submodule). Used by `src/Roda.Programs`
+and `RodaPrograms.exe` (10 Dec 2026). Spoke-Capio adapts code from UniGetUI (MIT) and ships Devolutions.Pinget.Core
+and Devolutions.Psign.Core (both MIT), which land beside Roda.exe. Their notices are in
+`Spokes/Spoke-Capio/THIRD-PARTY-NOTICES.md` (distributed beside Roda.exe as `THIRD-PARTY-NOTICES-Capio.md`).
+
+## Microsoft.Web.WebView2 (Microsoft WebView2 SDK License)
+
+Source: https://www.nuget.org/packages/Microsoft.Web.WebView2. Used by `src/Roda.FeatureDesktops` for Web page feature
+desktops. Distributed under the Microsoft WebView2 SDK license terms.

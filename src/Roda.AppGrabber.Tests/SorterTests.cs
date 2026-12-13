@@ -179,7 +179,7 @@ namespace Roda.AppGrabber.Tests
             Assert.Equal(3, ColumnPacker.Pack(heights, 50, 3).Count);
             Assert.Empty(ColumnPacker.Pack(new double[0], 500, 3));
 
-            // 2910: a menu that asks for two columns gets two, even when one would fit
+            // 2938: a menu that asks for two columns gets two, even when one would fit
             Assert.Equal(2, ColumnPacker.Pack(heights, 2000, 5, minColumns: 2).Count);
             Assert.Single(ColumnPacker.Pack(new double[] { 100 }, 2000, 5, minColumns: 2));
         }

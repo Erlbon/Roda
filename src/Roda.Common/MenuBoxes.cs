@@ -2,7 +2,7 @@
 // A drop-down menu in rounded boxes, as the side panel's cards. A menu item with MenuBoxes.On opens its menu this way:
 // each run of lines between two separators is one box, and a separator with MenuBoxes.Title is the box's heading. A run
 // with no visible line draws nothing, its heading neither. The lines stay the menu's own items, so the keys work as before.
-// With MenuBoxes.Columns (13 Dec 2026, 2910) the boxes stand side by side in columns; see PlaceColumns.
+// With MenuBoxes.Columns (13 Dec 2026, 2938) the boxes stand side by side in columns; see PlaceColumns.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,7 +34,7 @@ namespace Roda.Common
         public static void SetPlain(DependencyObject d, bool value) => d.SetValue(PlainProperty, value);
 
         /// <summary>On the menu's top item: its boxes fill at least this many columns side by side, more when the screen's
-        /// height needs them (2910, 13 Dec 2026: the Roda menu's answer of the same day, "horisontally, like the program
+        /// height needs them (2938, 13 Dec 2026: the Roda menu's answer of the same day, "horisontally, like the program
         /// menu"). 0 or 1: one column, the boxes stacked.</summary>
         public static readonly DependencyProperty ColumnsProperty =
             DependencyProperty.RegisterAttached("Columns", typeof(int), typeof(MenuBoxes), new PropertyMetadata(0));
@@ -174,7 +174,7 @@ namespace Roda.Common
             return Math.Max(0, y - Gap + Edge);
         }
 
-        // ---- columns (2910, 13 Dec 2026) ----
+        // ---- columns (2938, 13 Dec 2026) ----
         // Plain lines run across the top over all columns. The boxes are filled, in order, into Columns columns at least
         // (ColumnPacker, as the Programs menu's sections), more when the screen's height needs them; the last box of each
         // column stretches so all columns end on one line.

@@ -30,6 +30,9 @@ namespace Roda.Machines
 
         /// <summary>"Windows", "Linux" or "Off" (generation 2 only).</summary>
         public string SecureBoot { get; set; } = "Windows";
+
+        /// <summary>2919A, 2920A: the file is copied into Hyper-V's own folder first.</summary>
+        public bool CopyIn { get; set; }
     }
 
     public static class NewMachine
@@ -110,6 +113,12 @@ namespace Roda.Machines
 $ErrorActionPreference = 'Stop'
 $name = $env:RODA_VM_NAME; $file = $env:RODA_VM_FILE; $switch = $env:RODA_VM_SWITCH; $sb = $env:RODA_VM_SECUREBOOT
 $mem = [int64]$env:RODA_VM_MEM_GB * 1GB; $cpu = [int]$env:RODA_VM_CPU; $gen = [int]$env:RODA_VM_GEN
+if ($env:RODA_VM_COPY -eq '1') {
+  $dest = Join-Path (Get-VMHost).VirtualHardDiskPath ($name + [IO.Path]::GetExtension($file))
+  if (Test-Path -LiteralPath $dest) { throw ""A file with this name is already in Hyper-V's folder: $dest"" }
+  Copy-Item -LiteralPath $file -Destination $dest
+  $file = $dest
+}
 $net = @{}; if ($switch) { $net.SwitchName = $switch }
 if ([IO.Path]::GetExtension($file) -ieq '.iso') {
   $vhd = Join-Path (Get-VMHost).VirtualHardDiskPath ($name + '.vhdx')
@@ -147,6 +156,7 @@ Write-Output ('ID=' + $vm.Id.Guid)
             psi.Environment["RODA_VM_CPU"] = r.Processors.ToString();
             psi.Environment["RODA_VM_GEN"] = (r.Generation == 1 || r.Generation == 2 ? r.Generation : GenerationFor(r.File)).ToString();
             psi.Environment["RODA_VM_DISK_GB"] = r.NewDiskGb.ToString();
+            psi.Environment["RODA_VM_COPY"] = r.CopyIn ? "1" : "0";
 
             using var p = Process.Start(psi);
             var stdout = p.StandardOutput.ReadToEndAsync();

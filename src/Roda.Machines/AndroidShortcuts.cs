@@ -78,6 +78,14 @@ namespace Roda.Machines
             if (path != null) File.Delete(path);
         }
 
+        /// <summary>2772A: every Android app's shortcut points into the moved Roda folder. Returns how many changed.</summary>
+        public static int Rebase(string from, string to, string folder = null)
+        {
+            folder ??= Folder;
+            if (!Directory.Exists(folder)) return 0;
+            return Directory.GetFiles(folder, "*.lnk").Count(f => ShellLink.Rebase(f, from, to));
+        }
+
         /// <summary>The shortcut that starts this package, or null.</summary>
         public static string Find(string package, string folder = null)
         {
@@ -198,6 +206,42 @@ namespace Roda.Machines
                     finally { PropVariantClear(ref pv); }
                 }
                 ((IPersistFile)link).Save(path, true);
+            }
+            finally { Marshal.FinalReleaseComObject(link); }
+        }
+
+        /// <summary>2772A: the shortcut's program, folder, icon and arguments in <paramref name="to"/> instead of
+        /// <paramref name="from"/>; saved only when something changed. The app ID stays.</summary>
+        public static bool Rebase(string path, string from, string to)
+        {
+            var link = (IShellLinkW)new CShellLink();
+            try
+            {
+                ((IPersistFile)link).Load(path, 2);   // STGM_READWRITE
+                var sb = new StringBuilder(2048);
+                link.GetPath(sb, sb.Capacity, IntPtr.Zero, 0);
+                string target = sb.ToString();
+                sb.Clear();
+                link.GetWorkingDirectory(sb, sb.Capacity);
+                string dir = sb.ToString();
+                sb.Clear();
+                link.GetIconLocation(sb, sb.Capacity, out int icon);
+                string iconPath = sb.ToString();
+                sb.Clear();
+                link.GetArguments(sb, sb.Capacity);
+                string args = sb.ToString();
+
+                string newTarget = Roda.Places.RodaFolderMove.Rebase(target, from, to);
+                string newDir = Roda.Places.RodaFolderMove.Rebase(dir, from, to);
+                string newIcon = Roda.Places.RodaFolderMove.Rebase(iconPath, from, to);
+                string newArgs = Roda.Places.RodaFolderMove.RebaseText(args, from, to);
+                if (newTarget == target && newDir == dir && newIcon == iconPath && newArgs == args) return false;
+                if (newTarget != target) link.SetPath(newTarget);
+                if (newDir != dir) link.SetWorkingDirectory(newDir);
+                if (newIcon != iconPath) link.SetIconLocation(newIcon, icon);
+                if (newArgs != args) link.SetArguments(newArgs);
+                ((IPersistFile)link).Save(path, true);
+                return true;
             }
             finally { Marshal.FinalReleaseComObject(link); }
         }

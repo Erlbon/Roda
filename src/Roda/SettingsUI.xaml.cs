@@ -92,6 +92,7 @@ namespace Roda
             Step("statuspanel",loadStatusPanelTab);   // Roda addition (9 Dec 2026): SettingsStatusPanelTab.cs
             Step("ai", loadAiPage);             // Roda addition (7 Dec 2026, 2140A): SettingsAiPanel.cs
             Step("updates", loadUpdates);        // Roda addition (7 Dec 2026, 2315C-2320A): SettingsUpdatesPanel.cs
+            Step("roda folder", loadRodaFolder);   // Roda addition (13 Dec 2026, 2772A 2773): SettingsRodaFolderPanel.cs
             Step("spokes", loadSpokes);          // Roda addition (10 Dec 2026, 2621A): SettingsSpokesPanel.cs, before Updates
             Step("hot keys", loadHotKeys);
             Step("logging levels", loadLoggingLevels);
@@ -751,6 +752,79 @@ namespace Roda
             _rodaApplication.RestartRoda();
         }
 
+        // 2884A (13 Dec 2026): filter settings tabs by keyword in the sidebar search box, keeping RodaPE-hidden tabs hidden.
+        private readonly HashSet<TabItem> _hiddenByFilter = new HashSet<TabItem>();
+
+        private void txtSettingsFilter_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Escape && !string.IsNullOrEmpty(txtSettingsFilter.Text))
+            {
+                txtSettingsFilter.Text = "";
+                e.Handled = true;
+            }
+        }
+
+        private void txtSettingsFilter_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            string query = (txtSettingsFilter.Text ?? "").Trim();
+            txtSettingsFilterHint.Visibility = query.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            // restore tabs previously hidden by this filter before applying the new query
+            foreach (TabItem hidden in _hiddenByFilter) hidden.Visibility = Visibility.Visible;
+            _hiddenByFilter.Clear();
+
+            if (query.Length == 0) return;
+
+            TabItem firstMatch = null;
+            foreach (object obj in SettingsTabs.Items)
+            {
+                if (!(obj is TabItem tab) || tab.Visibility != Visibility.Visible) continue;
+                bool match = TabMatches(tab, query);
+                if (match)
+                {
+                    if (firstMatch == null) firstMatch = tab;
+                }
+                else
+                {
+                    tab.Visibility = Visibility.Collapsed;
+                    _hiddenByFilter.Add(tab);
+                }
+            }
+
+            if (firstMatch != null && (SettingsTabs.SelectedItem is TabItem sel && sel.Visibility != Visibility.Visible))
+                SettingsTabs.SelectedItem = firstMatch;
+        }
+
+        private static bool TabMatches(TabItem tab, string query)
+        {
+            if (ContainsText(tab.Header, query)) return true;
+            return ElementMatches(tab.Content, query);
+        }
+
+        private static bool ElementMatches(object node, string query)
+        {
+            if (node == null) return false;
+            if (node is string s) return s.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+            if (node is UIElement ui && ui.Visibility != Visibility.Visible) return false;
+            if (node is TextBlock tb && ContainsText(tb.Text, query)) return true;
+            if (node is ContentControl cc && ContainsText(cc.Content, query)) return true;
+            if (node is HeaderedContentControl hcc && ContainsText(hcc.Header, query)) return true;
+            if (node is DependencyObject dep)
+            {
+                foreach (object child in LogicalTreeHelper.GetChildren(dep))
+                    if (ElementMatches(child, query)) return true;
+            }
+            return false;
+        }
+
+        private static bool ContainsText(object obj, string query)
+        {
+            if (obj is string s) return s.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+            if (obj is TextBlock tb && !string.IsNullOrEmpty(tb.Text)) return tb.Text.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+            if (obj is Label lb && lb.Content is string ls) return ls.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+            return false;
+        }
+
         /// <summary>
         /// Handles the Closing event of the window to save the settings.
         /// </summary>
@@ -758,6 +832,7 @@ namespace Roda
         /// <param name="e">Arguments for the event.</param>
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
+            _settings.PropertyChanged -= Settings_PropertyChanged;
             saveChanges();
             _uiService.SettingsUi = null;
         }

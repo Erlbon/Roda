@@ -26,7 +26,7 @@ namespace Roda.ActionCentre
             Timers.Changed += SaveTimerState;
             ClockHub.ShowTimers = () =>
             {
-                Open(manual: true);
+                Open();
                 // the live cards show what runs; with nothing going, the block opens (2170A, 2172A)
                 if (!Timers.AnyActive) _panel?.OpenTimersBlock();
             };
@@ -75,7 +75,7 @@ namespace Roda.ActionCentre
         public void ShowTimersTab(string tab, bool egg)
         {
             if (_panel == null) return;
-            Open(manual: true);
+            Open();
             _panel.ShowTimersTab(tab, egg);
         }
 
@@ -95,7 +95,7 @@ namespace Roda.ActionCentre
             _options.TasksFileChanged += OnTasksFileChanged;
             ClockHub.ShowTasks = () =>
             {
-                Open(manual: true);
+                Open();
                 _panel?.SetBlockView(StatusBlockView.Tasks);
             };
             TasksDayAlert();
@@ -276,7 +276,7 @@ namespace Roda.ActionCentre
                 ClosePanel();
                 return true;
             }
-            Open(manual: true);
+            Open();
             _panel.SetBlockView(StatusBlockView.Month);
             return true;
         }
@@ -294,12 +294,12 @@ namespace Roda.ActionCentre
             switch (action)
             {
                 case "menu":
-                    Open(manual: true);
+                    Open();
                     menu = _panel.ShowClockMenu(_panel.BlockHeadElement).Items.Cast<object>()
                         .Select(i => i is System.Windows.Controls.MenuItem m ? m.Header?.ToString() : "-").ToArray();
                     break;
                 case "card":
-                    Open(manual: true);
+                    Open();
                     _panel.OpenClockCard();
                     card = _panel.ClockCardText();
                     break;

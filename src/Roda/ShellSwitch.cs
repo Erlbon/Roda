@@ -51,7 +51,7 @@ namespace Roda
             try
             {
                 using (var key = Registry.CurrentUser.CreateSubKey(WinlogonKey))
-                    key.SetValue("Shell", ExePath, RegistryValueKind.String);
+                    key.SetValue("Shell", "\"" + ExePath + "\"", RegistryValueKind.String);
                 SignInStart.Set(false);   // the sign-in task and the Run values
                 return true;
             }
