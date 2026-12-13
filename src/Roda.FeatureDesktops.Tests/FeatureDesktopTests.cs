@@ -261,5 +261,44 @@ namespace Roda.FeatureDesktops.Tests
         [Fact]
         public void No_window_means_none_at_full_speed()
             => Assert.Empty(FeatureDesktopHost.FullSpeed(FeatureLayout.Front, Array.Empty<IntPtr>(), IntPtr.Zero, IntPtr.Zero));
+
+        private static NotedScreen Noted(string monitor, int n, int left, int top = 0, bool main = false) =>
+            new NotedScreen { Monitor = monitor, DeviceName = @"\\.\DISPLAY" + n, Bounds = new Box(left, top, 1920, 1080), Main = main };
+
+        [Fact]
+        public void A_session_makes_a_desktop_of_each_screen_but_the_main_one_left_to_right() // 2870A
+        {
+            var noted = new List<NotedScreen> { Noted("MAIN", 1, 0, main: true), Noted("RIGHT", 3, 1920), Noted("LEFT", 2, -1920) };
+            // the session's own screen takes the main screen's name and has no EDID: the main one is still not "present"
+            var session = new List<ScreenId> { new ScreenId { DeviceName = @"\\.\DISPLAY1" } };
+            var plan = SessionScreens.ToFold(noted, session);
+            Assert.Equal(new[] { "LEFT", "RIGHT" }, plan.Select(p => p.Screen.Monitor));
+            Assert.Equal(new[] { "Left screen", "Right screen" }, plan.Select(p => p.Name));
+        }
+
+        [Fact]
+        public void Two_screens_on_one_side_are_numbered_and_a_screen_still_there_stays() // 2870A
+        {
+            var noted = new List<NotedScreen>
+            {
+                Noted("MAIN", 1, 0, main: true), Noted("FAR", 2, 3840), Noted("NEAR", 3, 1920), Noted("TOP", 4, 0, top: -1080),
+            };
+            var now = new List<ScreenId> { new ScreenId { Monitor = "TOP", DeviceName = @"\\.\DISPLAY1" } };
+            var plan = SessionScreens.ToFold(noted, now);
+            Assert.Equal(new[] { "Right screen 1", "Right screen 2" }, plan.Select(p => p.Name));
+            Assert.Equal("NEAR", plan[0].Screen.Monitor);
+        }
+
+        [Fact]
+        public void What_a_session_did_survives_a_restart() // 2870A
+        {
+            var folded = new FoldedScreens { Desktops = { Guid.NewGuid() } };
+            folded.Windows.Add(new MovedWindow { Window = 0x1234, Process = 42, From = Guid.NewGuid(), ShowCmd = 3, Left = -1900, Right = -100 });
+            FoldedScreens back = FoldedScreens.Parse(folded.ToText());
+            Assert.Equal(folded.Desktops, back.Desktops);
+            Assert.Equal(folded.Windows[0].From, back.Windows[0].From);
+            Assert.Equal(-1900, back.Windows[0].Left);
+            Assert.Null(FoldedScreens.Parse(""));
+        }
     }
 }

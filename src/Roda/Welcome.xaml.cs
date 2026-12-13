@@ -140,6 +140,8 @@ namespace Roda
                         status.Text = DisplayString.Translate("Roda's wallpapers are not released yet. Roda's Spokes page can get them later.");
                         return;
                     }
+                    // 2773: the first part put in the Roda folder asks where that is, once
+                    if (manager.InRodaFolder(part) && !Roda.MenuBar.RodaFolderQuestion.EnsureChosen(this)) { status.Text = ""; return; }
                     var answer = new System.Threading.Tasks.TaskCompletionSource<bool>();
                     RodaMessage.ShowOkCancel(this,
                         string.Format(DisplayString.Translate("Download {0} {1} ({2}) from github.com/{3} and put it in {4}?"),

@@ -44,6 +44,10 @@ jobs:
         working-directory: src
         run: dotnet publish Roda\Roda.csproj -c Release -f net10.0-windows -r win-x64 --self-contained -p:RodaPE=true -o ..\out\RodaPE-x64
 
+      - name: Tests
+        working-directory: src
+        run: dotnet test Roda.sln -c Release -p:Platform=x64 --logger "console;verbosity=normal"
+
       - name: Installer
         shell: pwsh
         run: |
@@ -96,7 +100,3 @@ jobs:
           name: RodaParts-${{ steps.version.outputs.version }}
           path: out/parts/
           retention-days: 30
-
-      - name: Tests
-        working-directory: src
-        run: dotnet test Roda.sln -c Release -p:Platform=x64 --logger "console;verbosity=normal"

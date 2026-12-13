@@ -36,6 +36,10 @@ namespace Roda.FeatureDesktops
         string LegacyAiScreen { get => null; set { } }
         string LegacyAiLayout { get => null; set { } }
         string LegacyAiStripSide { get => null; set { } }
+
+        /// <summary>2870A: what the last remote session did with the PC's screens (FoldedScreens as JSON), so it can be
+        /// undone after a restart; empty when nothing is folded.</summary>
+        string SessionScreens { get; set; }
     }
 
     public sealed partial class FeatureDesktopHost
@@ -250,6 +254,7 @@ namespace Roda.FeatureDesktops
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e) => _dispatcher.BeginInvoke(new Action(() =>
         {
+            CheckSessionScreens();   // 2870A: before the rooms, which fall to the main screen as they did (1969B)
             List<FeatureDesktop> before = _bars.Select(b => b.Desktop).Concat(_walls.Select(w => w.Desktop)).Distinct().ToList();
             lock (_screenFacts) _screenFacts.Clear();
             if (_set.Rekey(ScreensNow())) Save();
@@ -796,6 +801,7 @@ namespace Roda.FeatureDesktops
         /// no window event moved is moved now; then the layout.</summary>
         private void SafetyScan()
         {
+            CheckSessionScreens();   // 2870A
             try
             {
                 List<FeatureDesktop> present = Present();

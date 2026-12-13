@@ -455,6 +455,12 @@ namespace Roda.DynamicDesktop.Services
         private void CloseOverlay_CompositionTarget_Rendering(object sender, EventArgs e)
         {
             // runs once per frame during overlay close
+            if (DesktopOverlayWindow == null || DesktopWindow == null)
+            {
+                CompositionTarget.Rendering -= CloseOverlay_CompositionTarget_Rendering;
+                _isOverlayClosing = false;
+                return;
+            }
 
             // it generally takes 2 frames to render the mask image
             const int waitFrames = 2;
@@ -622,6 +628,11 @@ namespace Roda.DynamicDesktop.Services
 
         public void Dispose()
         {
+            CompositionTarget.Rendering -= CloseOverlay_CompositionTarget_Rendering;
+            if (_settings != null)
+            {
+                _settings.PropertyChanged -= Settings_PropertyChanged;
+            }
             if (_windowManager != null)
             {
                 _windowManager.DwmChanged -= DwmChanged;

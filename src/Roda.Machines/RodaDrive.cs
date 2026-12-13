@@ -10,6 +10,7 @@
 //   C:\Roda\QEMU, C:\Roda\Drivers  SYSTEM and Administrators full; the account that fetched it may change it; every
 //                                 account may read and run it (one QEMU for the PC).
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -80,6 +81,43 @@ namespace Roda.Machines
             Directory.CreateDirectory(folder);
             if (RootOverride == null) SetPrivateAccess(folder);
             return folder;
+        }
+
+        /// <summary>2772A: after the Roda folder moved from <paramref name="from"/>, each machine's machine.json and each
+        /// Android app's shortcut name the new place. Returns the machines and shortcuts it could not change.</summary>
+        public static List<string> AfterMove(string from, string to, string shortcutFolder = null)
+        {
+            var failed = new List<string>();
+            if (Directory.Exists(Machines))
+            {
+                foreach (string folder in Directory.GetDirectories(Machines))
+                {
+                    try
+                    {
+                        var c = QemuMachineConfig.Load(folder);
+                        if (c == null) continue;
+                        string disk = c.Disk, baseDisk = c.BaseDisk, cd = c.Cd, driverCd = c.DriverCd;
+                        c.Disk = Roda.Places.RodaFolderMove.Rebase(c.Disk, from, to);
+                        c.BaseDisk = Roda.Places.RodaFolderMove.Rebase(c.BaseDisk, from, to);
+                        c.Cd = Roda.Places.RodaFolderMove.Rebase(c.Cd, from, to);
+                        c.DriverCd = Roda.Places.RodaFolderMove.Rebase(c.DriverCd, from, to);
+                        if (c.Disk != disk || c.BaseDisk != baseDisk || c.Cd != cd || c.DriverCd != driverCd) c.Save(folder);
+                    }
+                    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                    {
+                        failed.Add(folder);   // another account's machine
+                    }
+                }
+            }
+            try
+            {
+                AndroidShortcuts.Rebase(from, to, shortcutFolder);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.Runtime.InteropServices.COMException)
+            {
+                failed.Add(shortcutFolder ?? AndroidShortcuts.Folder);
+            }
+            return failed;
         }
 
         private static void EnsureShared(string folder)

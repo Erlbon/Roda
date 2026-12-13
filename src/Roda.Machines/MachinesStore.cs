@@ -8,15 +8,18 @@ using System.Text.Json;
 namespace Roda.Machines
 {
     /// <summary>What Roda keeps about machines, in machines.json beside settings.json: the remote computers, his own
-    /// folders and what sits in them, Roda names, and whether hidden distributions show. No passwords, ever.</summary>
+    /// tags, Roda names, and whether hidden distributions show. No passwords, ever.</summary>
     public sealed class MachinesData
     {
         public List<RemoteComputer> Computers { get; set; } = new List<RemoteComputer>();
 
-        /// <summary>Folders in his order ("Work", "Home lab").</summary>
+        /// <summary>Machine id to his tags (2932A).</summary>
+        public Dictionary<string, List<string>> Tags { get; set; } = new Dictionary<string, List<string>>();
+
+        /// <summary>Only read from files written before tags: <see cref="MachinesStore.Load"/> turns them into tags.</summary>
         public List<string> Folders { get; set; } = new List<string>();
 
-        /// <summary>Machine id to folder name.</summary>
+        /// <summary>Only read from files written before tags (machine id to folder name).</summary>
         public Dictionary<string, string> FolderOf { get; set; } = new Dictionary<string, string>();
 
         /// <summary>Machine id to Roda name.</summary>
@@ -24,12 +27,18 @@ namespace Roda.Machines
 
         public bool ShowHidden { get; set; }
 
-        /// <summary>QEMU machine folders added from elsewhere (2631A "Add a machine folder..."); those in
+        /// <summary>QEMU machine folders added from elsewhere (2631A; the menu line that added them went with 2916); those in
         /// C:\Roda\Machines are found by themselves.</summary>
         public List<string> QemuFolders { get; set; } = new List<string>();
 
         /// <summary>A QEMU on the PC picked in Settings (2630A), or null for Roda's own in C:\Roda\QEMU.</summary>
         public string QemuPath { get; set; }
+
+        /// <summary>Protocol ("rdp", "ssh") to the <see cref="ClientProgram.Id"/> its computers open with (2933A).</summary>
+        public Dictionary<string, string> DefaultPrograms { get; set; } = new Dictionary<string, string>();
+
+        /// <summary>2934B: the outgoing Remote Desktop defaults.</summary>
+        public RdpDefaults RdpDefaults { get; set; } = new RdpDefaults();
 
         /// <summary>2567A: saved gateways (RD Gateways and SSH jump hosts), picked per remote computer.</summary>
         public List<RemoteGateway> Gateways { get; set; } = new List<RemoteGateway>();
@@ -61,11 +70,13 @@ namespace Roda.Machines
                     if (data != null)
                     {
                         data.Computers ??= new List<RemoteComputer>();
-                        data.Folders ??= new List<string>();
-                        data.FolderOf ??= new Dictionary<string, string>();
+                        data.Tags ??= new Dictionary<string, List<string>>();
                         data.RodaNames ??= new Dictionary<string, string>();
                         data.QemuFolders ??= new List<string>();
                         data.Gateways ??= new List<RemoteGateway>();
+                        data.DefaultPrograms ??= new Dictionary<string, string>();
+                        data.RdpDefaults ??= new RdpDefaults();
+                        MigrateFolders(data);
                         return data;
                     }
                 }
@@ -77,16 +88,29 @@ namespace Roda.Machines
             return new MachinesData();
         }
 
+        /// <summary>2932A: each machine's folder becomes a tag of the same name, and the folders go. A folder nothing
+        /// sat in disappears with them.</summary>
+        private static void MigrateFolders(MachinesData data)
+        {
+            foreach (var pair in data.FolderOf ?? new Dictionary<string, string>())
+            {
+                if (string.IsNullOrWhiteSpace(pair.Value)) continue;
+                data.Tags.TryGetValue(pair.Key, out var tags);
+                data.Tags[pair.Key] = PanelTags.Add(tags, pair.Value);
+            }
+            data.Folders = new List<string>();
+            data.FolderOf = new Dictionary<string, string>();
+        }
+
         /// <summary>Changes the data and saves it (written to a side file, then moved over the old one).</summary>
         public void Update(Action<MachinesData> change)
         {
             lock (_lock)
             {
                 change(Data);
-                Data.Folders = Data.Folders.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                foreach (var id in Data.FolderOf.Where(p => !Data.Folders.Contains(p.Value, StringComparer.OrdinalIgnoreCase)).Select(p => p.Key).ToList())
+                foreach (var id in Data.Tags.Where(p => p.Value == null || p.Value.Count == 0).Select(p => p.Key).ToList())
                 {
-                    Data.FolderOf.Remove(id);
+                    Data.Tags.Remove(id);
                 }
                 if (_file != null)
                 {
@@ -99,14 +123,17 @@ namespace Roda.Machines
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
-        /// <summary>Puts the Roda name and folder on each machine.</summary>
+        /// <summary>Puts the Roda name and tags on each machine.</summary>
         public void Apply(IEnumerable<Machine> machines)
         {
-            foreach (var m in machines)
+            lock (_lock)
             {
-                // a remote computer's Roda name is its name in Roda's list (1847C); its address shows on hover
-                m.RodaName = m.Remote != null ? m.Remote.Name : Data.RodaNames.TryGetValue(m.Id, out var name) ? name : null;
-                m.Folder = Data.FolderOf.TryGetValue(m.Id, out var folder) ? folder : null;
+                foreach (var m in machines)
+                {
+                    // a remote computer's Roda name is its name in Roda's list (1847C); its address shows on hover
+                    m.RodaName = m.Remote != null ? m.Remote.Name : Data.RodaNames.TryGetValue(m.Id, out var name) ? name : null;
+                    m.Tags = Data.Tags.TryGetValue(m.Id, out var tags) ? new List<string>(tags) : new List<string>();
+                }
             }
         }
 

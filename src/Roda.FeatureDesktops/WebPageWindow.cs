@@ -30,8 +30,12 @@ namespace Roda.FeatureDesktops
         /// <summary>2278A: one engine and one profile for all of Roda's web pages, kept in Roda's own folder.</summary>
         public static string DataFolder => Roda.Places.RodaFolder.Web;
 
-        private static Task<CoreWebView2Environment> Engine() =>
-            _environment ??= CoreWebView2Environment.CreateAsync(null, DataFolder, new CoreWebView2EnvironmentOptions());
+        private static Task<CoreWebView2Environment> Engine()
+        {
+            if (_environment != null && (_environment.IsFaulted || _environment.IsCanceled))
+                _environment = null;
+            return _environment ??= CoreWebView2Environment.CreateAsync(null, DataFolder, new CoreWebView2EnvironmentOptions());
+        }
 
         private readonly WebView2 _view = new WebView2();
         private readonly Grid _offline = new Grid { Visibility = Visibility.Collapsed };
@@ -46,6 +50,7 @@ namespace Roda.FeatureDesktops
         private DateTime _lastLoaded = DateTime.Now;
         private string _going;   // where the window last set out to go
         private bool _seen = true;
+        private bool _closed;
 
         public WebPage Page { get; }
 
@@ -109,7 +114,16 @@ namespace Roda.FeatureDesktops
             _retry.Tick += (s, e) => TryAgain();
             _reload.Tick += async (s, e) => await ReloadIfDue();
             Loaded += async (s, e) => await StartEngine();
-            Closed += (s, e) => { _retry.Stop(); _reload.Stop(); };
+            Closed += (s, e) =>
+            {
+                _closed = true;
+                _retry.Stop();
+                _reload.Stop();
+                try { _askDeferral?.Complete(); } catch { }
+                _askDeferral = null;
+                _asks.Clear();
+                try { _view.Dispose(); } catch { }
+            };
         }
 
         private static Button StripButton(string text, Action click)
@@ -123,14 +137,21 @@ namespace Roda.FeatureDesktops
         {
             try
             {
-                await _view.EnsureCoreWebView2Async(await Engine());
+                CoreWebView2Environment env = await Engine();
+                if (_closed) return;
+                await _view.EnsureCoreWebView2Async(env);
+                if (_closed) return;
             }
             catch (Exception ex)
             {
+                if (_environment != null && (_environment.IsFaulted || _environment.IsCanceled))
+                    _environment = null;
+                if (_closed) return;
                 Debug.WriteLine("Web page: no engine: " + ex.Message);
                 ShowOffline($"{Page.Shown} cannot be shown", $"Edge's web engine (WebView2) could not be started: {ex.Message}", retry: false);
                 return;
             }
+            if (_closed || _view.CoreWebView2 == null) return;
             CoreWebView2 core = _view.CoreWebView2;
             core.Settings.IsStatusBarEnabled = false;
             core.NavigationStarting += OnNavigationStarting;
@@ -174,7 +195,7 @@ namespace Roda.FeatureDesktops
             // a sign-in window talks back to the page that opened it: the engine opens it as its own small window
             if (WebRules.DecideNewWindow(e.Uri) == LinkVerdict.Stay) return;
             e.Handled = true;
-            OpenElsewhere(e.Uri);
+            if (e.IsUserInitiated) OpenElsewhere(e.Uri);
         }
 
         private void OnDownloadStarting(object sender, CoreWebView2DownloadStartingEventArgs e)
@@ -185,11 +206,14 @@ namespace Roda.FeatureDesktops
             OpenElsewhere(e.DownloadOperation.Uri);
         }
 
-        /// <summary>The default browser (or Windows, for other kinds of link) opens it.</summary>
+        /// <summary>The default browser (or mail client for mailto:) opens it; unsafe URI schemes are refused.</summary>
         public static void OpenElsewhere(string address)
         {
-            if (string.IsNullOrEmpty(address)) return;
-            try { Process.Start(new ProcessStartInfo(address) { UseShellExecute = true }); }
+            if (string.IsNullOrEmpty(address) || !WebRules.IsSafeExternalScheme(address)) return;
+            try
+            {
+                using Process p = Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
+            }
             catch (Exception ex) { Debug.WriteLine("Web page: could not open " + address + ": " + ex.Message); }
         }
 

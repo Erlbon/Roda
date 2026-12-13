@@ -6,7 +6,7 @@
 //
 // All COM work runs on the thread that made the service (the UI thread). Windows calls back on its own threads; those
 // calls only set a flag and post one job to the UI thread, which re-reads (so an event storm is one job).
-// The COM interface declarations are EarTrumpet's, see CoreAudioInterop.cs.
+// The COM interface declarations are in CoreAudioInterop.cs.
 
 using Roda.Common;
 using Roda.MenuBarExtensions.CoreAudio;
@@ -150,23 +150,26 @@ namespace Roda.MenuBarExtensions
 
         private static string NameOf(IMMDevice device)
         {
+            IPropertyStore store = null;
             try
             {
-                IPropertyStore store = device.OpenPropertyStore(Native.STGM_READ);
+                store = device.OpenPropertyStore(Native.STGM_READ);
                 PROPERTYKEY key = Native.PKEY_Device_FriendlyName;
                 PropVariant pv = store.GetValue(ref key);
                 try { return pv.pwszVal == IntPtr.Zero ? null : Marshal.PtrToStringUni(pv.pwszVal); }
                 finally { Native.PropVariantClear(ref pv); }
             }
             catch { return null; }
+            finally { Release(store); }
         }
 
         private void Attach()
         {
             DetachAll();
+            IMMDevice def = null;
             try
             {
-                IMMDevice def = _enum.GetDefaultAudioEndpoint(EDataFlow.eRender, ERole.eMultimedia);
+                def = _enum.GetDefaultAudioEndpoint(EDataFlow.eRender, ERole.eMultimedia);
                 _defaultId = def.GetId();
                 _defaultName = NameOf(def) ?? "Speakers";
                 _vol = Activate<IAudioEndpointVolume>(def);
@@ -183,6 +186,7 @@ namespace Roda.MenuBarExtensions
                 _defaultId = null;
                 Debug.WriteLine("Volume: no default speaker: " + ex.Message);
             }
+            finally { Release(def); }
             try { ResyncSpeakers(); }
             catch (Exception ex) { Debug.WriteLine("Volume: speakers: " + ex.Message); }
         }
@@ -209,25 +213,33 @@ namespace Roda.MenuBarExtensions
         private void ResyncSpeakers()
         {
             IMMDeviceCollection coll = _enum.EnumAudioEndpoints(EDataFlow.eRender, DeviceState.Active);
-            uint n = coll.GetCount();
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            for (uint i = 0; i < n; i++)
+            try
             {
-                IMMDevice dev = coll.Item(i);
-                string id = dev.GetId();
-                seen.Add(id);
-                if (!_speakers.TryGetValue(id, out SpeakerHook hook))
+                uint n = coll.GetCount();
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                for (uint i = 0; i < n; i++)
                 {
-                    hook = new SpeakerHook(this, dev, id, NameOf(dev) ?? id);
-                    _speakers[id] = hook;
+                    IMMDevice dev = coll.Item(i);
+                    try
+                    {
+                        string id = dev.GetId();
+                        seen.Add(id);
+                        if (!_speakers.TryGetValue(id, out SpeakerHook hook))
+                        {
+                            hook = new SpeakerHook(this, dev, id, NameOf(dev) ?? id);
+                            _speakers[id] = hook;
+                        }
+                        hook.Resync();
+                    }
+                    finally { Release(dev); }
                 }
-                hook.Resync();
+                foreach (string gone in _speakers.Keys.Where(k => !seen.Contains(k)).ToList())
+                {
+                    _speakers[gone].Dispose();
+                    _speakers.Remove(gone);
+                }
             }
-            foreach (string gone in _speakers.Keys.Where(k => !seen.Contains(k)).ToList())
-            {
-                _speakers[gone].Dispose();
-                _speakers.Remove(gone);
-            }
+            finally { Release(coll); }
         }
 
         private sealed class SpeakerHook : IDisposable
@@ -253,26 +265,37 @@ namespace Roda.MenuBarExtensions
             {
                 if (_mgr == null) return;
                 IAudioSessionEnumerator en = _mgr.GetSessionEnumerator();
-                int n = en.GetCount();
-                var seen = new HashSet<string>(StringComparer.Ordinal);
-                for (int i = 0; i < n; i++)
+                try
                 {
-                    try
+                    int n = en.GetCount();
+                    var seen = new HashSet<string>(StringComparer.Ordinal);
+                    for (int i = 0; i < n; i++)
                     {
-                        IAudioSessionControl c = en.GetSession(i);
-                        var c2 = (IAudioSessionControl2)c;
-                        c2.GetSessionInstanceIdentifier(out string inst);
-                        inst = inst ?? ("#" + i);
-                        seen.Add(inst);
-                        if (!Sessions.ContainsKey(inst)) Sessions[inst] = new SessionHook(_s, this, c, c2);
+                        IAudioSessionControl c = null;
+                        bool owned = false;
+                        try
+                        {
+                            c = en.GetSession(i);
+                            var c2 = (IAudioSessionControl2)c;
+                            c2.GetSessionInstanceIdentifier(out string inst);
+                            inst = inst ?? ("#" + i);
+                            seen.Add(inst);
+                            if (!Sessions.ContainsKey(inst))
+                            {
+                                Sessions[inst] = new SessionHook(_s, this, c, c2);
+                                owned = true;
+                            }
+                        }
+                        catch (Exception ex) { Debug.WriteLine("Volume: a program could not be read: " + ex.Message); }
+                        finally { if (!owned) Release(c); }
                     }
-                    catch (Exception ex) { Debug.WriteLine("Volume: a program could not be read: " + ex.Message); }
+                    foreach (string gone in Sessions.Keys.Where(k => !seen.Contains(k)).ToList())
+                    {
+                        Sessions[gone].Dispose();
+                        Sessions.Remove(gone);
+                    }
                 }
-                foreach (string gone in Sessions.Keys.Where(k => !seen.Contains(k)).ToList())
-                {
-                    Sessions[gone].Dispose();
-                    Sessions.Remove(gone);
-                }
+                finally { Release(en); }
             }
 
             public void Dispose()
@@ -317,7 +340,8 @@ namespace Roda.MenuBarExtensions
             public void Dispose()
             {
                 try { Control.UnregisterAudioSessionNotification(this); } catch { }
-                Release(Meter); Release(Volume); Release(Control);
+                // Meter, Volume, and Control are QI'd views on the same COM RCW; release it once.
+                Release(Control);
             }
 
             public void OnDisplayNameChanged(string NewDisplayName, ref Guid EventContext) { }
@@ -403,6 +427,7 @@ namespace Roda.MenuBarExtensions
 
         public void SetPercent(int percent)
         {
+            if (_vol == null) return;
             percent = VolumeLogic.Clamp(percent);
             Guid ctx = OwnContext;
             _vol.SetMasterVolumeLevelScalar(percent / 100f, ref ctx);
@@ -412,6 +437,7 @@ namespace Roda.MenuBarExtensions
 
         public void SetMuted(bool muted)
         {
+            if (_vol == null) return;
             Guid ctx = OwnContext;
             _vol.SetMute(muted ? 1 : 0, ref ctx);
             _muted = muted;
@@ -527,27 +553,7 @@ namespace Roda.MenuBarExtensions
     {
         private static readonly Dictionary<string, string> Names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern bool CloseHandle(IntPtr handle);
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern bool QueryFullProcessImageName(IntPtr process, uint flags, StringBuilder text, ref uint size);
-
-        public static string PathOf(uint pid)
-        {
-            IntPtr h = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, pid);
-            if (h == IntPtr.Zero) return null;
-            try
-            {
-                var sb = new StringBuilder(1024);
-                uint size = (uint)sb.Capacity;
-                return QueryFullProcessImageName(h, 0, sb, ref size) ? sb.ToString(0, (int)size) : null;
-            }
-            finally { CloseHandle(h); }
-        }
+        public static string PathOf(uint pid) => Roda.Interop.WindowInterop.GetProcessImagePath(pid);
 
         /// <summary>The file description in the program's version info ("Spotify"), else the file name without its ending.</summary>
         public static string NameOf(string path)

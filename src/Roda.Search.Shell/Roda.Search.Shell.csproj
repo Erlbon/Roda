@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Roda's own parts for the file search (3 Dec 2026, item 4c): the "Find files..." item in the Roda menu (821A, both
        builds) and the desktop build's search box in the menu bar (825B, 826A), which asks RodaSearchHost over the pipe. -->

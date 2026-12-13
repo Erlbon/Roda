@@ -28,32 +28,56 @@ namespace Roda.ActionCentre
             _ui = Dispatcher.CurrentDispatcher;
         }
 
+        private DispatcherTimer _firstUpdate;
+        private volatile bool _fastCheckRunning;
+        private volatile bool _stopped;
+
         public void Start()
         {
+            _stopped = false;
             _fast.Tick += (s, e) => CheckFast();
             _updates.Tick += (s, e) => CheckUpdates();
             _fast.Start();
             _updates.Start();
             CheckFast();
             // the first Windows Update check waits a little: it asks the update service and can take a while
-            var first = new DispatcherTimer { Interval = TimeSpan.FromSeconds(45) };
-            first.Tick += (s, e) => { first.Stop(); CheckUpdates(); };
-            first.Start();
+            _firstUpdate = new DispatcherTimer { Interval = TimeSpan.FromSeconds(45) };
+            _firstUpdate.Tick += (s, e) => { _firstUpdate?.Stop(); CheckUpdates(); };
+            _firstUpdate.Start();
         }
 
         public void Stop()
         {
+            _stopped = true;
             _fast.Stop();
             _updates.Stop();
+            _firstUpdate?.Stop();
         }
 
         private void CheckFast()
         {
-            // disk every 2 minutes (every 4th tick), CPU temperature every tick (30 s)
-            if (_fastTick++ % 4 == 0)
-                foreach (Alert a in ReadDisks())
-                    Offer(a.Key, a);
-            Offer("cpu-temperature", ReadCpu());
+            if (_fastCheckRunning || _stopped) return;
+            _fastCheckRunning = true;
+            bool checkDisks = _fastTick++ % 4 == 0;
+            Task.Run(() =>
+            {
+                List<(string Key, Alert Alert)> diskResults = checkDisks ? ReadDiskResults() : null;
+                Alert cpu = ReadCpu();
+                return (diskResults, cpu);
+            }).ContinueWith(t =>
+            {
+                _ui.BeginInvoke(new Action(() =>
+                {
+                    _fastCheckRunning = false;
+                    if (_stopped || t.Status != TaskStatus.RanToCompletion) return;
+                    if (t.Result.diskResults != null)
+                    {
+                        foreach (var item in t.Result.diskResults)
+                            Offer(item.Key, item.Alert);
+                    }
+                    Offer("cpu-temperature", t.Result.cpu);
+                }));
+            });
         }
 
         private void Offer(string key, Alert alert)
@@ -64,9 +88,9 @@ namespace Roda.ActionCentre
 
         // --- disk -----------------------------------------------------------------------------------------------
 
-        private IEnumerable<Alert> ReadDisks()
+        private static List<(string Key, Alert Alert)> ReadDiskResults()
         {
-            var result = new List<Alert>();
+            var result = new List<(string Key, Alert Alert)>();
             try
             {
                 // Fixed drives and USB disks, not network drives (1784C). USB hard disks report as Fixed, sticks as Removable.
@@ -74,8 +98,7 @@ namespace Roda.ActionCentre
                 {
                     Alert a = AlertRules.Disk(d.Name, d.AvailableFreeSpace, d.TotalSize);
                     string key = "disk:" + d.Name.TrimEnd('\\').ToUpperInvariant();
-                    if (a != null) result.Add(a);
-                    else _tracker.ShouldPost(key, null);   // back to fine: forget, so the next drop posts again
+                    result.Add((key, a));
                 }
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: disk check failed: " + ex.Message); }

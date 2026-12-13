@@ -120,6 +120,7 @@ namespace Roda.FeatureDesktops
 
         private void CloseAllPages()
         {
+            _claimTimer?.Stop();
             foreach (OpenPage o in _open.Where(o => o.Window != null).ToList()) ClosePage(o);
             _open.Clear();
         }
@@ -171,7 +172,7 @@ namespace Roda.FeatureDesktops
             o.BrowserPath = path;
             o.Before = new HashSet<IntPtr>(TopWindows().Where(w => IsBrowserWindow(w, path)));
             o.Launched = DateTime.Now;
-            try { Process.Start(new ProcessStartInfo(path, WebRules.AppWindowArguments(o.Page.Address)) { UseShellExecute = false }); }
+            try { using var p = Process.Start(new ProcessStartInfo(path, WebRules.AppWindowArguments(o.Page.Address)) { UseShellExecute = false }); }
             catch (Exception ex) { Debug.WriteLine("Feature desktops: starting the browser: " + ex.Message); return; }
             if (_claimTimer == null)
             {

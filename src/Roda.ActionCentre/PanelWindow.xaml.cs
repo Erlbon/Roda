@@ -69,8 +69,16 @@ namespace Roda.ActionCentre
                 if (button != null) BarObjectUi.AttachMoving(button, o, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place));
             }
             RebuildRail();
-            host.PlacementsChanged += (s, e) => RebuildRail();
-            center.Changed += (s, e) => ShowAlertCount();
+            EventHandler onPlacementsChanged = (s, e) => RebuildRail();
+            EventHandler onCenterChanged = (s, e) => ShowAlertCount();
+            host.PlacementsChanged += onPlacementsChanged;
+            center.Changed += onCenterChanged;
+            Closed += (s, e) =>
+            {
+                _slideTimer.Stop();
+                host.PlacementsChanged -= onPlacementsChanged;
+                center.Changed -= onCenterChanged;
+            };
             ShowAlertCount();
             TickRailClock();
         }

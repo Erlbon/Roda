@@ -66,7 +66,7 @@ namespace Roda.Common
         public static readonly DependencyProperty RuleEdgeProperty = DependencyProperty.Register(nameof(RuleEdge), typeof(Dock),
             typeof(DecoBorder), new FrameworkPropertyMetadata(Dock.Top, FrameworkPropertyMetadataOptions.AffectsRender));
 
-        /// <summary>The edge the rule runs along: Top or Bottom.</summary>
+        /// <summary>The edge the rule runs along: Top, Bottom, Left or Right.</summary>
         public Dock RuleEdge
         {
             get => (Dock)GetValue(RuleEdgeProperty);
@@ -138,12 +138,28 @@ namespace Roda.Common
             Size size = RenderSize;
             Thickness t = BorderThickness;
             CornerRadius c = Cutting ? CornerRadius : new CornerRadius(0);
-            bool top = RuleEdge != Dock.Bottom;
-            double y = top ? t.Top + 1 : size.Height - t.Bottom - 2;
-            double left = t.Left + (top ? c.TopLeft : c.BottomLeft);
-            double right = size.Width - t.Right - (top ? c.TopRight : c.BottomRight);
+            Dock edge = RuleEdge;
             using (DrawingContext odc = _overlay.RenderOpen())
             {
+                if (edge == Dock.Left || edge == Dock.Right)
+                {
+                    bool leftSide = edge == Dock.Left;
+                    double x = leftSide ? t.Left + 1 : size.Width - t.Right - 2;
+                    double top = t.Top + (leftSide ? c.TopLeft : c.TopRight);
+                    double bottom = size.Height - t.Bottom - (leftSide ? c.BottomLeft : c.BottomRight);
+                    if (bottom > top && x >= 0 && x + 1 <= size.Width)
+                    {
+                        var line = new Rect(x, top, 1, bottom - top);
+                        odc.PushGuidelineSet(new GuidelineSet(new[] { line.Left, line.Right }, new[] { line.Top, line.Bottom }));
+                        odc.DrawRectangle(rule, null, line);
+                        odc.Pop();
+                    }
+                    return;
+                }
+                bool topSide = edge != Dock.Bottom;
+                double y = topSide ? t.Top + 1 : size.Height - t.Bottom - 2;
+                double left = t.Left + (topSide ? c.TopLeft : c.BottomLeft);
+                double right = size.Width - t.Right - (topSide ? c.TopRight : c.BottomRight);
                 if (right > left && y >= 0 && y + 1 <= size.Height)
                 {
                     var line = new Rect(left, y, right - left, 1);

@@ -57,6 +57,7 @@ namespace Roda.MenuBar
                 case MenuBarItemOrder.ActionCentre: return "Status panel button";
                 case MenuBarItemOrder.WiFi: return "Wi-Fi";
                 case MenuBarItemOrder.Keyboard: return "Keyboard layout";
+                case MenuBarItemOrder.Mouse: return "Mouse and keyboard";
                 case MenuBarItemOrder.Clock: return "Clock";
                 case MenuBarItemOrder.Search: return "Search box";
                 case MenuBarItemOrder.LightDark: return "Light/dark";       // 2553A
@@ -99,6 +100,15 @@ namespace Roda.MenuBar
                         // 7 Dec 2026: with the action centre on, the tick says "in the menu bar" (the panel otherwise),
                         // like Wi-Fi and volume; the item is on in the panel unless its own setting is off
                         if (panel && s.EnableMenuExtraKeyboardLayout) PlaceSwitch(sw, s, BarObject.Keyboard);
+                        break;
+                    case MenuBarItemOrder.Mouse:   // 2891B (13 Dec 2026): as the keyboard layout item
+                        sw.On = s.EnableMenuExtraMouse; sw.Set = v => s.EnableMenuExtraMouse = v;
+                        if (panel && s.EnableMenuExtraMouse)
+                        {
+                            sw.Kind = MenuBarItemSwitchKind.Place;
+                            sw.On = Placements.Parse(s.ActionCentrePlacements).IsInMenuBar(BarObject.Mouse);
+                            sw.Set = v => Move(s, BarObject.Mouse, v ? BarPlace.MenuBar : BarPlace.Panel);
+                        }
                         break;
                     case MenuBarItemOrder.Clock:
                         sw.On = s.EnableMenuExtraClock; sw.Set = v => s.EnableMenuExtraClock = v; break;
@@ -162,7 +172,7 @@ namespace Roda.MenuBar
             nameof(Settings.EnableMenuExtraClock), nameof(Settings.EnableMenuExtraSearch),
             nameof(Settings.EnableMenuExtraVolume), nameof(Settings.EnableMenuExtraNetwork),
             nameof(Settings.EnableSysTray), nameof(Settings.EnableMenuExtraScreenGrab), nameof(Settings.EnableScreenGrabber),
-            nameof(Settings.ShowActionCentreButton), nameof(Settings.EnableMenuExtraKeyboardLayout),
+            nameof(Settings.ShowActionCentreButton), nameof(Settings.EnableMenuExtraKeyboardLayout), nameof(Settings.EnableMenuExtraMouse),
             nameof(Settings.MenuBarItemOrder), nameof(Settings.MenuBarScreenModes), nameof(Settings.EnableMenuBarMultiMon),
             nameof(Settings.ClockFaces), nameof(Settings.ClockCounts), nameof(Settings.WorldClocks)
         };

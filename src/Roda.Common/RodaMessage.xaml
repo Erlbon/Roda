@@ -22,7 +22,7 @@
         </ResourceDictionary>
     </Window.Resources>
     <Grid>
-        <Border Style="{StaticResource RodaWindowStyle}" />
+        <self:DecoBorder Style="{StaticResource RodaWindowStyle}" />
         <Border Style="{StaticResource RodaWindowContainer}">
             <Grid UseLayoutRounding="True">
                 <Grid.ColumnDefinitions>

@@ -10,7 +10,7 @@
              Loaded="UserControl_Loaded"
              Unloaded="UserControl_Unloaded">
     <UserControl.Resources>
-        <!-- rounded 8 px buttons in the theme's colours (Ianitor UI rule 227A) -->
+        <!-- 2881A (13 Dec 2026): 4 px cut-corner buttons in the theme's colours -->
         <Style x:Key="NetButton" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource ResourceKey=SearchResultText}" />
             <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
@@ -20,14 +20,14 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Name="Bd"
-                                CornerRadius="8"
-                                Padding="10,3,10,3"
-                                BorderThickness="1"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                Background="{DynamicResource ResourceKey=SearchResultBackground0}">
+                        <deco:DecoBorder Name="Bd"
+                                         CornerRadius="4"
+                                         Padding="10,3,10,3"
+                                         BorderThickness="1"
+                                         BorderBrush="{TemplateBinding BorderBrush}"
+                                         Background="{DynamicResource ResourceKey=SearchResultBackground0}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
+                        </deco:DecoBorder>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ResourceKey=SearchResultHover}" />
@@ -40,10 +40,10 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- the same in amber: the button to press now (a 169.254 address, a sign-in page, Wi-Fi switched off) -->
+        <!-- the same in the theme accent: the button to press now (a 169.254 address, a sign-in page, Wi-Fi switched off) -->
         <Style x:Key="NetButtonHot" TargetType="Button" BasedOn="{StaticResource NetButton}">
-            <Setter Property="BorderBrush" Value="#E8A33D" />
-            <Setter Property="Foreground" Value="#E8A33D" />
+            <Setter Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
+            <Setter Property="Foreground" Value="{DynamicResource RodaAccent}" />
         </Style>
         <!-- a full-width flat row button (the hidden-network row) -->
         <Style x:Key="RowButton" TargetType="Button">
@@ -299,7 +299,7 @@
                                     <TextBlock Text="Network name:" Margin="0,0,0,2"
                                                Foreground="{DynamicResource ResourceKey=SearchTitleText}"
                                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
-                                    <Border Background="{DynamicResource ResourceKey=SearchResultBackground1}" CornerRadius="8" Padding="7,3,7,3">
+                                    <deco:DecoBorder Background="{DynamicResource ResourceKey=SearchResultBackground1}" CornerRadius="4" Padding="7,3,7,3">
                                         <TextBox Name="nameBox"
                                                  BorderThickness="0"
                                                  Background="Transparent"
@@ -308,14 +308,14 @@
                                                  FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                                  FontSize="{DynamicResource ResourceKey=LargeFontSize}"
                                                  PreviewKeyDown="keyBox_PreviewKeyDown" />
-                                    </Border>
+                                    </deco:DecoBorder>
                                     <TextBlock Text="Key (leave empty for an open network):" Margin="0,6,0,2"
                                                Foreground="{DynamicResource ResourceKey=SearchTitleText}"
                                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
                                 </StackPanel>
-                                <Border Background="{DynamicResource ResourceKey=SearchResultBackground1}"
-                                        CornerRadius="8"
-                                        Padding="7,3,7,3">
+                                <deco:DecoBorder Background="{DynamicResource ResourceKey=SearchResultBackground1}"
+                                                 CornerRadius="4"
+                                                 Padding="7,3,7,3">
                                     <Grid>
                                         <PasswordBox Name="keyBox"
                                                      BorderThickness="0"
@@ -335,7 +335,7 @@
                                                  FontSize="{DynamicResource ResourceKey=LargeFontSize}"
                                                  PreviewKeyDown="keyBox_PreviewKeyDown" />
                                     </Grid>
-                                </Border>
+                                </deco:DecoBorder>
                                 <CheckBox Name="chkShowKey"
                                           Margin="0,8,0,0"
                                           Checked="chkShowKey_Changed"
