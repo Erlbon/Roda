@@ -66,6 +66,12 @@ namespace Roda.Machines
         /// <summary>The firewall lets only Tailscale's addresses in.</summary>
         public bool TailnetOnly { get; set; }
 
+        /// <summary>2574A: the firewall lets only the local network and Tailscale (LocalSubnet + 100.64.0.0/10) in.</summary>
+        public bool LocalAndTailnet { get; set; }
+
+        /// <summary>2574A: Network Level Authentication (UserAuthentication=1) is required.</summary>
+        public bool NlaRequired { get; set; } = true;
+
         public bool CanHost => Present && !IsHome;
     }
 
@@ -80,12 +86,18 @@ namespace Roda.Machines
         public bool Private { get; set; } = true;
         public bool Public { get; set; }
         public bool TailnetOnly { get; set; }
+
+        /// <summary>2574A: restrict firewall to local network + Tailscale (LocalSubnet,100.64.0.0/10).</summary>
+        public bool LocalAndTailnet { get; set; }
     }
 
     public static class RemoteDesktopSetup
     {
         /// <summary>Tailscale's address range (100.64.0.0/10).</summary>
         public const string TailnetRange = "100.64.0.0/10";
+
+        /// <summary>2574A: local subnet plus Tailscale's address range.</summary>
+        public const string LocalAndTailnetRange = "LocalSubnet,100.64.0.0/10";
 
         private const string RemoteDesktopUsersSid = "S-1-5-32-555";
 
@@ -105,6 +117,7 @@ namespace Roda.Machines
             state.Present = on != null;
             state.On = on == true;
             state.Port = port;
+            state.NlaRequired = (Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp", "UserAuthentication", 1) as int? ?? 1) == 1;
             if (!state.CanHost) return state;
 
             string reading = RunPowerShell(
@@ -134,7 +147,12 @@ namespace Roda.Machines
                 else if (line.StartsWith("REMOTE=", StringComparison.Ordinal))
                 {
                     var addresses = line.Substring(7).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(a => a.Trim()).ToList();
-                    state.TailnetOnly = addresses.Count > 0 && addresses.All(a => a == TailnetRange);
+                    state.TailnetOnly = addresses.Count > 0 && addresses.All(a => string.Equals(a, TailnetRange, StringComparison.OrdinalIgnoreCase));
+                    state.LocalAndTailnet = !state.TailnetOnly
+                        && addresses.Count > 0
+                        && addresses.All(a => string.Equals(a, TailnetRange, StringComparison.OrdinalIgnoreCase) || string.Equals(a, "LocalSubnet", StringComparison.OrdinalIgnoreCase))
+                        && addresses.Any(a => string.Equals(a, "LocalSubnet", StringComparison.OrdinalIgnoreCase))
+                        && addresses.Any(a => string.Equals(a, TailnetRange, StringComparison.OrdinalIgnoreCase));
                 }
                 else if (line.StartsWith("ACCOUNT=", StringComparison.Ordinal))
                 {
@@ -175,6 +193,11 @@ namespace Roda.Machines
             s.AppendLine(@"$ts = 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server'");
             s.AppendLine("Set-ItemProperty -Path $ts -Name fDenyTSConnections -Value " + (c.On ? 0 : 1));
             s.AppendLine(@"Set-ItemProperty -Path ""$ts\WinStations\RDP-Tcp"" -Name PortNumber -Value " + c.Port);
+            if (c.On)
+            {
+                // 2574A: always require Network Level Authentication when Remote Desktop is enabled
+                s.AppendLine(@"Set-ItemProperty -Path ""$ts\WinStations\RDP-Tcp"" -Name UserAuthentication -Value 1");
+            }
             foreach (var a in c.AddAccounts) s.AppendLine("Add-LocalGroupMember -SID " + RemoteDesktopUsersSid + " -Member '" + a + "'");
             foreach (var a in c.RemoveAccounts) s.AppendLine("Remove-LocalGroupMember -SID " + RemoteDesktopUsersSid + " -Member '" + a + "'");
             s.AppendLine("$rules = Get-NetFirewallRule -Group '" + FirewallGroup + "'");
@@ -184,7 +207,8 @@ namespace Roda.Machines
             }
             if (c.On)
             {
-                s.AppendLine("$rules | Set-NetFirewallRule -Profile " + string.Join(",", profiles) + " -RemoteAddress " + (c.TailnetOnly ? TailnetRange : "Any"));
+                string remoteAddr = c.TailnetOnly ? TailnetRange : c.LocalAndTailnet ? LocalAndTailnetRange : "Any";
+                s.AppendLine("$rules | Set-NetFirewallRule -Profile " + string.Join(",", profiles) + " -RemoteAddress " + remoteAddr);
                 s.AppendLine("$rules | Enable-NetFirewallRule");
             }
             else

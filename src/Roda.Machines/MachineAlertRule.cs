@@ -21,6 +21,21 @@ namespace Roda.Machines
 
         /// <summary>Callback invoked when the user presses <see cref="ActionText"/>.</summary>
         public Action Action { get; set; }
+
+        /// <summary>Optional second button text (e.g. "Sign out..." on an incoming RDP session, 2573A).</summary>
+        public string SecondText { get; set; }
+
+        /// <summary>Callback invoked when the user presses <see cref="SecondText"/>.</summary>
+        public Action SecondAction { get; set; }
+
+        /// <summary>When true, dismisses any active alert with <see cref="Key"/> instead of posting a new one.</summary>
+        public bool Dismiss { get; set; }
+
+        /// <summary>Informational live-status alert (blue in Action Centre rather than yellow/red).</summary>
+        public bool IsInfo { get; set; }
+
+        /// <summary>Urgent alert (breaks through manual DND and may toast over fullscreen, 2573A).</summary>
+        public bool IsUrgent { get; set; }
     }
 
     /// <summary>1936B: alerts only for what was not done from Roda. A virtual machine that stopped or was saved while
