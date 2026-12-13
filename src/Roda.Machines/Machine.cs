@@ -1,5 +1,6 @@
 // Roda addition (7 Dec 2026, 1930A-1951B). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
+using System.Collections.Generic;
 
 namespace Roda.Machines
 {
@@ -15,7 +16,7 @@ namespace Roda.Machines
     public sealed class Machine
     {
         /// <summary>Stable id: "hyperv:&lt;guid&gt;", "wsl:&lt;name&gt;", "sandbox", "remote:&lt;id&gt;". Roda names and
-        /// folders are kept against it.</summary>
+        /// tags are kept against it.</summary>
         public string Id { get; set; }
 
         public MachineKind Kind { get; set; }
@@ -31,10 +32,10 @@ namespace Roda.Machines
 
         public MachineState State { get; set; } = MachineState.Unknown;
 
-        /// <summary>The folder of his own the line sits in (1951B), or null.</summary>
-        public string Folder { get; set; }
+        /// <summary>His own labels on the line (2932A: tags replaced the folders of 1951B).</summary>
+        public List<string> Tags { get; set; } = new List<string>();
 
-        /// <summary>Engine tag ("Hyper-V"); shown only when more than one engine has machines (1947A).</summary>
+        /// <summary>Engine tag ("Hyper-V").</summary>
         public string Engine { get; set; }
 
         /// <summary>Hidden by the known-names list (1949A, Docker's distributions); shown with "Show hidden ones".</summary>
@@ -68,7 +69,7 @@ namespace Roda.Machines
         /// <summary>For a running QEMU machine: QEMU's process id, or 0.</summary>
         public int ProcessId { get; set; }
 
-        /// <summary>A machine folder added from elsewhere ("Add a machine folder...", 2631A), not in C:\Roda\Machines.</summary>
+        /// <summary>A machine folder added from elsewhere (2631A; the menu line that added them went with 2916), not in C:\Roda\Machines.</summary>
         public bool AddedFolder { get; set; }
 
         public bool IsVirtual => Kind == MachineKind.HyperV || Kind == MachineKind.Sandbox || Kind == MachineKind.Qemu;
@@ -101,6 +102,9 @@ namespace Roda.Machines
 
         /// <summary>An .rdp file it came from, opened as it is.</summary>
         public string RdpFile { get; set; }
+
+        /// <summary>The program it opens with (<see cref="ClientProgram.Id"/>), or null for the default of its protocol (2933A).</summary>
+        public string OpenWith { get; set; }
 
         public MachineKind Kind => string.Equals(Protocol, "ssh", StringComparison.OrdinalIgnoreCase) ? MachineKind.Ssh : MachineKind.Rdp;
     }

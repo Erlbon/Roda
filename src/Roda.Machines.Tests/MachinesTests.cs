@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Roda.Machines;
@@ -176,16 +177,6 @@ namespace Roda.Machines.Tests
             });
             Assert.Equal(2, list.Count);
         }
-
-        [Fact]
-        public void EngineTagsOnlyWithTwoEngines()
-        {
-            var hv = new Machine { Kind = MachineKind.HyperV, Engine = "Hyper-V" };
-            var sb = new Machine { Kind = MachineKind.Sandbox, Engine = "Windows Sandbox" };
-            var wsl = new Machine { Kind = MachineKind.Wsl };
-            Assert.False(EngineTags.ShowTags(new[] { hv, wsl }));
-            Assert.True(EngineTags.ShowTags(new[] { hv, sb }));
-        }
     }
 
     public class SearchAndNewMachineTests
@@ -329,7 +320,7 @@ namespace Roda.Machines.Tests
     public class StoreTests
     {
         [Fact]
-        public void SavesAndLoadsWithoutPasswordsAndDropsEmptyFolders()
+        public void SavesAndLoadsWithoutPasswordsAndKeepsTags()
         {
             string dir = Path.Combine(Path.GetTempPath(), "roda-machines-tests-" + Guid.NewGuid().ToString("N"));
             try
@@ -339,16 +330,13 @@ namespace Roda.Machines.Tests
                 store.Update(d =>
                 {
                     d.Computers.Add(new RemoteComputer { Name = "Work PC", Address = "work.example", User = "me" });
-                    d.Folders.Add("Work");
-                    d.Folders.Add("work");
-                    d.FolderOf["remote:" + d.Computers[0].Id] = "Work";
-                    d.FolderOf["wsl:ubuntu"] = "Gone";
+                    d.Tags["remote:" + d.Computers[0].Id] = new List<string> { "Work" };
+                    d.Tags["wsl:ubuntu"] = new List<string>();
                     d.RodaNames["wsl:ubuntu"] = "Linux";
                 });
                 var again = MachinesStore.Load(file);
                 Assert.Single(again.Computers);
-                Assert.Single(again.Folders);
-                Assert.False(again.FolderOf.ContainsKey("wsl:ubuntu"));
+                Assert.Single(again.Tags);
                 Assert.DoesNotContain("password", File.ReadAllText(file), StringComparison.OrdinalIgnoreCase);
 
                 var store2 = new MachinesStore(file);
@@ -357,8 +345,29 @@ namespace Roda.Machines.Tests
                 store2.Apply(remote.Append(wsl));
                 Assert.Equal("Work PC", remote[0].DisplayName);
                 Assert.Equal("me@work.example", remote[0].InternalName);
-                Assert.Equal("Work", remote[0].Folder);
+                Assert.Equal(new[] { "Work" }, remote[0].Tags);
                 Assert.Equal("Linux", wsl.DisplayName);
+            }
+            finally
+            {
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            }
+        }
+
+        [Fact]
+        public void AnOldFileWithFoldersLoadsWithTagsInstead()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-machines-tests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string file = Path.Combine(dir, "machines.json");
+                File.WriteAllText(file, "{\"Folders\":[\"Work\",\"Empty\"],\"FolderOf\":{\"wsl:ubuntu\":\"Work\",\"hyperv:1\":\"Work\"},\"Tags\":{\"wsl:ubuntu\":[\"lab\"]}}");
+                var data = MachinesStore.Load(file);
+                Assert.Empty(data.Folders);
+                Assert.Empty(data.FolderOf);
+                Assert.Equal(new[] { "lab", "Work" }, data.Tags["wsl:ubuntu"]);
+                Assert.Equal(new[] { "Work" }, data.Tags["hyperv:1"]);
             }
             finally
             {
@@ -381,6 +390,254 @@ namespace Roda.Machines.Tests
             {
                 Directory.Delete(dir, true);
             }
+        }
+    }
+
+    public class PanelModelTests
+    {
+        private static Machine M(MachineKind kind, string name, MachineState state = MachineState.Off, params string[] tags) =>
+            new Machine { Id = kind + ":" + name, Kind = kind, InternalName = name, State = state, Tags = tags.ToList() };
+
+        private static MachinesSnapshot Snap() => new MachinesSnapshot
+        {
+            HyperV = HyperVAvailability.Ready,
+            WhpxOn = false,
+            RemoteDesktopOn = true,
+            RemoteDesktopPort = 3390,
+            VirtualMachines = { M(MachineKind.HyperV, "Win11", MachineState.Running) },
+            QemuMachines = { M(MachineKind.Qemu, "Debian", MachineState.Saved, "Work") },
+            Wsl = { M(MachineKind.Wsl, "Ubuntu", MachineState.Running), new Machine { Id = "wsl:docker", Kind = MachineKind.Wsl, InternalName = "docker-desktop", Hidden = true } },
+            Remote = { M(MachineKind.Rdp, "Office PC", MachineState.Unknown, "Work"), M(MachineKind.Ssh, "Pi") },
+        };
+
+        private static PanelView View(MachinesSnapshot snap, PanelQuery q = null) => MachinesPanelModel.Build(snap, new MachinesData(), q);
+
+        [Fact]
+        public void EachKindOfThingGetsItsOwnBoxAndEveryEngineIsOneList()
+        {
+            var view = View(Snap());
+            Assert.Equal(new[] { PanelBoxKind.VirtualMachines, PanelBoxKind.Outgoing, PanelBoxKind.Incoming, PanelBoxKind.Tools }, view.Boxes.Select(b => b.Kind));
+            var vms = view.Boxes[0].Lines.Select(l => (l.Machine.InternalName, l.Marks.Single())).ToList();
+            Assert.Equal(new[] { ("Win11", "Hyper-V"), ("Debian", "QEMU"), ("Ubuntu", "WSL") }, vms);
+            Assert.Equal(new[] { "RDP", "SSH" }, view.Boxes[1].Lines.Select(l => l.Marks.Single()));
+            Assert.Contains("on, port 3390", view.Boxes[2].Lines.Single().Marks);
+            Assert.Contains(view.Boxes[3].Lines, l => l.Tool == PanelTool.SwitchOnWhpx && l.IsFix);   // QEMU machines, no Hypervisor Platform
+        }
+
+        [Fact]
+        public void AnotherProgramsDistributionIsLeftOutUntilAskedFor()
+        {
+            Assert.Equal(1, View(Snap()).HiddenCount);
+            Assert.DoesNotContain(View(Snap()).Boxes[0].Lines, l => l.Machine.Hidden);
+            Assert.Contains(View(Snap(), new PanelQuery { ShowHidden = true }).Boxes[0].Lines, l => l.Machine.Hidden);
+        }
+
+        [Fact]
+        public void TheBandHoldsTheRunningVirtualMachinesAndOnlyThey()
+        {
+            Assert.Equal(new[] { "Win11", "Ubuntu" }, View(Snap()).Band.Select(m => m.InternalName));
+        }
+
+        [Fact]
+        public void ASearchOrATagNarrowsTheLinesAndDropsTheBandAndTheTools()
+        {
+            var bySearch = View(Snap(), new PanelQuery { Search = "ssh" });
+            Assert.Equal(new[] { "Pi" }, bySearch.Boxes.Single().Lines.Select(l => l.Machine.InternalName));
+            Assert.Empty(bySearch.Band);
+
+            var byTag = View(Snap(), new PanelQuery { Tag = "work" });
+            Assert.Equal(new[] { "Debian", "Office PC" }, byTag.Boxes.SelectMany(b => b.Lines).Select(l => l.Machine.InternalName));
+            Assert.DoesNotContain(byTag.Boxes, b => b.Kind == PanelBoxKind.Tools || b.Kind == PanelBoxKind.Incoming);
+            Assert.Equal(new[] { "Work" }, byTag.AllTags);
+        }
+
+        [Fact]
+        public void AToZIsOneSortedListAndTheToolsStay()
+        {
+            var view = View(Snap(), new PanelQuery { AtoZ = true });
+            Assert.Equal(new[] { PanelBoxKind.All, PanelBoxKind.Tools }, view.Boxes.Select(b => b.Kind));
+            Assert.Equal(new[] { "Debian", "Office PC", "Pi", "Ubuntu", "Win11" }, view.Boxes[0].Lines.Select(l => l.Machine.InternalName));
+        }
+
+        [Fact]
+        public void WithNeitherEngineTheToolsSayWhatMachinesNeedAndOfferRodasQemu()
+        {
+            var view = View(new MachinesSnapshot { HyperV = HyperVAvailability.NotInstalled });
+            var tools = view.Boxes.Single();
+            Assert.Equal(PanelBoxKind.Tools, tools.Kind);
+            Assert.Contains(tools.Lines, l => l.Tool == PanelTool.RodaQemu && l.IsFix);
+            Assert.DoesNotContain(tools.Lines, l => l.Tool == PanelTool.SwitchOnWhpx);
+        }
+
+        [Fact]
+        public void TheViewChangesItsSignatureOnlyWhenWhatIsShownChanges()
+        {
+            var snap = Snap();
+            string before = View(snap).Signature;
+            Assert.Equal(before, View(snap).Signature);
+            snap.VirtualMachines[0].State = MachineState.Off;
+            Assert.NotEqual(before, View(snap).Signature);
+        }
+
+        [Fact]
+        public void BoxesFillThreeColumnsEachNextBoxUnderTheShortestOne()
+        {
+            PanelBox Box(int lines) => new PanelBox { Lines = Enumerable.Range(0, lines).Select(_ => new PanelLine()).ToList() };
+            var boxes = new[] { Box(8), Box(2), Box(1), Box(3) };
+            var columns = MachinesPanelModel.Columns(boxes);
+            Assert.Equal(3, columns.Count);
+            Assert.Equal(new[] { boxes[0] }, columns[0]);
+            Assert.Equal(new[] { boxes[1] }, columns[1]);
+            Assert.Equal(new[] { boxes[2], boxes[3] }, columns[2]);
+        }
+
+        [Fact]
+        public void TagsAreTrimmedAndNeverTwiceWhateverTheCase()
+        {
+            Assert.Equal(new[] { "Work", "home lab" }, PanelTags.Parse(" Work, home lab ,, work"));
+            Assert.Empty(PanelTags.Parse("  "));
+        }
+
+        [Fact]
+        public void ToolsHoldTheRemoteDesktopSetupAndOnlyTheMultiProtocolProgramsFound()
+        {
+            var view = MachinesPanelModel.Build(new MachinesSnapshot(), new MachinesData(), new PanelQuery { ProgramsFound = new HashSet<string> { "mobaxterm", "putty" } });
+            var tools = view.Boxes.Single(b => b.Kind == PanelBoxKind.Tools).Lines;
+            Assert.Contains(tools, l => l.Tool == PanelTool.RemoteDesktopSetup);
+            Assert.Equal(new[] { "mobaxterm" }, tools.Where(l => l.Tool == PanelTool.Program).Select(l => l.ProgramId));
+        }
+    }
+
+    // Slice 2 (13 Dec 2026): the New machine window's facts, the programs a computer opens with, and Remote Desktop setup.
+    public class SliceTwoTests
+    {
+        [Theory]
+        [InlineData("Win11_24H2_English_x64.iso", true)]
+        [InlineData("windows 11 pro.iso", true)]
+        [InlineData("Windows_10_22H2.iso", false)]
+        [InlineData("ubuntu-24.04.iso", false)]
+        public void AWindows11DiscIsRecognisedByItsName(string file, bool expected) => Assert.Equal(expected, DiskImage.LooksLikeWindows11(file));
+
+        [Fact]
+        public void AnImageOnANetworkShareIsNotInternal()
+        {
+            Assert.Equal(ImageStorage.Network, DiskImage.StorageOf(@"\\server\share\disk.qcow2"));
+            Assert.Equal(ImageStorage.Internal, DiskImage.StorageOf(Path.Combine(Environment.SystemDirectory, "disk.qcow2")));
+        }
+
+        [Fact]
+        public void TheLinksFileOnlyOffersWebPages()
+        {
+            var links = DiskImage.ParseLinks("[{\"name\":\"Ubuntu\",\"url\":\"https://ubuntu.com/download\"},{\"name\":\"Run\",\"url\":\"file:///c:/x.exe\"},{\"name\":\"\",\"url\":\"https://a.example\"}]");
+            Assert.Equal(new[] { "Ubuntu" }, links.Select(l => l.Name));
+            Assert.Empty(DiskImage.ParseLinks("not json"));
+        }
+
+        [Fact]
+        public void TheShippedLinksFileCanBeRead() =>
+            Assert.NotEmpty(DiskImage.LoadLinks(AppContext.BaseDirectory));
+
+        [Fact]
+        public void AComputerOpensWithItsOwnChoiceThenTheProtocolsDefaultThenWindowsOwn()
+        {
+            var data = new MachinesData();
+            var ssh = new RemoteComputer { Protocol = "ssh", Address = "a.example" };
+            Func<ClientProgram, bool> all = _ => true;
+            Assert.Same(ClientPrograms.WindowsSsh, ClientPrograms.Choose(ssh, data, all));
+
+            data.DefaultPrograms["ssh"] = "putty";
+            Assert.Same(ClientPrograms.Putty, ClientPrograms.Choose(ssh, data, all));
+
+            ssh.OpenWith = "ssh";
+            Assert.Same(ClientPrograms.WindowsSsh, ClientPrograms.Choose(ssh, data, all));
+
+            // a program that was uninstalled falls back instead of failing
+            ssh.OpenWith = "putty";
+            Assert.Same(ClientPrograms.WindowsSsh, ClientPrograms.Choose(ssh, data, p => p.IsWindowsOwn));
+        }
+
+        [Fact]
+        public void PuttyAndSftpGetTheComputersPortAndUser()
+        {
+            var pc = new RemoteComputer { Protocol = "ssh", Address = "files.example", User = "me", Port = 2222 };
+            Assert.Equal(new[] { "-ssh", "-P", "2222", "me@files.example" }, ClientPrograms.PuttyArguments(pc));
+            Assert.Equal("sftp://me@files.example:2222/", ClientPrograms.SftpUrl(pc));
+            pc.Port = 0;
+            Assert.Equal("sftp://me@files.example/", ClientPrograms.SftpUrl(pc));
+        }
+
+        [Fact]
+        public void AnAddressThatLooksLikeAnOptionIsNeverHandedToAProgram()
+        {
+            var pc = new RemoteComputer { Protocol = "ssh", Address = "-oProxyCommand=calc" };
+            Assert.Throws<ArgumentException>(() => ClientPrograms.PuttyArguments(pc));
+            Assert.Throws<ArgumentException>(() => ClientPrograms.SftpUrl(pc));
+        }
+
+        [Fact]
+        public void RdpDefaultsFillWhatTheEntryDoesNotSayAndReplaceTheirOwnLines()
+        {
+            var defaults = new RdpDefaults { Set = true, User = "me", Domain = "CORP", FullScreen = false, Drives = true };
+            string text = RemoteParse.RdpFileText("screen mode id:i:2\r\nsession bpp:i:32\r\n", "pc.example", null, defaults);
+            Assert.Equal("full address:s:pc.example\r\nusername:s:CORP\\me\r\nsession bpp:i:32\r\nscreen mode id:i:1\r\nuse multimon:i:0\r\nredirectclipboard:i:1\r\nredirectdrives:i:1\r\nredirectprinters:i:0\r\n", text);
+            // the entry's own user name wins over the default
+            Assert.Contains("username:s:other\r\n", RemoteParse.RdpFileText(null, "pc.example", "other", defaults));
+        }
+
+        [Fact]
+        public void RdpDefaultsDoNothingUntilTheSetupWindowHasSavedThem()
+        {
+            Assert.Equal("full address:s:pc.example\r\nscreen mode id:i:2\r\n", RemoteParse.RdpFileText("screen mode id:i:2\r\n", "pc.example", null, new RdpDefaults()));
+        }
+
+        [Theory]
+        [InlineData("Core", true)]
+        [InlineData("CoreSingleLanguage", true)]
+        [InlineData("Professional", false)]
+        [InlineData("Enterprise", false)]
+        [InlineData(null, false)]
+        public void WindowsHomeCannotHostRemoteDesktop(string edition, bool home) => Assert.Equal(home, RemoteDesktopSetup.IsHomeEdition(edition));
+
+        [Fact]
+        public void TheSetupReadsWhoIsConnectedAndWhatTheFirewallAllows()
+        {
+            var names = RemoteDesktopSetup.ParseConnected(" USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME\r\n>erlbon                console             1  Active      none   12.12.2026 00:33\r\n anna                  rdp-tcp#4           2  Active          .   12.12.2026 01:10\r\n");
+            Assert.Equal(new[] { "erlbon", "anna" }, names);
+
+            var state = new RemoteDesktopState();
+            RemoteDesktopSetup.ParseReading("PROFILE=Domain, Private\r\nREMOTE=100.64.0.0/10,100.64.0.0/10\r\nACCOUNT=PC\\anna\r\n", state);
+            Assert.True(state.Domain);
+            Assert.True(state.Private);
+            Assert.False(state.Public);
+            Assert.True(state.TailnetOnly);
+            Assert.Equal(new[] { "PC\\anna" }, state.Accounts);
+        }
+
+        [Fact]
+        public void TheAdministratorScriptHoldsOnlyPlainAccountNames()
+        {
+            // the script runs with administrator rights: a quote must never get into it
+            var evil = new RemoteDesktopChange { On = true, AddAccounts = { "x'; Remove-Item C:\\ -Recurse; '" } };
+            Assert.Throws<ArgumentException>(() => RemoteDesktopSetup.BuildScript(evil));
+
+            string script = RemoteDesktopSetup.BuildScript(new RemoteDesktopChange
+            {
+                On = true, OldPort = 3389, Port = 3390, Private = true, TailnetOnly = true, AddAccounts = { "PC\\anna" },
+            });
+            Assert.Contains("fDenyTSConnections -Value 0", script);
+            Assert.Contains("PortNumber -Value 3390", script);
+            Assert.Contains("Add-LocalGroupMember -SID S-1-5-32-555 -Member 'PC\\anna'", script);
+            Assert.Contains("-Profile Private -RemoteAddress 100.64.0.0/10", script);
+            Assert.Contains("-LocalPort 3390", script);
+        }
+
+        [Fact]
+        public void SwitchingOffNeedsNoNetworkAndClosesTheFirewall()
+        {
+            string script = RemoteDesktopSetup.BuildScript(new RemoteDesktopChange { On = false, Private = false });
+            Assert.Contains("fDenyTSConnections -Value 1", script);
+            Assert.Contains("Disable-NetFirewallRule", script);
+            Assert.Throws<ArgumentException>(() => RemoteDesktopSetup.BuildScript(new RemoteDesktopChange { On = true, Private = false }));
         }
     }
 }

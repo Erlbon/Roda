@@ -505,6 +505,77 @@ namespace Roda.Machines.Tests
         }
     }
 
+    // 2919A, 2920A, 2917A: a disk is run where it lies or copied in; deleting a machine never takes a disk it only ran in place.
+    // The Roda folder is moved into a temp folder for the test, so it shares a collection with RodaDriveTests.
+    [Collection("Roda drive")]
+    public class QemuCreateAndDeleteTests
+    {
+        private static string Make(TempFolder t, bool copy, out string original)
+        {
+            RodaDrive.RootOverride = Path.Combine(t.Path, "roda");
+            original = Path.Combine(t.Path, "elsewhere", "old.qcow2");
+            Directory.CreateDirectory(Path.GetDirectoryName(original));
+            File.WriteAllText(original, "disk");
+            // an older (BIOS) machine from an existing disk starts no qemu-img
+            return Qemu.Create(new QemuNewMachine { Name = "Old", File = original, CopyIn = copy, Modern = false }, new QemuInstall { Img = "unused" });
+        }
+
+        [Fact]
+        public void ADiskIsRunWhereItLiesOrCopiedIntoTheMachinesFolder()
+        {
+            using var t = new TempFolder();
+            try
+            {
+                string inPlace = Make(t, false, out string original);
+                Assert.Equal(original, QemuMachineConfig.Load(inPlace).Disk);
+                Assert.False(File.Exists(Path.Combine(inPlace, "old.qcow2")));
+
+                string copied = Make(t, true, out _);
+                Assert.Equal("old.qcow2", QemuMachineConfig.Load(copied).Disk);
+                Assert.True(File.Exists(Path.Combine(copied, "old.qcow2")));
+                Assert.True(File.Exists(original));
+            }
+            finally { RodaDrive.RootOverride = null; }
+        }
+
+        [Fact]
+        public void DeletingAMachineNeverDeletesADiskItOnlyRanInPlace()
+        {
+            using var t = new TempFolder();
+            try
+            {
+                string folder = Make(t, false, out string original);
+                var machine = new Machine { Kind = MachineKind.Qemu, QemuFolder = folder, Qemu = QemuMachineConfig.Load(folder), State = MachineState.Off };
+
+                var deletion = Qemu.DeletionOf(machine);
+                Assert.Equal(original, deletion.DiskKeptAt);
+                Qemu.Delete(deletion);
+                Assert.False(Directory.Exists(folder));
+                Assert.True(File.Exists(original));
+            }
+            finally { RodaDrive.RootOverride = null; }
+        }
+
+        [Fact]
+        public void OnlyAStoppedMachineInRodasFolderCanBeDeleted()
+        {
+            using var t = new TempFolder();
+            try
+            {
+                string folder = Make(t, true, out _);
+                var machine = new Machine { Kind = MachineKind.Qemu, QemuFolder = folder, Qemu = QemuMachineConfig.Load(folder), State = MachineState.Running };
+                Assert.Null(Qemu.DeletionOf(machine));
+
+                machine.State = MachineState.Off;
+                Assert.NotNull(Qemu.DeletionOf(machine));
+                // a folder Roda did not make is only taken off the list, never deleted
+                Assert.Null(Qemu.DeletionOf(new Machine { Kind = MachineKind.Qemu, QemuFolder = Path.Combine(t.Path, "elsewhere"), Qemu = machine.Qemu, State = MachineState.Off }));
+            }
+            finally { RodaDrive.RootOverride = null; }
+        }
+    }
+
+    [Collection("Roda drive")]
     public class RodaDriveTests
     {
         [Fact]

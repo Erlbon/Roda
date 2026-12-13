@@ -21,9 +21,12 @@ namespace Roda.Machines
     {
         public string Name { get; set; }
 
-        /// <summary>An .iso to start from (with a new empty disk), an existing disk (an overlay is made, 2638C), or
-        /// null for an empty machine.</summary>
+        /// <summary>An .iso to start from (with a new empty disk), an existing disk, or null for an empty machine.</summary>
         public string File { get; set; }
+
+        /// <summary>2919A, 2920A: the file is copied into the machine's folder; otherwise a disk is run where it lies and an
+        /// .iso is read from where it lies.</summary>
+        public bool CopyIn { get; set; }
 
         public bool Modern { get; set; } = true;
         public string Guest { get; set; } = "linux";
@@ -31,6 +34,16 @@ namespace Roda.Machines
         public int Processors { get; set; } = 2;
         public int NewDiskGb { get; set; } = 64;
         public bool Network { get; set; } = true;
+    }
+
+    /// <summary>What deleting a machine removes (2917A).</summary>
+    public sealed class QemuDeletion
+    {
+        public string Folder { get; init; }
+        public long Bytes { get; init; }
+
+        /// <summary>The disk the machine ran in place, which stays where it is; null when the disk is in the folder.</summary>
+        public string DiskKeptAt { get; init; }
     }
 
     public static class Qemu
@@ -564,21 +577,22 @@ namespace Roda.Machines
                     Network = r.Network ? "user" : "none",
                 };
                 string disk = Path.Combine(folder, QemuMachineConfig.DiskName);
-                string error;
-                if (string.IsNullOrEmpty(r.File) || NewMachine.IsIso(r.File))
+                string file = string.IsNullOrEmpty(r.File) ? null : Path.GetFullPath(r.File);
+                if (file != null && r.CopyIn)
                 {
-                    c.Cd = r.File;
-                    if (RunImg(install, folder, out error, "create", "-q", "-f", "qcow2", disk, r.NewDiskGb + "G") == null) throw new InvalidOperationException(error);
+                    string copy = Path.Combine(folder, Path.GetFileName(file));
+                    System.IO.File.Copy(file, copy);
+                    file = copy;
+                }
+                if (file == null || NewMachine.IsIso(file))
+                {
+                    c.Cd = file;
+                    if (RunImg(install, folder, out string error, "create", "-q", "-f", "qcow2", disk, r.NewDiskGb + "G") == null) throw new InvalidOperationException(error);
                 }
                 else
                 {
-                    // 2638C: the original stays where it is and is only read; changes go to a thin overlay here
-                    string original = Path.GetFullPath(r.File);
-                    if (RunImg(install, folder, out error, "create", "-q", "-f", "qcow2", "-b", original, "-F", QemuCommandLine.DiskFormat(original), disk) == null)
-                    {
-                        throw new InvalidOperationException(error);
-                    }
-                    c.BaseDisk = original;
+                    // 2919A: the machine runs the image itself, in its own folder when it was copied, else where it lies
+                    c.Disk = r.CopyIn ? Path.GetFileName(file) : file;
                 }
                 if (c.IsModern)
                 {
@@ -594,6 +608,23 @@ namespace Roda.Machines
                 throw;
             }
         }
+
+        /// <summary>2917A: what "Delete..." would remove, for the question it asks first; null when the machine cannot be
+        /// deleted: not a QEMU machine, running, or in a folder Roda did not make (that one is only taken off the list).</summary>
+        public static QemuDeletion DeletionOf(Machine m)
+        {
+            if (m?.Kind != MachineKind.Qemu || string.IsNullOrEmpty(m.QemuFolder) || m.State != MachineState.Off && m.State != MachineState.Saved) return null;
+            string folder = Path.GetFullPath(m.QemuFolder).TrimEnd('\\', '/');
+            string parent = Path.GetFullPath(RodaDrive.Machines).TrimEnd('\\', '/');
+            if (!string.Equals(Path.GetDirectoryName(folder), parent, StringComparison.OrdinalIgnoreCase) || !Directory.Exists(folder)) return null;
+            string disk = m.Qemu?.DiskPath(folder);
+            bool outside = disk != null && !Path.GetFullPath(disk).StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+            long bytes = new DirectoryInfo(folder).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
+            return new QemuDeletion { Folder = folder, Bytes = bytes, DiskKeptAt = outside ? disk : null };
+        }
+
+        /// <summary>Deletes the machine's folder. A disk the machine only ran in place lies outside it and stays.</summary>
+        public static void Delete(QemuDeletion deletion) => Directory.Delete(deletion.Folder, true);
 
         /// <summary>A folder name from the machine's name: characters Windows does not allow become "-", and a
         /// taken name gets " (2)".</summary>

@@ -27,7 +27,10 @@ namespace Roda.Machines
             {
                 if (Service != null) return Service;
                 Remote.RdpFolder = Path.Combine(dataFolder, "Remote Desktop");
-                var service = new MachinesService(new MachinesStore(Path.Combine(dataFolder, "machines.json")));
+                var store = new MachinesStore(Path.Combine(dataFolder, "machines.json"));
+                Remote.Defaults = store.Data.RdpDefaults;
+                store.Changed += (s, e) => Remote.Defaults = store.Data.RdpDefaults;
+                var service = new MachinesService(store);
                 if (alert != null) service.Alert += alert;
                 service.Start(TimeSpan.FromSeconds(10));   // Hyper-V states for the 1936B alerts
                 Service = service;
