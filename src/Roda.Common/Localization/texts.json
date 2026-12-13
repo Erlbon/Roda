@@ -4368,7 +4368,38 @@
   "Unknown error.": "Ukjent feil.",
   "Vigil returned an unreadable report.": "Vigil returnerte en uleselig rapport.",
   "Check this PC": "Sjekk denne PC-en",
-  "Run Vigil checks": "Kjør Vigil-kontroller"
+  "Run Vigil checks": "Kjør Vigil-kontroller",
+  "{0} from {1}": "{0} fra {1}",
+  "{0} — from {1}": "{0} — fra {1}",
+  "{0} — from {1}, since {2}": "{0} — fra {1}, siden {2}",
+  "another computer": "en annen datamaskin",
+  "Anywhere (not recommended)": "Hvor som helst (anbefales ikke)",
+  "Connections into this PC": "Tilkoblinger til denne PC-en",
+  "Connections into this PC...": "Tilkoblinger til denne PC-en...",
+  "Failed": "Mislyktes",
+  "From": "Fra",
+  "From {0}, since {1}": "Fra {0}, siden {1}",
+  "Incoming Remote Desktop": "Innkommende Eksternt skrivebord",
+  "Incoming Remote Desktop: {0}": "Innkommende Eksternt skrivebord: {0}",
+  "Last 30 days (read-only, from Windows' event log)": "Siste 30 dager (skrivebeskyttet, fra Windows' hendelseslogg)",
+  "Local network and Tailscale (recommended)": "Lokalnettverk og Tailscale (anbefalt)",
+  "Network Level Authentication (NLA) is always required.": "Nettverksnivågodkjenning (NLA) kreves alltid.",
+  "Network Level Authentication (NLA) is currently off in Windows and will be turned on when you click Apply.": "Nettverksnivågodkjenning (NLA) er for øyeblikket av i Windows og slås på når du klikker Bruk.",
+  "No incoming Remote Desktop connections in the last 30 days. Failed sign-in attempts from the Security log require administrator rights to view.": "Ingen innkommende Eksternt skrivebord-tilkoblinger de siste 30 dagene. Mislykkede påloggingsforsøk fra sikkerhetsloggen krever administratorrettigheter.",
+  "No incoming Remote Desktop connections or failed attempts in the last 30 days.": "Ingen innkommende Eksternt skrivebord-tilkoblinger eller mislykkede forsøk de siste 30 dagene.",
+  "Nobody is connected remotely right now.": "Ingen er koblet til eksternt akkurat nå.",
+  "Reading Windows' event log...": "Leser Windows' hendelseslogg...",
+  "Reconnected": "Koblet til på nytt",
+  "Refresh": "Oppdater",
+  "Result": "Resultat",
+  "Showing {0} connection(s). Failed sign-in attempts from the Security log require administrator rights to view.": "Viser {0} tilkobling(er). Mislykkede påloggingsforsøk fra sikkerhetsloggen krever administratorrettigheter.",
+  "Showing {0} event(s) from the last 30 days.": "Viser {0} hendelse(r) fra de siste 30 dagene.",
+  "Sign out {0}? Anything not saved in their session will be lost.": "Logge ut {0}? Alt som ikke er lagret i økten deres går tapt.",
+  "Sign out...": "Logg ut...",
+  "User": "Bruker",
+  "Warning: allowing connections from anywhere lets any computer on those networks try to sign in.": "Advarsel: å tillate tilkoblinger fra hvor som helst lar enhver datamaskin på disse nettverkene prøve å logge på.",
+  "When": "Når",
+  "Who can reach this port": "Hvem som kan nå denne porten"
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",
@@ -6961,6 +6992,7 @@
   "Vigil": "name (Spoke-Vigil, VigilRunnerBridge)",
   "Vigil · ": "name (Spoke-Vigil alert source prefix, VigilRunnerBridge)",
   "Generalmajor": "name (Spoke-Generalmajor folder name, VigilRunnerBridge)",
-  "-I \"{0}\" run --live{1} --mode preview --opts system.tmp,system.logs,peroxide.shader_cache --work \"{2}\" --out \"{3}\"": "code (PEroxide CLI arguments, VigilRunnerBridge)"
+  "-I \"{0}\" run --live{1} --mode preview --opts system.tmp,system.logs,peroxide.shader_cache --work \"{2}\" --out \"{3}\"": "code (PEroxide CLI arguments, VigilRunnerBridge)",
+  "Active": "code (WTS session state name, IncomingSessions.cs)"
  }
 }
