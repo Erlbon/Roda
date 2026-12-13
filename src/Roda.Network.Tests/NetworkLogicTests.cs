@@ -364,6 +364,44 @@ namespace Roda.Network.Tests
         }
 
         [Fact]
+        public void A_network_keeps_its_colour_across_readings_and_hidden_networks_share_the_muted_one()
+        {
+            var colours = new NetworkColours(3);
+            var first = new[] { Ap(2412, ssid: "Oak"), Ap(2437, ssid: "Birch"), Ap(5180, ssid: "Oak"), Ap(2462, ssid: "") };
+            colours.Add(first);
+            int birch = colours.Of(first[1]), oak = colours.Of(first[0]);
+            Assert.NotEqual(birch, oak);
+            Assert.Equal(oak, colours.Of(first[2]));
+            Assert.Equal(NetworkColours.Hidden, colours.Of(first[3]));
+            Assert.Equal(NetworkColours.Hidden, colours.Of(new AccessPoint { SsidBytes = new byte[4] }));
+
+            // the next reading comes in another order and brings two new names: the old ones keep theirs, past the end
+            // of the palette the colours repeat
+            var second = new[] { Ap(2412, ssid: "Pine"), Ap(2437, ssid: "Oak"), Ap(2437, ssid: "Elm"), Ap(2462, ssid: "Birch") };
+            colours.Add(second);
+            Assert.Equal(oak, colours.Of(second[1]));
+            Assert.Equal(birch, colours.Of(second[3]));
+            Assert.Equal(2, colours.Of(second[2]));   // Elm before Pine: names new in one reading go in name order
+            Assert.Equal(0, colours.Of(second[0]));
+        }
+
+        [Fact]
+        public void Names_on_one_channel_are_stacked_instead_of_drawn_over_each_other()
+        {
+            const double height = 13;
+            var labels = new System.Collections.Generic.List<(double Left, double Right, double Bottom)>
+            {
+                (100, 160, 50),   // two networks on the same channel, shapes of nearly the same height
+                (95, 170, 52),
+                (400, 450, 50),   // far away: stays where it is
+            };
+            double[] tops = NetworkLogic.StackLabels(labels, height);
+            Assert.Equal(52 - height, tops[1]);           // the lower one is placed first, just above its shape
+            Assert.True(tops[0] + height <= tops[1]);     // the other goes above it, not over it
+            Assert.Equal(50 - height, tops[2]);
+        }
+
+        [Fact]
         public void On_2_4_GHz_the_least_crowded_of_1_6_and_11_wins_and_your_own_network_is_not_counted()
         {
             var aps = new[] { Ap(2412), Ap(2412), Ap(2437, yours: true, ssid: "Home"), Ap(2462) };

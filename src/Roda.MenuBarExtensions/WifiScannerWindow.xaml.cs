@@ -1,7 +1,8 @@
 // Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
 // The Wi-Fi scanner window (3032A-3037B). The Windows calls are in NetworkService, the rules in NetworkLogic. While the
 // window is open it asks for a scan every few seconds and reads the list when Windows says a scan is done (3013A: Roda
-// decides, no setting); closing it stops both.
+// decides, no setting); closing it stops both. 3039A ("a"): each network gets a colour of its own, in the list's dot
+// and in the graphs, with its name on its shapes.
 
 using Roda.Common;
 using Roda.Common.Localization;
@@ -46,6 +47,17 @@ namespace Roda.MenuBarExtensions
             new Column { Header = "Security", Shown = nameof(AccessPoint.Security), Width = 100, SortKey = p => p.Security },
         };
 
+        // 3039A: one colour per network, in two shades of the same hues: light ones for the dark themes, deep ones for
+        // the light themes. Every one is at least 4.7:1 against the dialog and list backgrounds of the themes it is
+        // used on (Default/Dark, Glass, Metal Dark; Light, Metal Light), so the names drawn in it read as text.
+        private static readonly Color[] OnDark = Colours("#6CB4FF", "#FFA24D", "#5FD38D", "#FF7A85", "#C29BFF", "#4FD6D0", "#E8D04A", "#FF8AD8");
+        private static readonly Color[] OnLight = Colours("#1F5FBF", "#A84E00", "#1E7A3E", "#B3262F", "#6B3FC2", "#0B6F6A", "#7A6400", "#A3297A");
+        private static readonly Color HiddenOnDark = (Color)ColorConverter.ConvertFromString("#9AA4B5");
+        private static readonly Color HiddenOnLight = (Color)ColorConverter.ConvertFromString("#5C6372");
+
+        private static Color[] Colours(params string[] hex) => hex.Select(h => (Color)ColorConverter.ConvertFromString(h)).ToArray();
+
+        private readonly NetworkColours _colours = new NetworkColours(OnDark.Length);
         private NetworkService _svc;
         private DispatcherTimer _scanTimer, _coalesce;
         private List<AccessPoint> _points = new List<AccessPoint>();
@@ -76,7 +88,9 @@ namespace Roda.MenuBarExtensions
             InitializeComponent();
             SetResourceReference(StyleProperty, "RodaDialogWindow");
             foreach (Column c in Columns)
-                columns.Columns.Add(new GridViewColumn { Width = c.Width, DisplayMemberBinding = new Binding(c.Shown) });
+                columns.Columns.Add(ReferenceEquals(c, Columns[0])
+                    ? new GridViewColumn { Width = c.Width, CellTemplate = NameWithDot() }
+                    : new GridViewColumn { Width = c.Width, DisplayMemberBinding = new Binding(c.Shown) });
             ShowHeaders();
             Loaded += Window_Loaded;
             Closed += Window_Closed;
@@ -178,6 +192,7 @@ namespace Roda.MenuBarExtensions
             string connected = state.Connected ? state.Ssid : null;
             foreach (AccessPoint p in points) p.Yours = !string.IsNullOrEmpty(connected) && p.Ssid == connected;
             _points = points;
+            _colours.Add(points);
             _advice = NetworkLogic.Advise(points, region);
             ShowList();
             ShowGraphs();
@@ -258,8 +273,45 @@ namespace Roda.MenuBarExtensions
                 List<AccessPoint> inBand = _points.Where(p => p.Band == band).ToList();
                 if (inBand.Count == 0) continue;
                 graphs.Children.Add(new TextBlock { Text = NetworkLogic.BandText(band), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) });
-                graphs.Children.Add(new ChannelGraph(band, inBand, _selected));
+                graphs.Children.Add(new ChannelGraph(band, inBand, _selected, ColourOf));
             }
+        }
+
+        /// <summary>3039A: the colour of an access point's network, in the shade for the theme shown (read again at every
+        /// reading, so a theme change shows within a few seconds).</summary>
+        private Color ColourOf(AccessPoint p)
+        {
+            // with no theme (a test) the dark themes' shades are used, as Roda's default theme is dark
+            bool light = TryFindResource("SettingsContentBackground") is SolidColorBrush b && 0.299 * b.Color.R + 0.587 * b.Color.G + 0.114 * b.Color.B > 128;
+            int i = _colours.Of(p);
+            if (i == NetworkColours.Hidden) return light ? HiddenOnLight : HiddenOnDark;
+            return light ? OnLight[i] : OnDark[i];
+        }
+
+        /// <summary>The Network column: a dot in the network's colour, then the name (3039A).</summary>
+        private DataTemplate NameWithDot()
+        {
+            FrameworkElementFactory dot = new FrameworkElementFactory(typeof(System.Windows.Shapes.Ellipse));
+            dot.SetValue(WidthProperty, 9.0);
+            dot.SetValue(HeightProperty, 9.0);
+            dot.SetValue(MarginProperty, new Thickness(0, 0, 6, 0));
+            dot.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+            dot.SetBinding(System.Windows.Shapes.Shape.FillProperty, new Binding { Converter = new DotBrush(this) });
+            FrameworkElementFactory name = new FrameworkElementFactory(typeof(TextBlock));
+            name.SetBinding(TextBlock.TextProperty, new Binding(nameof(AccessPoint.Name)));
+            FrameworkElementFactory row = new FrameworkElementFactory(typeof(StackPanel));
+            row.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+            row.AppendChild(dot);
+            row.AppendChild(name);
+            return new DataTemplate { VisualTree = row };
+        }
+
+        private sealed class DotBrush : IValueConverter
+        {
+            private readonly WifiScannerWindow _window;
+            public DotBrush(WifiScannerWindow window) { _window = window; }
+            public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => new SolidColorBrush(_window.ColourOf((AccessPoint)value));
+            public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
         }
 
         #region Buttons
@@ -342,46 +394,91 @@ namespace Roda.MenuBarExtensions
     /// <summary>
     /// One band's channel graph (3033B): the channels along the bottom, each access point as a shape over the channels it
     /// uses (2.4 GHz: 20 MHz, four channels wide; 5 and 6 GHz: its own channel, as its width is not read), as high as its
-    /// signal (-100 dBm at the bottom, -30 dBm at the top); above each channel the number of access points on it. The
-    /// access point marked in the list is drawn last, in the accent colour.
+    /// signal (-100 dBm at the bottom, -30 dBm at the top); above each channel the number of access points on it.
+    /// 3039A: each shape in its network's colour, the network's name above it (one name per network and channel, names
+    /// that would overlap stacked upwards; the graph grows to hold them); the access point marked in the list is drawn
+    /// last, filled stronger and outlined thicker.
     /// </summary>
     internal sealed class ChannelGraph : FrameworkElement
     {
         public static readonly DependencyProperty InkProperty = DependencyProperty.Register(
             nameof(Ink), typeof(Brush), typeof(ChannelGraph), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
-        public static readonly DependencyProperty AccentProperty = DependencyProperty.Register(
-            nameof(Accent), typeof(Brush), typeof(ChannelGraph), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
         public Brush Ink { get => (Brush)GetValue(InkProperty); set => SetValue(InkProperty, value); }
-        public Brush Accent { get => (Brush)GetValue(AccentProperty); set => SetValue(AccentProperty, value); }
 
+        private const double Side = 4, CountRow = 13, ChannelRow = 14, PlotHeight = 83, NameSize = 9.5;
         private readonly WifiBand _band;
         private readonly List<AccessPoint> _points;
         private readonly string _selected;
+        private readonly Func<AccessPoint, Color> _colour;
 
-        public ChannelGraph(WifiBand band, List<AccessPoint> points, string selected)
+        private sealed class Shape { public AccessPoint Point; public double X0, X1, Top; }
+        private sealed class NameLabel { public FormattedText Formatted; public double Left, Top; }
+        private sealed class GraphLayout { public List<int> Slots; public double Slot, Bottom; public List<Shape> Shapes; public List<NameLabel> Names; }
+
+        public ChannelGraph(WifiBand band, List<AccessPoint> points, string selected, Func<AccessPoint, Color> colour)
         {
             _band = band;
             _points = points;
             _selected = selected;
-            Height = 110;
+            _colour = colour;
             Margin = new Thickness(0, 0, 0, 4);
             SetResourceReference(InkProperty, "SettingsText");
-            SetResourceReference(AccentProperty, "RodaAccent");
+        }
+
+        private double X(GraphLayout l, double index) => Side + (index + 0.5) * l.Slot;
+
+        /// <summary>Where the shapes and the names go at this width; the plot is pushed down as far as the highest name
+        /// needs.</summary>
+        private GraphLayout LayOut(double w)
+        {
+            GraphLayout l = new GraphLayout { Slots = NetworkLogic.GraphChannels(_band, _points.Select(p => p.Channel)), Shapes = new List<Shape>(), Names = new List<NameLabel>() };
+            l.Slot = (w - 2 * Side) / Math.Max(1, l.Slots.Count);
+            double half = _band == WifiBand.Ghz24 ? 2 : 0.4;
+            foreach (AccessPoint p in _points)
+            {
+                int index = l.Slots.IndexOf(p.Channel);
+                if (index < 0) continue;
+                double level = Math.Max(0, Math.Min(1, (p.Rssi + 100) / 70.0));
+                l.Shapes.Add(new Shape { Point = p, X0 = X(l, index - half), X1 = X(l, index + half), Top = (1 - level) * PlotHeight });
+            }
+
+            double dip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+            Typeface face = new Typeface(TextElement.GetFontFamily(this), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+            var bounds = new List<(double Left, double Right, double Bottom)>();
+            foreach (var group in l.Shapes.GroupBy(s => (s.Point.Ssid, s.Point.Channel)))
+            {
+                Shape highest = group.OrderBy(s => s.Top).First();
+                string text = highest.Point.Ssid.Length == 0 ? AutoTranslate.Text(highest.Point.Name) : highest.Point.Name;
+                Color colour = _colour(highest.Point);
+                FormattedText t = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, NameSize, new SolidColorBrush(colour), dip);
+                double left = Math.Max(0, Math.Min(w - t.Width, (highest.X0 + highest.X1 - t.Width) / 2));
+                l.Names.Add(new NameLabel { Formatted = t, Left = left });
+                bounds.Add((left, left + t.Width, highest.Top - 1));
+            }
+            double lineHeight = Math.Ceiling(NameSize * 1.35);
+            double[] tops = NetworkLogic.StackLabels(bounds, lineHeight);
+            double above = tops.Length == 0 ? 0 : Math.Max(0, -tops.Min());
+            for (int i = 0; i < l.Names.Count; i++) l.Names[i].Top = CountRow + above + tops[i];
+            foreach (Shape s in l.Shapes) s.Top += CountRow + above;
+            l.Bottom = CountRow + above + PlotHeight;
+            return l;
+        }
+
+        protected override Size MeasureOverride(Size available)
+        {
+            return new Size(0, LayOut(available.Width).Bottom + ChannelRow);
         }
 
         protected override void OnRender(DrawingContext dc)
         {
-            double w = ActualWidth, h = ActualHeight;
-            List<int> slots = NetworkLogic.GraphChannels(_band, _points.Select(p => p.Channel));
-            if (w <= 0 || slots.Count == 0) return;
+            double w = ActualWidth;
+            GraphLayout l = LayOut(w);
+            if (w <= 0 || l.Slots.Count == 0) return;
 
-            // with no theme (a test) the shapes are still drawn, in grey and blue
-            Brush ink = Ink ?? Brushes.Gray, accent = Accent ?? Brushes.SteelBlue;
-            Brush faint = Fade(ink, 0.12), line = Fade(ink, 0.55), accentFill = Fade(accent, 0.35);
-            const double side = 4, countRow = 13, labelRow = 14;
-            double top = countRow, bottom = h - labelRow, slot = (w - 2 * side) / slots.Count;
-            double X(double index) => side + (index + 0.5) * slot;
+            // with no theme (a test) the axis is drawn in grey
+            Brush ink = Ink ?? Brushes.Gray;
+            Brush line = Fade(ink, 0.55);
             double dip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
             Typeface face = new Typeface(TextElement.GetFontFamily(this), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
@@ -391,36 +488,32 @@ namespace Roda.MenuBarExtensions
                 dc.DrawText(t, new Point(x - t.Width / 2, y));
             }
 
-            dc.DrawLine(new Pen(line, 1), new Point(side, bottom), new Point(w - side, bottom));
+            dc.DrawLine(new Pen(line, 1), new Point(Side, l.Bottom), new Point(w - Side, l.Bottom));
             int labelEvery = _band == WifiBand.Ghz6 ? 4 : 1;   // 6 GHz: the first channel of each 80 MHz block
-            for (int i = 0; i < slots.Count; i++)
+            for (int i = 0; i < l.Slots.Count; i++)
             {
-                if (i % labelEvery == 0) Label(slots[i].ToString(CultureInfo.InvariantCulture), X(i), bottom + 1, line);
-                int n = _points.Count(p => p.Channel == slots[i]);
-                if (n > 0) Label(n.ToString(CultureInfo.InvariantCulture), X(i), 0, ink);
+                if (i % labelEvery == 0) Label(l.Slots[i].ToString(CultureInfo.InvariantCulture), X(l, i), l.Bottom + 1, line);
+                int n = _points.Count(p => p.Channel == l.Slots[i]);
+                if (n > 0) Label(n.ToString(CultureInfo.InvariantCulture), X(l, i), 0, ink);
             }
 
-            foreach (AccessPoint p in _points.OrderBy(p => p.Address == _selected))
+            foreach (Shape s in l.Shapes.OrderBy(s => s.Point.Address == _selected))
             {
-                int index = slots.IndexOf(p.Channel);
-                if (index < 0) continue;
-                double half = _band == WifiBand.Ghz24 ? 2 : 0.4;
-                double x0 = X(index - half), x1 = X(index + half);
-                double level = Math.Max(0, Math.Min(1, (p.Rssi + 100) / 70.0));
-                double y = bottom - level * (bottom - top);
-                double slope = _band == WifiBand.Ghz24 ? slot * 0.6 : 0;
+                double slope = _band == WifiBand.Ghz24 ? l.Slot * 0.6 : 0;
                 StreamGeometry g = new StreamGeometry();
                 using (StreamGeometryContext c = g.Open())
                 {
-                    c.BeginFigure(new Point(x0, bottom), true, true);
-                    c.LineTo(new Point(x0 + slope, y), true, false);
-                    c.LineTo(new Point(x1 - slope, y), true, false);
-                    c.LineTo(new Point(x1, bottom), true, false);
+                    c.BeginFigure(new Point(s.X0, l.Bottom), true, true);
+                    c.LineTo(new Point(s.X0 + slope, s.Top), true, false);
+                    c.LineTo(new Point(s.X1 - slope, s.Top), true, false);
+                    c.LineTo(new Point(s.X1, l.Bottom), true, false);
                 }
                 g.Freeze();
-                bool marked = p.Address == _selected;
-                dc.DrawGeometry(marked ? accentFill : faint, new Pen(marked ? accent : line, marked ? 2 : 1), g);
+                bool marked = s.Point.Address == _selected;
+                Color colour = _colour(s.Point);
+                dc.DrawGeometry(Fade(new SolidColorBrush(colour), marked ? 0.5 : 0.15), new Pen(new SolidColorBrush(colour), marked ? 2.5 : 1), g);
             }
+            foreach (NameLabel n in l.Names) dc.DrawText(n.Formatted, new Point(n.Left, n.Top));
         }
 
         private static Brush Fade(Brush b, double opacity)
