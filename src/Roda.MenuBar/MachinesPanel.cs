@@ -321,17 +321,34 @@ namespace Roda.MenuBar
             var count = new TextBlock { Margin = new Thickness(8, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             if (box.Count > 0) count.Text = box.Count.ToString();
             count.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-            var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 2, 8, 4) };
+            var arrow = new TextBlock { Text = box.Folded ? "▸" : "▾", Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+            arrow.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            var head = new StackPanel { Orientation = Orientation.Horizontal };
+            head.Children.Add(arrow);
             head.Children.Add(heading);
             head.Children.Add(count);
+            // a click on the heading folds the box to its heading and count, and opens it again
+            var headRow = Row(head, true);
+            headRow.Margin = new Thickness(0, 0, 0, 2);
+            headRow.Cursor = Cursors.Hand;
+            headRow.ToolTip = box.Folded ? L("Show the lines") : L("Fold the box");
+            AutomationProperties.SetName(headRow, box.Heading);
+            Click(headRow, () => ToggleFold(box.Kind));
 
             var stack = new StackPanel();
-            stack.Children.Add(head);
-            foreach (var line in box.Lines) stack.Children.Add(Line(line, dark));
+            stack.Children.Add(headRow);
+            if (!box.Folded) foreach (var line in box.Lines) stack.Children.Add(Line(line, dark));
 
             var frame = new DecoBorder { Child = stack, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Padding = new Thickness(4, 4, 4, 6), Margin = new Thickness(4, 0, 4, 8) };
             Paint(box.Kind, frame, heading, dark);
             return frame;
+        }
+
+        private void ToggleFold(PanelBoxKind kind)
+        {
+            string name = kind.ToString();
+            _service.Store.Update(d => { if (!d.FoldedBoxes.Remove(name)) d.FoldedBoxes.Add(name); }, false);
+            Refresh(true);
         }
 
         /// <summary>Outgoing is green, Incoming purple, Tools neutral (Erlend's choice, 13 Dec 2026); the heading is
@@ -363,6 +380,7 @@ namespace Roda.MenuBar
         private UIElement Line(PanelLine l, bool dark)
         {
             if (l.Machine != null) return MachineLine(l);
+            if (l.Peer != null) return PeerLine(l);
             if (l.Incoming) return IncomingLine(l);
             return ToolLine(l, dark);
         }
@@ -389,7 +407,7 @@ namespace Roda.MenuBar
             for (int i = 0; i < 6; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 1 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
 
             // a remote computer has a dot only while a Remote Desktop or SSH window to it is open (10 Dec 2026)
-            Put(grid, Dot(DotBrush(m.State), l.HasDot), 0);
+            Put(grid, Dot(l.On is bool online ? DotBrush(online ? MachineState.Running : MachineState.Off) : DotBrush(m.State), l.HasDot), 0);
             Put(grid, new TextBlock { Text = m.DisplayName, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }, 1);
 
             var chips = new StackPanel { Orientation = Orientation.Horizontal };
@@ -445,6 +463,51 @@ namespace Roda.MenuBar
             menu.Placement = PlacementMode.Bottom;
             _menuOpen = true;
             menu.Closed += (s, e) => { _menuOpen = false; Refresh(false); };
+            menu.IsOpen = true;
+        }
+
+        /// <summary>A computer on the tailnet that is not saved by hand. Roda cannot tell whether it has Remote Desktop or
+        /// SSH on (2930A), so a click offers both, and to save it.</summary>
+        private UIElement PeerLine(PanelLine l)
+        {
+            var peer = l.Peer;
+            var grid = new Grid();
+            for (int i = 0; i < 3; i++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 1 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+            Put(grid, Dot(DotBrush(peer.Online ? MachineState.Running : MachineState.Off), true), 0);
+            Put(grid, new TextBlock { Text = peer.HostName, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }, 1);
+            var chips = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (var mark in l.Marks) chips.Children.Add(Chip(mark));
+            Put(grid, chips, 2);
+            var row = Row(grid, true);
+            row.Cursor = Cursors.Hand;
+            row.ToolTip = peer.Address;
+            AutomationProperties.SetName(row, peer.HostName);
+            Click(row, () => ShowPeerMenu(peer, row));
+            return row;
+        }
+
+        private void ShowPeerMenu(TailscalePeer peer, UIElement anchor)
+        {
+            var store = _service.Store;
+            var menu = new ContextMenu { PlacementTarget = anchor, Placement = PlacementMode.Bottom };
+            RemoteComputer Computer(string protocol) => new RemoteComputer { Protocol = protocol, Name = peer.HostName, Address = peer.Address };
+            void Add(string text, Action act)
+            {
+                var mi = new MenuItem { Header = L(text) };
+                mi.Click += (s, e) => { e.Handled = true; _close(); act(); };
+                menu.Items.Add(mi);
+            }
+            void Open(string protocol, string title)
+            {
+                var pc = Computer(protocol);
+                MachinesMenu.Run(() => ClientPrograms.Open(pc, ClientPrograms.Choose(pc, store.Data, ClientPrograms.IsOnThisPc)), title);
+            }
+            Add("Open with Remote Desktop", () => Open("rdp", L("Remote Desktop")));
+            Add("Open an SSH session", () => Open("ssh", L("SSH")));
+            menu.Items.Add(new Separator());
+            Add("Add as a remote desktop", () => store.Update(d => d.Computers.Add(Computer("rdp"))));
+            Add("Add as an SSH computer", () => store.Update(d => d.Computers.Add(Computer("ssh"))));
+            Add("Copy address", () => Clipboard.SetText(peer.Address));
             menu.IsOpen = true;
         }
 
@@ -508,6 +571,14 @@ namespace Roda.MenuBar
             var info = new TextBlock { TextAlignment = TextAlignment.Center, FontSize = 11, FontFamily = RodaFonts.Small, Text = string.Join("  ", new[] { MachinesPanelModel.MarkOf(m), StateWord(m.State) }.Where(s => !string.IsNullOrEmpty(s))) };
             info.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             stack.Children.Add(info);
+            // 2924C: how long it has run and the memory it holds, where the engine tells
+            string running = RunningText.Of(m, DateTime.Now);
+            if (running.Length > 0)
+            {
+                var more = new TextBlock { TextAlignment = TextAlignment.Center, FontSize = 11, FontFamily = RodaFonts.Small, Text = running };
+                more.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+                stack.Children.Add(more);
+            }
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 3, 0, 0) };
             var show = Pill(L("Show"), () => { _close(); _service.Connect(m); });

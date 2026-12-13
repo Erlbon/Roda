@@ -40,6 +40,9 @@ namespace Roda.Machines
         /// <summary>2934B: the outgoing Remote Desktop defaults.</summary>
         public RdpDefaults RdpDefaults { get; set; } = new RdpDefaults();
 
+        /// <summary>The boxes the user folded to their heading (<see cref="PanelBoxKind"/> names).</summary>
+        public List<string> FoldedBoxes { get; set; } = new List<string>();
+
         /// <summary>2567A: saved gateways (RD Gateways and SSH jump hosts), picked per remote computer.</summary>
         public List<RemoteGateway> Gateways { get; set; } = new List<RemoteGateway>();
     }
@@ -76,6 +79,7 @@ namespace Roda.Machines
                         data.Gateways ??= new List<RemoteGateway>();
                         data.DefaultPrograms ??= new Dictionary<string, string>();
                         data.RdpDefaults ??= new RdpDefaults();
+                        data.FoldedBoxes ??= new List<string>();
                         MigrateFolders(data);
                         return data;
                     }
@@ -102,8 +106,9 @@ namespace Roda.Machines
             data.FolderOf = new Dictionary<string, string>();
         }
 
-        /// <summary>Changes the data and saves it (written to a side file, then moved over the old one).</summary>
-        public void Update(Action<MachinesData> change)
+        /// <summary>Changes the data and saves it (written to a side file, then moved over the old one). With
+        /// <paramref name="notify"/> false the machines are not read again (a change only the drawing depends on).</summary>
+        public void Update(Action<MachinesData> change, bool notify = true)
         {
             lock (_lock)
             {
@@ -120,7 +125,7 @@ namespace Roda.Machines
                     File.Move(temp, _file, true);
                 }
             }
-            Changed?.Invoke(this, EventArgs.Empty);
+            if (notify) Changed?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>Puts the Roda name and tags on each machine.</summary>

@@ -132,6 +132,20 @@ namespace Roda.Machines
             }
         }
 
+        /// <summary>The memory the process holds now, in bytes (2924C), or 0.</summary>
+        public static long WorkingSet(int pid)
+        {
+            try
+            {
+                using var p = System.Diagnostics.Process.GetProcessById(pid);
+                return p.WorkingSet64;
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
         /// <summary>The process id in qemu.pid, or 0.</summary>
         public static int ReadPid(string pidFile)
         {

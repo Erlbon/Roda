@@ -131,6 +131,7 @@ namespace Roda.Machines
                         InternalName = name,
                         State = MachineState.Off,
                         Hidden = WslParse.BelongsToAnotherProgram(name),
+                        WslVersion = key.GetValue("Version") is int version ? version : 0,
                     });
                 }
             }
