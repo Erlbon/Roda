@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Roda.Machines\Roda.Machines.csproj" />
+    <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
   </ItemGroup>
 
 </Project>

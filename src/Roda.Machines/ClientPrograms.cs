@@ -24,6 +24,9 @@ namespace Roda.Machines
         /// <summary>The program's file name; null for a program Windows brings.</summary>
         public string Exe { get; init; }
 
+        /// <summary>The Roda part that brings the program (spokes.json); "Get ..." then adds it. Null for another maker's.</summary>
+        public string PartId { get; init; }
+
         /// <summary>The maker's page, for "Get it...".</summary>
         public string DownloadUrl { get; init; }
 
@@ -38,7 +41,7 @@ namespace Roda.Machines
     public static class ClientPrograms
     {
         public static readonly ClientProgram RemoteDesktopConnection = new ClientProgram { Id = "mstsc", English = "Remote Desktop Connection", Protocols = new[] { "rdp" } };
-        public static readonly ClientProgram SpokeQuadrum = new ClientProgram { Id = "quadrum", English = "Spoke-Quadrum", Protocols = new[] { "rdp" }, Exe = QuadrumLauncher.ExeName, DownloadUrl = "https://github.com/Erlbon/Spoke-Quadrum/releases" };
+        public static readonly ClientProgram SpokeQuadrum = new ClientProgram { Id = "quadrum", English = "Spoke-Quadrum", Protocols = new[] { "rdp" }, Exe = QuadrumLauncher.ExeName, PartId = "quadrum" };
         public static readonly ClientProgram WindowsSsh = new ClientProgram { Id = "ssh", English = "Windows' own ssh in Windows Terminal", Protocols = new[] { "ssh" } };
         public static readonly ClientProgram Putty = new ClientProgram { Id = "putty", English = "PuTTY", Protocols = new[] { "ssh" }, Exe = "putty.exe", DownloadUrl = "https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html" };
 

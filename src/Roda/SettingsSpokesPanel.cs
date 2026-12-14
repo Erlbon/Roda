@@ -223,6 +223,13 @@ namespace Roda
             return b;
         }
 
+        /// <summary>A part's Add, started from outside this page: the same question, progress and failure on its row.</summary>
+        public async Task AddSpoke(string id)
+        {
+            var part = SpokeManager.Instance.Find(id);
+            if (part != null && !_spokeBusy) await addOrUpdatePart(part);
+        }
+
         // Add and Update (2621A): looked up first when no check has run, then one question with the size (411)
         private async Task addOrUpdatePart(PartEntry part)
         {

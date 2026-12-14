@@ -34,6 +34,9 @@ namespace Roda.MenuBar.Spokes
         /// Roda's settings service.</summary>
         public static Action<string> ShowPage { get; set; }
 
+        /// <summary>As <see cref="ShowPage"/>, and starts the part's Add there ("Get Spoke-Quadrum..."). Set beside it.</summary>
+        public static Action<string> AddPart { get; set; }
+
         /// <summary>Raised after a check, an Add, an Update or a Remove, with the part's id (null after a check).</summary>
         public event Action<string> Changed;
 
