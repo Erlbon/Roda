@@ -99,6 +99,7 @@ namespace Roda.MenuBar
         }
 
         public string Status { get { lock (_gate) return _stage == PhoneRoomStage.NoPhone ? _pairingProblem : _status; } }
+        public bool Wireless { get { lock (_gate) return _phone?.Wireless ?? false; } }
         public bool[,] PairingCode { get { lock (_gate) return _code; } }
         public IReadOnlyList<AndroidTile> Apps { get { lock (_gate) return _apps.ToList(); } }
         public bool ReadingApps { get { lock (_gate) return _readingApps; } }

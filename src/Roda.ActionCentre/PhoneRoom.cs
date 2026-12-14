@@ -43,6 +43,9 @@ namespace Roda.ActionCentre
         /// <summary>A line under the name or the card ("Connected over Wi-Fi", why pairing failed); null for none.</summary>
         string Status { get; }
 
+        /// <summary>True while the phone here is connected over Wi-Fi; false over a USB cable, or with no phone here.</summary>
+        bool Wireless { get; }
+
         /// <summary>The QR code to scan while pairing: dark (true) and light modules, with its light border; else null.</summary>
         bool[,] PairingCode { get; }
 
@@ -143,8 +146,12 @@ namespace Roda.ActionCentre
         public static string View(string remembered, PhoneRoomStage stage) =>
             remembered == AppsView && HasSwitch(stage) ? AppsView : Screen;
 
-        /// <summary>The panel's width while the phone's screen is docked in it (2665A).</summary>
-        public const double DockedWidthDip = 440;
+        /// <summary>The wide panel of the Android room and the Phone room's Apps view: seven columns of apps (12 Dec 2026).</summary>
+        public const double WideDip = 440;
+
+        /// <summary>What the panel holds beside the docked screen, in DIP: the room's margins (12 + 12), the panel's edge
+        /// line (1) and the spot's line (2 + 2).</summary>
+        public const double DockChromeDip = 29;
 
         /// <summary>The screen is docked in the room (2740A, 2664C): the Phone room on its Screen view, the phone here, and
         /// not sent to a window of its own.</summary>
@@ -152,18 +159,33 @@ namespace Roda.ActionCentre
             room == PanelRooms.Phone && stage == PhoneRoomStage.Ready && view == Screen && !ownWindow;
 
         /// <summary>
-        /// The panel's width in DIP for what it shows (12 Dec 2026, Erlend: "can we make the android panel wider?"):
-        /// wide (as with the docked screen, 2665A) for the Android room and for the Phone room while it shows a phone,
-        /// on Screen docked or on Apps, so the apps get seven columns and the Phone room keeps one width between
-        /// Screen and Apps; else <paramref name="narrow"/> (Programs, and the Phone room's cards).
+        /// The panel's width in DIP for what it shows: <paramref name="docked"/> while the phone's screen is docked
+        /// (DockedWidth); wide for the Android room and the Phone room's Apps view (12 Dec 2026, Erlend: "can we make the
+        /// android panel wider?"), so the apps get seven columns; else <paramref name="narrow"/> (Programs, and the
+        /// Phone room's cards).
         /// </summary>
-        public static double PanelWidth(string room, PhoneRoomStage stage, string view, bool ownWindow, double narrow)
+        public static double PanelWidth(string room, PhoneRoomStage stage, string view, bool ownWindow, double narrow, double docked)
         {
-            if (room == PanelRooms.Android) return DockedWidthDip;
+            if (room == PanelRooms.Android) return WideDip;
             if (room != PanelRooms.Phone) return narrow;
-            if (Docks(room, stage, view, ownWindow)) return DockedWidthDip;
-            return HasSwitch(stage) && View(view, stage) == AppsView ? DockedWidthDip : narrow;
+            if (Docks(room, stage, view, ownWindow)) return docked;
+            return HasSwitch(stage) && View(view, stage) == AppsView ? WideDip : narrow;
         }
+
+        /// <summary>
+        /// The panel's width while the screen is docked (14 Dec 2026, Erlend: "I asked for the phone screen to be
+        /// widened"): just wide enough for the screen as tall as its spot, at the phone's shape, so the height
+        /// decides and no black bars are left at the sides. Never narrower than <paramref name="narrow"/>, nor wider
+        /// than <paramref name="max"/> (a tablet's wide screen would take the desktop).
+        /// </summary>
+        public static double DockedWidth(double spotHeightDip, double aspect, double narrow, double max)
+        {
+            double width = Math.Ceiling((spotHeightDip - 4) / Shape(aspect) + DockChromeDip);
+            return Math.Max(narrow, Math.Min(max, width));
+        }
+
+        /// <summary>The phone's shape, height over width; a usual phone's (20:9) until it is known.</summary>
+        private static double Shape(double aspect) => aspect > 0 && !double.IsNaN(aspect) ? aspect : 20.0 / 9.0;
 
         /// <summary>
         /// Where the docked screen goes inside its spot: as large as fits with the phone's shape (height over width),
@@ -172,7 +194,7 @@ namespace Roda.ActionCentre
         public static (int X, int Y, int Width, int Height) Fit(int x, int y, int width, int height, double aspect)
         {
             if (width <= 0 || height <= 0) return (x, y, 0, 0);
-            if (aspect <= 0 || double.IsNaN(aspect)) aspect = 20.0 / 9.0;
+            aspect = Shape(aspect);
             int w = width, h = (int)Math.Round(width * aspect);
             if (h > height) { h = height; w = (int)Math.Round(height / aspect); }
             return (x + (width - w) / 2, y + (height - h) / 2, w, h);
