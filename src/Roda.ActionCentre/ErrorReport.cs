@@ -83,47 +83,16 @@ namespace Roda.ActionCentre
                 || name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
         }
 
-        // What the alert says, by the namespace the failing code is in. First match wins. Whole sentences, not a name
-        // put into a sentence: the language tables translate a text as one piece (LanguageTests, BarTextsTests).
-        private static readonly (string Namespace, string Title)[] Parts =
-        {
-            ("Fanum.Engine", "The screen grabber had an error"),
-            ("Roda.ScreenGrab", "The screen grabber had an error"),
-            ("Roda.Search", "Search had an error"),
-            ("Roda.Machines", "Machines had an error"),
-            ("Roda.DynamicDesktop", "The desktop had an error"),
-            ("Roda.ActionCentre", "The status panel had an error"),
-            ("Roda.MenuBar", "The menu bar had an error"),
-            ("Roda.Taskbar", "The window bar had an error"),
-        };
-
         public const string UnknownPart = "A part of Roda had an error";
 
         /// <summary>
-        /// The alert's sentence for the part the error came from: the first known namespace in the error's own stack,
-        /// then in the stack of the code that was running (an error thrown inside WPF, as the picker's was, names no
-        /// Roda code itself). <see cref="UnknownPart"/> when neither names a part.
+        /// The alert's sentence for the part the error came from (the part list, 2830): the first known namespace in the
+        /// error's own stack, then in the stack of the code that was running (an error thrown inside WPF, as the picker's
+        /// was, names no Roda code itself). <see cref="UnknownPart"/> when neither names a part.
         /// </summary>
         public static string PartTitle(string errorStack, string runningStack)
         {
-            return FirstPart(errorStack) ?? FirstPart(runningStack) ?? UnknownPart;
-        }
-
-        private static string FirstPart(string stack)
-        {
-            if (string.IsNullOrEmpty(stack)) return null;
-            int best = int.MaxValue;
-            string found = null;
-            foreach (var (ns, sentence) in Parts)
-            {
-                int at = stack.IndexOf(" " + ns, StringComparison.Ordinal);   // " at Fanum.Engine...": not inside another name
-                if (at >= 0 && at < best)
-                {
-                    best = at;
-                    found = sentence;
-                }
-            }
-            return found;
+            return PartList.Main.FindByStack(errorStack, runningStack)?.ErrorSentence ?? UnknownPart;
         }
 
         /// <summary>
@@ -144,6 +113,35 @@ namespace Roda.ActionCentre
                 ActionText = showWhatHappened == null ? null : "Show what happened",
                 Act = showWhatHappened
             };
+        }
+
+        /// <summary>
+        /// The alert for what happened to a part (2831, 2832). One key per part, so "ready again" or "switched off"
+        /// replaces the part's earlier error. Switched off is red and urgent, and stays until dismissed: "Start again"
+        /// brings the part back.
+        /// </summary>
+        public static Alert ToAlert(Part part, PartOutcome outcome, Action showWhatHappened, Action startAgain)
+        {
+            string key = AlertKey + ":" + part.Name;
+            switch (outcome)
+            {
+                case PartOutcome.Recovered:
+                    return new Alert
+                    {
+                        Key = key, Source = "Roda", Title = part.ReadyAgainSentence, Colour = AlertColour.Yellow,
+                        ActionText = "Show what happened", Act = showWhatHappened
+                    };
+                case PartOutcome.SwitchedOff:
+                    return new Alert
+                    {
+                        Key = key, Source = "Roda", Title = part.SwitchedOffSentence, Colour = AlertColour.Red, Urgency = AlertUrgency.Urgent,
+                        ActionText = "Start again", Act = startAgain, SecondText = "Show what happened", SecondAct = showWhatHappened
+                    };
+                default:
+                    Alert told = ToAlert(part.ErrorSentence, showWhatHappened);
+                    told.Key = key;
+                    return told;
+            }
         }
 
         /// <summary>The technical text behind "Show what happened": when, which part, which Roda, and the error. In

@@ -86,10 +86,15 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void A_part_is_refused_until_the_part_list_exists()
+        public void A_part_goes_with_a_fault_that_can_happen_inside_it()
         {
-            Assert.Null(FaultRequest.Parse(Args("kind", "ui", "part", "grabber"), out string error));
-            Assert.Contains("2830", error);
+            FaultRequest request = FaultRequest.Parse(Args("kind", "timer", "part", "grabber"), out _);
+            Assert.Equal("grabber", request.Part);
+            Assert.Equal(FaultKind.Timer, request.Kind);
+
+            Assert.Null(FaultRequest.Parse(Args("kind", "kill", "part", "grabber"), out string error));
+            Assert.Contains("part=", error);
+            Assert.Null(FaultRequest.Parse(Args("part", "grabber"), out _));
         }
     }
 }
