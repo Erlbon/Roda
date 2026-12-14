@@ -125,7 +125,8 @@ namespace Roda.MenuBarExtensions.Clipboard
             _dispatcher.BeginInvoke(new Action(() => _popup?.RefreshIfVisible()));
         }
 
-        public void TogglePopup(bool fromHotKey)
+        /// <param name="from">The button it opens from: on the status panel's rail, the window opens on the rail's left (3063).</param>
+        public void TogglePopup(bool fromHotKey, System.Windows.FrameworkElement from = null)
         {
             if (_disposed || !_settings.EnableClipboardHistory) return;
             _dispatcher.BeginInvoke(new Action(() =>
@@ -144,7 +145,7 @@ namespace Roda.MenuBarExtensions.Clipboard
                 {
                     IntPtr target = _foregroundTracker?.LastExternalWindow ?? IntPtr.Zero;
                     bool nearPointer = fromHotKey ? _settings.ClipboardPopupAtPointer : true;
-                    _popup.ShowPopup(target, nearPointer);
+                    _popup.ShowPopup(target, nearPointer, from);
                 }
             }));
         }

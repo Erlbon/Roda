@@ -46,6 +46,10 @@ namespace Roda
                 Point bottomRight = toDip.Transform(new Point(area.Right, area.Bottom));
                 MaxHeight = (bottomRight.Y - topLeft.Y) * 0.85;
                 double left = besideRight + 12 + ActualWidth <= bottomRight.X ? besideRight + 12 : besideLeft - 12 - ActualWidth;
+                // never under the status panel, which is always on top (14 Dec 2026: the card opened under it)
+                System.Drawing.Rectangle rail = ActionCentre.ActionCentreHost.Instance?.RailBounds ?? System.Drawing.Rectangle.Empty;
+                if (!rail.IsEmpty && rail.Left > area.Left && rail.Left <= area.Right)
+                    left = Math.Min(left, toDip.Transform(new Point(rail.Left, 0)).X - 12 - ActualWidth);
                 Left = Math.Max(topLeft.X, left);
                 Top = Math.Max(topLeft.Y, Math.Min(at.Y - 20, bottomRight.Y - ActualHeight));
             }

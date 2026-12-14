@@ -39,6 +39,15 @@ namespace Roda.Search.Shell
             _rail = true;
             RodaSearchMenu.Header = Roda.ActionCentre.BarObjectUi.CreateIcon(Roda.ActionCentre.BarObject.Search, 22, "RodaBarText");
             RodaSearchMenu.ToolTip = Roda.ActionCentre.BarObjectUi.Name(Roda.ActionCentre.BarObject.Search);
+            RodaSearchMenu.PreviewMouseLeftButtonDown += (s, e) => { if (!IsOpen) TakeKeyboard(); };
+        }
+
+        /// <summary>Makes the panel the keyboard's window before the box opens (bug 7, 14 Dec 2026): taken after, the
+        /// change of window ends the menu's hold on the mouse and the box closes again at once.</summary>
+        private void TakeKeyboard()
+        {
+            if (Window.GetWindow(this) is Window w)
+                SetForegroundWindow(new System.Windows.Interop.WindowInteropHelper(w).Handle);
         }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -107,8 +116,6 @@ namespace Roda.Search.Shell
 
         private void FocusSearchBox()
         {
-            if (_rail && Window.GetWindow(this) is Window w)
-                SetForegroundWindow(new System.Windows.Interop.WindowInteropHelper(w).Handle);
             searchStr.Focusable = true;
             searchStr.Focus();
             Keyboard.Focus(searchStr);
@@ -116,6 +123,7 @@ namespace Roda.Search.Shell
 
         internal void ToggleSearch()
         {
+            if (_rail && !IsOpen) TakeKeyboard();
             RodaSearchMenu.IsSubmenuOpen = !RodaSearchMenu.IsSubmenuOpen;
         }
     }

@@ -254,19 +254,17 @@
                                                 </Binding>
                                             </Button.Visibility>
                                         </Button>
+                                        <!-- 14 Dec 2026 (bug 4): the name on a line of its own and the details under it; beside
+                                             the details and Forget the name was cut to "C..." -->
                                         <StackPanel Opacity="{Binding RowOpacity}">
-                                            <DockPanel>
-                                                <TextBlock DockPanel.Dock="Right"
-                                                           Margin="8,0,0,0"
-                                                           Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
-                                                           FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                                           Text="{Binding Details}" />
-                                                <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultText}"
-                                                           FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                                           FontSize="{DynamicResource ResourceKey=LargeFontSize}"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           Text="{Binding Name}" />
-                                            </DockPanel>
+                                            <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                                                       FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                                       FontSize="{DynamicResource ResourceKey=LargeFontSize}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Text="{Binding Name}" />
+                                            <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
+                                                       FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                                       Text="{Binding Details}" />
                                             <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
                                                        FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                                        FontStyle="Italic"

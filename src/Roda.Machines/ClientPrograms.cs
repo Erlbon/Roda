@@ -91,6 +91,10 @@ namespace Roda.Machines
         private static readonly object CacheLock = new object();
         private const char Quote = (char)34;   // App Paths values may be quoted
 
+        /// <summary>Folders Windows keeps closed (Program Files\WindowsApps) are passed over: opening the Machines menu threw
+        /// on them (six errors in the log of 13 Dec 2026).</summary>
+        private static readonly EnumerationOptions Readable = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = 0 };
+
         public static bool IsOnThisPc(ClientProgram p) =>
             p.IsWindowsOwn
             || (p.Id == SpokeQuadrum.Id && QuadrumLauncher.FindExe() != null)
@@ -134,11 +138,11 @@ namespace Roda.Machines
             {
                 string found = FindUnder(root, inFolders, exe);
                 if (found != null) return found;
-                foreach (var first in Directory.EnumerateDirectories(root))
+                foreach (var first in Directory.EnumerateDirectories(root, "*", Readable))
                 {
                     string at = Path.Combine(first, exe);
                     if (File.Exists(at)) return at;
-                    foreach (var second in Directory.EnumerateDirectories(first))
+                    foreach (var second in Directory.EnumerateDirectories(first, "*", Readable))
                     {
                         at = Path.Combine(second, exe);
                         if (File.Exists(at)) return at;
@@ -157,7 +161,7 @@ namespace Roda.Machines
                 var dirs = new List<string> { root };
                 foreach (var part in pattern.Split('/'))
                 {
-                    dirs = dirs.SelectMany(d => Directory.EnumerateDirectories(d, part)).ToList();
+                    dirs = dirs.SelectMany(d => Directory.EnumerateDirectories(d, part, Readable)).ToList();
                 }
                 foreach (var dir in dirs)
                 {

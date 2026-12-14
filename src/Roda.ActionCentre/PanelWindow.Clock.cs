@@ -260,30 +260,25 @@ namespace Roda.ActionCentre
                 }
                 default:
                 {
-                    // 13 Dec 2026: in two, the face over the time, since the panel's content is 320 DIP since the rail
-                    // (2789C); side by side they needed about 330 and the time was cut off (Erlend: "How did you miss
-                    // cutting the clock field in two?"). Both fit the block's height, which the month view sets. The Minimal
-                    // face too, with the date column beside its time (Erlend, 13 Dec 2026: "I did not mean for us to leave the
-                    // side column out").
-                    var stack = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
-                    FrameworkElement round = MakeFace(148);
-                    round.HorizontalAlignment = HorizontalAlignment.Center;
-                    round.Margin = new Thickness(0, 0, 0, 8);
+                    // The face on the left, the time on its right with the date, week and UTC under it (Erlend, 14 Dec 2026:
+                    // "Clock face should not be centered, but display the digital time on the right side and info box
+                    // beneath, like it was"; the 13 Dec split put the face over the time). The face is 128 (was 180) and
+                    // the time 34, so both fit the 320 DIP content beside the rail (2789C). The Minimal face too.
+                    var row = new DockPanel { VerticalAlignment = VerticalAlignment.Center, LastChildFill = true };
+                    FrameworkElement round = MakeFace(128);
+                    round.Margin = new Thickness(0, 0, 12, 0);
+                    round.VerticalAlignment = VerticalAlignment.Center;
                     MakeFaceClickable(round);
                     _bigFace = (IBigFace)round;
-                    DockPanel.SetDock(round, Dock.Top);
-                    stack.Children.Add(round);
-                    FrameworkElement digits = DigitsRow(34, 15, HorizontalAlignment.Left);
-                    digits.Margin = new Thickness(0, 0, 12, 0);
-                    digits.VerticalAlignment = VerticalAlignment.Center;
-                    DockPanel.SetDock(digits, Dock.Left);
-                    stack.Children.Add(digits);
+                    DockPanel.SetDock(round, Dock.Left);
+                    row.Children.Add(round);
                     var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                    column.Children.Add(_bigDate = BigLine(13, false, new Thickness(0), TextAlignment.Left));
+                    column.Children.Add(DigitsRow(34, 15, HorizontalAlignment.Left));
+                    column.Children.Add(_bigDate = BigLine(13, false, new Thickness(0, 6, 0, 0), TextAlignment.Left));
                     column.Children.Add(_bigYear = BigLine(11, true, new Thickness(0, 1, 0, 0), TextAlignment.Left));
                     column.Children.Add(_bigUtc = BigLine(11, true, new Thickness(0, 1, 0, 0), TextAlignment.Left));
-                    stack.Children.Add(column);
-                    _bigClock = stack;
+                    row.Children.Add(column);
+                    _bigClock = row;
                     break;
                 }
             }

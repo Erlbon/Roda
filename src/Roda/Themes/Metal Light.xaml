@@ -144,7 +144,7 @@
     <SolidColorBrush Color="#FF7D848E" x:Key="RodaBarHoverLine" />
     <SolidColorBrush Color="#FF5A616C" x:Key="RodaBarCloseGlyph" />
     <SolidColorBrush Color="#FFB3382C" x:Key="RodaBarCloseHover" />
-    <SolidColorBrush Color="#F2E9EBEE" x:Key="RodaBarPanel" />
+    <SolidColorBrush Color="#FFE9EBEE" x:Key="RodaBarPanel" />
     <Color x:Key="RodaBarAccentColor">#FF3C5F86</Color>
 
     <!-- The top bar's picture icons in their dark versions (white ones vanish on a light bar) -->

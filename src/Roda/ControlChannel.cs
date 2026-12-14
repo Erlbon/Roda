@@ -51,6 +51,9 @@ namespace Roda
             Write("{\"ok\":false,\"error\":\"RodaPE has no control channel.\"}");
             exitCode = 2;
 #else
+            // started from the terminal in front, this copy may hand Roda the right to bring a window it opens (Settings)
+            // to the front; without it Settings came up behind the terminal's window (14 Dec 2026)
+            AllowSetForegroundWindow(ASFW_ANY);
             string reply = Send(rest[0], a, 5000);
             if (reply == null)
             {
@@ -88,6 +91,8 @@ namespace Roda
 
         private const int ATTACH_PARENT_PROCESS = -1;
         [DllImport("kernel32.dll")] private static extern bool AttachConsole(int pid);
+        private const int ASFW_ANY = -1;
+        [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int pid);
     }
 
 #if !RODAPE

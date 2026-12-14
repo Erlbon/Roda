@@ -1415,6 +1415,8 @@
   "{0} was saved": "{0}이(가) 저장되었습니다"
  },
  "nb_NO": {
+  "Scroll the program icons up": "Rull programikonene opp",
+  "Scroll the program icons down": "Rull programikonene ned",
   "Add as a remote desktop": "Legg til som eksternt skrivebord",
   "Add as an SSH computer": "Legg til som SSH-datamaskin",
   "Containers": "Beholdere",
@@ -4060,7 +4062,7 @@
   "Now: {0}  ({1}). Click a layout to switch.": "Nå: {0}  ({1}). Klikk en oppsett for å bytte.",
   "Keyboard: layout {0}. Click to change.": "Tastatur: oppsett {0}. Klikk for å bytte.",
   "Now: layout {0} (not in the list). Click a layout to switch.": "Nå: oppsett {0} (ikke i listen). Klikk et oppsett for å bytte.",
-  "Search {0} layouts: name, language or code": "Søk blant {0} oppsett: navn, språk eller kode",
+  "Search all {0} layouts: name, language or code": "Søk blant alle {0} oppsett: navn, språk eller kode",
   "Keyboard now: {0}.": "Tastaturet er nå: {0}.",
   "Outside this calendar's range here: {0} (Gregorian).": "Utenfor kalenderens område her: {0} (gregoriansk).",
   "Wi-Fi: {0}": "Wi-Fi: {0}",
@@ -6629,6 +6631,9 @@
   "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4": "keep",
   "M2.5,3.5 h11 v9 h-11 z M2.5,9.5 h11 M11,11 h0.5": "keep",
   "M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M22 11v2 M6 10v4 M9 10v4": "keep",
+  "M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M22 11v2": "keep",
+  "M6,19 L24,7 L42,19": "keep",
+  "M6,7 L24,19 L42,7": "keep",
   "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z": "keep",
   "Order": "key (the saved order of the status panel's rail in the ActionCentrePlacements setting)",
   "M4 8h3l2-3h6l2 3h3v11H4z M12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z": "keep",

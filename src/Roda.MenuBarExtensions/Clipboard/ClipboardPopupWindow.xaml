@@ -75,7 +75,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type ListBoxItem}">
                         <deco:DecoBorder x:Name="RowBorder"
-                                         Background="{DynamicResource RodaBarCard}"
+                                         Background="{DynamicResource RodaBarRise}"
                                          BorderBrush="{DynamicResource RodaBarLine}"
                                          BorderThickness="1"
                                          CornerRadius="4"
@@ -106,7 +106,7 @@
 
     <deco:DecoBorder Margin="6"
                      CornerRadius="6"
-                     Background="{DynamicResource RodaBarSurface}"
+                     Background="{DynamicResource RodaBarPanel}"
                      BorderBrush="{DynamicResource RodaBarLine}"
                      BorderThickness="1">
         <deco:DecoBorder.Effect>
@@ -237,7 +237,7 @@
                              Grid.Row="3"
                              Visibility="Collapsed"
                              CornerRadius="4"
-                             Background="{DynamicResource RodaBarCard}"
+                             Background="{DynamicResource RodaBarRise}"
                              BorderBrush="{DynamicResource RodaBarAmber}"
                              BorderThickness="1"
                              Padding="8,5"
@@ -273,7 +273,7 @@
                              Grid.Row="4"
                              Visibility="Collapsed"
                              CornerRadius="4"
-                             Background="{DynamicResource RodaBarCard}"
+                             Background="{DynamicResource RodaBarRise}"
                              BorderBrush="{DynamicResource RodaBarLine}"
                              BorderThickness="1"
                              Padding="8,5"
@@ -314,7 +314,7 @@
                                                      CornerRadius="3"
                                                      BorderBrush="{DynamicResource RodaBarLine}"
                                                      BorderThickness="1"
-                                                     Background="{DynamicResource RodaBarSurface}"
+                                                     Background="{DynamicResource RodaBarPanel}"
                                                      Margin="0,0,8,0"
                                                      VerticalAlignment="Top">
                                         <Image Source="{Binding Thumbnail}"

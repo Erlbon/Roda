@@ -345,6 +345,15 @@ namespace Roda.MenuBarExtensions
                    ?? all.FirstOrDefault(l => l.Klid == lang.ToString("x8"));
         }
 
+        /// <summary>The layouts Windows has loaded for this user (Settings, Time and language), in its order.</summary>
+        public static List<KeyboardLayoutInfo> InUse(IEnumerable<KeyboardLayoutInfo> layouts)
+        {
+            int n = GetKeyboardLayoutList(0, null);
+            var hkls = new IntPtr[Math.Max(0, n)];
+            if (n > 0) GetKeyboardLayoutList(n, hkls);
+            return hkls.Select(h => FindByHkl(layouts, h)).Where(l => l != null).Distinct().ToList();
+        }
+
         // ---- switching ------------------------------------------------------------------------------------------
 
         public sealed class SwitchResult
@@ -468,6 +477,9 @@ namespace Roda.MenuBarExtensions
 
         [DllImport("user32.dll")]
         public static extern IntPtr GetKeyboardLayout(uint idThread);
+
+        [DllImport("user32.dll")]
+        private static extern int GetKeyboardLayoutList(int count, [Out] IntPtr[] list);
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();

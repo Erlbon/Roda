@@ -66,7 +66,7 @@ namespace Roda.MenuBarExtensions
             var button = new Button { Content = icon, ToolTip = BarObjectUi.Name(BarObject.Clipboard) };
             System.Windows.Automation.AutomationProperties.SetName(button, BarObjectUi.Name(BarObject.Clipboard));
             button.SetResourceReference(FrameworkElement.StyleProperty, "StripButton");
-            button.Click += (s, e) => Clipboard.ClipboardService.Instance?.TogglePopup(fromHotKey: false);
+            button.Click += (s, e) => Clipboard.ClipboardService.Instance?.TogglePopup(fromHotKey: false, from: button);
             return button;
         }
 #endif

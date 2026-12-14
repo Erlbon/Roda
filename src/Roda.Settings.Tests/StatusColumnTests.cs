@@ -45,6 +45,32 @@ namespace Roda.Settings.Tests
             Assert.Equal(expected, StatusColumn.BelongsOn(on, shortBar, feature, free));
         }
 
+        [Theory]
+        [InlineData(false, false, false)]   // closed: the bell opens the panel
+        [InlineData(true, false, false)]    // open: the bell closes it
+        [InlineData(true, true, true)]      // open and pinned: it stays open and keeps its pin (the bug of 14 Dec 2026)
+        public void The_bell_never_drops_the_pin(bool open, bool pinned, bool keepsOpen)
+        {
+            Assert.Equal(keepsOpen, StatusColumn.BellKeepsOpen(open, pinned));
+        }
+
+        [Fact]
+        public void A_menu_from_the_rail_opens_on_its_left_level_with_the_item() // 3063
+        {
+            // the open rail on Erlend's 2880x1800 screen at 175 %: rail at 2215 px, the Wi-Fi item at 2219,150
+            (double x, double y) = StatusColumn.LeftOfRail(2215, 2219, 150, 665, 1200, 0, 1800);
+            Assert.Equal(2215 - 665, 2219 + x);   // its right edge on the rail's left edge, never over the rail
+            Assert.Equal(0, y);
+
+            // an item low on the rail: moved up so the menu stays on the screen
+            (_, y) = StatusColumn.LeftOfRail(2215, 2219, 1500, 665, 1200, 0, 1800);
+            Assert.Equal(600, 1500 + y);
+
+            // a menu taller than the screen starts at the screen's top
+            (_, y) = StatusColumn.LeftOfRail(2215, 2219, 900, 665, 2000, 0, 1800);
+            Assert.Equal(0, 900 + y);
+        }
+
         [Fact]
         public void The_state_raises_Changed_only_when_it_changes() // 2614B
         {
