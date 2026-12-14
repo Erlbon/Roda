@@ -45,13 +45,23 @@ namespace Roda.ActionCentre
         private void RaiseRailSoon() => Dispatcher.BeginInvoke(new Action(() => { if (IsVisible) Native.RaiseAbove(_hwnd, StatusColumn.Bars); }),
             System.Windows.Threading.DispatcherPriority.Background);
 
-        /// <summary>Puts the rail's middle together: every object placed in the panel, in <see cref="Placements.All"/>'s
-        /// order, one under the other.</summary>
+        /// <summary>Where the rail's middle starts: the item after the pin.</summary>
+        private int MiddleStart => Rail.Children.IndexOf(RailPin) + 1;
+
+        /// <summary>Puts the rail's middle together, between the pin and the alerts: every object placed in the panel, in
+        /// <see cref="Placements.All"/>'s order, one under the other; the program icons take what height is left (3060).</summary>
         private void RebuildRail()
         {
             ActionCentreHost host = ActionCentreHost.Instance;
-            RailGroup.Children.Clear();
+            int start = MiddleStart;
+            while (!ReferenceEquals(Rail.Children[start], RailAlerts)) Rail.Children.RemoveAt(start);
+            Rail.Space = null;
             _railObjects.Clear();
+            void Add(UIElement item, BarObject o)
+            {
+                Rail.Children.Insert(start + _railObjects.Count, item);
+                _railObjects.Add(o);
+            }
             foreach (BarObject o in host.Placements.In(BarPlace.Panel))
             {
                 if (Placements.IsPanelButton(o))
@@ -59,8 +69,7 @@ namespace Roda.ActionCentre
                     Button button = PanelButton(o);
                     if (button == null) continue;
                     button.Margin = SlotMargin;
-                    RailGroup.Children.Add(button);
-                    _railObjects.Add(o);
+                    Add(button, o);
                     continue;
                 }
 
@@ -88,8 +97,8 @@ namespace Roda.ActionCentre
                 BarObjectUi.AttachMoving(slot, o, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place),
                                          innerFirst: o == BarObject.Tray);
                 slot.ContextMenuOpening += RailMenuOpening;
-                RailGroup.Children.Add(slot);
-                _railObjects.Add(o);
+                Add(slot, o);
+                if (o == BarObject.Tray) Rail.Space = slot;
             }
         }
 
@@ -158,8 +167,8 @@ namespace Roda.ActionCentre
                 if (d is FrameworkElement fe && fe.ContextMenu != null) { PanelColumn.Fit(fe.ContextMenu, (FrameworkElement)sender); return; }
         }
 
-        /// <summary>The object of each of RailGroup's children, in the same order.</summary>
-        private readonly System.Collections.Generic.List<BarObject> _railObjects = new System.Collections.Generic.List<BarObject>();
+        /// <summary>The object of each item of the rail's middle (from <see cref="MiddleStart"/>), in the same order.</summary>
+        private readonly List<BarObject> _railObjects = new List<BarObject>();
 
         /// <summary>Where a drop lands (13 Dec 2026, reordering in the rail): on the rail, just before the first item
         /// whose middle is below the pointer, or last; anywhere else in the panel, the item only moves in.</summary>
@@ -167,12 +176,12 @@ namespace Roda.ActionCentre
         {
             Point inRail = e.GetPosition(Rail);
             if (inRail.X < 0 || inRail.X > Rail.ActualWidth) return (false, null);
-            double y = e.GetPosition(RailGroup).Y;
-            for (int i = 0; i < RailGroup.Children.Count; i++)
+            int start = MiddleStart;
+            for (int i = 0; i < _railObjects.Count; i++)
             {
-                var child = (FrameworkElement)RailGroup.Children[i];
-                double middle = child.TranslatePoint(new Point(0, child.ActualHeight / 2), RailGroup).Y;
-                if (y < middle) return (true, _railObjects[i]);
+                var child = (FrameworkElement)Rail.Children[start + i];
+                double middle = child.TranslatePoint(new Point(0, child.ActualHeight / 2), Rail).Y;
+                if (inRail.Y < middle) return (true, _railObjects[i]);
             }
             return (true, null);
         }
@@ -200,8 +209,15 @@ namespace Roda.ActionCentre
             RailAlertCount.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        /// <summary>The clock and the bell: open the panel, or close it.</summary>
-        private void RailOpen_Click(object sender, RoutedEventArgs e) => ActionCentreHost.Instance?.Toggle();
+        /// <summary>The bell: opens the panel, or closes it; a pinned panel stays open with its pin, and shows the alerts
+        /// (14 Dec 2026: the bell closed it and dropped the pin).</summary>
+        private void RailAlerts_Click(object sender, RoutedEventArgs e)
+        {
+            if (!StatusColumn.BellKeepsOpen(IsShown, _options.Pinned)) { ActionCentreHost.Instance?.Toggle(); return; }
+            if (!_showHistory) return;
+            _showHistory = false;
+            Refresh();
+        }
 
         /// <summary>Power, the last item: Lock, Sleep, Hibernate (when this PC can), Sign out, Restart and Shut down, each
         /// through Roda's confirmation (3023A, 13 Dec 2026: the corner has them all, as the Roda menu's This PC box).</summary>

@@ -88,6 +88,9 @@ namespace Roda.Taskbar
             _shellManager = shellManager;
             _settings = settings;
             _settings.PropertyChanged += Settings_PropertyChanged;   // Roda (3 Dec 2026, 841A, 842B): switches apply at once
+#if !RODAPE
+            StatusColumn.Changed += StatusColumn_Changed;   // the panel pinned or unpinned: the bar's end follows
+#endif
             ApplyButtonNames();
 
             DesiredHeight = BarHeight;
@@ -221,9 +224,14 @@ namespace Roda.Taskbar
                 if (_settings != null) _settings.PropertyChanged -= Settings_PropertyChanged;
 #if !RODAPE
                 if (Roda.VirtualDesktops.DesktopService.Instance != null) Roda.VirtualDesktops.DesktopService.Instance.Changed -= Desktops_Changed;
+                StatusColumn.Changed -= StatusColumn_Changed;
 #endif
             }
         }
+
+#if !RODAPE
+        private void StatusColumn_Changed() => Dispatcher.BeginInvoke(new Action(ApplyButtonNames));
+#endif
 
         /// <summary>Popups and menus of a no-activate window only close on an outside click if it has the focus.</summary>
         private void TakeFocus() => NativeMethods.SetForegroundWindow(Handle);
@@ -483,7 +491,9 @@ namespace Roda.Taskbar
 #else
             bool belongs = StatusColumn.BelongsOn(_settings?.EnableMenuExtraActionCenter ?? false, false, false,
                 Screen == null || StatusColumn.RightEdgeIsFreeFor(Screen.DeviceName));
-            foot.Margin = new Thickness(0, 0, belongs ? StatusColumn.RailWidth : 0, 0);
+            // pinned, the whole panel keeps its room, and the bar ends at it as the windows do (14 Dec 2026: it ran under it)
+            double column = StatusColumn.IsOpen && StatusColumn.IsPinned ? StatusColumn.PanelWidth : StatusColumn.RailWidth;
+            foot.Margin = new Thickness(0, 0, belongs ? column : 0, 0);
             btnDesktop.Visibility = belongs ? Visibility.Collapsed : Visibility.Visible;
             btnList.Visibility = btnDesktop.Visibility;
             if (!belongs)

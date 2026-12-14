@@ -66,7 +66,7 @@
     <SolidColorBrush Color="#FF56627C" x:Key="RodaBarHoverLine" />
     <SolidColorBrush Color="#FF9AA3B5" x:Key="RodaBarCloseGlyph" />
     <SolidColorBrush Color="#FF7A2E33" x:Key="RodaBarCloseHover" />
-    <SolidColorBrush Color="#F212171F" x:Key="RodaBarPanel" />
+    <SolidColorBrush Color="#FF12171F" x:Key="RodaBarPanel" />
     <Color x:Key="RodaBarAccentColor">#FFE8A33D</Color>
     <!-- The highlight: the menu bar's left-most mark and word, the Programs menu's headings; and the menu's grey text -->
     <SolidColorBrush Color="#FFE8A33D" x:Key="RodaAccent" />

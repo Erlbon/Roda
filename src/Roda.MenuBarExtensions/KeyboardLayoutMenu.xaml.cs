@@ -127,10 +127,16 @@ namespace Roda.MenuBarExtensions
         private void ApplyFilter()
         {
             string q = searchStr.Text;
-            List<KeyboardLayoutInfo> shown = Layouts.Where(l => KeyboardLayoutService.Matches(l, q)).ToList();
+            // 14 Dec 2026 (Erlend: "we do not have to show 10 languages we do not need"): on the desktop the list shows the
+            // layouts Windows has loaded for you until something is typed; the search finds every layout. The PE, where
+            // any layout may be the one, shows them all.
+            List<KeyboardLayoutInfo> shown = string.IsNullOrEmpty(q) && !KeyboardLayoutService.IsWinPE
+                ? KeyboardLayoutService.InUse(Layouts)
+                : Layouts.Where(l => KeyboardLayoutService.Matches(l, q)).ToList();
+            if (shown.Count == 0 && string.IsNullOrEmpty(q)) shown = Layouts;
             lstLayouts.ItemsSource = shown;
             searchHint.Visibility = string.IsNullOrEmpty(q) ? Visibility.Visible : Visibility.Collapsed;
-            searchHint.Text = $"Search {Layouts.Count} layouts: name, language or code";
+            searchHint.Text = $"Search all {Layouts.Count} layouts: name, language or code";
             if (shown.Count > 0) lstLayouts.SelectedIndex = 0;
             if (Layouts.Count == 0) ShowStatus("No keyboard layouts found (registry key or DLLs missing).");
             else if (shown.Count == 0) ShowStatus("No layout matches \"" + q + "\".");

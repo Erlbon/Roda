@@ -140,7 +140,7 @@
     <SolidColorBrush Color="#FFB9BFCC" x:Key="RodaBarHoverLine" />
     <SolidColorBrush Color="#FF636B7D" x:Key="RodaBarCloseGlyph" />
     <SolidColorBrush Color="#FFB3382C" x:Key="RodaBarCloseHover" />
-    <SolidColorBrush Color="#F2FFFFFF" x:Key="RodaBarPanel" />
+    <SolidColorBrush Color="#FFFFFFFF" x:Key="RodaBarPanel" />
     <Color x:Key="RodaBarAccentColor">#FF8A6410</Color>
 
 </ResourceDictionary>
