@@ -2303,6 +2303,22 @@ now use too) and the rules are in `NetworkLogic`, with tests in `Roda.Network.Te
 - Game-grade streaming with very low delay (2578A): Sunshine and Moonlight, both GPL-3.0, so only as an engine; it would sit with the Games room (Spoke-Otium).
 - Ideas from TailRemote for Quadrum's own host (3031; Erlend, 13 Dec 2026: "add b to the roadmap"). TailRemote is AGPL-3.0, so ideas only, written in our own C# (section 5). What its Windows host does, from its README and SKILL.md on 13 Dec 2026, not tried: encoders tried in order, hardware HEVC, then H.264, then Media Foundation's software encoder on a PC with no GPU; screen capture through Desktop Duplication, then Windows Graphics Capture, then GDI; a virtual display from a signed virtual display driver it offers to install, for a PC with no screen attached; an optional helper that lets the viewer unlock the lock screen and answer UAC prompts; Wake-on-LAN relayed through another online computer on the sleeping one's network; and a `status` command with plain `Key: Value` lines. Quadrum's host (OpenUU, MIT) is the place for them.
 
+### Ideas, brainstormed and not decided
+
+Nothing under this heading binds. It is here to be argued with, changed or dropped, and none of it is built without a
+decision page first.
+
+- **One rail icon for Sleep, Keep awake and Do not disturb** (Erlend, 14 Dec 2026: "the functions sleep / awake (from
+  powertoys) / do not disturb should be a part of the same icon shown in the rail"). Today: Do not disturb is a rail
+  button of its own (1763) with "Presenting" beside it (3055A); Sleep is in the Power menu, the rail's last item; Keep
+  awake is not built (895, its source PowerToys Awake, MIT). To settle before it is a card:
+  - Sleep is an action that happens at once; the other two are switches that stay on. In one icon, a slip must not put
+    the PC to sleep.
+  - The icon has to show at rest which switch is on, or both.
+  - Moving Sleep out of Power goes against "power is the last item, system lives there" and the four system signs
+    settled on 12 Dec 2026 (Sleep among them, not built). Showing Sleep in both places would not.
+  - Whether "Presenting" joins them or stays beside them.
+
 ## 5. Platform
 
 - .NET 6 to .NET 10: done on 6 Dec 2026, before the first release (Erlend, 6 Dec 2026, replacing 403B's "after the release": the release is late anyway). Roda, RodaFind and RodaSearchHost carry their own .NET 10 runtime.
