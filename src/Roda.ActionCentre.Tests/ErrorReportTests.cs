@@ -149,4 +149,123 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(1, second);
         }
     }
+
+    // 2830-2832 (14 Dec 2026): an error goes back to its part, which is reset; one that keeps failing is switched off.
+    public class PartTests
+    {
+        private DateTime _now = new DateTime(2026, 12, 14, 10, 0, 0);
+
+        private (PartList list, Part part, int[] calls) Grabber()
+        {
+            var list = PartList.WithKnownParts(() => _now);
+            Part part = list.Find("grabber");
+            var calls = new int[3];   // recover, stop, start
+            part.Recover = () => calls[0]++;
+            part.Stop = () => calls[1]++;
+            part.Start = () => calls[2]++;
+            return (list, part, calls);
+        }
+
+        [Fact]
+        public void A_failing_part_is_reset_and_tells_it_is_ready_again()
+        {
+            var (list, part, calls) = Grabber();
+            var told = new System.Collections.Generic.List<PartOutcome>();
+            list.Reported += (p, ex, outcome) => told.Add(outcome);
+
+            Assert.Equal(PartOutcome.Recovered, list.Report(part, new InvalidOperationException()));
+            Assert.Equal(1, calls[0]);
+            Assert.Equal(PartState.On, part.State);
+            Assert.Equal(new[] { PartOutcome.Recovered }, told);
+        }
+
+        [Fact]
+        public void Three_failures_in_ten_minutes_switch_the_part_off_and_Start_again_brings_it_back()
+        {
+            var (list, part, calls) = Grabber();
+            list.Report(part, new Exception());
+            _now = _now.AddMinutes(4);
+            list.Report(part, new Exception());
+            _now = _now.AddMinutes(4);
+            Assert.Equal(PartOutcome.SwitchedOff, list.Report(part, new Exception()));
+            Assert.Equal(PartState.Off, part.State);
+            Assert.Equal(1, calls[1]);
+
+            // an error still in flight from the stopped part says nothing more
+            Assert.Equal(PartOutcome.AlreadyOff, list.Report(part, new Exception()));
+
+            part.StartAgain();
+            Assert.Equal(PartState.On, part.State);
+            Assert.Equal(1, calls[2]);
+            Assert.Equal(PartOutcome.Recovered, list.Report(part, new Exception()));   // its count started over
+        }
+
+        [Fact]
+        public void Failures_further_apart_than_ten_minutes_do_not_add_up()
+        {
+            var (list, part, _) = Grabber();
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.Equal(PartOutcome.Recovered, list.Report(part, new Exception()));
+                _now = _now.AddMinutes(11);
+            }
+        }
+
+        [Fact]
+        public void A_part_that_cannot_be_reset_is_switched_off_at_once()
+        {
+            var (list, part, calls) = Grabber();
+            part.Recover = () => throw new InvalidOperationException("still broken");
+            Assert.Equal(PartOutcome.SwitchedOff, list.Report(part, new Exception()));
+            Assert.Equal(1, calls[1]);
+        }
+
+        [Fact]
+        public void A_part_nobody_can_stop_is_only_told()
+        {
+            var list = PartList.WithKnownParts(() => _now);
+            Part search = list.Find("search");
+            for (int i = 0; i < 5; i++)
+                Assert.Equal(PartOutcome.Told, list.Report(search, new Exception()));
+            Assert.Equal(PartState.On, search.State);
+        }
+
+        [Fact]
+        public void Guard_sends_an_error_to_its_part_and_lets_the_caller_go_on()
+        {
+            var (list, part, calls) = Grabber();
+            part.Guard(() => throw new InvalidOperationException("tick"))();
+            Assert.Equal(1, calls[0]);
+        }
+
+        [Fact]
+        public void The_alert_for_a_switched_off_part_is_red_and_urgent_with_Start_again()
+        {
+            var (_, part, _) = Grabber();
+            int started = 0, shown = 0;
+            Alert alert = ErrorReport.ToAlert(part, PartOutcome.SwitchedOff, () => shown++, () => started++);
+            Assert.Equal("The screen grabber keeps stopping, so Roda has switched it off.", alert.Title);
+            Assert.Equal(AlertColour.Red, alert.Colour);
+            Assert.Equal(AlertUrgency.Urgent, alert.Urgency);
+            Assert.Equal("Start again", alert.ActionText);
+            Assert.Equal("Show what happened", alert.SecondText);
+            alert.Act(); alert.SecondAct();
+            Assert.Equal((1, 1), (started, shown));
+
+            // the part's next outcome replaces it in the panel
+            var center = new AlertCenter();
+            center.Post(alert);
+            center.Post(ErrorReport.ToAlert(part, PartOutcome.Recovered, () => { }, () => { }));
+            Assert.Single(center.Active);
+        }
+
+        [Fact]
+        public void An_error_is_found_by_the_part_whose_code_is_first_in_the_stack()
+        {
+            var list = PartList.WithKnownParts(null);
+            Assert.Equal("grabber", list.FindByStack("   at Roda.MenuBarExtensions.ScreenGrabService.Grab(GrabKind kind)", null).Name);
+            Assert.Equal("menubar", list.FindByStack("   at Roda.MenuBar.MenuBar.Open()", null).Name);
+            Assert.Null(list.FindByStack("   at Roda.Program.Main(String[] args)", null));
+        }
+    }
 }
