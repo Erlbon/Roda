@@ -69,7 +69,7 @@ namespace Roda.MenuBar
             editToggle.IsChecked = editToggle.IsChecked != true;
         }
 
-        /// <summary>Spoke-Capio slice 5 (10 Dec 2026): the menu closes and "Add recommended programs" opens.</summary>
+        /// <summary>Spoke-Capio slice 5 (10 Dec 2026): the menu closes and "Install programs" opens.</summary>
         private void btnAddPrograms_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             e.Handled = true;

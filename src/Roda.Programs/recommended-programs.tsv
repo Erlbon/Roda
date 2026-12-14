@@ -1,5 +1,6 @@
-# Roda's recommended programs (slice 5 of Spoke-Capio, 10 Dec 2026). "Add recommended programs" in the Programs menu
-# shows them by category; nothing is ticked at first, and programs already installed are marked.
+# Roda's recommended programs (slice 5 of Spoke-Capio, 10 Dec 2026). "Install programs" in the Programs menu
+# shows them by category; nothing is ticked at first, and programs already installed are marked. Grown on 14 Dec 2026
+# (card 3093A) with W11PPI's enabled programs; the stamps and the licences are a first proposal, to be read line by line.
 #
 # Columns, TAB-separated (Spoke-Capio's program-list format, docs/DESIGN.md section 6 there):
 #   id          the winget package id (Pinget, then the system's winget); empty for a Chocolatey-only line
@@ -8,30 +9,85 @@
 #   categories  freedesktop categories, main category first (as Roda's Programs menu sorts them)
 #   name        shown in the window
 #   note        one short line shown under the name
+#   stamps      classic (what most people use), choice (the list maker's pick), new, paid, shareware; separated by ;
+#   licence     Roda's own eighth column (Spoke-Capio's reader ignores it): an SPDX name, or freeware or proprietary
 #
-# id	source	choco	categories	name	note
-ImputNet.Helium	winget	helium	Network;WebBrowser	Helium	Chromium web browser without Google's services
-Mozilla.Firefox	winget	firefox	Network;WebBrowser	Firefox	Web browser from Mozilla
-Google.Chrome	winget	googlechrome	Network;WebBrowser	Google Chrome	Web browser from Google
-Mozilla.Thunderbird	winget	thunderbird	Network;Email	Thunderbird	Mail, calendar and news
-		filezilla	Network;FileTransfer	FileZilla	FTP and SFTP client
-qBittorrent.qBittorrent	winget	qbittorrent	Network;P2P	qBittorrent	BitTorrent client
-TheDocumentFoundation.LibreOffice	winget	libreoffice-fresh	Office	LibreOffice	Documents, spreadsheets and slides
-SumatraPDF.SumatraPDF	winget	sumatrapdf	Office;Viewer	SumatraPDF	Small reader for PDF and e-books
-VideoLAN.VLC	winget	vlc	AudioVideo;Player	VLC media player	Plays almost any video or sound file
-HandBrake.HandBrake	winget	handbrake	AudioVideo;Video	HandBrake	Video converter
-Audacity.Audacity	winget	audacity	AudioVideo;Audio	Audacity	Sound recorder and editor
-GIMP.GIMP.3	winget	gimp	Graphics;RasterGraphics	GIMP	Image editor
-dotPDN.PaintDotNet	winget	paint.net	Graphics;RasterGraphics	Paint.NET	Simple image editor
-Inkscape.Inkscape	winget	inkscape	Graphics;VectorGraphics	Inkscape	Vector drawing
-Greenshot.Greenshot	winget	greenshot	Graphics;Utility	Greenshot	Screenshots with notes
-7zip.7zip	winget	7zip	Utility;Archiving	7-Zip	Packs and unpacks archives
-Notepad++.Notepad++	winget	notepadplusplus	Utility;TextEditor	Notepad++	Text and code editor
-voidtools.Everything	winget	everything	Utility	Everything	Finds files by name at once
-KeePassXCTeam.KeePassXC	winget	keepassxc	Utility;Security	KeePassXC	Password manager
-Microsoft.PowerToys	winget	powertoys	Utility	PowerToys	Microsoft's extra tools for Windows
-AntibodySoftware.WizTree	winget	wiztree	System	WizTree	Shows what fills a disk
-CPUID.CPU-Z	winget	cpu-z	System	CPU-Z	Hardware details
-Git.Git	winget	git	Development	Git	Version control
-Microsoft.VisualStudioCode	winget	vscode	Development;IDE	Visual Studio Code	Code editor
-Python.Python.3.13	winget	python313	Development	Python 3.13	Programming language
+# id	source	choco	categories	name	note	stamps	licence
+ImputNet.Helium	winget	helium	Network;WebBrowser	Helium	Chromium web browser without Google's services	choice	GPL-3.0
+Mozilla.Firefox	winget	firefox	Network;WebBrowser	Firefox	Web browser from Mozilla	classic;choice	MPL-2.0
+Google.Chrome	winget	googlechrome	Network;WebBrowser	Google Chrome	Web browser from Google	classic	freeware
+Mozilla.Thunderbird	winget	thunderbird	Network;Email	Thunderbird	Mail, calendar and news	classic	MPL-2.0
+		filezilla	Network;FileTransfer	FileZilla	FTP and SFTP client	classic	GPL-2.0-or-later
+qBittorrent.qBittorrent	winget	qbittorrent	Network;P2P	qBittorrent	BitTorrent client	classic	GPL-2.0-or-later
+TheDocumentFoundation.LibreOffice	winget	libreoffice-fresh	Office	LibreOffice	Documents, spreadsheets and slides	classic	MPL-2.0
+SumatraPDF.SumatraPDF	winget	sumatrapdf	Office;Viewer	SumatraPDF	Small reader for PDF and e-books	classic	GPL-3.0
+VideoLAN.VLC	winget	vlc	AudioVideo;Player	VLC media player	Plays almost any video or sound file	classic	GPL-2.0-or-later
+HandBrake.HandBrake	winget	handbrake	AudioVideo;Video	HandBrake	Video converter	classic	GPL-2.0
+Audacity.Audacity	winget	audacity	AudioVideo;Audio	Audacity	Sound recorder and editor	classic	GPL-3.0
+GIMP.GIMP.3	winget	gimp	Graphics;RasterGraphics	GIMP	Image editor	classic	GPL-3.0-or-later
+dotPDN.PaintDotNet	winget	paint.net	Graphics;RasterGraphics	Paint.NET	Simple image editor	classic	freeware
+Inkscape.Inkscape	winget	inkscape	Graphics;VectorGraphics	Inkscape	Vector drawing	classic	GPL-2.0-or-later
+Greenshot.Greenshot	winget	greenshot	Graphics;Utility	Greenshot	Screenshots with notes	classic	GPL-3.0
+7zip.7zip	winget	7zip	Utility;Archiving	7-Zip	Packs and unpacks archives	classic	LGPL-2.1-or-later
+Notepad++.Notepad++	winget	notepadplusplus	Utility;TextEditor	Notepad++	Text and code editor	classic	GPL-3.0-or-later
+voidtools.Everything	winget	everything	Utility	Everything	Finds files by name at once		freeware
+KeePassXCTeam.KeePassXC	winget	keepassxc	Utility;Security	KeePassXC	Password manager	classic	GPL-2.0-or-later
+Microsoft.PowerToys	winget	powertoys	Utility	PowerToys	Microsoft's extra tools for Windows	classic	MIT
+AntibodySoftware.WizTree	winget	wiztree	System	WizTree	Shows what fills a disk		freeware
+CPUID.CPU-Z	winget	cpu-z	System	CPU-Z	Hardware details		freeware
+Git.Git	winget	git	Development	Git	Version control	classic	GPL-2.0
+Microsoft.VisualStudioCode	winget	vscode	Development;IDE	Visual Studio Code	Code editor	classic	freeware
+Python.Python.3.13	winget	python313	Development	Python 3.13	Programming language	classic	PSF-2.0
+# From W11PPI's packs (Deploy/Packs, the enabled programs with a winget or Chocolatey id; 14 Dec 2026).
+M2Team.NanaZip	winget	nanazip	Utility;Archiving	NanaZip	Zip and 7z archiver, Windows 11 style	choice	MIT
+Tailscale.Tailscale	winget	tailscale	Network	Tailscale	Private VPN to reach this machine	choice	BSD-3-Clause
+WinSCP.WinSCP	winget	winscp	Network;FileTransfer	WinSCP	SFTP and SCP client with sync	classic;choice	GPL-3.0-or-later
+PuTTY.PuTTY	winget	putty	Network;RemoteAccess	PuTTY	SSH and serial terminal	classic;choice	MIT
+Microsoft.Sysinternals.Suite	winget	sysinternals	System	Sysinternals	Process Explorer, Autoruns and more	choice	freeware
+dundee.gdu	winget	gdu	System	gdu	Fast disk usage analyzer	choice	MIT
+Chocolatey.ChocolateyGUI	winget	chocolateygui	Settings;PackageManager	Chocolatey GUI	Browse and update Chocolatey packages		Apache-2.0
+GNU.MidnightCommander	winget	mc	System	Midnight Commander	Two-pane file manager for the terminal	choice	GPL-3.0-or-later
+AutoHotkey.AutoHotkey	winget	autohotkey.portable	Utility	AutoHotkey	Hotkeys and small automation scripts		GPL-2.0
+		1remote	Network;RemoteAccess	1Remote	Remote session manager		GPL-3.0
+		uniterm	System	Uniterm	Terminal for SSH, serial, SFTP, RDP and VNC		Apache-2.0
+WinDirStat.WinDirStat	winget	windirstat	System	WinDirStat	Disk usage as a tree and a treemap		GPL-3.0
+drakkan.SFTPGo	winget	sftpgo	Network;FileTransfer	SFTPGo	SFTP, FTP/S and WebDAV server with a web admin page		AGPL-3.0
+WinsiderSS.SystemInformer	winget	systeminformer	System	System Informer	Process and service explorer		MIT
+qarmin.czkawka.gui	winget	czkawka	Utility	Czkawka	Finds duplicate and similar files		MIT
+Microsoft.WindowsTerminal	winget	microsoft-windows-terminal	System	Windows Terminal	Tabbed terminal for PowerShell and ssh	choice	MIT
+		treesizefree	System	TreeSize Free	Disk usage, graphical		freeware
+BleachBit.BleachBit	winget	bleachbit	System	BleachBit	Clears caches and temp files		GPL-3.0
+		speccy	System	Speccy	Hardware and temperature overview		freeware
+REALiX.HWiNFO	winget	hwinfo.install	System	HWiNFO	Full hardware report, sensors and logging		freeware
+LibreHardwareMonitor.LibreHardwareMonitor	winget	librehardwaremonitor	System	LibreHardwareMonitor	Open-source sensors: temperatures, fans, load, clocks		MPL-2.0
+NSSM.NSSM	winget	nssm	System	NSSM	Runs any program as a Windows service		public-domain
+CrystalDewWorld.CrystalDiskInfo	winget	crystaldiskinfo	System	CrystalDiskInfo	Drive health from SMART: wear, errors, temperature		MIT
+NirSoft.BlueScreenView	winget	bluescreenview	System	BlueScreenView	Lists the blue screens in the minidumps and the driver behind each		freeware
+Microsoft.WinDbg	winget		Development;Debugger	WinDbg	Microsoft's debugger: opens MEMORY.DMP and minidumps		proprietary
+zufuliu.notepad4	winget	notepad4	Utility;TextEditor	Notepad4	Light and fast text editor	choice	BSD-3-Clause
+Google.GoogleDrive	winget	google-drive-file-stream	Network;FileTransfer	Google Drive	Drive sync		proprietary
+		pdf24	Office;Viewer	PDF24	Create, merge and edit PDFs		freeware
+PDFsam.PDFsam	winget	pdfsam.install	Office	PDFsam Basic	Split, merge, rotate and extract PDF pages		AGPL-3.0
+OpenWhisperSystems.Signal	winget	signal	Network;InstantMessaging	Signal	Private messenger for the desktop		AGPL-3.0
+Syncthing.Syncthing	winget	syncthing	Network;FileTransfer	Syncthing	Syncs folders between your own machines, no cloud		MPL-2.0
+Bandisoft.Honeyview	winget	honeyview	Graphics;Viewer	Honeyview	Fast image and comic viewer	choice	freeware
+riyasy.FlyPhotos	winget		Graphics;Viewer	FlyPhotos	Fast modern photo viewer, a Picasa Photo Viewer successor		freeware
+Opera.Opera	winget	opera	Network;WebBrowser	Opera	Web browser		freeware
+FlorianHeidenreich.Mp3tag	winget	mp3tag	AudioVideo;Audio	Mp3tag	Audio tag editor		freeware
+MusicBrainz.Picard	winget	picard	AudioVideo;Audio	MusicBrainz Picard	Audio tagger that looks tracks up in MusicBrainz		GPL-2.0
+Gyan.FFmpeg	winget	ffmpeg	AudioVideo;Video	ffmpeg	Convert and process audio and video		LGPL-2.1-or-later
+PeterDaveHello.TransmissionRemoteGUI	winget	transgui	Network;P2P	Transmission Remote GUI	Control a Transmission torrent server		GPL-2.0
+calibre.calibre	winget	calibre	Office;Viewer	Calibre	E-book library and converter		GPL-3.0
+Sigil-Ebook.Sigil	winget	sigil	Office;Publishing	Sigil	EPUB editor		GPL-3.0
+OliverBetz.ExifTool	winget	exiftool	Graphics	ExifTool	Reads and writes the metadata of photos, audio and video		Artistic-1.0-Perl
+BlenderFoundation.Blender	winget	blender	Graphics;3DGraphics	Blender	3D modelling, animation and rendering		GPL-3.0-or-later
+HeidiSQL.HeidiSQL	winget	heidisql	Development;Database	HeidiSQL	Database client		GPL-2.0
+Docker.DockerCLI	winget	docker-cli	Development	Docker CLI	docker command, no Docker Desktop		Apache-2.0
+Docker.DockerCompose	winget	docker-compose	Development	Docker Compose	Runs multi-container setups		Apache-2.0
+RedHat.Podman-Desktop	winget	podman-desktop	Development	Podman Desktop	Containers with a GUI, no Docker licence		Apache-2.0
+LLVM.LLVM	winget	llvm	Development;Building	LLVM and Clang	Open C and C++ compiler toolchain, an alternative to the VS Build Tools		Apache-2.0
+GitHub.cli	winget	gh	Development;RevisionControl	GitHub CLI	GitHub from the command line	choice	MIT
+OpenJS.NodeJS.LTS	winget	nodejs-lts	Development	Node.js LTS	JavaScript runtime and npm		MIT
+Microsoft.DotNet.SDK.10	winget	dotnet-10.0-sdk	Development	.NET 10 SDK	Builds .NET 10 programs		MIT
+Unity.UnityHub	winget	unity-hub	Development	Unity Hub	Installs and manages Unity editors and projects		proprietary
+ElementLabs.LMStudio	winget	lmstudio	Utility	LM Studio	Runs language models on this PC		freeware

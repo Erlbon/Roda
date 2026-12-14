@@ -8,7 +8,7 @@
       "about": "Gets other people's programs from Pinget, winget and Chocolatey.",
       "repository": "Erlbon/Spoke-Capio",
       "licence": "Apache-2.0",
-      "neededBy": "The Programs menu: Add recommended programs, install and remove programs"
+      "neededBy": "The Programs menu: install and remove programs"
     },
     {
       "id": "fanum",
