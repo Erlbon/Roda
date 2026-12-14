@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using Roda.Common;
 using Xunit;
 
@@ -5,24 +7,60 @@ namespace Roda.Settings.Tests
 {
     public class WatchdogRuleTests
     {
+        private const long Minute = 60_000;
+
         // Seen in the VM (13 Dec 2026): Windows restarted Roda both times before the watchdog looked
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public void SecondUnexpectedEndWithinAMinute_Explorer(bool windowsRestartedIt)
+        public void SecondUnexpectedEndWithinFiveMinutes_SafeMode(bool windowsRestartedIt)
         {
             var rule = new WatchdogRule();
             var first = windowsRestartedIt ? WatchdogStep.Follow : WatchdogStep.Start;
             Assert.Equal(first, rule.AfterEnd(handedOver: false, windowsRestartedIt, endedMs: 1_000));
-            Assert.Equal(WatchdogStep.Explorer, rule.AfterEnd(handedOver: false, windowsRestartedIt, endedMs: 13_000));
+            Assert.Equal(WatchdogStep.Safe, rule.AfterEnd(handedOver: false, windowsRestartedIt, endedMs: 4 * Minute));
         }
 
         [Fact]
-        public void EndsAMinuteApart_RodaAgain()
+        public void EndsMoreThanFiveMinutesApart_RodaAgain()
         {
             var rule = new WatchdogRule();
             rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: 1_000);
-            Assert.Equal(WatchdogStep.Start, rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: 61_000));
+            Assert.Equal(WatchdogStep.Start, rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: 6 * Minute));
+        }
+
+        [Fact]
+        public void FifthEndInTheSession_SafeModeEvenWhenSpreadOut()
+        {
+            var rule = new WatchdogRule();
+            for (int i = 0; i < 4; i++)
+                Assert.Equal(WatchdogStep.Start, rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: i * 10 * Minute));
+            Assert.Equal(WatchdogStep.Safe, rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: 40 * Minute));
+        }
+
+        [Fact]
+        public void SafeModeEndingWithinFiveMinutes_Explorer()
+        {
+            var rule = new WatchdogRule();
+            rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: 1_000);
+            Assert.Equal(WatchdogStep.Safe, rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: 2_000));
+            Assert.Equal(WatchdogStep.Explorer, rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: 2_000 + 3 * Minute));
+        }
+
+        [Fact]
+        public void SafeModeThatRanLong_StartsSafeAgain()
+        {
+            var rule = new WatchdogRule();
+            rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: 1_000);
+            rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: 2_000);
+            Assert.Equal(WatchdogStep.Safe, rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: 20 * Minute));
+        }
+
+        [Fact]
+        public void StartedInSafeModeAtSignIn_EndingWithinFiveMinutes_Explorer()
+        {
+            var rule = new WatchdogRule(startedSafe: true, nowMs: 100_000);
+            Assert.Equal(WatchdogStep.Explorer, rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: 100_000 + Minute));
         }
 
         [Fact]
@@ -39,7 +77,61 @@ namespace Roda.Settings.Tests
         {
             var rule = new WatchdogRule();
             Assert.Equal(WatchdogStep.Start, rule.AfterEnd(handedOver: true, otherRoda: false, endedMs: 1_000));
-            Assert.Equal(WatchdogStep.Explorer, rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: 2_000));
+            Assert.Equal(WatchdogStep.Safe, rule.AfterEnd(handedOver: false, otherRoda: false, endedMs: 2_000));
+        }
+    }
+
+    public class HangWatchTests
+    {
+        [Fact]
+        public void SilentTwentySecondsAfterTheFirstMinute_Hung()
+        {
+            var watch = new HangWatch(startedMs: 0);
+            Assert.False(watch.IsHung(answered: false, nowMs: 70_000));
+            Assert.False(watch.IsHung(answered: false, nowMs: 89_000));
+            Assert.True(watch.IsHung(answered: false, nowMs: 90_000));
+        }
+
+        [Fact]
+        public void AnAnswerStartsTheCountAgain()
+        {
+            var watch = new HangWatch(startedMs: 0);
+            Assert.False(watch.IsHung(false, 70_000));
+            Assert.False(watch.IsHung(true, 85_000));
+            Assert.False(watch.IsHung(false, 90_000));
+            Assert.False(watch.IsHung(false, 105_000));
+            Assert.True(watch.IsHung(false, 110_000));
+        }
+
+        [Fact]
+        public void SilenceInTheFirstMinute_IsLeftAlone()
+        {
+            var watch = new HangWatch(startedMs: 0);
+            Assert.False(watch.IsHung(false, 10_000));
+            Assert.False(watch.IsHung(false, 59_000));
+            Assert.False(watch.IsHung(false, 70_000));
+        }
+    }
+
+    public class SignInHistoryTests : IDisposable
+    {
+        private readonly string _folder = Path.Combine(Path.GetTempPath(), "roda-signin-" + Guid.NewGuid().ToString("N"));
+        private string HistoryFile => Path.Combine(_folder, "signins.txt");
+
+        public void Dispose()
+        {
+            if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+        }
+
+        [Fact]
+        public void TwoSignInsInExplorerThenOneThatEndedWell_StartsOver()
+        {
+            Assert.Equal(0, SignInHistory.EndedInExplorer(HistoryFile));
+            SignInHistory.RecordExplorer(HistoryFile);
+            SignInHistory.RecordExplorer(HistoryFile);
+            Assert.Equal(SignInHistory.ExplorerSignInsBeforeSafeMode, SignInHistory.EndedInExplorer(HistoryFile));
+            SignInHistory.RecordWell(HistoryFile);
+            Assert.Equal(0, SignInHistory.EndedInExplorer(HistoryFile));
         }
     }
 }

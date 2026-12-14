@@ -443,10 +443,10 @@ Detail rows: [section 3ap](#3ap-decided-roda-as-the-shell-fails-gracefully-12-de
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
 | 2810A | Roda's own rescue panel when Roda cannot stay up, drawn by the watchdog; Explorer starts by itself after half a minute | medium | Not built | Everything: today the watchdog starts Explorer and shows a Windows message box (`Watchdog.cs:138-147`) | Work cards 2839, 2840, 2841; a decision page with mockups of the panel |
-| 2811A | Safe mode: Roda's normal bars with the extras off and one plain line that says so | medium | Not built | No `/safe` start, no list of parts | Work cards 2830, 2838; a decision page with mockups of the line |
+| 2811A | Safe mode: Roda's normal bars with the extras off and one plain line that says so | medium | Part built (14 Dec 2026) | `/safe=true` starts the core only; no list of parts, no line that says so | Work card 2830; a decision page with mockups of the line |
 | 2812A | An error in a part is one plain sentence and a button; a mark on the panel button while an alert waits; "switched off" and "Roda started again" pass the manual do not disturb | small | Not built | The alert carries the error's own text (branch `fix/errors-in-panel`, not merged); no mark on the panel button | Work cards 2832, 2835, 2836; `fix/errors-in-panel` merged; a decision page with mockups of the mark |
 | 2813A | Alert text held while the screen is presented, by itself and by a "Presenting" switch | medium | Not built | `AlertCenter.SetScreenSharing` exists and nothing calls it | Work card 2850; 2836; a decision page with mockups of the switch |
-| 2814A | After two sign-ins that ended in Explorer, Roda starts with its extras off | small | Not built | The watchdog keeps nothing between sign-ins | Work cards 2838, 2839 |
+| 2814A | After two sign-ins that ended in Explorer, Roda starts with its extras off | small | Part built (14 Dec 2026) | The third sign-in starts in safe mode; nothing says so yet (the line of 2811A) | The line of 2811A |
 | 2815A | The developer channel shows a mark while on, and is off again at the next start unless "Keep on" is ticked | small | Not built | No mark; the tick stays on | Work card 2851; the mark's drawing, on the same page as 2812A's |
 | 2816A | `/quit` as the shell leaves the rescue panel, not an empty screen | small | Not built | Roda ends with code 1 and nothing takes its place | Work cards 2841, 2842 |
 | 2817A | RodaPE gets the watchdog and safe mode, with Ianitor's tools as the last step | medium | Not built | The watchdog is compiled out of RodaPE (`Watchdog.cs:13`) | Work cards 2838, 2840, 2852; Ianitor |
@@ -1790,6 +1790,8 @@ not scheduled until Erlend says so. Every card builds on the branch
 `fix/errors-in-panel` (errors told in the status panel, named exit codes), which must be merged first. Sizes: small is
 about a day, medium a few days, large a week or more. Every test is run in the `Roda-Test` VM with Roda as the shell
 (`docs/vm-shell-test.md`), never on a PC in use.
+
+**Built 14 Dec 2026 (the watchdog's side and safe mode's core, not yet run in the `Roda-Test` VM):** 2827 (the watchdog asks Roda's windows for an answer every 5 s and ends a Roda that is silent for about 20 s, outside its first minute: `HangWatch`), 2829 (the watchdog's own memory of the session's ends; `RestartGuard` is still used by Roda's own restart on errors and is not removed yet), 2838 (core only: `/safe=true` leaves out the desktop, the extras of the menu bar, both panels, rooms, clipboard, grabber, Spokes' starts, both pipes, the menu bar's hot keys and themes from the data folder; the part list, "Extras are off" line and `/ctl parts` are not built), 2839 (the ladder: second end within five minutes or fifth in a session starts `/safe=true`; safe mode ending within five minutes goes to Explorer with today's message box, not yet the rescue panel; two sign-ins in a row that ended in Explorer make the third start in safe mode, 2814A). Still waiting for mockups: the "Extras are off" line, the rescue panel, the marks. No clock shows in safe mode: the desktop build's clock is the status panel's.
 
 ### First: make what exists true
 

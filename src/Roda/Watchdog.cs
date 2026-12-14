@@ -2,13 +2,16 @@
 // Card 482 (question 455C, 2 Dec 2026): a way back when Roda dies at logon. Desktop build only.
 //
 // When Roda starts as the logon shell, it first starts a second copy of Roda.exe as a watchdog ("/watchdog=<pid>").
-// The watchdog has no window and only waits for the shell copy to end:
+// The watchdog has no window and waits for the shell copy to end, asking its windows for an answer every few seconds:
 //  - exit code 1 (Roda ended on purpose, see RodaApplication.OnExit) or Windows shutting down / signing out: done;
 //    any other code is not on purpose (ExitCodes, 12 Dec 2026: "gave up" and "restarting" no longer give 1);
 //  - Roda restarted itself (for example after a render-thread failure) and the new copy is there: watch that one;
 //  - another shell took over (someone started Explorer): done;
-//  - otherwise Roda crashed: start Roda again once, or watch the copy Windows has already started (AutoRestartShell);
-//    if it dies again within a minute, start Explorer as the shell for the rest of the session and say why.
+//  - a Roda that has not answered for about twenty seconds is ended and counts as a crash (card 2827);
+//  - otherwise Roda crashed, and WatchdogRule decides (cards 2829, 2839): start Roda again; a second end within five
+//    minutes, or a fifth in the session, starts it with its extras off (safe mode); safe mode ending within five
+//    minutes of its start starts Explorer as the shell for the rest of the session and says why.
+// Two sign-ins in a row that ended in Explorer make the third start in safe mode (SignInHistory, 2814A).
 // Holding Shift while you sign in starts Explorer instead of Roda (for a build that will not start at all).
 
 #if !RODAPE
@@ -17,6 +20,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using Roda.Common;
 
@@ -28,11 +32,20 @@ namespace Roda
         private const string MutexName = "Roda.Watchdog";
         private static readonly TimeSpan TakeOverWait = TimeSpan.FromSeconds(5);
         private const int IntentionalExitCode = ExitCodes.Intentional;
+        private const uint ProbeEveryMs = 5000;
+        private const uint ProbeTimeoutMs = 2000;
+
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
         [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
         [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
         [DllImport("user32.dll")] private static extern int GetSystemMetrics(int nIndex);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
+        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(IntPtr hWnd, StringBuilder name, int max);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr SendMessageTimeoutW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, uint flags, uint timeoutMs, out IntPtr result);
         [DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
         [DllImport("kernel32.dll")] private static extern uint WaitForSingleObject(IntPtr handle, uint ms);
         [DllImport("kernel32.dll")] private static extern bool GetExitCodeProcess(IntPtr handle, out uint code);
@@ -41,7 +54,9 @@ namespace Roda
         private const uint PROCESS_TERMINATE = 0x0001;
         private const uint SYNCHRONIZE = 0x00100000;
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
-        private const uint INFINITE = 0xFFFFFFFF;
+        private const uint WAIT_TIMEOUT = 0x102;
+        private const uint WM_NULL = 0;
+        private const uint SMTO_BLOCK_ABORTIFHUNG = 0x0001 | 0x0002;
         private const int VK_SHIFT = 0x10;
         private const int SM_SHUTTINGDOWN = 0x2000;
         private const uint MB_OK_ICONWARNING_TOPMOST = 0x00000030 | 0x00040000;
@@ -61,7 +76,7 @@ namespace Roda
             string arg = args.FirstOrDefault(a => a.StartsWith(WatchdogArg, StringComparison.OrdinalIgnoreCase));
             if (arg == null) return false;
             if (!int.TryParse(arg.Substring(WatchdogArg.Length), out int pid)) return true;
-            exitCode = Run(pid);
+            exitCode = Run(pid, SafeMode.InArguments(args));
             return true;
         }
 
@@ -90,12 +105,19 @@ namespace Roda
                 return false;
             }
 
+            if (!SafeMode.On && SignInHistory.EndedInExplorer(SignInHistory.DefaultFile) >= SignInHistory.ExplorerSignInsBeforeSafeMode)
+            {
+                Log("The last sign-ins ended in Explorer: Roda starts in safe mode.");
+                SafeMode.On = true;
+            }
+
             try
             {
                 string exe = ExePath;
                 if (!string.IsNullOrEmpty(exe))
                 {
-                    Process.Start(new ProcessStartInfo(exe, WatchdogArg + Environment.ProcessId) { UseShellExecute = false });
+                    string safe = SafeMode.On ? " " + SafeMode.Argument : "";
+                    Process.Start(new ProcessStartInfo(exe, WatchdogArg + Environment.ProcessId + safe) { UseShellExecute = false });
                 }
             }
             catch (Exception ex)
@@ -105,7 +127,7 @@ namespace Roda
             return false;
         }
 
-        private static int Run(int pid)
+        private static int Run(int pid, bool startedSafe)
         {
             using var mutex = new Mutex(true, MutexName, out bool first);
             if (!first) return 0;   // one watchdog per session
@@ -115,10 +137,11 @@ namespace Roda
             IntPtr shell = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
             if (shell == IntPtr.Zero) return 0;
 
-            var rule = new WatchdogRule();
+            string history = SignInHistory.DefaultFile;
+            var rule = new WatchdogRule(startedSafe, Environment.TickCount64);
             while (true)
             {
-                WaitForSingleObject(shell, INFINITE);
+                WaitForEnd(shell, pid);
                 long endedMs = Environment.TickCount64;
                 bool gotCode = GetExitCodeProcess(shell, out uint exitCode);
                 CloseHandle(shell);
@@ -130,8 +153,11 @@ namespace Roda
                 }
                 int code = unchecked((int)exitCode);
 
-                if (GetSystemMetrics(SM_SHUTTINGDOWN) != 0) return 0;
-                if (code == IntentionalExitCode) return 0;
+                if (GetSystemMetrics(SM_SHUTTINGDOWN) != 0 || code == IntentionalExitCode)
+                {
+                    SignInHistory.RecordWell(history);
+                    return 0;
+                }
 
                 int other = WaitForOtherRoda(TakeOverWait);
                 if (GetSystemMetrics(SM_SHUTTINGDOWN) != 0) return 0;
@@ -143,9 +169,10 @@ namespace Roda
                     if (!handedOver) Log($"Roda ended unexpectedly (exit code 0x{code:X8}): it has already been started again.");
                     shell = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, other);
                     if (shell == IntPtr.Zero) return 0;
+                    pid = other;
                     continue;
                 }
-                if (other != 0) End(other);   // Explorer is next, and cannot become the shell beside a running Roda
+                if (other != 0) End(other, IntentionalExitCode);   // Explorer or a safe Roda is next, and cannot start beside a running Roda
 
                 // 1807A: Roda ended without tidying up and no new Roda takes over (one that restarted itself keeps
                 // Explorer's taskbar hidden, and its own note holds the setting): give the taskbar its setting back
@@ -156,32 +183,75 @@ namespace Roda
                 string crashNote = Path.Combine(RodaPaths.LogsFolder, "rodape-crash.txt");
                 if (step == WatchdogStep.Explorer)
                 {
-                    Log($"Roda ended again (exit code 0x{code:X8}) within a minute: Explorer started for this session.");
+                    Log($"Roda ended again (exit code 0x{code:X8}) in safe mode: Explorer started for this session.");
+                    SignInHistory.RecordExplorer(history);
                     StartExplorer();
                     MessageBoxW(IntPtr.Zero,
-                        "Roda stopped twice within a minute, so Explorer has been started for the rest of this session.\r\n\r\n" +
+                        "Roda stopped again even with its extras off, so Explorer has been started for the rest of this session.\r\n\r\n" +
                         "The crash note is here:\r\n" + crashNote + "\r\n\r\nRoda starts again at your next sign-in. " +
                         "To start Explorer instead, hold Shift while you sign in.",
                         "Roda", MB_OK_ICONWARNING_TOPMOST);
                     return 0;
                 }
 
-                Log($"Roda ended unexpectedly (exit code 0x{code:X8}): starting it again.");
+                bool safe = step == WatchdogStep.Safe;
+                Log(safe
+                    ? $"Roda ended unexpectedly (exit code 0x{code:X8}) a second time within five minutes (or five times in this session): starting it in safe mode."
+                    : $"Roda ended unexpectedly (exit code 0x{code:X8}): starting it again.");
                 try
                 {
                     // /restart=true: no second run of the startup programs, and no second watchdog
-                    using var started = Process.Start(new ProcessStartInfo(ExePath, "/restart=true") { UseShellExecute = false });
+                    string args = safe ? "/restart=true " + SafeMode.Argument : "/restart=true";
+                    using var started = Process.Start(new ProcessStartInfo(ExePath, args) { UseShellExecute = false });
                     if (started == null) throw new InvalidOperationException("no process");
                     shell = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, started.Id);
                     if (shell == IntPtr.Zero) throw new InvalidOperationException("no handle to the new copy");
+                    pid = started.Id;
                 }
                 catch (Exception ex)
                 {
                     Log($"Could not start Roda again ({ex.Message}): Explorer started.");
+                    SignInHistory.RecordExplorer(history);
                     StartExplorer();
                     return 0;
                 }
             }
+        }
+
+        /// <summary>Waits until the watched Roda ends. Every few seconds it asks Roda's windows for an answer (card 2827):
+        /// a Roda that has not answered for about twenty seconds, outside its first minute, is ended with
+        /// ExitCodes.Hung, which the rule counts as any other unexpected end.</summary>
+        private static void WaitForEnd(IntPtr shell, int pid)
+        {
+            var watch = new HangWatch(Environment.TickCount64);
+            while (WaitForSingleObject(shell, ProbeEveryMs) == WAIT_TIMEOUT)
+            {
+                bool answered = WindowsAnswer(pid, out string silentClass);
+                if (!watch.IsHung(answered, Environment.TickCount64)) continue;
+                Log($"Roda has not answered for {HangWatch.SilentLimitMs / 1000} s (window class {silentClass}): ended.");
+                End(pid, ExitCodes.Hung);
+                WaitForSingleObject(shell, (uint)TakeOverWait.TotalMilliseconds);
+                return;
+            }
+        }
+
+        /// <summary>True when every top-level window of the process answers a do-nothing message within two seconds;
+        /// otherwise the class of the first that does not. A process with no windows yet answers.</summary>
+        private static bool WindowsAnswer(int pid, out string silentClass)
+        {
+            string silent = null;
+            EnumWindows((hWnd, _) =>
+            {
+                GetWindowThreadProcessId(hWnd, out uint owner);
+                if (owner != (uint)pid) return true;
+                if (SendMessageTimeoutW(hWnd, WM_NULL, IntPtr.Zero, IntPtr.Zero, SMTO_BLOCK_ABORTIFHUNG, ProbeTimeoutMs, out _) != IntPtr.Zero) return true;
+                var name = new StringBuilder(256);
+                GetClassNameW(hWnd, name, name.Capacity);
+                silent = name.ToString();
+                return false;
+            }, IntPtr.Zero);
+            silentClass = silent;
+            return silent == null;
         }
 
         /// <summary>
@@ -210,11 +280,11 @@ namespace Roda
         }
 
         // With the "on purpose" code: after any other, Windows starts Roda once more
-        private static void End(int pid)
+        private static void End(int pid, int exitCode)
         {
             IntPtr process = OpenProcess(SYNCHRONIZE | PROCESS_TERMINATE, false, pid);
             if (process == IntPtr.Zero) return;
-            if (TerminateProcess(process, IntentionalExitCode)) WaitForSingleObject(process, (uint)TakeOverWait.TotalMilliseconds);
+            if (TerminateProcess(process, unchecked((uint)exitCode))) WaitForSingleObject(process, (uint)TakeOverWait.TotalMilliseconds);
             CloseHandle(process);
         }
 
