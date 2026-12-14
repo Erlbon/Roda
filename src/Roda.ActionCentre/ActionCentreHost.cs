@@ -147,6 +147,9 @@ namespace Roda.ActionCentre
         private void Begin()
         {
             Center.SetManualDnd(_options.DoNotDisturb);
+            // 2837: before Program posts "Roda started again after an error", which then sits above them
+            Center.PersistErrorAlerts(System.IO.Path.Combine(Roda.Common.RodaPaths.DataFolder, "error-alerts.json"),
+                () => Roda.Common.WhatHappened.OpenOrFolder(Roda.Common.RodaPaths.LogsFolder));
             _panel = new PanelWindow(Center, _options);
             // 13 Dec 2026: the panel stays as it is; the rail is always there, and closing it on Window list or Show
             // desktop was "inexplicable" (Erlend). Confirmation dialogs open in the screen's middle, clear of the panel.

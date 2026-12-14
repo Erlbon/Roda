@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Roda.ActionCentre
 {
@@ -16,6 +19,7 @@ namespace Roda.ActionCentre
         private readonly List<HistoryEntry> _history = new List<HistoryEntry>();
         private readonly HashSet<Guid> _seen = new HashSet<Guid>();
         private DndState _dnd;
+        private string _errorFile;
 
         public AlertCenter(): this(null, 500) { }
 
@@ -57,6 +61,7 @@ namespace Roda.ActionCentre
             AlertDecision decision = DndPolicy.Decide(alert, _dnd);
             alert.Held = decision != AlertDecision.Show;
             _active.Add(alert);
+            if (IsErrorAlert(alert)) SaveErrorAlerts();
 
             Changed?.Invoke(this, EventArgs.Empty);
 
@@ -151,7 +156,88 @@ namespace Roda.ActionCentre
             AlertMark before = Mark;
             _seen.Clear();
             _seen.UnionWith(_active.Select(a => a.Id));
+            SaveErrorAlerts();
             if (before != AlertMark.None) Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        private const int MaxStoredErrors = 20;
+        private const long MaxErrorFileBytes = 64 * 1024;
+
+        private sealed class StoredError
+        {
+            public string Key { get; set; }
+            public string Title { get; set; }
+            public string Message { get; set; }
+            public AlertColour Colour { get; set; }
+            public AlertUrgency Urgency { get; set; }
+            public DateTime Created { get; set; }
+        }
+
+        private static readonly JsonSerializerOptions ErrorJson =
+            new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } };
+
+        private static bool IsErrorAlert(Alert a) => a.Key != null && a.Key.StartsWith(ErrorReport.AlertKey + ":", StringComparison.Ordinal);
+
+        /// <summary>
+        /// 2837 (G4): Roda's own error alerts the user has not seen yet are kept in this file as they are posted, so the next
+        /// copy of Roda (after a restart) tells them again. This reads the file once and puts its alerts back; they get
+        /// <paramref name="showWhatHappened"/> as their button (the log folder: the details of an earlier copy's error are
+        /// not kept). The file is only a note: one that is missing, too big or unreadable is ignored, never a reason to stop.
+        /// </summary>
+        public void PersistErrorAlerts(string file, Action showWhatHappened)
+        {
+            _errorFile = file;
+            try
+            {
+                var info = new FileInfo(file);
+                if (!info.Exists || info.Length > MaxErrorFileBytes) return;
+                List<StoredError> stored = JsonSerializer.Deserialize<List<StoredError>>(File.ReadAllText(file), ErrorJson);
+                foreach (StoredError s in (stored ?? new List<StoredError>()).Take(MaxStoredErrors))
+                {
+                    if (string.IsNullOrEmpty(s.Title) || string.IsNullOrEmpty(s.Key)) continue;
+                    var alert = new Alert
+                    {
+                        Key = s.Key, Source = "Roda", Title = s.Title, Message = s.Message, Colour = s.Colour, Urgency = s.Urgency,
+                        ActionText = "Show what happened", Act = showWhatHappened
+                    };
+                    alert.Created = s.Created;
+                    alert.Held = DndPolicy.Decide(alert, _dnd) != AlertDecision.Show;
+                    _active.RemoveAll(a => a.Key == alert.Key);
+                    _active.Add(alert);
+                }
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning("The kept error alerts could not be read: " + ex.Message);
+            }
+        }
+
+        private void SaveErrorAlerts()
+        {
+            if (_errorFile == null) return;
+            try
+            {
+                List<StoredError> unseen = _active.Where(a => IsErrorAlert(a) && !_seen.Contains(a.Id))
+                    .OrderBy(a => a.Created).TakeLast(MaxStoredErrors)
+                    .Select(a => new StoredError
+                    {
+                        Key = a.Key, Title = ErrorReport.HideAccount(a.Title), Message = ErrorReport.HideAccount(a.Message),
+                        Colour = a.Colour, Urgency = a.Urgency, Created = a.Created
+                    }).ToList();
+                if (unseen.Count == 0)
+                {
+                    File.Delete(_errorFile);
+                    return;
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(_errorFile));
+                File.WriteAllText(_errorFile, JsonSerializer.Serialize(unseen, ErrorJson));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // Posting an error alert is itself the error path: a file that cannot be written must not fail it.
+                ManagedShell.Common.Logging.ShellLogger.Warning("The error alerts could not be kept for a restart: " + ex.Message);
+            }
         }
 
         private void SetState(Func<DndState, DndState> change)
@@ -182,6 +268,7 @@ namespace Roda.ActionCentre
         {
             _active.Remove(a);
             _history.Add(new HistoryEntry { Alert = a, Ended = _clock(), Reason = reason });
+            if (IsErrorAlert(a)) SaveErrorAlerts();
             while (_history.Count > _historyLimit)
                 _history.RemoveAt(0);
         }
