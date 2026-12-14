@@ -29,6 +29,9 @@ namespace Roda.MenuBarExtensions
             keyboardIcon.Visibility = Visibility.Visible;
             smallKeyboardIcon.Visibility = Visibility.Collapsed;
             layoutText.Visibility = Visibility.Collapsed;
+            // 14 Dec 2026 (W10): with no code on the bar, the layout is read when its words are about to be seen (the
+            // tooltip here, the list in SubmenuOpened), not every 700 ms
+            KeyboardMenu.ToolTipOpening += (s, e) => UpdateCurrent(false);
 #endif
         }
 
@@ -54,8 +57,12 @@ namespace Roda.MenuBarExtensions
         private void UserControl_Loaded(object sender, RoutedEventArgs e)
         {
             UpdateCurrent(true);
+#if RODAPE
+            // The PE shows the layout's code on the bar, and Windows has no event for a layout switched inside another
+            // program's window: a check every 700 ms stays there, cheap when nothing changed.
             _timer?.Stop();
             _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(700), DispatcherPriority.Background, (s, a) => UpdateCurrent(false), Dispatcher);
+#endif
         }
 
         private void UserControl_Unloaded(object sender, RoutedEventArgs e)

@@ -2159,3 +2159,15 @@ and how often. It is off by default and costs nothing then.
   "volume meter (popup open)"); closing the popup stops it. The idle Roda has no volume timer.
 - Rules this work set: no timer under a second without a reason (use the control's own event, a WinEvent, or the
   strip's mouse-enter); a reason and a note in the log for every one that stays.
+- A sent message is marked "by itself" (the UI thread called a Win32 function on one of its own windows, for example
+  GetWindowTextLength) or "from outside" (another thread or program). Windows' hook flag is the other way round from
+  its documentation; tested 14 Dec 2026 with 2000 messages sent from another process.
+- 14 Dec 2026: the status panel's big clock glided at 20 a second while the panel was closed (the window stays shown
+  for the rail, so the face counted as visible). Each redraw of the see-through panel is a location change to Windows,
+  and each woke TitleBarPins into a full window scan that asked Roda's own windows for their title length (about 130 a
+  second). Fixed three ways: the face is hidden while the panel is closed and its glide timer runs only while it is
+  visible (BigFaceGlide); TitleBarPins acts on a covering surface's location change only when its rectangle changed;
+  the window scan skips Roda's own windows before asking for a title. The glide timer that stays (20 a second, 30 for
+  the Skeleton) runs only while a face is on the screen: the hands glide (Erlend, 9 Dec 2026). The keyboard layout's
+  700 ms check stays only in RodaPE, where the code is on the bar; the desktop reads the layout when the tooltip or
+  the list opens.

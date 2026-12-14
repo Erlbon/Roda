@@ -136,7 +136,7 @@ namespace Roda.ActionCentre
             _blockMonth.Visibility = _blockView == StatusBlockView.Month ? Visibility.Visible : Visibility.Collapsed;
             RefreshTimers();   // 2952A: the timers' state shows or hides, and is drawn
             if (_blockView == StatusBlockView.Clock) BuildBigClock(force: false);
-            if (_bigClock != null) _bigClock.Visibility = _blockView == StatusBlockView.Clock ? Visibility.Visible : Visibility.Collapsed;
+            ShowBigClock();
             _bigShownSecond = DateTime.MinValue;
             _blockShownDay = DateTime.MinValue;   // the top line is written again: date, or taskbar time and date
             _foldedShownMinute = "";
@@ -156,6 +156,7 @@ namespace Roda.ActionCentre
                 _bigShownSecond = DateTime.MinValue;
                 UpdateClockBlock(DateTime.Now);
                 _blockTick.Start();
+                ShowBigClock();
             }
             else
             {
@@ -283,6 +284,18 @@ namespace Roda.ActionCentre
                 }
             }
             BlockBody.Children.Add(_bigClock);
+            ShowBigClock();
+        }
+
+        /// <summary>The big clock shows in the clock view while the panel is open or sliding. Closed, only the rail is on
+        /// the screen, but the window stays shown, so the face counted as visible and its hands glided off the screen, 20
+        /// times a second, each redraw also waking the title-bar pins (14 Dec 2026, W10). Hidden keeps its place.</summary>
+        public static Visibility BigClockVisibility(bool clockView, bool onScreen) =>
+            !clockView ? Visibility.Collapsed : onScreen ? Visibility.Visible : Visibility.Hidden;
+
+        private void ShowBigClock()
+        {
+            if (_bigClock != null) _bigClock.Visibility = BigClockVisibility(_blockView == StatusBlockView.Clock, IsShown || _sliding);
         }
 
         /// <summary>A click on the round face opens its menu (Erlend, 9 Dec 2026: "clicking on the clock face would be a

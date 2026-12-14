@@ -72,6 +72,7 @@ namespace Roda.Taskbar
             ProcessHooks.Clear();
             foreach (var pin in Pins.Values) pin.Close();
             Pins.Clear();
+            CoverRects.Clear();
         }
 
         /// <summary>For a test harness: the pin window on a given window, or null.</summary>
@@ -144,6 +145,8 @@ namespace Roda.Taskbar
                 // one of Roda's covering surfaces showed, hid or moved: every pin checks whether it is now underneath
                 if (idObject == OBJID_WINDOW && idChild == 0 && GetProp(hwnd, CoverProp) != IntPtr.Zero)
                 {
+                    if (ev != EVENT_OBJECT_LOCATIONCHANGE) CoverRects.Remove(hwnd);   // shown or hidden: measured afresh
+                    else if (!CoverMoved(hwnd)) return;
                     QueueUpdate();
                     return;
                 }
@@ -153,6 +156,21 @@ namespace Roda.Taskbar
                 return;
             }
             QueueUpdate();
+        }
+
+        /// <summary>Where each covering surface was when it last mattered to the pins.</summary>
+        private static readonly Dictionary<IntPtr, RECT> CoverRects = new Dictionary<IntPtr, RECT>();
+
+        /// <summary>True when a covering surface really moved or changed size. A see-through WPF window (a layered
+        /// window) reports a location change at every redraw, moved or not: the status panel's gliding clock made it
+        /// 16 a second, each a full window scan (wake trace, 14 Dec 2026, W10).</summary>
+        private static bool CoverMoved(IntPtr hwnd)
+        {
+            if (!GetWindowRect(hwnd, out RECT r)) return true;
+            bool moved = !CoverRects.TryGetValue(hwnd, out RECT was) ||
+                         was.Left != r.Left || was.Top != r.Top || was.Right != r.Right || was.Bottom != r.Bottom;
+            CoverRects[hwnd] = r;
+            return moved;
         }
 
         /// <summary>True when the square at x, y lies under one of Roda's own covering surfaces that is shown.</summary>
