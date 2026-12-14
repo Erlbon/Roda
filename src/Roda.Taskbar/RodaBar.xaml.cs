@@ -330,7 +330,7 @@ namespace Roda.Taskbar
                     if (entry.FoundBySweep && _loggedSweepAdds.Add(entry.Handle))
                     {
                         // RodaPE change (2 Dec 2026, card 434A): Debug level (was Info, one line per swept window)
-                        ShellLogger.Debug($"RodaBar: added a window that ManagedShell did not list: \"{RodaBarNative.GetTitle(entry.Handle)}\" ({entry.FileName})");
+                        ShellLogger.Debug($"RodaBar: added a window that ManagedShell did not list: a window of {entry.FileName}");
                     }
 
                     string title = RodaBarNative.GetTitle(entry.Handle);
@@ -654,7 +654,7 @@ namespace Roda.Taskbar
         {
             if (!RodaBarNative.SetTopmost(entry.Handle, onTop))
             {
-                ShellLogger.Warning($"RodaBar: Windows refused to {(onTop ? "keep" : "stop keeping")} \"{entry.Title}\" on top " +
+                ShellLogger.Warning($"RodaBar: Windows refused to {(onTop ? "keep" : "stop keeping")} a window of {entry.FileName} on top " +
                                     $"(error {Marshal.GetLastWin32Error()}; a program run as administrator, while Roda is not?)");
             }
             entry.IsTopmost = RodaBarNative.IsTopmost(entry.Handle);

@@ -140,7 +140,7 @@ namespace Roda
             {
                 string dir = RodaPaths.LogsFolder;   // RodaPE change (2 Dec 2026, card 439A): Roda's data folder
                 Directory.CreateDirectory(dir);
-                string body = ex == null ? "(no exception object)" : ex.ToString();
+                string body = ex == null ? "(no exception object)" : Roda.ActionCentre.ErrorReport.HideAccount(ex.ToString());
                 if (body.Length > CrashNoteMaxChars) body = body.Substring(0, CrashNoteMaxChars) + " ...(cut)";
                 string text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + where + Environment.NewLine + body + Environment.NewLine + Environment.NewLine;
 
@@ -388,16 +388,42 @@ namespace Roda
         {
             try
             {
-                string dir = RodaPaths.LogsFolder;
-                Directory.CreateDirectory(dir);
-                string path = Path.Combine(dir, "last-error.txt");
-                File.WriteAllText(path, Roda.ActionCentre.ErrorReport.Details(ex, part, ProductVersion?.ToString(), when));
-                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo(WriteLastError(ex, part, when)) { UseShellExecute = true });
             }
             catch (Exception inner)
             {
                 _logger.LogError(inner, "Show what happened: the error text could not be shown.");
             }
+        }
+
+        private string WriteLastError(Exception ex, string part, DateTime when)
+        {
+            string dir = RodaPaths.LogsFolder;
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, "last-error.txt");
+            File.WriteAllText(path, Roda.ActionCentre.ErrorReport.Details(ex, part, ProductVersion?.ToString(), when));
+            return path;
+        }
+
+        // 2835: the box (no panel to tell it in, a threat to Roda, or a run of errors) holds the same plain sentence, not
+        // the message and the stack; the technical text is written to last-error.txt and its place is named, with the
+        // account's folder as ~.
+        private string ErrorBoxText(Exception ex)
+        {
+            string part = Roda.ActionCentre.ErrorReport.PartTitle(ex.StackTrace, Environment.StackTrace);
+            string text = Roda.Common.Localization.DisplayString.Translate(part) + ".\r\n\r\n"
+                + Roda.Common.Localization.DisplayString.Translate("Restart Roda?");
+            try
+            {
+                string path = WriteLastError(ex, part, DateTime.Now);
+                text += "\r\n\r\n" + Roda.Common.Localization.DisplayString.Translate("What happened is written in:")
+                    + "\r\n" + Roda.ActionCentre.ErrorReport.HideAccount(path);
+            }
+            catch (Exception inner)
+            {
+                _logger.LogError(inner, "The error box could not write the error text.");
+            }
+            return text;
         }
 
         /// <summary>A part failed (an error nobody caught, or one its guard caught): tell it in the panel, on the UI thread.
@@ -449,13 +475,6 @@ namespace Roda
             FileVersionInfo fvi = FileVersionInfo.GetVersionInfo(assembly.Location);
             string version = fvi.FileVersion;
 
-            string inner = "";
-            if (e.Exception.InnerException != null)
-                inner = "\r\n\r\nInner exception:\r\nMessage: " + e.Exception.InnerException.Message + "\r\nTarget Site: " + e.Exception.InnerException.TargetSite + "\r\n\r\n" + e.Exception.InnerException.StackTrace;
-
-            // RodaPE change (2 Dec 2026, card 440): Roda's name; no "submit a bug report" (there is no Cairo tracker for Roda)
-            string msg = "Restart Roda?\r\n\r\nMessage: " + e.Exception.Message + "\r\nTarget Site: " + e.Exception.TargetSite + "\r\nVersion: " + version + "\r\n\r\n" + e.Exception.StackTrace + inner;
-
             // RodaPE change (2 Dec 2026, card 423): the exception overload (the line gets the stack), and the message is
             // never used as a format string (braces in it broke the line).
             _logger.LogError(e.Exception, "Unhandled exception on the UI thread (version {Version}): {Message}", version, e.Exception.Message);
@@ -465,13 +484,6 @@ namespace Roda
                 e.Handled = true;
                 return;
             }
-
-            string dMsg;
-
-            if (msg.Length > 1000)
-                dMsg = msg.Substring(0, 999) + "...";
-            else
-                dMsg = msg;
 
             try
             {
@@ -502,7 +514,7 @@ namespace Roda
                     }
                     else
                     {
-                        if (MessageBox.Show(dMsg, "Roda error",MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                        if (MessageBox.Show(ErrorBoxText(e.Exception), "Roda error", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
                         {
                             // it's like getting a morning coffee.
                             if (RestartRoda(afterError: true))

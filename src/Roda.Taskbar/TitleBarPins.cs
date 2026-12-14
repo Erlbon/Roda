@@ -279,7 +279,7 @@ namespace Roda.Taskbar
             if (!RodaBarNative.SetTopmost(_target, onTop))
             {
                 ShellLogger.Warning($"TitleBarPins: Windows refused to {(onTop ? "keep" : "stop keeping")} " +
-                                    $"\"{RodaBarNative.GetTitle(_target)}\" on top (error {Marshal.GetLastWin32Error()}; " +
+                                    $"a window of {System.IO.Path.GetFileName(RodaBarNative.GetExePath(_target))} on top (error {Marshal.GetLastWin32Error()}; " +
                                     "a program run as administrator, while Roda is not?)");
             }
             Follow();

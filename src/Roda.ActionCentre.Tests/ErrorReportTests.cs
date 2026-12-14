@@ -123,7 +123,30 @@ namespace Roda.ActionCentre.Tests
             Assert.Contains("Search had an error", details);
             Assert.Contains("0.4.889", details);
             Assert.Contains("InvalidOperationException", details);
-            Assert.Contains("someone", details);
+        }
+
+        [Fact]
+        public void The_account_folder_is_shown_as_a_tilde_behind_the_button()   // 2835
+        {
+            string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var error = new InvalidOperationException("Cannot open " + profile + "\\Documents\\file.txt");
+
+            string details = ErrorReport.Details(error, "Search had an error", "0.4.889", new DateTime(2026, 12, 14, 12, 0, 0));
+            Assert.DoesNotContain(profile, details, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("~\\Documents\\file.txt", details);
+
+            Alert alert = ErrorReport.ToAlert("Search had an error", () => { });
+            Assert.DoesNotContain(profile, alert.Title + alert.Message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        [Theory]
+        [InlineData("C:\\Users\\someone\\AppData\\x.log", "~\\AppData\\x.log")]
+        [InlineData("c:\\users\\SOMEONE\\x", "~\\x")]
+        [InlineData("C:/Users/someone/x", "~/x")]
+        [InlineData("D:\\Other\\someone\\x", "D:\\Other\\someone\\x")]
+        public void HideAccount_replaces_only_the_account_folder(string text, string expected)
+        {
+            Assert.Equal(expected, ErrorReport.HideAccount(text, "C:\\Users\\someone"));
         }
 
         [Fact]
