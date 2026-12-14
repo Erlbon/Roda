@@ -290,6 +290,23 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void The_note_from_before_the_screens_changed_is_kept() // 2870A: windows move before the session says so
+        {
+            var note = new SteadyNote<string>();
+            DateTime t = new DateTime(2026, 1, 1);
+            DateTime At(double seconds) => t.AddSeconds(seconds);
+            note.Offer("three", () => "first", At(0));
+            note.Offer("three", () => "as at the PC", At(3));
+            note.Offer("three", () => "already moved", At(6));   // moved before the screen list changed
+            note.Offer("one", () => "collapsed", At(9));
+            note.Offer("other", () => "collapsed", At(12));
+            note.Offer("other", () => "collapsed", At(22));
+            Assert.Equal("as at the PC", note.Current);
+            note.Offer("other", () => "a monitor really unplugged", At(43));
+            Assert.Equal("a monitor really unplugged", note.Current);
+        }
+
+        [Fact]
         public void What_a_session_did_survives_a_restart() // 2870A
         {
             var folded = new FoldedScreens { Desktops = { Guid.NewGuid() } };

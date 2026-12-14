@@ -63,6 +63,46 @@ namespace Roda.FeatureDesktops
         }
     }
 
+    /// <summary>A note that lasts through a change of screens. Windows moves windows to fit before it says the session
+    /// is remote (13 s in the test VM), so when the screens differ from the last take, the take before it comes back
+    /// (the last one may already hold moved windows) and nothing new is taken for <see cref="Hold"/>.</summary>
+    public sealed class SteadyNote<T>
+    {
+        public static readonly TimeSpan Hold = TimeSpan.FromSeconds(30);
+        private static readonly TimeSpan Step = TimeSpan.FromSeconds(2.5);   // just under the 3 s scan
+        private T _previous;
+        private string _screens;
+        private DateTime _shiftedAt, _heldUntil;
+
+        public T Current { get; private set; }
+
+        public void Offer(string screens, Func<T> take, DateTime now)
+        {
+            if (_screens != null && screens != _screens)
+            {
+                _screens = screens;
+                _heldUntil = now + Hold;
+                Current = _previous;
+                return;
+            }
+            if (now < _heldUntil) return;
+            T taken = take();
+            if (_screens == null || _heldUntil != default)
+            {
+                _previous = taken;
+                _shiftedAt = now;
+                _heldUntil = default;
+            }
+            else if (now - _shiftedAt >= Step)
+            {
+                _previous = Current;
+                _shiftedAt = now;
+            }
+            Current = taken;
+            _screens = screens;
+        }
+    }
+
     public static class SessionScreens
     {
         /// <summary>The noted screen is connected now: the same monitor by its EDID id; by its name only when it had
@@ -104,8 +144,8 @@ namespace Roda.FeatureDesktops
     public sealed partial class FeatureDesktopHost
     {
         /// <summary>The PC's screens and, per window on the current desktop, the screen it is on (index into Screens)
-        /// and its place. Kept while the PC's own screens are there; null in a session.</summary>
-        private (List<NotedScreen> Screens, Dictionary<IntPtr, (int Screen, uint Process, WINDOWPLACEMENT Place)> Windows) _screenNote;
+        /// and its place. Kept while the PC's own screens are there; default with one screen.</summary>
+        private SteadyNote<(List<NotedScreen> Screens, Dictionary<IntPtr, (int Screen, uint Process, WINDOWPLACEMENT Place)> Windows)> _screenNote = new();
 
         private FoldedScreens _folded;
 
@@ -122,24 +162,21 @@ namespace Roda.FeatureDesktops
                 }
                 else if (remote)
                 {
-                    if (_screenNote.Screens != null) FoldScreens();
+                    if (_screenNote.Current.Screens != null) FoldScreens();
                 }
                 else
                 {
-                    TakeScreenNote();
+                    var screens = AppBarScreen.FromAllScreens().ToList();
+                    _screenNote.Offer(string.Join("|", screens.Select(s => $"{s.DeviceName} {s.Bounds} {s.Primary}")),
+                        () => TakeScreenNote(screens), DateTime.UtcNow);
                 }
             }
             catch (Exception ex) { Debug.WriteLine("Session screens: " + ex.Message); }
         }
 
-        private void TakeScreenNote()
+        private (List<NotedScreen>, Dictionary<IntPtr, (int, uint, WINDOWPLACEMENT)>) TakeScreenNote(List<AppBarScreen> screens)
         {
-            var screens = AppBarScreen.FromAllScreens().ToList();
-            if (screens.Count < 2)
-            {
-                _screenNote = default;
-                return;
-            }
+            if (screens.Count < 2) return default;
             var noted = screens.Select(s =>
             {
                 ScreenId id = ScreenFacts(s.DeviceName).Id;
@@ -155,7 +192,7 @@ namespace Roda.FeatureDesktops
                 Native.GetWindowThreadProcessId(w, out uint pid);
                 windows[w] = (screen, pid, place);
             }
-            _screenNote = (noted, windows);
+            return (noted, windows);
         }
 
         private void FoldScreens()
@@ -165,7 +202,8 @@ namespace Roda.FeatureDesktops
             // a session's screen can have the name of one of the PC's (\\.\DISPLAY2): read the monitors again
             lock (_screenFacts) _screenFacts.Clear();
             List<ScreenId> now = AppBarScreen.FromAllScreens().Select(s => ScreenFacts(s.DeviceName).Id).ToList();
-            var plan = SessionScreens.ToFold(_screenNote.Screens, now);
+            var note = _screenNote.Current;
+            var plan = SessionScreens.ToFold(note.Screens, now);
             if (plan.Count == 0) return;   // the PC's screens are still there: not yet, or a session that keeps them
 
             Guid current = desktops.Current.Id;
@@ -176,8 +214,8 @@ namespace Roda.FeatureDesktops
                 if (d == null) break;
                 folded.Desktops.Add(d.Id);
                 desktops.Rename(d, name);
-                int index = _screenNote.Screens.IndexOf(screen);
-                foreach (var pair in _screenNote.Windows.Where(p => p.Value.Screen == index))
+                int index = note.Screens.IndexOf(screen);
+                foreach (var pair in note.Windows.Where(p => p.Value.Screen == index))
                 {
                     IntPtr w = pair.Key;
                     if (!SameWindow(w, pair.Value.Process) || desktops.DesktopOf(w) != current || desktops.IsOnEveryDesktop(w)) continue;
@@ -191,7 +229,7 @@ namespace Roda.FeatureDesktops
                 }
             }
             _folded = folded;
-            _screenNote = default;
+            _screenNote = new();
             _options.SessionScreens = folded.ToText();
         }
 
