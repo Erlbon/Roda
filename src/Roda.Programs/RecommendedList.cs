@@ -11,7 +11,7 @@ using Roda.AppGrabber;
 
 namespace Roda.Programs
 {
-    /// <summary>One heading of the "Add recommended programs" window and its programs.</summary>
+    /// <summary>One heading of the "Install programs" window and its programs.</summary>
     public sealed class RecommendedGroup
     {
         /// <summary>The Programs menu column (freedesktop main category), e.g. "Network".</summary>
@@ -26,7 +26,29 @@ namespace Roda.Programs
     /// </summary>
     public static class RecommendedList
     {
-        public static IReadOnlyList<ProgramEntry> Read()
+        public static IReadOnlyList<ProgramEntry> Read() => ProgramList.Parse(Lines());
+
+        /// <summary>The licence column (the eighth; Spoke-Capio's reader ignores it) by the entry's <see cref="ProgramEntry.Line"/>.</summary>
+        public static IReadOnlyDictionary<int, string> Licences()
+        {
+            var licences = new Dictionary<int, string>();
+            List<string> lines = Lines();
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (lines[i].Trim().Length == 0 || lines[i].TrimStart().StartsWith('#')) continue;
+                string[] cells = lines[i].Split('\t');
+                if (cells.Length > 7 && cells[7].Trim().Length > 0) licences[i + 1] = cells[7].Trim();
+            }
+            return licences;
+        }
+
+        /// <summary>False for freeware, proprietary and a line with no licence given: "Open source only" leaves those out.</summary>
+        public static bool IsOpenSource(string licence) =>
+            !string.IsNullOrEmpty(licence)
+            && !licence.Equals("freeware", StringComparison.OrdinalIgnoreCase)
+            && !licence.Equals("proprietary", StringComparison.OrdinalIgnoreCase);
+
+        private static List<string> Lines()
         {
             using Stream s = typeof(RecommendedList).Assembly.GetManifestResourceStream("Roda.Programs.recommended-programs.tsv")
                 ?? throw new InvalidOperationException("recommended-programs.tsv is missing from Roda.Programs.");
@@ -34,7 +56,7 @@ namespace Roda.Programs
             var lines = new List<string>();
             string line;
             while ((line = reader.ReadLine()) != null) lines.Add(line);
-            return ProgramList.Parse(lines);
+            return lines;
         }
 
         /// <summary>By the column of each program's first category; unknown categories go under "Other" at the end.</summary>

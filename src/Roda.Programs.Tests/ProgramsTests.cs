@@ -112,6 +112,52 @@ namespace Roda.Programs.Tests
             }
             Assert.Equal(list.Count, list.Select(e => (e.Id ?? "choco:" + e.Choco).ToLowerInvariant()).Distinct().Count());
             Assert.Equal(list.Count(e => e.Choco != null), list.Where(e => e.Choco != null).Select(e => e.Choco.ToLowerInvariant()).Distinct().Count());
+            IReadOnlyDictionary<int, string> licences = RecommendedList.Licences();
+            Assert.All(list, e => Assert.True(licences.ContainsKey(e.Line), "line " + e.Line + " has no licence"));
+        }
+
+        [Fact]
+        public void OpenSourceMeansALicenceThatIsNotFreewareOrProprietary()
+        {
+            Assert.True(RecommendedList.IsOpenSource("GPL-3.0"));
+            Assert.False(RecommendedList.IsOpenSource("freeware"));
+            Assert.False(RecommendedList.IsOpenSource("Proprietary"));
+            Assert.False(RecommendedList.IsOpenSource(""));
+        }
+
+        private static PackageUpdate ChocoUpdate(string id, string name = null) =>
+            new PackageUpdate
+            {
+                Installed = new InstalledPackage { Key = new PackageKey("chocolatey", "chocolatey", id), Name = name ?? id, InstalledVersion = "1.0", LocalId = "Chocolatey\\" + id },
+                AvailableVersion = "2.0",
+            };
+
+        [Fact]
+        public void UpdateNamesLoseTheirVersionAndTags()
+        {
+            Assert.Equal("Everything", UpdateRows.CleanName("Everything 1.4.1.1028 (x64)"));
+            Assert.Equal("DataGrip", UpdateRows.CleanName("DataGrip 2026.2.5"));
+            Assert.Equal("Cursor", UpdateRows.CleanName("Cursor (User)"));
+            Assert.Equal("7-Zip", UpdateRows.CleanName("7-Zip"));
+        }
+
+        [Fact]
+        public void AnInstallTwinJoinsItsProgramAndAnOrphanStays()
+        {
+            PackageUpdate zip = ChocoUpdate("7zip"), zipInstall = ChocoUpdate("7zip.install"), ahk = ChocoUpdate("autohotkey.portable");
+            IReadOnlyList<UpdateRow> rows = UpdateRows.Fold(new[] { zip, zipInstall, ahk });
+            Assert.Equal(2, rows.Count);
+            UpdateRow joined = rows.Single(r => r.Main == zip);
+            Assert.Equal(new[] { zipInstall }, joined.Twins);
+            Assert.Empty(rows.Single(r => r.Main == ahk).Twins);
+        }
+
+        [Fact]
+        public void AProgramGetsItsNameFromRodasListElseACleanOne()
+        {
+            IReadOnlyList<ProgramEntry> known = RecommendedList.Read();
+            Assert.Equal("7-Zip", UpdateRows.NiceName(ChocoUpdate("7zip").Installed, known));
+            Assert.Equal("Whatever", UpdateRows.NiceName(ChocoUpdate("whatever", "Whatever 3.1 (x64)").Installed, known));
         }
 
         [Fact]
