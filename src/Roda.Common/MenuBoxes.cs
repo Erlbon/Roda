@@ -41,6 +41,45 @@ namespace Roda.Common
         public static int GetColumns(DependencyObject d) => (int)d.GetValue(ColumnsProperty);
         public static void SetColumns(DependencyObject d, int value) => d.SetValue(ColumnsProperty, value);
 
+        // 3085B (14 Dec 2026, the Settings menu): a heading that folds its box. A folded box has the heading and no lines, and
+        // is still drawn. Count (the text at the heading's right) and Glyph (an icon before the title) are drawn by the
+        // heading's template; HeadingBrush is the colour a chosen box colour gives the title.
+        public static readonly DependencyProperty FoldableProperty =
+            DependencyProperty.RegisterAttached("Foldable", typeof(bool), typeof(MenuBoxes), new PropertyMetadata(false));
+        public static bool GetFoldable(DependencyObject d) => (bool)d.GetValue(FoldableProperty);
+        public static void SetFoldable(DependencyObject d, bool value) => d.SetValue(FoldableProperty, value);
+
+        public static readonly DependencyProperty FoldedProperty =
+            DependencyProperty.RegisterAttached("Folded", typeof(bool), typeof(MenuBoxes), new PropertyMetadata(false));
+        public static bool GetFolded(DependencyObject d) => (bool)d.GetValue(FoldedProperty);
+        public static void SetFolded(DependencyObject d, bool value) => d.SetValue(FoldedProperty, value);
+
+        public static readonly DependencyProperty CountProperty =
+            DependencyProperty.RegisterAttached("Count", typeof(string), typeof(MenuBoxes), new PropertyMetadata(null));
+        public static string GetCount(DependencyObject d) => (string)d.GetValue(CountProperty);
+        public static void SetCount(DependencyObject d, string value) => d.SetValue(CountProperty, value);
+
+        public static readonly DependencyProperty GlyphProperty =
+            DependencyProperty.RegisterAttached("Glyph", typeof(string), typeof(MenuBoxes), new PropertyMetadata(null));
+        public static string GetGlyph(DependencyObject d) => (string)d.GetValue(GlyphProperty);
+        public static void SetGlyph(DependencyObject d, string value) => d.SetValue(GlyphProperty, value);
+
+        public static readonly DependencyProperty HeadingBrushProperty =
+            DependencyProperty.RegisterAttached("HeadingBrush", typeof(Brush), typeof(MenuBoxes), new PropertyMetadata(null));
+        public static Brush GetHeadingBrush(DependencyObject d) => (Brush)d.GetValue(HeadingBrushProperty);
+        public static void SetHeadingBrush(DependencyObject d, Brush value) => d.SetValue(HeadingBrushProperty, value);
+
+        /// <summary>On the menu's top item: a chosen colour for all its boxes (2979B, 2980A); null keeps the theme's own.</summary>
+        public static readonly DependencyProperty BoxFillProperty =
+            DependencyProperty.RegisterAttached("BoxFill", typeof(Brush), typeof(MenuBoxes), new PropertyMetadata(null));
+        public static Brush GetBoxFill(DependencyObject d) => (Brush)d.GetValue(BoxFillProperty);
+        public static void SetBoxFill(DependencyObject d, Brush value) => d.SetValue(BoxFillProperty, value);
+
+        public static readonly DependencyProperty BoxLineProperty =
+            DependencyProperty.RegisterAttached("BoxLine", typeof(Brush), typeof(MenuBoxes), new PropertyMetadata(null));
+        public static Brush GetBoxLine(DependencyObject d) => (Brush)d.GetValue(BoxLineProperty);
+        public static void SetBoxLine(DependencyObject d, Brush value) => d.SetValue(BoxLineProperty, value);
+
         /// <summary>Set by the panel on every line of a menu in boxes, for the templates.</summary>
         public static readonly DependencyProperty InBoxProperty =
             DependencyProperty.RegisterAttached("InBox", typeof(bool), typeof(MenuBoxes), new PropertyMetadata(false));
@@ -64,6 +103,14 @@ namespace Roda.Common
         private bool InBoxes => Boxed && InternalChildren.Cast<UIElement>().Any(c => !MenuBoxes.GetPlain(c));
 
         public Brush Line { get => (Brush)GetValue(LineProperty); set => SetValue(LineProperty, value); }
+
+        /// <summary>A colour chosen for the menu's boxes (MenuBoxes.BoxFill and BoxLine); null: Fill and Line.</summary>
+        public static readonly DependencyProperty TintFillProperty = DependencyProperty.Register(nameof(TintFill), typeof(Brush), typeof(BoxedMenuPanel),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        public static readonly DependencyProperty TintLineProperty = DependencyProperty.Register(nameof(TintLine), typeof(Brush), typeof(BoxedMenuPanel),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        public Brush TintFill { get => (Brush)GetValue(TintFillProperty); set => SetValue(TintFillProperty, value); }
+        public Brush TintLine { get => (Brush)GetValue(TintLineProperty); set => SetValue(TintLineProperty, value); }
 
         public static readonly DependencyProperty ColumnsProperty = DependencyProperty.Register(nameof(Columns), typeof(int), typeof(BoxedMenuPanel),
             new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
@@ -191,7 +238,7 @@ namespace Roda.Common
             public UIElement Heading;
             public readonly List<UIElement> Lines = new List<UIElement>();
             public double Height => 2 * PadY + (Heading?.DesiredSize.Height ?? 0) + Lines.Sum(l => l.DesiredSize.Height);
-            public double Width => Math.Max(Heading?.DesiredSize.Width ?? 0, Lines.Max(l => l.DesiredSize.Width)) + 2 * PadX;
+            public double Width => Math.Max(Heading?.DesiredSize.Width ?? 0, Lines.Select(l => l.DesiredSize.Width).DefaultIfEmpty(0).Max()) + 2 * PadX;
         }
 
         private const double ColumnGap = 10;
@@ -208,6 +255,7 @@ namespace Roda.Common
             void End()
             {
                 if (current != null) boxes.Add(current);
+                else if (heading != null && MenuBoxes.GetFolded(heading)) boxes.Add(new Box { Heading = heading });   // a folded box: its heading only
                 else if (heading != null) nowhere.Add(heading);
                 current = null;
                 heading = null;
@@ -340,14 +388,15 @@ namespace Roda.Common
         {
             base.OnRender(dc);
             if (!Boxed) return;
-            var pen = Line == null ? null : new Pen(Line, 1);
+            Brush fill = TintFill ?? Fill, line = TintLine ?? Line;
+            var pen = line == null ? null : new Pen(line, 1);
             foreach (Rect b in _boxes)
             {
                 Rect r = new Rect(b.X + 0.5, b.Y + 0.5, Math.Max(0, b.Width - 1), Math.Max(0, b.Height - 1));
                 dc.PushGuidelineSet(new GuidelineSet(new[] { b.Left, b.Left + 1, b.Right - 1, b.Right }, new[] { b.Top, b.Top + 1, b.Bottom - 1, b.Bottom }));
                 // 2722 (11 Dec 2026): the boxes take Roda's cut corners, like every menu and panel (Erlend: "2722: cut").
                 // Was a rounded rectangle of 8.
-                dc.DrawGeometry(Fill, pen, DecoGeometry.Chamfer(r, new CornerRadius(Corner), new Thickness(0)));
+                dc.DrawGeometry(fill, pen, DecoGeometry.Chamfer(r, new CornerRadius(Corner), new Thickness(0)));
                 dc.Pop();
             }
         }

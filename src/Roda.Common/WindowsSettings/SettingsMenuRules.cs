@@ -53,6 +53,25 @@ namespace Roda.Common.WindowsSettings
             }
         }
 
+        /// <summary>3002A: the categories that get a box of their own: every top-level page that has pages under it, in Windows'
+        /// order. Home (only a link), Control Panel and Windows tools (the Classic box, 3082B) are not among them.</summary>
+        public static IEnumerable<SettingsPage> BoxCategories(IEnumerable<SettingsPage> roots, PcParts parts) =>
+            Visible(roots, parts).Where(p => p.Kind != SettingsPageKind.ControlPanel && p.Kind != SettingsPageKind.WindowsTools && p.Children.Count > 0);
+
+        /// <summary>3080A: a category that has a page of its own besides its pages gets "Overview" as its first line.</summary>
+        public static bool HasOverview(SettingsPage category) =>
+            category.Kind == SettingsPageKind.WindowsSettings && category.Target != null && category.Children.Count > 0;
+
+        // ---- folded boxes (3085B) ----
+
+        public static bool IsFolded(string[] folded, string id) =>
+            (folded ?? Array.Empty<string>()).Contains(id, StringComparer.OrdinalIgnoreCase);
+
+        public static string[] ToggleFold(string[] folded, string id) =>
+            IsFolded(folded, id)
+                ? folded.Where(f => !string.Equals(f, id, StringComparison.OrdinalIgnoreCase)).ToArray()
+                : (folded ?? Array.Empty<string>()).Concat(new[] { id }).ToArray();
+
         /// <summary>
         /// The search line's filter (2043C): every page that opens something, by its name and by Roda's extra words;
         /// every word typed must match. Best first: names that start with the text, then a word of the name, then the

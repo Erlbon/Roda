@@ -99,5 +99,16 @@ namespace Roda.Settings.Tests
             Assert.True(tall.Boxes.Select(b => b.Left).Distinct().Count() > 2);
             Assert.True(tall.DesiredSize.Height <= 1000);
         });
+
+        [Fact]
+        public void A_folded_box_is_its_heading_alone_and_still_drawn_in_its_column() => OnSta(() =>
+        {
+            Separator folded = Title("Folded");
+            MenuBoxes.SetFolded(folded, true);
+            var p = Lay(2, Title("A"), Line(), Line(), folded, Title("Hidden empty"), Line(false), Title("B"), Line());
+            Assert.Equal(3, p.Boxes.Count);   // A, the folded box and B; the empty unfolded one draws nothing
+            var open = Lay(2, Title("A"), Line(), Line(), Title("Open"), Line(), Line(), Title("B"), Line());
+            Assert.True(p.DesiredSize.Height < open.DesiredSize.Height);
+        });
 }
 }

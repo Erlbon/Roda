@@ -944,6 +944,8 @@
                                             <common:BoxedMenuPanel IsItemsHost="True"
                                                         Boxed="{TemplateBinding common:MenuBoxes.On}"
                                                         Columns="{TemplateBinding common:MenuBoxes.Columns}"
+                                                        TintFill="{TemplateBinding common:MenuBoxes.BoxFill}"
+                                                        TintLine="{TemplateBinding common:MenuBoxes.BoxLine}"
                                                         Fill="{DynamicResource RodaBarRise}"
                                                         Line="{DynamicResource RodaBarLine}"
                                                         KeyboardNavigation.DirectionalNavigation="Cycle" />
@@ -1258,6 +1260,8 @@
 												<common:BoxedMenuPanel IsItemsHost="True"
 															Boxed="{TemplateBinding common:MenuBoxes.On}"
 															Columns="{TemplateBinding common:MenuBoxes.Columns}"
+															TintFill="{TemplateBinding common:MenuBoxes.BoxFill}"
+															TintLine="{TemplateBinding common:MenuBoxes.BoxLine}"
 															Fill="{DynamicResource RodaBarRise}"
 															Line="{DynamicResource RodaBarLine}"
 															KeyboardNavigation.DirectionalNavigation="Cycle" />
@@ -1605,18 +1609,78 @@
                                 Height="1"
                                 Margin="4,3,4,3"
                                 Background="{DynamicResource ResourceKey=MenuSeparator}" />
-                        <!-- 11 Dec 2026: the heading of a box (MenuBoxes) -->
-                        <TextBlock x:Name="title"
-                                   Text="{TemplateBinding common:MenuBoxes.Title}"
-                                   Margin="8,1,8,4"
-                                   FontSize="14"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource ResourceKey=RodaAccent}" />
+                        <!-- 11 Dec 2026: the heading of a box (MenuBoxes). 14 Dec 2026 (3085B, 2051A): a heading that folds its
+                             box has an arrow, may have an icon before the title and a count at its right. -->
+                        <DockPanel x:Name="head"
+                                   Background="Transparent"
+                                   Margin="8,1,8,4">
+                            <TextBlock x:Name="arrow"
+                                       Visibility="Collapsed"
+                                       DockPanel.Dock="Left"
+                                       Text="&#x25BE;"
+                                       FontSize="10"
+                                       Width="12"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource ResourceKey=RodaMuted}" />
+                            <TextBlock x:Name="count"
+                                       DockPanel.Dock="Right"
+                                       Text="{TemplateBinding common:MenuBoxes.Count}"
+                                       Margin="12,0,0,0"
+                                       FontSize="11"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource ResourceKey=RodaMuted}" />
+                            <TextBlock x:Name="glyph"
+                                       DockPanel.Dock="Left"
+                                       Text="{TemplateBinding common:MenuBoxes.Glyph}"
+                                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                       FontSize="14"
+                                       Width="22"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource ResourceKey=RodaAccent}" />
+                            <TextBlock x:Name="title"
+                                       Text="{TemplateBinding common:MenuBoxes.Title}"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{TemplateBinding common:MenuBoxes.HeadingBrush}" />
+                        </DockPanel>
                     </StackPanel>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="common:MenuBoxes.Title"
+                        <Trigger Property="common:MenuBoxes.HeadingBrush"
                                  Value="{x:Null}">
                             <Setter TargetName="title"
+                                    Property="Foreground"
+                                    Value="{DynamicResource ResourceKey=RodaAccent}" />
+                        </Trigger>
+                        <Trigger Property="common:MenuBoxes.Foldable"
+                                 Value="True">
+                            <Setter TargetName="arrow"
+                                    Property="Visibility"
+                                    Value="Visible" />
+                            <Setter TargetName="head"
+                                    Property="Cursor"
+                                    Value="Hand" />
+                        </Trigger>
+                        <Trigger Property="common:MenuBoxes.Folded"
+                                 Value="True">
+                            <Setter TargetName="arrow"
+                                    Property="Text"
+                                    Value="&#x25B8;" />
+                        </Trigger>
+                        <Trigger Property="common:MenuBoxes.Count"
+                                 Value="{x:Null}">
+                            <Setter TargetName="count"
+                                    Property="Visibility"
+                                    Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="common:MenuBoxes.Glyph"
+                                 Value="{x:Null}">
+                            <Setter TargetName="glyph"
+                                    Property="Visibility"
+                                    Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="common:MenuBoxes.Title"
+                                 Value="{x:Null}">
+                            <Setter TargetName="head"
                                     Property="Visibility"
                                     Value="Collapsed" />
                         </Trigger>
