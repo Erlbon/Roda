@@ -42,14 +42,15 @@ namespace Roda.MenuBarExtensions
 
         public RailIconSpace(NotificationArea area, Style chevron)
         {
+            // bound, as the menu bar's rows are: the area makes its lists when it starts, which can be after the rail
+            var unpinned = new CollectionContainer();
+            var pinned = new CollectionContainer();
+            BindingOperations.SetBinding(unpinned, CollectionContainer.CollectionProperty, new Binding(nameof(NotificationArea.UnpinnedIcons)) { Source = area });
+            BindingOperations.SetBinding(pinned, CollectionContainer.CollectionProperty, new Binding(nameof(NotificationArea.PinnedIcons)) { Source = area });
             _items = new ItemsControl
             {
                 Focusable = false,
-                ItemsSource = new CompositeCollection
-                {
-                    new CollectionContainer { Collection = area.UnpinnedIcons },
-                    new CollectionContainer { Collection = area.PinnedIcons }
-                },
+                ItemsSource = new CompositeCollection { unpinned, pinned },
                 ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(TwoColumns)))
             };
             ((INotifyCollectionChanged)_items.Items).CollectionChanged += (s, e) => { Watch(); ItemsChanged?.Invoke(); };
@@ -194,6 +195,8 @@ namespace Roda.MenuBarExtensions
         {
             public TwoColumns() => Background = Brushes.Transparent;
 
+            private int _rows = -1;
+
             private static bool Shown(UIElement child) => child.Visibility != Visibility.Collapsed && child.DesiredSize.Height > 0;
 
             protected override Size MeasureOverride(Size available)
@@ -205,7 +208,18 @@ namespace Roda.MenuBarExtensions
                     child.Measure(new Size(cell, RowHeight));
                     if (Shown(child)) shown++;
                 }
-                return new Size(cell * RailLayout.Columns, RailLayout.RowsNeeded(shown) * RowHeight);
+                int rows = RailLayout.RowsNeeded(shown);
+                // the scroll viewer between keeps its height whatever the rows, so the space is told itself
+                if (rows != _rows && _rows >= 0) FindSpace()?.InvalidateMeasure();
+                _rows = rows;
+                return new Size(cell * RailLayout.Columns, rows * RowHeight);
+            }
+
+            private RailIconSpace FindSpace()
+            {
+                DependencyObject d = this;
+                while (d != null && !(d is RailIconSpace)) d = VisualTreeHelper.GetParent(d);
+                return d as RailIconSpace;
             }
 
             protected override Size ArrangeOverride(Size final)
