@@ -664,12 +664,58 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource SettingsListBoxItem}" />
     </Style>
+    <!-- 2881A/2884A (13 Dec 2026): 4 px cut corners with raised/hover/sunken depth across all themes (Metal Light
+         gets its top-lit brushed gradient from DialogButtonNormalBackground / MenuHeaderButtonRaised / Sunken).
+         Settings' button; since 14 Dec 2026 every dialog's too (RodaDialogWindow below). -->
+    <Style x:Key="RodaDialogButton" TargetType="{x:Type Button}">
+        <Setter Property="Foreground" Value="{DynamicResource SettingsButtonForeground}" />
+        <Setter Property="Background" Value="{DynamicResource DialogButtonNormalBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SettingsButtonBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <deco:DecoBorder Name="Chrome"
+                                     Background="{TemplateBinding Background}"
+                                     BorderBrush="{TemplateBinding BorderBrush}"
+                                     BorderThickness="{TemplateBinding BorderThickness}"
+                                     CornerRadius="4"
+                                     SnapsToDevicePixels="True">
+                        <ContentPresenter Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          RecognizesAccessKey="True" />
+                    </deco:DecoBorder>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource MenuHeaderButtonRaised}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource SettingsButtonHoverBorder}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource SettingsButtonHoverBorder}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <!-- Roda change (6 Dec 2026): a small window of Roda's own built in code (the clock's Convert dates) in the
          Settings colours: window.SetResourceReference(StyleProperty, "RodaDialogWindow"). The styles inside reach every
-         text, box, list and button in the window. -->
+         text, box, list and button in the window. 14 Dec 2026: Jost (2720) and Settings' buttons in them too. -->
     <Style x:Key="RodaDialogWindow" TargetType="{x:Type Window}">
         <Setter Property="Background" Value="{DynamicResource SettingsContentBackground}" />
         <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+        <Setter Property="FontFamily" Value="{DynamicResource DialogFontFamily}" />
         <Style.Resources>
             <Style TargetType="{x:Type TextBlock}">
                 <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
@@ -692,12 +738,7 @@
                 <Setter Property="VerticalContentAlignment" Value="Center" />
             </Style>
             <Style TargetType="{x:Type ListBox}" BasedOn="{StaticResource SettingsListBox}" />
-            <Style TargetType="{x:Type Button}">
-                <Setter Property="Foreground" Value="{DynamicResource SettingsButtonForeground}" />
-                <Setter Property="Background" Value="{DynamicResource SettingsButtonBackground}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource SettingsButtonBorder}" />
-                <Setter Property="Padding" Value="10,2" />
-            </Style>
+            <Style TargetType="{x:Type Button}" BasedOn="{StaticResource RodaDialogButton}" />
         </Style.Resources>
     </Style>
 

@@ -451,6 +451,14 @@ Detail rows: [section 3ap](#3ap-decided-roda-as-the-shell-fails-gracefully-12-de
 | 2816A | `/quit` as the shell leaves the rescue panel, not an empty screen | small | Built 14 Dec 2026 | The watchdog shows the rescue panel when Roda ends with code 1 and no other Roda is running | Work cards 2841, 2842 |
 | 2817A | RodaPE gets the watchdog and safe mode, with Ianitor's tools as the last step | medium | Not built | The watchdog is compiled out of RodaPE (`Watchdog.cs:13`) | Work cards 2838, 2840, 2852; Ianitor |
 
+### Section 3x: The low-disk alert's "Free up space" (14 Dec 2026, cards 3070-3074)
+
+Detail rows: [section 3x](#3x-decided-yes-spoke-vigil-9-dec-2026-cards-2506-2515), the row "Decided 14 Dec 2026".
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3072A | A missing PEroxide or gdu is said, logged and fetched at once, with Stop | small | Part built (14 Dec 2026, branch `claude/disk-alert-peroxide`) | Releases Roda can fetch: a PEroxide engine with `--live` (the one on Ianitor's tools-2026-12-05 is older than `--live`) with SHA256SUMS on a release Roda's Spoke Manager reads, and a gdu zip with SHA256SUMS on Erlbon/gdu's release | Erlend's yes to publish them |
+
 ### Section 4: Later (decided "Later", not built; listed in short)
 
 Detail rows: [section 4](#4-later-ask-again-when-this-list-is-planned).
@@ -1040,6 +1048,7 @@ Both Roda and Ianitor were weak on spyware (Erlend, 9 Dec 2026: "common weakness
 | 2515A | The name stays: Spoke-Vigil, `vigil.exe`. A web search on 9 Dec 2026 found no active trademark for the bare word (the USPTO record for VIGIL, serial 76177547, is abandoned); similar names exist (Timesys Vigiles, VIGILON) and a self-hosted SIEM tool is called "Vigil". Not checked outside the US |
 | Built 9 Dec 2026 | Live-only checks 2504A (virus protection state) and 2505A (programs with internet connections) are in Spoke-Vigil (PR 2, private repo). Vigil gives the programs and their signature state; the country of each address is not found (no address-to-country list). Still to build: Roda's own watcher and Check this PC (2503C), the Startup doctor port (2514A), the ClamAV runner (2507A), low storage space and overheating (no cards yet) |
 | Decided 13 Dec 2026 | Low-disk alert (1769) split, keeping Vigil read-only (2510B): Vigil watches free space, judges thresholds, and offers buttons to tools we already have — **PEroxide** (`--live`, external GPL-3.0 BleachBit engine shared with Ianitor) for safe junk cleanup, and **Spoke-Generalmajor**'s existing `gdu`/`DiskSpace` map to see what fills a drive. SpaceSharp and Roomy were inspected and skipped under "Keep what we have first". Deduplication / similar-file finding (`czkawka_cli`, MIT external engine) belongs in **Spoke-Indago**, not Vigil |
+| Decided 14 Dec 2026 (3070B-3074A) | The 13 Dec split's targets change: Erlend, "Generalmajor is not the right tool to link to for cleaning up disks. We need another tool, something that uses peroxide". Both buttons of the low-disk alert open one Roda window, "Free up space on C:": PEroxide's items biggest first with PEroxide's own ticks (3070B, 3074A), Windows' administrator question only at Clean (3073B), and the biggest folders from Erlbon/gdu's lean export, read only (3071B: "We have a rebuild GDU that does that for us. Use that function instead."). A missing PEroxide or gdu is said, logged and fetched at once, with Stop (3072A; "if 'clean up space' cannot find peroxide, then it should tell the user/system so"). Both are on the Spokes list (drive:PEroxide, drive:gdu). Built on branch `claude/disk-alert-peroxide`; RodaPE keeps its old hand-off. Left: releases Roda can fetch (a PEroxide engine with `--live` and SHA256SUMS on a release Roda reads; a gdu zip and SHA256SUMS on Erlbon/gdu's release) |
 
 ## 3y. Decided Yes: Tailscale in the network item; provider sign-in, calendars and tasks (9 Dec 2026, no cards yet)
 

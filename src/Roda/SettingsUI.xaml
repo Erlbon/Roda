@@ -210,71 +210,9 @@
             <Setter Property="VerticalContentAlignment"
                     Value="Center" />
         </Style>
-        <!-- 2881A/2884A (13 Dec 2026): 4 px cut corners with raised/hover/sunken depth across all themes (Metal Light
-             gets its top-lit brushed gradient from DialogButtonNormalBackground / MenuHeaderButtonRaised / Sunken). -->
-        <Style TargetType="{x:Type Button}">
-            <Setter Property="Foreground"
-                    Value="{DynamicResource SettingsButtonForeground}" />
-            <Setter Property="Background"
-                    Value="{DynamicResource DialogButtonNormalBackground}" />
-            <Setter Property="BorderBrush"
-                    Value="{DynamicResource SettingsButtonBorder}" />
-            <Setter Property="BorderThickness"
-                    Value="1" />
-            <Setter Property="Padding"
-                    Value="10,3" />
-            <Setter Property="MinHeight"
-                    Value="26" />
-            <Setter Property="Cursor"
-                    Value="Hand" />
-            <Setter Property="FocusVisualStyle"
-                    Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type Button}">
-                        <deco:DecoBorder Name="Chrome"
-                                         Background="{TemplateBinding Background}"
-                                         BorderBrush="{TemplateBinding BorderBrush}"
-                                         BorderThickness="{TemplateBinding BorderThickness}"
-                                         CornerRadius="4"
-                                         SnapsToDevicePixels="True">
-                            <ContentPresenter Margin="{TemplateBinding Padding}"
-                                              HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"
-                                              RecognizesAccessKey="True" />
-                        </deco:DecoBorder>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver"
-                                     Value="True">
-                                <Setter TargetName="Chrome"
-                                        Property="Background"
-                                        Value="{DynamicResource MenuHeaderButtonRaised}" />
-                                <Setter TargetName="Chrome"
-                                        Property="BorderBrush"
-                                        Value="{DynamicResource SettingsButtonHoverBorder}" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused"
-                                     Value="True">
-                                <Setter TargetName="Chrome"
-                                        Property="BorderBrush"
-                                        Value="{DynamicResource SettingsButtonHoverBorder}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed"
-                                     Value="True">
-                                <Setter TargetName="Chrome"
-                                        Property="Background"
-                                        Value="{DynamicResource MenuHeaderButtonSunken}" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled"
-                                     Value="False">
-                                <Setter Property="Opacity"
-                                        Value="0.5" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <!-- 2881A/2884A (13 Dec 2026): the cut-corner button, RodaDialogButton in Themes\Default.xaml since 14 Dec 2026 -->
+        <Style TargetType="{x:Type Button}"
+               BasedOn="{StaticResource RodaDialogButton}" />
         <Style TargetType="ItemsControl">
             <Setter Property="Width"
                     Value="160" />

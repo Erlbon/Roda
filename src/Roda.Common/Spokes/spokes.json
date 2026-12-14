@@ -116,6 +116,30 @@
       "check": "Quadrum.exe",
       "licence": "Apache-2.0; carries MIT code from OpenUU and MarcusW.VncClient",
       "neededBy": "VNC computers and QEMU screens in Roda's own window (Machines menu)"
+    },
+    {
+      "id": "peroxide",
+      "name": "PEroxide",
+      "kind": "program",
+      "about": "The cleaner: finds caches, temporary files and old logs, shows what each takes, and deletes only what you tick.",
+      "repository": "Erlbon/Ianitor",
+      "asset": "peroxide-engine*.zip",
+      "folder": "drive:PEroxide",
+      "check": "python.exe",
+      "licence": "GPL-3.0, a program of its own (BleachBit's engine with Ianitor's rules); its source is beside it on the release",
+      "neededBy": "Clean up space (the low-disk alert)"
+    },
+    {
+      "id": "gdu",
+      "name": "gdu",
+      "kind": "program",
+      "about": "Adds up what each folder on a drive holds. It only reads.",
+      "repository": "Erlbon/gdu",
+      "asset": "gdu*.zip",
+      "folder": "drive:gdu",
+      "check": "gdu.exe",
+      "licence": "MIT, a program of its own; Erlbon's build of gdu, its source in its repository",
+      "neededBy": "See what's using space (the low-disk alert)"
     }
   ]
 }
