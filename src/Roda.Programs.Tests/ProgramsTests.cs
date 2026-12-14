@@ -1,7 +1,10 @@
 // Roda addition (10 Dec 2026, Spoke-Capio slice 5). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
 using Capio.Engine.Managers;
 using Capio.Engine.Operations;
 using Capio.Engine.Packages;
@@ -208,16 +211,58 @@ namespace Roda.Programs.Tests
         }
 
         [Fact]
-        public void HelperCommandLineIsQuotedAndCarriesAgreement()
+        public void HelperCommandLineCarriesTheWholeBatchQuoted()
         {
-            Assert.Equal("install \"chocolatey\" \"filezilla\" \"C:\\T\\r 1.json\" --accept-agreements",
-                ProgramsService.HelperArguments(OperationKind.Install, "chocolatey", "filezilla", "C:\\T\\r 1.json", accept: true));
-            Assert.Equal("update \"chocolatey\" \"git\" \"r.json\"",
-                ProgramsService.HelperArguments(OperationKind.Update, "chocolatey", "git", "r.json", accept: false));
-            Assert.Equal("uninstall \"chocolatey\" \"badid\" \"r.json\"",
-                ProgramsService.HelperArguments(OperationKind.Uninstall, "chocolatey", "bad\"id", "r.json", accept: false));
-            Assert.Equal("install \"chocolatey\" \"git\" \"C:\\T\\\\\"",
-                ProgramsService.HelperArguments(OperationKind.Install, "chocolatey", "git", "C:\\T\\", accept: false));
+            var batch = new[]
+            {
+                ProgramOperation.Install(new ProgramEntry { Choco = "filezilla", Name = "FileZilla" }),
+                ProgramOperation.Install(new ProgramEntry { Id = "Git.Git", Choco = "git" }),
+                new ProgramOperation(OperationKind.Update, "chocolatey", "bad\"id", "Bad"),
+            };
+            Assert.Equal("\"C:\\T\\r 1.json\" --accept-agreements install \"chocolatey\" \"filezilla\" \"-\" install \"winget\" \"Git.Git\" \"git\" update \"chocolatey\" \"badid\" \"-\"",
+                ProgramsService.HelperArguments(batch, "C:\\T\\r 1.json", accept: true));
+            Assert.Equal("\"C:\\T\\\\\" install \"chocolatey\" \"filezilla\" \"-\"",
+                ProgramsService.HelperArguments(batch.Take(1).ToList(), "C:\\T\\", accept: false));
+            Assert.Equal("chocolatey/git", batch[1].ChocolateyOnly.Source + "/" + batch[1].ChocolateyOnly.Id);
+        }
+
+        [Fact]
+        public void ResultsAreReadAsTheHelperWritesThem_AHalfWrittenLineWaits()
+        {
+            string file = Path.Combine(Path.GetTempPath(), "roda-programs-" + Guid.NewGuid().ToString("N") + ".json");
+            try
+            {
+                string Line(string id) => JsonSerializer.Serialize(new OperationResult { Kind = OperationKind.Install, Source = "winget", Id = id, Outcome = OperationOutcome.Done, Message = "ok" });
+                Assert.Empty(ProgramsService.ReadResults(file));
+                using (var helper = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
+                using (var writer = new StreamWriter(helper))
+                {
+                    writer.Write(Line("A") + "\n" + Line("B").Substring(0, 20));
+                    writer.Flush();
+                    Assert.Equal(new[] { "A" }, ProgramsService.ReadResults(file).Select(r => r.Id));
+                    writer.Write(Line("B").Substring(20) + "\n");
+                    writer.Flush();
+                    Assert.Equal(new[] { "A", "B" }, ProgramsService.ReadResults(file).Select(r => r.Id));
+                }
+                Assert.EndsWith(".control", ProgramsService.ControlFileFor(file));
+            }
+            finally
+            {
+                File.Delete(file);
+            }
+        }
+
+        [Fact]
+        public async Task StopEndsAPause()
+        {
+            var batch = new ProgramBatch(Array.Empty<ProgramOperation>());
+            Assert.True(await batch.WaitToGoAsync());
+            batch.Pause();
+            Task<bool> waiting = batch.WaitToGoAsync();
+            await Task.Delay(300);
+            Assert.False(waiting.IsCompleted);
+            batch.Stop();
+            Assert.False(await waiting);
         }
     }
 }

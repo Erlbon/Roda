@@ -228,18 +228,20 @@ namespace Roda.Programs
         private async Task UpdateAsync(IReadOnlyList<UpdateRow> rows)
         {
             if (rows.Count == 0) return;
-            var results = new List<OperationResult>();
-            for (int i = 0; i < rows.Count; i++)
+            // the helper packages of a program go right after it, named after it; the row shows the program's own outcome
+            var ops = new List<ProgramOperation>();
+            var mainAt = new List<int>();
+            foreach (UpdateRow row in rows)
             {
-                UpdateRow row = rows[i];
                 string name = UpdateRows.NiceName(row.Main.Installed, _known);
-                Busy(true, rows.Count == 1 ? F("Updating {0}...", name) : F("Updating {0} ({1} of {2})...", name, i + 1, rows.Count));
-                OperationResult r = await UpdateOneAsync(row.Main);
-                results.Add(r);
-                ShowOutcome(row.Main.Key, r);
-                // the helper packages of the same program: its outcome is the main package's; one that fails shows on the next check
-                if (r.Succeeded) foreach (PackageUpdate twin in row.Twins) await UpdateOneAsync(twin);
+                mainAt.Add(ops.Count);
+                ops.Add(ProgramOperation.Update(row.Main, name));
+                ops.AddRange(row.Twins.Select(t => ProgramOperation.Update(t, F("{0} (helper package)", name))));
             }
+            Busy(true, rows.Count == 1 ? F("Updating {0}...", ops[0].Name) : F("Updating {0} programs...", rows.Count));
+            IReadOnlyList<OperationResult> all = await ProgramProgressWindow.RunAsync(L("Updating programs"), ops);
+            var results = mainAt.Select(i => all[i]).ToList();
+            for (int i = 0; i < rows.Count; i++) ShowOutcome(rows[i].Main.Key, results[i]);
 
             int done = results.Count(r => r.Succeeded), failed = results.Count - done;
             string summary = failed == 0 ? F("{0} updated.", done) : F("{0} updated, {1} not.", done, failed);
@@ -248,12 +250,6 @@ namespace Roda.Programs
             // the list is checked again, but the outcomes stay readable on the status line
             try { _updates = await ProgramsService.Instance.CheckAsync(includeHeld: true); Build(); Busy(false, summary); }
             catch (Exception ex) { Busy(false, summary + " " + F("The check afterwards failed: {0}", ex.Message)); }
-        }
-
-        private static async Task<OperationResult> UpdateOneAsync(PackageUpdate u)
-        {
-            try { return await ProgramsService.Instance.UpdateAsync(u); }
-            catch (Exception ex) { return new OperationResult { Kind = OperationKind.Update, Source = u.Key.Source, Id = u.Key.Id, Outcome = OperationOutcome.Failed, Message = ex.Message }; }
         }
 
         private void ShowOutcome(PackageKey key, OperationResult r)
