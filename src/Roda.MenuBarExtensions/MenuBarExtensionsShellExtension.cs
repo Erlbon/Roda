@@ -36,6 +36,9 @@ namespace Roda.MenuBarExtensions
 
         public void Start()
         {
+            // 2838: safe mode starts none of the menu bar's extras, the panels, the rooms, the clipboard or the grabber
+            if (SafeMode.On) return;
+
             // RodaPE change (2 Dec 2026, card 418): Volume and Search are desktop-build only (the PE has no audio
             // service and no Windows Search; its settings turned them off already).
 #if RODAPE

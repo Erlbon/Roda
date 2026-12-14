@@ -21,5 +21,9 @@ namespace Roda
         /// <summary>A restarted copy that never got Roda's single-instance name, because another copy holds it (the
         /// watchdog's copy when Windows started one too).</summary>
         public const int PlaceTaken = 5;
+
+        /// <summary>The watchdog ended a Roda that had not answered for about twenty seconds (card 2827): to the rule
+        /// this is a crash like any other.</summary>
+        public const int Hung = 6;
     }
 }

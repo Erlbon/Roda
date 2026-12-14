@@ -187,7 +187,7 @@ namespace Roda
             StartupTimer.ThemeMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, card 407)
             Roda.Common.Logging.StartupMarks.Mark("theme");
 
-            if (_settings.ForceSoftwareRendering)
+            if (_settings.ForceSoftwareRendering || Roda.Common.SafeMode.On)
             {
                 RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
             }
