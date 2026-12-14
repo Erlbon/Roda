@@ -408,6 +408,9 @@ namespace Roda.Machines
         /// <summary>The key the Programs menu's boxes are kept under: one colour for all of its category boxes (2979B).</summary>
         public const string ProgramsBox = "Programs";
 
+        /// <summary>The key the Settings menu's boxes are kept under: one colour for all of them (3086A).</summary>
+        public const string SettingsBox = "SettingsMenu";
+
         /// <summary>The colour kept under a box's name, else <paramref name="defaultId"/> (null: the theme's own ground).</summary>
         public static BoxColour Named(MachinesData data, string box, string defaultId)
         {

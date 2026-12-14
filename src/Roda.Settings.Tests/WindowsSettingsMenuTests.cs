@@ -191,6 +191,34 @@ namespace Roda.Settings.Tests
             Assert.Equal(5, SettingsMenuRules.Search(WindowsSettingsPages.All, "s", PcParts.Unknown, max: 5).Count);
         }
 
+        // ---- the blocks (3002A, 3080A, 3085B) ----
+
+        [Fact]
+        public void Boxes_areTheElevenCategoriesInWindowsOrder_withoutHomeControlPanelOrTools()
+        {
+            var names = SettingsMenuRules.BoxCategories(WindowsSettingsPages.All, PcParts.Unknown).Select(p => p.Name).ToArray();
+            Assert.Equal(Categories.Skip(1).ToArray(), names);
+        }
+
+        [Fact]
+        public void OnlyTheFourCategoriesWithAPageOfTheirOwn_getAnOverviewLine()
+        {
+            var withOverview = SettingsMenuRules.BoxCategories(WindowsSettingsPages.All, PcParts.Unknown)
+                .Where(SettingsMenuRules.HasOverview).Select(p => p.Name).ToArray();
+            Assert.Equal(new[] { "Network & internet", "Personalisation", "Privacy & security", "Windows Update" }, withOverview);
+        }
+
+        [Fact]
+        public void Folding_isRememberedByCategoryId_andAFoldedBoxOpensAgainOnTheSecondClick()
+        {
+            var s = new Roda.Common.Settings();
+            Assert.Empty(s.SettingsMenuFolded);
+            string[] folded = SettingsMenuRules.ToggleFold(s.SettingsMenuFolded, "privacy");
+            Assert.True(SettingsMenuRules.IsFolded(folded, "Privacy"));
+            Assert.False(SettingsMenuRules.IsFolded(folded, "system"));
+            Assert.Empty(SettingsMenuRules.ToggleFold(folded, "PRIVACY"));
+        }
+
         // ---- pins (2047A) and the new install's defaults (2048A) ----
 
         [Fact]

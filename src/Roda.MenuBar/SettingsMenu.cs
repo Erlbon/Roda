@@ -1,9 +1,10 @@
 // Roda addition (7 Dec 2026, cards 2040A-2049A, 2051A). Licensed under the Apache License 2.0, like the rest of this
 // tree. Desktop build only (2050): the menu bar adds it under #if !RODAPE.
-// The word menu "Settings" after Machines (2040A): a search line (2043C), your pins (2047A), Windows' twelve
-// categories with their pages and sub-pages (2041C, 2042B; the table is Roda.Common's WindowsSettingsPages), then
-// Control Panel's applets (2045A) and the Windows tools (2046A). Pages this PC lacks are hidden (2044A); while Roda is
-// the logon shell, Windows Settings' lines are greyed with the reason (2049A, card 484).
+// The word menu "Settings" after Machines (2040A), in blocks side by side since 14 Dec 2026 (3002A, 3080A-3086A): a
+// search line with Home beside it (2043C), your pins as a band of buttons (2047A, 3083B), then one box per category with
+// its pages (2041C, 2042B; the table is Roda.Common's WindowsSettingsPages) and a Classic box holding Control Panel's
+// applets (2045A) and the Windows tools (2046A). Boxes fold (3085B). Pages this PC lacks are hidden (2044A); while Roda
+// is the logon shell, Windows Settings' lines are greyed with the reason (2049A, card 484).
 #if !RODAPE
 using System;
 using System.Collections.Generic;
@@ -19,6 +20,7 @@ using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
 using Roda.Common;
 using Roda.Common.WindowsSettings;
+using Roda.Machines;
 
 namespace Roda.MenuBar
 {
@@ -26,7 +28,6 @@ namespace Roda.MenuBar
     {
         // Roda addition (7 Dec 2026, 2049A): no card number in the text people see (Erlend, 7 Dec 2026)
         private const string ShellReason = "Windows Settings cannot open while Roda is the shell";
-        private const string GlyphFont = "Segoe Fluent Icons, Segoe MDL2 Assets";
 
         /// <summary>The Settings gear on the 16 x 16 grid: eight teeth from radius 5.1 to 7.1 around (8, 8), a hole of
         /// radius 2.1 (2616A, 11 Dec 2026).</summary>
@@ -36,12 +37,13 @@ namespace Roda.MenuBar
         private readonly MenuItem _root;
         private TextBox _search;
         private TextBlock _searchHint;
-        private readonly List<MenuItem> _results = new List<MenuItem>();
+        private readonly List<UIElement> _results = new List<UIElement>();
         private readonly List<UIElement> _lines = new List<UIElement>();
         private PcParts _parts = PcParts.Unknown;
         private bool _shellMode;
         private Point? _dragStart;
-        private MenuItem _dragItem;
+        private FrameworkElement _dragItem;
+        private Brush _headingBrush;
 
         public MenuItem Root => _root;
 
@@ -49,7 +51,8 @@ namespace Roda.MenuBar
         {
             _settings = settings;
             _root = new MenuItem { Name = "SettingsMenu" };
-            MenuBoxes.SetOn(_root, true);   // 11 Dec 2026: the pins, the categories and Control Panel each in a rounded box
+            MenuBoxes.SetOn(_root, true);
+            MenuBoxes.SetColumns(_root, 2);   // 3002A: the boxes side by side, the Files menu's rule (3ar)
             _root.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
             var header = new StackPanel { Orientation = Orientation.Horizontal };
             // a small cog, drawn like the other left-side menus' icons; shown when the theme shows them.
@@ -84,14 +87,37 @@ namespace Roda.MenuBar
 
         private void OnSettingChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            // the pinned lines change in place, so a submenu open elsewhere in the menu stays open
-            if (e.PropertyName == nameof(Settings.SettingsMenuPins) && _root.IsSubmenuOpen)
+            if (!_root.IsSubmenuOpen) return;
+            // the pins change in place, so a submenu open elsewhere in the menu stays open
+            if (e.PropertyName == nameof(Settings.SettingsMenuPins))
             {
                 _root.Dispatcher.BeginInvoke(new Action(BuildPins));
+            }
+            else if (e.PropertyName == nameof(Settings.SettingsMenuFolded))
+            {
+                _root.Dispatcher.BeginInvoke(new Action(() => { if (_root.IsSubmenuOpen) Build(keepSearch: true); }));
             }
         }
 
         private bool AnySubmenuOpen() => _root.Items.OfType<MenuItem>().Any(i => i.IsSubmenuOpen);
+
+        /// <summary>3086A: the colour chosen in Settings for all of this menu's boxes; none chosen keeps the theme's own.</summary>
+        private void ApplyBoxColour()
+        {
+            BoxColour colour = BoxColourSet.Named(MachinesMenu.Service.Store.Data, BoxColourSet.SettingsBox, null);
+            if (colour == null)
+            {
+                _root.ClearValue(MenuBoxes.BoxFillProperty);
+                _root.ClearValue(MenuBoxes.BoxLineProperty);
+                _headingBrush = null;
+                return;
+            }
+            var (back, line, text) = MachinesPanel.IsDark() ? colour.Dark : colour.Light;
+            Brush Of(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            MenuBoxes.SetBoxFill(_root, Of(back));
+            MenuBoxes.SetBoxLine(_root, Of(line));
+            _headingBrush = Of(text);
+        }
 
         /// <summary>Opens or closes the menu (the Settings menu's key, 1906A).</summary>
         public void Toggle(Action open)
@@ -131,6 +157,7 @@ namespace Roda.MenuBar
             PartsRead -= OnPartsRead;
             PartsRead += OnPartsRead;
             StartReadingWindowsLines();
+            ApplyBoxColour();
             Build(keepSearch: false);   // the search line starts empty each time, as the Programs menu's does
             // after the menu has taken the keyboard, so typing right after opening lands in the search line
             _root.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
@@ -242,55 +269,129 @@ namespace Roda.MenuBar
             }
             _results.Clear();
             _lines.Clear();
-            _pinLines.Clear();
+            _band = null;
             EndPinDrag();
 
             if (!reuse) _root.Items.Add(_searchLine = SearchLine(typed));
 
             if (_shellMode)
             {
-                Add(Note(ShellReason));
+                MenuItem note = Note(ShellReason);
+                MenuBoxes.SetPlain(note, true);   // across the top, over all the columns (2049A)
+                Add(note);
             }
 
             BuildPins();
 
-            // the twelve categories, then Control Panel and Windows tools (2041C)
-            foreach (SettingsPage p in SettingsMenuRules.Visible(WindowsSettingsPages.All, _parts))
+            // one box per category in Windows' order (3002A), then the Classic box (3082B)
+            foreach (SettingsPage category in SettingsMenuRules.BoxCategories(WindowsSettingsPages.All, _parts))
             {
-                if (p.Kind == SettingsPageKind.ControlPanel) Add(new Separator());
-                Add(Line(p, top: true, pinnedLine: false));
+                List<SettingsPage> pages = SettingsMenuRules.Visible(category.Children, _parts).ToList();
+                bool folded = SettingsMenuRules.IsFolded(_settings.SettingsMenuFolded, category.Id);
+                Add(Heading(category.Id, category.Name, category.Glyph, pages.Count, folded));
+                if (folded) continue;
+                if (SettingsMenuRules.HasOverview(category)) Add(Line(category, "Overview"));
+                foreach (SettingsPage page in pages) Add(Line(page));
+            }
+            List<SettingsPage> classic = SettingsMenuRules.Visible(WindowsSettingsPages.All, _parts)
+                .Where(p => p.Kind == SettingsPageKind.ControlPanel || p.Kind == SettingsPageKind.WindowsTools).ToList();
+            if (classic.Count > 0)
+            {
+                bool folded = SettingsMenuRules.IsFolded(_settings.SettingsMenuFolded, ClassicId);
+                Add(Heading(ClassicId, "Classic", null, classic.Count, folded));
+                if (!folded) foreach (SettingsPage page in classic) Add(Line(page));
             }
 
             if (typed.Length > 0) ShowResults();
         }
 
-        private readonly List<UIElement> _pinLines = new List<UIElement>();
+        private const string ClassicId = "classic";
 
-        /// <summary>Your pins (2047A), with a separator under them, right after the search line and the note. Built
-        /// again in place when the pins change, so the rest of the menu (and any submenu open in it) stays.</summary>
+        /// <summary>The heading of a box (3085B): a click on it folds the box to its heading and count, and opens it again; the
+        /// folds are kept in the settings.</summary>
+        private Separator Heading(string id, string title, string glyph, int count, bool folded)
+        {
+            var heading = new Separator();
+            MenuBoxes.SetTitle(heading, title);
+            MenuBoxes.SetGlyph(heading, string.IsNullOrEmpty(glyph) ? null : glyph);
+            MenuBoxes.SetCount(heading, count.ToString());
+            MenuBoxes.SetFoldable(heading, true);
+            MenuBoxes.SetFolded(heading, folded);
+            if (_headingBrush != null) MenuBoxes.SetHeadingBrush(heading, _headingBrush);
+            heading.ToolTip = folded ? "Show the lines" : "Fold the box";
+            heading.MouseLeftButtonUp += (s, e) =>
+            {
+                e.Handled = true;
+                _settings.SettingsMenuFolded = SettingsMenuRules.ToggleFold(_settings.SettingsMenuFolded, id);
+            };
+            return heading;
+        }
+
+        private UIElement _band;
+
+        /// <summary>Your pins (2047A) as a band of small buttons under the search line (3083B), shown only when something is
+        /// pinned. Built again in place when the pins change, so the rest of the menu (and any submenu open in it) stays.</summary>
         private void BuildPins()
         {
-            foreach (UIElement old in _pinLines)
+            if (_band != null)
             {
-                _root.Items.Remove(old);
-                _lines.Remove(old);
+                _root.Items.Remove(_band);
+                _lines.Remove(_band);
+                _band = null;
             }
-            _pinLines.Clear();
             EndPinDrag();
 
-            int at = 1 + (_shellMode ? 1 : 0);
             List<SettingsPage> pinned = SettingsMenuRules.PinnedPages(_settings.SettingsMenuPins, WindowsSettingsPages.Find, _parts);
-            foreach (SettingsPage p in pinned) _pinLines.Add(Line(p, top: true, pinnedLine: true));
-            if (pinned.Count > 0) _pinLines.Add(new Separator());
+            if (pinned.Count == 0) return;
+
+            var buttons = new WrapPanel { Orientation = Orientation.Horizontal };
+            var label = new TextBlock { Text = "Pinned", FontSize = 11, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0) };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            buttons.Children.Add(label);
+            foreach (SettingsPage p in pinned) buttons.Children.Add(PinButton(p));
+            var band = new MenuItem { Header = buttons, StaysOpenOnClick = true, Focusable = false };
+            MenuBoxes.SetPlain(band, true);
+            band.Margin = new Thickness(-9, 0, 0, 0);   // in line with the boxes' edge, as the search line
+            band.SetValue(TextBlock.FontWeightProperty, FontWeights.Normal);
+            _band = band;
 
             bool searching = (_search?.Text ?? "").Trim().Length > 0;
-            foreach (UIElement line in _pinLines)
+            band.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
+            int at = 1 + (_shellMode ? 1 : 0);
+            _lines.Insert(Math.Min(at - 1, _lines.Count), band);
+            _root.Items.Insert(Math.Min(at, _root.Items.Count), band);
+        }
+
+        /// <summary>A small button, a bordered word: flat at rest, raised under the pointer (2590A as the bars have it).</summary>
+        private static Border Word(string text, bool star)
+        {
+            var content = new StackPanel { Orientation = Orientation.Horizontal };
+            if (star)
             {
-                line.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
-                _lines.Insert(Math.Min(at - 1, _lines.Count), line);
-                _root.Items.Insert(Math.Min(at, _root.Items.Count), line);
-                at++;
+                var mark = new TextBlock { Text = "★", Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
+                mark.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
+                content.Children.Add(mark);
             }
+            content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+            var button = new Border
+            {
+                Child = content, BorderThickness = new Thickness(1), Padding = new Thickness(9, 2, 9, 2), Margin = new Thickness(0, 0, 6, 4),
+                Background = Brushes.Transparent, Cursor = Cursors.Hand,
+            };
+            button.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            button.MouseEnter += (s, e) => button.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+            button.MouseLeave += (s, e) => button.Background = Brushes.Transparent;
+            return button;
+        }
+
+        private Border PinButton(SettingsPage page)
+        {
+            Border button = Word(page.Name, star: true);
+            button.Tag = page;
+            Grey(button, page);
+            button.ContextMenu = PinMenu(page, pinnedLine: true);
+            MakeDraggable(button, page);
+            return button;
         }
 
         private void Add(UIElement element)
@@ -346,7 +447,18 @@ namespace Roda.MenuBar
             box.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             TextBox search = _search;
             box.PreviewMouseLeftButtonDown += (s, e) => { if (!search.IsMouseOver) { search.Focus(); e.Handled = true; } };
-            var grid = new Grid();
+            // 3002A: Home, which is only a link, is a button at the right of the search line
+            SettingsPage home = WindowsSettingsPages.Find("home");
+            Border homeButton = Word("Home", star: false);
+            homeButton.Margin = new Thickness(0, 1, 8, 4);
+            homeButton.VerticalAlignment = VerticalAlignment.Center;
+            homeButton.Height = 30;
+            homeButton.Child.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            Grey(homeButton, home);
+            homeButton.MouseLeftButtonUp += (s, e) => { e.Handled = true; Launch(home); };
+            var grid = new DockPanel();
+            DockPanel.SetDock(homeButton, Dock.Right);
+            grid.Children.Add(homeButton);
             grid.Children.Add(box);
             _search.TextChanged += (s, e) => ShowResults();
             _search.PreviewKeyDown += OnSearchKey;
@@ -362,7 +474,7 @@ namespace Roda.MenuBar
             switch (e.Key)
             {
                 case Key.Enter:
-                    MenuItem first = _results.FirstOrDefault(r => r.IsEnabled && r.Tag is SettingsPage);
+                    MenuItem first = _results.OfType<MenuItem>().FirstOrDefault(r => r.IsEnabled && r.Tag is SettingsPage);
                     if (first != null)
                     {
                         e.Handled = true;
@@ -389,15 +501,22 @@ namespace Roda.MenuBar
             if (_search == null) return;
             string typed = _search.Text ?? "";
             _searchHint.Visibility = typed.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-            foreach (MenuItem r in _results) _root.Items.Remove(r);
+            foreach (UIElement r in _results) _root.Items.Remove(r);
             _results.Clear();
 
             bool searching = typed.Trim().Length > 0;
             foreach (UIElement line in _lines) line.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
             if (!searching) return;
 
+            // 3084A: the boxes give way to one "Results" box, best match first, each with its place
             int at = 1;
             List<SettingsSearchHit> hits = SettingsMenuRules.Search(WindowsSettingsPages.All, typed, _parts);
+            var heading = new Separator();
+            MenuBoxes.SetTitle(heading, "Results");
+            MenuBoxes.SetCount(heading, hits.Count.ToString());
+            if (_headingBrush != null) MenuBoxes.SetHeadingBrush(heading, _headingBrush);
+            _results.Add(heading);
+            _root.Items.Insert(at++, heading);
             foreach (SettingsSearchHit hit in hits)
             {
                 MenuItem item = ResultLine(hit.Page);
@@ -431,16 +550,16 @@ namespace Roda.MenuBar
             return item;
         }
 
-        /// <summary>One line: a plain line for a page, a submenu for a page with sub-pages (the page itself first,
-        /// 2042B), a category or one of the read submenus.</summary>
-        private MenuItem Line(SettingsPage page, bool top, bool pinnedLine)
+        /// <summary>One line in a box: a plain line for a page, a fly-out for a page with sub-pages (the page itself first,
+        /// 2042B, 3081A) or one of the read submenus; <paramref name="name"/> replaces the page's own name (3080A's "Overview").</summary>
+        private MenuItem Line(SettingsPage page, string name = null)
         {
-            var item = new MenuItem { Header = Header(page, top, pinnedLine), Tag = page };
+            var item = new MenuItem { Header = new TextBlock { Text = name ?? page.Name, VerticalAlignment = VerticalAlignment.Center }, Tag = page };
             item.SetValue(TextBlock.FontWeightProperty, FontWeights.Normal);
             Grey(item, page);
-            item.ContextMenu = PinMenu(page, pinnedLine);
+            item.ContextMenu = PinMenu(page, pinnedLine: false);
 
-            if (page.HasChildren)
+            if (page.HasChildren && name == null)
             {
                 item.Items.Add(new MenuItem());   // filled on opening, so a long menu builds only what is looked at
                 item.SubmenuOpened += (s, e) =>
@@ -453,8 +572,6 @@ namespace Roda.MenuBar
             {
                 item.Click += (s, e) => { if (e.OriginalSource == item) Launch(page); };
             }
-
-            if (pinnedLine) MakeDraggable(item, page);
             return item;
         }
 
@@ -485,33 +602,16 @@ namespace Roda.MenuBar
             }
             foreach (SettingsPage child in SettingsMenuRules.Visible(page.Children, _parts))
             {
-                item.Items.Add(Line(child, top: false, pinnedLine: false));
+                item.Items.Add(Line(child));
             }
         }
 
-        private object Header(SettingsPage page, bool top, bool pinnedLine)
-        {
-            var text = new TextBlock { Text = page.Name, VerticalAlignment = VerticalAlignment.Center };
-            if (!top) return text;
-            // Windows' own category icons at the top level, in the highlight colour (2051A); a pinned page shows a star
-            string glyph = page.Glyph ?? (pinnedLine ? "" : null);
-            var panel = new StackPanel { Orientation = Orientation.Horizontal };
-            var mark = new TextBlock
-            {
-                Text = glyph ?? "", FontFamily = new FontFamily(GlyphFont), FontSize = 14, Width = 16,
-                VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
-            };
-            mark.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
-            panel.Children.Add(mark);
-            panel.Children.Add(text);
-            return panel;
-        }
-
         /// <summary>2049A: Windows Settings' lines are greyed while Roda is the shell, with the reason on hover.</summary>
-        private void Grey(MenuItem item, SettingsPage page)
+        private void Grey(FrameworkElement item, SettingsPage page)
         {
             if (!_shellMode || !page.NeedsWindowsSettings) return;
             item.IsEnabled = false;
+            if (!(item is MenuItem)) item.Opacity = 0.5;
             item.ToolTip = ShellReason;
             ToolTipService.SetShowOnDisabled(item, true);
         }
@@ -520,8 +620,9 @@ namespace Roda.MenuBar
 
         private ContextMenu PinMenu(SettingsPage page, bool pinnedLine)
         {
-            var menu = new ContextMenu();
             bool pinned = SettingsMenuRules.IsPinned(_settings.SettingsMenuPins, page.Id);
+            if (!pinned && page.Target == null) return null;   // a group such as App permissions opens nothing, so a button for it would be dead
+            var menu = new ContextMenu();
             var item = new MenuItem { Header = pinned ? "Unpin" : "Pin to top" };
             item.Click += (s, e) =>
             {
@@ -532,22 +633,23 @@ namespace Roda.MenuBar
             menu.Items.Add(item);
             if (pinnedLine)
             {
-                menu.Items.Add(new MenuItem { Header = "Drag a pinned line to move it", IsEnabled = false });
+                menu.Items.Add(new MenuItem { Header = "Drag a pinned button to move it", IsEnabled = false });
             }
             return menu;
         }
 
-        // Drag to order (2047A) inside the menu: press on a pinned line, move, let go on another pinned line. Windows'
-        // drag and drop is not used: it takes the mouse from the menu, and a menu that loses the mouse closes.
-        private void MakeDraggable(MenuItem item, SettingsPage page)
+        // Drag to order (2047A) inside the menu: press on a pinned button, move, let go on another pinned button (left or
+        // right of it). Windows' drag and drop is not used: it takes the mouse from the menu, and a menu that loses the
+        // mouse closes. A press that is not a drag opens the page.
+        private void MakeDraggable(FrameworkElement button, SettingsPage page)
         {
-            item.PreviewMouseLeftButtonDown += (s, e) =>
+            button.PreviewMouseLeftButtonDown += (s, e) =>
             {
                 _dragStart = e.GetPosition(_root);
-                _dragItem = item;
+                _dragItem = button;
                 _dragging = false;
             };
-            item.PreviewMouseMove += (s, e) =>
+            button.PreviewMouseMove += (s, e) =>
             {
                 if (_dragItem == null || _dragStart == null) return;
                 if (e.LeftButton != MouseButtonState.Pressed) { EndPinDrag(); return; }
@@ -556,21 +658,24 @@ namespace Roda.MenuBar
                 if (Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance * 2 &&
                     Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance * 2) return;
                 _dragging = true;
-                if (_dragItem.IsSubmenuOpen) _dragItem.IsSubmenuOpen = false;
                 _dragItem.Opacity = 0.5;
-                _root.Cursor = Cursors.SizeNS;
+                _root.Cursor = Cursors.SizeWE;
             };
-            item.PreviewMouseLeftButtonUp += (s, e) =>
+            button.PreviewMouseLeftButtonUp += (s, e) =>
             {
-                if (_dragItem == null) return;
-                bool dragged = _dragging;
-                string draggedId = (_dragItem.Tag as SettingsPage)?.Id;
+                e.Handled = true;
+                bool dragged = _dragItem != null && _dragging;
+                string draggedId = (_dragItem?.Tag as SettingsPage)?.Id;
+                bool pressedHere = _dragItem == button;
                 EndPinDrag();
-                if (!dragged) return;   // a plain click: the line opens as usual
-                e.Handled = true;       // a drop never opens the line it lands on
-                bool lowerHalf = e.GetPosition(item).Y > item.ActualHeight / 2;
+                if (!dragged)
+                {
+                    if (pressedHere) Launch(page);
+                    return;
+                }
+                bool rightHalf = e.GetPosition(button).X > button.ActualWidth / 2;
                 string[] pins = _settings.SettingsMenuPins;
-                string[] moved = SettingsMenuRules.DropPin(pins, draggedId, page.Id, lowerHalf);
+                string[] moved = SettingsMenuRules.DropPin(pins, draggedId, page.Id, rightHalf);
                 if (!moved.SequenceEqual(pins, StringComparer.OrdinalIgnoreCase)) _settings.SettingsMenuPins = moved;
             };
         }
@@ -628,13 +733,20 @@ namespace Roda.MenuBar
                     if (!_root.IsSubmenuOpen) throw new ArgumentException("settingsmenu type: open the menu first.");
                     _search.Text = text ?? "";
                     break;
+                case "fold":
+                    // folds or unfolds the box of the category (or "Classic") named text, as a click on its heading does
+                    SettingsPage target = WindowsSettingsPages.Find(text) ?? WindowsSettingsPages.All.FirstOrDefault(p => string.Equals(p.Name, text, StringComparison.OrdinalIgnoreCase));
+                    string id = string.Equals(text, "Classic", StringComparison.OrdinalIgnoreCase) ? ClassicId : target?.Id
+                        ?? throw new ArgumentException($"settingsmenu fold: no box \"{text}\".");
+                    _settings.SettingsMenuFolded = SettingsMenuRules.ToggleFold(_settings.SettingsMenuFolded, id);
+                    break;
                 case "submenu":
                     MenuItem line = _root.Items.OfType<MenuItem>()
                         .FirstOrDefault(i => i.Visibility == Visibility.Visible && i.Tag is SettingsPage p && string.Equals(p.Name, text, StringComparison.OrdinalIgnoreCase))
                         ?? throw new ArgumentException($"settingsmenu submenu: no top-level line \"{text}\".");
                     line.IsSubmenuOpen = true;
                     break;
-                default: throw new ArgumentException("settingsmenu: open, close, state, type or submenu.");
+                default: throw new ArgumentException("settingsmenu: open, close, state, type, fold or submenu.");
             }
             long hwnd = 0;
             if (_root.IsSubmenuOpen && _root.Items.Count > 0 && _root.Items[0] is Visual first &&
@@ -665,7 +777,7 @@ namespace Roda.MenuBar
 
         private static string Describe(UIElement e)
         {
-            if (e is Separator) return "-";
+            if (e is Separator s) return MenuBoxes.GetTitle(s) == null ? "-" : "## " + MenuBoxes.GetTitle(s) + (MenuBoxes.GetFolded(s) ? " [folded]" : "") + " (" + MenuBoxes.GetCount(s) + ")";
             if (!(e is MenuItem i)) return "?";
             string name = i.Tag is SettingsPage p ? p.Name : TextOf(i.Header);
             if (i.Tag is SettingsPage page && page.Path.Length > 0 && i.Header is StackPanel sp && sp.Orientation == Orientation.Vertical) name += " (" + page.Path + ")";
@@ -678,7 +790,9 @@ namespace Roda.MenuBar
         {
             if (header is string s) return s;
             if (header is TextBlock tb) return tb.Text;
-            if (header is Panel panel) return panel.Children.OfType<Border>().Any() ? "(search line)" : string.Join(" ", panel.Children.OfType<TextBlock>().Select(t => t.Text));
+            if (header is WrapPanel band) return "(pinned: " + string.Join(", ", band.Children.OfType<Border>().Select(b => (b.Tag as SettingsPage)?.Name)) + ")";
+            if (header is DockPanel) return "(search line, Home)";
+            if (header is Panel panel) return string.Join(" ", panel.Children.OfType<TextBlock>().Select(t => t.Text));
             return "";
         }
     }

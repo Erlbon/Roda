@@ -26,11 +26,12 @@ namespace Roda.MenuBar
             panel.Children.Add(new TextBlock { Text = L("Box colours"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
             panel.Children.Add(new TextBlock
             {
-                Text = L("The colour of each box in the Machines panel, and one colour for the boxes of the Programs menu. The heading keeps the box's name in words, so colour is never the only sign."),
+                Text = L("The colour of each box in the Machines panel, and one colour each for the boxes of the Programs menu and of the Settings menu. The heading keeps the box's name in words, so colour is never the only sign."),
                 TextWrapping = TextWrapping.Wrap, MaxWidth = 460, Opacity = 0.8, Margin = new Thickness(0, 0, 0, 6),
             });
             var boxes = Boxes.Select(k => (Key: k.ToString(), Label: MachinesPanelModel.HeadingOf(k)))
-                .Append((BoxColourSet.ProgramsBox, L("Programs menu")));
+                .Append((BoxColourSet.ProgramsBox, L("Programs menu")))
+                .Append((BoxColourSet.SettingsBox, L("Settings menu")));
             foreach (var (key, label) in boxes)
             {
                 var box = key;

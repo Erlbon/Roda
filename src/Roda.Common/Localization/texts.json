@@ -4371,7 +4371,7 @@
   "Rose": "Rosa",
   "Server": "Server",
   "Teal": "Blågrønn",
-  "The colour of each box in the Machines panel, and one colour for the boxes of the Programs menu. The heading keeps the box's name in words, so colour is never the only sign.": "Fargen på hver boks i Maskin-panelet, og én farge for boksene i Programmer-menyen. Overskriften har boksens navn i ord, så farge er aldri det eneste tegnet.",
+  "The colour of each box in the Machines panel, and one colour each for the boxes of the Programs menu and of the Settings menu. The heading keeps the box's name in words, so colour is never the only sign.": "Fargen på hver boks i Maskin-panelet, og én farge hver for boksene i Programmer-menyen og Innstillingsmenyen. Overskriften har boksens navn i ord, så farge er aldri det eneste tegnet.",
   "Type the server's address.": "Skriv inn serverens adresse.",
   "Use {0} for every {1} entry": "Bruk {0} for alle {1}-oppføringer",
   "Your own labels, separated by commas (for example Work, Home lab)": "Dine egne merker, adskilt med komma (for eksempel Jobb, Hjemmelab)",

@@ -105,6 +105,14 @@ namespace Roda.Common
             set => Set(ref _settingsMenuPins, value ?? new string[0]);
         }
 
+        // 3085B: the Settings menu's boxes folded to their heading (WindowsSettingsPages ids); all start open.
+        private string[] _settingsMenuFolded = new string[0];
+        public string[] SettingsMenuFolded
+        {
+            get => _settingsMenuFolded;
+            set => Set(ref _settingsMenuFolded, value ?? new string[0]);
+        }
+
         #endregion
 
         #region Programs menu (11 Dec 2026)
