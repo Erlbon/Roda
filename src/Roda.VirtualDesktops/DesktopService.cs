@@ -33,10 +33,17 @@ namespace Roda.VirtualDesktops
 
         private IDesktopBackend _backend;
         private IVirtualDesktopManager _public;
+        // the reading thread's own connection: a COM object belongs to the thread that made it
+        private IDesktopBackend _readerBackend;
+        private IVirtualDesktopManager _readerPublic;
+        private readonly DesktopReader _reader;
         private readonly DispatcherTimer _timer;
         private List<DesktopInfo> _desktops = new List<DesktopInfo>();
         private string _signature = "";
         private DateTime _retryAt = DateTime.MinValue;
+        // Explorer's desktop service answers a while after its taskbar is there: after falling back to the
+        // published part, the full interface is asked again for about a minute
+        private int _fullTries;
 
         /// <summary>The list, the current desktop or a name changed. Raised on the UI thread.</summary>
         public event EventHandler Changed;
@@ -53,6 +60,7 @@ namespace Roda.VirtualDesktops
 
         private DesktopService()
         {
+            _reader = new DesktopReader(Dispatcher.CurrentDispatcher, ReadOnReader, ApplyFromReader, Lost);
             Connect();
             Read(force: true);
             // 2692A (11 Dec 2026): the list is read when the window in front changes (a switch of desktop brings another
@@ -60,7 +68,7 @@ namespace Roda.VirtualDesktops
             // gives no event (a desktop made or renamed in Task View). It was every 300 ms. Windows' documented
             // WinEvent only; the hook stays for the life of the process.
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
-            _timer.Tick += (s, e) => Read(force: false);
+            _timer.Tick += (s, e) => OnTimer();
             _timer.Start();
             try
             {
@@ -82,18 +90,14 @@ namespace Roda.VirtualDesktops
         private void OnForegroundEvent(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
         {
             (AppDomain.CurrentDomain.GetData("RodaWakeCount") as Action<string>)?.Invoke("winevent DesktopService 0x" + evt.ToString("X4"));   // W10 diagnostic
-            Read(force: false);
+            _reader.Request();
         }
 
         private void Connect()
         {
             _backend = null;
             _public = null;
-            try
-            {
-                Type t = Type.GetTypeFromCLSID(Clsid.VirtualDesktopManager, throwOnError: false);
-                if (t != null) _public = (IVirtualDesktopManager)Activator.CreateInstance(t);
-            }
+            try { _public = NewPublished(); }
             catch (Exception ex) { LastProblem = "published interface: " + ex.Message; }
 
             if (!ExplorerRuns())
@@ -101,31 +105,52 @@ namespace Roda.VirtualDesktops
                 LastProblem = "Explorer is not running";
                 return;
             }
+            if (TryFull()) return;
+            Debug.WriteLine("Virtual desktops: the full interface is not available, using the published part: " + LastProblem);
+            _backend = _public != null ? new PublicBackend(() => CurrentFromWindows(_public)) : null;
+            _fullTries = 30;
+        }
+
+        private bool TryFull()
+        {
             try
             {
                 _backend = new InternalBackend();
                 LastProblem = null;
+                return true;
             }
             catch (Exception ex)
             {
                 LastProblem = $"Windows build {WindowsBuild}: " + ex.Message;
-                Debug.WriteLine("Virtual desktops: the full interface is not available, using the published part: " + ex.Message);
-                _backend = _public != null ? new PublicBackend(CurrentFromWindows) : null;
+                return false;
             }
         }
 
-        /// <summary>The current desktop through the published interface: the desktop of the first window on it.</summary>
-        private Guid? CurrentFromWindows()
+        private void OnTimer()
         {
-            if (_public == null) return null;
+            if (_backend == null) { Read(force: false); return; }
+            if (Reach == DesktopReach.Limited && _fullTries-- > 0) TryFull();
+            _reader.Request();
+        }
+
+        private static IVirtualDesktopManager NewPublished()
+        {
+            Type t = Type.GetTypeFromCLSID(Clsid.VirtualDesktopManager, throwOnError: false);
+            return t != null ? (IVirtualDesktopManager)Activator.CreateInstance(t) : null;
+        }
+
+        /// <summary>The current desktop through the published interface: the desktop of the first window on it.</summary>
+        private static Guid? CurrentFromWindows(IVirtualDesktopManager published)
+        {
+            if (published == null) return null;
             Guid? found = null;
             Win32.EnumWindows((h, l) =>
             {
                 try
                 {
                     if (!Win32.IsWindowVisible(h) || Cloaked(h) != 0 || Win32.GetWindowTextLength(h) == 0) return true;
-                    if (_public.IsWindowOnCurrentVirtualDesktop(h, out int on) >= 0 && on != 0
-                        && _public.GetWindowDesktopId(h, out Guid id) >= 0 && id != Guid.Empty)
+                    if (published.IsWindowOnCurrentVirtualDesktop(h, out int on) >= 0 && on != 0
+                        && published.GetWindowDesktopId(h, out Guid id) >= 0 && id != Guid.Empty)
                     {
                         found = id;
                         return false;
@@ -149,8 +174,11 @@ namespace Roda.VirtualDesktops
         /// <summary>Reads Windows' state again now (also after an action, so the bars follow at once).</summary>
         public void Refresh() => Read(force: true);
 
+        /// <summary>Reads on the UI thread: at start, after Roda's own actions and to connect again. What happens by
+        /// itself (the window in front, the timer) is read by <see cref="_reader"/>.</summary>
         private void Read(bool force)
         {
+            _reader.Discard();
             if (_backend == null)
             {
                 if (DateTime.UtcNow < _retryAt) return;
@@ -162,24 +190,58 @@ namespace Roda.VirtualDesktops
                     return;
                 }
             }
+            try { Apply(_backend.Read(), force); }
+            catch (Exception ex) { Lost(ex); }
+        }
+
+        private List<DesktopInfo> ReadOnReader()
+        {
+            DesktopReach reach = Reach;
+            if (reach == DesktopReach.None) return null;
             try
             {
-                List<DesktopInfo> list = _backend.Read();
-                string sig = DesktopLogic.Signature(list);
-                if (sig == _signature && !force) return;
-                bool changed = sig != _signature;
-                _desktops = list;
-                _signature = sig;
-                if (changed) Changed?.Invoke(this, EventArgs.Empty);
+                if (_readerBackend?.Reach != reach)
+                {
+                    if (reach == DesktopReach.Full) _readerBackend = new InternalBackend();
+                    else
+                    {
+                        _readerPublic = NewPublished();
+                        _readerBackend = new PublicBackend(() => CurrentFromWindows(_readerPublic));
+                    }
+                }
+                return _readerBackend.Read();
             }
-            catch (Exception ex)
+            catch
             {
-                // Explorer restarted (the connection is gone) or Windows changed underneath: connect again soon
-                Debug.WriteLine("Virtual desktops: reading failed, connecting again: " + ex.Message);
-                LastProblem = ex.Message;
-                _backend = null;
-                _retryAt = DateTime.UtcNow.AddSeconds(2);
+                _readerBackend = null;
+                throw;
             }
+        }
+
+        private void ApplyFromReader(List<DesktopInfo> list)
+        {
+            // as in Read: a listener that fails must not end Roda
+            try { Apply(list, force: false); }
+            catch (Exception ex) { Lost(ex); }
+        }
+
+        private void Apply(List<DesktopInfo> list, bool force)
+        {
+            string sig = DesktopLogic.Signature(list);
+            if (sig == _signature && !force) return;
+            bool changed = sig != _signature;
+            _desktops = list;
+            _signature = sig;
+            if (changed) Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Explorer restarted (the connection is gone) or Windows changed underneath: connect again soon.</summary>
+        private void Lost(Exception ex)
+        {
+            Debug.WriteLine("Virtual desktops: reading failed, connecting again: " + ex.Message);
+            LastProblem = ex.Message;
+            _backend = null;
+            _retryAt = DateTime.UtcNow.AddSeconds(2);
         }
 
         private T Try<T>(Func<IDesktopBackend, T> action, T fallback, string what)
