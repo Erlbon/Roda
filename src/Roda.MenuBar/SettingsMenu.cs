@@ -791,7 +791,7 @@ namespace Roda.MenuBar
             if (header is string s) return s;
             if (header is TextBlock tb) return tb.Text;
             if (header is WrapPanel band) return "(pinned: " + string.Join(", ", band.Children.OfType<Border>().Select(b => (b.Tag as SettingsPage)?.Name)) + ")";
-            if (header is DockPanel) return "(search line, Home)";
+            if (header is DockPanel) return "(search line)";
             if (header is Panel panel) return string.Join(" ", panel.Children.OfType<TextBlock>().Select(t => t.Text));
             return "";
         }
