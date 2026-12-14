@@ -8,7 +8,7 @@ namespace Roda.Settings.Tests
     {
         // 2553A (10 Dec 2026): the status panel's three buttons start just left of the panel's own button
         // 1643A (13 Dec 2026): Clipboard sits after Mouse in the desktop build
-        private const string Def = "Tray;Camera;Volume;Battery;Bluetooth;Brightness;WiFi;Keyboard;Mouse;Clipboard;Search;LightDark;Timers;Dnd;ActionCentre";   // 2630C (10 Dec 2026): no Clock in the desktop build
+        private const string Def = "Tray;Camera;Volume;Battery;Bluetooth;Brightness;WiFi;Keyboard;Mouse;Clipboard;Search;LightDark;Timers;Dnd;Presenting;ActionCentre";   // 2630C (10 Dec 2026): no Clock in the desktop build
 
         [Fact]
         public void Empty_order_is_the_default()
@@ -22,7 +22,7 @@ namespace Roda.Settings.Tests
             var order = MenuBarItemOrder.Parse("Search;Bogus;Clock;Tray");
             // Search, then the panel's three buttons and the status panel's button (last by default) follow Search;
             // Camera..Keyboard follow Tray. A saved "Clock" is dropped like any unknown id (2630C, 10 Dec 2026).
-            Assert.Equal("Search;LightDark;Timers;Dnd;ActionCentre;Tray;Camera;Volume;Battery;Bluetooth;Brightness;WiFi;Keyboard;Mouse;Clipboard",
+            Assert.Equal("Search;LightDark;Timers;Dnd;Presenting;ActionCentre;Tray;Camera;Volume;Battery;Bluetooth;Brightness;WiFi;Keyboard;Mouse;Clipboard",
                 MenuBarItemOrder.Format(order));
         }
 
@@ -31,7 +31,7 @@ namespace Roda.Settings.Tests
         {
             // a saved order with the status panel's button moved left of the search box (as 1901C allows)
             var order = MenuBarItemOrder.Parse("Tray;Camera;Volume;Battery;Bluetooth;Brightness;WiFi;Keyboard;Clock;ActionCentre;Search");
-            Assert.Equal("Tray;Camera;Volume;Battery;Bluetooth;Brightness;WiFi;Keyboard;Mouse;Clipboard;ActionCentre;Search;LightDark;Timers;Dnd",
+            Assert.Equal("Tray;Camera;Volume;Battery;Bluetooth;Brightness;WiFi;Keyboard;Mouse;Clipboard;ActionCentre;Search;LightDark;Timers;Dnd;Presenting",
                 MenuBarItemOrder.Format(order));
         }
 
@@ -40,9 +40,9 @@ namespace Roda.Settings.Tests
         {
             Assert.StartsWith("Camera;Tray;", MenuBarItemOrder.Move("", "Camera", -1));
             Assert.StartsWith("Tray;", MenuBarItemOrder.Move("", "Tray", -1));
-            Assert.EndsWith("Clipboard;LightDark;Search;Timers;Dnd;ActionCentre", MenuBarItemOrder.Move("", "Search", 1));
-            Assert.EndsWith("Keyboard;Clipboard;Mouse;Search;LightDark;Timers;Dnd;ActionCentre", MenuBarItemOrder.Move("", "Mouse", 1));
-            Assert.EndsWith("Dnd;ActionCentre", MenuBarItemOrder.Move("", "ActionCentre", 1));   // already last
+            Assert.EndsWith("Clipboard;LightDark;Search;Timers;Dnd;Presenting;ActionCentre", MenuBarItemOrder.Move("", "Search", 1));
+            Assert.EndsWith("Keyboard;Clipboard;Mouse;Search;LightDark;Timers;Dnd;Presenting;ActionCentre", MenuBarItemOrder.Move("", "Mouse", 1));
+            Assert.EndsWith("Dnd;Presenting;ActionCentre", MenuBarItemOrder.Move("", "ActionCentre", 1));   // already last
         }
 
         [Fact]

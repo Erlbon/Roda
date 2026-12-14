@@ -24,15 +24,22 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(AlertDecision.Show, DndPolicy.Decide(A(AlertUrgency.Urgent), s));
         }
 
-        [Theory]
-        [InlineData(true, false)]
-        [InlineData(false, true)]
-        public void Automatic_urgentToastsOnlyIfAllowed(bool fullscreen, bool sharing)
+        [Fact]
+        public void Fullscreen_urgentToastsOnlyIfAllowed()
         {
-            var s = new DndState { Fullscreen = fullscreen, ScreenSharing = sharing };
+            var s = new DndState { Fullscreen = true };
             Assert.Equal(AlertDecision.Toast, DndPolicy.Decide(A(AlertUrgency.Urgent, toast: true), s));
             Assert.Equal(AlertDecision.Hold, DndPolicy.Decide(A(AlertUrgency.Urgent, toast: false), s));
             Assert.Equal(AlertDecision.Hold, DndPolicy.Decide(A(AlertUrgency.Normal, toast: true), s));
+        }
+
+        [Fact]
+        public void Presenting_noAlertShowsAsText_3055A()
+        {
+            var s = new DndState { Presenting = true, Fullscreen = true };
+            var red = new Alert { Title = "t", Urgency = AlertUrgency.Urgent, Colour = AlertColour.Red, MayToastOverFullscreen = true };
+            Assert.Equal(AlertDecision.Hold, DndPolicy.Decide(red, s));
+            Assert.Equal(AlertDecision.Hold, DndPolicy.Decide(A(AlertUrgency.Urgent), new DndState { Presenting = true }));
         }
 
         [Fact]
@@ -165,6 +172,33 @@ namespace Roda.ActionCentre.Tests
 
             c.SetFullscreen(false);
             Assert.Equal(0, c.HeldCount);
+        }
+
+        [Fact]
+        public void Mark_blueForAnAlert_redWhenUrgent_goesWhenSeen_3054A()
+        {
+            AlertCenter c = Make();
+            Assert.Equal(AlertMark.None, c.Mark);
+
+            c.Post(A("update"));
+            Assert.Equal(AlertMark.Waiting, c.Mark);
+            c.Post(A("Roda started again", AlertUrgency.Urgent));
+            Assert.Equal(AlertMark.Urgent, c.Mark);
+
+            c.MarkSeen();
+            Assert.Equal(AlertMark.None, c.Mark);
+            c.Post(A("later"));
+            Assert.Equal(AlertMark.Waiting, c.Mark);
+        }
+
+        [Fact]
+        public void Mark_countsAlertsHeldBackByPresenting()
+        {
+            AlertCenter c = Make();
+            c.SetPresenting(true);
+            Alert a = c.Post(A("disk red", AlertUrgency.Urgent));
+            Assert.True(a.Held);
+            Assert.Equal(AlertMark.Urgent, c.Mark);
         }
 
         [Fact]

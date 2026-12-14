@@ -226,8 +226,10 @@ namespace Roda
                 else Log($"Roda ended unexpectedly (exit code 0x{code:X8}): starting it again.");
                 try
                 {
-                    // /restart=true: no second run of the startup programs, and no second watchdog
-                    string args = safe ? "/restart=true " + SafeMode.Argument : "/restart=true";
+                    // /restart=true: no second run of the startup programs, and no second watchdog. The unexpected end tells
+                    // the new copy so (3057A); a start from the rescue panel does not.
+                    string args = safe ? "/restart=true " + SafeMode.Argument
+                        : step == WatchdogStep.Explorer ? "/restart=true" : "/restart=true " + RestartGuard.AfterErrorArgument;
                     using var started = Process.Start(new ProcessStartInfo(ExePath, args) { UseShellExecute = false });
                     if (started == null) throw new InvalidOperationException("no process");
                     shell = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, started.Id);

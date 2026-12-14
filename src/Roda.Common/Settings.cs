@@ -598,6 +598,14 @@ namespace Roda.Common
             set => Set(ref _enableDeveloperTools, value);
         }
 
+        // 2815A, 3056A (14 Dec 2026): the developer channel is off again at the next start unless this is ticked
+        private bool _keepDeveloperChannelOn;
+        public bool KeepDeveloperChannelOn
+        {
+            get => _keepDeveloperChannelOn;
+            set => Set(ref _keepDeveloperChannelOn, value);
+        }
+
         // Roda change (5 Dec 2026, 1760A, 1763): the action centre's pin and its manual do-not-disturb switch.
         // The action centre itself is switched on and off by EnableMenuExtraActionCenter (the "Action Center" tick).
         private bool _actionCentrePinned;

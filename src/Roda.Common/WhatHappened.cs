@@ -23,5 +23,13 @@ namespace Roda.Common
             }
             return any;
         }
+
+        /// <summary>As <see cref="Open"/>; with nothing written down, the log folder opens instead (the menu bar's and the alert's button).</summary>
+        public static void OpenOrFolder(string logsFolder)
+        {
+            if (Open(logsFolder)) return;
+            try { Process.Start(new ProcessStartInfo(logsFolder) { UseShellExecute = true }); }
+            catch (Exception) { }   // no log folder yet: nothing was written down
+        }
     }
 }

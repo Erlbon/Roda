@@ -34,6 +34,14 @@ namespace Roda.ActionCentre
         private static IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong) =>
             IntPtr.Size == 8 ? SetWindowLongPtr64(hWnd, nIndex, dwNewLong) : new IntPtr(SetWindowLong32(hWnd, nIndex, dwNewLong.ToInt32()));
 
+        [DllImport("shell32.dll")]
+        private static extern int SHQueryUserNotificationState(out int state);
+
+        private const int QUNS_PRESENTATION_MODE = 4;
+
+        /// <summary>3055A: Windows says the user is presenting (its presentation settings, or a presentation app).</summary>
+        public static bool WindowsIsPresenting() => SHQueryUserNotificationState(out int state) == 0 && state == QUNS_PRESENTATION_MODE;
+
         [DllImport("user32.dll")]
         private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
 

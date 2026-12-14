@@ -78,6 +78,9 @@ namespace Roda.ActionCentre
                 case BarObject.Dnd:
                     if (host != null) host.SetDoNotDisturb(!host.Center.Dnd.Manual);
                     break;
+                case BarObject.Presenting:
+                    host?.SetPresenting(!host.PresentingByHand);
+                    break;
             }
         }
 
@@ -90,13 +93,15 @@ namespace Roda.ActionCentre
 
             ActionCentreHost.Started += OnHostStarted;
             if (_object == BarObject.Timers) ActionCentreHost.Timers.Changed += OnTimersChanged;
-            if (_object == BarObject.Dnd) Watch(ActionCentreHost.Instance?.Center);
+            if (WatchesAlerts) Watch(ActionCentreHost.Instance?.Center);
             Refresh();
         }
 
+        private bool WatchesAlerts => _object == BarObject.Dnd || _object == BarObject.Presenting;
+
         private void OnHostStarted(object sender, EventArgs e)
         {
-            if (_object == BarObject.Dnd) Watch(ActionCentreHost.Instance?.Center);
+            if (WatchesAlerts) Watch(ActionCentreHost.Instance?.Center);
             Refresh();
         }
 
@@ -132,6 +137,13 @@ namespace Roda.ActionCentre
                     tip.Children.Add(new TextBlock { Text = c == null ? "Off" : DndStatusText(c) });
                     _item.ToolTip = tip;
                     break;
+                case BarObject.Presenting:
+                    amber = ActionCentreHost.Instance?.Center.Dnd.Presenting == true;
+                    var presentingTip = new StackPanel();
+                    presentingTip.Children.Add(new TextBlock { Text = "Presenting", FontWeight = FontWeights.SemiBold });
+                    presentingTip.Children.Add(new TextBlock { Text = PresentingStatusText() });
+                    _item.ToolTip = presentingTip;
+                    break;
             }
 
             if (_icon == null) { }
@@ -148,9 +160,16 @@ namespace Roda.ActionCentre
         {
             DndState s = center.Dnd;
             if (s.Fullscreen) return "On automatically: a fullscreen app is running";
-            if (s.ScreenSharing) return "On automatically: screen sharing";
             if (s.Manual) return center.HeldCount > 0 ? $"{center.HeldCount} held back; urgent alerts still show" : "Urgent alerts still show";
             return "Off";
+        }
+
+        /// <summary>The line under "Presenting" in both buttons' tooltips (3055A).</summary>
+        public static string PresentingStatusText()
+        {
+            ActionCentreHost host = ActionCentreHost.Instance;
+            if (host == null || !host.Center.Dnd.Presenting) return "Off: alerts show as usual";
+            return host.PresentingByHand ? "On: alerts show only as the dot on the arrow" : "On automatically: Windows reports a presentation";
         }
     }
 }
