@@ -376,6 +376,32 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
+        public void TheProgramSearchPassesOverAFolderWindowsKeepsClosed()
+        {
+            // Program Files\WindowsApps threw out of the Machines menu (log of 13 Dec 2026); here a folder we may not list
+            string dir = Path.Combine(Path.GetTempPath(), "roda-machines-tests-" + Guid.NewGuid().ToString("N"));
+            var locked = Directory.CreateDirectory(Path.Combine(dir, "a-locked"));
+            Directory.CreateDirectory(Path.Combine(dir, "b-open", "app"));
+            File.WriteAllText(Path.Combine(dir, "b-open", "app", "tool.exe"), "");
+            var me = System.Security.Principal.WindowsIdentity.GetCurrent().User;
+            var deny = new System.Security.AccessControl.FileSystemAccessRule(me, System.Security.AccessControl.FileSystemRights.ListDirectory,
+                                                                              System.Security.AccessControl.AccessControlType.Deny);
+            var rules = locked.GetAccessControl();
+            rules.AddAccessRule(deny);
+            locked.SetAccessControl(rules);
+            try
+            {
+                Assert.Equal(Path.Combine(dir, "b-open", "app", "tool.exe"), ClientPrograms.FindUnder(dir, new[] { "*/*" }, "tool.exe"));
+            }
+            finally
+            {
+                rules.RemoveAccessRule(deny);
+                locked.SetAccessControl(rules);
+                Directory.Delete(dir, true);
+            }
+        }
+
+        [Fact]
         public void BrokenFileStartsEmpty()
         {
             string dir = Path.Combine(Path.GetTempPath(), "roda-machines-tests-" + Guid.NewGuid().ToString("N"));

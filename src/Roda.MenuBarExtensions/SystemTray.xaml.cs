@@ -7,7 +7,9 @@ using System.ComponentModel;
 using Roda.Application.Interfaces;
 using Roda.Application.Structs;
 using Roda.Common;
+using ManagedShell.Common.Helpers;
 using ManagedShell.Interop;
+using Roda.ActionCentre;
 using ManagedShell.WindowsTray;
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
@@ -35,12 +37,12 @@ namespace Roda.MenuBarExtensions
         {
             PromotedIcons = new ObservableCollection<NotifyIcon>();
             _vertical = vertical;
+            _notificationArea = notificationArea;
+            _settings = settings;
 
             InitializeComponent();
             if (vertical) StackVertically();
-            
-            _notificationArea = notificationArea;
-            _settings = settings;
+
             DataContext = _notificationArea;
             Host = host;
 
@@ -63,22 +65,34 @@ namespace Roda.MenuBarExtensions
             }
         }
 
+        /// <summary>The rail's program icons (3052, 14 Dec 2026): two side by side in a space that scrolls, in place of the
+        /// menu bar's row.</summary>
+        private RailIconSpace _space;
+
         private void StackVertically()
         {
             Height = double.NaN;
-            Margin = new Thickness(0, 4, 0, 4);
-            TrayRow.Orientation = Orientation.Vertical;
-            var column = new FrameworkElementFactory(typeof(StackPanel));
-            column.SetValue(StackPanel.OrientationProperty, Orientation.Vertical);
-            column.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            var panel = new ItemsPanelTemplate(column);
-            // 13 Dec 2026: each icon in a cell of the same height, so the column is evenly spaced (they touched)
-            var cell = new Style(typeof(ContentPresenter));
-            cell.Setters.Add(new Setter(HeightProperty, 30.0));
-            foreach (var items in new[] { UnpinnedItems, PromotedItems, PinnedItems })
+            Margin = new Thickness(0);
+            _space = new RailIconSpace(_notificationArea, (Style)FindResource("RailChevron"));
+            _space.ItemsChanged += HideRailColumnWhenEmpty;
+            Content = _space;
+        }
+
+        /// <summary>3053: on the rail, the point a program's menu opens from is the rail's left edge, level with the icon,
+        /// so a menu laid out from that point (on its left, or turned there by Windows at the screen's edge) leaves the
+        /// rail free. A program that reads the pointer itself still opens its menu at the pointer.</summary>
+        internal uint MouseParam(FrameworkElement icon)
+        {
+            if (!_vertical || ActionCentreHost.Instance == null || icon == null) return MouseHelper.GetCursorPositionParam();
+            try
             {
-                items.ItemsPanel = panel;
-                items.ItemContainerStyle = cell;
+                int x = ActionCentreHost.Instance.RailBounds.Left - 1;
+                int y = (int)icon.PointToScreen(new Point(0, 0)).Y;
+                return (uint)(((y & 0xFFFF) << 16) | (x & 0xFFFF));
+            }
+            catch (InvalidOperationException)
+            {
+                return MouseHelper.GetCursorPositionParam();   // not on the screen any more
             }
         }
 
@@ -116,8 +130,7 @@ namespace Roda.MenuBarExtensions
         private void HideRailColumnWhenEmpty()
         {
             if (!_vertical) return;
-            bool any = PinnedItems.Items.Count > 0 || UnpinnedItems.Items.Count > 0;
-            Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+            Visibility = _space.HasItems ? Visibility.Visible : Visibility.Collapsed;
         }
 
         // 12 Dec 2026, card 2833 (B3): a balloon comes from another program, so what it carries may be missing, and an
@@ -144,6 +157,11 @@ namespace Roda.MenuBarExtensions
             }
 
             NotifyIcon notifyIcon = e.Balloon.NotifyIcon;
+            if (_vertical)
+            {
+                _space.ShowIcon(notifyIcon);   // 3055A: every icon is on the rail already; scroll it into view
+                return;
+            }
             int duration = SystemTrayIcon.GetAdjustedBalloonTimeout(e.Balloon);
 
             if (Host?.GetIsPrimaryDisplay() == true)

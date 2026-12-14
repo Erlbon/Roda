@@ -37,9 +37,10 @@ namespace Roda.ActionCentre
             ShowInTaskbar = false;
             ShowActivated = false;
             Topmost = true;
-            // see-through, with a ground that still takes the click; the bar or the panel shows under the time
+            // the rail's own ground, so the rail's edge line does not run through the time (14 Dec 2026: it crossed it,
+            // more so with the date on); see-through at the theme's step, as the rail is
             AllowsTransparency = true;
-            Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+            SetResourceReference(BackgroundProperty, "RodaSurfaceBack");
             Title = "Roda clock";
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
             _text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
@@ -73,7 +74,8 @@ namespace Roda.ActionCentre
             if (_screen.IsEmpty) return;
             _text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             double widthDip = Math.Max(StatusColumn.RailWidth, Math.Ceiling(_text.DesiredSize.Width + _text.Margin.Left + _text.Margin.Right));
-            int w = (int)Math.Round(widthDip * _scale), h = (int)Math.Round(_heightDip * _scale);
+            // one pixel short of the line, so the menu bar's and the panel's bottom line still shows under the time
+            int w = (int)Math.Round(widthDip * _scale), h = (int)Math.Round(_heightDip * _scale) - 1;
             Native.PlaceTopmost(_hwnd, _screen.Right - w, _screen.Top, w, h);
             StatusColumn.SetCornerWidth(widthDip);
         }

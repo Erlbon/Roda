@@ -20,9 +20,6 @@ namespace Roda.Common
         /// <summary>The status panel's window (set by the panel): what opens from its rail opens beside the rail.</summary>
         public static Window Rail { get; set; }
 
-        /// <summary>The panel's content beside the rail (StatusColumn.PanelWidth less the rail).</summary>
-        private const double ContentDip = StatusColumn.PanelWidth - StatusColumn.RailWidth;
-
         /// <summary>The item's own menu (its template's "SubMenuPopup") opens in the column.</summary>
         public static void Follow(MenuItem item)
         {
@@ -46,7 +43,9 @@ namespace Roda.Common
                 // the frame's own margin on the right (room for a shadow) would leave a gap at the screen edge
                 Thickness m = child.Margin;
                 if (m.Right != 0) child.Margin = new Thickness(m.Left, m.Top, 0, m.Bottom);
-                child.Width = OnRail(target) ? ContentDip : WidthDip;
+                // beside the rail too the menu bar's width: at the content's 320 DIP the Wi-Fi list, the camera's keys
+                // and the search box were cut (14 Dec 2026)
+                child.Width = WidthDip;
             }
             popup.PlacementTarget = target;
             popup.Placement = PlacementMode.Custom;
@@ -65,28 +64,33 @@ namespace Roda.Common
 
         private static bool OnRail(FrameworkElement target) => Rail != null && ReferenceEquals(Window.GetWindow(target), Rail);
 
-        /// <summary>13 Dec 2026 (Erlend: "all the right-click menus open underneath"): beside the rail, level with the item.
-        /// Closed, the rail is at the screen's edge and the menu opens on its left; open, it opens on its right, over the
-        /// panel's content, when it fits there. Kept on the screen at the bottom.</summary>
+        /// <summary>3053 (14 Dec 2026, Erlend: "Be sure to have their menus open so that the rail is not disturbed"): on the
+        /// rail's left, open or closed, the top level with the item, moved up when it would leave the screen. The rail
+        /// stays free, so the next icon is one click away.</summary>
         private static CustomPopupPlacement[] BesideRail(FrameworkElement target, Size popupSize)
         {
-            double x = 0, y = 0;
+            Vector offset = LeftOfRail(target, popupSize) is (Point topLeft, Point at) ? at - topLeft : new Vector();   // not on screen (yet): WPF's own place
+            return new[] { new CustomPopupPlacement((Point)offset, PopupPrimaryAxis.None) };
+        }
+
+        /// <summary>The top-left corner, in device pixels, for a window of <paramref name="sizePx"/> opened from
+        /// <paramref name="item"/> on the rail (the clipboard history, 3053); null when the item is not on the rail.</summary>
+        public static Point? WindowLeftOfRail(FrameworkElement item, Size sizePx) =>
+            item != null && OnRail(item) && LeftOfRail(item, sizePx) is (Point, Point at) ? at : (Point?)null;
+
+        /// <summary>The item's top-left corner and where the menu's goes, both on the screen (device pixels).</summary>
+        private static (Point item, Point at)? LeftOfRail(FrameworkElement item, Size sizePx)
+        {
             try
             {
-                Point topLeft = target.PointToScreen(new Point(0, 0));
+                Point topLeft = item.PointToScreen(new Point(0, 0));
                 Point railLeft = Rail.PointToScreen(new Point(0, 0));
-                Point railRight = Rail.PointToScreen(new Point(StatusColumn.RailWidth, 0));
                 var screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)railLeft.X + 1, (int)topLeft.Y + 1));
-                // open: over the content when it fits before the screen's edge; a wider menu (the network's) opens on the
-                // rail's left. The screen's edge, not the work area's: pinned, the work area ends where the rail begins
-                // and every menu went left (13 Dec 2026, Erlend: "When the panel is pinned, I want menus from the full
-                // bar to open on the right side")
-                bool right = StatusColumn.IsOpen && railRight.X + popupSize.Width <= screen.Bounds.Right;
-                x = right ? railRight.X - topLeft.X : railLeft.X - topLeft.X - popupSize.Width;
-                y = Math.Min(0, screen.Bounds.Bottom - topLeft.Y - popupSize.Height);
+                (double x, double y) = StatusColumn.LeftOfRail(railLeft.X, topLeft.X, topLeft.Y, sizePx.Width, sizePx.Height,
+                                                               screen.Bounds.Top, screen.Bounds.Bottom);
+                return (topLeft, new Point(topLeft.X + x, topLeft.Y + y));
             }
-            catch (InvalidOperationException) { }   // not on screen (yet): WPF's own place
-            return new[] { new CustomPopupPlacement(new Point(x, y), PopupPrimaryAxis.None) };
+            catch (InvalidOperationException) { return null; }   // not on screen
         }
 
         // Device pixels, relative to the target's top-left corner.

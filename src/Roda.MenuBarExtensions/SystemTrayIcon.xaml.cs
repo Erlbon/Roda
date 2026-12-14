@@ -180,7 +180,7 @@ namespace Roda.MenuBarExtensions
                 // set current menu bar to return placement for ABM_GETTASKBARPOS message
                 Host?.SetTrayHostSizeData();
 
-                trayIcon?.IconMouseDown(e.ChangedButton, MouseHelper.GetCursorPositionParam(), System.Windows.Forms.SystemInformation.DoubleClickTime);
+                trayIcon?.IconMouseDown(e.ChangedButton, MouseParam(sender), System.Windows.Forms.SystemInformation.DoubleClickTime);
             });
         }
 
@@ -188,8 +188,11 @@ namespace Roda.MenuBarExtensions
         {
             e.Handled = true;
             Guarded(nameof(Image_MouseUp), () =>
-                IconOf(sender)?.IconMouseUp(e.ChangedButton, MouseHelper.GetCursorPositionParam(), System.Windows.Forms.SystemInformation.DoubleClickTime));
+                IconOf(sender)?.IconMouseUp(e.ChangedButton, MouseParam(sender), System.Windows.Forms.SystemInformation.DoubleClickTime));
         }
+
+        /// <summary>The point a program's menu opens from: on the rail, its left edge (3053); elsewhere the pointer.</summary>
+        private uint MouseParam(object sender) => Host?.MouseParam(sender as FrameworkElement) ?? MouseHelper.GetCursorPositionParam();
 
         private void Image_MouseEnter(object sender, MouseEventArgs e)
         {

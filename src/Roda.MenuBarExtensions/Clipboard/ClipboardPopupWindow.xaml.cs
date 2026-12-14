@@ -32,7 +32,7 @@ namespace Roda.MenuBarExtensions.Clipboard
             UpdateFilterChips();
         }
 
-        internal void ShowPopup(IntPtr pasteTargetHwnd, bool nearPointer)
+        internal void ShowPopup(IntPtr pasteTargetHwnd, bool nearPointer, FrameworkElement from = null)
         {
             _pasteTargetHwnd = pasteTargetHwnd;
             _suppressDeactivate = true;
@@ -47,7 +47,7 @@ namespace Roda.MenuBarExtensions.Clipboard
             }
 
             UpdateLayout();
-            PositionWindow(nearPointer);
+            if (!BesideRail(from)) PositionWindow(nearPointer);
             Opacity = 1;
             Activate();
             txtSearch.Focus();
@@ -69,6 +69,20 @@ namespace Roda.MenuBarExtensions.Clipboard
             {
                 Hide();
             }
+        }
+
+        /// <summary>3053 (14 Dec 2026): opened from the status panel's rail, the window opens on the rail's left, level with
+        /// the button, not at the pointer over the rail and the panel. False when <paramref name="from"/> is not on the rail.</summary>
+        private bool BesideRail(FrameworkElement from)
+        {
+            PresentationSource src = PresentationSource.FromVisual(this);
+            if (from == null || src?.CompositionTarget == null) return false;
+            Matrix toDevice = src.CompositionTarget.TransformToDevice;
+            Size sizePx = new Size(ActualWidth * toDevice.M11, ActualHeight * toDevice.M22);
+            if (!(Roda.Common.PanelColumn.WindowLeftOfRail(from, sizePx) is Point at)) return false;
+            Left = Math.Round(at.X / toDevice.M11);
+            Top = Math.Round(at.Y / toDevice.M22);
+            return true;
         }
 
         private void PositionWindow(bool nearPointer)

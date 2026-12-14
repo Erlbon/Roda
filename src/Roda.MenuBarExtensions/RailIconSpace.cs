@@ -1,0 +1,238 @@
+// Roda addition (14 Dec 2026, 3051, 3052, 3054A, 3055A). Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using Roda.ActionCentre;
+using ManagedShell.WindowsTray;
+
+namespace Roda.MenuBarExtensions
+{
+    /// <summary>
+    /// The program icons on the status panel's rail (3052, Erlend 14 Dec 2026: "Make a big white one up and down that uses
+    /// the rail space. One on each side of the allotted icon space, they scroll the space up and down. Inside the space, we
+    /// do two rows of icons"): two icons side by side in a space as tall as the rail leaves, with a chevron above and below,
+    /// as wide as the rail, only while the icons do not all fit (3054A). A click scrolls two rows, the mouse wheel one. A
+    /// balloon scrolls its icon into view; an icon out of view that changes puts an amber dot on the chevron that points to
+    /// it, until it is scrolled into view (3055A).
+    /// </summary>
+    internal sealed class RailIconSpace : Panel
+    {
+        private const double RowHeight = 30;
+        private const double ChevronHeight = 34;
+        private const int RowsPerClick = 2;
+
+        private readonly Button _up, _down;
+        private readonly Ellipse _upDot, _downDot;
+        private readonly ScrollViewer _scroll;
+        private readonly ItemsControl _items;
+        private readonly HashSet<NotifyIcon> _watched = new HashSet<NotifyIcon>();
+        private readonly HashSet<NotifyIcon> _changedOutOfView = new HashSet<NotifyIcon>();
+        private int _rows, _shown, _offset;
+
+        /// <summary>Raised when icons come or go.</summary>
+        public event Action ItemsChanged;
+
+        public RailIconSpace(NotificationArea area, Style chevron)
+        {
+            _items = new ItemsControl
+            {
+                Focusable = false,
+                ItemsSource = new CompositeCollection
+                {
+                    new CollectionContainer { Collection = area.UnpinnedIcons },
+                    new CollectionContainer { Collection = area.PinnedIcons }
+                },
+                ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(TwoColumns)))
+            };
+            ((INotifyCollectionChanged)_items.Items).CollectionChanged += (s, e) => { Watch(); ItemsChanged?.Invoke(); };
+            _scroll = new ScrollViewer
+            {
+                Content = _items, Focusable = false, CanContentScroll = false,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+            };
+            (_up, _upDot) = Chevron(chevron, "M6,19 L24,7 L42,19", "Scroll the program icons up", -RowsPerClick);
+            (_down, _downDot) = Chevron(chevron, "M6,7 L24,19 L42,7", "Scroll the program icons down", RowsPerClick);
+            Children.Add(_up);
+            Children.Add(_scroll);
+            Children.Add(_down);
+            Background = Brushes.Transparent;   // the space between the icons takes the press that moves the whole set (1765)
+            PreviewMouseWheel += (s, e) =>
+            {
+                if (_rows <= _shown) return;
+                ScrollBy(e.Delta > 0 ? -1 : 1);
+                e.Handled = true;
+            };
+            Unloaded += (s, e) => { foreach (NotifyIcon icon in _watched) icon.PropertyChanged -= Icon_PropertyChanged; _watched.Clear(); };
+            Loaded += (s, e) => Watch();
+        }
+
+        /// <summary>True while there are program icons at all.</summary>
+        public bool HasItems => _items.Items.Count > 0;
+
+        private (Button, Ellipse) Chevron(Style style, string data, string name, int by)
+        {
+            var line = new Path { Data = Geometry.Parse(data), StrokeThickness = 3, StrokeStartLineCap = PenLineCap.Round,
+                                  StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
+                                  HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            // white on the dark themes, as decided; the themes' text colour, so it still shows on the light ones
+            line.SetResourceReference(Shape.StrokeProperty, "RodaBarText");
+            var dot = new Ellipse { Width = 7, Height = 7, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                                    Margin = new Thickness(0, 4, 3, 0), Visibility = Visibility.Collapsed };
+            dot.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
+            var grid = new Grid();
+            grid.Children.Add(line);
+            grid.Children.Add(dot);
+            var button = new Button { Style = style, Content = grid, ToolTip = name };
+            System.Windows.Automation.AutomationProperties.SetName(button, name);
+            button.Click += (s, e) => ScrollBy(by);
+            return (button, dot);
+        }
+
+        protected override Size MeasureOverride(Size available)
+        {
+            double width = double.IsInfinity(available.Width) ? 56 : available.Width;
+            _scroll.Measure(new Size(width, double.PositiveInfinity));   // every row: what the icons need
+            _rows = (int)Math.Round(_scroll.DesiredSize.Height / RowHeight);
+            (int shown, bool chevrons, double height) = RailLayout.Space(available.Height, _rows, RowHeight, ChevronHeight);
+            _shown = shown;
+            _offset = RailLayout.Scroll(_offset, 0, _rows, _shown);
+            _up.Measure(new Size(width, chevrons ? ChevronHeight : 0));
+            _down.Measure(new Size(width, chevrons ? ChevronHeight : 0));
+            _scroll.Measure(new Size(width, shown * RowHeight));
+            return new Size(width, height);
+        }
+
+        protected override Size ArrangeOverride(Size final)
+        {
+            bool chevrons = _rows > _shown && _shown > 0;
+            double y = 0;
+            _up.Arrange(chevrons ? new Rect(0, 0, final.Width, ChevronHeight) : new Rect());
+            if (chevrons) y += ChevronHeight;
+            _scroll.Arrange(new Rect(0, y, final.Width, _shown * RowHeight));
+            y += _shown * RowHeight;
+            _down.Arrange(chevrons ? new Rect(0, y, final.Width, ChevronHeight) : new Rect());
+            double target = _offset * RowHeight;
+            if (Math.Abs(_scroll.VerticalOffset - target) > 0.5) _scroll.ScrollToVerticalOffset(target);
+            _up.IsEnabled = _offset > 0;
+            _down.IsEnabled = _offset < RailLayout.MaxOffset(_rows, _shown);
+            return final;
+        }
+
+        private void ScrollBy(int rows)
+        {
+            _offset = RailLayout.Scroll(_offset, rows, _rows, _shown);
+            InvalidateArrange();
+            ShowDots();
+        }
+
+        /// <summary>3055A: a balloon from this icon brings it into view.</summary>
+        public void ShowIcon(NotifyIcon icon)
+        {
+            int row = RowOf(icon);
+            if (row < 0) return;
+            _offset = RailLayout.OffsetShowing(row, _offset, _rows, _shown);
+            InvalidateArrange();
+            ShowDots();
+        }
+
+        /// <summary>The icon's row in the space, or -1 when it is not shown (a double of Roda's own, 3051).</summary>
+        private int RowOf(NotifyIcon icon) =>
+            _items.ItemContainerGenerator.ContainerFromItem(icon) is UIElement cell && VisualTreeHelper.GetParent(cell) is TwoColumns panel
+                ? panel.RowOf(cell) : -1;
+
+        private bool InView(int row) => row >= _offset && row < _offset + _shown;
+
+        /// <summary>Follows each icon's picture: a change out of view lights the dot toward it (3055A).</summary>
+        private void Watch()
+        {
+            var now = new HashSet<NotifyIcon>(_items.Items.OfType<NotifyIcon>());
+            foreach (NotifyIcon gone in _watched.Where(i => !now.Contains(i)).ToList())
+            {
+                gone.PropertyChanged -= Icon_PropertyChanged;
+                _watched.Remove(gone);
+                _changedOutOfView.Remove(gone);
+            }
+            foreach (NotifyIcon added in now.Where(i => _watched.Add(i))) added.PropertyChanged += Icon_PropertyChanged;
+            ShowDots();
+        }
+
+        private void Icon_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(NotifyIcon.Icon) || !(sender is NotifyIcon icon)) return;
+            if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(() => Icon_PropertyChanged(sender, e))); return; }
+            int row = RowOf(icon);
+            if (row < 0 || InView(row)) return;
+            _changedOutOfView.Add(icon);
+            ShowDots();
+        }
+
+        private void ShowDots()
+        {
+            bool above = false, below = false;
+            foreach (NotifyIcon icon in _changedOutOfView.ToList())
+            {
+                int row = RowOf(icon);
+                if (row < 0 || InView(row)) { _changedOutOfView.Remove(icon); continue; }
+                if (row < _offset) above = true;
+                else below = true;
+            }
+            _upDot.Visibility = above ? Visibility.Visible : Visibility.Collapsed;
+            _downDot.Visibility = below ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>The icons two side by side, row by row. An icon that hides itself (Windows' double of an item Roda
+        /// shows, 1761) gives its place up: it left an empty slot, and two of them were the rail's gap (3051).</summary>
+        internal sealed class TwoColumns : Panel
+        {
+            public TwoColumns() => Background = Brushes.Transparent;
+
+            private static bool Shown(UIElement child) => child.Visibility != Visibility.Collapsed && child.DesiredSize.Height > 0;
+
+            protected override Size MeasureOverride(Size available)
+            {
+                double cell = (double.IsInfinity(available.Width) ? 56 : available.Width) / RailLayout.Columns;
+                int shown = 0;
+                foreach (UIElement child in InternalChildren)
+                {
+                    child.Measure(new Size(cell, RowHeight));
+                    if (Shown(child)) shown++;
+                }
+                return new Size(cell * RailLayout.Columns, RailLayout.RowsNeeded(shown) * RowHeight);
+            }
+
+            protected override Size ArrangeOverride(Size final)
+            {
+                double cell = final.Width / RailLayout.Columns;
+                int k = 0;
+                foreach (UIElement child in InternalChildren)
+                {
+                    if (!Shown(child)) { child.Arrange(new Rect()); continue; }
+                    child.Arrange(new Rect(k % RailLayout.Columns * cell, k / RailLayout.Columns * RowHeight, cell, RowHeight));
+                    k++;
+                }
+                return final;
+            }
+
+            /// <summary>The row of a cell, counting only the icons shown; -1 for one that is not shown.</summary>
+            public int RowOf(UIElement cell)
+            {
+                int k = 0;
+                foreach (UIElement child in InternalChildren)
+                {
+                    if (!Shown(child)) continue;
+                    if (ReferenceEquals(child, cell)) return k / RailLayout.Columns;
+                    k++;
+                }
+                return -1;
+            }
+        }
+    }
+}
