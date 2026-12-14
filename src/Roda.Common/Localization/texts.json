@@ -4243,6 +4243,8 @@
   "A part of Roda had an error": "En del av Roda fikk en feil",
   "Roda carried on.": "Roda fortsatte.",
   "Show what happened": "Vis hva som skjedde",
+  "Show what happened?": "Vis hva som skjedde?",
+  "Roda stopped twice in a short time, so it will not start again by itself. Explorer is not touched.": "Roda stoppet to ganger på kort tid, så det starter ikke på nytt av seg selv. Utforsker er urørt.",
   "5 h": "5 t",
   "Week": "Uke",
   "Quota unknown": "Kvote ukjent",
