@@ -738,6 +738,18 @@
                 <Setter Property="VerticalContentAlignment" Value="Center" />
             </Style>
             <Style TargetType="{x:Type ListBox}" BasedOn="{StaticResource SettingsListBox}" />
+            <Style TargetType="{x:Type Expander}">
+                <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+            </Style>
+            <Style TargetType="{x:Type ListView}">
+                <Setter Property="Background" Value="{DynamicResource SettingsTextBoxBackground}" />
+                <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource SettingsButtonBorder}" />
+            </Style>
+            <Style TargetType="{x:Type GridViewColumnHeader}">
+                <Setter Property="Background" Value="{DynamicResource SettingsContentBackground}" />
+                <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+            </Style>
             <Style TargetType="{x:Type Button}" BasedOn="{StaticResource RodaDialogButton}" />
         </Style.Resources>
     </Style>

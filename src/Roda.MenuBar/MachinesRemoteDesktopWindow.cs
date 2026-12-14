@@ -150,6 +150,7 @@ namespace Roda.MenuBar
             panel.Children.Add(_problem);
             _apply.Click += (s, e) => Apply();
             var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
+            cancel.Click += (s, e) => Close();
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             buttons.Children.Add(_apply);
             buttons.Children.Add(cancel);

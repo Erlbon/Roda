@@ -154,6 +154,7 @@ namespace Roda.MenuBar
             var ok = new Button { Content = L("Save"), IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
             ok.Click += (s, e) => SaveSettings();
             var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
+            cancel.Click += (s, e) => Close();
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
@@ -248,6 +249,7 @@ namespace Roda.MenuBar
             panel.Children.Add(_status);
             panel.Children.Add(DialogRows.Hint(L("QEMU is a program of its own (GPL-2.0): Roda starts it and talks to it, and never changes it. Roda's QEMU is our build with the fixes that let Windows save machines and take snapshots of running ones.")));
             var close = new Button { Content = L("Close"), IsCancel = true, MinWidth = 80, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+            close.Click += (s, e) => Close();
             panel.Children.Add(close);
             Content = panel;
             _get.Click += (s, e) => GetRodasQemu();

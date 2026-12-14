@@ -300,6 +300,14 @@ namespace Roda.MenuBar
             _editName = new TextBox { Text = m.DisplayName, MinWidth = 220, Margin = new Thickness(0, 2, 0, 2) };
             _editTags = new TextBox { Text = string.Join(", ", m.Tags), MinWidth = 220, Margin = new Thickness(0, 2, 0, 2), ToolTip = L("Your own labels, separated by commas (for example Work, Home lab)") };
             _editPin = new CheckBox { Content = L("Pin to the band"), IsChecked = _service.Store.Data.Pinned.Contains(m.Id), Margin = new Thickness(0, 4, 0, 2), Visibility = m.IsRemote ? Visibility.Collapsed : Visibility.Visible };
+            foreach (var box in new[] { _editName, _editTags })
+            {
+                box.SetResourceReference(TextBox.ForegroundProperty, "RodaBarText");
+                box.SetResourceReference(TextBox.CaretBrushProperty, "RodaBarText");
+                box.SetResourceReference(TextBox.BackgroundProperty, "RodaBarActive");
+                box.SetResourceReference(TextBox.BorderBrushProperty, "RodaBarLine");
+            }
+            _editPin.SetResourceReference(CheckBox.ForegroundProperty, "RodaBarText");
             var grid = new Grid { Margin = new Thickness(18, 2, 6, 4) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
