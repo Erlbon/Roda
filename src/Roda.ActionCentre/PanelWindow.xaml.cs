@@ -105,6 +105,7 @@ namespace Roda.ActionCentre
 #endif
                 case BarObject.Timers: return TimersButton;
                 case BarObject.Dnd: return DndButton;
+                case BarObject.Presenting: return PresentingButton;
                 default: return null;
             }
         }
@@ -242,6 +243,10 @@ namespace Roda.ActionCentre
             Brush amber = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
             DndIcon.Stroke = dndOn ? amber : (Brush)TryFindResource("RodaBarText");
             SetSelected(DndButton, s.Manual);
+
+            PresentingStatus.Text = BarButtonItem.PresentingStatusText();
+            PresentingIcon.Stroke = s.Presenting ? amber : (Brush)TryFindResource("RodaBarText");
+            SetSelected(PresentingButton, ActionCentreHost.Instance?.PresentingByHand == true);
         }
 
         /// <summary>The colour of the pinned pushpin's part lines: what is behind the pin, so the lines read as cut into
@@ -314,6 +319,13 @@ namespace Roda.ActionCentre
         {
             // 7 Dec 2026: a button now, so each click switches it. 2553A: the same way as the menu bar's button
             ActionCentreHost.Instance?.SetDoNotDisturb(!_center.Dnd.Manual);
+            Refresh();
+        }
+
+        private void Presenting_Click(object sender, RoutedEventArgs e)
+        {
+            ActionCentreHost host = ActionCentreHost.Instance;
+            host?.SetPresenting(!host.PresentingByHand);
             Refresh();
         }
 

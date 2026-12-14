@@ -10,7 +10,8 @@ namespace Roda.ActionCentre
     // 12 Dec 2026 (Erlend: the tray icons, the camera and search "should be inside the status panel"): Tray, Search and
     // Camera move like the rest; their names are the menu bar's item ids (MenuBarItemOrder). Mouse: 2891B (13 Dec 2026).
     // Clipboard: 1643A / 2920A (13 Dec 2026).
-    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd, Tray, Search, Camera, Mouse, Clipboard }
+    // Presenting: 3055A (14 Dec 2026), a button of its own beside Do not disturb.
+    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd, Tray, Search, Camera, Mouse, Clipboard, Presenting }
 
     public enum BarPlace { Panel, MenuBar }
 
@@ -28,11 +29,11 @@ namespace Roda.ActionCentre
         {
             BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard, BarObject.Mouse,
             BarObject.Clipboard, BarObject.Search, BarObject.Camera, BarObject.Tray,
-            BarObject.LightDark, BarObject.Timers, BarObject.Dnd
+            BarObject.LightDark, BarObject.Timers, BarObject.Dnd, BarObject.Presenting
         };
 
         /// <summary>The panel's own buttons (2553A): the panel keeps its button for them; the menu bar gets a button of its own.</summary>
-        public static bool IsPanelButton(BarObject o) => o == BarObject.LightDark || o == BarObject.Timers || o == BarObject.Dnd;
+        public static bool IsPanelButton(BarObject o) => o == BarObject.LightDark || o == BarObject.Timers || o == BarObject.Dnd || o == BarObject.Presenting;
 
         private readonly Dictionary<BarObject, BarPlace> _places = new Dictionary<BarObject, BarPlace>();
         private readonly List<BarObject> _order = new List<BarObject>(All);

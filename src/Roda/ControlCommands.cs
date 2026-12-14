@@ -240,7 +240,7 @@ namespace Roda
                     panel = Rect(h.PanelBounds),
                     alerts = h.Center.Active.Count,
                     held = h.Center.HeldCount,
-                    doNotDisturb = new { manual = h.Center.Dnd.Manual, fullscreen = h.Center.Dnd.Fullscreen, screenSharing = h.Center.Dnd.ScreenSharing },
+                    doNotDisturb = new { manual = h.Center.Dnd.Manual, fullscreen = h.Center.Dnd.Fullscreen, presenting = h.Center.Dnd.Presenting },
                     fullscreenWindows = h.FullscreenWindows.Select(r => Rect(r)).ToList(),
                 },
                 appBar = AppBarState(AppBarHost.Instance),
@@ -578,6 +578,7 @@ namespace Roda
         {
             nameof(Settings.FileManager),
             nameof(Settings.EnableDeveloperTools),
+            nameof(Settings.KeepDeveloperChannelOn),
         };
 
         private static object SettingCmd(IDictionary<string, string> args)

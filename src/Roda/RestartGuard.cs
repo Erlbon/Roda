@@ -16,6 +16,13 @@ namespace Roda
         private const int MaxRestarts = 3;
         private static readonly TimeSpan Window = TimeSpan.FromSeconds(60);
 
+        /// <summary>3057A (14 Dec 2026): given to the copy that Roda or the watchdog starts after an error, so it can say so.
+        /// Plain restarts (/restart=true alone) do not carry it.</summary>
+        public const string AfterErrorArgument = "/after-error=true";
+
+        public static bool AfterError(string[] args) =>
+            args.Any(a => a.TrimStart('/', '-').StartsWith("after-error=true", StringComparison.OrdinalIgnoreCase));
+
         private static string FilePath => Path.Combine(Path.GetTempPath(), "roda-restarts.txt");
 
         /// <summary>True when another automatic restart is allowed (and records it); false after 3 in 60 seconds.

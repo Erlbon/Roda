@@ -63,16 +63,16 @@ namespace Roda.ActionCentre.Tests
             {
                 BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard, BarObject.Mouse,
                 BarObject.Clipboard, BarObject.Search, BarObject.Camera, BarObject.Tray,
-                BarObject.LightDark, BarObject.Timers, BarObject.Dnd
+                BarObject.LightDark, BarObject.Timers, BarObject.Dnd, BarObject.Presenting
             }, Placements.All);
         }
 
         [Fact]
-        public void IsPanelButton_onlyTheThreeButtons()
+        public void IsPanelButton_onlyTheFourButtons()
         {
             foreach (BarObject o in Placements.All)
             {
-                bool button = o == BarObject.LightDark || o == BarObject.Timers || o == BarObject.Dnd;
+                bool button = o == BarObject.LightDark || o == BarObject.Timers || o == BarObject.Dnd || o == BarObject.Presenting;
                 Assert.Equal(button, Placements.IsPanelButton(o));
             }
         }
@@ -114,7 +114,7 @@ namespace Roda.ActionCentre.Tests
             {
                 BarObject.WiFi, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard, BarObject.Mouse,
                 BarObject.Clipboard, BarObject.Search, BarObject.Camera, BarObject.Tray,
-                BarObject.Timers, BarObject.Dnd
+                BarObject.Timers, BarObject.Dnd, BarObject.Presenting
             }, p.In(BarPlace.Panel));
             Assert.Equal(new[] { BarObject.Volume, BarObject.LightDark }, p.In(BarPlace.MenuBar));
         }

@@ -302,7 +302,9 @@ namespace Roda
 #if !RODAPE
             if (!SafeMode.On)
             {
-            // 1804A, 1806B: the control channel, open while "Developer tools" is ticked
+            if (RestartGuard.AfterError(args)) Roda.ActionCentre.ActionCentreHost.Started += PostRestartedAfterError;
+            // 1804A, 1806B: the control channel, open while "Developer tools" is ticked. 2815A: it starts off unless "Keep on" is ticked
+            if (!Settings.Instance.KeepDeveloperChannelOn) Settings.Instance.EnableDeveloperTools = false;
             ControlServer.Attach(_host.Services.GetRequiredService<RodaApplication>(), Settings.Instance);
             // 1977A: AI sessions' states, from their clients' hooks (a pipe of its own, not the control channel)
             AiStateChannel.Listen(app.Dispatch);
@@ -323,6 +325,22 @@ namespace Roda
         }
 
 #if !RODAPE
+        /// <summary>3057A: urgent, so it passes do not disturb and shows on the status panel button's arrow.</summary>
+        private static void PostRestartedAfterError(object sender, EventArgs e)
+        {
+            Roda.ActionCentre.ActionCentreHost.Started -= PostRestartedAfterError;
+            ((Roda.ActionCentre.ActionCentreHost)sender).Center.Post(new Roda.ActionCentre.Alert
+            {
+                Key = "RestartedAfterError",
+                Source = "Roda",
+                Title = "Roda started again after an error.",
+                Colour = Roda.ActionCentre.AlertColour.Red,
+                Urgency = Roda.ActionCentre.AlertUrgency.Urgent,
+                ActionText = "Show what happened",
+                Act = () => WhatHappened.OpenOrFolder(RodaPaths.LogsFolder),
+            });
+        }
+
         private static bool PostActionCentreAlert(string source, string key, string title, string message, bool red, string actionText, Action act)
         {
             var host = Roda.ActionCentre.ActionCentreHost.Instance;

@@ -64,6 +64,7 @@ namespace Roda.MenuBar
                 case MenuBarItemOrder.LightDark: return "Light/dark";       // 2553A
                 case MenuBarItemOrder.Timers: return "Timers";
                 case MenuBarItemOrder.Dnd: return "Do not disturb";
+                case MenuBarItemOrder.Presenting: return "Presenting";
                 default: return id;
             }
         }
