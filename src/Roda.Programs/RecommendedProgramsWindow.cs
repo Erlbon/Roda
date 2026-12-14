@@ -27,10 +27,11 @@ namespace Roda.Programs
         private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 520, Margin = new Thickness(0, 8, 0, 0) };
         private readonly Button _install = new Button { MinWidth = 140, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
         private readonly Button _close = new Button { Content = L("Close"), IsCancel = true, MinWidth = 80 };
-        private readonly List<(ProgramEntry Entry, CheckBox Box, TextBlock Outcome)> _rows = new List<(ProgramEntry, CheckBox, TextBlock)>();
+        private readonly List<(ProgramEntry Entry, CheckBox Box, TextBlock Title, TextBlock Outcome)> _rows = new List<(ProgramEntry, CheckBox, TextBlock, TextBlock)>();
         private IReadOnlyList<ProgramEntry> _list;
         private readonly RodaWheel _wheel = new RodaWheel { Margin = new Thickness(0, 9, 8, 0), VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed };   // 11 Dec 2026
         private bool _busy;
+        private bool _reading;   // the installed programs are being read: the list shows and can be ticked, Install waits
 
         public static void ShowFor()
         {
@@ -80,21 +81,40 @@ namespace Roda.Programs
 
         private async Task LoadAsync()
         {
+            // The list shows at once; reading the installed programs takes several seconds (longer while an update
+            // check holds the engine), and only the "installed" marks wait for it.
+            _reading = true;
             Busy(true, L("Looking at the programs on this PC..."));
             try
             {
                 _list = RecommendedList.Read();
+                Build();
                 ScanResult<InstalledPackage> installed = await ProgramsService.Instance.ListInstalledAsync();
-                Build(installed);
+                MarkInstalled(installed);
+                _reading = false;
                 Busy(false, installed.Warnings.Count == 0 ? "" : string.Join(Environment.NewLine, installed.Warnings));
             }
             catch (Exception ex)
             {
+                _reading = false;
                 Busy(false, F("Could not read the programs: {0}", ex.Message));
             }
         }
 
-        private void Build(ScanResult<InstalledPackage> installed)
+        private void MarkInstalled(ScanResult<InstalledPackage> installed)
+        {
+            foreach (var (entry, box, title, _) in _rows)
+            {
+                string installedAs = RecommendedList.InstalledAs(entry, installed);
+                if (installedAs == null) continue;
+                title.Inlines.Add(new System.Windows.Documents.Run("   " + F("installed ({0})", installedAs)) { FontStyle = FontStyles.Italic });
+                box.IsChecked = false;
+                box.IsEnabled = false;
+            }
+            ShowState();
+        }
+
+        private void Build()
         {
             _groups.Children.Clear();
             _rows.Clear();
@@ -103,22 +123,19 @@ namespace Roda.Programs
                 _groups.Children.Add(new TextBlock { Text = group.Heading, FontWeight = FontWeights.SemiBold, FontSize = 13.5, Margin = new Thickness(0, 8, 0, 2) });
                 foreach (ProgramEntry entry in group.Entries)
                 {
-                    string installedAs = RecommendedList.InstalledAs(entry, installed);
                     var text = new StackPanel();
                     var title = new TextBlock { Text = entry.Name ?? entry.Id ?? entry.Choco };
-                    if (installedAs != null)
-                        title.Inlines.Add(new System.Windows.Documents.Run("   " + F("installed ({0})", installedAs)) { FontStyle = FontStyles.Italic });
                     text.Children.Add(title);
                     if (entry.Note != null) text.Children.Add(new TextBlock { Text = entry.Note, Opacity = 0.7, FontSize = 11.5 });
                     var outcome = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
                     text.Children.Add(outcome);
 
-                    var box = new CheckBox { Content = text, IsChecked = false, IsEnabled = installedAs == null, Margin = new Thickness(6, 2, 0, 2) };
+                    var box = new CheckBox { Content = text, IsChecked = false, Margin = new Thickness(6, 2, 0, 2) };
                     box.ToolTip = entry.Id != null ? entry.Source + "/" + entry.Id + (entry.Choco != null ? "  (Chocolatey: " + entry.Choco + ")" : "") : "Chocolatey: " + entry.Choco;
                     box.Checked += (s, e) => ShowState();
                     box.Unchecked += (s, e) => ShowState();
                     _groups.Children.Add(box);
-                    _rows.Add((entry, box, outcome));
+                    _rows.Add((entry, box, title, outcome));
                 }
             }
             ShowState();
@@ -131,7 +148,7 @@ namespace Roda.Programs
             var results = new List<OperationResult>();
             for (int i = 0; i < picked.Count; i++)
             {
-                var (entry, box, outcome) = picked[i];
+                var (entry, box, _, outcome) = picked[i];
                 string name = entry.Name ?? entry.Id ?? entry.Choco;
                 Busy(true, picked.Count == 1 ? F("Installing {0}...", name) : F("Installing {0} ({1} of {2})...", name, i + 1, picked.Count));
                 OperationResult r;
@@ -166,7 +183,7 @@ namespace Roda.Programs
             int ticked = _rows.Count(r => r.Box.IsChecked == true && r.Box.IsEnabled);
             _install.Content = ticked == 0 ? L("Install") : ticked == 1 ? L("Install 1 program") : F("Install {0} programs", ticked);
             _install.IsEnabled = !_busy && ticked > 0;
-            _groups.IsEnabled = !_busy;
+            _groups.IsEnabled = !_busy || _reading;
         }
     }
 }
