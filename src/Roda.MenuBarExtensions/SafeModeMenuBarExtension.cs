@@ -6,7 +6,6 @@
 using Roda.Application.Interfaces;
 using Roda.Common;
 using Roda.Infrastructure.ObjectModel;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -34,7 +33,7 @@ namespace Roda.MenuBarExtensions
             item.Items.Add(new MenuItem { Header = "Roda started with its extras off, because it stopped twice.", IsEnabled = false });
             item.Items.Add(new Separator());
             item.Items.Add(Action("Start everything again", () => _rodaApplication.RestartRoda()));
-            item.Items.Add(Action("Show what happened", ShowWhatHappened));
+            item.Items.Add(Action("Show what happened", () => WhatHappened.OpenOrFolder(RodaPaths.LogsFolder)));
 
             var menu = new Menu();
             menu.SetResourceReference(FrameworkElement.StyleProperty, "RodaMenuBarMainContainerStyle");
@@ -49,13 +48,6 @@ namespace Roda.MenuBarExtensions
             var item = new MenuItem { Header = text };
             item.Click += (s, e) => click();
             return item;
-        }
-
-        private static void ShowWhatHappened()
-        {
-            if (WhatHappened.Open(RodaPaths.LogsFolder)) return;
-            try { Process.Start(new ProcessStartInfo(RodaPaths.LogsFolder) { UseShellExecute = true }); }
-            catch (System.Exception) { }   // no log folder yet: nothing was written down
         }
     }
 }

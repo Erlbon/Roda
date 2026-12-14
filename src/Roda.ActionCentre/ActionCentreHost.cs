@@ -106,6 +106,19 @@ namespace Roda.ActionCentre
             Center.SetManualDnd(on);
         }
 
+        /// <summary>
+        /// 3055A (14 Dec 2026): the Presenting switch. Presenting is on when the switch is on or Windows reports a
+        /// presentation; neither turns the other off. Not saved: it is off again at the next start.
+        /// </summary>
+        public bool PresentingByHand { get; private set; }
+        public bool PresentingByWindows { get; private set; }
+
+        public void SetPresenting(bool byHand)
+        {
+            PresentingByHand = byHand;
+            Center.SetPresenting(PresentingByHand || PresentingByWindows);
+        }
+
         /// <summary>Runs a Roda command by identifier (2553A: the menu bar's light/dark button, "SwitchLightDark").</summary>
         public void RunCommand(string id) => _runCommand?.Invoke(id);
 
@@ -292,9 +305,10 @@ namespace Roda.ActionCentre
             Close();
         }
 
-        private void Open() => _panel.SlideIn(Target());
+        // 3054A: opening and closing both clear the arrow's mark, so an alert that came while the panel was open leaves none
+        private void Open() { Center.MarkSeen(); _panel.SlideIn(Target()); }
 
-        private void Close() => _panel.SlideOut();
+        private void Close() { Center.MarkSeen(); _panel.SlideOut(); }
 
         private void OnToast(Alert alert)
         {
@@ -307,6 +321,8 @@ namespace Roda.ActionCentre
         {
             if (_panel == null) return;
 
+            PresentingByWindows = Native.WindowsIsPresenting();
+            Center.SetPresenting(PresentingByHand || PresentingByWindows);
             Center.ExpireOld();   // expired alerts go to the history
             PollClock();          // timers, alarms, the day's task alert
             _panel.TickRailClock();

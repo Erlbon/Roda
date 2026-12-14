@@ -43,6 +43,7 @@ namespace Roda.MenuBarExtensions
                 case BarObject.LightDark:
                 case BarObject.Timers:
                 case BarObject.Dnd:
+                case BarObject.Presenting:
                     return new BarButtonItem(o);
                 // 12 Dec 2026: the program icons, the camera and search in the status panel's rail, each only while its
                 // own switch in Settings is on

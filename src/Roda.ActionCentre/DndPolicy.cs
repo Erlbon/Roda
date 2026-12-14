@@ -1,16 +1,19 @@
 namespace Roda.ActionCentre
 {
-    /// <summary>The three reasons do not disturb can be on (1763, 1768).</summary>
+    /// <summary>The reasons do not disturb can be on (1763, 1768), and the Presenting switch (3055A).</summary>
     public struct DndState
     {
         /// <summary>The switch in the panel.</summary>
         public bool Manual;
         /// <summary>A fullscreen app is running (automatic).</summary>
         public bool Fullscreen;
-        /// <summary>Screen sharing (automatic). Treated like fullscreen; Erlend has not confirmed this for urgent alerts.</summary>
-        public bool ScreenSharing;
+        /// <summary>
+        /// 3055A (14 Dec 2026): presenting, by the panel's switch or because Windows reports a presentation. An alert
+        /// then shows only as the mark on the arrow, never as text, so nothing toasts, whatever its urgency.
+        /// </summary>
+        public bool Presenting;
 
-        public bool Automatic => Fullscreen || ScreenSharing;
+        public bool Automatic => Fullscreen;
         public bool Any => Manual || Automatic;
     }
 
@@ -19,10 +22,13 @@ namespace Roda.ActionCentre
     {
         public static AlertDecision Decide(Alert alert, DndState state)
         {
+            if (state.Presenting)
+                return AlertDecision.Hold;
+
             if (!state.Any)
                 return AlertDecision.Show;
 
-            // Over a fullscreen app (or screen sharing) every red alert may show as a small toast (1785B),
+            // Over a fullscreen app every red alert may show as a small toast (1785B),
             // whatever its urgency and its own rule.
             if (state.Automatic && alert.Colour == AlertColour.Red)
                 return AlertDecision.Toast;
@@ -35,7 +41,7 @@ namespace Roda.ActionCentre
             if (!state.Automatic)
                 return AlertDecision.Show;
 
-            // Fullscreen / screen sharing: urgent ones show as a small toast instead of being held (1774),
+            // Fullscreen: urgent ones show as a small toast instead of being held (1774),
             // but only if this alert is allowed to (the per-alert rule).
             return alert.MayToastOverFullscreen ? AlertDecision.Toast : AlertDecision.Hold;
         }

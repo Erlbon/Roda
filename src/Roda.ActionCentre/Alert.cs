@@ -8,6 +8,9 @@ namespace Roda.ActionCentre
     /// <summary>Urgent alerts break through the manual do-not-disturb switch (1767); normal ones wait.</summary>
     public enum AlertUrgency { Normal, Urgent }
 
+    /// <summary>3054A: the dot on the status panel button's arrow. Red = an urgent alert waits, blue = another one does.</summary>
+    public enum AlertMark { None, Waiting, Urgent }
+
     /// <summary>Why an alert left the active list and went to the history.</summary>
     public enum AlertEndReason { Dismissed, Expired }
 

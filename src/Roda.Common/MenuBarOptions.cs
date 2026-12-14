@@ -29,6 +29,7 @@ namespace Roda.Common
         public const string LightDark = "LightDark";
         public const string Timers = "Timers";
         public const string Dnd = "Dnd";
+        public const string Presenting = "Presenting";   // 3055A (14 Dec 2026), beside Dnd
 
         public static readonly IReadOnlyList<string> Default = new[]
         {
@@ -39,9 +40,9 @@ namespace Roda.Common
             // 2630C (10 Dec 2026): the desktop build has no clock on the menu bar; it lives in the status panel's
             // block. A saved order's "Clock" is dropped like any unknown id. RodaPE has no status panel, so it keeps it.
 #if RODAPE
-            Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, LightDark, Timers, Dnd, ActionCentre
+            Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
 #else
-            Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Clipboard, Search, LightDark, Timers, Dnd, ActionCentre
+            Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Clipboard, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
 #endif
         };
 

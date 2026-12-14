@@ -473,7 +473,7 @@ namespace Roda
                             _settings.ForceSoftwareRendering = true;
                             _logger.LogWarning("Drawing failed on the graphics card; Roda draws in software from now on.");
                         }
-                        if (RestartRoda())
+                        if (RestartRoda(afterError: true))
                             EndAfterRestart("Automatically restarted Roda due to a render thread failure.");
                         _logger.LogError("Automatic restart after a render thread failure did not start a new copy; this copy keeps running.");
                     }
@@ -482,7 +482,7 @@ namespace Roda
                         if (MessageBox.Show(dMsg, "Roda error",MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
                         {
                             // it's like getting a morning coffee.
-                            if (RestartRoda())
+                            if (RestartRoda(afterError: true))
                                 EndAfterRestart("User restarted Roda due to an exception.");
                             _logger.LogError("Restart after an error did not start a new copy; this copy keeps running.");
                         }
@@ -530,7 +530,10 @@ namespace Roda
 
         /// <summary>Starts a new copy and closes this one. Returns false (and this copy keeps running) when the new copy
         /// could not be started.</summary>
-        public bool RestartRoda()
+        public bool RestartRoda() => RestartRoda(afterError: false);
+
+        /// <summary>The new copy is told it follows an error (3057A), and says so in the panel.</summary>
+        private bool RestartRoda(bool afterError)
         {
             // RodaPE change (2 Dec 2026, card 421): the real exe path (Environment.ProcessPath) instead of the hard-coded
             // "CairoDesktop.exe"; this copy is closed only when the new one started; a failure is logged, not swallowed.
@@ -543,7 +546,7 @@ namespace Roda
                 // run the program again
                 Process current = new Process();
                 current.StartInfo.FileName = exe;
-                current.StartInfo.Arguments = "/restart=true";
+                current.StartInfo.Arguments = afterError ? "/restart=true " + RestartGuard.AfterErrorArgument : "/restart=true";
                 current.StartInfo.UseShellExecute = false;
                 if (!current.Start())
                 {

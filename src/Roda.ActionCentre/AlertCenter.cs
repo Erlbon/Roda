@@ -14,9 +14,10 @@ namespace Roda.ActionCentre
         private readonly int _historyLimit;
         private readonly List<Alert> _active = new List<Alert>();
         private readonly List<HistoryEntry> _history = new List<HistoryEntry>();
+        private readonly HashSet<Guid> _seen = new HashSet<Guid>();
         private DndState _dnd;
 
-        public AlertCenter() : this(null, 500) { }
+        public AlertCenter(): this(null, 500) { }
 
         public AlertCenter(Func<DateTime> clock, int historyLimit)
         {
@@ -128,12 +129,35 @@ namespace Roda.ActionCentre
 
         public void SetManualDnd(bool on) => SetState(s => { s.Manual = on; return s; });
         public void SetFullscreen(bool on) => SetState(s => { s.Fullscreen = on; return s; });
-        public void SetScreenSharing(bool on) => SetState(s => { s.ScreenSharing = on; return s; });
+        public void SetPresenting(bool on) => SetState(s => { s.Presenting = on; return s; });
+
+        /// <summary>
+        /// 3054A (14 Dec 2026): the mark for the arrow of the status panel's button. Alerts that came since the panel was
+        /// last opened or closed, held ones too; red when one of them is urgent, blue otherwise.
+        /// </summary>
+        public AlertMark Mark
+        {
+            get
+            {
+                List<Alert> unseen = _active.Where(a => !_seen.Contains(a.Id)).ToList();
+                if (unseen.Count == 0) return AlertMark.None;
+                return unseen.Any(a => a.Urgency == AlertUrgency.Urgent) ? AlertMark.Urgent : AlertMark.Waiting;
+            }
+        }
+
+        /// <summary>The panel was opened or closed: what is active now has been seen, and the mark goes away.</summary>
+        public void MarkSeen()
+        {
+            AlertMark before = Mark;
+            _seen.Clear();
+            _seen.UnionWith(_active.Select(a => a.Id));
+            if (before != AlertMark.None) Changed?.Invoke(this, EventArgs.Empty);
+        }
 
         private void SetState(Func<DndState, DndState> change)
         {
             DndState next = change(_dnd);
-            if (next.Manual == _dnd.Manual && next.Fullscreen == _dnd.Fullscreen && next.ScreenSharing == _dnd.ScreenSharing)
+            if (next.Manual == _dnd.Manual && next.Fullscreen == _dnd.Fullscreen && next.Presenting == _dnd.Presenting)
                 return;
             _dnd = next;
 

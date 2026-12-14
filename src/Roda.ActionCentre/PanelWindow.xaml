@@ -369,6 +369,17 @@
                     </Button.ToolTip>
                     <Path x:Name="DndIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconBellOff}"/>
                 </Button>
+                <!-- 3055A (14 Dec 2026): by hand, an alert shows only as the dot on the menu bar's arrow, never as text. Amber while
+                     on, by hand or because Windows reports a presentation. -->
+                <Button x:Name="PresentingButton" Style="{StaticResource StripButton}" Click="Presenting_Click">
+                    <Button.ToolTip>
+                        <StackPanel>
+                            <TextBlock Text="Presenting" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="PresentingStatus"/>
+                        </StackPanel>
+                    </Button.ToolTip>
+                    <Path x:Name="PresentingIcon" Style="{StaticResource IconPath}" Data="M3 4h18 M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4 M12 16v4 M9 20h6 M8 12l3-3 2 2 3-3"/>
+                </Button>
                 <!-- 14 Dec 2026: named for screen readers (it had no name) -->
                 <Button x:Name="RailAlerts" Style="{StaticResource StripButton}" Margin="0,4,0,0"
                         Click="RailAlerts_Click" ToolTip="Alerts" AutomationProperties.Name="Alerts">

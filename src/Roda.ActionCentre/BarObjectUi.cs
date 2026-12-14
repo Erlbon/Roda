@@ -30,6 +30,7 @@ namespace Roda.ActionCentre
                 case BarObject.LightDark: return "Light/dark";
                 case BarObject.Timers: return "Timers";
                 case BarObject.Dnd: return "Do not disturb";
+                case BarObject.Presenting: return "Presenting";
                 case BarObject.Tray: return "Program icons";
                 case BarObject.Search: return "Search";
                 case BarObject.Camera: return "Screen grabber";
@@ -56,6 +57,8 @@ namespace Roda.ActionCentre
                 case BarObject.LightDark: return "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 21a4.5 4.5 0 0 1 0-9a4.5 4.5 0 0 0 0-9 M12 15.5a1 1 0 1 0 .01 0z M12 6.5a1 1 0 1 0 .01 0z";
                 case BarObject.Timers: return "M12 6a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M12 10v3.5l2.5 1.8 M10 2.5h4 M12 2.5V6 M18.5 6.5l1.3-1.3";
                 case BarObject.Dnd: return "M8.5 5.2a6 6 0 0 1 9.5 4.8v6 M6 11v6l-1.5 1.5h13 M10 21h4 M3 3l18 18";
+                // 3055A: a screen on a stand with a rising line (Tabler's presentation)
+                case BarObject.Presenting: return "M3 4h18 M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4 M12 16v4 M9 20h6 M8 12l3-3 2 2 3-3";
                 // 12 Dec 2026: placeholders only, for an item whose own switch is off; the live items draw their own
                 case BarObject.Tray: return "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z";
                 case BarObject.Search: return Roda.Common.StatusIcons.Search;

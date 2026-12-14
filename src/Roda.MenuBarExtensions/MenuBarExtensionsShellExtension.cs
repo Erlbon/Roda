@@ -86,6 +86,8 @@ namespace Roda.MenuBarExtensions
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.LightDark),
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Timers),
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Dnd),
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Presenting),   // 3055A (14 Dec 2026)
+                                new DeveloperChannelMenuBarExtension(_settings),   // 3056A (14 Dec 2026)
                                 new ActionCenterMenuBarExtension(_settings),
                                 // Roda change (4 Dec 2026, 1179B): the network item, left of the keyboard item (Settings tick)
                                 new NetworkMenuBarExtension(_settings),
