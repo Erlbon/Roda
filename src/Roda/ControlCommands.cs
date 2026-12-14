@@ -19,7 +19,7 @@ namespace Roda
 {
     internal static class ControlCommands
     {
-        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "desktops", "timers", "clock", "alert", "picture", "log", "setting", "ai", "settings", "menu", "featuredesktops", "fault" };
+        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "desktops", "timers", "clock", "alert", "picture", "log", "setting", "ai", "settings", "menu", "featuredesktops", "fault", "parts" };
 
         internal static object Run(string cmd, IDictionary<string, string> args, ControlServer server)
         {
@@ -38,6 +38,9 @@ namespace Roda
                 case "clock": return Host.ClockBlockCommand(Arg(args, "action", "state").ToLowerInvariant())
                                      ?? throw new ControlException("clock: menu, card, copy, fold, unfold, month, close or state (and the panel must be built).");
                 case "alert": return AlertCmd(args);
+                // 2830 (14 Dec 2026): Roda's optional parts and their states; "canSwitchOff" is false for a part that is only told
+                case "parts": return Roda.ActionCentre.PartList.Main.All
+                    .Select(p => new { name = p.Name, state = p.State.ToString().ToLowerInvariant(), canSwitchOff = p.CanSwitchOff }).ToList();
                 case "picture": return Picture(Arg(args, "target", Arg(args, "action", "panel")));
                 case "log": return Log(int.TryParse(Arg(args, "lines", "40"), out int n) ? n : 40, Arg(args, "errors", "false") == "true");
                 case "setting": return SettingCmd(args);

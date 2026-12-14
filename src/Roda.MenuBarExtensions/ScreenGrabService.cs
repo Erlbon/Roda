@@ -25,10 +25,18 @@ namespace Roda.MenuBarExtensions
         private static Settings _settings;
         private static readonly List<HotKey> _keys = new List<HotKey>();
 
+        // 2830-2832 (14 Dec 2026): the grabber is a part. An error in a grab is told to it; it is reset by starting the
+        // grabber and its keys over, and switched off (keys given back) when it keeps failing. What an open picker or a
+        // frozen picture does on a reset is the Fanum spoke's to close (not done here).
+        private static readonly Roda.ActionCentre.Part Part = Roda.ActionCentre.PartList.Main.Find("grabber");
+
         internal static void Start(Settings settings)
         {
             if (_settings != null) return;
             _settings = settings;
+            Part.Start = () => Start(settings);
+            Part.Stop = Stop;
+            Part.Recover = () => { Stop(); Start(settings); };
 #if !RODAPE
             // 2219A: once, a stored "save and copy" (the old default) becomes copy only
             if (!_settings.ScreenGrabCopyOnlyMoved)
@@ -64,7 +72,7 @@ namespace Roda.MenuBarExtensions
             _grabber = null;
         }
 
-        internal static void Grab(GrabKind kind, bool fromMenu) => _grabber?.Grab(kind, fromMenu);
+        internal static void Grab(GrabKind kind, bool fromMenu) => Part.Guard(() => _grabber?.Grab(kind, fromMenu))();
 
         // Roda addition (7 Dec 2026, 1979A, 2135A): grab and send to AI (camera menu, Shift+Print Screen)
         internal static bool CanSendToAi => SendToAiHook.Picture != null;
@@ -78,7 +86,7 @@ namespace Roda.MenuBarExtensions
             if (send == null) return;
             // Shift held at the menu click opens the list of AI windows; Shift+Print Screen's own Shift does not
             bool pick = fromMenu && (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
-            _grabber?.Grab(kind, fromMenu, p => { p.PickWindow = pick; send(p); });
+            Part.Guard(() => _grabber?.Grab(kind, fromMenu, p => { p.PickWindow = pick; send(p); }))();
         }
 
         // Roda addition (9 Dec 2026): the text extractor. A grab whose text Windows reads (GrabText) and copies to the
@@ -92,7 +100,7 @@ namespace Roda.MenuBarExtensions
                 ScreenGrabber.ShowNote("Windows has no text reader here");
                 return;
             }
-            _grabber?.Grab(kind, fromMenu, ReadAndCopy);
+            Part.Guard(() => _grabber?.Grab(kind, fromMenu, ReadAndCopy))();
         }
 
         /// <summary>"Read as": the chosen reader's tag, or "" for Windows' own choice.</summary>

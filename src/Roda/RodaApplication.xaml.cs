@@ -45,6 +45,7 @@ namespace Roda
             _initializationService = initializationService;
             _settings = settings;
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Roda.ActionCentre.PartList.Main.Reported += PartReported;
 
             Extensions = new List<IShellExtension>();
 
@@ -399,6 +400,20 @@ namespace Roda
             }
         }
 
+        /// <summary>A part failed (an error nobody caught, or one its guard caught): tell it in the panel, on the UI thread.
+        /// A part that was switched off stays off until "Start again" in the alert.</summary>
+        private void PartReported(Roda.ActionCentre.Part part, Exception ex, Roda.ActionCentre.PartOutcome outcome)
+        {
+            Dispatch(() =>
+            {
+                Roda.ActionCentre.AlertCenter center = Roda.ActionCentre.ActionCentreHost.Instance?.Center;
+                if (center == null) return;
+                DateTime when = DateTime.Now;
+                center.Post(Roda.ActionCentre.ErrorReport.ToAlert(part, outcome,
+                    () => ShowWhatHappened(ex, part.ErrorSentence, when), part.StartAgain));
+            });
+        }
+
         private bool TellInPanel(Exception ex, string runningStack)
         {
             try
@@ -407,6 +422,14 @@ namespace Roda
                 if (center == null) return false;
 
                 // The error's own stack, then the code that was running: an error thrown inside WPF names no part.
+                // A known part gets it back (2831): it is reset, or switched off when it keeps failing (2832); the
+                // alert is posted by PartReported.
+                Roda.ActionCentre.Part known = Roda.ActionCentre.PartList.Main.FindByStack(ex.StackTrace, runningStack);
+                if (known != null)
+                {
+                    Roda.ActionCentre.PartList.Main.Report(known, ex);
+                    return true;
+                }
                 string part = Roda.ActionCentre.ErrorReport.PartTitle(ex.StackTrace, runningStack);
                 DateTime when = DateTime.Now;
                 center.Post(Roda.ActionCentre.ErrorReport.ToAlert(part, () => ShowWhatHappened(ex, part, when)));

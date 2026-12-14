@@ -34,22 +34,35 @@ namespace Roda
         internal static Action Plan(FaultRequest request, Dispatcher ui)
         {
             ManagedShell.Common.Logging.ShellLogger.Warning($"ControlChannel: fault kind={request.Kind.ToString().ToLowerInvariant()} asked for; Roda will fail on purpose.");
+            // part=<name> (2830): the error is made inside that part's guard, as one in its own handler would be
+            Action Fail(FaultKind kind)
+            {
+                Action fail = () => throw new FaultInjectedException(kind);
+                if (request.Part == null) return fail;
+                Roda.ActionCentre.Part part = Roda.ActionCentre.PartList.Main.Find(request.Part)
+                    ?? throw new ControlException("No part called \"" + request.Part + "\"; /ctl parts lists them.");
+                return part.Guard(fail);
+            }
+
             switch (request.Kind)
             {
                 case FaultKind.Ui:
                     // BeginInvoke, not InvokeAsync: an error in an InvokeAsync operation is kept in its task and
                     // never reaches the application's error handler.
-                    return () => ui.BeginInvoke(DispatcherPriority.Normal, new Action(() => throw new FaultInjectedException(FaultKind.Ui)));
+                    Action uiFault = Fail(FaultKind.Ui);
+                    return () => ui.BeginInvoke(DispatcherPriority.Normal, uiFault);
                 case FaultKind.Pool:
-                    return () => ThreadPool.QueueUserWorkItem(_ => throw new FaultInjectedException(FaultKind.Pool));
+                    Action poolFault = Fail(FaultKind.Pool);
+                    return () => ThreadPool.QueueUserWorkItem(_ => poolFault());
                 case FaultKind.Timer:
+                    Action timerFault = Fail(FaultKind.Timer);
                     return () => ui.BeginInvoke(new Action(() =>
                     {
                         var timer = new DispatcherTimer(DispatcherPriority.Normal, ui) { Interval = TimeSpan.FromMilliseconds(50) };
                         timer.Tick += (s, e) =>
                         {
                             timer.Stop();
-                            throw new FaultInjectedException(FaultKind.Timer);
+                            timerFault();
                         };
                         timer.Start();
                     }));

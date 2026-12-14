@@ -26,9 +26,11 @@ namespace Roda.Common
     public sealed class FaultRequest
     {
         public const int MaxHangSeconds = 600;
-        public const string Usage = "fault kind=ui|pool|timer|hang|exit|kill (hang: seconds=1..600; exit: code=0..255)";
+        public const string Usage = "fault kind=ui|pool|timer|hang|exit|kill (hang: seconds=1..600; exit: code=0..255; ui|pool|timer: part=<name from /ctl parts>)";
 
         public FaultKind Kind { get; private set; }
+        /// <summary>For ui, pool and timer: the part the error is made inside (2830), by the name <c>/ctl parts</c> lists.</summary>
+        public string Part { get; private set; }
         /// <summary>For <see cref="FaultKind.Hang"/>.</summary>
         public int Seconds { get; private set; }
         /// <summary>For <see cref="FaultKind.Exit"/>.</summary>
@@ -43,11 +45,6 @@ namespace Roda.Common
             error = null;
             string Value(string name) => args != null && args.TryGetValue(name, out string v) ? v?.Trim() : null;
 
-            if (Value("part") != null)
-            {
-                error = "fault part=... comes with the list of parts (card 2830); it is not built yet.";
-                return null;
-            }
             // "Roda.exe /ctl fault ui" puts the bare word in "action"
             string kind = Value("kind") ?? Value("action");
             // a name of the enum exactly (case aside): Enum.TryParse would also take "1" and "ui,pool"
@@ -65,7 +62,12 @@ namespace Roda.Common
                 return null;
             }
 
-            var request = new FaultRequest { Kind = parsed };
+            var request = new FaultRequest { Kind = parsed, Part = Value("part") };
+            if (request.Part != null && parsed != FaultKind.Ui && parsed != FaultKind.Pool && parsed != FaultKind.Timer)
+            {
+                error = "fault part=<name> goes with kind=ui|pool|timer (the error is made inside that part)";
+                return null;
+            }
             if (parsed == FaultKind.Hang)
             {
                 if (!int.TryParse(Value("seconds"), out int seconds) || seconds < 1 || seconds > MaxHangSeconds)
