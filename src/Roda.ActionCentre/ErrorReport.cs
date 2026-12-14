@@ -144,8 +144,8 @@ namespace Roda.ActionCentre
             }
         }
 
-        /// <summary>The technical text behind "Show what happened": when, which part, which Roda, and the error. In
-        /// English always, like the log.</summary>
+        /// <summary>The technical text behind "Show what happened": when, which part, which Roda, and the error, with
+        /// the account's folder shown as <c>~</c> (2835). In English always, like the log.</summary>
         public static string Details(Exception ex, string partTitle, string version, DateTime when)
         {
             var text = new System.Text.StringBuilder();
@@ -154,7 +154,19 @@ namespace Roda.ActionCentre
             text.AppendLine(version ?? "");
             text.AppendLine();
             text.AppendLine(ex == null ? "" : ex.ToString());
-            return text.ToString();
+            return HideAccount(text.ToString());
+        }
+
+        /// <summary>The account's folder (<c>C:\Users\name</c>) written as <c>~</c>, so a copied error text does not
+        /// carry the account's name.</summary>
+        public static string HideAccount(string text) =>
+            HideAccount(text, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+
+        public static string HideAccount(string text, string accountFolder)
+        {
+            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(accountFolder)) return text;
+            return text.Replace(accountFolder, "~", StringComparison.OrdinalIgnoreCase)
+                       .Replace(accountFolder.Replace('\\', '/'), "~", StringComparison.OrdinalIgnoreCase);
         }
     }
 }

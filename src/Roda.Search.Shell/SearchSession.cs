@@ -397,7 +397,7 @@ namespace Roda.Search.Shell
         {
             _close();
             try { Roda.ActionCentre.OpenWindows.GoTo(w.Handle); }
-            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not switch to {w.Title}: {ex.Message}"); }
+            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not switch to a window of {w.ProgramName}: {ex.Message}"); }
         }
 
         // Roda addition (7 Dec 2026, 1813B, 2117A): machines and remote computers whose names match come next, under
