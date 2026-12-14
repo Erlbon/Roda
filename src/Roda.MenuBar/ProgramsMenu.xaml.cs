@@ -620,7 +620,11 @@ namespace Roda.MenuBar
                 if (args.NewValue is bool open && !open) EndDrag();
                 // Roda (11 Dec 2026): opening shows what is right now, also when the start has not built the menu yet;
                 // after closing, the columns are filled anew when a category was folded (neither costs anything otherwise)
-                if (args.NewValue is bool now && now) RebuildGroups();
+                if (args.NewValue is bool now && now)
+                {
+                    RebuildGroups();
+                    Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(MeasureColumnsAgain));
+                }
                 else RebuildSoon();
             };
             UpdateEditBar();
@@ -759,6 +763,15 @@ namespace Roda.MenuBar
                 txtSearch.Focus();
                 Keyboard.Focus(txtSearch);
             }));
+        }
+
+        /// <summary>Columns made while the menu was closed (a category unfolded) can leave the panel that holds them, and
+        /// all above it, with the old width: the next opening cut off the last column.</summary>
+        private void MeasureColumnsAgain()
+        {
+            DependencyObject part = groupedProgramsList;
+            while (VisualTreeHelper.GetChildrenCount(part) > 0 && !(part is StackPanel)) part = VisualTreeHelper.GetChild(part, 0);
+            for (; part != null; part = VisualTreeHelper.GetParent(part)) (part as UIElement)?.InvalidateMeasure();
         }
 
         private void txtSearch_TextChanged(object sender, TextChangedEventArgs e) => UpdateResults();

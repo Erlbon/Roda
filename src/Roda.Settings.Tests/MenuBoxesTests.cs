@@ -71,6 +71,14 @@ namespace Roda.Settings.Tests
             var p = Lay(only);
             Assert.Empty(p.Boxes);
             Assert.Equal(20, p.DesiredSize.Height);
+
+            // a popup too small for it: the one line is told, so what scrolls in it can (the Programs menu)
+            var scroller = new ScrollViewer { Content = new Border { Height = 500 } };
+            MenuBoxes.SetPlain(scroller, true);
+            var capped = new BoxedMenuPanel { Boxed = true };
+            capped.Children.Add(scroller);
+            capped.Measure(new Size(double.PositiveInfinity, 300));
+            Assert.Equal(300, scroller.DesiredSize.Height);
         });
 
         [Fact]

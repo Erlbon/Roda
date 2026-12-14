@@ -90,7 +90,14 @@ namespace Roda.Common
         protected override Size MeasureOverride(Size constraint)
         {
             if (InColumns) return MeasureColumns();
-            if (!InBoxes) return base.MeasureOverride(constraint);
+            if (!InBoxes)
+            {
+                // A stack offers its lines any height, so a menu that is one plain line never heard the popup's limit and
+                // was cut off instead of scrolling (the Programs menu on a small screen).
+                if (InternalChildren.Count != 1) return base.MeasureOverride(constraint);
+                InternalChildren[0].Measure(constraint);
+                return InternalChildren[0].DesiredSize;
+            }
             double inner = Math.Max(0, constraint.Width - 2 * (Side + PadX)), widest = 0;
             foreach (UIElement child in InternalChildren)
             {
