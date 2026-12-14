@@ -4053,7 +4053,7 @@
   "Now: {0}  ({1}). Click a layout to switch.": "Nå: {0}  ({1}). Klikk en oppsett for å bytte.",
   "Keyboard: layout {0}. Click to change.": "Tastatur: oppsett {0}. Klikk for å bytte.",
   "Now: layout {0} (not in the list). Click a layout to switch.": "Nå: oppsett {0} (ikke i listen). Klikk et oppsett for å bytte.",
-  "Search {0} layouts: name, language or code": "Søk blant {0} oppsett: navn, språk eller kode",
+  "Search all {0} layouts: name, language or code": "Søk blant alle {0} oppsett: navn, språk eller kode",
   "Keyboard now: {0}.": "Tastaturet er nå: {0}.",
   "Outside this calendar's range here: {0} (Gregorian).": "Utenfor kalenderens område her: {0} (gregoriansk).",
   "Wi-Fi: {0}": "Wi-Fi: {0}",
