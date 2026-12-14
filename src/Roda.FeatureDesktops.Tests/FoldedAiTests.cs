@@ -207,6 +207,15 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void A_new_window_already_in_front_is_not_put_behind() // Steam's settings vanished behind Steam
+        {
+            var o = new WindowOrder();
+            o.Add(1);
+            o.Add(2, inFront: true);
+            Assert.Equal(new long[] { 2, 1 }, o.All);
+        }
+
+        [Fact]
         public void Keep_drops_closed_windows()
         {
             var o = new WindowOrder();

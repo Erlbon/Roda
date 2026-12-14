@@ -953,11 +953,13 @@ namespace Roda.FeatureDesktops
                                && !IsGame(f.ProgramPath);   // 2244A: the layouts never place a game
                     }).ToList();
 
-                    // the order: the ones gone leave it; a new one goes behind (the first ones found, in z-order, the
-                    // front first); alt-tab, a click or the bar swaps one into the large place (2297A)
+                    // the order: the ones gone leave it; a new one goes behind unless it is in front (the first ones
+                    // found, in z-order, the front first); alt-tab, a click or the bar swaps one into the large
+                    // place (2297A)
                     WindowOrder order = OrderOf(d);
                     order.Keep(mine.Select(w => w.ToInt64()).ToList());
-                    foreach (IntPtr w in mine) order.Add(w.ToInt64());
+                    IntPtr foreground = Native.GetForegroundWindow();
+                    foreach (IntPtr w in mine) order.Add(w.ToInt64(), w == foreground);
                     List<IntPtr> windows = order.All.Select(k => new IntPtr(k)).ToList();
                     laidOutAll.UnionWith(windows);
 
