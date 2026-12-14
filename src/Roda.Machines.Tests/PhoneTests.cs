@@ -180,6 +180,43 @@ namespace Roda.Machines.Tests
             Assert.Null(PhoneChoice.Pick(null, null, null));
         }
 
+        // ---- Finding a sleeping phone on the fixed port (14 Dec 2026) ----
+
+        [Fact]
+        public void Choice_NeverPicksTheFixedPort_WhichOnlyFindsThePhone()
+        {
+            var both = new[] { P("192.168.1.177:5555", PhoneState.Ready, "CMF Phone"), P("192.168.1.177:37283", PhoneState.Ready, "CMF Phone") };
+            Assert.Equal("192.168.1.177:37283", PhoneChoice.Pick(both, "192.168.1.177:38707", "CMF Phone").Serial);
+            Assert.Null(PhoneChoice.Pick(new[] { P("192.168.1.177:5555", PhoneState.Ready, "CMF Phone") }, null, "CMF Phone"));
+        }
+
+        [Fact]
+        public void HostOf_ReadsTheAddressOrLooksUpTheAnnouncedName()
+        {
+            var services = PhoneParse.Services("adb-00191357F000587-fqCEvU\t_adb-tls-connect._tcp\t192.168.1.177:37283\n");
+            Assert.Equal("192.168.1.177", PhoneParse.HostOf("192.168.1.177:38707", services));
+            Assert.Equal("192.168.1.177", PhoneParse.HostOf("adb-00191357F000587-fqCEvU._adb-tls-connect._tcp", services));
+            Assert.Null(PhoneParse.HostOf("adb-OTHER-xyz._adb-tls-connect._tcp", services));
+            Assert.Null(PhoneParse.HostOf("R58M123ABC", services));
+        }
+
+        [Fact]
+        public void OpenPorts_TakesThePortsOpenToTheNetwork_NotTheFixedOneOrThePhonesOwn()
+        {
+            // the CMF Phone 2 Pro's "ss -ltn", read over the fixed port on 14 Dec 2026
+            const string ss =
+                "State       Recv-Q Send-Q Local Address:Port               Peer Address:Port\n" +
+                "LISTEN      0      0      127.0.0.1:1110               0.0.0.0:*\n" +
+                "LISTEN      0      0      127.0.0.1:39345              0.0.0.0:*\n" +
+                "LISTEN      0      0            *:37283                    *:*\n" +
+                "LISTEN      0      0            *:5555                     *:*\n" +
+                "LISTEN      0      0        [::1]:1110                     *:*\n" +
+                "LISTEN      0      0       [::ffff:127.0.0.1]:43789                    *:*\n";
+            Assert.Equal(new[] { 37283 }, PhoneParse.OpenPorts(ss));
+            Assert.Equal(new[] { 41234 }, PhoneParse.OpenPorts("tcp        0      0 0.0.0.0:41234           0.0.0.0:*               LISTEN\n"));
+            Assert.Empty(PhoneParse.OpenPorts(null));
+        }
+
         // ---- The offer on a cable (2744A) ----
 
         private static Phone Usb(string serial, string name, PhoneState state = PhoneState.Ready) => new Phone { Serial = serial, State = state, Name = name };

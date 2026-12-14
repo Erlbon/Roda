@@ -134,6 +134,50 @@ namespace Roda.Machines
         public static bool IsWireless(string serial) =>
             !string.IsNullOrEmpty(serial) && (serial.Contains("._adb-tls-connect.", StringComparison.Ordinal) || System.Net.IPEndPoint.TryParse(serial, out var ep) && ep.Port > 0);
 
+        /// <summary>
+        /// The port adb on the phone also listens on ("adb tcpip"), until the phone restarts. A sleeping phone stops
+        /// announcing itself but still answers there (tested 14 Dec 2026, two hours locked). Only to find the phone:
+        /// what Roda shows goes over wireless debugging's encrypted port, read there (Erlend, 14 Dec 2026: "A: find
+        /// encrypted port").
+        /// </summary>
+        public const int FixedPort = 5555;
+
+        /// <summary>True for a connection on the fixed port, which Roda uses only to find the phone.</summary>
+        public static bool IsFixedPort(string serial) =>
+            System.Net.IPEndPoint.TryParse(serial ?? "", out var ep) && ep.Port == FixedPort;
+
+        /// <summary>The phone's address on the network for a wireless serial: the host of "192.168.1.23:37123", or the
+        /// address of the service an "adb-...._adb-tls-connect._tcp" name stands for. Null when neither says.</summary>
+        public static string HostOf(string serial, IEnumerable<PhoneService> services)
+        {
+            if (string.IsNullOrEmpty(serial)) return null;
+            if (System.Net.IPEndPoint.TryParse(serial, out var ep) && ep.Port > 0) return ep.Address.ToString();
+            int cut = serial.IndexOf("._adb-tls-connect.", StringComparison.Ordinal);
+            if (cut <= 0) return null;
+            string instance = serial.Substring(0, cut);
+            string address = services?.FirstOrDefault(s => s != null && !s.Pairing && s.Instance == instance)?.Address;
+            return address != null && System.Net.IPEndPoint.TryParse(address, out var a) ? a.Address.ToString() : null;
+        }
+
+        /// <summary>"ss -ltn" (or "netstat -ltn") on the phone: the ports open to the network, not only to the phone
+        /// itself, the fixed port left out. Wireless debugging's encrypted port is one of them.</summary>
+        public static IReadOnlyList<int> OpenPorts(string output)
+        {
+            var ports = new List<int>();
+            foreach (string raw in Lines(output))
+            {
+                var parts = raw.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length < 4 || !parts.Contains("LISTEN")) continue;
+                string local = parts[3];
+                int colon = local.LastIndexOf(':');
+                if (colon <= 0 || !int.TryParse(local.Substring(colon + 1), out int port)) continue;
+                string host = local.Substring(0, colon);
+                bool everywhere = host == "*" || host == "0.0.0.0" || host == "[::]" || host == "::";
+                if (everywhere && port != FixedPort && !ports.Contains(port)) ports.Add(port);
+            }
+            return ports;
+        }
+
         /// <summary>"adb mdns services": instance, type and address, separated by tabs (newer adb ends the type with a dot).</summary>
         public static IReadOnlyList<PhoneService> Services(string output)
         {
@@ -435,6 +479,49 @@ namespace Roda.Machines
             return any;
         }
 
+        /// <summary>
+        /// Has adb on the phone also listen on the fixed port (PhoneParse.FixedPort), until the phone restarts. True when
+        /// adb on the phone restarted to do so, which drops its connections for a moment; false when it listened there
+        /// already, or would not.
+        /// </summary>
+        public async Task<bool> ListenOnFixedPortAsync(string serial, CancellationToken cancel = default)
+        {
+            string port = PhoneParse.FixedPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var (read, now) = await RunAsync(new[] { "-s", serial, "shell", "getprop", "service.adb.tcp.port" }, 8000, cancel).ConfigureAwait(false);
+            if (!read || now?.Trim() == port) return false;
+            var (ok, output) = await RunAsync(new[] { "-s", serial, "tcpip", port }, 10000, cancel).ConfigureAwait(false);
+            return ok && output.Contains("restarting", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Finds a phone that has stopped announcing itself (asleep): reaches it on the fixed port at
+        /// <paramref name="host"/>, reads which ports it has open, and connects to the one adb accepts, wireless
+        /// debugging's encrypted port. The fixed-port connection is let go again. True when connected.
+        /// </summary>
+        public async Task<bool> FindByFixedPortAsync(string host, CancellationToken cancel = default)
+        {
+            string fixedAddress = host + ":" + PhoneParse.FixedPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (!await ConnectAsync(fixedAddress, cancel).ConfigureAwait(false)) return false;
+            try
+            {
+                var (ok, output) = await RunAsync(new[] { "-s", fixedAddress, "shell", "ss", "-ltn" }, 8000, cancel).ConfigureAwait(false);
+                if (!ok) return false;
+                foreach (int port in PhoneParse.OpenPorts(output))
+                {
+                    string address = host + ":" + port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    if (!await ConnectAsync(address, cancel).ConfigureAwait(false)) continue;
+                    var (stated, state) = await RunAsync(new[] { "-s", address, "get-state" }, 8000, cancel).ConfigureAwait(false);
+                    if (stated && state?.Trim() == "device") return true;
+                    await DisconnectAsync(address, cancel).ConfigureAwait(false);
+                }
+                return false;
+            }
+            finally
+            {
+                await DisconnectAsync(fixedAddress, cancel).ConfigureAwait(false);
+            }
+        }
+
         /// <summary>The phone's screen in pixels, upright (portrait as a phone holds it); null when it cannot be read.</summary>
         public async Task<(int Width, int Height)?> ScreenSizeAsync(string serial, CancellationToken cancel = default)
         {
@@ -585,11 +672,11 @@ namespace Roda.Machines
         /// <summary>
         /// The phone to show among those adb knows: the remembered one first (by serial, or by its name, since a phone
         /// on Wi-Fi gets a new address each time), then the first one ready, then the first one waiting to be allowed.
-        /// Null when adb knows none that can be used.
+        /// A connection on the fixed port is never picked: it only finds the phone. Null when adb knows none that can be used.
         /// </summary>
         public static Phone Pick(IEnumerable<Phone> phones, string rememberedSerial, string rememberedName)
         {
-            var list = (phones ?? Enumerable.Empty<Phone>()).Where(p => p != null && p.State != PhoneState.Other && p.State != PhoneState.Offline).ToList();
+            var list = (phones ?? Enumerable.Empty<Phone>()).Where(p => p != null && p.State != PhoneState.Other && p.State != PhoneState.Offline && !PhoneParse.IsFixedPort(p.Serial)).ToList();
             Phone mine = list.FirstOrDefault(p => !string.IsNullOrEmpty(rememberedSerial) && p.Serial == rememberedSerial)
                       ?? list.FirstOrDefault(p => !string.IsNullOrEmpty(rememberedName) && p.State == PhoneState.Ready && p.DisplayName == rememberedName);
             if (mine != null) return mine;

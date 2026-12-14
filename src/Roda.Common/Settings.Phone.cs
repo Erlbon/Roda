@@ -21,6 +21,15 @@ namespace Roda.Common
             set => Set(ref _phoneName, value ?? "");
         }
 
+        // 14 Dec 2026: the phone's last address on Wi-Fi ("192.168.1.23"), where Roda looks for it on the fixed port
+        // once it has stopped announcing itself (asleep), also after Roda restarts. Empty = not known.
+        private string _phoneHost = "";
+        public string PhoneHost
+        {
+            get => _phoneHost;
+            set => Set(ref _phoneHost, value ?? "");
+        }
+
         // 2744A: the phones plugged in by cable that the person said "Not now" to, one adb serial per line (the newest
         // last, at most 20). Roda does not offer them again.
         private string _phoneDeclined = "";
