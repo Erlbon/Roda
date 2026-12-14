@@ -14,7 +14,7 @@ namespace Roda.ActionCentre
     /// the time at the screen's top-right corner, on the menu bar's line, in the menu bar clock's own format (Settings'
     /// TimeFormat). A window of its own, owned by the panel, so it stays put while the panel slides under it and can be
     /// wider than the rail; the menu bar's right side leaves room for it (StatusColumn.CornerWidth). A click opens or
-    /// closes the panel.
+    /// closes the panel; a right-click has the four copy lines.
     /// </summary>
     internal sealed class CornerClock : Window
     {
@@ -49,6 +49,12 @@ namespace Roda.ActionCentre
             new System.Windows.Interop.WindowInteropHelper(this).Owner = new System.Windows.Interop.WindowInteropHelper(owner).Handle;
             _hwnd = Native.MakeNoActivate(this);
             MouseLeftButtonUp += (s, e) => ActionCentreHost.Instance?.Toggle();
+            MouseRightButtonUp += (s, e) =>
+            {
+                e.Handled = true;
+                Native.TakeFocus(_hwnd);   // or a click outside would not close the menu
+                PanelWindow.CopyMenu(this).IsOpen = true;
+            };
         }
 
         /// <summary>Puts the clock at the top-right corner of <paramref name="screen"/> (device pixels), as tall as the

@@ -12,9 +12,10 @@ using System.Windows.Threading;
 namespace Roda.ActionCentre
 {
     // Roda addition (10 Dec 2026, 2630C-2638A): the menu bar clock is retired into the block. What it did lives here now:
-    // - the clock's menu (2631A) opens on a click of the digital time (the big digits, or the folded line) and on a
-    //   right-click anywhere on the block's top line: the four copy lines (2632A), then Convert dates..., Clock
-    //   settings..., Windows' date and time... and Set the time now;
+    // - the clock's menu (2631A) opens on a click of the digital time (the big digits, or the folded line): the four
+    //   copy lines (2632A), then Convert dates..., Clock settings..., Windows' date and time... and Set the time now;
+    // - a right-click anywhere on the block's top line, or on the time at the screen's corner, has the four copy lines
+    //   only (14 Dec 2026);
     // - a middle click on the top line copies the first copy format, with a short "Copied ..." note (2632A);
     // - a hover card on the top line, folded or open, when the pointer rests on it (2634A): the full date, week and day
     //   of the year, UTC, signed in, the working day's words, today in the other calendar (2636A) and the world clocks'
@@ -39,7 +40,7 @@ namespace Roda.ActionCentre
             {
                 if (FromButton(e.OriginalSource as DependencyObject)) return;
                 e.Handled = true;
-                ShowClockMenu(BlockHead);
+                OpenOnBlock(CopyMenu(BlockHead));
             };
             BlockHead.MouseDown += (s, e) =>
             {
@@ -82,11 +83,10 @@ namespace Roda.ActionCentre
             return false;
         }
 
-        /// <summary>The clock's menu (2631A, 2632A) under the given place: the four copy lines, then the clock's own
-        /// lines.</summary>
-        internal ContextMenu ShowClockMenu(FrameworkElement under)
+        /// <summary>The right-click menu of the time (14 Dec 2026): the four copy lines (2632A) and nothing else, under
+        /// the given place.</summary>
+        internal static ContextMenu CopyMenu(FrameworkElement under)
         {
-            _clockCard.IsOpen = false;
             var menu = new ContextMenu { PlacementTarget = under, Placement = PlacementMode.Bottom };
             foreach (var (label, text) in ClockCard.CopyFormats(DateTime.Now))
             {
@@ -95,6 +95,22 @@ namespace Roda.ActionCentre
                 copy.Click += (s, e) => CopyText(captured);
                 menu.Items.Add(copy);
             }
+            return menu;
+        }
+
+        private ContextMenu OpenOnBlock(ContextMenu menu)
+        {
+            _clockCard.IsOpen = false;
+            _clockMenu = menu;   // the hover card stays away while it is open
+            menu.IsOpen = true;
+            return menu;
+        }
+
+        /// <summary>The clock's menu (2631A) under the given place: the four copy lines, then the clock's own
+        /// lines.</summary>
+        internal ContextMenu ShowClockMenu(FrameworkElement under)
+        {
+            ContextMenu menu = CopyMenu(under);
             menu.Items.Add(new Separator());
             MenuItem Line(string header, Action click)
             {
@@ -107,9 +123,7 @@ namespace Roda.ActionCentre
             Line("Clock settings...", () => _options.OpenClockSettings());
             Line("Windows' date and time...", () => _options.OpenDateTimeSettings());
             Line("Set the time now", () => ActionCentreHost.Instance?.SetTimeNowFromMenu());
-            _clockMenu = menu;
-            menu.IsOpen = true;
-            return menu;
+            return OpenOnBlock(menu);
         }
 
         /// <summary>The middle click (2632A): the first copy format, with a short note so it does not copy unseen.
