@@ -195,9 +195,8 @@ namespace Roda
                 }
 
                 bool safe = step == WatchdogStep.Safe;
-                Log(safe
-                    ? $"Roda ended unexpectedly (exit code 0x{code:X8}) a second time within five minutes (or five times in this session): starting it in safe mode."
-                    : $"Roda ended unexpectedly (exit code 0x{code:X8}): starting it again.");
+                if (safe) Log($"Roda ended unexpectedly (exit code 0x{code:X8}) again soon after: starting it in safe mode.");
+                else Log($"Roda ended unexpectedly (exit code 0x{code:X8}): starting it again.");
                 try
                 {
                     // /restart=true: no second run of the startup programs, and no second watchdog
