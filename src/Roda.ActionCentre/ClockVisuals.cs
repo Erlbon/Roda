@@ -15,13 +15,17 @@ namespace Roda.ActionCentre
         /// <summary>Sets the face pace times a second while it is on screen, so that its hands glide (Erlend, 9 Dec 2026:
         /// "why do the hands move like on a $10 timex"). Not at every frame the screen draws: that cost a quarter of a
         /// processor core (measured 9 Dec 2026). The tip of a second hand moves under a tenth of the face's width a
-        /// second, so it glides as smoothly this way; the angles come from the clock, so an uneven tick does not show.</summary>
+        /// second, so it glides as smoothly this way; the angles come from the clock, so an uneven tick does not show.
+        /// The timer runs only while the face is visible (14 Dec 2026, W10): it ran from Loaded to Unloaded, so a face in
+        /// the closed panel, the month view or a folded block still woke Roda 20 times a second.</summary>
         public static void GlideAt<T>(this T face, double pace) where T : FrameworkElement, IBigFace
         {
             var timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(1000.0 / pace) };
-            timer.Tick += (s, e) => { if (face.IsVisible) face.Update(DateTime.Now); };
-            face.Loaded += (s, e) => timer.Start();
-            face.Unloaded += (s, e) => timer.Stop();
+            timer.Tick += (s, e) => face.Update(DateTime.Now);
+            face.IsVisibleChanged += (s, e) =>
+            {
+                if (face.IsVisible) timer.Start(); else timer.Stop();
+            };
         }
     }
 

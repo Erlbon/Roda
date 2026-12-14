@@ -79,8 +79,11 @@ namespace Roda.Common
         {
             if (code >= 0)
             {
+                // Who sent it: the UI thread itself (a Win32 call on its own window, such as GetWindowTextLength) or
+                // another thread or program. wParam is non-zero for the second, whatever the documentation says: tested
+                // 14 Dec 2026 with 2000 WM_GETTEXTLENGTH sent from another process.
                 CWPSTRUCT m = Marshal.PtrToStructure<CWPSTRUCT>(lParam);
-                Count($"sent {Name(m.message)} {ClassOf(m.hwnd)}");
+                Count($"sent {Name(m.message)} {ClassOf(m.hwnd)} {(wParam != IntPtr.Zero ? "from outside" : "by itself")}");
             }
             return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
         }

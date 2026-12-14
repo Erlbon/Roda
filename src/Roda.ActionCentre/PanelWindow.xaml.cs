@@ -208,6 +208,7 @@ namespace Roda.ActionCentre
             {
                 _slideTimer.Stop();
                 _sliding = false;
+                ShowBigClock();   // closed: the face stops gliding once it has slid off the screen
             }
         }
 

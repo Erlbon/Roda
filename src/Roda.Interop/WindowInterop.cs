@@ -167,6 +167,9 @@ namespace Roda.Interop
         public static bool IsTaskbarWindow(IntPtr hWnd, Func<IntPtr, bool>? allowCloaked = null)
         {
             if (!IsWindowVisible(hWnd)) return false;
+            // Roda's own windows first, without a message: asking them for their title length is a message to Roda's
+            // UI thread for each one at every scan (14 Dec 2026, W10)
+            if (GetProcessId(hWnd) == OwnPid) return false;
             if (GetWindowTextLength(hWnd) == 0) return false;
             long style = GetWindowLongPtr(hWnd, GWL_STYLE).ToInt64();
             long ex = GetWindowLongPtr(hWnd, GWL_EXSTYLE).ToInt64();
@@ -176,7 +179,6 @@ namespace Roda.Interop
             if (!appWindow && GetWindow(hWnd, GW_OWNER) != IntPtr.Zero) return false;
             if (!appWindow && (ex & WS_EX_NOACTIVATE) != 0) return false;
             if (IsCloaked(hWnd) && !(allowCloaked?.Invoke(hWnd) ?? false)) return false;
-            if (GetProcessId(hWnd) == OwnPid) return false;
             if (IsShellClass(hWnd)) return false;
             return true;
         }

@@ -1369,6 +1369,14 @@ after; the whole process 160 before and 61 to 86 after; processor share 1.2 perc
 showed about 20 wake-up causes a second left (posted messages 11, dispatcher jobs 7, WinEvents 0 to 2), against 50 to 55.
 2696B: Explorer measured 7.7 a second with Roda and 3.8 without, no clear difference, so no cause hunt.
 
+**14 Dec 2026:** the counter showed the idle UI thread busy again (about 130 title-length messages, 16 glide ticks and
+20 timer messages a second): the closed status panel's big clock glided off the screen and woke the title-bar pins at
+every redraw. Fixed in branch claude/idle-wakes (cause and fixes: the build handover, "Counting what wakes an idle Roda").
+Measured on the same laptop, panel closed, a few minutes after start, the counter's quietest reports: posted messages
+89 to 122 a second before, 12 to 13 after; sent messages 131 to 169 before, 1 to 2 after; dispatcher jobs 69 to 98
+before, 9 after. Left, and over the limit of 30 causes in some reports: WinEvents from the pin's location hook on the
+front program (its mouse pointer and text cursor, 0 to 25 a second), and about 3 timer messages a second.
+
 **The limit (2698A), an idle Roda** (desktop build, the mouse at rest, nothing open, measured five minutes or more after
 start, on a PC with the laptop's two screens or fewer):
 
