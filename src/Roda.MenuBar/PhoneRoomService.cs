@@ -41,6 +41,7 @@ namespace Roda.MenuBar
         private bool _readingApps;
         private bool _checking, _again, _shown;
         private readonly HashSet<string> _forgotten = new HashSet<string>();   // "Stop using this phone", this session
+        private readonly HashSet<string> _findable = new HashSet<string>();    // connections checked for the fixed port
         private readonly Dictionary<string, Process> _windows = new Dictionary<string, Process>();   // "" = the screen; else an app
         private readonly Dictionary<string, int> _apiLevels = new Dictionary<string, int>();
         private UsbWatch _usb;
@@ -161,12 +162,21 @@ namespace Roda.MenuBar
             {
                 // 2745A: the phone was here; a phone on Wi-Fi gets a new address, so connect to the paired ones announced now
                 if (await adb.ReconnectAsync().ConfigureAwait(false)) pick = await PickAsync(adb).ConfigureAwait(false);
+                // asleep, the phone stops announcing itself, but it still answers on the fixed port at its last address
+                string host = _settings.PhoneHost;
+                if ((pick == null || pick.State != PhoneState.Ready) && !string.IsNullOrEmpty(host) &&
+                    await adb.FindByFixedPortAsync(host).ConfigureAwait(false))
+                {
+                    ShellLogger.Info("Phone room: found the phone on the fixed port");
+                    pick = await PickAsync(adb).ConfigureAwait(false);
+                }
             }
             // a phone Roda does not know yet is taken only while the person looks at the Phone room; otherwise a phone on
             // a cable is offered first (2744A) and its Not now holds
             bool shown;
             lock (_gate) shown = _shown;
             if (pick != null && !shown && !IsRemembered(pick)) pick = null;
+            if (pick?.State == PhoneState.Ready && pick.Wireless) pick = await KeepFindableAsync(adb, pick).ConfigureAwait(false);
 
             if (pick?.State == PhoneState.Ready)
             {
@@ -197,6 +207,30 @@ namespace Roda.MenuBar
             else if (pick?.State == PhoneState.Unauthorized) Set(PhoneRoomStage.Unauthorized, pick, null);
             else if (Remembered) Set(PhoneRoomStage.Away, null, L("Lost contact with the phone. Roda reconnects by itself when it is back."));
             else Set(PhoneRoomStage.NoPhone, null, null);
+        }
+
+        /// <summary>
+        /// Keeps a phone on Wi-Fi findable while it sleeps: remembers its address, and has adb on the phone also listen
+        /// on the fixed port (once after each restart of the phone). That restarts adb on the phone, so the phone is
+        /// found again at once, through the fixed port; the phone to use then, or <paramref name="pick"/>. Tried again
+        /// at the next look while the phone's address cannot be read.
+        /// </summary>
+        private async Task<Phone> KeepFindableAsync(Adb adb, Phone pick)
+        {
+            lock (_gate) if (_findable.Contains(pick.Serial)) return pick;
+            // the phone says its own address: the announcement that also gives it is missing while the phone sleeps
+            string host = await adb.WifiAddressAsync(pick.Serial).ConfigureAwait(false);
+            if (host == null) return pick;
+            Ui(() => _settings.PhoneHost = host);
+            if (await adb.ListenOnFixedPortAsync(pick.Serial).ConfigureAwait(false))
+            {
+                ShellLogger.Info("Phone room: the phone also listens on the fixed port now");
+                await Task.Delay(3000).ConfigureAwait(false);   // adb on the phone restarts
+                if (await adb.FindByFixedPortAsync(host).ConfigureAwait(false))
+                    pick = await PickAsync(adb).ConfigureAwait(false) ?? pick;
+            }
+            lock (_gate) _findable.Add(pick.Serial);
+            return pick;
         }
 
         private async Task<Phone> PickAsync(Adb adb)
@@ -798,7 +832,7 @@ namespace Roda.MenuBar
                 _stage = PhoneRoomStage.NoPhone;
                 _status = null;
             }
-            Ui(() => { _settings.PhoneSerial = ""; _settings.PhoneName = ""; });
+            Ui(() => { _settings.PhoneSerial = ""; _settings.PhoneName = ""; _settings.PhoneHost = ""; });
             Adb adb = Adb.Find();
             if (phone != null && phone.Wireless && adb != null) Task.Run(() => adb.DisconnectAsync(phone.Serial));
             ShellLogger.Info("Phone room: the phone was forgotten");
