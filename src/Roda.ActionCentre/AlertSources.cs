@@ -168,12 +168,23 @@ namespace Roda.ActionCentre
 
         // --- 1769 low-disk handoff & 2503C startup watcher ------------------------------------------------------
 
+        /// <summary>
+        /// The low-disk alert's buttons: (drive, true for "See what's using space"). The desktop build sets it at start to
+        /// open "Free up space" (3070B 3071B, Roda.MenuBar's FreeSpaceWindow, which this project cannot see); RodaPE keeps
+        /// the hand-off below.
+        /// </summary>
+        public static Action<string, bool> OpenFreeSpace { get; set; } = (driveRoot, folders) =>
+        {
+            if (folders) VigilRunnerBridge.LaunchDiskMap(driveRoot);
+            else VigilRunnerBridge.LaunchCleanup(driveRoot);
+        };
+
         private static void AddDiskActions(Alert a, string driveRoot)
         {
             a.ActionText = "Clean up space";
-            a.Act = () => VigilRunnerBridge.LaunchCleanup(driveRoot);
+            a.Act = () => OpenFreeSpace(driveRoot, false);
             a.SecondText = "See what's using space";
-            a.SecondAct = () => VigilRunnerBridge.LaunchDiskMap(driveRoot);
+            a.SecondAct = () => OpenFreeSpace(driveRoot, true);
         }
 
         private void PostStartupAlert(StartupEntry entry)

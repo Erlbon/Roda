@@ -106,6 +106,60 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(3, roots.Select(a => a.Key).Distinct().Count());
         }
 
+        // ---- the low-disk hand-off's "Free up space" (3070B 3071B 3074A): PEroxide's list and result, gdu's export ----
+
+        [Fact]
+        public void FreeSpace_reads_PEroxides_items_and_what_its_look_found()
+        {
+            var items = FreeSpaceRules.ReadItems(@"[
+                {""id"": ""system.tmp"", ""group"": ""Windows"", ""default"": true, ""note"": ""Temporary files""},
+                {""id"": ""peroxide.recycle_bin"", ""group"": ""Windows"", ""default"": false, ""note"": ""Recycle Bin""},
+                {""id"": ""google_chrome.cache"", ""group"": ""Browsers"", ""default"": true, ""note"": ""Chrome cache""}]");
+            Assert.Equal(new[] { "system.tmp", "peroxide.recycle_bin", "google_chrome.cache" }, items.Select(i => i.Id));
+            Assert.Equal(new[] { true, false, true }, items.Select(i => i.DefaultOn));
+            Assert.True(items[0].NeedsAdministrator);
+            Assert.False(items[2].NeedsAdministrator);
+
+            var result = FreeSpaceRules.ReadResult(@"{""mode"": ""preview"", ""errors"": 1, ""total_bytes"": 3000,
+                ""options"": {""system.tmp"": {""bytes"": 1000, ""files"": 4}, ""google_chrome.cache"": {""bytes"": 2000, ""files"": 9}}}");
+            Assert.Equal(3000, result.TotalBytes);
+            Assert.Equal(1, result.Errors);
+            Assert.Equal(2000, result.Bytes["google_chrome.cache"]);
+            Assert.Null(FreeSpaceRules.ReadResult("not json"));
+        }
+
+        [Fact]
+        public void FreeSpace_cleans_only_the_ticked_items_on_the_alerts_drive()
+        {
+            // the root goes unquoted: "C:\" before a closing quote would swallow the quote and the next argument
+            string clean = FreeSpaceRules.PeroxideArgs(@"E:\Roda\PEroxide\app\peroxide.py", "clean", new[] { "system.tmp", "firefox.cache" },
+                @"D:\", @"E:\work", @"E:\work\clean.json");
+            Assert.Contains(@" --target D:\ --mode clean --opts system.tmp,firefox.cache --work ""E:\work""", clean);
+            Assert.StartsWith(@"-I ""E:\Roda\PEroxide\app\peroxide.py"" run --live ", clean);
+            Assert.Equal(@"-n -p --ianitor -o ""E:\work\folders.json"" C:\", FreeSpaceRules.GduArgs(@"C:\", @"E:\work\folders.json"));
+        }
+
+        [Fact]
+        public void FreeSpace_reads_gdus_export_into_folders_biggest_first()
+        {
+            var root = FreeSpaceRules.ReadGdu(@"[1,2,{""progname"":""gdu"",""ianitor_source"":""walk""},
+                [{""name"":""C:\\"",""gdu_asize"":900,""gdu_dsize"":1000,""items"":9,""count"":7},
+                {""name"":""<small files>"",""asize"":50,""dsize"":50,""ianitor_lump"":true,""count"":3},
+                {""name"":""pagefile.sys"",""asize"":300,""dsize"":300},
+                [{""name"":""Users"",""gdu_asize"":600,""gdu_dsize"":650,""items"":3,""count"":3},
+                  [{""name"":""anna"",""gdu_asize"":600,""gdu_dsize"":600,""items"":2,""count"":2},
+                   {""name"":""film.mkv"",""asize"":600,""dsize"":600}]]]]");
+            Assert.Equal(1000, root.Size);
+            Assert.Equal(new[] { "Users", "pagefile.sys", "<small files>" }, root.Children.Select(c => c.Name));
+            var users = root.Children[0];
+            Assert.True(users.IsFolder);
+            Assert.Equal(@"C:\Users", users.Path);
+            Assert.Equal(@"C:\Users\anna\film.mkv", users.Children[0].Children[0].Path);
+            Assert.Same(root, users.Parent);
+            Assert.True(root.Children[2].IsSmallFiles);
+            Assert.Null(FreeSpaceRules.ReadGdu("[1,2]"));
+        }
+
         private static VigilReport Report(params Finding[] findings) =>
             new VigilReport("live", "this PC", DateTimeOffset.Now, Array.Empty<string>(), findings);
     }

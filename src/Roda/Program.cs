@@ -276,6 +276,8 @@ namespace Roda
             StartupMarks.Mark("app object");
             QuitSignal.Listen(() => app.Dispatch(app.ExitRoda));   // "Roda.exe /quit" from a script or a terminal
 #if !RODAPE
+            // 3070B 3071B (14 Dec 2026): the low-disk alert's buttons open "Free up space" (PEroxide and gdu)
+            Roda.ActionCentre.AlertSources.OpenFreeSpace = Roda.MenuBar.FreeSpace.FreeSpaceWindow.ShowFor;
             if (!SafeMode.On)   // 2838: the pipes, the Spokes and the rest of the extras stay off
             {
             // 2652B: an .apk double-clicked in Explorer goes to the Android room, which asks first
