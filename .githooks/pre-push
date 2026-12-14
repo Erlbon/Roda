@@ -1,6 +1,9 @@
 #!/bin/sh
 # Roda addition (2 Dec 2026): publish gate. The RodaPE publish must succeed before anything is pushed.
-# The output goes to a scratch folder of its own, never to a folder a real build uses.
+# The output goes to a scratch folder of its own, never to a folder a real build uses. -o alone is not enough: publish
+# first compiles into the projects' own bin and obj, so the RodaPE build took the desktop build's place in
+# src/Roda/bin/Release/net10.0-windows/win-x64 (a test copy started from there on 14 Dec 2026 was RodaPE).
+# --artifacts-path puts bin and obj in the scratch folder as well.
 root="$(git rev-parse --show-toplevel)" || exit 1
 cd "$root" || exit 1
 scratch="${TMPDIR:-${TEMP:-/tmp}}/roda-pre-push-$$"
@@ -8,7 +11,7 @@ mkdir -p "$scratch" || exit 1
 trap 'rm -rf "$scratch"' EXIT
 out="$scratch/publish"
 nodes="${RODA_BUILD_NODES:-3}"
-dotnet publish "src/Roda/Roda.csproj" -c Release -f net10.0-windows -r win-x64 --self-contained -p:RodaPE=true -o "$out" -m:"$nodes" -v q -nologo > /dev/null 2>&1
+dotnet publish "src/Roda/Roda.csproj" -c Release -f net10.0-windows -r win-x64 --self-contained -p:RodaPE=true --artifacts-path "$scratch/artifacts" -o "$out" -m:"$nodes" -v q -nologo > /dev/null 2>&1
 code=$?
 if [ $code -ne 0 ]; then
   echo "pre-push: the RodaPE publish fails (dotnet publish exit $code); not pushing." >&2
