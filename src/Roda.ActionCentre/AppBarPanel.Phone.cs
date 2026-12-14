@@ -228,17 +228,17 @@ namespace Roda.ActionCentre
 
         private void DrawPhone(PhoneRoomStage stage)
         {
-            HeadLines(_phone.PhoneName ?? "Your phone", _phone.Status);
+            if (stage == PhoneRoomStage.Ready) PhoneHead.Children.Add(NameAndLink());
+            else HeadLines(_phone.PhoneName ?? "Your phone", _phone.Status);
             DrawSwitch();
-            if (_phoneView == PhoneRoomRules.AppsView) DrawApps(stage);
-            else DrawScreen(stage);
-            if (stage == PhoneRoomStage.Away) PhoneFootLines.Children.Add(FootLine("Try now", "Roda also tries by itself", () => _phone.Refresh()));
-            if (stage == PhoneRoomStage.Ready && _phoneView == PhoneRoomRules.Screen)
+            if (_phoneView == PhoneRoomRules.Screen)
             {
-                if (_phone.OwnWindow) PhoneFootLines.Children.Add(FootLine("Dock it in the room", "The screen shows here, in the panel", () => { _phone.SetOwnWindow(false); RebuildPhone(); }));
-                else PhoneFootLines.Children.Add(FootLine("Open in its own window", "Remembered; dock it here again at any time", OpenOwnWindow));
+                DrawScreen(stage);
+                return;
             }
-            if (_phoneView == PhoneRoomRules.AppsView && stage == PhoneRoomStage.Ready) PhoneFootLines.Children.Add(FootLine("Read the apps again", null, () => _phone.RefreshApps()));
+            DrawApps(stage);
+            if (stage == PhoneRoomStage.Away) PhoneFootLines.Children.Add(FootLine("Try now", "Roda also tries by itself", () => _phone.Refresh()));
+            if (stage == PhoneRoomStage.Ready) PhoneFootLines.Children.Add(FootLine("Read the apps again", null, () => _phone.RefreshApps()));
             PhoneFootLines.Children.Add(FootLine("Stop using this phone", "Roda forgets it; add it again at any time", () => _phone.Forget()));
         }
 
@@ -285,7 +285,7 @@ namespace Roda.ActionCentre
             if (PhoneRoomRules.Docks(_room, stage, _phoneView, _phone.OwnWindow))
             {
                 DrawDockSpot();
-                PhoneBody.Children.Add(NavButtons(stage));
+                PhoneBody.Children.Add(ScreenControls(stage));
                 return;
             }
 
@@ -313,7 +313,58 @@ namespace Roda.ActionCentre
                 if (stage == PhoneRoomStage.Ready) ShowMenu(picture, new List<object> { Item("Dock it in the room", true, () => { _phone.SetOwnWindow(false); RebuildPhone(); }) });
             };
             PhoneBody.Children.Add(picture);
-            PhoneBody.Children.Add(NavButtons(stage));
+            PhoneBody.Children.Add(ScreenControls(stage));
+        }
+
+        // 14 Dec 2026 (Erlend: "just add the text as two extra icons to the right of the screen control ... text box on
+        // hover"): the Screen view's actions sit as icons after Android's three buttons, their words in the tooltip, so
+        // the foot takes no height from the docked screen
+        private FrameworkElement ScreenControls(PhoneRoomStage stage)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+            row.Children.Add(NavButtons(stage));
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 0, 0) };
+            if (stage == PhoneRoomStage.Away)
+                actions.Children.Add(ActionIcon("IconPhoneTryNow", "Try now", "Roda also tries by itself", () => _phone.Refresh()));
+            else if (_phone.OwnWindow)
+                actions.Children.Add(ActionIcon("IconPhoneDockIn", "Dock it in the room", "The screen shows here, in the panel", () => { _phone.SetOwnWindow(false); RebuildPhone(); }));
+            else
+                actions.Children.Add(ActionIcon("IconPhoneOwnWindow", "Open in its own window", "Remembered; dock it here again at any time", OpenOwnWindow));
+            actions.Children.Add(ActionIcon("IconPhoneStopUsing", "Stop using this phone", "Roda forgets it; add it again at any time", () => _phone.Forget()));
+            row.Children.Add(actions);
+            return row;
+        }
+
+        /// <summary>A 14 DIP line icon from the panel's Geometry resources (AppBarPanel.xaml).</summary>
+        private Path Glyph(string iconKey, string brushKey)
+        {
+            var glyph = new Path { Data = (Geometry)FindResource(iconKey), Width = 14, Height = 14, Stretch = Stretch.Uniform, StrokeThickness = 1.5,
+                                   StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
+            glyph.SetResourceReference(Shape.StrokeProperty, brushKey);
+            return glyph;
+        }
+
+        // 14 Dec 2026 (Erlend: "'connected by wifi' is something that should be an icon description"): the phone's
+        // name with a Wi-Fi or USB icon after it, the status line in its tooltip
+        private FrameworkElement NameAndLink()
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            row.Children.Add(PhoneTitle(_phone.PhoneName ?? "Your phone"));
+            var link = new Border { Background = Brushes.Transparent, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                                    Child = Glyph(_phone.Wireless ? "IconPhoneWifi" : "IconPhoneUsb", "RodaBarMuted"), ToolTip = _phone.Status };
+            System.Windows.Automation.AutomationProperties.SetName(link, _phone.Status ?? "");
+            row.Children.Add(link);
+            return row;
+        }
+
+        /// <summary>An icon button of the Screen view: the action's words and detail in its tooltip.</summary>
+        private Button ActionIcon(string iconKey, string text, string detail, Action action)
+        {
+            var b = new Button { Style = (Style)FindResource("LineButton"), Content = Glyph(iconKey, "RodaBarText"), Padding = new Thickness(8), HorizontalContentAlignment = HorizontalAlignment.Center,
+                                 ToolTip = text + "\n" + detail };
+            System.Windows.Automation.AutomationProperties.SetName(b, text);
+            b.Click += (s, e) => PhoneDo(text, action);
+            return b;
         }
 
         // ---- The docked screen (2740A, 2664C, 2665A) ----
@@ -331,7 +382,7 @@ namespace Roda.ActionCentre
             wait.VerticalAlignment = VerticalAlignment.Center;
             _dockSpot = new DecoBorder
             {
-                Height = Math.Max(240, PhoneScroll.ActualHeight - 52), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1),
+                Height = DockSpotHeight(), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1),
                 Background = Brushes.Black, Margin = new Thickness(0, 0, 0, 6), Child = wait,
             };
             _dockSpot.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
@@ -339,9 +390,20 @@ namespace Roda.ActionCentre
             PhoneBody.Children.Add(_dockSpot);
         }
 
+        /// <summary>The spot's height in DIP: the room's height less Android's three buttons under it.</summary>
+        private double DockSpotHeight() => Math.Max(240, PhoneScroll.ActualHeight - 52);
+
         /// <summary>The panel's width for the room and view shown now (PhoneRoomRules.PanelWidth).</summary>
         private double RoomWidth() =>
-            PhoneRoomRules.PanelWidth(_room, _phone?.Stage ?? PhoneRoomStage.NoPhone, _phoneView, _phone?.OwnWindow ?? false, PanelWidthDip);
+            PhoneRoomRules.PanelWidth(_room, _phone?.Stage ?? PhoneRoomStage.NoPhone, _phoneView, _phone?.OwnWindow ?? false, PanelWidthDip, DockedWidth());
+
+        /// <summary>The width that fits the docked screen to its spot's height (PhoneRoomRules.DockedWidth), at most half
+        /// the work area of the panel's screen.</summary>
+        private double DockedWidth()
+        {
+            double max = System.Windows.Forms.Screen.FromHandle(_hwnd).WorkingArea.Width / VisualTreeHelper.GetDpi(this).DpiScaleX / 2;
+            return PhoneRoomRules.DockedWidth(DockSpotHeight(), _phone?.ScreenAspect ?? 0, PanelWidthDip, max);
+        }
 
         private bool DockWanted => _phone != null && IsShown && !_sliding && PhoneRoomRules.Docks(_room, _phone.Stage, _phoneView, _phone.OwnWindow);
 

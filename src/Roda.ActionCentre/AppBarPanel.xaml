@@ -13,6 +13,14 @@
                 <ResourceDictionary Source="/Roda.ActionCentre;component/EdgePanelStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
+            <!-- The Phone room's icons (14 Dec 2026): how the phone is connected, and the Screen view's actions -->
+            <Geometry x:Key="IconPhoneWifi">M5 12.5a10 10 0 0 1 14 0 M8.5 16a5.5 5.5 0 0 1 7 0 M12 19.5h.01 M2 9a14.5 14.5 0 0 1 20 0</Geometry>
+            <Geometry x:Key="IconPhoneUsb">M9 2v4 M15 2v4 M7 6h10v5a5 5 0 0 1-10 0z M12 16v6</Geometry>
+            <Geometry x:Key="IconPhoneTryNow">M20 11a8 8 0 0 0-14.5-3.5 M4 5v3.5h3.5 M4 13a8 8 0 0 0 14.5 3.5 M20 19v-3.5h-3.5</Geometry>
+            <Geometry x:Key="IconPhoneOwnWindow">M14 4h6v6 M20 4l-8 8 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5</Geometry>
+            <Geometry x:Key="IconPhoneDockIn">M20 4l-8 8 M12 6v6h6 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5</Geometry>
+            <Geometry x:Key="IconPhoneStopUsing">M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M3 3l18 18</Geometry>
+
             <!-- A program line, or a window title line under it (1816A): full width, left-aligned, hover like the strip buttons. -->
             <Style x:Key="LineButton" TargetType="Button">
                 <Setter Property="Background" Value="Transparent"/>
