@@ -419,11 +419,6 @@ namespace Roda.ActionCentre
             if (docks && IsShown)
             {
                 _dockGrace?.Stop();
-                if (_phone.DockedWindow == IntPtr.Zero)
-                {
-                    var r = DockRect();
-                    if (r.Width > 0) PhoneDo("dock", () => _phone.Dock(r.X, r.Y, r.Width, r.Height));
-                }
                 PlaceDocked();
                 return;
             }
@@ -450,15 +445,18 @@ namespace Roda.ActionCentre
                                       (int)Math.Round((_dockSpot.ActualWidth - 4) * scale), (int)Math.Round((_dockSpot.ActualHeight - 4) * scale), _phone.ScreenAspect);
         }
 
-        /// <summary>Puts the docked screen over its spot, above the panel (after the panel moved, slid in, or changed).</summary>
+        /// <summary>Puts the docked screen over its spot, above the panel (after the panel moved, slid in, or changed),
+        /// and starts it there when it does not run yet. 14 Dec 2026: the start waits for the spot's size, as a spot
+        /// drawn anew has none until layout; before, it came only when a width change happened to lay the panel out
+        /// at once, so a panel that opened at its last width showed "Showing the screen..." and nothing more.</summary>
         private void PlaceDocked()
         {
             if (!DockWanted) return;
-            IntPtr hwnd = _phone.DockedWindow;
-            if (hwnd == IntPtr.Zero) return;
             var r = DockRect();
             if (r.Width <= 0 || r.Height <= 0) return;
-            Native.PlaceTopmost(hwnd, r.X, r.Y, r.Width, r.Height);
+            IntPtr hwnd = _phone.DockedWindow;
+            if (hwnd == IntPtr.Zero) PhoneDo("dock", () => _phone.Dock(r.X, r.Y, r.Width, r.Height));
+            else Native.PlaceTopmost(hwnd, r.X, r.Y, r.Width, r.Height);
         }
 
         private void HideDock()
