@@ -222,7 +222,7 @@ namespace Roda.ActionCentre
                     .OrderBy(a => a.Created).TakeLast(MaxStoredErrors)
                     .Select(a => new StoredError
                     {
-                        Key = a.Key, Title = ErrorReport.HideAccount(a.Title), Message = ErrorReport.HideAccount(a.Message),
+                        Key = ErrorReport.HideAccount(a.Key), Title = ErrorReport.HideAccount(a.Title), Message = ErrorReport.HideAccount(a.Message),
                         Colour = a.Colour, Urgency = a.Urgency, Created = a.Created
                     }).ToList();
                 if (unseen.Count == 0)
