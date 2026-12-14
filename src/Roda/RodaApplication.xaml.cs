@@ -362,8 +362,8 @@ namespace Roda
         // 12 Dec 2026: how this copy ends once the new copy has started after an error. Before, Environment.FailFast:
         // Windows' error reporting could hold the dead copy, and with it Roda's single-instance mutex, longer than
         // the new copy waits for it (10 s); the new copy then ended with "on purpose" and no shell was left. Now the
-        // mutex is let go first and the process ends plainly, with a code the watchdog reads as "watch the new copy".
-        // FailFast stays as the last resort, should the plain end hang.
+        // mutex is let go first and the process ends plainly, with a code the watchdog counts as an end after an error
+        // (2829) and then watches the new copy. FailFast stays as the last resort, should the plain end hang.
         private static void EndAfterRestart(string why)
         {
             Program.ReleaseSingleInstance();
@@ -372,7 +372,7 @@ namespace Roda
                 System.Threading.Thread.Sleep(5000);
                 Environment.FailFast(why);
             }) { IsBackground = true }.Start();
-            Environment.Exit(ExitCodes.Restarting);
+            Environment.Exit(ExitCodes.RestartedAfterError);
         }
 
         // 12 Dec 2026 (Erlend: "If it is not system threatening, showing the message in the panel is enough"): an
@@ -492,11 +492,16 @@ namespace Roda
                     _errorVisible = true;
 
                     // RodaPE change (2 Dec 2026, card 421): this copy is only ended (FailFast) when the new copy really
-                    // started, and automatic restarts stop after 3 in 60 seconds (a bad display driver restarted every
-                    // ~10 s for ever); then the error box is shown instead.
+                    // started. Card 2829: the watchdog counts these ends (a second within five minutes starts safe mode,
+                    // then Explorer), so a bad display driver cannot restart Roda for ever. With no watchdog to count
+                    // (Roda beside Explorer, RodaPE) the error box is shown instead.
                     bool autoRestart = e.Exception.Message.StartsWith("UCEERR_RENDERTHREADFAILURE");
-                    if (autoRestart && !RestartGuard.Allow(_logger))
+#if RODAPE
+                    autoRestart = false;
+#else
+                    if (autoRestart && !Watchdog.IsWatching)
                         autoRestart = false;
+#endif
 
                     // Automatically restart for known render thread failure messages.
                     if (autoRestart)
@@ -581,7 +586,7 @@ namespace Roda
                 // run the program again
                 Process current = new Process();
                 current.StartInfo.FileName = exe;
-                current.StartInfo.Arguments = afterError ? "/restart=true " + RestartGuard.AfterErrorArgument : "/restart=true";
+                current.StartInfo.Arguments = afterError ? "/restart=true " + Program.AfterErrorArgument : "/restart=true";
                 current.StartInfo.UseShellExecute = false;
                 if (!current.Start())
                 {
