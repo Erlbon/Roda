@@ -118,6 +118,14 @@ Detail rows: [section 3as](#3as-decided-roda-settings-the-setup-and-the-roda-men
 | 3013A | The expert lines go and Roda decides; only the developer channel stays | small | Built | - | - |
 | (3010-3013, handled in code) | Dead settings removed, no restart box, one notification-area switch, the Space key, lines that cannot apply hidden, RodaPE without a status panel page, "window bar" everywhere, AI profiles watched | medium | Built | Run in the VM on 13 Dec 2026: a taken key and its "use Win+M", the Space key. RodaPE built, not run | - |
 
+### Section 3ar: The Settings menu in blocks (14 Dec 2026, cards 3002, 3080-3086)
+
+Detail rows: [section 3ar](#3ar-decided-the-files-menu-in-blocks-side-by-side-13-dec-2026-questions-3000-3003), under "The Settings menu". Decided on 14 Dec 2026; nothing is built.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3002A, 3080A-3086A | The Settings menu becomes blocks side by side: one box per category in Windows' order, with Home a button beside the search line (3002A); a first line "Overview" in the four boxes that have one (3080A); sub-pages in a fly-out as today (3081A); one small "Classic" box with Control Panel and Windows tools as fly-outs (3082B); pins as a band of small buttons under the search line (3083B); one results box while searching (3084A); boxes that fold, all open at first, remembered (3085B); one colour row, "Settings menu", for all its boxes (3086A) | large | Not built | All of it | Erlend's go-ahead to build |
+
 ### Section 3at: A Wi-Fi scanner (13 Dec 2026, cards 3032-3037)
 
 Detail rows: [section 3at](#3at-decided-a-wi-fi-scanner-13-dec-2026-cards-3032-3037). Added on 13 Dec 2026 when decided.
@@ -1943,14 +1951,14 @@ Erlend, 13 Dec 2026: "We want to do horisontal block menus for Documents, Machin
 the folder button, Places in the code. Decision page https://claude.ai/artifact/FanVRGvFgqNaVmmZgesaZc (outside the
 repo). Answered: "2910A, but music video and pictures folders are generally not used much, if at all. We need a box from
 2910B, sorted by date of all the most recent user files. We would also like to see subfolders, and their size if
-possible." and "2913A". 2911 (Machines) is done by another session; 2912 (Settings) is not answered yet. Before that, on
+possible." and "2913A". 2911 (Machines) is done by another session; 2912 (Settings) was answered on 14 Dec 2026 (see "The Settings menu" below). Before that, on
 the page's first options: the Recycle Bin is no use in a menu, since nothing can be dragged to it there; the bin was left
 out ("Leave the bin out"), and a catch-all box ("More places") is not wanted.
 
 **Old numbers** (13 Dec 2026): these questions were claimed as 2910-2919 on branch claude/stoic-wiles-5ddcb2 and moved
 three times on merges with main, which had taken each range first (2938-2947, then 2990-2999, now 3000-3009); new = first
 number + 90, letters unchanged. The decision page and Erlend's answers above use the first numbers: 2910A → 3000A,
-2911 → 3001 (Machines, answered by 3aq), 2912 → 3002 (Settings, not answered), 2913A → 3003A. This section was 3aq on
+2911 → 3001 (Machines, answered by 3aq), 2912 → 3002 (Settings, answered 14 Dec 2026), 2913A → 3003A. This section was 3aq on
 the branch.
 
 | Card | What | Size | Source |
@@ -1959,6 +1967,21 @@ the branch.
 | 3003A | The folder button is called Files (Norwegian "Filer") | small | - |
 | (with 3000) | Boxes in a menu fill two columns at least, evenly, the last box in each column stretched so the columns end on one line; more columns when the screen's height needs them. Up and Down run through the lines in order, Left and Right jump between columns. The same rule as the Roda menu's answer of 13 Dec 2026 (its own branch; on main 2900-2909 are other cards), for every menu in boxes that asks for it | small | `MenuBoxes` |
 | (after the VM test) | Erlend, 13 Dec 2026, "Yes, all menus": in every Roda menu, the line chosen with the keys is lit as the line under the mouse is. Before, only the mouse lit a line, so the keys moved without showing where | small | `Themes/Default.xaml` |
+
+**The Settings menu (14 Dec 2026, cards 3002, 3080-3086).** 3002 was asked on the first page as 2912 and never answered, so the card got lost between sessions. Erlend's wording on 13 Dec: "We want to do horisontal block menus for Documents, Machines and Windows Settings". A second decision page (outside the repo, `settings-blocks`) asked what was still open; he answered on 14 Dec 2026: "3002A 3080A 3081A 3082B 3083B 3084A 3085B 3086A", every answer the page's recommendation. Nothing is built: the menu is still `SettingsMenu.cs` with its vertical rounded boxes. Settled before, and kept: Windows' own categories and order (2041C), the third level (2042B), pages the PC lacks hidden (2044A), Control Panel and tools A to Z (2045A, 2046A), the search line on top (2043C), pins (2047A), greyed with the reason while Roda is the shell (2049A), category icons (2051A), RodaPE unchanged (2050), the Files menu's rules for columns and keys (above), box colours settable (2979B, 2980A).
+
+| Card | What | Size | Source |
+|---|---|---|---|
+| 3002A | One box per category, in Windows' order, with its pages as the lines inside (eleven boxes, filled down the columns). Home, which is only a link, becomes a small button at the right of the search line | large | `SettingsMenu.cs`, `MenuBoxes` |
+| 3080A | A first line "Overview" inside Network & internet, Personalisation, Privacy & security and Windows Update, the four categories that have a page of their own. A heading only names the box and folds it | small | 3002A |
+| 3081A | Sub-pages (Display, Night light ...; Privacy's "App permissions") stay a fly-out beside the line, the page itself first (2042B kept) | small | 2042B |
+| 3082B | Control Panel and Windows tools are one small box, "Classic", with two lines that open fly-outs of their applets A to Z ("All Control Panel items" first), the last box of the last column | small | 2045A, 2046A |
+| 3083B | Pins sit in a band of small buttons under the search line, shown only when something is pinned; drag to order works left and right; a pinned page stays in its own box too | small | 2047A |
+| 3084A | Typing in the search line replaces the boxes with one "Results" box in the first column: name, with its place (System > Display), best first, the first lit; Enter opens it | small | 2043C |
+| 3085B | Boxes fold to heading and count with a click on the heading, as in the Machines panel; all start open; the folds are remembered | small | 3aq |
+| 3086A | The Box colours group in the Settings window gets one row, "Settings menu", for all the menu's boxes, as the Programs menu has; Default is the theme's own ground | small | 2979B, 2980A |
+
+Rules applied without a question (drawn on the page): while Roda is the shell, a note line across the top and every Windows Settings line greyed with the reason (2049A); the category icons in front of each heading (2051A); a small screen gets more columns, as the Files menu does (not seen on a small screen yet).
 
 ## 3as. Decided: Roda settings, the setup and the Roda menu, cleared up (13 Dec 2026, cards 3010-3013, 3020-3024)
 
