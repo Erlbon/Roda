@@ -55,7 +55,7 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void A_menu_from_the_rail_opens_on_its_left_level_with_the_item() // 3053
+        public void A_menu_from_the_rail_opens_on_its_left_level_with_the_item() // 3063
         {
             // the open rail on Erlend's 2880x1800 screen at 175 %: rail at 2215 px, the Wi-Fi item at 2219,150
             (double x, double y) = StatusColumn.LeftOfRail(2215, 2219, 150, 665, 1200, 0, 1800);

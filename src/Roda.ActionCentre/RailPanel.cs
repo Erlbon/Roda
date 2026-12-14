@@ -1,4 +1,4 @@
-// Roda addition (14 Dec 2026, 3050, 3051, 3052, 3054A, 3056). Licensed under the Apache License 2.0, like the rest of
+// Roda addition (14 Dec 2026, 3060, 3061, 3062, 3064A, 3066). Licensed under the Apache License 2.0, like the rest of
 // this tree.
 using System;
 using System.Windows;
@@ -8,9 +8,9 @@ namespace Roda.ActionCentre
 {
     /// <summary>
     /// The rail's sums, free of WPF so they can be tested. Every item but the program icons' space keeps its own height
-    /// (3050: the foot always gets its room); the space gets what is left, in whole rows of two icons (3052), with a
-    /// chevron above and below only when the icons do not all fit (3054A); what the rail has over is shared evenly
-    /// between its items (3056), so the first item stays at the top and power in the corner.
+    /// (3060: the foot always gets its room); the space gets what is left, in whole rows of two icons (3062), with a
+    /// chevron above and below only when the icons do not all fit (3064A); what the rail has over is shared evenly
+    /// between its items (3066), so the first item stays at the top and power in the corner.
     /// </summary>
     public static class RailLayout
     {
@@ -39,7 +39,7 @@ namespace Roda.ActionCentre
         /// <summary>The offset after a scroll of <paramref name="by"/> rows, kept between 0 and the end.</summary>
         public static int Scroll(int offset, int by, int rows, int shown) => Math.Max(0, Math.Min(MaxOffset(rows, shown), offset + by));
 
-        /// <summary>The offset that brings an icon's row into view (a balloon, 3055A); kept when the row shows already.</summary>
+        /// <summary>The offset that brings an icon's row into view (a balloon, 3065A); kept when the row shows already.</summary>
         public static int OffsetShowing(int row, int offset, int rows, int shown)
         {
             if (shown <= 0) return offset;
@@ -48,13 +48,13 @@ namespace Roda.ActionCentre
             return offset;
         }
 
-        /// <summary>The room between two items when the rail has <paramref name="spare"/> DIP over (3056): shared evenly
+        /// <summary>The room between two items when the rail has <paramref name="spare"/> DIP over (3066): shared evenly
         /// between the gaps of <paramref name="items"/> items, none when there is nothing over.</summary>
         public static double Gap(double spare, int items) => items > 1 && spare > 0 ? spare / (items - 1) : 0;
     }
 
     /// <summary>
-    /// The rail, top to bottom (3050, 3056): every child keeps its own height, the <see cref="Space"/> (the program icons)
+    /// The rail, top to bottom (3060, 3066): every child keeps its own height, the <see cref="Space"/> (the program icons)
     /// is measured with the height the others leave, and what is over is shared evenly between the items, so the pin
     /// stays at the top and power in the lower-right corner. A DockPanel gave the foot only what was left, and its four
     /// buttons ran off the screen.

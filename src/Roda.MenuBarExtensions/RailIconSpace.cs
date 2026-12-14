@@ -1,4 +1,4 @@
-// Roda addition (14 Dec 2026, 3051, 3052, 3054A, 3055A). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda addition (14 Dec 2026, 3061, 3062, 3064A, 3065A). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
@@ -16,12 +16,12 @@ using ManagedShell.WindowsTray;
 namespace Roda.MenuBarExtensions
 {
     /// <summary>
-    /// The program icons on the status panel's rail (3052, Erlend 14 Dec 2026: "Make a big white one up and down that uses
+    /// The program icons on the status panel's rail (3062, Erlend 14 Dec 2026: "Make a big white one up and down that uses
     /// the rail space. One on each side of the allotted icon space, they scroll the space up and down. Inside the space, we
     /// do two rows of icons"): two icons side by side in a space as tall as the rail leaves, with a chevron above and below,
-    /// as wide as the rail, only while the icons do not all fit (3054A). A click scrolls two rows, the mouse wheel one. A
+    /// as wide as the rail, only while the icons do not all fit (3064A). A click scrolls two rows, the mouse wheel one. A
     /// balloon scrolls its icon into view; an icon out of view that changes puts an amber dot on the chevron that points to
-    /// it, until it is scrolled into view (3055A).
+    /// it, until it is scrolled into view (3065A).
     /// </summary>
     internal sealed class RailIconSpace : Panel
     {
@@ -133,7 +133,7 @@ namespace Roda.MenuBarExtensions
             ShowDots();
         }
 
-        /// <summary>3055A: a balloon from this icon brings it into view.</summary>
+        /// <summary>3065A: a balloon from this icon brings it into view.</summary>
         public void ShowIcon(NotifyIcon icon)
         {
             int row = RowOf(icon);
@@ -143,14 +143,14 @@ namespace Roda.MenuBarExtensions
             ShowDots();
         }
 
-        /// <summary>The icon's row in the space, or -1 when it is not shown (a double of Roda's own, 3051).</summary>
+        /// <summary>The icon's row in the space, or -1 when it is not shown (a double of Roda's own, 3061).</summary>
         private int RowOf(NotifyIcon icon) =>
             _items.ItemContainerGenerator.ContainerFromItem(icon) is UIElement cell && VisualTreeHelper.GetParent(cell) is TwoColumns panel
                 ? panel.RowOf(cell) : -1;
 
         private bool InView(int row) => row >= _offset && row < _offset + _shown;
 
-        /// <summary>Follows each icon's picture: a change out of view lights the dot toward it (3055A).</summary>
+        /// <summary>Follows each icon's picture: a change out of view lights the dot toward it (3065A).</summary>
         private void Watch()
         {
             var now = new HashSet<NotifyIcon>(_items.Items.OfType<NotifyIcon>());
@@ -189,7 +189,7 @@ namespace Roda.MenuBarExtensions
         }
 
         /// <summary>The icons two side by side, row by row. An icon that hides itself (Windows' double of an item Roda
-        /// shows, 1761) gives its place up: it left an empty slot, and two of them were the rail's gap (3051).</summary>
+        /// shows, 1761) gives its place up: it left an empty slot, and two of them were the rail's gap (3061).</summary>
         internal sealed class TwoColumns : Panel
         {
             public TwoColumns() => Background = Brushes.Transparent;

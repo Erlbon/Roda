@@ -125,7 +125,7 @@ namespace Roda.MenuBarExtensions.Clipboard
             _dispatcher.BeginInvoke(new Action(() => _popup?.RefreshIfVisible()));
         }
 
-        /// <param name="from">The button it opens from: on the status panel's rail, the window opens on the rail's left (3053).</param>
+        /// <param name="from">The button it opens from: on the status panel's rail, the window opens on the rail's left (3063).</param>
         public void TogglePopup(bool fromHotKey, System.Windows.FrameworkElement from = null)
         {
             if (_disposed || !_settings.EnableClipboardHistory) return;

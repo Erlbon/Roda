@@ -64,7 +64,7 @@ namespace Roda.Common
 
         private static bool OnRail(FrameworkElement target) => Rail != null && ReferenceEquals(Window.GetWindow(target), Rail);
 
-        /// <summary>3053 (14 Dec 2026, Erlend: "Be sure to have their menus open so that the rail is not disturbed"): on the
+        /// <summary>3063 (14 Dec 2026, Erlend: "Be sure to have their menus open so that the rail is not disturbed"): on the
         /// rail's left, open or closed, the top level with the item, moved up when it would leave the screen. The rail
         /// stays free, so the next icon is one click away.</summary>
         private static CustomPopupPlacement[] BesideRail(FrameworkElement target, Size popupSize)
@@ -74,7 +74,7 @@ namespace Roda.Common
         }
 
         /// <summary>The top-left corner, in device pixels, for a window of <paramref name="sizePx"/> opened from
-        /// <paramref name="item"/> on the rail (the clipboard history, 3053); null when the item is not on the rail.</summary>
+        /// <paramref name="item"/> on the rail (the clipboard history, 3063); null when the item is not on the rail.</summary>
         public static Point? WindowLeftOfRail(FrameworkElement item, Size sizePx) =>
             item != null && OnRail(item) && LeftOfRail(item, sizePx) is (Point, Point at) ? at : (Point?)null;
 

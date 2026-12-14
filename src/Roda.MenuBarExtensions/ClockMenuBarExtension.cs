@@ -38,7 +38,8 @@ namespace Roda.MenuBarExtensions
 
         public override UserControl StartControl(IMenuBar host)
         {
-            if (!_settings.EnableMenuExtraClock)
+            // 2630C: the desktop build's clock is the status panel's block; only safe mode (3053B) puts this one on the bar
+            if (!_settings.EnableMenuExtraClock && !SafeMode.On)
             {
                 return null;
             }

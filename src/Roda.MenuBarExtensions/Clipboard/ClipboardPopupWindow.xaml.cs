@@ -71,7 +71,7 @@ namespace Roda.MenuBarExtensions.Clipboard
             }
         }
 
-        /// <summary>3053 (14 Dec 2026): opened from the status panel's rail, the window opens on the rail's left, level with
+        /// <summary>3063 (14 Dec 2026): opened from the status panel's rail, the window opens on the rail's left, level with
         /// the button, not at the pointer over the rail and the panel. False when <paramref name="from"/> is not on the rail.</summary>
         private bool BesideRail(FrameworkElement from)
         {

@@ -334,7 +334,7 @@
             <!-- The rail, top to bottom: the pin on the menu bar's line (2951; closed, the time covers that cell:
                  CornerClock), the status icons and the panel's three buttons (each placed in the panel, 1765;
                  PanelWindow.Rail.cs puts them in between the pin and the alerts), the alerts; at the foot You, Window list,
-                 Show desktop and power, power the very last item in the lower-right corner (2789C). 3050, 3056 (14 Dec
+                 Show desktop and power, power the very last item in the lower-right corner (2789C). 3060, 3066 (14 Dec
                  2026): every item keeps its height, the program icons take what is left, and what is over is shared
                  evenly between the items (RailPanel). -->
             <local:RailPanel x:Name="Rail" Grid.Column="0">

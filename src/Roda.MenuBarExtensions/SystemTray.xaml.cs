@@ -65,7 +65,7 @@ namespace Roda.MenuBarExtensions
             }
         }
 
-        /// <summary>The rail's program icons (3052, 14 Dec 2026): two side by side in a space that scrolls, in place of the
+        /// <summary>The rail's program icons (3062, 14 Dec 2026): two side by side in a space that scrolls, in place of the
         /// menu bar's row.</summary>
         private RailIconSpace _space;
 
@@ -78,7 +78,7 @@ namespace Roda.MenuBarExtensions
             Content = _space;
         }
 
-        /// <summary>3053: on the rail, the point a program's menu opens from is the rail's left edge, level with the icon,
+        /// <summary>3063: on the rail, the point a program's menu opens from is the rail's left edge, level with the icon,
         /// so a menu laid out from that point (on its left, or turned there by Windows at the screen's edge) leaves the
         /// rail free. A program that reads the pointer itself still opens its menu at the pointer.</summary>
         internal uint MouseParam(FrameworkElement icon)
@@ -159,7 +159,7 @@ namespace Roda.MenuBarExtensions
             NotifyIcon notifyIcon = e.Balloon.NotifyIcon;
             if (_vertical)
             {
-                _space.ShowIcon(notifyIcon);   // 3055A: every icon is on the rail already; scroll it into view
+                _space.ShowIcon(notifyIcon);   // 3065A: every icon is on the rail already; scroll it into view
                 return;
             }
             int duration = SystemTrayIcon.GetAdjustedBalloonTimeout(e.Balloon);

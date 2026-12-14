@@ -49,7 +49,7 @@ namespace Roda.ActionCentre
         private int MiddleStart => Rail.Children.IndexOf(RailPin) + 1;
 
         /// <summary>Puts the rail's middle together, between the pin and the alerts: every object placed in the panel, in
-        /// <see cref="Placements.All"/>'s order, one under the other; the program icons take what height is left (3050).</summary>
+        /// <see cref="Placements.All"/>'s order, one under the other; the program icons take what height is left (3060).</summary>
         private void RebuildRail()
         {
             ActionCentreHost host = ActionCentreHost.Instance;

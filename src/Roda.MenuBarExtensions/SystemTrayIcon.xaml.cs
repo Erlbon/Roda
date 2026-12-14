@@ -191,7 +191,7 @@ namespace Roda.MenuBarExtensions
                 IconOf(sender)?.IconMouseUp(e.ChangedButton, MouseParam(sender), System.Windows.Forms.SystemInformation.DoubleClickTime));
         }
 
-        /// <summary>The point a program's menu opens from: on the rail, its left edge (3053); elsewhere the pointer.</summary>
+        /// <summary>The point a program's menu opens from: on the rail, its left edge (3063); elsewhere the pointer.</summary>
         private uint MouseParam(object sender) => Host?.MouseParam(sender as FrameworkElement) ?? MouseHelper.GetCursorPositionParam();
 
         private void Image_MouseEnter(object sender, MouseEventArgs e)

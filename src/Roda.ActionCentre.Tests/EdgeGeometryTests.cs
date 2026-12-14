@@ -106,7 +106,7 @@ namespace Roda.ActionCentre.Tests
             Assert.False(EdgeGeometry.AtScreenEdge(PanelSide.Left, screen, wa, new Point(0, 10)));
         }
 
-        // ---- the rail's program icons (3050-3056, 14 Dec 2026): rows of 30 DIP, chevrons of 34 ----
+        // ---- the rail's program icons (3060-3066, 14 Dec 2026): rows of 30 DIP, chevrons of 34 ----
 
         [Fact]
         public void RailIcons_twoSideBySide_andEveryIconFitsOnErlendsScreen_soNoChevrons()
@@ -114,7 +114,7 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(8, RailLayout.RowsNeeded(15));   // his 15 program icons: 8 rows, the last one half full
             Assert.Equal(0, RailLayout.RowsNeeded(0));
             var space = RailLayout.Space(room: 300, rows: 8, rowHeight: 30, chevronHeight: 34);
-            Assert.Equal((8, false, 240.0), space);   // 3054A: no chevrons when all fit
+            Assert.Equal((8, false, 240.0), space);   // 3064A: no chevrons when all fit
         }
 
         [Fact]
@@ -123,7 +123,7 @@ namespace Roda.ActionCentre.Tests
             var space = RailLayout.Space(room: 300, rows: 16, rowHeight: 30, chevronHeight: 34);
             Assert.Equal((7, true, 7 * 30 + 68.0), space);   // 32 icons: seven rows show between the chevrons
 
-            // 3050: whatever is left, the space is never taller than it, so the foot below always keeps its room
+            // 3060: whatever is left, the space is never taller than it, so the foot below always keeps its room
             for (double room = 0; room <= 600; room += 7)
                 for (int rows = 0; rows <= 20; rows++)
                     Assert.True(RailLayout.Space(room, rows, 30, 34).height <= room, $"room {room}, rows {rows}");
@@ -141,7 +141,7 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
-        public void RailIcons_aBalloonBringsItsRowIntoView() // 3055A
+        public void RailIcons_aBalloonBringsItsRowIntoView() // 3065A
         {
             Assert.Equal(6, RailLayout.OffsetShowing(row: 12, offset: 0, rows: 16, shown: 7));   // last row of the view
             Assert.Equal(3, RailLayout.OffsetShowing(row: 3, offset: 5, rows: 16, shown: 7));    // first row of the view
@@ -149,7 +149,7 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
-        public void Rail_spareHeightIsSharedEvenlyBetweenItsItems() // 3056: no gap in one place
+        public void Rail_spareHeightIsSharedEvenlyBetweenItsItems() // 3066: no gap in one place
         {
             Assert.Equal(10, RailLayout.Gap(spare: 150, items: 16));
             Assert.Equal(0, RailLayout.Gap(spare: -20, items: 16));   // too little room: nothing shared, never negative

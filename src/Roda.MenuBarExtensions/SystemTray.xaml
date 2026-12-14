@@ -34,7 +34,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- 3052 (14 Dec 2026): the rail's big chevrons above and below the program icons (RailIconSpace), as wide as the
+        <!-- 3062 (14 Dec 2026): the rail's big chevrons above and below the program icons (RailIconSpace), as wide as the
              rail; lit under the pointer, faint at the end of the list -->
         <Style x:Key="RailChevron" TargetType="Button">
             <Setter Property="Cursor" Value="Hand"/>
