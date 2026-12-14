@@ -44,7 +44,8 @@ namespace Roda.Programs
         private Timer _timer;
         private string _postedSignature;
 
-        /// <summary>The last check's result (null before the first check).</summary>
+        /// <summary>The last check's result, held updates included (null before the first check). The updates window
+        /// opens on this instead of checking again: the alert it was opened from came from this check.</summary>
         public ScanResult<PackageUpdate> LastUpdates { get; private set; }
         public DateTime? LastChecked { get; private set; }
 
@@ -67,7 +68,7 @@ namespace Roda.Programs
 
         private async Task CheckQuietlyAsync()
         {
-            try { await CheckAsync(includeHeld: false).ConfigureAwait(false); }
+            try { await CheckAsync(includeHeld: true).ConfigureAwait(false); }
             catch (Exception ex) { Debug.WriteLine("Programs: the update check failed: " + ex.Message); }
         }
 
@@ -77,7 +78,7 @@ namespace Roda.Programs
             ScanResult<PackageUpdate> result = await Locked(() => Engine.FindUpdatesAsync(includeHeld, cancellationToken), cancellationToken)
                 .ConfigureAwait(false);
             IReadOnlyList<PackageUpdate> offered = result.Items.Where(u => u.HeldBy == null).ToList();
-            LastUpdates = result with { Items = offered };
+            LastUpdates = result;
             LastChecked = DateTime.Now;
             UpdateAlert(offered);
             Changed?.Invoke(this, EventArgs.Empty);

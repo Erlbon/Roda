@@ -42,7 +42,7 @@ namespace Roda.Programs
             _open = new ProgramUpdatesWindow();
             _open.Closed += (s, e) => _open = null;
             _open.Show();
-            _ = _open.LoadAsync();
+            _ = _open.LoadAsync(fresh: false);
         }
 
         private ProgramUpdatesWindow()
@@ -77,12 +77,14 @@ namespace Roda.Programs
             ShowState();
         }
 
-        private async Task LoadAsync()
+        /// <param name="fresh">False on opening: the last check is shown at once (its time is in the summary) and only
+        /// "Check again", a hold or an unhold looks again; a check takes several seconds.</param>
+        private async Task LoadAsync(bool fresh = true)
         {
             Busy(true, L("Looking for updates..."));
             try
             {
-                _updates = await ProgramsService.Instance.CheckAsync(includeHeld: true);
+                _updates = (fresh ? null : ProgramsService.Instance.LastUpdates) ?? await ProgramsService.Instance.CheckAsync(includeHeld: true);
                 Build();
                 Busy(false, Warnings(_updates));
             }
