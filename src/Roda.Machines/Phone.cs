@@ -146,17 +146,19 @@ namespace Roda.Machines
         public static bool IsFixedPort(string serial) =>
             System.Net.IPEndPoint.TryParse(serial ?? "", out var ep) && ep.Port == FixedPort;
 
-        /// <summary>The phone's address on the network for a wireless serial: the host of "192.168.1.23:37123", or the
-        /// address of the service an "adb-...._adb-tls-connect._tcp" name stands for. Null when neither says.</summary>
-        public static string HostOf(string serial, IEnumerable<PhoneService> services)
+        /// <summary>The phone's own address on Wi-Fi from "adb shell ip route": the "src" of the wlan route
+        /// ("192.168.1.0/24 dev wlan0 ... src 192.168.1.177"), not mobile data's. Null when there is none.</summary>
+        public static string WifiAddress(string output)
         {
-            if (string.IsNullOrEmpty(serial)) return null;
-            if (System.Net.IPEndPoint.TryParse(serial, out var ep) && ep.Port > 0) return ep.Address.ToString();
-            int cut = serial.IndexOf("._adb-tls-connect.", StringComparison.Ordinal);
-            if (cut <= 0) return null;
-            string instance = serial.Substring(0, cut);
-            string address = services?.FirstOrDefault(s => s != null && !s.Pairing && s.Instance == instance)?.Address;
-            return address != null && System.Net.IPEndPoint.TryParse(address, out var a) ? a.Address.ToString() : null;
+            foreach (string raw in Lines(output))
+            {
+                var parts = raw.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+                int dev = Array.IndexOf(parts, "dev"), src = Array.IndexOf(parts, "src");
+                if (dev < 0 || src < 0 || dev + 1 >= parts.Length || src + 1 >= parts.Length) continue;
+                if (parts[dev + 1].StartsWith("wlan", StringComparison.Ordinal) && System.Net.IPAddress.TryParse(parts[src + 1], out _))
+                    return parts[src + 1];
+            }
+            return null;
         }
 
         /// <summary>"ss -ltn" (or "netstat -ltn") on the phone: the ports open to the network, not only to the phone
@@ -477,6 +479,13 @@ namespace Roda.Machines
             foreach (var service in (await ServicesAsync(cancel).ConfigureAwait(false)).Where(s => !s.Pairing && !string.IsNullOrEmpty(s.Address)))
                 any |= await ConnectAsync(service.Address, cancel).ConfigureAwait(false);
             return any;
+        }
+
+        /// <summary>The phone's own address on Wi-Fi (PhoneParse.WifiAddress); null when it cannot be read.</summary>
+        public async Task<string> WifiAddressAsync(string serial, CancellationToken cancel = default)
+        {
+            var (ok, output) = await RunAsync(new[] { "-s", serial, "shell", "ip", "route" }, 8000, cancel).ConfigureAwait(false);
+            return ok ? PhoneParse.WifiAddress(output) : null;
         }
 
         /// <summary>

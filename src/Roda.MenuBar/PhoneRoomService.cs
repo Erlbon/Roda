@@ -212,18 +212,21 @@ namespace Roda.MenuBar
         /// <summary>
         /// Keeps a phone on Wi-Fi findable while it sleeps: remembers its address, and has adb on the phone also listen
         /// on the fixed port (once after each restart of the phone). That restarts adb on the phone, so the phone is
-        /// found again at once, through the fixed port; the phone to use then, or <paramref name="pick"/>.
+        /// found again at once, through the fixed port; the phone to use then, or <paramref name="pick"/>. Tried again
+        /// at the next look while the phone's address cannot be read.
         /// </summary>
         private async Task<Phone> KeepFindableAsync(Adb adb, Phone pick)
         {
             lock (_gate) if (_findable.Contains(pick.Serial)) return pick;
-            string host = PhoneParse.HostOf(pick.Serial, await adb.ServicesAsync().ConfigureAwait(false));
-            if (host != null) Ui(() => _settings.PhoneHost = host);
+            // the phone says its own address: the announcement that also gives it is missing while the phone sleeps
+            string host = await adb.WifiAddressAsync(pick.Serial).ConfigureAwait(false);
+            if (host == null) return pick;
+            Ui(() => _settings.PhoneHost = host);
             if (await adb.ListenOnFixedPortAsync(pick.Serial).ConfigureAwait(false))
             {
                 ShellLogger.Info("Phone room: the phone also listens on the fixed port now");
                 await Task.Delay(3000).ConfigureAwait(false);   // adb on the phone restarts
-                if (host != null && await adb.FindByFixedPortAsync(host).ConfigureAwait(false))
+                if (await adb.FindByFixedPortAsync(host).ConfigureAwait(false))
                     pick = await PickAsync(adb).ConfigureAwait(false) ?? pick;
             }
             lock (_gate) _findable.Add(pick.Serial);

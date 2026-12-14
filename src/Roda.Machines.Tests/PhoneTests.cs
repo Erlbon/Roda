@@ -191,13 +191,15 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
-        public void HostOf_ReadsTheAddressOrLooksUpTheAnnouncedName()
+        public void WifiAddress_IsTheWlanRoutesSource_NotMobileData()
         {
-            var services = PhoneParse.Services("adb-00191357F000587-fqCEvU\t_adb-tls-connect._tcp\t192.168.1.177:37283\n");
-            Assert.Equal("192.168.1.177", PhoneParse.HostOf("192.168.1.177:38707", services));
-            Assert.Equal("192.168.1.177", PhoneParse.HostOf("adb-00191357F000587-fqCEvU._adb-tls-connect._tcp", services));
-            Assert.Null(PhoneParse.HostOf("adb-OTHER-xyz._adb-tls-connect._tcp", services));
-            Assert.Null(PhoneParse.HostOf("R58M123ABC", services));
+            // the CMF Phone 2 Pro's "ip route" on 14 Dec 2026: mobile data (ccmni2) first, then Wi-Fi
+            const string route =
+                "10.0.0.0/8 dev ccmni2 proto kernel scope link src 10.109.43.183 \n" +
+                "192.168.1.0/24 dev wlan0 proto kernel scope link src 192.168.1.177 \n";
+            Assert.Equal("192.168.1.177", PhoneParse.WifiAddress(route));
+            Assert.Null(PhoneParse.WifiAddress("10.0.0.0/8 dev ccmni2 proto kernel scope link src 10.109.43.183\n"));
+            Assert.Null(PhoneParse.WifiAddress(null));
         }
 
         [Fact]
