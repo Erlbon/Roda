@@ -12,7 +12,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
@@ -198,11 +197,7 @@ namespace Roda
 
         private void ShowWhatHappened()
         {
-            string note = Path.Combine(_logsFolder, "rodape-crash.txt");
-            string log = Path.Combine(_logsFolder, "roda-watchdog.txt");
-            if (File.Exists(note)) Launch("notepad.exe", "\"" + note + "\"");
-            if (File.Exists(log)) Launch("notepad.exe", "\"" + log + "\"");
-            if (!File.Exists(note) && !File.Exists(log)) MessageBox.Show(this, T("Nothing was written down. The log folder is:") + "\r\n" + _logsFolder, "Roda");
+            if (!WhatHappened.Open(_logsFolder)) MessageBox.Show(this, T("Nothing was written down. The log folder is:") + "\r\n" + _logsFolder, "Roda");
         }
 
         private static void Launch(string exe, string args = "")
