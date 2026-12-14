@@ -755,7 +755,7 @@ namespace Roda.Machines.Tests
         public void TheSetupReadsWhoIsConnectedAndWhatTheFirewallAllows()
         {
             var names = RemoteDesktopSetup.ParseConnected(" USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME\r\n>erlbon                console             1  Active      none   12.12.2026 00:33\r\n anna                  rdp-tcp#4           2  Active          .   12.12.2026 01:10\r\n");
-            Assert.Equal(new[] { "erlbon", "anna" }, names);
+            Assert.Equal(new[] { "anna" }, names);
 
             var state = new RemoteDesktopState();
             RemoteDesktopSetup.ParseReading("PROFILE=Domain, Private\r\nREMOTE=100.64.0.0/10,100.64.0.0/10\r\nACCOUNT=PC\\anna\r\n", state);

@@ -366,6 +366,7 @@ namespace Roda.MenuBar
 
             var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
             AutomationProperties.SetName(cancel, L("Cancel"));
+            cancel.Click += (s, e) => Close();
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             buttons.Children.Add(ok);
@@ -474,6 +475,7 @@ namespace Roda.MenuBar
 
             _refreshBtn.Click += (s, e) => Reload();
             var close = new Button { Content = L("Close"), IsCancel = true, MinWidth = 80 };
+            close.Click += (s, e) => Close();
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             buttons.Children.Add(_refreshBtn);
             buttons.Children.Add(close);

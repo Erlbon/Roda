@@ -161,15 +161,18 @@ namespace Roda.Machines
             }
         }
 
-        /// <summary>The user names in "quser" output: the first word of each line below the header, without the mark
-        /// for the line of the account running the command.</summary>
+        /// <summary>The user names of the remote sessions in "quser" output: the first word of each line below the
+        /// header, without the mark for the line of the account running the command. The person at the PC's own screen
+        /// (session "console") is not a connection into it.</summary>
         public static List<string> ParseConnected(string quser)
         {
             var names = new List<string>();
             var lines = (quser ?? "").Replace("\r", "").Split('\n').Where(l => l.Trim().Length > 0).Skip(1);
             foreach (var line in lines)
             {
-                string name = line.TrimStart('>', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+                var words = line.TrimStart('>', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (words.Length > 1 && string.Equals(words[1], "console", StringComparison.OrdinalIgnoreCase)) continue;
+                string name = words.FirstOrDefault();
                 if (name != null && !names.Contains(name, StringComparer.OrdinalIgnoreCase)) names.Add(name);
             }
             return names;

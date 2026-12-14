@@ -194,6 +194,7 @@ namespace Roda.MenuBar
             panel.Children.Add(_problem);
             _make.Click += (s, e) => Make();
             var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
+            cancel.Click += (s, e) => Close();
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             buttons.Children.Add(_make);
             buttons.Children.Add(cancel);
@@ -710,6 +711,7 @@ namespace Roda.MenuBar
             var ok = new Button { Content = editing == null ? L("Add") : L("Save"), IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
             ok.Click += (s, e) => Save();
             var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
+            cancel.Click += (s, e) => Close();
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
@@ -1202,6 +1204,7 @@ namespace Roda.MenuBar
             var ok = new Button { Content = editing == null ? L("Add") : L("Save"), IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
             ok.Click += (s, e) => Save();
             var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
+            cancel.Click += (s, e) => Close();
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
@@ -1333,6 +1336,7 @@ namespace Roda.MenuBar
             var ok = new Button { Content = editing == null ? L("Add") : L("Save"), IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
             ok.Click += (s, e) => Save();
             var cancel = new Button { Content = L("Cancel"), IsCancel = true, MinWidth = 80 };
+            cancel.Click += (s, e) => Close();
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
