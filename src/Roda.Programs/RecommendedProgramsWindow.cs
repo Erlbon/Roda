@@ -322,18 +322,13 @@ namespace Roda.Programs
         {
             var picked = _rows.Where(r => r.Box.IsChecked == true && r.Box.IsEnabled).ToList();
             if (picked.Count == 0) return;
-            var results = new List<OperationResult>();
+            Busy(true, picked.Count == 1 ? F("Installing {0}...", picked[0].Entry.Name ?? picked[0].Entry.Id ?? picked[0].Entry.Choco) : F("Installing {0} programs...", picked.Count));
+            IReadOnlyList<OperationResult> results = await ProgramProgressWindow.RunAsync(
+                L("Installing programs"), picked.Select(r => ProgramOperation.Install(r.Entry)).ToList());
             for (int i = 0; i < picked.Count; i++)
             {
                 Row row = picked[i];
-                ProgramEntry entry = row.Entry;
-                string name = entry.Name ?? entry.Id ?? entry.Choco;
-                Busy(true, picked.Count == 1 ? F("Installing {0}...", name) : F("Installing {0} ({1} of {2})...", name, i + 1, picked.Count));
-                OperationResult r;
-                try { r = await ProgramsService.Instance.InstallAsync(entry); }
-                catch (Exception ex) { r = new OperationResult { Kind = OperationKind.Install, Source = entry.Source, Id = entry.Id ?? entry.Choco, Outcome = OperationOutcome.Failed, Message = ex.Message }; }
-                results.Add(r);
-
+                OperationResult r = results[i];
                 row.Outcome.Text = r.Message;
                 row.Outcome.Foreground = r.Succeeded ? Brushes.SeaGreen : Brushes.IndianRed;
                 row.Outcome.ToolTip = r.Log.Count == 0 ? null : string.Join(Environment.NewLine, r.Log);
