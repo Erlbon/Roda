@@ -90,6 +90,17 @@ namespace Roda
         /// without /restart=true, after a restart or a crash (card 2821).</summary>
         internal static bool StartedAgain { get; private set; }
 
+        /// <summary>A watchdog is running in this session (it counts Roda's unexpected ends).</summary>
+        internal static bool IsWatching
+        {
+            get
+            {
+                if (!Mutex.TryOpenExisting(MutexName, out Mutex watching)) return false;
+                watching.Dispose();
+                return true;
+            }
+        }
+
         /// <summary>Called first in Main of a normal start: the Shift escape, then the watchdog's start.
         /// True means "stop here" (Explorer was started instead of Roda).</summary>
         internal static bool BeforeShellStart(string[] args)
@@ -104,9 +115,8 @@ namespace Roda
                 return true;
             }
 
-            if (Mutex.TryOpenExisting(MutexName, out Mutex watching))
+            if (IsWatching)
             {
-                watching.Dispose();
                 StartedAgain = true;
                 return false;
             }
@@ -229,7 +239,7 @@ namespace Roda
                     // /restart=true: no second run of the startup programs, and no second watchdog. The unexpected end tells
                     // the new copy so (3057A); a start from the rescue panel does not.
                     string args = safe ? "/restart=true " + SafeMode.Argument
-                        : step == WatchdogStep.Explorer ? "/restart=true" : "/restart=true " + RestartGuard.AfterErrorArgument;
+                        : step == WatchdogStep.Explorer ? "/restart=true" : "/restart=true " + Program.AfterErrorArgument;
                     using var started = Process.Start(new ProcessStartInfo(ExePath, args) { UseShellExecute = false });
                     if (started == null) throw new InvalidOperationException("no process");
                     shell = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, started.Id);

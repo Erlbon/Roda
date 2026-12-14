@@ -12,6 +12,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using System;
 using System.IO;
+using System.Linq;
 using Roda.Commands;
 using Roda.Infrastructure.ObjectModel;
 using Roda.DynamicDesktop.Commands;
@@ -28,6 +29,13 @@ namespace Roda
     internal sealed class Program
     {
         internal const string MutexName = "Roda";   // RodaPE change (2 Dec 2026, card 439A): was "CairoShell"
+
+        /// <summary>3057A (14 Dec 2026): given to the copy that Roda or the watchdog starts after an error, so it can say so.
+        /// Plain restarts (/restart=true alone) do not carry it.</summary>
+        internal const string AfterErrorArgument = "/after-error=true";
+
+        internal static bool AfterError(string[] args) =>
+            args.Any(a => a.TrimStart('/', '-').StartsWith("after-error=true", StringComparison.OrdinalIgnoreCase));
         private const int MutexAttempts = 10;
         private const int MutexWaitMs = 1000;
 
@@ -304,7 +312,7 @@ namespace Roda
 #if !RODAPE
             if (!SafeMode.On)
             {
-            if (RestartGuard.AfterError(args)) Roda.ActionCentre.ActionCentreHost.Started += PostRestartedAfterError;
+            if (AfterError(args))Roda.ActionCentre.ActionCentreHost.Started += PostRestartedAfterError;
             // 1804A, 1806B: the control channel, open while "Developer tools" is ticked. 2815A: it starts off unless "Keep on" is ticked
             if (!Settings.Instance.KeepDeveloperChannelOn) Settings.Instance.EnableDeveloperTools = false;
             ControlServer.Attach(_host.Services.GetRequiredService<RodaApplication>(), Settings.Instance);
