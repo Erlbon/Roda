@@ -236,11 +236,13 @@ namespace Roda.MenuBarExtensions
                                             line => ShellLogger.Warning(line));
             if (_watcher != null)
             {
+                // The watcher gets no key going to an administrator window (Task Manager), so Windows' hot keys stand
+                // behind it; it swallows what it sees, so a grab never starts twice
                 foreach (var k in KeyList)
                 {
-                    var held = new HotKey(k.key, k.mods, null, register: false, description: k.description());
-                    held.HoldWithoutRegistering();   // listed in "What is where"; the watcher does the work
-                    _keys.Add(held);
+                    var key = new HotKey(k.key, k.mods, _ => Grab(k.kind, fromMenu: false), register: false, description: k.description());
+                    if (!key.Register()) key.HoldWithoutRegistering();   // Explorer has Win+Shift+S; listed all the same
+                    _keys.Add(key);
                 }
                 return;
             }
