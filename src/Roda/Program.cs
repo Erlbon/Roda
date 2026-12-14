@@ -56,6 +56,7 @@ namespace Roda
             // RodaPE change (2 Dec 2026, card 423): crash-note hooks first, so a crash while the host is built leaves a note
             RodaApplication.HookCrashNotes();
             StartupTimer.Start(); // RodaPE change (2 Dec 2026, card 407): start-time line in the log
+            SafeMode.On = SafeMode.InArguments(args);   // 2838: the watchdog's "/safe=true"; Watchdog.BeforeShellStart may also set it
 
             // Roda change (6 Dec 2026): "/quit" ends the running Roda cleanly and starts nothing (see QuitSignal.cs);
             // first, so it can never become a watchdog or a shell
@@ -172,8 +173,12 @@ namespace Roda
 
                     services.AddSingleton<ISettingsUIService, SettingsUIService>();
 
-                    services.AddHostedService<MenuBarHotKeyService>();
-                    services.AddHostedService<MenuExtraHotKeyService>();
+                    // 2838: safe mode keeps the hot keys of the shell itself (Win+R and the rest) and drops the menu bar's own
+                    if (!SafeMode.On)
+                    {
+                        services.AddHostedService<MenuBarHotKeyService>();
+                        services.AddHostedService<MenuExtraHotKeyService>();
+                    }
                     services.AddHostedService<ShellHotKeyService>();
 
                     services.AddSingleton<IThemeService, RodaApplicationThemeService>();
@@ -183,11 +188,14 @@ namespace Roda
                     services.AddSingleton<IWindowService, TaskbarWindowService>();
 
 #if ENABLEFIRSTRUN
-                    services.AddHostedService<FirstRunService>();
                     services.AddSingleton<IRodaCommand, ShowWhatIsWhereCommand>();   // Roda addition (6 Dec 2026, 2012)
                     services.AddSingleton<IRodaCommand, CheckThisPcCommand>();       // Roda addition (13 Dec 2026, 2503C)
-                    services.AddHostedService<Updates.UpdateLook>();   // Roda addition (13 Dec 2026, 3024A): the daily look
-                    services.AddHostedService<ProgramsMenuFillService>();   // Roda addition (6 Dec 2026, 2026A 2031B)
+                    if (!SafeMode.On)
+                    {
+                        services.AddHostedService<FirstRunService>();
+                        services.AddHostedService<Updates.UpdateLook>();   // Roda addition (13 Dec 2026, 3024A): the daily look
+                        services.AddHostedService<ProgramsMenuFillService>();   // Roda addition (6 Dec 2026, 2026A 2031B)
+                    }
 #endif
 
                     services.AddInfrastructureServices(context.Configuration);
@@ -268,6 +276,8 @@ namespace Roda
             StartupMarks.Mark("app object");
             QuitSignal.Listen(() => app.Dispatch(app.ExitRoda));   // "Roda.exe /quit" from a script or a terminal
 #if !RODAPE
+            if (!SafeMode.On)   // 2838: the pipes, the Spokes and the rest of the extras stay off
+            {
             // 2652B: an .apk double-clicked in Explorer goes to the Android room, which asks first
             ApkSignal.Listen(apk => app.Dispatch(() => Roda.MenuBar.AndroidRoomService.Instance?.AddFromExplorer(apk)));
             // 2016B 2025D: the info stamp's alerts go to the action centre (looked up when one is posted)
@@ -287,8 +297,11 @@ namespace Roda
                 PostActionCentreAlert("Programs", key, title, message, red: false, actionText, act);
             Roda.Programs.ProgramsService.DismissAlert = key => Roda.ActionCentre.ActionCentreHost.Instance?.Center.DismissKey(key);
             Roda.Programs.ProgramsService.Instance.Start();
+            }
 #endif
 #if !RODAPE
+            if (!SafeMode.On)
+            {
             // 1804A, 1806B: the control channel, open while "Developer tools" is ticked
             ControlServer.Attach(_host.Services.GetRequiredService<RodaApplication>(), Settings.Instance);
             // 1977A: AI sessions' states, from their clients' hooks (a pipe of its own, not the control channel)
@@ -299,6 +312,7 @@ namespace Roda
             // the feature desktops since 2295A; they start with the menu bar's extensions)
             var settingsUi = _host.Services.GetRequiredService<ISettingsUIService>();
             Roda.FeatureDesktops.FeatureDesktopHost.OpenAiSettings = () => settingsUi.Show("ai");
+            }
 #endif
             StartupMarks.Mark("channels");
             int exitCode = app.Run();

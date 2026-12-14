@@ -36,6 +36,20 @@ namespace Roda.MenuBarExtensions
 
         public void Start()
         {
+            // 2838: safe mode starts none of the menu bar's extras, the panels, the rooms, the clipboard or the grabber.
+            // 3052A, 3053B: its menu bar has a clock and one amber item at the right end that says so.
+#if !RODAPE
+            if (SafeMode.On)
+            {
+                MenuExtras.AddRange(new ClockMenuBarExtension(_commandService, _settings, FullscreenWindows),
+                                    new SafeModeMenuBarExtension(_rodaApplication));
+                MenuExtras.AddTo(_rodaApplication.MenuBarExtensions);
+                return;
+            }
+#else
+            if (SafeMode.On) return;
+#endif
+
             // RodaPE change (2 Dec 2026, card 418): Volume and Search are desktop-build only (the PE has no audio
             // service and no Windows Search; its settings turned them off already).
 #if RODAPE

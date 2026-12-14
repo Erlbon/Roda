@@ -110,7 +110,11 @@ namespace Roda
             StartupTimer.ServicesMs = StartupTimer.Lap(); // RodaPE change (2 Dec 2026, cards 407, 449)
             Roda.Common.Logging.StartupMarks.Mark("services");   // Roda addition (8 Dec 2026): fine laps
 
-            if (!steps.Optional("the desktop", () => _host.Services.GetService<IDesktopManager>()?.Initialize()))
+            if (Roda.Common.SafeMode.On)
+            {
+                _logger.LogInformation("Start: safe mode, the desktop is left off.");
+            }
+            else if (!steps.Optional("the desktop", () => _host.Services.GetService<IDesktopManager>()?.Initialize()))
             {
                 _logger.LogWarning("Start: the desktop is left off for this run.");
             }

@@ -196,7 +196,8 @@ namespace Roda.Services
         public void SetThemeFromSettings()
         {
             ApplyInitialDayCycleIfNeeded();
-            SetTheme(ThemeNames.ToDisplay(_settings.Theme));
+            // 2838: safe mode uses the built-in theme and loads nothing from the data folder
+            SetTheme(Roda.Common.SafeMode.On ? ThemeNames.Dark : ThemeNames.ToDisplay(_settings.Theme));
         }
 
         /// <summary>
