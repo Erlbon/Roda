@@ -493,8 +493,8 @@ namespace Roda
 
                     // RodaPE change (2 Dec 2026, card 421): this copy is only ended (FailFast) when the new copy really
                     // started. Card 2829: the watchdog counts these ends (a second within five minutes starts safe mode,
-                    // then Explorer), so a bad display driver cannot restart Roda for ever. With no watchdog to count
-                    // (Roda beside Explorer, RodaPE) the error box is shown instead.
+                    // then Explorer; beside Explorer it stops with one message), so a bad display driver cannot restart
+                    // Roda for ever. With no watchdog to count (RodaPE, /noshell) the error box is shown instead.
                     bool autoRestart = e.Exception.Message.StartsWith("UCEERR_RENDERTHREADFAILURE");
 #if RODAPE
                     autoRestart = false;
