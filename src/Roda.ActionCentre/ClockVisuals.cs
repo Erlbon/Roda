@@ -370,7 +370,7 @@ namespace Roda.ActionCentre
             _month = new DateTime(anyDayOfMonth.Year, anyDayOfMonth.Month, 1);
             _title.Text = ClockCalendars.GregorianMonth(_month.Month) + " " + _month.Year;
             _days.Children.Clear();
-            if (_dayLine != null) _dayLine.Text = "";
+            if (_dayLine != null) { _dayLine.Text = ""; _dayLine.Visibility = Visibility.Collapsed; }   // room only once a day is picked
 
             Add(new TextBlock { Text = "Wk", Opacity = 0.55, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center }, 0, 0);
             for (int i = 0; i < 7; i++)
@@ -441,6 +441,7 @@ namespace Roda.ActionCentre
                 cell.MouseLeftButtonUp += (s, e) =>
                 {
                     _dayLine.Text = StatusClock.DayLine(d, holiday, named) ?? d.ToString("ddd d MMM", System.Globalization.CultureInfo.InvariantCulture);
+                    _dayLine.Visibility = Visibility.Visible;
                     e.Handled = true;
                 };
             }

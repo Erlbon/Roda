@@ -44,7 +44,6 @@ namespace Roda.ActionCentre
             BuildTasksView();   // 2549B, PanelWindow.Tasks.cs
             BuildClockMenu();   // 10 Dec 2026, 2631A-2638A: the retired menu bar clock's menu, card and lines (PanelWindow.ClockMenu.cs)
             _blockTick.Tick += (s, e) => UpdateClockBlock(DateTime.Now);
-            BlockHead.SizeChanged += (s, e) => { if (!_blockFolded) FitHeadDate(DateTime.Now); };
             ShowBlockView();
         }
 
@@ -56,22 +55,9 @@ namespace Roda.ActionCentre
 
         private void BlockTimers_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Timers);
 
-        /// <summary>The card's head line within the room the four tabs (2952A) leave (seen cut to "Sunday 13 Decen" in the
-        /// Roda-Test VM, 13 Dec 2026): the weekday is shortened, then left out. Again when the line changes width.</summary>
-        private void FitHeadDate(DateTime now)
-        {
-            double room = BlockHead.ActualWidth - 8;   // a little air before the tabs
-            foreach (UIElement child in BlockHead.Children)
-                if (child != BlockDate && child.Visibility == Visibility.Visible && child is FrameworkElement fe)
-                    room -= fe.ActualWidth + fe.Margin.Left + fe.Margin.Right;
-            var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
-            foreach (string text in new[] { StatusClock.HeadDate(now), StatusClock.HeadDate(now, shortDay: true), StatusClock.HeadDayMonth(now) })
-            {
-                BlockDate.Text = text;
-                BlockDate.Measure(any);
-                if (BlockDate.DesiredSize.Width <= room) return;
-            }
-        }
+        /// <summary>The card's head line: the name of the page the four tabs are on (15 Dec 2026, Erlend: the date is already
+        /// on the page). Written again when the page changes (ShowBlockView resets the shown day).</summary>
+        private void ShowHeadPage() => BlockDate.Text = StatusClock.HeadPage(_blockView);
 
         private void BlockFold_Click(object sender, RoutedEventArgs e) => SetBlockFolded(!_blockFolded);
 
@@ -119,6 +105,8 @@ namespace Roda.ActionCentre
             UpdateWorkLine(DateTime.Now, force: true);
             ShowTasksView(!_blockFolded && _blockView == StatusBlockView.Tasks);
             _blockMonth.Visibility = _blockView == StatusBlockView.Month ? Visibility.Visible : Visibility.Collapsed;
+            // 15 Dec 2026: the month is as tall as its rows (no spare strip under the last week); the other views keep the 196
+            BlockBody.Height = _blockView == StatusBlockView.Month ? double.NaN : 196;
             RefreshTimers();   // 2952A: the timers' state shows or hides, and is drawn
             if (_blockView == StatusBlockView.Clock) BuildBigClock(force: false);
             ShowBigClock();
@@ -157,7 +145,7 @@ namespace Roda.ActionCentre
             {
                 bool newDay = _blockShownDay != DateTime.MinValue;
                 _blockShownDay = now.Date;
-                if (!_blockFolded) FitHeadDate(now);
+                if (!_blockFolded) ShowHeadPage();
                 if (newDay)
                 {
                     // midnight passed while the panel was open (pinned)

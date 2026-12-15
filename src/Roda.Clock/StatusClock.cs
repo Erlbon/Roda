@@ -90,11 +90,9 @@ namespace Roda.Clock
         public static StatusBlockView ParseView(string saved)
             => Enum.TryParse(saved, true, out StatusBlockView view) && Enum.IsDefined(typeof(StatusBlockView), view) ? view : StatusBlockView.Month;
 
-        /// <summary>The block's top line, shown in every state: "Wednesday 9 December".</summary>
-        public static string HeadDate(DateTime now, bool shortDay = false) => now.ToString(shortDay ? "ddd d MMMM" : "dddd d MMMM", En);
-
-        /// <summary>The same with no weekday, for the narrowest line: "9 December".</summary>
-        public static string HeadDayMonth(DateTime now) => now.ToString("d MMMM", En);
+        /// <summary>The block's top line while it is open (15 Dec 2026, Erlend: the date is already in the page below):
+        /// the name of the page the four tabs are on.</summary>
+        public static string HeadPage(StatusBlockView view) => view.ToString();
 
         /// <summary>The big digits, always 24 hours: "14:07".</summary>
         public static string Digits(DateTime now) => now.ToString("HH:mm", En);
