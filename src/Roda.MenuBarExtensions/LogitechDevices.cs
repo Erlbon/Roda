@@ -188,7 +188,8 @@ namespace Roda.MenuBarExtensions
                 OwnedBy = LogitechDeviceLogic.OwningProgram(RunningProcessNames());
                 var devices = LogitechDeviceLogic.ToDevices(await HidInventory.EnumerateAsync());
                 if (OwnedBy == null) await ReapplyChoicesAsync(devices);
-                return devices;
+                // 3130: other Bluetooth mice and keyboards, battery only (no route, so nothing is ever written to them)
+                return BluetoothBatteryLogic.Merge(devices, BluetoothBatteries.Read());
             }, "read the devices");
             if (found == null) return;
             Devices = found;
