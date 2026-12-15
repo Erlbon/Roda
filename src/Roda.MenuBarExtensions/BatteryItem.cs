@@ -9,7 +9,7 @@ namespace Roda.MenuBarExtensions
 {
     /// <summary>
     /// Roda addition (5 Dec 2026, 1761): the battery item, for the action centre and, when moved there, the menu bar.
-    /// A ring for the charge (BatteryRing), with a dark outline while charging; the tooltip says charging or on battery. A PC with no battery shows a dimmed
+    /// A ring for the charge (BatteryRing) with four pieces in the battery; the tooltip says charging or on battery. A PC with no battery shows a dimmed
     /// icon. (The Windows tray's own power icon is left alone.)
     /// </summary>
     public sealed class BatteryItem : UserControl
@@ -23,7 +23,7 @@ namespace Roda.MenuBarExtensions
         public BatteryItem()
         {
             // 3132A, 3134B (15 Dec 2026): the ring, with the battery drawn small inside it
-            _icon = new BatteryRing(26) { Glyph = Geometry.Parse("M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M22 11v2"), VerticalAlignment = VerticalAlignment.Center };
+            _icon = new BatteryRing(26) { Pieces = true, Glyph = Geometry.Parse("M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M22 11v2"), VerticalAlignment = VerticalAlignment.Center };
             _text = new TextBlock { Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
             _text.SetResourceReference(TextBlock.ForegroundProperty, "MenuItemForeground");
 
@@ -83,7 +83,6 @@ namespace Roda.MenuBarExtensions
                 bool charging = (ps.BatteryChargeStatus & System.Windows.Forms.BatteryChargeStatus.Charging) != 0;
                 bool plugged = ps.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online;
                 _icon.Percent = pct;
-                _icon.Charging = charging;
                 _text.Text = pct + " %";
                 ToolTip = charging ? $"Battery: {pct} %, charging" : plugged ? $"Battery: {pct} %, plugged in" : $"Battery: {pct} %, on battery";
             }
