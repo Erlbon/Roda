@@ -385,7 +385,8 @@
                     </StackPanel>
                 </Button>
 
-                <!-- The foot: You, Window list, Show desktop, and power the last item, in the corner.
+                <!-- The foot: You, and power the last item, in the corner. The window list and Show desktop left the rail
+                     (16 Dec 2026, Erlend: the list "is just an alt-tab alternative"; Show desktop is a right-click on the desktop button).
                      12 Dec 2026 (Erlend, A): You and power are only here, open or closed; the content's card with them is gone.
                      You opens the account's settings, as the card did. -->
                 <Button x:Name="RailUser" Style="{StaticResource StripButton}" Margin="0,2,0,0" Click="User_Click">
@@ -395,15 +396,6 @@
                                    FontWeight="SemiBold" Foreground="{DynamicResource RodaBarText}"/>
                         <Rectangle x:Name="RailUserPicture" RadiusX="7" RadiusY="7" Visibility="Collapsed"/>
                     </Grid>
-                </Button>
-                <Button Style="{StaticResource StripButton}" Margin="0,2,0,0" Tag="WindowList" Click="Power_Click"
-                        ToolTip="Every open window, with full titles.">
-                    <Path Style="{StaticResource IconPath}" Data="M3,6 h18 M3,12 h18 M3,18 h18"/>
-                </Button>
-                <Button Style="{StaticResource StripButton}" Margin="0,2,0,0" Tag="ShowDesktop" Click="Power_Click"
-                        ToolTip="Minimise every window; click again to bring them back.">
-                    <!-- the window bar's IconDesktop and IconList, from their 16 grid to this 24 one -->
-                    <Path Style="{StaticResource IconPath}" Data="M1.5,3 h21 v13.5 h-21 z M7.5,21 h9 M12,16.5 v4.5"/>
                 </Button>
                 <!-- 3123B, 3129B (15 Dec 2026): power is the window in the screen's corner (CornerPower); this cell keeps its
                      room, and is empty when the panel is open and the rail has slid left -->

@@ -806,6 +806,36 @@ namespace Roda.Taskbar
             return true;
         }
 
+        /// <summary>Show desktop on one screen only (16 Dec 2026, Erlend: a right-click on the desktop button, "should only
+        /// minimize the monitor it is on"): minimises that screen's windows, a second use brings the same ones back. Kept
+        /// apart from Win+D's state. Called on the UI thread; false when no bar is open on that screen.</summary>
+        public static bool ToggleShowDesktopOn(string screenDevice)
+        {
+            RodaBar bar = Bars.FirstOrDefault(b => b.Screen != null && b.Screen.DeviceName == screenDevice);
+            if (bar == null) return false;
+            if (_hiddenOnScreen.TryGetValue(screenDevice, out List<IntPtr> hidden) && hidden.Count > 0)
+            {
+                foreach (IntPtr h in Enumerable.Reverse(hidden))
+                    if (RodaBarNative.IsWindow(h) && RodaBarNative.IsIconic(h)) RodaBarNative.Restore(h);
+                hidden.Clear();
+            }
+            else
+            {
+                var minimised = new List<IntPtr>();
+                foreach (IntPtr h in Bars.SelectMany(b => b._entries).Select(x => x.Handle).Distinct().ToList())
+                {
+                    if (RodaBarNative.IsIconic(h) || MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST) != bar.Screen.HMonitor) continue;
+                    minimised.Add(h);
+                    RodaBarNative.Minimize(h);
+                }
+                _hiddenOnScreen[screenDevice] = minimised;
+            }
+            foreach (var b in Bars) b.QueueRefresh();
+            return true;
+        }
+
+        private static readonly Dictionary<string, List<IntPtr>> _hiddenOnScreen = new Dictionary<string, List<IntPtr>>();
+
         /// <summary>Card 499: one Show-desktop state for every bar. The windows are those of every bar (each bar lists
         /// only its own screen's windows since card 491), each window once.</summary>
         private static void ToggleShowDesktop(RodaBar caller)
