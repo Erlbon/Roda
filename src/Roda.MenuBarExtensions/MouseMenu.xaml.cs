@@ -118,6 +118,11 @@ namespace Roda.MenuBarExtensions
             meter.SizeChanged += (s, e) => fill.Width = e.NewSize.Width * (pct ?? 0) / 100.0;
             block.Children.Add(meter);
 
+            if (d.Route == null)
+            {
+                block.Children.Add(Line("Bluetooth. Roda shows its battery only.", true));
+                return block;
+            }
             if (!d.Online)
             {
                 block.Children.Add(Line("Asleep. Move it or press a key to wake it, then open this again.", true, wrap: true));

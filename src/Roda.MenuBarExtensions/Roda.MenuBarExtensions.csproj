@@ -15,7 +15,7 @@
     <ProjectReference Include="..\Roda.Clipboard\Roda.Clipboard.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(RodaPE)'=='true'">
-    <Compile Remove="LogitechDevices.cs;MouseMenu.xaml.cs;MouseMenuBarExtension.cs;Clipboard\**\*.cs" />
+    <Compile Remove="LogitechDevices.cs;BluetoothBatteries.cs;MouseMenu.xaml.cs;MouseMenuBarExtension.cs;Clipboard\**\*.cs" />
     <Page Remove="MouseMenu.xaml;Clipboard\**\*.xaml" />
   </ItemGroup>
 
