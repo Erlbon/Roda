@@ -3036,6 +3036,7 @@
   "Repair": "Reparer",
   "Empty the DNS cache, renew the address, rejoin Wi-Fi, then check the internet again": "Tøm DNS-hurtigbufferen, forny adressen, koble til Wi-Fi på nytt og sjekk Internett igjen",
   "Disconnect": "Koble fra",
+  "Disconnect this remote session and go back to your own PC. Your programs keep running; sign in again to continue.": "Koble fra denne eksterne økten og gå tilbake til din egen PC. Programmene dine fortsetter å kjøre; logg på igjen for å fortsette.",
   "Leave this Wi-Fi network": "Forlat dette Wi-Fi-nettverket",
   "Rescan": "Søk på nytt",
   "Look for Wi-Fi networks again": "Se etter Wi-Fi-nettverk på nytt",
