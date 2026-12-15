@@ -67,6 +67,21 @@ First made on 11 Dec 2026 from a check of the roadmap against the code on main (
 
 Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
 
+### Cards 3150-3155: One shell for every flyout menu (16 Dec 2026)
+
+Erlend, 16 Dec 2026: "none of the menus that fly out on the rail menu are using the same template. I want a mockup of the best possible menu, and that written down as instructions to use to change all the menus. Also remember that we can send most of these to the top menu bar, so the menus needs to survive being opened beneath as well." Scope, as he corrected it the same day: the template is only the shell (frame, title band, foot band, placement, closing). What each menu is for stays as built (Volume's stepped edge and stepped lines, Wi-Fi's link block and key panel, the mouse rings, and so on). Answered 16 Dec 2026: 3150A, 3151A, 3152A, 3153A, 3154A, 3155A. Not built, and not to be built from the decision page's drawings (Erlend: the mockups did not do it for him); the look needs a new mockup, drawn from the real menus, before a build. Detail rows: the claim row of 3150-3159 in `docs/action-centre-handover.md`.
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3150A | Every menu has a title strip, Volume and Brightness too (icon, name, the right end for its switch or a close cross) | medium | Not built | The shell, then each menu moved onto it | Erlend's word to build; a mockup he accepts |
+| 3151A | One row chrome: flat at rest, a thin line between rows, lit under the pointer; each row's content stays as built | medium | Not built | The shared row style; Wi-Fi's and Keyboard layout's stripes, Volume's hover box and Bluetooth's plain rows replaced | As 3150A |
+| 3152A | One button look (the cut-corner button of Wi-Fi's foot), in a foot band any menu may have; Windows' own buttons in Bluetooth and Mouse and keyboard replaced | small | Not built | The shared style; the three similar buttons merged | As 3150A |
+| 3153A | A click on another icon while a menu is open closes it and the icon acts, in one click, on the rail and the bar | small | Not built | The same close rule in Volume, the Clipboard, Power and the menu-hosted flyouts | As 3150A |
+| 3154A | One height rule: as tall as the content, up to 70 % of the screen's height; only the body scrolls, title and foot stay | small | Not built | The rule in every menu (today 370, 440, 560, 600 and four program rows) | As 3150A |
+| 3155A | The clipboard history takes the shell, 380 wide, its own parts unchanged, and no part outside its drawn box catches clicks | medium | Not built | The window re-laid in 380; the click fault (the pane under it) fixed | As 3150A |
+
+Instructions for the builders: drafted outside the repository (scope, frame, parts, height, opening from the rail and the bar, closing, order of work); they go to `docs/` when a build is approved. Open: how the Clock card, the light/dark choice, the Wi-Fi scanner window and the right-click menus on rail items fit; I had not read them.
+
 ### Section 3an: A second icon set (12 Dec 2026)
 
 Detail rows: [section 3an](#3an-decided-a-second-icon-set-the-user-can-choose-12-dec-2026).
