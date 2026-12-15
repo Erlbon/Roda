@@ -30,6 +30,9 @@ namespace Roda.MenuBar
             {
                 _desktopMenu = new DesktopMenu();
                 Roda.Common.FlatMenuButton.Apply(_desktopMenu.Root);   // 2590A
+                var disconnect = new RemoteDisconnectButton();   // 15 Dec 2026: left of the desktop button, remote sessions only
+                Roda.Common.FlatMenuButton.Apply(disconnect.Root);
+                _centreMenu.Items.Add(disconnect.Root);
                 _centreMenu.Items.Add(_desktopMenu.Root);   // 2610C: in the middle of the bar, not on the left side
                 if (Screen.Primary)
                 {

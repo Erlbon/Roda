@@ -3036,6 +3036,8 @@
   "Repair": "Reparer",
   "Empty the DNS cache, renew the address, rejoin Wi-Fi, then check the internet again": "Tøm DNS-hurtigbufferen, forny adressen, koble til Wi-Fi på nytt og sjekk Internett igjen",
   "Disconnect": "Koble fra",
+  "Built-in display": "Innebygd skjerm",
+  "Disconnect this remote session and go back to your own PC. Your programs keep running; sign in again to continue.": "Koble fra denne eksterne økten og gå tilbake til din egen PC. Programmene dine fortsetter å kjøre; logg på igjen for å fortsette.",
   "Leave this Wi-Fi network": "Forlat dette Wi-Fi-nettverket",
   "Rescan": "Søk på nytt",
   "Look for Wi-Fi networks again": "Se etter Wi-Fi-nettverk på nytt",
@@ -6368,6 +6370,8 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Generic PnP Monitor": "name (Windows' own English monitor name, compared with, not shown)",
+  "Generic Non-PnP Monitor": "name (Windows' own English monitor name, compared with, not shown)",
   "Wi-Fi 4": "name (Wi-Fi generation in the Wi-Fi scanner, the same in Norwegian)",
   "Wi-Fi 5": "name (Wi-Fi generation in the Wi-Fi scanner, the same in Norwegian)",
   "Wi-Fi 6": "name (Wi-Fi generation in the Wi-Fi scanner, the same in Norwegian)",
