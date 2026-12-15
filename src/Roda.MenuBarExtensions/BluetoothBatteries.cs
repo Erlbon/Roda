@@ -41,6 +41,22 @@ namespace Roda.MenuBarExtensions
             return list;
         }
 
+        /// <summary>Every connected Bluetooth device with a name, each once, with its battery when Windows records one (for the
+        /// Bluetooth flyout, 3136A).</summary>
+        public static List<(string Name, int? Battery)> Connected(IEnumerable<PnpNode> nodes)
+        {
+            var list = new List<(string, int?)>();
+            var seen = new HashSet<Guid>();
+            foreach (PnpNode n in nodes)
+            {
+                bool bluetooth = n.InstanceId.StartsWith(@"BTHLE\DEV_", StringComparison.OrdinalIgnoreCase)
+                              || n.InstanceId.StartsWith(@"BTHENUM\DEV_", StringComparison.OrdinalIgnoreCase);
+                if (!bluetooth || n.Connected != true || n.Name.Length == 0 || !seen.Add(n.Container)) continue;
+                list.Add((n.Name, n.Battery is (>= 0 and <= 100) ? n.Battery : null));
+            }
+            return list;
+        }
+
         /// <summary>The Windows Bluetooth devices not already in <paramref name="logitech"/> (a Logitech mouse over Bluetooth is
         /// both; it stays the Logitech entry, which has the controls).</summary>
         public static List<LogitechDevice> Merge(List<LogitechDevice> logitech, IEnumerable<LogitechDevice> windows)
@@ -55,6 +71,8 @@ namespace Roda.MenuBarExtensions
     public static class BluetoothBatteries
     {
         public static List<LogitechDevice> Read() => BluetoothBatteryLogic.Devices(ReadNodes());
+
+        public static List<(string Name, int? Battery)> ReadConnected() => BluetoothBatteryLogic.Connected(ReadNodes());
 
         private const uint DIGCF_PRESENT = 0x02, DIGCF_ALLCLASSES = 0x04;
         private const uint DEVPROP_TYPE_BYTE = 0x03, DEVPROP_TYPE_BOOLEAN = 0x11, DEVPROP_TYPE_GUID = 0x0D, DEVPROP_TYPE_STRING = 0x12;
