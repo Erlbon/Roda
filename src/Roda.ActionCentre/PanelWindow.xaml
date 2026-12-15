@@ -240,6 +240,24 @@
 
         <!-- 8 Dec 2026: an alert's own action ("Switch W11PPI's panel off", "Restart Roda") as a real button: an outlined
              box that lights on hover. As amber link text it read as more of the message (Erlend, real-PC test). -->
+        <!-- 3140B (16 Dec 2026): an alert card's top line, a flat button that folds and opens the card -->
+        <Style x:Key="FoldRow" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="AlertActionButton" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource RodaBarAmber}"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -247,9 +265,9 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <deco:DecoBorder x:Name="bd" CornerRadius="4" BorderThickness="1" Padding="10,3,10,4"
+                        <deco:DecoBorder x:Name="bd" CornerRadius="3" BorderThickness="1" Padding="8,1,8,2"
                                 Background="Transparent" BorderBrush="{DynamicResource RodaBarAmber}">
-                            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="13"/>
+                            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="12"/>
                         </deco:DecoBorder>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -508,28 +526,57 @@
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <deco:DecoBorder Grid.Column="0" Background="{Binding Stripe}" CornerRadius="5,0,0,5"/>
-                                            <StackPanel Grid.Column="1" Margin="10,8,10,8">
-                                                <DockPanel Margin="0,0,30,0">
-                                                    <TextBlock Text="{Binding Source}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"/>
-                                                    <TextBlock Text="{Binding Badge}" Foreground="{DynamicResource RodaBarAmber}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="8,0,0,0"/>
-                                                </DockPanel>
-                                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource RodaBarText}" FontSize="14" TextWrapping="Wrap" Margin="0,0,30,0"/>
-                                                <TextBlock Text="{Binding Message}" Foreground="{DynamicResource RodaBarMuted}" FontSize="12" TextWrapping="Wrap"
-                                                           Visibility="{Binding MessageVisibility}"/>
-                                                <TextBlock Text="{Binding When}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,4,0,0"/>
-                                                <!-- 1877B (6 Dec 2026): the alert's own button, such as "Restart Roda"; 2744A (11 Dec 2026): a
-                                                     second one beside it for an offer's other answer, "Not now". 14 Dec 2026: across the
-                                                     card's full width; the second goes under the first only when both still do not fit -->
-                                                <WrapPanel Orientation="Horizontal" Margin="0,6,0,-4" Visibility="{Binding ButtonsVisibility}">
-                                                    <Button Style="{StaticResource AlertActionButton}" HorizontalAlignment="Left" Margin="0,0,8,6"
-                                                            Content="{Binding ActionText}" Tag="{Binding Id}" Click="AlertAction_Click"
-                                                            Visibility="{Binding ActionVisibility}"/>
-                                                    <Button Style="{StaticResource AlertActionButton}" HorizontalAlignment="Left" Margin="0,0,0,6"
-                                                            Content="{Binding SecondText}" Tag="{Binding Id}" Click="AlertSecond_Click"
-                                                            Visibility="{Binding SecondVisibility}"/>
-                                                </WrapPanel>
+                                            <!-- 3140B, 3141A (16 Dec 2026): the top line, the time and the headline, folds the card to that
+                                                 line; open, the message, then one foot line: the category at the left, the buttons smaller
+                                                 and at the right ("Not now" before the alert's own button) -->
+                                            <StackPanel Grid.Column="1" Margin="4,0,8,0">
+                                                <Button Style="{StaticResource FoldRow}" Tag="{Binding Id}" Click="Fold_Click" Height="30" Padding="0,0,30,0">
+                                                    <DockPanel LastChildFill="True">
+                                                        <Path DockPanel.Dock="Left" Width="10" Height="12" Margin="4,0,6,0" Data="M2,4 L6,8 L10,4" Stretch="None"
+                                                              Stroke="{DynamicResource RodaBarMuted}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                              StrokeLineJoin="Round" RenderTransformOrigin="0.5,0.5">
+                                                            <Path.Style>
+                                                                <Style TargetType="Path">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsOpen}" Value="False">
+                                                                            <Setter Property="RenderTransform">
+                                                                                <Setter.Value><RotateTransform Angle="-90"/></Setter.Value>
+                                                                            </Setter>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Path.Style>
+                                                        </Path>
+                                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Time}" Foreground="{DynamicResource RodaBarMuted}" FontSize="12"
+                                                                   FontFamily="{DynamicResource SmallFontFamily}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                        <TextBlock Text="{Binding Title}" Foreground="{DynamicResource RodaBarText}" FontSize="14" FontWeight="SemiBold"
+                                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                    </DockPanel>
+                                                </Button>
+                                                <StackPanel Margin="26,0,0,6" Visibility="{Binding OpenVisibility}">
+                                                    <TextBlock Text="{Binding Message}" Foreground="{DynamicResource RodaBarMuted}" FontSize="12" TextWrapping="Wrap"
+                                                               Margin="0,0,0,4" Visibility="{Binding MessageVisibility}"/>
+                                                    <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
+                                                               Margin="0,0,0,4" Visibility="{Binding DetailVisibility}"/>
+                                                    <DockPanel LastChildFill="True">
+                                                        <!-- 1877B (6 Dec 2026): the alert's own button, such as "Restart Roda"; 2744A (11 Dec 2026): a
+                                                             second one beside it for an offer's other answer, "Not now" -->
+                                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom" Visibility="{Binding ButtonsVisibility}">
+                                                            <Button Style="{StaticResource AlertActionButton}" Margin="6,0,0,0"
+                                                                    Content="{Binding SecondText}" Tag="{Binding Id}" Click="AlertSecond_Click"
+                                                                    Visibility="{Binding SecondVisibility}"/>
+                                                            <Button Style="{StaticResource AlertActionButton}" Margin="6,0,0,0"
+                                                                    Content="{Binding ActionText}" Tag="{Binding Id}" Click="AlertAction_Click"
+                                                                    Visibility="{Binding ActionVisibility}"/>
+                                                        </StackPanel>
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                                            <TextBlock Text="{Binding Source}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"/>
+                                                            <TextBlock Text="{Binding Badge}" Foreground="{DynamicResource RodaBarAmber}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="8,0,0,0"/>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </StackPanel>
                                             </StackPanel>
-                                            <Button Grid.Column="1" Style="{StaticResource StripButton}" Width="30" Height="30" Margin="0,6,6,0"
+                                            <Button Grid.Column="1" Style="{StaticResource StripButton}" Width="30" Height="30" Margin="0,0,2,0"
                                                     HorizontalAlignment="Right" VerticalAlignment="Top"
                                                     Tag="{Binding Id}" Click="Dismiss_Click" ToolTip="Dismiss" Visibility="{Binding DismissVisibility}">
                                                 <Path Style="{StaticResource IconPath}" Data="{StaticResource IconClose}" Width="14" Height="14"/>

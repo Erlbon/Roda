@@ -17,6 +17,9 @@ namespace Roda.ActionCentre
         private readonly IActionCentreOptions _options;
         private IntPtr _hwnd;
         private bool _showHistory;
+
+        /// <summary>3141A: what the reader opened or folded by hand while the panel has been open; forgotten when it closes.</summary>
+        private readonly System.Collections.Generic.Dictionary<Guid, bool> _foldChoice = new System.Collections.Generic.Dictionary<Guid, bool>();
         private readonly DispatcherTimer _slideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(15) };
         private DateTime _slideStart;
         private bool _sliding;
@@ -165,6 +168,7 @@ namespace Roda.ActionCentre
         {
             if (!IsShown) return;
             IsShown = false;
+            if (_foldChoice.Count > 0) { _foldChoice.Clear(); Refresh(); }
             RailPin.Visibility = Visibility.Hidden;
             Roda.Common.StatusColumn.Set(false, _options.Pinned);
             TimersShownChanged();   // stops the tick and folds the timers block (2172A)
@@ -237,7 +241,7 @@ namespace Roda.ActionCentre
             }
             else
             {
-                var items = _center.Active.Select(a => AlertItem.FromActive(a, now)).ToList();
+                var items = _center.Active.Select(a => AlertItem.FromActive(a, now, _foldChoice.TryGetValue(a.Id, out bool open) ? open : (bool?)null)).ToList();
                 AlertList.ItemsSource = items;
                 int held = _center.HeldCount;
                 ListTitle.Text = items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})";
@@ -332,6 +336,16 @@ namespace Roda.ActionCentre
         private void Dnd_Click(object sender, RoutedEventArgs e)
         {
             ActionCentreHost.Instance?.StepState();   // 3124C: off, Do not disturb, Presenting
+            Refresh();
+        }
+
+        /// <summary>3140B: the card's top line folds the card to that line, or opens it. History entries are not folded.</summary>
+        private void Fold_Click(object sender, RoutedEventArgs e)
+        {
+            if (_showHistory) return;
+            var id = (Guid)((FrameworkElement)sender).Tag;
+            bool wasOpen = ((FrameworkElement)sender).DataContext is AlertItem item && item.IsOpen;
+            _foldChoice[id] = !wasOpen;
             Refresh();
         }
 
