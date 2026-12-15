@@ -25,7 +25,7 @@ namespace Roda.MenuBarExtensions
         /// <summary>Makes the menu bar's search box for the rail; set when the extensions start.</summary>
         internal static Func<UIElement> CreateSearchBox;
 
-        /// <summary>The live control for an object, for the panel and for the menu bar. Null = the object does not exist yet (Bluetooth, brightness).</summary>
+        /// <summary>The live control for an object, for the panel and for the menu bar. Null = the object does not exist yet (brightness).</summary>
         public static UIElement CreateControl(BarObject o)
         {
             switch (o)
@@ -38,6 +38,7 @@ namespace Roda.MenuBarExtensions
                 case BarObject.Keyboard: return Settings.Instance.EnableMenuExtraKeyboardLayout ? new KeyboardLayoutMenu() : null;
 #if !RODAPE
                 // 2891B, 2892A (13 Dec 2026): Logitech mice and keyboards; hidden while no device answers
+                case BarObject.Bluetooth: return new BluetoothMenu();
                 case BarObject.Mouse: return Settings.Instance.EnableMenuExtraMouse ? new MouseMenu() : null;
                 // 1643A, 2920A (13 Dec 2026): clipboard history button (rail by default, movable to menu bar)
                 case BarObject.Clipboard: return Settings.Instance.EnableClipboardHistory ? ClipboardButton() : null;

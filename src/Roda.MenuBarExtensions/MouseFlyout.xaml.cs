@@ -139,7 +139,7 @@ namespace Roda.MenuBarExtensions
         {
             var sw = new CheckBox
             {
-                Style = (Style)FindResource("WheelSwitch"), IsChecked = LogitechDeviceLogic.FreeSpinOn(wheel), IsEnabled = canChange,
+                Style = (Style)FindResource("RodaSwitch"), IsChecked = LogitechDeviceLogic.FreeSpinOn(wheel), IsEnabled = canChange,
                 VerticalAlignment = VerticalAlignment.Center, ToolTip = "Free-spinning wheel",
             };
             sw.Click += async (s, e) => await _devices.SetFreeSpinAsync(d, sw.IsChecked == true, wheel);

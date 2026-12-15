@@ -80,6 +80,21 @@ namespace Roda.Network.Tests
         }
 
         [Fact]
+        public void The_Bluetooth_flyout_lists_each_connected_Bluetooth_device_once_with_its_battery_when_known()
+        {
+            Guid phone = Guid.NewGuid(), pad = Guid.NewGuid(), off = Guid.NewGuid(), usb = Guid.NewGuid();
+            var nodes = new[]
+            {
+                new PnpNode(@"BTHENUM\DEV_1\a", phone, "Bluetooth", "Phone", null, true),
+                new PnpNode(@"BTHENUM\DEV_1\b", phone, "Bluetooth", "Phone", null, true),          // the same device again
+                new PnpNode(@"BTHLE\DEV_2\a", pad, "Bluetooth", "Game pad", 44, true),
+                new PnpNode(@"BTHLE\DEV_3\a", off, "Bluetooth", "Old mouse", 20, false),           // Windows keeps a stale level
+                new PnpNode(@"HID\USB", usb, "Mouse", "Wired mouse", null, true),
+            };
+            Assert.Equal(new[] { ("Phone", (int?)null), ("Game pad", (int?)44) }, BluetoothBatteryLogic.Connected(nodes).ToArray());
+        }
+
+        [Fact]
         public void Keyboards_and_numpads_get_the_keyboard_ring_and_a_new_battery_level_keeps_the_rings()
         {
             Assert.True(MouseMenu.IsKeyboard(DeviceKind.Keyboard));
