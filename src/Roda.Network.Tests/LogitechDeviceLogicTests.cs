@@ -79,6 +79,18 @@ namespace Roda.Network.Tests
             Assert.Equal(new[] { "MX Anywhere 2S", "K380" }, BluetoothBatteryLogic.Merge(logitech, windows).ConvertAll(d => d.Name));
         }
 
+        [Theory]
+        [InlineData(100, RingLevel.Normal)]
+        [InlineData(21, RingLevel.Normal)]
+        [InlineData(20, RingLevel.Warn)]    // 3134B: amber at 20 % or less
+        [InlineData(11, RingLevel.Warn)]
+        [InlineData(10, RingLevel.Low)]     // red at 10 % or less
+        [InlineData(0, RingLevel.Low)]
+        public void The_ring_turns_amber_at_20_and_red_at_10(int percent, RingLevel level)
+        {
+            Assert.Equal(level, BatteryRingLogic.Level(percent));
+        }
+
         [Fact]
         public void A_choice_for_one_device_keeps_the_others()
         {
