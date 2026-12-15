@@ -43,8 +43,8 @@ namespace Roda.ActionCentre
         /// <summary>Every object, in the order the panel's top group shows them: the icons, then the buttons (2553A).</summary>
         public static readonly BarObject[] All =
         {
-            BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse,
-            BarObject.LightDark, BarObject.Keyboard, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
+            BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
+            BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
             BarObject.Tray,
             BarObject.Dnd, BarObject.Presenting
         };
@@ -54,7 +54,7 @@ namespace Roda.ActionCentre
             switch (o)
             {
                 case BarObject.WiFi: case BarObject.Volume: case BarObject.Battery: case BarObject.Bluetooth:
-                case BarObject.Brightness: case BarObject.Mouse:
+                case BarObject.Brightness: case BarObject.Mouse: case BarObject.Keyboard:
                     return RailGroup.Hardware;
                 case BarObject.Tray: return RailGroup.Tray;
                 case BarObject.Dnd: case BarObject.Presenting: return RailGroup.State;
