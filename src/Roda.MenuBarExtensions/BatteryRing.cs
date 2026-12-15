@@ -22,6 +22,8 @@ namespace Roda.MenuBarExtensions
 
         public static readonly DependencyProperty PercentProperty = DependencyProperty.Register(nameof(Percent), typeof(int?), typeof(BatteryRing),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((BatteryRing)d).UpdateBlink()));
+        public static readonly DependencyProperty ChargingProperty = DependencyProperty.Register(nameof(Charging), typeof(bool), typeof(BatteryRing),
+            new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
         public static readonly DependencyProperty InkProperty = DependencyProperty.Register(nameof(Ink), typeof(Brush), typeof(BatteryRing),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
         public static readonly DependencyProperty WarnInkProperty = DependencyProperty.Register(nameof(WarnInk), typeof(Brush), typeof(BatteryRing),
@@ -37,6 +39,8 @@ namespace Roda.MenuBarExtensions
         public Brush GoodInk { get => (Brush)GetValue(GoodInkProperty); set => SetValue(GoodInkProperty, value); }
         public Brush FullInk { get => (Brush)GetValue(FullInkProperty); set => SetValue(FullInkProperty, value); }
         public int? Percent { get => (int?)GetValue(PercentProperty); set => SetValue(PercentProperty, value); }
+        /// <summary>While charging the unfilled part of the ring is blue, not grey (Erlend, 16 Dec 2026).</summary>
+        public bool Charging { get => (bool)GetValue(ChargingProperty); set => SetValue(ChargingProperty, value); }
         public Brush Ink { get => (Brush)GetValue(InkProperty); set => SetValue(InkProperty, value); }
         public Brush WarnInk { get => (Brush)GetValue(WarnInkProperty); set => SetValue(WarnInkProperty, value); }
         public Brush LowInk { get => (Brush)GetValue(LowInkProperty); set => SetValue(LowInkProperty, value); }
@@ -103,8 +107,8 @@ namespace Roda.MenuBarExtensions
                 dc.PushClip(new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(0, 0, _size, _size)), body));
             }
 
-            var track = new Pen(ink, Thickness);
-            dc.PushOpacity(0.22);
+            var track = new Pen(Charging ? FullInk ?? ink : ink, Thickness);
+            dc.PushOpacity(Charging ? 0.45 : 0.22);
             dc.DrawEllipse(null, track, centre, r, r);
             dc.Pop();
 
