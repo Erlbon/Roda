@@ -114,6 +114,7 @@ namespace Roda.MenuBarExtensions
             // button finds it.
             BarObjects.NotificationArea = _shellManager.NotificationArea;   // the program icons in the rail (12 Dec 2026)
             BarObjects.CreateSearchBox = MenuExtras.OfType<FileSearchMenuBarExtension>().First().RailBox;
+            BarObjects.OpenSettingsTab = tab => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", tab));   // 3135B: the keyboard ring opens the Keys page
             _rodaApplication.Dispatch(() =>
             {
                 Roda.Common.Logging.StartupMarks.Mark("queued before action centre");   // Roda addition (8 Dec 2026): fine laps

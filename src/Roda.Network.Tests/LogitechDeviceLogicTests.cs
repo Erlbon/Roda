@@ -79,6 +79,20 @@ namespace Roda.Network.Tests
             Assert.Equal(new[] { "MX Anywhere 2S", "K380" }, BluetoothBatteryLogic.Merge(logitech, windows).ConvertAll(d => d.Name));
         }
 
+        [Fact]
+        public void Keyboards_and_numpads_get_the_keyboard_ring_and_a_new_battery_level_keeps_the_rings()
+        {
+            Assert.True(MouseMenu.IsKeyboard(DeviceKind.Keyboard));
+            Assert.True(MouseMenu.IsKeyboard(DeviceKind.Numpad));
+            Assert.False(MouseMenu.IsKeyboard(DeviceKind.Mouse));
+
+            var mouse = new LogitechDevice { Name = "MX Master 3S", Kind = DeviceKind.Mouse, BatteryPercent = 80 };
+            var later = new LogitechDevice { Name = "MX Master 3S", Kind = DeviceKind.Mouse, BatteryPercent = 79 };
+            var keys = new LogitechDevice { Name = "MX Keys", Kind = DeviceKind.Keyboard };
+            Assert.Equal(MouseMenu.Signature(new[] { mouse }), MouseMenu.Signature(new[] { later }));    // same ring, an open pop-up stays
+            Assert.NotEqual(MouseMenu.Signature(new[] { mouse }), MouseMenu.Signature(new[] { mouse, keys }));
+        }
+
         [Theory]
         [InlineData(100, RingLevel.Normal)]
         [InlineData(21, RingLevel.Normal)]
