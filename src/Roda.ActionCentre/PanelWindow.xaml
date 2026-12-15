@@ -475,8 +475,6 @@
                             <ContentControl x:Name="BlockFace" DockPanel.Dock="Left" VerticalAlignment="Center" Focusable="False"
                                             Visibility="Collapsed"/>
                             <TextBlock x:Name="BlockDate" DockPanel.Dock="Left" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="BlockWeek" Margin="8,2,8,0" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource RodaBarMuted}"/>
                         </DockPanel>
                         <!-- 10 Dec 2026 (2638A): how far the working day has come, under the top line, folded or open -->
                         <Grid x:Name="BlockWorkTrack" Visibility="Collapsed" Height="2">

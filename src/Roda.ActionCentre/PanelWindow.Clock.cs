@@ -57,24 +57,14 @@ namespace Roda.ActionCentre
         private void BlockTimers_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Timers);
 
         /// <summary>The card's head line within the room the four tabs (2952A) leave (seen cut to "Sunday 13 Decen" in the
-        /// Roda-Test VM, 13 Dec 2026): the week goes first, it is also under the clock; then the weekday is shortened, then
-        /// left out. Again when the line changes width.</summary>
+        /// Roda-Test VM, 13 Dec 2026): the weekday is shortened, then left out. Again when the line changes width.</summary>
         private void FitHeadDate(DateTime now)
         {
             double room = BlockHead.ActualWidth - 8;   // a little air before the tabs
             foreach (UIElement child in BlockHead.Children)
-                if (child != BlockDate && child != BlockWeek && child.Visibility == Visibility.Visible && child is FrameworkElement fe)
+                if (child != BlockDate && child.Visibility == Visibility.Visible && child is FrameworkElement fe)
                     room -= fe.ActualWidth + fe.Margin.Left + fe.Margin.Right;
             var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
-            BlockWeek.Text = StatusClock.HeadWeek(now);
-            BlockWeek.Visibility = Visibility.Visible;   // a collapsed text measures 0
-            BlockWeek.Measure(any);
-            double week = BlockWeek.DesiredSize.Width;
-            BlockDate.Text = StatusClock.HeadDate(now);
-            BlockDate.Measure(any);
-            _headWeekFits = room <= 0 || BlockDate.DesiredSize.Width + week <= room;
-            ShowHeadWeek();
-            if (_headWeekFits) return;
             foreach (string text in new[] { StatusClock.HeadDate(now), StatusClock.HeadDate(now, shortDay: true), StatusClock.HeadDayMonth(now) })
             {
                 BlockDate.Text = text;
@@ -82,11 +72,6 @@ namespace Roda.ActionCentre
                 if (BlockDate.DesiredSize.Width <= room) return;
             }
         }
-
-        private bool _headWeekFits = true;
-
-        private void ShowHeadWeek() =>
-            BlockWeek.Visibility = !_blockFolded && _headWeekFits ? Visibility.Visible : Visibility.Collapsed;
 
         private void BlockFold_Click(object sender, RoutedEventArgs e) => SetBlockFolded(!_blockFolded);
 
@@ -172,7 +157,6 @@ namespace Roda.ActionCentre
             {
                 bool newDay = _blockShownDay != DateTime.MinValue;
                 _blockShownDay = now.Date;
-                BlockWeek.Text = StatusClock.HeadWeek(now);
                 if (!_blockFolded) FitHeadDate(now);
                 if (newDay)
                 {
@@ -182,7 +166,6 @@ namespace Roda.ActionCentre
                     RefreshTasks();   // what was due tomorrow is due today
                 }
             }
-            ShowHeadWeek();
             UpdateWorkLine(now);    // 2638A
             UpdateClockCard(now);   // 2634A: an open hover card follows the clock
             if (_blockFolded)

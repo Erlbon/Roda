@@ -96,9 +96,6 @@ namespace Roda.Clock
         /// <summary>The same with no weekday, for the narrowest line: "9 December".</summary>
         public static string HeadDayMonth(DateTime now) => now.ToString("d MMMM", En);
 
-        /// <summary>Beside it: "Week 50" (the ISO week).</summary>
-        public static string HeadWeek(DateTime now) => $"Week {IsoWeek.Of(now)}";
-
         /// <summary>The big digits, always 24 hours: "14:07".</summary>
         public static string Digits(DateTime now) => now.ToString("HH:mm", En);
 
