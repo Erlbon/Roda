@@ -3,8 +3,6 @@
 // "airplane on" commands (the rules are Roda.Common.QuickCommands).
 
 using System;
-using System.Collections.Generic;
-using System.Management;
 using System.Runtime.InteropServices;
 using ManagedShell.Common.Logging;
 
@@ -22,100 +20,8 @@ namespace Roda.ActionCentre
         public static int Set(int percent)
         {
             percent = Math.Max(0, Math.Min(100, percent));
-            return SetBuiltIn(percent) + SetExternal(percent);
+            return ScreenMonitors.Set(percent);
         }
-
-        private static int SetBuiltIn(int percent)
-        {
-            int done = 0;
-            try
-            {
-                var scope = new ManagementScope(@"\\.\root\WMI");
-                using var searcher = new ManagementObjectSearcher(scope, new SelectQuery("WmiMonitorBrightnessMethods"));
-                foreach (ManagementObject m in searcher.Get())
-                {
-                    using (m)
-                    {
-                        m.InvokeMethod("WmiSetBrightness", new object[] { (uint)1, (byte)percent });
-                        done++;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                // a desktop PC has no such screen: WMI says "not supported"
-                ShellLogger.Info("Brightness: no built-in screen to set (" + ex.Message + ")");
-            }
-            return done;
-        }
-
-        private static int SetExternal(int percent)
-        {
-            int done = 0;
-            var monitors = new List<IntPtr>();
-            EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr h, IntPtr dc, ref RECT r, IntPtr data) =>
-            {
-                monitors.Add(h);
-                return true;
-            }, IntPtr.Zero);
-
-            foreach (IntPtr monitor in monitors)
-            {
-                if (!GetNumberOfPhysicalMonitorsFromHMONITOR(monitor, out uint count) || count == 0) continue;
-                var physical = new PHYSICAL_MONITOR[count];
-                if (!GetPhysicalMonitorsFromHMONITOR(monitor, count, physical)) continue;
-                try
-                {
-                    foreach (PHYSICAL_MONITOR p in physical)
-                    {
-                        // a laptop's own screen answers no here, so it is not set twice
-                        if (!GetMonitorBrightness(p.hPhysicalMonitor, out uint min, out uint _, out uint max) || max <= min)
-                            continue;
-                        uint value = min + (uint)Math.Round((max - min) * percent / 100.0);
-                        if (SetMonitorBrightness(p.hPhysicalMonitor, value)) done++;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    ShellLogger.Info("Brightness: a monitor did not answer (" + ex.Message + ")");
-                }
-                finally
-                {
-                    DestroyPhysicalMonitors(count, physical);
-                }
-            }
-            return done;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct RECT { public int Left, Top, Right, Bottom; }
-
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        private struct PHYSICAL_MONITOR
-        {
-            public IntPtr hPhysicalMonitor;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string szPhysicalMonitorDescription;
-        }
-
-        private delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdc, ref RECT rect, IntPtr data);
-
-        [DllImport("user32.dll")]
-        private static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr clip, MonitorEnumProc callback, IntPtr data);
-
-        [DllImport("dxva2.dll", SetLastError = true)]
-        private static extern bool GetNumberOfPhysicalMonitorsFromHMONITOR(IntPtr hMonitor, out uint count);
-
-        [DllImport("dxva2.dll", SetLastError = true)]
-        private static extern bool GetPhysicalMonitorsFromHMONITOR(IntPtr hMonitor, uint count, [Out] PHYSICAL_MONITOR[] monitors);
-
-        [DllImport("dxva2.dll", SetLastError = true)]
-        private static extern bool DestroyPhysicalMonitors(uint count, PHYSICAL_MONITOR[] monitors);
-
-        [DllImport("dxva2.dll", SetLastError = true)]
-        private static extern bool GetMonitorBrightness(IntPtr monitor, out uint min, out uint current, out uint max);
-
-        [DllImport("dxva2.dll", SetLastError = true)]
-        private static extern bool SetMonitorBrightness(IntPtr monitor, uint brightness);
     }
 
     /// <summary>
