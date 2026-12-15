@@ -118,6 +118,8 @@
     <SolidColorBrush Color="#FF8A3A3F" x:Key="RodaBarHungLine" />
     <SolidColorBrush Color="#FFE8A33D" x:Key="RodaBarBatteryWarn" />
     <SolidColorBrush Color="#FFE5645A" x:Key="RodaBarBatteryLow" />
+    <SolidColorBrush Color="#FF5DBB63" x:Key="RodaBarBatteryGood" />
+    <SolidColorBrush Color="#FF4DA3E8" x:Key="RodaBarBatteryFull" />
     <SolidColorBrush Color="#FFF0C8C8" x:Key="RodaBarHungText" />
     <SolidColorBrush Color="#FF5A4220" x:Key="RodaBarAttention" />
     <SolidColorBrush Color="#33FFFFFF" x:Key="RodaBarHover" />

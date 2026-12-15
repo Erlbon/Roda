@@ -91,15 +91,12 @@ namespace Roda.Clock.Tests
         }
 
         [Fact]
-        public void Top_line_has_the_page_and_the_week()
+        public void Top_line_names_the_page()
         {
             Assert.Equal("Month", StatusClock.HeadPage(StatusBlockView.Month));
             Assert.Equal("Clock", StatusClock.HeadPage(StatusBlockView.Clock));
             Assert.Equal("Tasks", StatusClock.HeadPage(StatusBlockView.Tasks));
             Assert.Equal("Timers", StatusClock.HeadPage(StatusBlockView.Timers));
-            Assert.Equal("Week 50", StatusClock.HeadWeek(Mockup));
-            // 1 January 2027 is a Friday in ISO week 53 of 2026
-            Assert.Equal("Week 53", StatusClock.HeadWeek(new DateTime(2027, 1, 1)));
         }
 
         [Fact]

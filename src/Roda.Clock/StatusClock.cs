@@ -94,9 +94,6 @@ namespace Roda.Clock
         /// the name of the page the four tabs are on.</summary>
         public static string HeadPage(StatusBlockView view) => view.ToString();
 
-        /// <summary>Beside it: "Week 50" (the ISO week).</summary>
-        public static string HeadWeek(DateTime now) => $"Week {IsoWeek.Of(now)}";
-
         /// <summary>The big digits, always 24 hours: "14:07".</summary>
         public static string Digits(DateTime now) => now.ToString("HH:mm", En);
 

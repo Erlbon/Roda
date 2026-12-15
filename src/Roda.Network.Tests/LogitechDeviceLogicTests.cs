@@ -109,8 +109,9 @@ namespace Roda.Network.Tests
         }
 
         [Theory]
-        [InlineData(100, RingLevel.Normal)]
-        [InlineData(21, RingLevel.Normal)]
+        [InlineData(100, RingLevel.Full)]   // blue at 100 %
+        [InlineData(99, RingLevel.Good)]   // green above 20 %
+        [InlineData(21, RingLevel.Good)]
         [InlineData(20, RingLevel.Warn)]    // 3134B: amber at 20 % or less
         [InlineData(11, RingLevel.Warn)]
         [InlineData(10, RingLevel.Low)]     // red at 10 % or less

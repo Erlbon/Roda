@@ -44,7 +44,6 @@ namespace Roda.ActionCentre
             BuildTasksView();   // 2549B, PanelWindow.Tasks.cs
             BuildClockMenu();   // 10 Dec 2026, 2631A-2638A: the retired menu bar clock's menu, card and lines (PanelWindow.ClockMenu.cs)
             _blockTick.Tick += (s, e) => UpdateClockBlock(DateTime.Now);
-            BlockHead.SizeChanged += (s, e) => { if (!_blockFolded) FitHeadDate(DateTime.Now); };
             ShowBlockView();
         }
 
@@ -56,29 +55,9 @@ namespace Roda.ActionCentre
 
         private void BlockTimers_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Timers);
 
-        /// <summary>The card's head line: the name of the page the four tabs are on (15 Dec 2026), and the week beside it
-        /// when it fits (it is also under the clock). Again when the line changes width or the page changes.</summary>
-        private void FitHeadDate(DateTime now)
-        {
-            double room = BlockHead.ActualWidth - 8;   // a little air before the tabs
-            foreach (UIElement child in BlockHead.Children)
-                if (child != BlockDate && child != BlockWeek && child.Visibility == Visibility.Visible && child is FrameworkElement fe)
-                    room -= fe.ActualWidth + fe.Margin.Left + fe.Margin.Right;
-            var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
-            BlockWeek.Text = StatusClock.HeadWeek(now);
-            BlockWeek.Visibility = Visibility.Visible;   // a collapsed text measures 0
-            BlockWeek.Measure(any);
-            double week = BlockWeek.DesiredSize.Width;
-            BlockDate.Text = StatusClock.HeadPage(_blockView);
-            BlockDate.Measure(any);
-            _headWeekFits = room <= 0 || BlockDate.DesiredSize.Width + week <= room;
-            ShowHeadWeek();
-        }
-
-        private bool _headWeekFits = true;
-
-        private void ShowHeadWeek() =>
-            BlockWeek.Visibility = !_blockFolded && _headWeekFits ? Visibility.Visible : Visibility.Collapsed;
+        /// <summary>The card's head line: the name of the page the four tabs are on (15 Dec 2026, Erlend: the date is already
+        /// on the page). Written again when the page changes (ShowBlockView resets the shown day).</summary>
+        private void ShowHeadPage() => BlockDate.Text = StatusClock.HeadPage(_blockView);
 
         private void BlockFold_Click(object sender, RoutedEventArgs e) => SetBlockFolded(!_blockFolded);
 
@@ -166,8 +145,7 @@ namespace Roda.ActionCentre
             {
                 bool newDay = _blockShownDay != DateTime.MinValue;
                 _blockShownDay = now.Date;
-                BlockWeek.Text = StatusClock.HeadWeek(now);
-                if (!_blockFolded) FitHeadDate(now);
+                if (!_blockFolded) ShowHeadPage();
                 if (newDay)
                 {
                     // midnight passed while the panel was open (pinned)
@@ -176,7 +154,6 @@ namespace Roda.ActionCentre
                     RefreshTasks();   // what was due tomorrow is due today
                 }
             }
-            ShowHeadWeek();
             UpdateWorkLine(now);    // 2638A
             UpdateClockCard(now);   // 2634A: an open hover card follows the clock
             if (_blockFolded)

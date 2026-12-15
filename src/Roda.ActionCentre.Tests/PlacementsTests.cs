@@ -61,8 +61,8 @@ namespace Roda.ActionCentre.Tests
         {
             Assert.Equal(new[]
             {
-                BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse,
-                BarObject.LightDark, BarObject.Keyboard, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
+                BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
+                BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
                 BarObject.Tray,
                 BarObject.Dnd, BarObject.Presenting
             }, Placements.All);
@@ -77,6 +77,7 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(groups.OrderBy(g => g), groups);
             Assert.Equal(new[] { RailGroup.Hardware, RailGroup.Windows, RailGroup.Tray, RailGroup.State }, groups.Distinct());
             Assert.Equal(BarObject.WiFi, p.In(BarPlace.Panel).First());
+            Assert.Equal(RailGroup.Hardware, Placements.GroupOf(BarObject.Keyboard));   // 16 Dec 2026: with Bluetooth and Volume
         }
 
         [Fact]
@@ -155,8 +156,8 @@ namespace Roda.ActionCentre.Tests
             var p = Placements.Parse("Volume=MenuBar;LightDark=MenuBar");
             Assert.Equal(new[]
             {
-                BarObject.WiFi, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse,
-                BarObject.Keyboard, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
+                BarObject.WiFi, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
+                BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
                 BarObject.Tray,
                 BarObject.Dnd, BarObject.Presenting
             }, p.In(BarPlace.Panel));
