@@ -44,6 +44,9 @@ namespace Roda.MenuBarExtensions
         /// <summary>What the ring stands for, drawn small in the middle (24 grid, a line drawing); null for none.</summary>
         public Geometry Glyph { get; init; }
 
+        /// <summary>The glyph is a battery: four pieces inside it fill to show the charge, in the ring's colour.</summary>
+        public bool Pieces { get; init; }
+
         private readonly double _size;
 
         public BatteryRing(double size)
@@ -64,7 +67,7 @@ namespace Roda.MenuBarExtensions
             Brush ink = Ink ?? Brushes.Black;
             double r = _size / 2 - 5.5;
             var centre = new Point(_size / 2, _size / 2);
-
+            Brush level = ink;
 
             var track = new Pen(ink, Thickness);
             dc.PushOpacity(0.22);
@@ -74,8 +77,8 @@ namespace Roda.MenuBarExtensions
             if (Percent is int p && p > 0)
             {
                 p = Math.Min(p, 100);
-                Brush fill = BatteryRingLogic.Level(p) switch { RingLevel.Low => LowInk ?? ink, RingLevel.Warn => WarnInk ?? ink, RingLevel.Good => GoodInk ?? ink, _ => FullInk ?? ink };
-                var pen = new Pen(fill, Thickness);
+                level = BatteryRingLogic.Level(p) switch { RingLevel.Low => LowInk ?? ink, RingLevel.Warn => WarnInk ?? ink, RingLevel.Good => GoodInk ?? ink, _ => FullInk ?? ink };
+                var pen = new Pen(level, Thickness);
                 if (p >= 100) dc.DrawEllipse(null, pen, centre, r, r);
                 else
                 {
@@ -89,9 +92,19 @@ namespace Roda.MenuBarExtensions
 
             if (Glyph != null)
             {
-                double scale = r * 1.05 / 12;   // the glyph's 24 grid fits inside the ring's hole
+                double scale = (r - Thickness / 2 - 0.8) / 11.5;   // the glyph's longest corner (about 11 of the 24 grid from the middle) ends inside the ring's hole
                 dc.PushTransform(new TransformGroup { Children = { new ScaleTransform(scale, scale), new TranslateTransform(centre.X - 12 * scale, centre.Y - 12 * scale) } });
                 dc.DrawGeometry(null, new Pen(ink, 1.7 / scale * 0.55) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, Glyph);
+                if (Pieces && Percent is int charge)
+                {
+                    int lit = (Math.Min(charge, 100) + 24) / 25;   // a quarter each, rounded up: 80 % lights four, 20 % one
+                    for (int i = 0; i < 4; i++)
+                    {
+                        dc.PushOpacity(i < lit ? 1 : 0.18);
+                        dc.DrawRoundedRectangle(level, null, new Rect(3.6 + i * 3.5, 9.3, 2.6, 5.4), 0.4, 0.4);
+                        dc.Pop();
+                    }
+                }
                 dc.Pop();
             }
         }
