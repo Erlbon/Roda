@@ -58,31 +58,30 @@ namespace Roda.MenuBarExtensions
             SetResourceReference(LowInkProperty, "RodaBarBatteryLow");
             SetResourceReference(GoodInkProperty, "RodaBarBatteryGood");
             SetResourceReference(FullInkProperty, "RodaBarBatteryFull");
-            _blink.Tick += BlinkTick;
             Loaded += (_, _) => UpdateBlink();
-            Unloaded += (_, _) => _blink.Stop();
+            Unloaded += (_, _) => BeginAnimation(BlinkOpacityProperty, null);
         }
 
         private const int BlinkAt = 5;
-        private readonly System.Windows.Threading.DispatcherTimer _blink = new() { Interval = TimeSpan.FromMilliseconds(600) };
-        private bool _blinkOn = true;
+        private static readonly DependencyProperty BlinkOpacityProperty = DependencyProperty.Register(nameof(BlinkOpacity), typeof(double), typeof(BatteryRing),
+            new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
-        /// <summary>At 5 % or less the last piece blinks (Erlend, 16 Dec 2026); the timer runs only then and only while the ring is shown.</summary>
+        private double BlinkOpacity => (double)GetValue(BlinkOpacityProperty);
+
+        /// <summary>At 5 % or less the last piece fades out and in, 1.6 s a cycle (Erlend, 16 Dec 2026, mockup B); it runs only then and only while the ring is shown.</summary>
         private void UpdateBlink()
         {
             if (Pieces && IsLoaded && Percent is <= BlinkAt)
             {
-                _blink.Start();
+                BeginAnimation(BlinkOpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, 0.18, TimeSpan.FromSeconds(0.8))
+                {
+                    AutoReverse = true,
+                    RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
+                    EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut }
+                });
                 return;
             }
-            _blink.Stop();
-            _blinkOn = true;
-        }
-
-        private void BlinkTick(object sender, EventArgs e)
-        {
-            _blinkOn = !_blinkOn;
-            InvalidateVisual();
+            BeginAnimation(BlinkOpacityProperty, null);
         }
 
         protected override Size MeasureOverride(Size availableSize) => new Size(_size, _size);
@@ -135,7 +134,7 @@ namespace Roda.MenuBarExtensions
                     int lit = (Math.Min(charge, 100) + 24) / 25;   // a quarter each, rounded up: 80 % lights four, 20 % one
                     for (int i = 0; i < 4; i++)
                     {
-                        dc.PushOpacity(i == 0 && charge <= BlinkAt && !_blinkOn ? 0.18 : i < lit ? 1 : 0.18);
+                        dc.PushOpacity(i == 0 && charge <= BlinkAt ? BlinkOpacity : i < lit ? 1 : 0.18);
                         dc.DrawRoundedRectangle(level, null, new Rect(3.6 + i * 3.5, 9.3, 2.6, 5.4), 0.4, 0.4);
                         dc.Pop();
                     }
