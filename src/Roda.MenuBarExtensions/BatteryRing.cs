@@ -94,6 +94,16 @@ namespace Roda.MenuBarExtensions
             var centre = new Point(_size / 2, _size / 2);
             Brush level = ink;
 
+            double scale = r * 1.05 / 12;   // the glyph's 24 grid; its ends reach over the ring
+            var glyphToRing = new TransformGroup { Children = { new ScaleTransform(scale, scale), new TranslateTransform(centre.X - 12 * scale, centre.Y - 12 * scale) } };
+            if (Glyph != null)
+            {
+                // the ring stops at the glyph's edge, so the ground shows through the battery and the ring does not bleed into it
+                Geometry body = Glyph.Clone();
+                body.Transform = glyphToRing;
+                dc.PushClip(new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(0, 0, _size, _size)), body));
+            }
+
             var track = new Pen(ink, Thickness);
             dc.PushOpacity(0.22);
             dc.DrawEllipse(null, track, centre, r, r);
@@ -117,8 +127,8 @@ namespace Roda.MenuBarExtensions
 
             if (Glyph != null)
             {
-                double scale = (r - Thickness / 2 - 0.8) / 11.5;   // the glyph's longest corner (about 11 of the 24 grid from the middle) ends inside the ring's hole
-                dc.PushTransform(new TransformGroup { Children = { new ScaleTransform(scale, scale), new TranslateTransform(centre.X - 12 * scale, centre.Y - 12 * scale) } });
+                dc.Pop();   // the clip
+                dc.PushTransform(glyphToRing);
                 dc.DrawGeometry(null, new Pen(ink, 1.7 / scale * 0.55) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, Glyph);
                 if (Pieces && Percent is int charge)
                 {
