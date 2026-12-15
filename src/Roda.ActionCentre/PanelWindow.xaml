@@ -465,7 +465,7 @@
                             <Rectangle x:Name="BlockWorkLine" HorizontalAlignment="Left" Height="2" RadiusX="1" RadiusY="1"
                                        Opacity="0.55" Fill="{DynamicResource RodaBarText}"/>
                         </Grid>
-                        <Grid x:Name="BlockBody" Height="212"/>
+                        <Grid x:Name="BlockBody" Height="196"/>
                     </StackPanel>
                 </deco:DecoBorder>
                 <StackPanel x:Name="LiveCards"/>

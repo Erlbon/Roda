@@ -342,11 +342,11 @@ namespace Roda.ActionCentre
 
             for (int c = 0; c < 8; c++)
                 _days.ColumnDefinitions.Add(new ColumnDefinition { Width = inPanel ? (c == 0 ? new GridLength(34) : new GridLength(1, GridUnitType.Star)) : new GridLength(c == 0 ? 30 : 28) });
-            for (int r = 0; r < 7; r++) _days.RowDefinitions.Add(new RowDefinition { Height = new GridLength(r == 0 ? 18 : (inPanel ? 24 : 22)) });
+            for (int r = 0; r < 7; r++) _days.RowDefinitions.Add(new RowDefinition { Height = new GridLength(r == 0 ? 18 : 22) });
             Children.Add(_days);
             if (inPanel)
             {
-                _dayLine = new TextBlock { FontSize = 12, Margin = new Thickness(0, 4, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+                _dayLine = new TextBlock { FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
                 _dayLine.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                 Children.Add(_dayLine);
             }
