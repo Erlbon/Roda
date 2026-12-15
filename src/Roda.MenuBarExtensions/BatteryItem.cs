@@ -9,7 +9,7 @@ namespace Roda.MenuBarExtensions
 {
     /// <summary>
     /// Roda addition (5 Dec 2026, 1761): the battery item, for the action centre and, when moved there, the menu bar.
-    /// A ring for the charge (BatteryRing), with a dark outline while charging; the tooltip says charging or on battery. A PC with no battery shows a dimmed
+    /// A ring for the charge (BatteryRing) with four pieces in the battery; the tooltip says charging or on battery. A PC with no battery shows a dimmed
     /// icon. (The Windows tray's own power icon is left alone.)
     /// </summary>
     public sealed class BatteryItem : UserControl
