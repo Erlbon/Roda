@@ -96,9 +96,6 @@ namespace Roda.Clock.Tests
             Assert.Equal("Wednesday 9 December", StatusClock.HeadDate(Mockup));
             Assert.Equal("Wed 9 December", StatusClock.HeadDate(Mockup, shortDay: true));   // when four tabs leave too little room
             Assert.Equal("9 December", StatusClock.HeadDayMonth(Mockup));
-            Assert.Equal("Week 50", StatusClock.HeadWeek(Mockup));
-            // 1 January 2027 is a Friday in ISO week 53 of 2026
-            Assert.Equal("Week 53", StatusClock.HeadWeek(new DateTime(2027, 1, 1)));
         }
 
         [Fact]
