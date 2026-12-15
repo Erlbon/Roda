@@ -83,7 +83,6 @@ namespace Roda.MenuBarExtensions
                 bool charging = (ps.BatteryChargeStatus & System.Windows.Forms.BatteryChargeStatus.Charging) != 0;
                 bool plugged = ps.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online;
                 _icon.Percent = pct;
-                _icon.Charging = charging;
                 _text.Text = pct + " %";
                 ToolTip = charging ? $"Battery: {pct} %, charging" : plugged ? $"Battery: {pct} %, plugged in" : $"Battery: {pct} %, on battery";
             }

@@ -1,5 +1,5 @@
 // Roda addition (15 Dec 2026, 3132A, 3134B). Licensed under the Apache License 2.0.
-// A circle that empties as the charge falls, with a dark outline around it while charging (nothing animates). Blue at 100 %,
+// A circle that empties as the charge falls. Blue at 100 %,
 // green above 20 %, amber at 20 % or less, red at 10 % or less (3134B; blue and green 16 Dec 2026). The colours come from theme keys, so a theme change redraws it. The idea was liked
 // in HaloBattery (GPL); this is Roda's own drawing.
 
@@ -22,8 +22,6 @@ namespace Roda.MenuBarExtensions
 
         public static readonly DependencyProperty PercentProperty = DependencyProperty.Register(nameof(Percent), typeof(int?), typeof(BatteryRing),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
-        public static readonly DependencyProperty ChargingProperty = DependencyProperty.Register(nameof(Charging), typeof(bool), typeof(BatteryRing),
-            new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
         public static readonly DependencyProperty InkProperty = DependencyProperty.Register(nameof(Ink), typeof(Brush), typeof(BatteryRing),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
         public static readonly DependencyProperty WarnInkProperty = DependencyProperty.Register(nameof(WarnInk), typeof(Brush), typeof(BatteryRing),
@@ -39,7 +37,6 @@ namespace Roda.MenuBarExtensions
         public Brush GoodInk { get => (Brush)GetValue(GoodInkProperty); set => SetValue(GoodInkProperty, value); }
         public Brush FullInk { get => (Brush)GetValue(FullInkProperty); set => SetValue(FullInkProperty, value); }
         public int? Percent { get => (int?)GetValue(PercentProperty); set => SetValue(PercentProperty, value); }
-        public bool Charging { get => (bool)GetValue(ChargingProperty); set => SetValue(ChargingProperty, value); }
         public Brush Ink { get => (Brush)GetValue(InkProperty); set => SetValue(InkProperty, value); }
         public Brush WarnInk { get => (Brush)GetValue(WarnInkProperty); set => SetValue(WarnInkProperty, value); }
         public Brush LowInk { get => (Brush)GetValue(LowInkProperty); set => SetValue(LowInkProperty, value); }
@@ -65,10 +62,9 @@ namespace Roda.MenuBarExtensions
         protected override void OnRender(DrawingContext dc)
         {
             Brush ink = Ink ?? Brushes.Black;
-            double outer = _size / 2 - 0.75, r = _size / 2 - 5.5;
+            double r = _size / 2 - 5.5;
             var centre = new Point(_size / 2, _size / 2);
 
-            if (Charging) dc.DrawEllipse(null, new Pen(ink, 1.5), centre, outer, outer);
 
             var track = new Pen(ink, Thickness);
             dc.PushOpacity(0.22);
