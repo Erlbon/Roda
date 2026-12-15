@@ -56,9 +56,8 @@ namespace Roda.ActionCentre
 
         private void BlockTimers_Click(object sender, RoutedEventArgs e) => SetBlockView(StatusBlockView.Timers);
 
-        /// <summary>The card's head line within the room the four tabs (2952A) leave (seen cut to "Sunday 13 Decen" in the
-        /// Roda-Test VM, 13 Dec 2026): the week goes first, it is also under the clock; then the weekday is shortened, then
-        /// left out. Again when the line changes width.</summary>
+        /// <summary>The card's head line: the name of the page the four tabs are on (15 Dec 2026), and the week beside it
+        /// when it fits (it is also under the clock). Again when the line changes width or the page changes.</summary>
         private void FitHeadDate(DateTime now)
         {
             double room = BlockHead.ActualWidth - 8;   // a little air before the tabs
@@ -70,17 +69,10 @@ namespace Roda.ActionCentre
             BlockWeek.Visibility = Visibility.Visible;   // a collapsed text measures 0
             BlockWeek.Measure(any);
             double week = BlockWeek.DesiredSize.Width;
-            BlockDate.Text = StatusClock.HeadDate(now);
+            BlockDate.Text = StatusClock.HeadPage(_blockView);
             BlockDate.Measure(any);
             _headWeekFits = room <= 0 || BlockDate.DesiredSize.Width + week <= room;
             ShowHeadWeek();
-            if (_headWeekFits) return;
-            foreach (string text in new[] { StatusClock.HeadDate(now), StatusClock.HeadDate(now, shortDay: true), StatusClock.HeadDayMonth(now) })
-            {
-                BlockDate.Text = text;
-                BlockDate.Measure(any);
-                if (BlockDate.DesiredSize.Width <= room) return;
-            }
         }
 
         private bool _headWeekFits = true;
@@ -134,6 +126,8 @@ namespace Roda.ActionCentre
             UpdateWorkLine(DateTime.Now, force: true);
             ShowTasksView(!_blockFolded && _blockView == StatusBlockView.Tasks);
             _blockMonth.Visibility = _blockView == StatusBlockView.Month ? Visibility.Visible : Visibility.Collapsed;
+            // 15 Dec 2026: the month is as tall as its rows (no spare strip under the last week); the other views keep the 196
+            BlockBody.Height = _blockView == StatusBlockView.Month ? double.NaN : 196;
             RefreshTimers();   // 2952A: the timers' state shows or hides, and is drawn
             if (_blockView == StatusBlockView.Clock) BuildBigClock(force: false);
             ShowBigClock();
