@@ -18,7 +18,7 @@ namespace Roda.MenuBarExtensions
 
     public sealed class BatteryRing : FrameworkElement
     {
-        private const double Thickness = 3.5;
+        private const double Thickness = 2.5;
 
         public static readonly DependencyProperty PercentProperty = DependencyProperty.Register(nameof(Percent), typeof(int?), typeof(BatteryRing),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -56,7 +56,7 @@ namespace Roda.MenuBarExtensions
         protected override void OnRender(DrawingContext dc)
         {
             Brush ink = Ink ?? Brushes.Black;
-            double outer = _size / 2 - 0.75, r = _size / 2 - 5.5;
+            double outer = _size / 2 - 0.75, r = _size / 2 - 4.5;
             var centre = new Point(_size / 2, _size / 2);
 
             if (Charging) dc.DrawEllipse(null, new Pen(ink, 1.5), centre, outer, outer);
@@ -84,7 +84,7 @@ namespace Roda.MenuBarExtensions
 
             if (Glyph != null)
             {
-                double scale = r * 1.05 / 12;   // the glyph's 24 grid fits inside the ring's hole
+                double scale = (r - Thickness / 2 - 1) / 11.5;   // the longest corner of the glyph's 24 grid (about 11 from the middle) stays inside the ring's hole
                 dc.PushTransform(new TransformGroup { Children = { new ScaleTransform(scale, scale), new TranslateTransform(centre.X - 12 * scale, centre.Y - 12 * scale) } });
                 dc.DrawGeometry(null, new Pen(ink, 1.7 / scale * 0.55) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, Glyph);
                 dc.Pop();
