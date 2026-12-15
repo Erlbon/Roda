@@ -32,13 +32,19 @@ namespace Roda.MenuBar
 
         public MenuItem Root => _root;
 
-        public DesktopMenu()
+        public DesktopMenu(Roda.Application.Interfaces.ICommandService commands, string screenDevice)
         {
             _service = DesktopService.Start();
+            // 16 Dec 2026 (Erlend): Show desktop left the rail; a right-click here minimises this screen's windows only
+            var showDesktop = new MenuItem { Header = "Show desktop on this screen", ToolTip = "Minimise this screen's windows; click again to bring them back." };
+            showDesktop.Click += (s, e) => commands.InvokeCommand("ShowDesktop", ("Screen", screenDevice));
+            var rightClick = new ContextMenu();
+            rightClick.Items.Add(showDesktop);
             _root = new MenuItem { Name = "DesktopMenu" };
             _root.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
             _header = new StackPanel { Orientation = Orientation.Horizontal };
             _root.Header = _header;
+            _root.ContextMenu = rightClick;
             _root.Items.Add(new MenuItem());   // so it opens as a menu; filled on opening
             _root.SubmenuOpened += (s, e) => { if (e.OriginalSource == _root) Build(); };
             _root.PreviewMouseWheel += OnWheel;

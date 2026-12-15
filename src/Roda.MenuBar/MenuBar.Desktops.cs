@@ -28,7 +28,7 @@ namespace Roda.MenuBar
 #if !RODAPE
             if (_desktopMenu == null)
             {
-                _desktopMenu = new DesktopMenu();
+                _desktopMenu = new DesktopMenu(_commandService, Screen.DeviceName);
                 Roda.Common.FlatMenuButton.Apply(_desktopMenu.Root);   // 2590A
                 var disconnect = new RemoteDisconnectButton();   // 15 Dec 2026: left of the desktop button, remote sessions only
                 Roda.Common.FlatMenuButton.Apply(disconnect.Root);

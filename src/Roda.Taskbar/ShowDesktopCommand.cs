@@ -24,6 +24,13 @@ namespace Roda.Taskbar
         {
             // No bar open (taskbar switched off): false, so Win+D can fall back to the desktop overlay.
             if (!RodaBar.HasBars) return false;
+            // "Screen" (a device name, from the desktop button's right-click): only that screen's windows
+            foreach ((string name, object value) in parameters)
+            {
+                if (name != "Screen" || !(value is string screen)) continue;
+                _rodaApplication.Dispatch(() => RodaBar.ToggleShowDesktopOn(screen));
+                return true;
+            }
             // Dispatch is BeginInvoke (asynchronous), so the answer is "sent", not "done".
             _rodaApplication.Dispatch(() => RodaBar.ToggleShowDesktop());
             return true;

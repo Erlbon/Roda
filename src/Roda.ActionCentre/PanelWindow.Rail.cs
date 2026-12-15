@@ -15,7 +15,7 @@ namespace Roda.ActionCentre
     /// <summary>
     /// The rail: the status panel's left 60 DIP, always on screen from the top edge to the bottom edge (2788B). Icons
     /// only, stacked (2789C): the clock on the menu bar's line, the objects placed in the panel, the alerts; at the foot
-    /// You, Window list, Show desktop and power, power the last item, in the lower-right corner.
+    /// You, and power in the lower-right corner (the window list and Show desktop left the rail, 16 Dec 2026).
     /// </summary>
     public partial class PanelWindow
     {
