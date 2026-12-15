@@ -320,11 +320,13 @@ namespace Roda
                 // shell was left. To the watchdog this code is a crash (ExitCodes).
                 e.ApplicationExitCode = ExitCodes.GaveUp;
             }
-            else if (EnvironmentHelper.IsAppRunningAsShell)
+            else
             {
                 // WinLogon will automatically launch the local machine shell if AutoRestartShell is enabled and the shell window process exits with code 0.
                 // Setting the exit code to 1 indicates that we are shutting down intentionally and do not want the local machine shell to restart
                 // A restart is not such an end: the watchdog follows the new copy (card 2821)
+                // 15 Dec 2026: also beside Explorer. There the watchdog took the plain 0 of a clean "/quit" or "Exit Roda..." for a
+                // crash and started Roda again (roda-watchdog.txt: "ended unexpectedly (exit code 0x00000000)"). A crash never reaches OnExit.
                 e.ApplicationExitCode = _restarting ? ExitCodes.Restarting : ExitCodes.Intentional;
             }
             if (!_gaveUp) Program.EndedCleanly();
