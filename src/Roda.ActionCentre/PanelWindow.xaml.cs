@@ -196,6 +196,7 @@ namespace Roda.ActionCentre
             if (!_corner.IsVisible) FitRailClock();
             if (!IsVisible) Show();
             Native.PlaceTopmost(_hwnd, XFor(IsShown ? 1 : 0), _target.Top, _target.Width, _target.Height);
+            _corner.FollowPanel(XFor(IsShown ? 1 : 0) + RailPx);
         }
 
         private void SlideTick(object sender, EventArgs e)
@@ -203,7 +204,11 @@ namespace Roda.ActionCentre
             double t = Math.Min(1, (DateTime.UtcNow - _slideStart).TotalMilliseconds / SlideMs);
             double eased = 1 - Math.Pow(1 - t, 3);
             double open = _slideOpening ? eased : 1 - eased;
-            if (!_yielded) Native.PlaceTopmost(_hwnd, XFor(open), _target.Top, _target.Width, _target.Height);
+            if (!_yielded)
+            {
+                Native.PlaceTopmost(_hwnd, XFor(open), _target.Top, _target.Width, _target.Height);
+                _corner.FollowPanel(XFor(open) + RailPx);
+            }
             if (t >= 1)
             {
                 _slideTimer.Stop();

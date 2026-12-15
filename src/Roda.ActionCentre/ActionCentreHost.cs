@@ -53,7 +53,7 @@ namespace Roda.ActionCentre
         private ActionCentreHost(IActionCentreOptions options, Action<string> runCommand, Func<BarObject, UIElement> createObject, ShellManager shell)
         {
             _options = options;
-            _edges = new EdgeStripSet(shell, PanelSide.Right, "Action centre", restWidthDip: Roda.Common.StatusColumn.RailWidth);
+            _edges = new EdgeStripSet(shell, PanelSide.Right, "Action centre", restWidthDip: Roda.Common.StatusColumn.RailWidth + Roda.Common.StatusColumn.EdgeGap);
             _runCommand = runCommand;
             _createObject = createObject;
             Placements = Placements.Parse(options.Placements);
@@ -190,7 +190,7 @@ namespace Roda.ActionCentre
             CloseStrips();
         }
 
-        private void BuildStrips() => _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip);
+        private void BuildStrips() => _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip + Roda.Common.StatusColumn.EdgeGap);
 
         private void CloseStrips() => _edges.Close();
 
@@ -211,7 +211,7 @@ namespace Roda.ActionCentre
         private void OnPinChanged()
         {
             if (_edges.Current == null) return;
-            _edges.SetPinned(_options.Pinned, PanelWindow.PanelWidthDip);
+            _edges.SetPinned(_options.Pinned, PanelWindow.PanelWidthDip + Roda.Common.StatusColumn.EdgeGap);
             _panel.Dispatcher.BeginInvoke(new Action(() => _panel?.MoveTo(Target())), DispatcherPriority.Background);
         }
 

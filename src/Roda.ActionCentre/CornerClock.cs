@@ -21,8 +21,9 @@ namespace Roda.ActionCentre
         private readonly TextBlock _text = new TextBlock
         {
             FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(8, 0, 8, 0)
+            HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8, 0, 8, 0)
         };
+        private int _textWidthPx, _heightPx, _contentLeftPx = int.MaxValue;
         private readonly IActionCentreOptions _options;
         private readonly IntPtr _hwnd;
         private System.Drawing.Rectangle _screen;
@@ -48,6 +49,8 @@ namespace Roda.ActionCentre
             // owned by the panel's window, so always above it; the native owner, since the panel may not be shown yet
             new System.Windows.Interop.WindowInteropHelper(this).Owner = new System.Windows.Interop.WindowInteropHelper(owner).Handle;
             _hwnd = Native.MakeNoActivate(this);
+            // 3120B: the strip is wider than the time while the panel is open; only the time takes clicks
+            System.Windows.Interop.HwndSource.FromHwnd(_hwnd)?.AddHook(OnlyTheTimeHits);
             MouseLeftButtonUp += (s, e) => ActionCentreHost.Instance?.Toggle();
             MouseRightButtonUp += (s, e) =>
             {
@@ -81,9 +84,39 @@ namespace Roda.ActionCentre
             _text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             double widthDip = Math.Max(StatusColumn.RailWidth, Math.Ceiling(_text.DesiredSize.Width + _text.Margin.Left + _text.Margin.Right));
             // one pixel short of the line, so the menu bar's and the panel's bottom line still shows under the time
-            int w = (int)Math.Round(widthDip * _scale), h = (int)Math.Round(_heightDip * _scale) - 1;
-            Native.PlaceTopmost(_hwnd, _screen.Right - w, _screen.Top, w, h);
+            _textWidthPx = (int)Math.Round(widthDip * _scale);
+            _heightPx = (int)Math.Round(_heightDip * _scale) - 1;
+            Reposition();
             StatusColumn.SetCornerWidth(widthDip);
+        }
+
+        /// <summary>3120B (15 Dec 2026): while the panel is open the strip's ground spans the content column, from the
+        /// rail's divider to the screen's edge, and the time stays at its right end. <paramref name="contentLeftPx"/> is the
+        /// content column's left edge (the panel's left edge plus the rail); closed, that is the screen's edge, so the
+        /// strip is only as wide as the time.</summary>
+        public void FollowPanel(int contentLeftPx)
+        {
+            if (_contentLeftPx == contentLeftPx) return;
+            _contentLeftPx = contentLeftPx;
+            Reposition();
+        }
+
+        private IntPtr OnlyTheTimeHits(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            const int WM_NCHITTEST = 0x0084;
+            const int HTTRANSPARENT = -1;
+            if (msg != WM_NCHITTEST || _screen.IsEmpty) return IntPtr.Zero;
+            int x = (short)(lParam.ToInt64() & 0xFFFF);
+            if (x >= _screen.Right - _textWidthPx) return IntPtr.Zero;
+            handled = true;
+            return (IntPtr)HTTRANSPARENT;
+        }
+
+        private void Reposition()
+        {
+            if (_screen.IsEmpty || _textWidthPx == 0) return;
+            int left = Math.Min(_screen.Right - _textWidthPx, _contentLeftPx);
+            Native.PlaceTopmost(_hwnd, left, _screen.Top, _screen.Right - left, _heightPx);
         }
     }
 }
