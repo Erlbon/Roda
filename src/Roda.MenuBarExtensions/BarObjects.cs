@@ -78,7 +78,8 @@ namespace Roda.MenuBarExtensions
             var wrap = new UserControl { Content = content, VerticalContentAlignment = VerticalAlignment.Center, Background = System.Windows.Media.Brushes.Transparent };
             // an item that hides itself (the mouse and keyboard item while no device answers, 2891) takes its place along
             wrap.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding(nameof(UIElement.Visibility)) { Source = content });
-            BarObjectUi.AttachMoving(wrap, o, () => BarPlace.MenuBar, (obj, place) => ActionCentreHost.Instance?.MoveObject(obj, place), innerFirst);
+            BarObjectUi.AttachMoving(wrap, o, () => BarPlace.MenuBar, (obj, place) => ActionCentreHost.Instance?.MoveObject(obj, place), innerFirst,
+                                     o == BarObject.LightDark ? ThemeChoiceMenu.Build : (Func<ContextMenu>)null);   // 16 Dec 2026: the themes
             return wrap;
         }
     }

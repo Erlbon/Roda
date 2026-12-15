@@ -107,8 +107,10 @@ namespace Roda.ActionCentre
         /// </summary>
         /// <param name="innerFirst">The element holds things with clicks of their own (the program icons, 13 Dec 2026):
         /// they keep them, and the move is taken from the space around them.</param>
+        /// <param name="ownMenu">The object's own right-click menu (the themes, for the light/dark button, 16 Dec 2026); the
+        /// move line goes at its end.</param>
         public static void AttachMoving(FrameworkElement element, BarObject o, Func<BarPlace> currentPlace, Action<BarObject, BarPlace> move,
-                                        bool innerFirst = false)
+                                        bool innerFirst = false, Func<ContextMenu> ownMenu = null)
         {
             Point? start = null;
 
@@ -117,7 +119,8 @@ namespace Roda.ActionCentre
                 BarPlace now = currentPlace();
                 var item = new MenuItem { Header = now == BarPlace.Panel ? "Move to the menu bar" : "Move to the status panel" };
                 item.Click += (s2, e2) => move(o, now == BarPlace.Panel ? BarPlace.MenuBar : BarPlace.Panel);
-                var menu = new ContextMenu();
+                ContextMenu menu = ownMenu?.Invoke() ?? new ContextMenu();
+                if (menu.Items.Count > 0) menu.Items.Add(new Separator());
                 menu.Items.Add(item);
                 PanelColumn.Fit(menu, element);
                 menu.IsOpen = true;
