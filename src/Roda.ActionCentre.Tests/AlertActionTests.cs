@@ -39,6 +39,20 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void Only_urgent_or_red_alerts_start_open_and_a_choice_by_hand_wins()   // 3140B, 3141A
+        {
+            var normal = new Alert { Title = "Backup finished", Colour = AlertColour.Green };
+            var urgent = new Alert { Title = "Roda stopped", Urgency = AlertUrgency.Urgent };
+            var red = new Alert { Title = "Disk full", Colour = AlertColour.Red };
+
+            Assert.False(AlertItem.FromActive(normal, DateTime.Now).IsOpen);
+            Assert.True(AlertItem.FromActive(urgent, DateTime.Now).IsOpen);
+            Assert.True(AlertItem.FromActive(red, DateTime.Now).IsOpen);
+            Assert.True(AlertItem.FromActive(normal, DateTime.Now, open: true).IsOpen);
+            Assert.False(AlertItem.FromActive(urgent, DateTime.Now, open: false).IsOpen);
+        }
+
+        [Fact]
         public void An_offer_has_two_answers_and_each_runs_once()   // 2744A: "Use Pixel 8 in Roda?" Yes, Not now
         {
             var center = new AlertCenter();
