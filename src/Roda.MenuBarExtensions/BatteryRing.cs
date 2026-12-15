@@ -1,6 +1,6 @@
 // Roda addition (15 Dec 2026, 3132A, 3134B). Licensed under the Apache License 2.0.
-// A circle that empties as the charge falls, with a dark outline around it while charging (nothing animates). Amber at 20 %
-// or less, red at 10 % or less (3134B). The colours come from theme keys, so a theme change redraws it. The idea was liked
+// A circle that empties as the charge falls, with a dark outline around it while charging (nothing animates). Blue at 100 %,
+// green above 20 %, amber at 20 % or less, red at 10 % or less (3134B; blue and green 16 Dec 2026). The colours come from theme keys, so a theme change redraws it. The idea was liked
 // in HaloBattery (GPL); this is Roda's own drawing.
 
 using System;
@@ -9,11 +9,11 @@ using System.Windows.Media;
 
 namespace Roda.MenuBarExtensions
 {
-    public enum RingLevel { Normal, Warn, Low }
+    public enum RingLevel { Full, Good, Warn, Low }
 
     public static class BatteryRingLogic
     {
-        public static RingLevel Level(int percent) => percent <= 10 ? RingLevel.Low : percent <= 20 ? RingLevel.Warn : RingLevel.Normal;
+        public static RingLevel Level(int percent) => percent <= 10 ? RingLevel.Low : percent <= 20 ? RingLevel.Warn : percent < 100 ? RingLevel.Good : RingLevel.Full;
     }
 
     public sealed class BatteryRing : FrameworkElement
@@ -31,6 +31,13 @@ namespace Roda.MenuBarExtensions
         public static readonly DependencyProperty LowInkProperty = DependencyProperty.Register(nameof(LowInk), typeof(Brush), typeof(BatteryRing),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+        public static readonly DependencyProperty GoodInkProperty = DependencyProperty.Register(nameof(GoodInk), typeof(Brush), typeof(BatteryRing),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        public static readonly DependencyProperty FullInkProperty = DependencyProperty.Register(nameof(FullInk), typeof(Brush), typeof(BatteryRing),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public Brush GoodInk { get => (Brush)GetValue(GoodInkProperty); set => SetValue(GoodInkProperty, value); }
+        public Brush FullInk { get => (Brush)GetValue(FullInkProperty); set => SetValue(FullInkProperty, value); }
         public int? Percent { get => (int?)GetValue(PercentProperty); set => SetValue(PercentProperty, value); }
         public bool Charging { get => (bool)GetValue(ChargingProperty); set => SetValue(ChargingProperty, value); }
         public Brush Ink { get => (Brush)GetValue(InkProperty); set => SetValue(InkProperty, value); }
@@ -49,6 +56,8 @@ namespace Roda.MenuBarExtensions
             SetResourceReference(InkProperty, "MenuItemForeground");
             SetResourceReference(WarnInkProperty, "RodaBarBatteryWarn");
             SetResourceReference(LowInkProperty, "RodaBarBatteryLow");
+            SetResourceReference(GoodInkProperty, "RodaBarBatteryGood");
+            SetResourceReference(FullInkProperty, "RodaBarBatteryFull");
         }
 
         protected override Size MeasureOverride(Size availableSize) => new Size(_size, _size);
@@ -69,7 +78,7 @@ namespace Roda.MenuBarExtensions
             if (Percent is int p && p > 0)
             {
                 p = Math.Min(p, 100);
-                Brush fill = BatteryRingLogic.Level(p) switch { RingLevel.Low => LowInk ?? ink, RingLevel.Warn => WarnInk ?? ink, _ => ink };
+                Brush fill = BatteryRingLogic.Level(p) switch { RingLevel.Low => LowInk ?? ink, RingLevel.Warn => WarnInk ?? ink, RingLevel.Good => GoodInk ?? ink, _ => FullInk ?? ink };
                 var pen = new Pen(fill, Thickness);
                 if (p >= 100) dc.DrawEllipse(null, pen, centre, r, r);
                 else
