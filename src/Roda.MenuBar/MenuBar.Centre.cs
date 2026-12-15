@@ -1,6 +1,6 @@
 // Roda addition (10 Dec 2026, cards 2610C, 2612B, 2616A). Licensed under the Apache License 2.0, like the rest of this
 // tree. The menu bar in three parts: the left side's icon buttons and folders, the desktop button in the middle of the
-// screen, and the right side with the front program's name beside the middle. Desktop build only: RodaPE keeps its bar.
+// screen (its name part is the front program, 3160A), and the right side with the hardware icons. Desktop build only: RodaPE keeps its bar.
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,12 +15,11 @@ namespace Roda.MenuBar
 #if !RODAPE
         private Grid _barGrid;
         private Menu _centreMenu;
-        private Menu _frontMenu;
 
         /// <summary>The desktop button's cell: it sits in the bar's middle and never moves (2612B). The bar is a grid of
         /// three: two equal halves (stars) round a middle that is as wide as the button, so the middle is the screen's
         /// middle whatever is on the left and right. The left half holds the icon buttons and the folders, the right
-        /// half the front program's name and the right side's items.</summary>
+        /// half the right side's items (the front program's name is the desktop button's name part since 3160A).</summary>
         private void setupCentre()
         {
             if (_barGrid != null) return;
@@ -47,8 +46,6 @@ namespace Roda.MenuBar
             MenuExtrasHost.HorizontalAlignment = HorizontalAlignment.Right;
             _head.Child = MenuExtrasHost;
             right.Children.Add(_head);
-            _frontMenu = new Menu { Style = style, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-            right.Children.Add(_frontMenu);
             Grid.SetColumn(right, 2);
 
 

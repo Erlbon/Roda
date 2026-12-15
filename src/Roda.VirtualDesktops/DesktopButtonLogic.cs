@@ -69,6 +69,10 @@ namespace Roda.VirtualDesktops
             };
         }
 
+        /// <summary>3160A: the name part shows the program in front, and the desktop's own name when there is none.</summary>
+        public static string NameText(string program, string desktopShortName) =>
+            string.IsNullOrWhiteSpace(program) ? desktopShortName : program.Trim();
+
         private static DesktopDot Dot(DesktopInfo d) => new DesktopDot { Id = d.Id, Number = d.Number, DisplayName = d.DisplayName };
 
         /// <summary>2611A: the wheel goes to the next desktop when turned down (towards you) and to the previous one when

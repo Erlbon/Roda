@@ -32,8 +32,10 @@ namespace Roda.MenuBar
 
         public MenuItem Root => _root;
 
-        public DesktopMenu(Roda.Application.Interfaces.ICommandService commands, string screenDevice)
+        public DesktopMenu(Roda.Application.Interfaces.ICommandService commands, string screenDevice, FrontProgramMenu front)
         {
+            _front = front;
+            _front.Changed += UpdateHeader;
             _service = DesktopService.Start();
             // 16 Dec 2026 (Erlend): Show desktop left the rail; a right-click here minimises this screen's windows only
             var showDesktop = new MenuItem { Header = "Show desktop on this screen", ToolTip = "Minimise this screen's windows; click again to bring them back." };
@@ -53,7 +55,13 @@ namespace Roda.MenuBar
             UpdateHeader();
         }
 
-        public void Detach() => _service.Changed -= OnChanged;
+        public void Detach()
+        {
+            _service.Changed -= OnChanged;
+            _front.Changed -= UpdateHeader;
+        }
+
+        private readonly FrontProgramMenu _front;
 
         /// <summary>The tick (EnableDesktopMenu); the item also hides itself while Windows has no desktops.</summary>
         public void SetWanted(bool wanted)
@@ -75,6 +83,7 @@ namespace Roda.MenuBar
         // side where it lies, the coin with the number and the name in a rounded pill. A dot or an arrow goes there
         // (2611A); a click anywhere else opens the list.
         private const double ButtonHeight = 25;
+        private const double NameWidth = 150;   // about 18 characters at 14.5 bold
 
         private Brush Accent => (_root.TryFindResource("RodaAccent") as Brush) ?? Fore;
 
@@ -89,22 +98,38 @@ namespace Roda.MenuBar
             _header.Children.Add(Arrow(left: true, model.CanGoPrevious));
             AddDots(model.Left, model.HiddenLeft);
             _header.Children.Add(Coin(model.Number));
+            // 3160A, 3161A, 3162A, 3163B: the name part shows the program in front (its own name; the window title is the
+            // tooltip) and the desktop's name when none is; a fixed width, cut with an ellipsis; a click on it opens the
+            // window's menu, a click elsewhere on the button the desktop list.
+            string program = _front.Name;
             _name = new TextBlock
             {
-                Text = model.ShortName.Replace("_", "__"),
+                Text = DesktopButtonLogic.NameText(program, model.ShortName.Replace("_", "__")),
                 FontSize = 14.5,
                 FontWeight = FontWeights.Bold,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                TextAlignment = TextAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            _header.Children.Add(new Border
+            var pill = new Border
             {
                 Background = Tint(Fore, 0.16),
                 CornerRadius = new CornerRadius(ButtonHeight / 2),
                 Height = ButtonHeight,
+                Width = NameWidth,
                 Padding = new Thickness(11, 0, 11, 0),
                 Margin = new Thickness(5, 0, 3, 0),
                 Child = _name,
-            });
+            };
+            if (!string.IsNullOrWhiteSpace(program))
+            {
+                pill.Cursor = Cursors.Hand;
+                string tip = _front.Title ?? program;
+                pill.ToolTip = tip;
+                AutomationProperties.SetName(pill, tip);
+                Clickable(pill, () => _front.OpenMenu(pill));
+            }
+            _header.Children.Add(pill);
             AddDots(model.Right, model.HiddenRight);
             _header.Children.Add(Arrow(left: false, model.CanGoNext));
             _root.ToolTip = $"{current.DisplayName} (desktop {current.Number} of {_service.Desktops.Count}). Turn the mouse wheel here to change desktop.";

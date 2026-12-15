@@ -178,8 +178,8 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 | Surface | Where | Its job | Opens by | Cards |
 |---|---|---|---|---|
 | Menu bar, left side | Top, left half | Places to go: the Roda menu, Programs, Places, Machines, Settings; icon buttons (folders in RodaPE only, 3am) | Always there | 1924A, 2616A |
-| Desktop button | Top, the screen's middle, never moves | The current virtual desktop; dots and arrows for the others | Always there; click for the list, wheel for next or previous | 2610C, 2611A, 2612B |
-| Front program's name | Top, right of the desktop button | The program in front, on the screen where its window is; its window menu | Always there (Settings > Menu bar > "Program in front") | 1925A, 2612B |
+| Desktop button | Top, the screen's middle, never moves | The current virtual desktop (the coin with its number); dots and arrows for the others; the name part (fixed 150 DIP) shows the program in front, and the desktop's own name while none is | Always there; click the name part for the program's window menu, the rest for the desktop list, wheel for next or previous | 2610C, 2611A, 2612B, 3160A-3163B |
+| Front program's name | In the desktop button's name part (since 15 Dec 2026) | The program in front, on the screen where its window is; its window menu | Always there (Settings > Menu bar > "Program in front") | 1925A, 3160A-3163B |
 | Status panel head | Top right, 380 DIP | Tray, status icons, clock, search, the panel button | Always there | 2613A, 2614B |
 | Status panel | Right side, full height | State, timers, the calendar, the account (the menu bar's right side made large) | The right borderline, or the panel button in the head; can be pinned | 2534A, 2613A, 1795A |
 | Program panel | Left side | Decided: a launcher only, with pinned favourites, all programs A to Z, search, folders (2596A). Built today: pinned programs, then open ones with their windows (1798A, 1816A). Rooms as tabs (Android) | The left borderline; can be pinned | 2535A, 2596A, 2597, 2662A |
