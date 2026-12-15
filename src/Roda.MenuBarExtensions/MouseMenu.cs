@@ -65,6 +65,7 @@ namespace Roda.MenuBarExtensions
                 (_, BatteryRing ring, FrameworkElement item) = _rings[i];
                 _rings[i] = (d, ring, item);
                 ring.Percent = d.BatteryPercent;
+                ring.Charging = d.Charging;
                 ring.Opacity = d.Online ? 1 : 0.45;
                 string hint = IsKeyboard(d.Kind) ? "Click for keyboard settings." : "Click for your mouse and keyboard.";
                 item.ToolTip = d.BatteryPercent is int pct ? $"{d.Name}: {pct} %. {hint}" : $"{d.Name}. {hint}";
