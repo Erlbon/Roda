@@ -119,6 +119,18 @@ namespace Roda.ActionCentre
             Center.SetPresenting(PresentingByHand || PresentingByWindows);
         }
 
+        /// <summary>3124C: the rail's one state button. One click takes the level shown now to the next; Presenting is the
+        /// stricter level, so Do not disturb by hand goes off when Presenting goes on.</summary>
+        public void StepState()
+        {
+            switch (StateButton.Next(StateButton.LevelOf(Center.Dnd)))
+            {
+                case StateLevel.DoNotDisturb: SetDoNotDisturb(true); break;
+                case StateLevel.Presenting: SetDoNotDisturb(false); SetPresenting(true); break;
+                default: SetDoNotDisturb(false); SetPresenting(false); break;
+            }
+        }
+
         /// <summary>Runs a Roda command by identifier (2553A: the menu bar's light/dark button, "SwitchLightDark").</summary>
         public void RunCommand(string id) => _runCommand?.Invoke(id);
 

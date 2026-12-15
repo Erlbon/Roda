@@ -57,10 +57,17 @@ namespace Roda.ActionCentre
             while (!ReferenceEquals(Rail.Children[start], RailAlerts)) Rail.Children.RemoveAt(start);
             Rail.Space = null;
             _railObjects.Clear();
+            _railItems.Clear();
+            int at = start;
+            RailGroup? lastGroup = null;
             void Add(UIElement item, BarObject o)
             {
-                Rail.Children.Insert(start + _railObjects.Count, item);
+                RailGroup group = Placements.GroupOf(o);
+                if (lastGroup != null && lastGroup != group) Rail.Children.Insert(at++, GroupLine());   // 3127A
+                lastGroup = group;
+                Rail.Children.Insert(at++, item);
                 _railObjects.Add(o);
+                _railItems.Add(item);
             }
             foreach (BarObject o in host.Placements.In(BarPlace.Panel))
             {
@@ -170,16 +177,31 @@ namespace Roda.ActionCentre
         /// <summary>The object of each item of the rail's middle (from <see cref="MiddleStart"/>), in the same order.</summary>
         private readonly List<BarObject> _railObjects = new List<BarObject>();
 
+        /// <summary>The element of each of <see cref="_railObjects"/>; the lines between the groups are not in it.</summary>
+        private readonly List<UIElement> _railItems = new List<UIElement>();
+
+        /// <summary>3127A (15 Dec 2026): the thin double line between two groups.</summary>
+        private static UIElement GroupLine()
+        {
+            var line = new Grid { Height = 7, Width = 30, Margin = new Thickness(0, 2, 0, 2), IsHitTestVisible = false };
+            foreach (VerticalAlignment edge in new[] { VerticalAlignment.Top, VerticalAlignment.Bottom })
+            {
+                var rule = new Rectangle { Height = 1, VerticalAlignment = edge };
+                rule.SetResourceReference(Shape.FillProperty, "RodaBarLine");
+                line.Children.Add(rule);
+            }
+            return line;
+        }
+
         /// <summary>Where a drop lands (13 Dec 2026, reordering in the rail): on the rail, just before the first item
         /// whose middle is below the pointer, or last; anywhere else in the panel, the item only moves in.</summary>
         private (bool inRail, BarObject? before) RailSpot(DragEventArgs e)
         {
             Point inRail = e.GetPosition(Rail);
             if (inRail.X < 0 || inRail.X > Rail.ActualWidth) return (false, null);
-            int start = MiddleStart;
             for (int i = 0; i < _railObjects.Count; i++)
             {
-                var child = (FrameworkElement)Rail.Children[start + i];
+                var child = (FrameworkElement)_railItems[i];
                 double middle = child.TranslatePoint(new Point(0, child.ActualHeight / 2), Rail).Y;
                 if (inRail.Y < middle) return (true, _railObjects[i]);
             }
@@ -195,7 +217,9 @@ namespace Roda.ActionCentre
             double line = Math.Max(24, (on.WorkingArea.Top - on.Bounds.Top) / scale);
             RailPin.Height = line;
             ContentTop.Height = line;
-            if (!_yielded) _corner.PlaceOn(on.Bounds, line, scale);
+            if (_yielded) return;
+            _corner.PlaceOn(on.Bounds, line, scale);
+            _power.PlaceOn(on.Bounds, scale);
         }
 
         /// <summary>Once a second (the host's slow timer): the time at the corner.</summary>
@@ -219,22 +243,5 @@ namespace Roda.ActionCentre
             Refresh();
         }
 
-        /// <summary>Power, the last item: Lock, Sleep, Hibernate (when this PC can), Sign out, Restart and Shut down, each
-        /// through Roda's confirmation (3023A, 13 Dec 2026: the corner has them all, as the Roda menu's This PC box).</summary>
-        private void RailPower_Click(object sender, RoutedEventArgs e)
-        {
-            var menu = new ContextMenu();
-            PanelColumn.Fit(menu, RailPower);
-            var lines = new List<(string tag, string words)> { ("Lock", "Lock"), ("Sleep", "Sleep") };
-            if (ManagedShell.Common.Helpers.PowerHelper.CanHibernate()) lines.Add(("Hibernate", "Hibernate"));
-            lines.AddRange(new[] { ("LogOff", "Sign out"), ("Restart", "Restart"), ("ShutDown", "Shut down") });
-            foreach ((string tag, string words) in lines)
-            {
-                var item = new MenuItem { Header = words, Tag = tag };
-                item.Click += Power_Click;
-                menu.Items.Add(item);
-            }
-            menu.IsOpen = true;
-        }
     }
 }

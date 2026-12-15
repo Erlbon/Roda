@@ -360,25 +360,20 @@
                 <!-- Roda change (7 Dec 2026): do not disturb (1763) is a small button here, with its own icon (a bell
                      struck through; the moon is Sleep's). Erlend: the card took "too much screen estate for a small
                      function". Amber while on; the tooltip says why and what is held back. -->
+                <!-- 3124C, 3125C (15 Dec 2026): Do not disturb and Presenting are one button with three states: off, Do not
+                     disturb (the button amber), Presenting (a red dot that blinks slowly). The struck bell is a placeholder. -->
                 <Button x:Name="DndButton" Style="{StaticResource StripButton}" Click="Dnd_Click">
                     <Button.ToolTip>
                         <StackPanel>
-                            <TextBlock Text="Do not disturb" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="DndTitle" Text="Do not disturb" FontWeight="SemiBold"/>
                             <TextBlock x:Name="DndStatus"/>
                         </StackPanel>
                     </Button.ToolTip>
-                    <Path x:Name="DndIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconBellOff}"/>
-                </Button>
-                <!-- 3055A (14 Dec 2026): by hand, an alert shows only as the dot on the menu bar's arrow, never as text. Amber while
-                     on, by hand or because Windows reports a presentation. -->
-                <Button x:Name="PresentingButton" Style="{StaticResource StripButton}" Click="Presenting_Click">
-                    <Button.ToolTip>
-                        <StackPanel>
-                            <TextBlock Text="Presenting" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="PresentingStatus"/>
-                        </StackPanel>
-                    </Button.ToolTip>
-                    <Path x:Name="PresentingIcon" Style="{StaticResource IconPath}" Data="M3 4h18 M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4 M12 16v4 M9 20h6 M8 12l3-3 2 2 3-3"/>
+                    <Grid>
+                        <Path x:Name="DndIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconBellOff}"/>
+                        <Ellipse x:Name="PresentingDot" Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                 Margin="0,-1,-4,0" Visibility="Collapsed"/>
+                    </Grid>
                 </Button>
                 <!-- 14 Dec 2026: named for screen readers (it had no name) -->
                 <Button x:Name="RailAlerts" Style="{StaticResource StripButton}" Margin="0,4,0,0"
@@ -410,11 +405,9 @@
                     <!-- the window bar's IconDesktop and IconList, from their 16 grid to this 24 one -->
                     <Path Style="{StaticResource IconPath}" Data="M1.5,3 h21 v13.5 h-21 z M7.5,21 h9 M12,16.5 v4.5"/>
                 </Button>
-                <Button x:Name="RailPower" Style="{StaticResource StripButton}" Margin="0,2,0,6"
-                        Click="RailPower_Click" ToolTip="Lock, sleep, sign out, restart or shut down">
-                    <!-- Icon.ShutDown is drawn at 28 px; scaled to the rail's 22, not cut off -->
-                    <Viewbox Width="22" Height="22"><ContentControl ContentTemplate="{DynamicResource Icon.ShutDown}" Focusable="False"/></Viewbox>
-                </Button>
+                <!-- 3123B, 3129B (15 Dec 2026): power is the window in the screen's corner (CornerPower); this cell keeps its
+                     room, and is empty when the panel is open and the rail has slid left -->
+                <Border Height="48"/>
             </local:RailPanel>
 
         <Border Grid.Column="1" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1,0,0,0">
@@ -425,6 +418,7 @@
                 <RowDefinition Height="Auto"/>   <!-- do not disturb -->
                 <RowDefinition Height="Auto"/>   <!-- timers, stopwatch, alarms (1922A) -->
                 <RowDefinition Height="*"/>      <!-- alerts or history -->
+                <RowDefinition Height="Auto"/>   <!-- the bottom line: Sleep and Sign out (3122D) -->
             </Grid.RowDefinitions>
 
             <!-- 3. Do not disturb (1763): moved into the row above as a button (7 Dec 2026) -->
@@ -556,6 +550,23 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
+
+            <!-- 3122D (15 Dec 2026): the bottom line, open panel only, two plates: Sleep (Roda says when this PC cannot sleep and
+                 offers Hibernate, SystemPower.SleepOrExplain) and Sign out. The right 60 DIP are power's corner (CornerPower). -->
+            <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,64,6">
+                <Button Style="{StaticResource StripButton}" Width="96" Tag="Sleep" Click="Power_Click" ToolTip="Sleep">
+                    <StackPanel Orientation="Horizontal">
+                        <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.Sleep}" Focusable="False"/></Viewbox>
+                        <TextBlock Text="Sleep" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource StripButton}" Width="104" Tag="LogOff" Click="Power_Click" ToolTip="Sign out">
+                    <StackPanel Orientation="Horizontal">
+                        <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.SignOut}" Focusable="False"/></Viewbox>
+                        <TextBlock Text="Sign out" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
         </Grid>
         </Border>
         </Grid>

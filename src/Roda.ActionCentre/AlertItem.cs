@@ -29,7 +29,7 @@ namespace Roda.ActionCentre
         private static readonly Brush Neutral = Frozen("#FF9AA4B5");
         private static readonly Brush Green = Frozen("#FF4FBF8A");
         private static readonly Brush Yellow = Frozen("#FFF2D14B");
-        private static readonly Brush Red = Frozen("#FFE5534B");
+        internal static readonly Brush Red =Frozen("#FFE5534B");
         private static readonly Brush Blue = Frozen("#FF4DA3FF");
 
         private static Brush Frozen(string hex)

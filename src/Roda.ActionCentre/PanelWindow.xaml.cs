@@ -36,6 +36,9 @@ namespace Roda.ActionCentre
         /// <summary>The time at the screen's top-right corner (2950), above the panel.</summary>
         private readonly CornerClock _corner;
 
+        /// <summary>Power at the screen's lower-right corner (3123B), above the panel.</summary>
+        private readonly CornerPower _power;
+
         public PanelWindow(AlertCenter center, IActionCentreOptions options)
         {
 #if !RODAPE
@@ -52,6 +55,7 @@ namespace Roda.ActionCentre
             _options = options;
             _hwnd = Native.MakeNoActivate(this);
             _corner = new CornerClock(this, options);
+            _power = new CornerPower(this, id => CommandRequested?.Invoke(id));
             Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open panel
             PanelColumn.Rail = this;   // what opens from the rail opens beside it
             KeepRailOnTop();
@@ -104,8 +108,7 @@ namespace Roda.ActionCentre
                 case BarObject.LightDark: return LightDarkButton;
 #endif
                 case BarObject.Timers: return TimersButton;
-                case BarObject.Dnd: return DndButton;
-                case BarObject.Presenting: return PresentingButton;
+                case BarObject.Dnd: return DndButton;   // 3124C: Presenting is a level of this button on the rail
                 default: return null;
             }
         }
@@ -191,6 +194,7 @@ namespace Roda.ActionCentre
             {
                 Hide();
                 _corner.Hide();
+                _power.Hide();
                 return;
             }
             if (!_corner.IsVisible) FitRailClock();
@@ -243,17 +247,20 @@ namespace Roda.ActionCentre
             }
 
             DndState s = _center.Dnd;
-            DndStatus.Text = BarButtonItem.DndStatusText(_center);   // shared with the menu bar's button (2553A)
-            // 7 Dec 2026: the small button (was a card with a switch): amber while on, by hand or automatically
-            bool dndOn = BarButtonItem.DndOn(s);
+            StateLevel level = StateButton.LevelOf(s);
+            DndTitle.Text = level == StateLevel.Presenting ? "Presenting" : "Do not disturb";
+            DndStatus.Text = level == StateLevel.Presenting ? BarButtonItem.PresentingStatusText() : BarButtonItem.DndStatusText(_center);
             Brush amber = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
-            DndIcon.Stroke = dndOn ? amber : (Brush)TryFindResource("RodaBarText");
-            SetSelected(DndButton, s.Manual);
-
-            PresentingStatus.Text = BarButtonItem.PresentingStatusText();
-            PresentingIcon.Stroke = s.Presenting ? amber : (Brush)TryFindResource("RodaBarText");
-            SetSelected(PresentingButton, ActionCentreHost.Instance?.PresentingByHand == true);
+            DndIcon.Stroke = level == StateLevel.DoNotDisturb ? amber : (Brush)TryFindResource("RodaBarText");
+            SetSelected(DndButton, s.Manual && level == StateLevel.DoNotDisturb);
+            PresentingDot.Fill = AlertItem.Red;
+            PresentingDot.Visibility = level == StateLevel.Presenting ? Visibility.Visible : Visibility.Collapsed;
+            if (level == StateLevel.Presenting) PresentingDot.BeginAnimation(OpacityProperty, SlowBlink);
+            else PresentingDot.BeginAnimation(OpacityProperty, null);
         }
+
+        private static readonly System.Windows.Media.Animation.DoubleAnimation SlowBlink = new System.Windows.Media.Animation.DoubleAnimation(1, 0.15,
+            new Duration(TimeSpan.FromSeconds(1.2))) { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
 
         /// <summary>The colour of the pinned pushpin's part lines: what is behind the pin, so the lines read as cut into
         /// the amber. The button's own background when it has one (a switched-on button), otherwise the panel's.</summary>
@@ -323,15 +330,7 @@ namespace Roda.ActionCentre
 
         private void Dnd_Click(object sender, RoutedEventArgs e)
         {
-            // 7 Dec 2026: a button now, so each click switches it. 2553A: the same way as the menu bar's button
-            ActionCentreHost.Instance?.SetDoNotDisturb(!_center.Dnd.Manual);
-            Refresh();
-        }
-
-        private void Presenting_Click(object sender, RoutedEventArgs e)
-        {
-            ActionCentreHost host = ActionCentreHost.Instance;
-            host?.SetPresenting(!host.PresentingByHand);
+            ActionCentreHost.Instance?.StepState();   // 3124C: off, Do not disturb, Presenting
             Refresh();
         }
 
