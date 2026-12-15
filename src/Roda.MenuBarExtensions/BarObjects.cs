@@ -19,6 +19,9 @@ namespace Roda.MenuBarExtensions
         /// <summary>Windows' notification area, for the program icons in the rail; set when the extensions start.</summary>
         internal static ManagedShell.WindowsTray.NotificationArea NotificationArea;
 
+        /// <summary>Opens a page of Roda settings by its tab identifier ("keys"); set when the extensions start.</summary>
+        internal static Action<string> OpenSettingsTab;
+
         /// <summary>Makes the menu bar's search box for the rail; set when the extensions start.</summary>
         internal static Func<UIElement> CreateSearchBox;
 
