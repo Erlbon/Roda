@@ -70,6 +70,7 @@ namespace Roda.FeatureDesktops.Games
 
         public FeatureDesktop Desktop { get; }
 
+#if !RODAPE   // console games are a desktop-build part (Spoke-Otium is not in RodaPE)
         /// <summary>The console games' library (2805C), shown instead of Steam's when the switch says Consoles.</summary>
         public ConsoleLibraryView Consoles { get; } = new ConsoleLibraryView();
 
@@ -124,6 +125,7 @@ namespace Roda.FeatureDesktops.Games
                 Margin = new Thickness(0, 16, 20, 0),
             };
         }
+#endif
 
         public GameLibraryWindow(FeatureDesktop desktop)
         {
@@ -168,10 +170,12 @@ namespace Roda.FeatureDesktops.Games
             FeaturePoster.Band(_poster, FeatureKinds.Games);
             FeaturePoster.Fill(_emptyPoster, FeatureKinds.Games).Children.Add(_emptyPanel);   // under the name
             outer.Children.Add(_emptyPoster);
+#if !RODAPE
             // 2805C: console games have a library of their own beside Steam's, behind a switch in the upper right corner
             Consoles.Visibility = Visibility.Collapsed;
             outer.Children.Add(Consoles);
             outer.Children.Add(Switch());
+#endif
             Content = outer;
 
             PreviewKeyDown += OnKey;
@@ -491,7 +495,10 @@ namespace Roda.FeatureDesktops.Games
 
         private void OnKey(object sender, KeyEventArgs e)
         {
-            if (ShowingConsoles || _games.Count == 0) return;   // the console library reads its own keys
+#if !RODAPE
+            if (ShowingConsoles) return;   // the console library reads its own keys
+#endif
+            if (_games.Count == 0) return;
             int i = _games.IndexOf(Selected);
             if (i < 0)
             {

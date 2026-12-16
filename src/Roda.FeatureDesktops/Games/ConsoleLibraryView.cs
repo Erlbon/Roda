@@ -5,6 +5,7 @@
 // under it, one click selects, Play, a double click or Enter starts. With no games folder yet it asks for one (2801A).
 // The games and their consoles come from Spoke-Otium (Otium.Engine); this view only shows them.
 
+#if !RODAPE   // Spoke-Otium is not in RodaPE
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -503,3 +504,4 @@ namespace Roda.FeatureDesktops.Games
         }
     }
 }
+#endif

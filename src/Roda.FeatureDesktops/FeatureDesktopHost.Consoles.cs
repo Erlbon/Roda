@@ -6,6 +6,7 @@
 // its console lacks and takes it from a button (2804A), and holds the running game on the games screen as it does a
 // Steam game (2243C).
 
+#if !RODAPE   // Spoke-Otium is not in RodaPE; the empty entry points at the end stand in for it there
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -518,3 +519,23 @@ namespace Roda.FeatureDesktops
         #endregion
     }
 }
+#else
+using System.Windows.Controls;
+using Roda.FeatureDesktops.Games;
+
+namespace Roda.FeatureDesktops
+{
+    public sealed partial class FeatureDesktopHost
+    {
+        private void SetUpConsoles(GameLibraryWindow w) { }
+
+        private void FillConsolesMenu(FeatureDesktop d, ItemsControl menu) { }
+
+        private bool IsConsoleGameProgram(string programPath) => false;
+
+        private string ConsoleGameNameOnBar(string programPath) => null;
+
+        private void CloseConsoles() { }
+    }
+}
+#endif

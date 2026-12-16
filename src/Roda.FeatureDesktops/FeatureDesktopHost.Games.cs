@@ -256,8 +256,10 @@ namespace Roda.FeatureDesktops
             store.Click += (s, e) => OpenSteamLink(SteamStoreLink);
             menu.Items.Add(store);
             menu.Items.Add(new Separator());
+#if !RODAPE
             FillConsolesMenu(d, menu);
             menu.Items.Add(new Separator());
+#endif
         }
 
         /// <summary>Steam's library window (Valve's documented steam://open/games).</summary>
