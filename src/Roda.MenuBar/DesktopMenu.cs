@@ -21,7 +21,8 @@ namespace Roda.MenuBar
     /// full name on hover (1848A+B). A click opens the desktop list (2197B): every desktop with its icon, name and how
     /// many windows; a click goes there; then New desktop, Rename this desktop..., Close this desktop (asks first when
     /// windows are on it) and Task View. The mouse wheel over it goes to the next or previous desktop. Hidden when
-    /// Windows has no desktops for Roda (as the shell, 1862C).
+    /// Windows has no desktops for Roda (as the shell, 1862C). In an incoming remote session, pointing at a row of
+    /// the list shows a live picture of that desktop's screen to the left of it (2871A).
     /// </summary>
     internal sealed class DesktopMenu
     {
@@ -30,6 +31,7 @@ namespace Roda.MenuBar
         private readonly DesktopService _service;
         private bool _wanted = true;
         private DateTime _lastWheel = DateTime.MinValue;
+        private DesktopPreview _preview;
 
         public MenuItem Root => _root;
 
@@ -50,6 +52,7 @@ namespace Roda.MenuBar
             _root.ContextMenu = rightClick;
             _root.Items.Add(new MenuItem());   // so it opens as a menu; filled on opening
             _root.SubmenuOpened += (s, e) => { if (e.OriginalSource == _root) Build(); };
+            _root.SubmenuClosed += (s, e) => _preview?.HidePicture();
             _root.PreviewMouseWheel += OnWheel;
             _root.Loaded += (s, e) => UpdateHeader();
             _service.Changed += OnChanged;
@@ -60,6 +63,7 @@ namespace Roda.MenuBar
         {
             _service.Changed -= OnChanged;
             _front.Changed -= UpdateHeader;
+            _preview?.Close();
         }
 
         private readonly FrontProgramMenu _front;
@@ -245,6 +249,7 @@ namespace Roda.MenuBar
 
         private void Build()
         {
+            _preview?.HidePicture();
             _root.Items.Clear();
             Dictionary<Guid, int> counts;
             try { counts = _service.WindowCounts(); }
@@ -267,6 +272,14 @@ namespace Roda.MenuBar
                 var item = new MenuItem { Header = row, Tag = d, ToolTip = d.IsCurrent ? "The desktop you are on" : $"Go to {d.DisplayName}" };
                 DesktopInfo target = d;
                 item.Click += (s, e) => _service.Switch(target);
+                // 2871A: the PC's screens are desktops in a remote session, so a row shows what is on its screen
+                if (System.Windows.Forms.SystemInformation.TerminalServerSession)
+                {
+                    item.MouseEnter += (s, e) => ShowPicture(target);
+                    item.GotKeyboardFocus += (s, e) => ShowPicture(target);
+                    item.MouseLeave += (s, e) => _preview?.HidePicture();
+                    item.LostKeyboardFocus += (s, e) => _preview?.HidePicture();
+                }
                 _root.Items.Add(item);
             }
 
@@ -280,6 +293,19 @@ namespace Roda.MenuBar
             _root.Items.Add(new Separator());
             // Task View is Explorer's; Roda only opens it
             _root.Items.Add(Action("Task View", "Win+Tab", !EnvironmentHelper.IsAppRunningAsShell, null, () => ShellHelper.ShowWindowSwitcher()));
+        }
+
+        private void ShowPicture(DesktopInfo d)
+        {
+            // the list's top left corner: where its first row is
+            if (!(_root.Items[0] is MenuItem first) || !first.IsVisible) return;
+            try
+            {
+                _preview ??= new DesktopPreview();
+                _preview.ShowBeside(first.PointToScreen(new Point()), _service.WindowsShownOn(d), Back,
+                    (_root.TryFindResource("RodaBarLine") as Brush) ?? Fore);
+            }
+            catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Desktops: picture: " + ex.Message); }
         }
 
         private static MenuItem Action(string text, string keys, bool enabled, string why, Action action)

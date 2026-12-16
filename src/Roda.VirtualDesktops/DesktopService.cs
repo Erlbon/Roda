@@ -521,6 +521,23 @@ namespace Roda.VirtualDesktops
             return counts;
         }
 
+        /// <summary>The windows seen on a desktop when you are on it: its own and those on every desktop, not
+        /// minimised, topmost first (2871A's picture).</summary>
+        public List<IntPtr> WindowsShownOn(DesktopInfo d)
+        {
+            var found = new List<IntPtr>();
+            Win32.EnumWindows((h, l) =>
+            {
+                try
+                {
+                    if (!Win32.IsIconic(h) && IsTaskbarWindowOnAnyDesktop(h) && (DesktopOf(h) == d.Id || IsOnEveryDesktop(h))) found.Add(h);
+                }
+                catch { }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
         /// <summary>A short report for the control channel and the log.</summary>
         public object State() => new
         {

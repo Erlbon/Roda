@@ -225,6 +225,8 @@ namespace Roda.Taskbar
 #if !RODAPE
                 if (Roda.VirtualDesktops.DesktopService.Instance != null) Roda.VirtualDesktops.DesktopService.Instance.Changed -= Desktops_Changed;
                 StatusColumn.Changed -= StatusColumn_Changed;
+                HidePicture();
+                _picture?.Close();
 #endif
             }
         }
@@ -291,7 +293,11 @@ namespace Roda.Taskbar
 
                 for (int i = _entries.Count - 1; i >= 0; i--)
                 {
-                    if (!wantedSet.Contains(_entries[i].Handle)) _entries.RemoveAt(i);
+                    if (wantedSet.Contains(_entries[i].Handle)) continue;
+#if !RODAPE
+                    if (_entries[i] == _pointed) HidePicture();   // its button goes without the pointer leaving it
+#endif
+                    _entries.RemoveAt(i);
                 }
                 // RodaPE change (2 Dec 2026, card 426): the "already logged" list is trimmed when windows go (it only grew)
                 _loggedSweepAdds.RemoveWhere(h => !wantedSet.Contains(h));
@@ -544,6 +550,9 @@ namespace Roda.Taskbar
             var entry = EntryOf(sender);
             if (entry == null) return;
             e.Handled = true;
+#if !RODAPE
+            HidePicture();
+#endif
             // 868: Ctrl+Shift+click starts a new copy as administrator, as on Windows' own taskbar
             if (RunAsAdministrator.IsRequested(Keyboard.Modifiers) && RunAsAdministrator.CanRun(entry.ExePath))
             {
@@ -577,6 +586,72 @@ namespace Roda.Taskbar
             else RunAsAdministrator.StartNewCopy(entry.ExePath);
             QueueRefresh();
         }
+
+        #region The picture above a button (3260A, 3261A)
+        // RodaPE keeps the text tip, so there the two handlers do nothing
+#if !RODAPE
+        private static readonly TimeSpan PictureRest = TimeSpan.FromMilliseconds(500);
+        private static readonly TimeSpan PictureFollow = TimeSpan.FromMilliseconds(300);
+        private Roda.VirtualDesktops.DesktopPreview _picture;
+        private DispatcherTimer _pictureRest;
+        private RodaBarEntry _pointed;
+        private FrameworkElement _pointedButton;
+        private DateTime _pictureLeftAt = DateTime.MinValue;
+#endif
+
+        private void Entry_MouseEnter(object sender, MouseEventArgs e)
+        {
+#if !RODAPE
+            var button = (FrameworkElement)sender;
+            var entry = EntryOf(sender);
+            if (entry == null) return;
+            ToolTipService.SetIsEnabled(button, false);   // the picture's words stand in for the text
+            _pointed = entry;
+            _pointedButton = button;
+            // 3261A: a rest before the first picture, then it follows the pointer from button to button
+            if (DateTime.Now - _pictureLeftAt < PictureFollow) { ShowPicture(); return; }
+            if (_pictureRest == null)
+            {
+                _pictureRest = new DispatcherTimer { Interval = PictureRest };
+                _pictureRest.Tick += (s, a) => ShowPicture();
+            }
+            _pictureRest.Stop();
+            _pictureRest.Start();
+#endif
+        }
+
+        private void Entry_MouseLeave(object sender, MouseEventArgs e)
+        {
+#if !RODAPE
+            if (_picture?.IsVisible == true) _pictureLeftAt = DateTime.Now;
+            HidePicture();
+#endif
+        }
+
+#if !RODAPE
+        private void ShowPicture()
+        {
+            _pictureRest?.Stop();
+            if (_pointed == null || !_pointedButton.IsVisible) return;
+            try
+            {
+                _picture ??= new Roda.VirtualDesktops.DesktopPreview();
+                Point at = _pointedButton.PointToScreen(new Point());
+                Point end = _pointedButton.PointToScreen(new Point(_pointedButton.ActualWidth, _pointedButton.ActualHeight));
+                _picture.ShowAbove(new Rect(at, end), _pointed.Handle, _pointed.DisplayTitle, $"{_pointed.FileName} · {_pointed.StateText}",
+                    (Brush)FindResource("MenuBarBackground"), (Brush)FindResource("RodaBarText"), (Brush)FindResource("RodaBarLine"));
+            }
+            catch (Exception ex) { ShellLogger.Warning("RodaBar: picture: " + ex.Message); }
+        }
+
+        private void HidePicture()
+        {
+            _pictureRest?.Stop();
+            _pointed = null;
+            _picture?.HidePicture();
+        }
+#endif
+        #endregion
 
         private void ListRow_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
@@ -647,6 +722,9 @@ namespace Roda.Taskbar
             var entry = EntryOf(sender);
             if (entry == null) return;
             e.Handled = true;
+#if !RODAPE
+            HidePicture();
+#endif
 
             bool iconic = RodaBarNative.IsIconic(entry.Handle);
             bool zoomed = RodaBarNative.IsZoomed(entry.Handle);
