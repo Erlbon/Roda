@@ -11,7 +11,9 @@ namespace Roda.Settings.Tests
     {
         [Theory]
         [InlineData("", "", "Type a key.")]
-        [InlineData("short", "short", "5 of at least 10 characters. A few words in a row make a good, easy key.")]
+        [InlineData("short", "short", "Too short. Use at least 10 characters. A few words in a row make a good, easy key.")]
+        [InlineData("123456789", "123456789", "Too short. Use at least 10 characters. A few words in a row make a good, easy key.")]
+        [InlineData("1234567890", "1234567890", null)]
         [InlineData("long enough key", "long enough kez", "The two keys are not the same.")]
         public void ATypedKeyHasToBeLongEnoughAndTypedTwice(string key, string again, string expected) =>
             Assert.Equal(expected, HistoryKeyRules.Problem(key, again));

@@ -46,8 +46,7 @@ namespace Roda.Common.Garrio
         public static string Problem(string key, string again)
         {
             if (string.IsNullOrEmpty(key)) return "Type a key.";
-            if (key.Length < MinLength)
-                return key.Length + " of at least " + MinLength + " characters. A few words in a row make a good, easy key.";
+            if (key.Length < MinLength) return "Too short. Use at least 10 characters. A few words in a row make a good, easy key.";
             if (!string.Equals(key, again, StringComparison.Ordinal)) return "The two keys are not the same.";
             return null;
         }
