@@ -305,8 +305,10 @@ theme, so a theme may choose; unset, it is the depth rule above):
 | Keyboard focus | `RodaIconFocusLine` | `RodaBarAmber` |
 
 Not built: a hover that only turns the glyph the accent colour and draws a bar under it (option C of 3280): no theme
-chooses it yet, and an icon that fixes its own stroke brush would not follow it. Volume, the battery and the program
-icons are not yet keyboard-focusable, so they have the focus frame but cannot receive focus.
+chooses it yet, and an icon that fixes its own stroke brush would not follow it.
+
+Volume, the battery and the program icons take the keyboard through `IconFrame.MakeFocusable`: Tab reaches them, the
+focus frame shows, and Enter or Space does what a click does (16 Dec 2026).
 
 ## 7. Words
 
