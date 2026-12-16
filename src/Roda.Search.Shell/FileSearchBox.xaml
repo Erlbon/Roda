@@ -79,10 +79,11 @@
                   ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}"
                   SubmenuOpened="RodaSearchMenu_SubmenuOpened">
             <MenuItem.Header>
-                <Image x:Name="SearchHeader"
-                       Source="{DynamicResource SearchIcon}"
-                       Width="38"
-                       Height="22" />
+                <Path x:Name="SearchHeader"
+                      Stroke="{Binding Path=Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}"
+                      StrokeThickness="1.9" deco:IconLine.Thin="True" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                      Width="24" Height="24" Stretch="None" SnapsToDevicePixels="True"
+                      VerticalAlignment="Center" Margin="7,0" />
             </MenuItem.Header>
             <DockPanel>
                 <StackPanel Orientation="Horizontal"

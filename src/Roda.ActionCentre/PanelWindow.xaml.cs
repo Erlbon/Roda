@@ -48,6 +48,7 @@ namespace Roda.ActionCentre
             SurfaceGlass.Follow(this);
 #endif
             InitializeComponent();
+            Rail.FootFrom = RailUser;
 #if RODAPE
             LightDarkButton.Visibility = Visibility.Collapsed;   // 1887C: Windows PE has no light/dark mode to switch
 #endif

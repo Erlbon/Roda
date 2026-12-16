@@ -79,7 +79,6 @@
 
     <!-- Roda change (4 Dec 2026, VM round part 3): the top bar's picture icons in their dark versions (Cairo's white
          ones nearly vanished on the light bar: the search magnifier, the Action Center item) -->
-    <BitmapImage x:Key="SearchIcon" UriSource="pack://application:,,,/Roda;component/Resources/searchBlack.png" />
     <BitmapImage x:Key="ActionCenterIcon" UriSource="pack://application:,,,/Roda;component/Resources/actionCenterBlack.png" />
     <BitmapImage x:Key="VolumeIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeIconBlack.png" />
     <BitmapImage x:Key="VolumeLowIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeLowIconBlack.png" />

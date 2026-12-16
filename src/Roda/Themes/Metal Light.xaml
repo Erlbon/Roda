@@ -140,7 +140,7 @@
     <SolidColorBrush Color="#FFB3382C" x:Key="RodaBarHungLine" />
     <SolidColorBrush Color="#FFB7791F" x:Key="RodaBarBatteryWarn" />
     <SolidColorBrush Color="#FFB3382C" x:Key="RodaBarBatteryLow" />
-    <SolidColorBrush Color="#FF2E7D32" x:Key="RodaBarBatteryGood" />
+    <SolidColorBrush Color="#FF7FA383" x:Key="RodaBarBatteryGood" />
     <SolidColorBrush Color="#FF1F6FB5" x:Key="RodaBarBatteryFull" />
     <SolidColorBrush Color="#FF8E2A20" x:Key="RodaBarHungText" />
     <SolidColorBrush Color="#FFF1E3BF" x:Key="RodaBarAttention" />
@@ -152,7 +152,6 @@
     <Color x:Key="RodaBarAccentColor">#FF3C5F86</Color>
 
     <!-- The top bar's picture icons in their dark versions (white ones vanish on a light bar) -->
-    <BitmapImage x:Key="SearchIcon" UriSource="pack://application:,,,/Roda;component/Resources/searchBlack.png" />
     <BitmapImage x:Key="ActionCenterIcon" UriSource="pack://application:,,,/Roda;component/Resources/actionCenterBlack.png" />
     <BitmapImage x:Key="VolumeIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeIconBlack.png" />
     <BitmapImage x:Key="VolumeLowIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeLowIconBlack.png" />
