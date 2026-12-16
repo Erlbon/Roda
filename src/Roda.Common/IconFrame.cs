@@ -86,9 +86,13 @@ namespace Roda.Common
         public static void Refresh(DependencyObject d)
         {
             if (!(d is FrameworkElement host) || !_entries.TryGetValue(host, out Entry entry)) return;
+            bool enabled = host.IsEnabled;
+            // the host's own opacity is left alone unless this is the one that dimmed it
+            if (!enabled) { host.Opacity = DisabledOpacity; entry.Dimmed = true; }
+            else if (entry.Dimmed) { host.Opacity = 1; entry.Dimmed = false; }
+
             if (!(entry.Frame() is Border frame)) return;
 
-            bool enabled = host.IsEnabled;
             bool open = GetOpen(host);
             bool pressed = enabled && entry.Pressed && host.IsMouseOver;
             bool hover = enabled && host.IsMouseOver;
@@ -102,10 +106,6 @@ namespace Roda.Common
             Paint(frame, Border.BackgroundProperty, fill);
             if (enabled && host.IsKeyboardFocused) Paint(frame, Border.BorderBrushProperty, "RodaIconFocusLine");
             else Paint(frame, Border.BorderBrushProperty, line);
-
-            // the host's own opacity is left alone unless this is the one that dimmed it
-            if (!enabled) { host.Opacity = DisabledOpacity; entry.Dimmed = true; }
-            else if (entry.Dimmed) { host.Opacity = 1; entry.Dimmed = false; }
         }
 
         private static string Fallback(string key)
