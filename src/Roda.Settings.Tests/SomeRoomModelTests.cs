@@ -52,6 +52,14 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void TryAgainAsksTheEngineToEnableTheAccount()
+        {
+            ConnectedDemoAccount();
+            Assert.True(_m.Retry("acc1"));
+            Assert.Equal("acc1", Field("enable_account", "account"));
+        }
+
+        [Fact]
         public void TheBannerAndTheHistoryStripFollowTheStates()
         {
             Assert.Equal("Garrio is not installed...", Banner(GarrioState.Missing, "Garrio is not installed"));

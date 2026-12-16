@@ -156,7 +156,13 @@ namespace Roda
                 row.Children.Add(new TextBlock { Text = (a.Protocol.Length > 0 ? a.Protocol + ", " : "") + a.Title, FontWeight = FontWeights.SemiBold });
                 head.Children.Add(row);
                 if (a.NeedsAttention)
+                {
                     head.Children.Add(new TextBlock { Text = a.Error, TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Brushes.DarkOrange });
+                    var again = Btn("Try again", () => _model.Retry(a.Id));
+                    again.HorizontalAlignment = HorizontalAlignment.Left;
+                    again.Margin = new Thickness(0, 3, 0, 0);
+                    head.Children.Add(again);
+                }
                 _left.Children.Add(head);
                 foreach (var c in _model.Conversations.Where(c => c.AccountId == a.Id))
                 {

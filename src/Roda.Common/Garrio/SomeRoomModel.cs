@@ -118,6 +118,9 @@ namespace Roda.Common.Garrio
             return _send("add_account", new (string, object)[] { ("protocol", protocol), ("name", name) });
         }
 
+        /// <summary>3244A "Try again": a disconnected account starts a new attempt (engine command enable_account).</summary>
+        public bool Retry(string accountId) => _send("enable_account", new (string, object)[] { ("account", accountId) });
+
         public bool OpenChat(string accountId, string contactId)
         {
             _pendingOpens.Enqueue(accountId);

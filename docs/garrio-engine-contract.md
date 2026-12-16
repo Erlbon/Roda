@@ -117,6 +117,8 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
 - Unread counts messages from others that arrive while the conversation is not open in the window; it is lost at restart.
 - With the history open, the newest month is read (`history_months`, `history_read`) and put before this session's lines;
   rows at or after the first line shown this session are dropped, because the engine may have flushed them already.
+- "Try again" on a dropped account sends `enable_account` (engine command built 16 Dec 2026; checked with the Demo protocol
+  only, by an engine test that disables and enables an account; not with WhatsApp).
 - Left out because the engine cannot yet: pairing and login screens, files, presence, typing, a list of existing conversations.
 - The history key screens are another thread's (cards 3230-3239); the strip's "History key..." button shows only when
   `SomeRoomHost.OpenHistoryKeyScreens` is set.

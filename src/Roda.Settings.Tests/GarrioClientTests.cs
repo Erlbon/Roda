@@ -209,6 +209,23 @@ namespace Roda.Settings.Tests
             Assert.NotNull(events.Wait("message", b => b.GetProperty("from").GetString() == "echo"));
         }
 
+        [RealEngineFact]
+        public void EnableAccountBringsADisabledDemoAccountBackOnline()
+        {
+            using var engine = new Engine();
+            using var client = new GarrioClient(engine.Options);
+            var events = new Events(client);
+            client.Start();
+            Assert.True(WaitFor(() => client.IsAvailable));
+            Assert.True(client.AddAccount("prpl-demo", "test-user", new Dictionary<string, string> { ["display-name"] = "Test User" }));
+            string account = events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 2).Value.GetProperty("account").GetString();
+
+            client.Send("disable_account", ("account", account));
+            Assert.NotNull(events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 0));
+            client.Send("enable_account", ("account", account));
+            Assert.NotNull(events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 2));
+        }
+
         private static string[] Archives(Engine engine) =>
             Directory.Exists(engine.DataDir)
                 ? Directory.GetFiles(engine.DataDir, "*.csv.zip", SearchOption.AllDirectories)
