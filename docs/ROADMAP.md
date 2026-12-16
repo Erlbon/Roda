@@ -339,7 +339,8 @@ Detail rows: [section 3r](#3r-decided-yes-containers-and-the-linux-desktop-in-ws
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1953B-1959C, 2100A, 2103C | Containers section in the Machines menu (wslc, Docker, Podman), front and back ends, compose projects | small to medium each | Not built | `Parsing.cs` only hides Docker's own WSL distributions; no container code | "Containers in the menu come straight after the first Machines menu" (1958B); front/back ends wait on feature desktops |
+| 1953B-1958B | Containers section in the Machines menu: wslc, Docker Desktop, the plain Docker engine (on Windows or in a WSL distribution), Podman and Kiri; tags, compose projects, "Show stopped ones", Start for a stopped program, the one Docker Desktop alert | small each | Built 16 Dec 2026, not merged (branch `claude/containers-kiri-fd1964`): `Containers.cs` | Tested only by unit tests on sample output; not run live. On the test PC Docker Desktop is installed and stopped, and there is no Podman, Kiri or wslc. wslc's JSON fields come from its source, not from a run; whether listing wakes its session is not known. The plain engine in a WSL distribution is read only while the distribution runs | Erlend trying it with Docker Desktop running |
+| 1959C, 2100A, 2103C | A container's back end and front end, compose projects opened together | medium each | Not built | Until then a click on a container opens its shell in Windows Terminal, starting it first | Feature desktops (step 3 of 1942A) |
 | 2101B, 2104B, 2102B | Linux desktop helper (xrdp in WSL; Xfce, KDE, MATE); WSL desktop in Roda's remote desktop window | medium / small | Not built | Not found | "after step 2 of 1942A" (Roda's own remote desktop window, 1950A) |
 
 ### Section 3t: What the menu bar is for
@@ -975,7 +976,7 @@ Containers join the Machines menu (3l): start, stop, logs and a shell. Each cont
 
 | Card | What | Size | Source |
 |---|---|---|---|
-| 1953B | Roda reads whichever container programs are on the PC: Windows' own WSL containers (`wslc`), Docker (Docker Desktop, or the plain Docker engine in WSL) and Podman | small | Docker.DotNet (MIT); Microsoft's own interface for wslc |
+| 1953B | Roda reads whichever container programs are on the PC: Windows' own WSL containers (`wslc`), Docker (Docker Desktop, or the plain Docker engine in WSL), Podman and Kiri (added 16 Dec 2026, `INSPIRATION-VALUE.md` item 5) | small | Built 16 Dec 2026 without a library: the Docker Engine API over each program's named pipe (`dockerDesktopLinuxEngine`, `kiri`, `podman-machine-*`, `docker_engine` while dockerd runs), and the command lines' JSON for wslc and for Docker in a WSL distribution |
 | 1954A | A "Containers" section in the Machines menu, after WSL. When more than one container program is on the PC, each line is tagged with the program that runs it | small | - |
 | 1955C | Running containers show, with "Show stopped ones" at the end. The containers of one compose project are listed together under the project's name | small | - |
 | 1956A | A container program that is not running shows as stopped, with "Start Docker Desktop" or "Start Podman" | small | - |

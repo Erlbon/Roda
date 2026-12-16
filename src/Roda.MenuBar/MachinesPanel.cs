@@ -376,6 +376,7 @@ namespace Roda.MenuBar
                 Tag = _tag,
                 AtoZ = _atoZ,
                 ShowHidden = svc.Store.Data.ShowHidden,
+                ShowStoppedContainers = svc.Store.Data.ShowStoppedContainers,
                 HyperVManagerPresent = _managerPresent == true,
                 SpiceViewerFound = svc.Current.QemuMachines.Any(m => m.SpicePort > 0) && QemuFinder.FindSpiceViewer(svc.Current.Qemu) != null,
                 ProgramsFound = ClientPrograms.Several.Where(ClientPrograms.IsOnThisPc).Select(p => p.Id).ToHashSet(),
@@ -522,7 +523,16 @@ namespace Roda.MenuBar
             if (l.Machine != null) return MachineLine(l);
             if (l.Peer != null) return PeerLine(l);
             if (l.Incoming) return IncomingLine(l);
+            if (l.IsGroup) return GroupLine(l);
             return ToolLine(l, dark);
+        }
+
+        /// <summary>A compose project's name over its containers (1955C).</summary>
+        private static UIElement GroupLine(PanelLine l)
+        {
+            var text = new TextBlock { Text = l.Text, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 4, 0, 0) };
+            text.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            return Row(text, false);
         }
 
         /// <summary>A line of a box; one that can be pressed is lit under the pointer.</summary>
@@ -735,6 +745,8 @@ namespace Roda.MenuBar
                     var program = ClientPrograms.ById(programId);
                     MachinesMenu.Run(() => ClientPrograms.StartProgram(program), program.Name);
                     break;
+                case PanelTool.StartContainerProgram: MachinesMenu.Service.StartContainerProgram(programId); break;   // 1956A
+                case PanelTool.ToggleStoppedContainers: MachinesMenu.Service.Store.Update(d => d.ShowStoppedContainers = !d.ShowStoppedContainers); break;   // 1955C
             }
         }
 
@@ -771,7 +783,7 @@ namespace Roda.MenuBar
             var show = Pill(L("Show"), () => { _close(); _service.Connect(m); });
             show.Padding = new Thickness(10, 1, 10, 1);
             buttons.Children.Add(show);
-            string stopWord = m.State == MachineState.Starting || m.Kind == MachineKind.Wsl || m.Kind == MachineKind.Sandbox ? L("Stop") : L("Shut down");
+            string stopWord = m.State == MachineState.Starting || m.Kind == MachineKind.Wsl || m.Kind == MachineKind.Sandbox || m.Kind == MachineKind.Container ? L("Stop") : L("Shut down");
             var stop = Pill(stopWord, () =>
             {
                 _close();
@@ -809,6 +821,8 @@ namespace Roda.MenuBar
             if (m.IsConnected && m.Kind == MachineKind.Rdp) return tip + Environment.NewLine + L("Connected: click to show the window");
             if (m.IsConnected) return tip + Environment.NewLine + L("Connected: click to open another SSH session");
             if (m.IsRemote) return tip;
+            if (m.Kind == MachineKind.Container)
+                return $"{tip}, {m.Container.Image}" + Environment.NewLine + (m.State == MachineState.Running ? L("Click to open a shell in it") : L("Click to open a shell in it (starts it first)"));
             return tip + Environment.NewLine + (m.State == MachineState.Off || m.State == MachineState.Saved ? L("Click to connect (starts it first)") : L("Click to connect"));
         }
 

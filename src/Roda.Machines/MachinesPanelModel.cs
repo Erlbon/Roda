@@ -15,7 +15,7 @@ namespace Roda.Machines
     public enum LineButton { Files, Screen, Quadrum }
 
     /// <summary>A line of Tools that does something when clicked.</summary>
-    public enum PanelTool { SwitchOnWhpx, AllowHyperV, RodaQemu, QemuSettings, HyperVManager, RemoteDesktopSetup, IncomingHistory, Program }
+    public enum PanelTool { SwitchOnWhpx, AllowHyperV, RodaQemu, QemuSettings, HyperVManager, RemoteDesktopSetup, IncomingHistory, Program, StartContainerProgram, ToggleStoppedContainers }
 
     public sealed class PanelLine
     {
@@ -28,7 +28,11 @@ namespace Roda.Machines
         /// <summary>What a click on a tool line does; null on a note; on the Incoming Remote Desktop line it opens the setup window.</summary>
         public PanelTool? Tool { get; set; }
 
-        /// <summary>For <see cref="PanelTool.Program"/>: the <see cref="ClientProgram.Id"/> it starts.</summary>
+        /// <summary>A compose project's name over its containers (1955C).</summary>
+        public bool IsGroup { get; set; }
+
+        /// <summary>For <see cref="PanelTool.Program"/>: the <see cref="ClientProgram.Id"/> it starts; for
+        /// <see cref="PanelTool.StartContainerProgram"/>: the container program's name.</summary>
         public string ProgramId { get; set; }
 
         /// <summary>A line that mends something (drawn to be noticed).</summary>
@@ -100,6 +104,9 @@ namespace Roda.Machines
 
         public bool ShowHidden { get; set; }
 
+        /// <summary>1955C: stopped containers show too.</summary>
+        public bool ShowStoppedContainers { get; set; }
+
         /// <summary>A SPICE viewer is on this PC (a file check, so the caller makes it).</summary>
         public bool SpiceViewerFound { get; set; }
 
@@ -133,12 +140,15 @@ namespace Roda.Machines
 
             var tailnet = snap.TailscalePeers;
             TailscalePeer PeerOf(Machine m) => m.IsRemoteComputer && tailnet != null ? tailnet.FirstOrDefault(p => p.Matches(m.Remote?.Address)) : null;
+            // 1954A: a container's line names its program only when there is more than one on the PC
+            bool tagPrograms = snap.ContainerPrograms.Count > 1;
             PanelLine Line(Machine m)
             {
+                string markOf = m.Kind == MachineKind.Container && !tagPrograms ? null : MarkOf(m);
                 var line = new PanelLine
                 {
                     Machine = m,
-                    Marks = MarkOf(m) is string mark ? new List<string> { mark } : new List<string>(),
+                    Marks = markOf is string mark ? new List<string> { mark } : new List<string>(),
                     HasDot = !m.IsRemote || m.IsConnected,
                     Buttons = ButtonsOf(m, q.SpiceViewerFound),
                 };
@@ -165,7 +175,10 @@ namespace Roda.Machines
             }
 
             var vms = shown.Where(m => !m.IsRemote && !IsContainer(m) && Matches(m)).ToList();
-            var containers = shown.Where(m => IsContainer(m) && Matches(m)).ToList();
+            var containers = shown.Where(m => IsContainer(m) && Matches(m)).OrderBy(m => m.DisplayName, StringComparer.CurrentCultureIgnoreCase).ToList();
+            // 1955C: running containers, the stopped ones behind "Show stopped ones (n)"
+            int stopped = containers.Count(m => m.Kind == MachineKind.Container && !IsUp(m));
+            if (!q.ShowStoppedContainers) containers = containers.Where(m => m.Kind != MachineKind.Container || IsUp(m)).ToList();
             var outgoing = shown.Where(m => m.IsRemote && m.Kind != MachineKind.FileServer && Matches(m)).ToList();
             var fileServers = shown.Where(m => m.Kind == MachineKind.FileServer && Matches(m)).ToList();
 
@@ -185,7 +198,8 @@ namespace Roda.Machines
             else
             {
                 if (vms.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.VirtualMachines, Heading = HeadingOf(PanelBoxKind.VirtualMachines), Lines = vms.Select(Line).ToList() });
-                if (containers.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Containers, Heading = HeadingOf(PanelBoxKind.Containers), Lines = containers.Select(Line).ToList() });
+                var containerLines = ContainerLines(containers, Line, snap.ContainerPrograms, narrowed, stopped, q.ShowStoppedContainers);
+                if (containerLines.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Containers, Heading = HeadingOf(PanelBoxKind.Containers), Lines = containerLines });
                 if (outgoing.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Outgoing, Heading = HeadingOf(PanelBoxKind.Outgoing), Lines = outgoing.Select(Line).ToList() });
                 if (fileServers.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.FileServers, Heading = HeadingOf(PanelBoxKind.FileServers), Lines = fileServers.Select(Line).ToList() });
                 if (peerLines.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tailscale, Heading = HeadingOf(PanelBoxKind.Tailscale), Lines = peerLines });
@@ -198,8 +212,9 @@ namespace Roda.Machines
 
             if (!narrowed)
             {
-                // 2972B: a machine is in the band while it runs, and always while it is pinned (remote computers cannot be pinned)
-                view.Band = shown.Where(m => !m.IsRemote && (IsUp(m) || data.Pinned.Contains(m.Id))).ToList();
+                // 2972B: a machine is in the band while it runs, and always while it is pinned (remote computers cannot be
+                // pinned); a container only while pinned, as a compose project alone can run a dozen
+                view.Band = shown.Where(m => !m.IsRemote && ((IsUp(m) && m.Kind != MachineKind.Container) || data.Pinned.Contains(m.Id))).ToList();
                 var tools = ToolLines(snap, q.HyperVManagerPresent, q.ProgramsFound);
                 if (tools.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tools, Heading = HeadingOf(PanelBoxKind.Tools), Lines = tools });
             }
@@ -211,6 +226,26 @@ namespace Roda.Machines
                                   : $"{l.Text}/{l.On}")) + "|" + string.Join(",", view.Boxes.Where(b => b.Folded).Select(b => b.Kind)) +
                 $"||{string.Join(",", view.Band.Select(m => m.Id + m.State))}||{view.HiddenCount}/{q.ShowHidden}";
             return view;
+        }
+
+        /// <summary>The Containers box (1954A-1956A): WSL 1 distributions and containers on their own, then each compose
+        /// project's containers under its name; a program that is not running, with Start; "Show stopped ones" last.</summary>
+        private static List<PanelLine> ContainerLines(List<Machine> containers, Func<Machine, PanelLine> line, List<ContainerProgram> programs, bool narrowed, int stopped, bool showStopped)
+        {
+            var lines = containers.Where(m => m.Container?.Project == null).Select(line).ToList();
+            foreach (var project in containers.Where(m => m.Container?.Project != null).GroupBy(m => m.Container.Project).OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
+            {
+                lines.Add(new PanelLine { Text = project.Key, IsGroup = true });
+                lines.AddRange(project.Select(line));
+            }
+            if (narrowed) return lines;
+            foreach (var p in programs.Where(p => !p.Running && p.StartExe != null))
+            {
+                lines.Add(new PanelLine { Text = L("{0}: stopped", p.Name) });
+                lines.Add(new PanelLine { Text = L("Start {0}", p.Name), Tool = PanelTool.StartContainerProgram, ProgramId = p.Name });
+            }
+            if (stopped > 0) lines.Add(new PanelLine { Text = showStopped ? L("Hide stopped ones") : L("Show stopped ones ({0})", stopped), Tool = PanelTool.ToggleStoppedContainers });
+            return lines;
         }
 
         /// <summary>Windows' Remote Desktop and what Roda itself serves, read only in this slice.</summary>
@@ -307,8 +342,8 @@ namespace Roda.Machines
             return lines;
         }
 
-        /// <summary>WSL 1 is not a virtual machine: it sits with the containers (2928A).</summary>
-        public static bool IsContainer(Machine m) => m.Kind == MachineKind.Wsl && m.WslVersion == 1;
+        /// <summary>A container, and WSL 1, which is not a virtual machine: it sits with the containers (2928A).</summary>
+        public static bool IsContainer(Machine m) => m.Kind == MachineKind.Container || (m.Kind == MachineKind.Wsl && m.WslVersion == 1);
 
         /// <summary>The small mark after a machine's name: its engine or protocol. Windows Sandbox is named by its line.</summary>
         public static string MarkOf(Machine m) => m.Kind switch
@@ -321,6 +356,7 @@ namespace Roda.Machines
             MachineKind.Vnc => "VNC",
             MachineKind.Quadrum => "Quadrum",
             MachineKind.TailRemote => "TailRemote",
+            MachineKind.Container => m.Engine,
             MachineKind.Database or MachineKind.FileServer or MachineKind.Ica => ServerProtocols.Mark(m.Remote?.Protocol),
             _ => null,
         };

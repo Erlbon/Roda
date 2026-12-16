@@ -27,6 +27,12 @@ namespace Roda.Machines
 
         public bool ShowHidden { get; set; }
 
+        /// <summary>1955C: stopped containers show too ("Show stopped ones").</summary>
+        public bool ShowStoppedContainers { get; set; }
+
+        /// <summary>1957A: the one alert about Docker Desktop's own updates has been given.</summary>
+        public bool DockerDesktopNoted { get; set; }
+
         /// <summary>QEMU machine folders added from elsewhere (2631A; the menu line that added them went with 2916); those in
         /// C:\Roda\Machines are found by themselves.</summary>
         public List<string> QemuFolders { get; set; } = new List<string>();
