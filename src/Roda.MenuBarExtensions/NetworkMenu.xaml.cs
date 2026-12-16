@@ -274,13 +274,13 @@ namespace Roda.MenuBarExtensions
                     Tag = w,
                     Margin = new Thickness(6, 0, 0, 0),
                     ToolTip = $"ipconfig /release and /renew for {w.ConnectionName}",
-                    Style = (Style)FindResource(w.NoAddress ? "NetButtonHot" : "NetButton")
+                    Style = (Style)FindResource(w.NoAddress ? "FlyoutButtonHot" : "FlyoutButton")
                 };
                 renew.Click += RenewWired_Click;
                 DockPanel.SetDock(renew, Dock.Right);
                 row.Children.Add(renew);
                 TextBlock t = new TextBlock { Text = w.Line, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-                t.SetResourceReference(TextBlock.ForegroundProperty, "SearchResultText");
+                t.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
                 t.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
                 row.Children.Add(t);
                 wiredList.Children.Add(row);
@@ -304,7 +304,7 @@ namespace Roda.MenuBarExtensions
             if (ok && _wifi.Connected && _wifi.Link != null)
             {
                 wifiLinkText.Text = _wifi.Name + ": " + (_wifi.Link.Address ?? "no address") + (_wifi.Link.SelfAssigned ? " (the router did not answer)" : "");
-                btnRenewWifi.Style = (Style)FindResource(_wifi.Link.NoAddress ? "NetButtonHot" : "NetButton");
+                btnRenewWifi.Style = (Style)FindResource(_wifi.Link.NoAddress ? "FlyoutButtonHot" : "FlyoutButton");
                 wifiLinkRow.Visibility = Visibility.Visible;
             }
             else wifiLinkRow.Visibility = Visibility.Collapsed;

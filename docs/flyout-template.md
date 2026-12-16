@@ -2,8 +2,8 @@
 
 Status: decided (3150A to 3155A, every answer A, 16 Dec 2026) and approved to build ("Accept, build it", after the
 mockup `flyouts.html`, drawn from the real menus). Written as a draft by another thread; the lines marked [Q] are the
-decided answers. Built so far (step 1 of the order of work): `FlyoutFrame`, `FlyoutRow` and `FlyoutButton` in
-`Roda.Common`, and Bluetooth moved onto them. Every other flyout is still to move.
+decided answers. Built so far (steps 1 and 2 of the order of work): `FlyoutFrame`, `FlyoutTitleStrip`, `FlyoutRow` and `FlyoutButton` in
+`Roda.Common`, and Bluetooth, Volume, Brightness, Mouse and keyboard, Network (Wi-Fi) and Keyboard layout moved onto them; the Screen grabber (a real menu of items) has the title strip only. Still to move: Clipboard, Power, Theme choice, Clock card, Search, the right-click menus.
 
 **Where this differs from the draft's "The box" below:** the box round a menu-hosted flyout is the one the theme's popup
 already draws (`SubMenuBorderTop` and `SubMenuBorder`, with the cut feet, the double line and the shadow). Drawing a second

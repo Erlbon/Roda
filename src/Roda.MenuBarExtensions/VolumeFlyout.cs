@@ -151,8 +151,10 @@ namespace Roda.MenuBarExtensions
         public VolumeFlyout(FrameworkElement target, AudioService svc)
         {
             _svc = svc;
-            // 2881A (13 Dec 2026): cut corners (6 px) and top thin double line, like Roda's menus and panels.
-            var frame = new DecoBorder { Padding = new Thickness(12), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), RuleEdge = Dock.Top, Child = _body, MinWidth = 300 };
+            // 2881A (13 Dec 2026): cut feet (6 px) and top thin double line, like Roda's menus and panels; the inside is the flyout template (3150A-3155A)
+            _body.Margin = new Thickness(12);
+            var inside = new FlyoutFrame { IconData = StatusIcons.VolumePath(VolumeState.Full), Title = "Volume", ShowClose = true, Body = _body };
+            var frame = new DecoBorder { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(0, 0, 6, 6), RuleEdge = Dock.Top, Child = inside };
             frame.SetResourceReference(Border.BackgroundProperty, "RodaBarPanel");
             frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             frame.SetResourceReference(DecoBorder.RuleProperty, "RodaBarLine");
@@ -222,11 +224,6 @@ namespace Roda.MenuBarExtensions
             _body.Children.Clear();
             _rows.Clear();
             _signature = null;
-
-            // 3150A: the title strip, across the frame's padding
-            FrameworkElement title = FlyoutTitle.Create("Volume", "RodaBarPanel", "RodaBarText");
-            title.Margin = new Thickness(-12, -12, -12, 8);
-            _body.Children.Add(title);
 
             // 1. the speaker button, the stepped edge with a needle, the percent (2701A, 2707A)
             _masterIcon = SpeakerIcon(22);
@@ -302,7 +299,7 @@ namespace Roda.MenuBarExtensions
         {
             var list = _svc.Programs();
             _signature = Signature(list);
-            var section = new StackPanel { Margin = new Thickness(0, 0, list.Count > 4 ? 14 : 0, 0) };   // room for the scroll bar
+            var section = new StackPanel();
             var sep = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Margin = new Thickness(0, 4, 0, 2) };
             sep.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             _body.Children.Add(sep);
@@ -356,11 +353,7 @@ namespace Roda.MenuBarExtensions
                 section.Children.Add(grid);
                 if (_speakerOpen.Contains(key)) section.Children.Add(BuildProgramSpeakers(info));
             }
-            _body.Children.Add(new ScrollViewer
-            {
-                Content = section, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                MaxHeight = 4 * RowHeight + 8
-            });
+            _body.Children.Add(section);   // 3154A: no scroll bar of its own; the frame's body scrolls
         }
 
         /// <summary>Per-program speaker (887, experimental): the unofficial Windows call, hidden when Windows refuses.</summary>

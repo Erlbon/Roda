@@ -15,7 +15,7 @@ namespace Roda.MenuBarExtensions
 {
     public sealed class BrightnessFlyout : UserControl
     {
-        private readonly StackPanel _rows = new StackPanel { Width = 300, MinHeight = 60 };
+        private readonly StackPanel _rows = new StackPanel { MinHeight = 60 };
         private readonly Dictionary<string, int> _pending = new Dictionary<string, int>();
         private readonly DispatcherTimer _wait;
         private bool _filling;
@@ -26,8 +26,13 @@ namespace Roda.MenuBarExtensions
         public BrightnessFlyout()
         {
             Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("RodaControls.xaml", UriKind.Relative) });
-            _rows.SetResourceReference(Panel.BackgroundProperty, "SearchResultBackground1");
-            Content = new StackPanel { Children = { FlyoutTitle.Create("Brightness", "SearchTitleBackground", "SearchTitleText"), _rows } };   // 3150A
+            Content = new Roda.Common.FlyoutFrame
+            {
+                IconData = "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 2.5v2.5 M12 19v2.5 M2.5 12H5 M19 12h2.5 M5.3 5.3l1.8 1.8 M16.9 16.9l1.8 1.8 M5.3 18.7l1.8-1.8 M16.9 7.1l1.8-1.8",
+                Title = "Brightness",
+                ShowClose = true,
+                Body = _rows,
+            };
             _wait = new DispatcherTimer(TimeSpan.FromMilliseconds(350), DispatcherPriority.Background, (s, e) => Write(), Dispatcher) { IsEnabled = false };
         }
 
@@ -48,10 +53,10 @@ namespace Roda.MenuBarExtensions
         private FrameworkElement Row(string title, int percent, List<string> ids)
         {
             var name = new TextBlock { Text = title, Margin = new Thickness(0, 0, 0, 4) };
-            name.SetResourceReference(TextBlock.ForegroundProperty, "SearchResultText");
+            name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             name.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
             var value = new TextBlock { Text = percent + " %", Width = 42, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            value.SetResourceReference(TextBlock.ForegroundProperty, "SearchResultSubtext");
+            value.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             value.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
             var slider = new Slider { Minimum = 0, Maximum = 100, Value = percent, VerticalAlignment = VerticalAlignment.Center };
             slider.SetResourceReference(StyleProperty, "SpeedSlider");

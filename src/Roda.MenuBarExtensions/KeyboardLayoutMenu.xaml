@@ -36,140 +36,85 @@
                            TextAlignment="Center" />
                 </StackPanel>
             </MenuItem.Header>
-            <DockPanel><!-- 2360A (7 Dec 2026): the action centre's width from PanelColumn (was 440) -->
-                <StackPanel DockPanel.Dock="Top"
-                            Background="{DynamicResource ResourceKey=SearchTitleBackground}">
-                    <TextBlock Margin="15,12,15,2"
-                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
-                               FontSize="{DynamicResource ResourceKey=LargeFontSize}"
-                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                               Text="Keyboard layout" />
-                    <TextBlock Name="currentText"
-                               Margin="15,0,15,8"
-                               TextWrapping="Wrap"
-                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
-                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
-                    <deco:DecoBorder Background="{DynamicResource ResourceKey=SearchResultBackground1}"
-                                     CornerRadius="4"
-                                     Margin="15,0,15,12"
-                                     Padding="7,2,4,2">
+            <!-- 3150A to 3155A (16 Dec 2026): the one flyout template. The list scrolls itself (it is virtualised), so the frame does not. -->
+            <deco:FlyoutFrame IconData="M3.5,6.5 H20.5 Q21.5,6.5 21.5,7.5 V17.5 Q21.5,18.5 20.5,18.5 H3.5 Q2.5,18.5 2.5,17.5 V7.5 Q2.5,6.5 3.5,6.5 Z M6,10 h.5 M9,10 h.5 M12,10 h.5 M15,10 h.5 M18,10 h.5 M7.5,12.5 h.5 M10.5,12.5 h.5 M13.5,12.5 h.5 M16.5,12.5 h.5 M8,15.5 H16" Title="Keyboard layout" ShowClose="True" ScrollBody="False">
+                <DockPanel>
+                    <TextBlock Name="currentText" DockPanel.Dock="Top" Margin="14,9,14,0" TextWrapping="Wrap" FontSize="12"
+                               Foreground="{DynamicResource RodaBarMuted}" FontFamily="{DynamicResource GlobalFontFamily}" />
+                    <deco:DecoBorder DockPanel.Dock="Top" Background="{DynamicResource RodaBarBack}" BorderBrush="{DynamicResource RodaBarLine}"
+                                     BorderThickness="1" CornerRadius="4" Margin="14,8,14,8" Padding="7,2,4,2">
                         <DockPanel>
-                            <Button Style="{StaticResource SearchTextBoxClearButton}"
-                                    DockPanel.Dock="Right"
-                                    AutomationProperties.Name="Clear search"
-                                    Name="btnClearSearch"
-                                    ToolTip="Clear the search"
-                                    Click="btnClearSearch_Click" />
+                            <Button Style="{StaticResource SearchTextBoxClearButton}" DockPanel.Dock="Right" AutomationProperties.Name="Clear search"
+                                    Name="btnClearSearch" ToolTip="Clear the search" Click="btnClearSearch_Click" />
                             <Grid>
-                                <TextBlock Name="searchHint"
-                                           IsHitTestVisible="False"
-                                           Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
-                                           FontSize="{DynamicResource ResourceKey=LargeFontSize}"
-                                           FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                                <TextBlock Name="searchHint" IsHitTestVisible="False" Foreground="{DynamicResource RodaBarMuted}"
+                                           FontSize="{DynamicResource LargeFontSize}" FontFamily="{DynamicResource GlobalFontFamily}"
                                            Text="Search: name, language or code" />
-                                <TextBox Style="{StaticResource SearchTextBox}"
-                                         Width="Auto"
-                                         Background="Transparent"
-                                         Name="searchStr"
-                                         GotKeyboardFocus="searchStr_GotKeyboardFocus"
-                                         TextChanged="searchStr_TextChanged"
+                                <TextBox Style="{StaticResource SearchTextBox}" Width="Auto" Background="Transparent" Name="searchStr"
+                                         GotKeyboardFocus="searchStr_GotKeyboardFocus" TextChanged="searchStr_TextChanged"
                                          PreviewKeyDown="searchStr_PreviewKeyDown" />
                             </Grid>
                         </DockPanel>
                     </deco:DecoBorder>
-                </StackPanel>
-                <TextBlock Name="statusText"
-                           DockPanel.Dock="Bottom"
-                           Visibility="Collapsed"
-                           TextWrapping="Wrap"
-                           Padding="15,8,15,8"
-                           Background="{DynamicResource ResourceKey=SearchTitleBackground}"
-                           Foreground="{DynamicResource ResourceKey=SearchTitleText}"
-                           FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
-                <ListView Name="lstLayouts"
-                          BorderThickness="0"
-                          Background="{DynamicResource ResourceKey=SearchResultBackground1}"
-                          MaxHeight="440"
-                          Margin="-1"
-                          AlternationCount="2"
-                          Focusable="False"
-                          VirtualizingStackPanel.IsVirtualizing="True"
-                          VirtualizingStackPanel.VirtualizationMode="Recycling"
-                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListView.ItemContainerStyle>
-                        <Style TargetType="ListViewItem">
-                            <Setter Property="Focusable" Value="False" />
-                            <Setter Property="Cursor" Value="Hand" />
-                            <Setter Property="ToolTip" Value="Click to switch to this layout" />
-                            <EventSetter Event="PreviewMouseLeftButtonUp" Handler="LayoutItem_Click" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="{x:Type ListViewItem}">
-                                        <Border Name="Bd"
-                                                Background="{TemplateBinding Background}"
-                                                Padding="15,5,15,5">
-                                            <ContentPresenter />
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ResourceKey=SearchResultHover}" />
-                                            </Trigger>
-                                            <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ResourceKey=SearchResultHover}" />
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                            <Style.Triggers>
-                                <Trigger Property="ItemsControl.AlternationIndex" Value="0">
-                                    <Setter Property="Background" Value="{DynamicResource ResourceKey=SearchResultBackground0}" />
-                                </Trigger>
-                                <Trigger Property="ItemsControl.AlternationIndex" Value="1">
-                                    <Setter Property="Background" Value="{DynamicResource ResourceKey=SearchResultBackground1}" />
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ListView.ItemContainerStyle>
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel>
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right"
-                                               Margin="8,0,0,0"
-                                               Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
-                                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                               Text="{Binding ShortLabel}" />
-                                    <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultText}"
-                                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                               FontSize="{DynamicResource ResourceKey=LargeFontSize}"
-                                               TextTrimming="CharacterEllipsis"
-                                               Text="{Binding Name}" />
-                                </DockPanel>
-                                <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
-                                           FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                           TextTrimming="CharacterEllipsis"
-                                           Text="{Binding Details}" />
-                                <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
-                                           FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                           FontStyle="Italic"
-                                           TextWrapping="Wrap"
-                                           Text="{Binding Note}">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding HasNote}" Value="False">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-            </DockPanel>
+                    <TextBlock Name="statusText" DockPanel.Dock="Bottom" Visibility="Collapsed" TextWrapping="Wrap" Padding="14,8,14,8" FontSize="12"
+                               Foreground="{DynamicResource RodaBarMuted}" FontFamily="{DynamicResource GlobalFontFamily}" />
+                    <ListView Name="lstLayouts" BorderThickness="0" Background="Transparent" Focusable="False"
+                              VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="Focusable" Value="False" />
+                                <Setter Property="Cursor" Value="Hand" />
+                                <Setter Property="ToolTip" Value="Click to switch to this layout" />
+                                <EventSetter Event="PreviewMouseLeftButtonUp" Handler="LayoutItem_Click" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="{x:Type ListViewItem}">
+                                            <Border Name="Bd" Background="Transparent" Padding="14,6,14,6" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource RodaBarLine}">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RodaBarRise}" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RodaBarRise}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" FontSize="12" Foreground="{DynamicResource RodaBarMuted}"
+                                                   FontFamily="{DynamicResource GlobalFontFamily}" Text="{Binding ShortLabel}" />
+                                        <TextBlock Foreground="{DynamicResource RodaBarText}" FontFamily="{DynamicResource GlobalFontFamily}" FontSize="13"
+                                                   TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                    </DockPanel>
+                                    <TextBlock Foreground="{DynamicResource RodaBarMuted}" FontFamily="{DynamicResource GlobalFontFamily}" FontSize="12"
+                                               TextTrimming="CharacterEllipsis" Text="{Binding Details}" />
+                                    <TextBlock Foreground="{DynamicResource RodaBarMuted}" FontFamily="{DynamicResource GlobalFontFamily}" FontSize="12"
+                                               FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Note}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasNote}" Value="False">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </DockPanel>
+            </deco:FlyoutFrame>
         </MenuItem>
     </Menu>
 </UserControl>

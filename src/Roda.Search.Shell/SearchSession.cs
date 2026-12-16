@@ -13,8 +13,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
-// Spoke-Indago has a RecycleBin of its own (its delete step); the typed "empty recycle bin" (900) is Roda.Common's
-using RecycleBin = Roda.Common.RecycleBin;
 
 namespace Roda.Search.Shell
 {

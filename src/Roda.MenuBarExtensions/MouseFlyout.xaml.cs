@@ -79,9 +79,9 @@ namespace Roda.MenuBarExtensions
             block.Children.Add(head);
 
             var meter = new Border { Height = 6, Margin = new Thickness(0, 5, 0, 6), HorizontalAlignment = HorizontalAlignment.Stretch };
-            meter.SetResourceReference(Border.BackgroundProperty, "SearchResultBackground0");
+            meter.SetResourceReference(Border.BackgroundProperty, "RodaBarLine");
             var fill = new Border { HorizontalAlignment = HorizontalAlignment.Left, Opacity = d.Online ? 1 : 0.4 };
-            fill.SetResourceReference(Border.BackgroundProperty, "SearchResultText");
+            fill.SetResourceReference(Border.BackgroundProperty, "RodaBarText");
             meter.Child = fill;
             meter.SizeChanged += (s, e) => fill.Width = e.NewSize.Width * (pct ?? 0) / 100.0;
             block.Children.Add(meter);
@@ -187,7 +187,7 @@ namespace Roda.MenuBarExtensions
         private static TextBlock Line(string text, bool quiet, bool wrap = false)
         {
             var t = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap };
-            t.SetResourceReference(TextBlock.ForegroundProperty, quiet ? "SearchResultSubtext" : "SearchResultText");
+            t.SetResourceReference(TextBlock.ForegroundProperty, quiet ? "RodaBarMuted" : "RodaBarText");
             t.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
             return t;
         }
