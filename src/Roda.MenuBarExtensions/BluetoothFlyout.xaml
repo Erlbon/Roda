@@ -3,29 +3,23 @@
      (to pair a new device). A deliberate switch, so a stray click does not drop a Bluetooth mouse. The desktop build only. -->
 <UserControl x:Class="Roda.MenuBarExtensions.BluetoothFlyout"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="RodaControls.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Flyout.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
-    <DockPanel Width="300">
-        <StackPanel DockPanel.Dock="Top" Background="{DynamicResource ResourceKey=SearchTitleBackground}">
-            <DockPanel Margin="15,12,15,10">
-                <CheckBox x:Name="radioSwitch" DockPanel.Dock="Right" Style="{StaticResource RodaSwitch}" VerticalAlignment="Center"
-                          Click="RadioSwitch_Click" AutomationProperties.Name="Bluetooth" />
-                <TextBlock Foreground="{DynamicResource ResourceKey=SearchTitleText}"
-                           FontSize="{DynamicResource ResourceKey=LargeFontSize}"
-                           FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                           Text="Bluetooth" />
-            </DockPanel>
-        </StackPanel>
-        <StackPanel DockPanel.Dock="Bottom" Background="{DynamicResource ResourceKey=SearchTitleBackground}">
-            <Button Margin="15,8,15,10" HorizontalAlignment="Left" Padding="12,4" Content="Open Windows' Bluetooth settings"
-                    Click="Settings_Click" />
-        </StackPanel>
-        <StackPanel x:Name="deviceList" Background="{DynamicResource ResourceKey=SearchResultBackground1}" MinHeight="40" />
-    </DockPanel>
+    <deco:FlyoutFrame IconData="M7 8l10 8-5 4V4l5 4-10 8" Title="Bluetooth">
+        <deco:FlyoutFrame.TitleEnd>
+            <CheckBox x:Name="radioSwitch" Style="{StaticResource RodaSwitch}" Click="RadioSwitch_Click" AutomationProperties.Name="Bluetooth" />
+        </deco:FlyoutFrame.TitleEnd>
+        <deco:FlyoutFrame.Foot>
+            <Button Style="{StaticResource FlyoutButton}" HorizontalAlignment="Left" Content="Open Windows' Bluetooth settings" Click="Settings_Click" />
+        </deco:FlyoutFrame.Foot>
+        <StackPanel x:Name="deviceList" />
+    </deco:FlyoutFrame>
 </UserControl>
