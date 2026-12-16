@@ -1,0 +1,185 @@
+// Roda addition (new file, 16 Dec 2026, cards 3210A and 3211A). Licensed under the Apache License 2.0. Desktop build only.
+// The Startup list: what starts by itself on this PC, read by Spoke-Vigil. It opens on what to look at, worst first,
+// with filter buttons by kind; "Looks fine" is hidden until the box is ticked and the count says how many are hidden.
+// "Keep" (3214B) is tied to the entry and its file. Not built yet: Turn off (3212B), the administrator button (3216A).
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Roda.ActionCentre;
+using Roda.Common.Localization;
+
+namespace Roda
+{
+    public partial class StartupWindow : Window
+    {
+        private static StartupWindow _open;
+
+        private readonly StartupKeepStore _keep = StartupKeepStore.Default();
+        private readonly ListView _list = new ListView();
+        private readonly CheckBox _showFine = new CheckBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+        private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+        private readonly Button _keepButton;
+        private readonly List<Button> _filters = new List<Button>();
+
+        private StartupListResult _result = new StartupListResult();
+        private StartupKind? _kind;
+
+        public static void ShowOne()
+        {
+            if (_open != null)
+            {
+                _open.Activate();
+                return;
+            }
+            _open = new StartupWindow();
+            _open.Closed += (s, e) => _open = null;
+            _open.Show();
+            _open.Activate();
+        }
+
+        private StartupWindow()
+        {
+            InitializeComponent();
+            Title = Text("Startup programs");
+            _keepButton = Btn("Keep", KeepSelected);
+            _keepButton.IsEnabled = false;
+            Build();
+            Reload();
+        }
+
+        private static string Text(string english) => AutoTranslate.Text(english);
+
+        private Button Btn(string english, Action click)
+        {
+            var b = new Button { Content = Text(english), Style = (Style)FindResource("RodaButtonStyle"), Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(10, 3, 10, 3) };
+            b.Click += (s, e) => click();
+            return b;
+        }
+
+        private void Build()
+        {
+            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            var close = Btn("Close", Close);
+            DockPanel.SetDock(close, Dock.Right);
+            head.Children.Add(close);
+            head.Children.Add(new TextBlock { Text = Text("Startup programs"), FontWeight = FontWeights.Bold, FontSize = 20, VerticalAlignment = VerticalAlignment.Center });
+            DockPanel.SetDock(head, Dock.Top);
+            root.Children.Add(head);
+
+            var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+            AddFilter(bar, "All", null);
+            AddFilter(bar, "Programs", StartupKind.Programs);
+            AddFilter(bar, "Services and drivers", StartupKind.ServicesAndDrivers);
+            AddFilter(bar, "Scheduled tasks", StartupKind.ScheduledTasks);
+            AddFilter(bar, "Browsers", StartupKind.Browsers);
+            AddFilter(bar, "Proxy and hosts", StartupKind.ProxyAndHosts);
+            bar.Children.Add(_showFine);
+            _showFine.Checked += (s, e) => Fill();
+            _showFine.Unchecked += (s, e) => Fill();
+            DockPanel.SetDock(bar, Dock.Top);
+            root.Children.Add(bar);
+
+            var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            actions.Children.Add(_keepButton);
+            actions.Children.Add(Btn("Check again", Reload));
+            DockPanel.SetDock(actions, Dock.Bottom);
+            root.Children.Add(actions);
+
+            _status.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
+            DockPanel.SetDock(_status, Dock.Bottom);
+            root.Children.Add(_status);
+
+            var grid = new GridView();
+            AddColumn(grid, "Mark", 100, nameof(Row.MarkText));
+            AddColumn(grid, "Name", 220, nameof(Row.Name));
+            AddColumn(grid, "Where", 260, nameof(Row.Where));
+            AddColumn(grid, "Why", 460, nameof(Row.Reason));
+            _list.View = grid;
+            _list.SelectionChanged += (s, e) => _keepButton.IsEnabled = _list.SelectedItem is Row r && r.Item.Mark != "Known";
+            root.Children.Add(_list);
+
+            SelectFilter(0);
+        }
+
+        private void AddColumn(GridView grid, string english, double width, string path) =>
+            grid.Columns.Add(new GridViewColumn { Header = Text(english), Width = width, DisplayMemberBinding = new System.Windows.Data.Binding(path) });
+
+        private void AddFilter(Panel bar, string english, StartupKind? kind)
+        {
+            int index = _filters.Count;
+            var b = Btn(english, () => { _kind = kind; SelectFilter(index); Fill(); });
+            _filters.Add(b);
+            bar.Children.Add(b);
+        }
+
+        private void SelectFilter(int index)
+        {
+            for (int i = 0; i < _filters.Count; i++) _filters[i].FontWeight = i == index ? FontWeights.Bold : FontWeights.Normal;
+        }
+
+        private void Reload()
+        {
+            _status.Text = Text("Reading what starts by itself...");
+            _keepButton.IsEnabled = false;
+            Task.Run(() => StartupList.Read(_keep)).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (t.IsFaulted)
+                {
+                    _status.Text = Text("The list could not be read: ") + t.Exception.GetBaseException().Message;
+                    return;
+                }
+                _result = t.Result;
+                Fill();
+            })));
+        }
+
+        private void Fill()
+        {
+            var inKind = _result.Items.Where(i => _kind == null || i.Kind == _kind).ToList();
+            int fine = inKind.Count(i => i.LooksFine);
+            _showFine.Content = Text("Show \"Looks fine\" too") + " (" + fine + ")";
+            _list.ItemsSource = inKind.Where(i => _showFine.IsChecked == true || !i.LooksFine).Select(i => new Row(i)).ToList();
+            var notes = string.Join(" ", _result.Notes);
+            _status.Text = notes;
+        }
+
+        private void KeepSelected()
+        {
+            if (!(_list.SelectedItem is Row r)) return;
+            _keep.Keep(r.Item.Id, r.Item.Where);
+            Reload();
+        }
+
+        private sealed class Row
+        {
+            public Row(StartupListItem item) { Item = item; }
+            public StartupListItem Item { get; }
+            public string MarkText => AutoTranslate.Text(Item.Mark == "Suspicious" ? "Suspicious" : Item.Mark == "LookAtThis" ? "Look at this" : Item.Mark == "Known" ? "Kept" : "Looks fine");
+            public string Name => Item.Name;
+            public string Where => Item.Where;
+            public string Reason => Item.Reason;
+        }
+
+        private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                Close();
+            }
+        }
+
+        private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is System.Windows.Controls.Border)
+            {
+                try { DragMove(); } catch (InvalidOperationException) { }
+            }
+        }
+    }
+}

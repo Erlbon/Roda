@@ -1,0 +1,135 @@
+// Roda addition (new file, 16 Dec 2026, cards 3210A-3216A). Licensed under the Apache License 2.0.
+// What the Startup list window shows: Spoke-Vigil's startup check on this PC, every entry (3211A), with the entries the
+// user kept marked Known (3214B). Vigil only reads; Roda keeps the list of kept entries. Never in RodaPE.
+#if !RODAPE
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Roda.Common.Localization;
+using Roda.Places;
+using Spoke.Vigil;
+
+namespace Roda.ActionCentre
+{
+    public enum StartupKind { Programs, ServicesAndDrivers, ScheduledTasks, Browsers, ProxyAndHosts }
+
+    /// <summary>One row of the Startup list window.</summary>
+    public sealed class StartupListItem
+    {
+        public string Id { get; init; }
+        public StartupKind Kind { get; init; }
+        public string Mark { get; init; }
+        public string Name { get; init; }
+        public string Where { get; init; }
+        public string Reason { get; init; }
+        public bool ChangedSinceKept { get; init; }
+
+        public bool LooksFine => Mark == "LooksFine" || Mark == "Known";
+        public int Rank => Mark == "Suspicious" ? 0 : Mark == "LookAtThis" ? 1 : Mark == "LooksFine" ? 2 : 3;
+    }
+
+    public sealed class StartupListResult
+    {
+        public List<StartupListItem> Items { get; init; } = new List<StartupListItem>();
+        public List<string> Notes { get; init; } = new List<string>();
+    }
+
+    /// <summary>"Keep" (3214B): tied to the entry's id and to the file it starts (path, size, date).</summary>
+    public sealed class StartupKeepStore
+    {
+        public sealed class Kept { public string Id { get; set; } public string Fingerprint { get; set; } }
+
+        private readonly string _path;
+        private readonly Func<string, string> _fingerprint;
+        private List<Kept> _kept = new List<Kept>();
+
+        public StartupKeepStore(string path, Func<string, string> fingerprint)
+        {
+            _path = path;
+            _fingerprint = fingerprint;
+            if (File.Exists(path))
+            {
+                try { _kept = JsonSerializer.Deserialize<List<Kept>>(File.ReadAllText(path)) ?? new List<Kept>(); }
+                catch (JsonException) { _kept = new List<Kept>(); }
+            }
+        }
+
+        public static StartupKeepStore Default() =>
+            new StartupKeepStore(RodaFolder.InLocalData("StartupKept.json"), FileFingerprint);
+
+        /// <summary>The file a Vigil "Where" names after its colon ("Run, your user: C:\x\a.exe /s"), or null.</summary>
+        public static string FileIn(string where)
+        {
+            int i = where?.IndexOf(": ", StringComparison.Ordinal) ?? -1;
+            return i < 0 ? null : StartupDiff.ExtractExecutablePath(where.Substring(i + 2));
+        }
+
+        public static string FileFingerprint(string where)
+        {
+            string file = FileIn(where);
+            if (string.IsNullOrEmpty(file) || !File.Exists(file)) return "";
+            var info = new FileInfo(file);
+            return file + "|" + info.Length + "|" + info.LastWriteTimeUtc.Ticks;
+        }
+
+        /// <summary>Ids that stay kept: the entry is the same and its file has not changed.</summary>
+        public HashSet<string> KnownIds(IEnumerable<(string Id, string Where)> current)
+        {
+            var now = current.ToDictionary(c => c.Id, c => c.Where, StringComparer.OrdinalIgnoreCase);
+            return _kept.Where(k => now.TryGetValue(k.Id, out var w) && _fingerprint(w) == k.Fingerprint)
+                        .Select(k => k.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+
+        public bool WasKept(string id) => _kept.Any(k => string.Equals(k.Id, id, StringComparison.OrdinalIgnoreCase));
+
+        public void Keep(string id, string where)
+        {
+            _kept.RemoveAll(k => string.Equals(k.Id, id, StringComparison.OrdinalIgnoreCase));
+            _kept.Add(new Kept { Id = id, Fingerprint = _fingerprint(where) });
+            File.WriteAllText(_path, JsonSerializer.Serialize(_kept));
+        }
+    }
+
+    public static class StartupList
+    {
+        /// <summary>Set by the Roda menu command: opens the window (also from the alerts' "Open the list" button).</summary>
+        public static Action Open { get; set; }
+
+        private const string Suffix = " starts by itself";
+
+        public static StartupKind KindOf(string id)
+        {
+            if (id.StartsWith("startup:services and drivers:", StringComparison.Ordinal)) return StartupKind.ServicesAndDrivers;
+            if (id.StartsWith("startup:scheduled tasks:", StringComparison.Ordinal)) return StartupKind.ScheduledTasks;
+            if (id.StartsWith("startup:browsers (add-ons and settings):", StringComparison.Ordinal)) return StartupKind.Browsers;
+            if (id.StartsWith("startup:proxy and hosts:", StringComparison.Ordinal)) return StartupKind.ProxyAndHosts;
+            return StartupKind.Programs;
+        }
+
+        public static StartupListResult Read(StartupKeepStore keep)
+        {
+            var check = new StartupCheck(new WinTrustChecker(), includeFine: true);
+            var first = VigilRunner.Run(new LiveTarget(), new ICheck[] { check });
+            var known = keep.KnownIds(first.Findings.Select(f => (f.Id, f.Where)));
+            var items = first.Findings.Select(f =>
+            {
+                bool kept = known.Contains(f.Id);
+                bool changed = !kept && keep.WasKept(f.Id);
+                return new StartupListItem
+                {
+                    Id = f.Id,
+                    Kind = KindOf(f.Id),
+                    Mark = kept ? "Known" : changed && f.Mark == Mark.LooksFine ? nameof(Mark.LookAtThis) : f.Mark.ToString(),
+                    Name = f.Title.EndsWith(Suffix, StringComparison.Ordinal) ? f.Title.Substring(0, f.Title.Length - Suffix.Length) : f.Title,
+                    Where = f.Where ?? "",
+                    Reason = changed ? AutoTranslate.Text("Changed since you kept it.") + " " + f.Reason : f.Reason,
+                    ChangedSinceKept = changed,
+                };
+            }).OrderBy(i => i.Rank).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            return new StartupListResult { Items = items, Notes = first.Notes.ToList() };
+        }
+    }
+}
+#endif
