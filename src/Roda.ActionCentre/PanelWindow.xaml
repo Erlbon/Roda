@@ -587,32 +587,32 @@
 
             <!-- 3122D (15 Dec 2026): the bottom line, open panel only, four plates as in the rail's first version, the word under the icon: Sleep (Roda says when this PC cannot sleep and
                  offers Hibernate, SystemPower.SleepOrExplain), Sign out, Restart and Shut down. The right 60 DIP are power's corner (CornerPower). -->
-            <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,64,6">
-                <Button Style="{StaticResource StripButton}" Width="80" Height="46" Tag="Sleep" Click="Power_Click" ToolTip="Sleep">
+            <UniformGrid Grid.Row="5" Columns="4" Margin="4,4,64,6">
+                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="46" Tag="Sleep" Click="Power_Click" ToolTip="Sleep">
                     <StackPanel>
                         <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.Sleep}" Focusable="False"/></Viewbox>
-                        <TextBlock Text="Sleep" FontSize="12" Margin="0,2,0,0" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Sleep" FontSize="11" Margin="0,2,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource StripButton}" Width="80" Height="46" Tag="LogOff" Click="Power_Click" ToolTip="Sign out">
+                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="46" Tag="LogOff" Click="Power_Click" ToolTip="Sign out">
                     <StackPanel>
                         <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.SignOut}" Focusable="False"/></Viewbox>
-                        <TextBlock Text="Sign out" FontSize="12" Margin="0,2,0,0" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Sign out" FontSize="11" Margin="0,2,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource StripButton}" Width="80" Height="46" Tag="Restart" Click="Power_Click" ToolTip="Restart">
+                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="46" Tag="Restart" Click="Power_Click" ToolTip="Restart">
                     <StackPanel>
                         <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.Restart}" Focusable="False"/></Viewbox>
-                        <TextBlock Text="Restart" FontSize="12" Margin="0,2,0,0" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Restart" FontSize="11" Margin="0,2,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource StripButton}" Width="80" Height="46" Tag="ShutDown" Click="Power_Click" ToolTip="Shut down">
+                <Button Style="{StaticResource StripButton}" Width="Auto" Margin="1,0" Height="46" Tag="ShutDown" Click="Power_Click" ToolTip="Shut down">
                     <StackPanel>
                         <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.ShutDown}" Focusable="False"/></Viewbox>
-                        <TextBlock Text="Shut down" FontSize="12" Margin="0,2,0,0" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Shut down" FontSize="11" Margin="0,2,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-            </StackPanel>
+            </UniformGrid>
         </Grid>
         </Border>
         </Grid>

@@ -31,7 +31,9 @@ namespace Roda.ActionCentre
             Topmost = true;
             AllowsTransparency = true;
             Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Roda.ActionCentre;component/EdgePanelStyles.xaml", UriKind.Relative) });
-            SetResourceReference(BackgroundProperty, "RodaSurfaceBack");
+            // The panel window under this corner already paints the rail's colour all the way down; a second see-through layer let the
+            // window bar show through. One alpha step keeps clicks landing on the window.
+            Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(1, 0, 0, 0));
             Title = "Roda power";
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
             _button = new Button
