@@ -290,6 +290,19 @@ notices are in `Spokes/Spoke-Otium/THIRD-PARTY-NOTICES.md`.
 ares (https://github.com/ares-emulator/ares, ISC), which starts the games, is not part of Roda: the Spokes page fetches it
 from ares's own releases when the person says yes, and Roda starts it as a program of its own.
 
+## SDL3 (zlib)
+
+Source: https://github.com/libsdl-org/SDL, release 3.4.22. `SDL3.dll` comes with Roda beside `Roda.exe`, unchanged from
+SDL's own Windows x64 release (3331A), and reads the pads for the Games room (3330A). Its licence is beside it as
+`LICENSE-SDL3.txt`. The zlib licence: "This software is provided 'as-is', without any express or implied warranty. In
+no event will the authors be held liable for any damages arising from the use of this software. Permission is granted
+to anyone to use this software for any purpose, including commercial applications, and to alter it and redistribute
+it freely, subject to the following restrictions: 1. The origin of this software must not be misrepresented; you must
+not claim that you wrote the original software. If you use this software in a product, an acknowledgment in the
+product documentation would be appreciated but is not required. 2. Altered source versions must be plainly marked as
+such, and must not be misrepresented as being the original software. 3. This notice may not be removed or altered from
+any source distribution." Copyright (C) 1997-2026 Sam Lantinga.
+
 ## Microsoft.Web.WebView2 (Microsoft WebView2 SDK License)
 
 Source: https://www.nuget.org/packages/Microsoft.Web.WebView2. Used by `src/Roda.FeatureDesktops` for Web page feature

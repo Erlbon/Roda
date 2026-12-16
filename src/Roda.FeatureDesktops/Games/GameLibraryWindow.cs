@@ -498,26 +498,39 @@ namespace Roda.FeatureDesktops.Games
 #if !RODAPE
             if (ShowingConsoles) return;   // the console library reads its own keys
 #endif
-            if (_games.Count == 0) return;
+            if (HandleKey(e.Key)) e.Handled = true;
+        }
+
+#if !RODAPE
+        /// <summary>A pad's press, as the key it stands for (3330A), on the side showing.</summary>
+        public void PadKey(Key key)
+        {
+            if (ShowingConsoles) Consoles.HandleKey(key);
+            else HandleKey(key);
+        }
+#endif
+
+        private bool HandleKey(Key key)
+        {
+            if (_games.Count == 0) return false;
             int i = _games.IndexOf(Selected);
             if (i < 0)
             {
                 // the startup poster: a key picks the first game (End the last), and starts none
-                if (e.Key is not (Key.Left or Key.Right or Key.Home or Key.End or Key.Enter)) return;
-                Select(e.Key == Key.End ? _games[^1] : _games[0], true);
-                e.Handled = true;
-                return;
+                if (key is not (Key.Left or Key.Right or Key.Home or Key.End or Key.Enter)) return false;
+                Select(key == Key.End ? _games[^1] : _games[0], true);
+                return true;
             }
-            switch (e.Key)
+            switch (key)
             {
                 case Key.Left: Select(_games[Math.Max(0, i - 1)], true); break;
                 case Key.Right: Select(_games[Math.Min(_games.Count - 1, i + 1)], true); break;
                 case Key.Home: Select(_games[0], true); break;
                 case Key.End: Select(_games[^1], true); break;
                 case Key.Enter: ActionAsked?.Invoke(_games[i], GameAction.Play); break;
-                default: return;
+                default: return false;
             }
-            e.Handled = true;
+            return true;
         }
 
         /// <summary>A picture from Steam's cache, read once and kept; null when missing or unreadable.</summary>

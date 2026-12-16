@@ -19,6 +19,8 @@ namespace Roda.Common
     /// of docs/design.md section 6).
     /// rest      RodaIconPlate / RodaIconPlateLine   nothing (flat; a theme or icon set may give every icon one plate, 3281C)
     /// hover     RodaIconHover / RodaIconHoverLine   MenuHeaderButtonRaised / MenuHeaderButtonHoverBorder
+    ///           or, when the theme defines RodaIconHoverMark (option C of 3280D): no plate, the glyph in that colour and a
+    ///           2 DIP bar of it along the frame's foot
     /// open, pressed  RodaIconOpen / RodaIconOpenLine  MenuHeaderButtonSunken / MenuHeaderButtonOpenBorder
     /// on        RodaIconOn / RodaIconOnLine         RodaBarActive / RodaBarLine (3282A)
     /// focus     RodaIconFocusLine                   RodaBarAmber (the border only)
@@ -65,7 +67,7 @@ namespace Roda.Common
         private sealed class Entry
         {
             public Func<Border> Frame;
-            public bool Pressed, Dimmed, Glyph, Glowing;
+            public bool Pressed, Dimmed, Tinted, Glyph, Glowing;
         }
 
         private static readonly ConditionalWeakTable<FrameworkElement, Entry> _entries = new();
@@ -97,14 +99,22 @@ namespace Roda.Common
         }
 
         /// <summary>Lets an icon that is not a Button take the keyboard: Tab reaches it, the focus frame (RodaIconFocusLine) shows
-        /// and Enter or Space does what a click does.</summary>
-        public static void MakeFocusable(FrameworkElement host, Action activate)
+        /// and Enter or Space does what a click does. An icon with a right-click menu passes <paramref name="contextMenu"/>:
+        /// the Apps key (the menu key) and Shift+F10 do what a right click does.</summary>
+        public static void MakeFocusable(FrameworkElement host, Action activate, Action contextMenu = null)
         {
             host.Focusable = true;
             host.FocusVisualStyle = null;
             host.KeyDown += (s, e) =>
             {
-                if (e.Key != System.Windows.Input.Key.Enter && e.Key != System.Windows.Input.Key.Space) return;
+                bool shiftF10 = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 && (e.Key == Key.F10 || (e.Key == Key.System && e.SystemKey == Key.F10));
+                if (contextMenu != null && (e.Key == Key.Apps || shiftF10))
+                {
+                    e.Handled = true;
+                    contextMenu();
+                    return;
+                }
+                if (e.Key != Key.Enter && e.Key != Key.Space) return;
                 e.Handled = true;
                 activate();
             };
@@ -134,13 +144,18 @@ namespace Roda.Common
             bool hover = enabled && host.IsMouseOver;
             if (!plain) Light(host, frame, entry, open || pressed || hover);
 
+            Brush mark = hover && !open && !pressed ? frame.TryFindResource("RodaIconHoverMark") as Brush : null;
+            Tint(host, entry, mark);
+
             string fill, line;
             if (open || pressed) { fill = "RodaIconOpen"; line = "RodaIconOpenLine"; }
+            else if (mark != null) { fill = null; line = "RodaIconPlateLine"; }
             else if (hover) { fill = "RodaIconHover"; line = "RodaIconHoverLine"; }
             else if (GetSelected(host)) { fill = "RodaIconOn"; line = "RodaIconOnLine"; }
             else { fill = "RodaIconPlate"; line = "RodaIconPlateLine"; }
 
-            Paint(frame, Border.BackgroundProperty, fill, plain);
+            if (fill == null) frame.Background = FootBar(mark, frame.ActualHeight);
+            else Paint(frame, Border.BackgroundProperty, fill, plain);
             if (enabled && host.IsKeyboardFocused) Paint(frame, Border.BorderBrushProperty, "RodaIconFocusLine", plain);
             else Paint(frame, Border.BorderBrushProperty, line, plain);
         }
@@ -158,6 +173,41 @@ namespace Roda.Common
                 entry.Glowing = true;
             }
             else if (entry.Glowing) { frame.Effect = null; entry.Glowing = false; }
+        }
+
+        private const double MarkBar = 2;
+
+        /// <summary>Option C of 3280D: the glyph takes the mark's colour and nothing else lights. An icon draws its glyph in
+        /// RodaBarText (a path on the rail) or in its menu item's Foreground (the bar), so the host answers for both for as long
+        /// as the pointer is over it.</summary>
+        private static void Tint(FrameworkElement host, Entry entry, Brush mark)
+        {
+            if (mark != null && !entry.Tinted)
+            {
+                host.Resources["RodaBarText"] = mark;
+                if (host is Control control) control.SetCurrentValue(Control.ForegroundProperty, mark);
+                entry.Tinted = true;
+            }
+            else if (mark == null && entry.Tinted)
+            {
+                host.Resources.Remove("RodaBarText");
+                host.InvalidateProperty(Control.ForegroundProperty);
+                entry.Tinted = false;
+            }
+        }
+
+        /// <summary>A transparent plate with a bar of <paramref name="mark"/> along its foot.</summary>
+        private static Brush FootBar(Brush mark, double height)
+        {
+            if (height <= MarkBar) return mark;
+            double at = 1 - MarkBar / height;
+            var bar = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+            bar.GradientStops.Add(new GradientStop(Colors.Transparent, 0));
+            bar.GradientStops.Add(new GradientStop(Colors.Transparent, at));
+            Color colour = (mark as SolidColorBrush)?.Color ?? Colors.White;
+            bar.GradientStops.Add(new GradientStop(colour, at));
+            bar.GradientStops.Add(new GradientStop(colour, 1));
+            return bar;
         }
 
         private static string Fallback(string key)

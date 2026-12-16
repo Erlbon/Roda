@@ -235,7 +235,9 @@ Already planned, where a project matches a planned item:
 
 ## Open for when the CSV/SQL client is planned
 
-Not asked now; for the build thread or a decision page then:
+Answered 16 Dec 2026 (ROADMAP section 3az): connections' secrets are Spoke-Ego's (3z), held in Windows' credential
+storage until Ego exists; the client is a Spoke of its own, Spoke-Quaero (3320C, 3321A), and Oracle goes through ODBC
+(3329A). The questions as they stood:
 - Where the client's connections live: in Windows' Credential Manager as INSPIRATION.md says,
   or in Spoke-Ego (G6).
 - Which Spoke carries it: Quadrum (as filed) or a Spoke of its own. A Spoke has one licence

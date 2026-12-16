@@ -41,16 +41,17 @@ namespace Roda.MenuBarExtensions
             InitializeComponent();
             Roda.Common.IconFrame.SetPlain(IconHit, true);   // Windows' own icons take no theme plate (Erlend, 16 Dec 2026)
             Roda.Common.IconFrame.Attach(IconHit, IconHit);
-            Roda.Common.IconFrame.MakeFocusable(IconHit, ClickFromKeyboard);
+            Roda.Common.IconFrame.MakeFocusable(IconHit, () => ClickFromKeyboard(MouseButton.Left), () => ClickFromKeyboard(MouseButton.Right));
         }
 
-        // Enter or Space on a program's icon is a left click on it
-        private void ClickFromKeyboard() => Guarded(nameof(ClickFromKeyboard), () =>
+        // Enter or Space on a program's icon is a left click on it; the Apps key or Shift+F10 is a right click, which
+        // asks the program for its own menu
+        private void ClickFromKeyboard(MouseButton button) => Guarded(nameof(ClickFromKeyboard), () =>
         {
             var trayIcon = IconOf(IconHit);
             Host?.SetTrayHostSizeData();
-            trayIcon?.IconMouseDown(MouseButton.Left, MouseParam(IconHit), System.Windows.Forms.SystemInformation.DoubleClickTime);
-            trayIcon?.IconMouseUp(MouseButton.Left, MouseParam(IconHit), System.Windows.Forms.SystemInformation.DoubleClickTime);
+            trayIcon?.IconMouseDown(button, MouseParam(IconHit, fromKeyboard: true), System.Windows.Forms.SystemInformation.DoubleClickTime);
+            trayIcon?.IconMouseUp(button, MouseParam(IconHit, fromKeyboard: true), System.Windows.Forms.SystemInformation.DoubleClickTime);
         });
 
         private void UserControl_Loaded(object sender, RoutedEventArgs e)
@@ -204,7 +205,7 @@ namespace Roda.MenuBarExtensions
         }
 
         /// <summary>The point a program's menu opens from: on the rail, its left edge (3063); elsewhere the pointer.</summary>
-        private uint MouseParam(object sender) => Host?.MouseParam(sender as FrameworkElement) ?? MouseHelper.GetCursorPositionParam();
+        private uint MouseParam(object sender, bool fromKeyboard = false) => Host?.MouseParam(sender as FrameworkElement, fromKeyboard) ?? MouseHelper.GetCursorPositionParam();
 
         private void Image_MouseEnter(object sender, MouseEventArgs e)
         {
