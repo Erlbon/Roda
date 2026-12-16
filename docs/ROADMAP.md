@@ -482,7 +482,7 @@ Detail rows: [section 3av](#3av-decided-cpu-and-ram-on-the-menu-bar-16-dec-2026-
 |---|---|---|---|---|---|
 | 3182A | The CPU and RAM item's hover list follows the one flyout template of cards 3150-3159 | small | Built with its own look | Move to the template | Cards 3150-3159 |
 | 3183B | The CPU and RAM bars turn red when Vigil says usage stayed high | medium | Not built | Vigil has no usage check; the bars keep one colour | A usage check in Spoke-Vigil |
-| 2514A | The Startup doctor starts from Vigil (Erlend, 16 Dec 2026: a gap to fix) | large | Not built | The PowerShell doctor's scanning, marks and reversible Turn off are not in Spoke-Vigil | - |
+| 2514A | The Startup doctor starts from Vigil (Erlend, 16 Dec 2026: a gap to fix) | large | First slice built (16 Dec 2026) | Spoke-Vigil PR 3: Run keys, startup folders, Winlogon, IFEO, AppInit, read only, `vigil startup`. Not yet: services, scheduled tasks, browsers and policies; a broken signature reads as "not signed"; Roda does not call it yet. Turn off stays in Ianitor (2514A) | - |
 | 3170A-3179B | Argus as Spoke-Argus, cut down; task manager candidates Argus, CyberManager, Awam | large | Not built | Backburner on Erlend's word, 16 Dec 2026 | Erlend |
 
 ### Section 4: Later (decided "Later", not built; listed in short)
@@ -2167,7 +2167,7 @@ Erlend, 16 Dec 2026: "I think B" (a Spoke, its own program), then "put both on t
 | Card | What | State |
 |---|---|---|
 | 3170A | Cut Argus's temperatures, power and SMART: Spoke-Sincere reads them (built, v0.1.0.1, 11 Dec 2026) | Not built (backburner) |
-| 3171B | Keep Argus's Startup page until Vigil's Startup doctor works | Not built. **The Startup doctor does not start from Vigil (Erlend, 16 Dec 2026); the PowerShell port to C# (2514A) is a gap to fix, decided, not built** |
+| 3171B | Keep Argus's Startup page until Vigil's Startup doctor works | Not built. **The Startup doctor's first slice now runs from Vigil (Spoke-Vigil PR 3, 16 Dec 2026); services, scheduled tasks and browsers are still PowerShell only (2514A), so Argus's Startup page stays until they are ported** |
 | 3172B, 3173B | Keep file locks; hide pages, do not delete code | Not built (backburner) |
 | 3174A | Roda catches Ctrl+Shift+Esc itself and starts the task manager; no registry hook on `taskmgr.exe`; the Ctrl+Alt+Del button stays Windows' on stock Windows (a LiberNT logon screen could own it later, not checked) | Not built (backburner) |
 | 3175A, 3176A, 3177A | Cut Argus's updater and its tray, desktop and taskbar monitors; keep its AI access, off by default | Not built (backburner) |
