@@ -1033,7 +1033,12 @@ namespace Roda.MenuBar
         {
             try
             {
-                if (MenuBar?.Screen != null && MenuBar.DpiScale > 0) return MenuBar.Screen.WorkingArea.Width / MenuBar.DpiScale;
+                if (MenuBar?.Screen != null && MenuBar.DpiScale > 0)
+                {
+                    // the AppBarScreen's WorkingArea is the whole screen: the work area less the docked status panel is Windows' own (16 Dec 2026)
+                    System.Windows.Forms.Screen own = System.Windows.Forms.Screen.AllScreens.FirstOrDefault(s => s.DeviceName == MenuBar.Screen.DeviceName);
+                    return (own?.WorkingArea.Width ?? MenuBar.Screen.WorkingArea.Width) / MenuBar.DpiScale;
+                }
                 return SystemParameters.WorkArea.Width;
             }
             catch

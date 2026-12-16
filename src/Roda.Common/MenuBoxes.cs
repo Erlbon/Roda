@@ -33,6 +33,13 @@ namespace Roda.Common
         public static bool GetPlain(DependencyObject d) => (bool)d.GetValue(PlainProperty);
         public static void SetPlain(DependencyObject d, bool value) => d.SetValue(PlainProperty, value);
 
+        /// <summary>On a line in a menu with columns: it stands at the top of the first column, outside any box, with the
+        /// boxes under it (the Roda card, 16 Dec 2026). Plain lines run across all columns instead.</summary>
+        public static readonly DependencyProperty LeadProperty =
+            DependencyProperty.RegisterAttached("Lead", typeof(bool), typeof(MenuBoxes), new PropertyMetadata(false));
+        public static bool GetLead(DependencyObject d) => (bool)d.GetValue(LeadProperty);
+        public static void SetLead(DependencyObject d, bool value) => d.SetValue(LeadProperty, value);
+
         /// <summary>On the menu's top item: its boxes fill at least this many columns side by side, more when the screen's
         /// height needs them (3000, 13 Dec 2026: the Roda menu's answer of the same day, "horisontally, like the program
         /// menu"). 0 or 1: one column, the boxes stacked.</summary>
@@ -40,6 +47,39 @@ namespace Roda.Common
             DependencyProperty.RegisterAttached("Columns", typeof(int), typeof(MenuBoxes), new PropertyMetadata(0));
         public static int GetColumns(DependencyObject d) => (int)d.GetValue(ColumnsProperty);
         public static void SetColumns(DependencyObject d, int value) => d.SetValue(ColumnsProperty, value);
+
+        /// <summary>On the menu's top item: at most this many columns (16 Dec 2026: the Settings menu ran across the whole
+        /// screen); boxes too tall for it scroll. 0: as many as the screen's height needs.</summary>
+        public static readonly DependencyProperty MaxColumnsProperty =
+            DependencyProperty.RegisterAttached("MaxColumns", typeof(int), typeof(MenuBoxes), new PropertyMetadata(0));
+        public static int GetMaxColumns(DependencyObject d) => (int)d.GetValue(MaxColumnsProperty);
+        public static void SetMaxColumns(DependencyObject d, int value) => d.SetValue(MaxColumnsProperty, value);
+
+        /// <summary>On the menu's top item: how wide the menu may be, in DIPs (16 Dec 2026: the screen less the status panel); fewer columns then.</summary>
+        public static readonly DependencyProperty RoomWidthProperty =
+            DependencyProperty.RegisterAttached("RoomWidth", typeof(double), typeof(MenuBoxes), new PropertyMetadata(double.NaN));
+        public static double GetRoomWidth(DependencyObject d) => (double)d.GetValue(RoomWidthProperty);
+        public static void SetRoomWidth(DependencyObject d, double value) => d.SetValue(RoomWidthProperty, value);
+
+        /// <summary>On the menu's top item: how tall the menu may be, in DIPs; boxes taller than that scroll. NaN: the work area.</summary>
+        public static readonly DependencyProperty RoomProperty =
+            DependencyProperty.RegisterAttached("Room", typeof(double), typeof(MenuBoxes), new PropertyMetadata(double.NaN));
+        public static double GetRoom(DependencyObject d) => (double)d.GetValue(RoomProperty);
+        public static void SetRoom(DependencyObject d, double value) => d.SetValue(RoomProperty, value);
+
+        /// <summary>Lets the menu reach from its own button to the work area's right edge, which stops short of a docked status
+        /// panel (16 Dec 2026); wider than that it has fewer columns. With heightShare, it is also no taller than that share
+        /// of the work area's height. Call when the menu opens.</summary>
+        public static void LimitToWorkArea(FrameworkElement root, double heightShare = 0)
+        {
+            PresentationSource source = PresentationSource.FromVisual(root);
+            if (source == null) return;
+            Point at = root.PointToScreen(new Point(0, 0));
+            System.Drawing.Rectangle work = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)at.X, (int)at.Y)).WorkingArea;
+            double scale = source.CompositionTarget.TransformToDevice.M11;
+            SetRoomWidth(root, (work.Right - at.X) / scale);
+            if (heightShare > 0) SetRoom(root, work.Height * heightShare / scale);
+        }
 
         // 3085B (14 Dec 2026, the Settings menu): a heading that folds its box. A folded box has the heading and no lines, and
         // is still drawn. Count (the text at the heading's right) and Glyph (an icon before the title) are drawn by the
@@ -116,8 +156,19 @@ namespace Roda.Common
             new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
         public int Columns { get => (int)GetValue(ColumnsProperty); set => SetValue(ColumnsProperty, value); }
 
+        public static readonly DependencyProperty MaxColumnsProperty = DependencyProperty.Register(nameof(MaxColumns), typeof(int), typeof(BoxedMenuPanel),
+            new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+        public int MaxColumns { get => (int)GetValue(MaxColumnsProperty); set => SetValue(MaxColumnsProperty, value); }
+
+        public static readonly DependencyProperty RoomProperty = DependencyProperty.Register(nameof(Room), typeof(double), typeof(BoxedMenuPanel),
+            new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
         /// <summary>How tall the columns may grow before another is added; the work area by default.</summary>
-        public double Room { get; set; } = double.NaN;
+        public double Room { get => (double)GetValue(RoomProperty); set => SetValue(RoomProperty, value); }
+
+        public static readonly DependencyProperty RoomWidthProperty = DependencyProperty.Register(nameof(RoomWidth), typeof(double), typeof(BoxedMenuPanel),
+            new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+        /// <summary>How wide the menu may be: more columns than fit are dropped, and their boxes scroll.</summary>
+        public double RoomWidth { get => (double)GetValue(RoomWidthProperty); set => SetValue(RoomWidthProperty, value); }
 
         private bool InColumns => InBoxes && Columns > 1;
 
@@ -237,17 +288,151 @@ namespace Roda.Common
         {
             public UIElement Heading;
             public readonly List<UIElement> Lines = new List<UIElement>();
-            public double Height => 2 * PadY + (Heading?.DesiredSize.Height ?? 0) + Lines.Sum(l => l.DesiredSize.Height);
+            /// <summary>The tallest the box may be; a box with more lines than fit scrolls its lines (mouse wheel).</summary>
+            public double Cap = double.PositiveInfinity;
+            public double Avail;   // room for lines, set by the last layout
+            public double ListTop;   // where the lines start, set by the last layout
+            public UIElement Key => Heading ?? Lines[0];
+            public double Height => Math.Min(Cap, 2 * PadY + (Heading?.DesiredSize.Height ?? 0) + Lines.Sum(l => l.DesiredSize.Height));
             public double Width => Math.Max(Heading?.DesiredSize.Width ?? 0, Lines.Select(l => l.DesiredSize.Width).DefaultIfEmpty(0).Max()) + 2 * PadX;
         }
 
         private const double ColumnGap = 10;
         private readonly Dictionary<UIElement, int> _columnOf = new Dictionary<UIElement, int>();
+        private readonly Dictionary<UIElement, int> _first = new Dictionary<UIElement, int>();   // a box's first shown line, by its Key
+        private readonly Dictionary<UIElement, Box> _boxOf = new Dictionary<UIElement, Box>();
+        private readonly List<(Rect Area, Box Box)> _boxViews = new List<(Rect, Box)>();
+
+        /// <summary>The largest first line that still fills the box to its foot.</summary>
+        private static int LastFirst(Box box)
+        {
+            double used = 0;
+            int first = box.Lines.Count;
+            while (first > 0 && used + box.Lines[first - 1].DesiredSize.Height <= box.Avail + 0.5)
+                used += box.Lines[--first].DesiredSize.Height;
+            return first;
+        }
+
+        protected override void OnMouseWheel(MouseWheelEventArgs e)
+        {
+            Point at = e.GetPosition(this);
+            foreach (var view in _boxViews)
+            {
+                if (!view.Area.Contains(at)) continue;
+                int max = LastFirst(view.Box);
+                if (max == 0) break;   // the box shows all it has: the wheel is not ours
+                _first.TryGetValue(view.Box.Key, out int first);
+                _first[view.Box.Key] = Math.Max(0, Math.Min(max, first + (e.Delta > 0 ? -3 : 3)));
+                InvalidateArrange();
+                e.Handled = true;
+                return;
+            }
+            base.OnMouseWheel(e);
+        }
+
+        // ---- the scroll bar of a box with more lines than fit (16 Dec 2026): a thin thumb in the box's right margin, no track ----
+
+        private const double BarGutter = 8, BarWidth = 4, BarMinThumb = 24;
+        private Box _dragging;
+
+        /// <summary>The bar's track for a box that scrolls; null for one that shows all it has.</summary>
+        private static Rect? Track(Rect area, Box box) =>
+            LastFirst(box) > 0 && box.Avail > 0 ? new Rect(area.Right - BarGutter, box.ListTop, BarGutter, box.Avail) : (Rect?)null;
+
+        private Rect Thumb(Rect track, Box box)
+        {
+            double total = box.Lines.Sum(l => l.DesiredSize.Height);
+            double height = Math.Max(BarMinThumb, track.Height * Math.Min(1, box.Avail / Math.Max(1, total)));
+            _first.TryGetValue(box.Key, out int first);
+            double top = track.Top + (track.Height - height) * first / Math.Max(1, LastFirst(box));
+            return new Rect(track.Right - BarWidth - 1, top, BarWidth, height);
+        }
+
+        private void DragTo(Box box, Rect track, double y)
+        {
+            double height = Thumb(track, box).Height;
+            double share = Math.Max(0, Math.Min(1, (y - track.Top - height / 2) / Math.Max(1, track.Height - height)));
+            _first[box.Key] = (int)Math.Round(share * LastFirst(box));
+            InvalidateArrange();
+        }
+
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        {
+            Point at = e.GetPosition(this);
+            foreach (var view in _boxViews)
+            {
+                Rect? track = Track(view.Area, view.Box);
+                if (track == null || !track.Value.Contains(at)) continue;
+                _dragging = view.Box;
+                CaptureMouse();
+                DragTo(view.Box, track.Value, at.Y);
+                e.Handled = true;
+                return;
+            }
+            base.OnMouseLeftButtonDown(e);
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            if (_dragging != null)
+            {
+                var view = _boxViews.FirstOrDefault(v => v.Box == _dragging);
+                Rect? track = view.Box == null ? null : Track(view.Area, view.Box);
+                if (track != null) DragTo(_dragging, track.Value, e.GetPosition(this).Y);
+                e.Handled = true;
+                return;
+            }
+            base.OnMouseMove(e);
+        }
+
+        // A click on a heading lands on the panel itself (16 Dec 2026), so the panel passes it to the heading it is over.
+        protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+        {
+            if (_dragging != null)
+            {
+                _dragging = null;
+                ReleaseMouseCapture();
+                e.Handled = true;
+                return;
+            }
+            Point at = e.GetPosition(this);
+            foreach (var place in _places)
+            {
+                if (place.Key is Separator heading && MenuBoxes.GetFoldable(heading) && place.Value.Contains(at))
+                {
+                    heading.RaiseEvent(new MouseButtonEventArgs(e.MouseDevice, e.Timestamp, MouseButton.Left) { RoutedEvent = PreviewMouseLeftButtonUpEvent, Source = heading });
+                    e.Handled = true;
+                    return;
+                }
+            }
+            base.OnMouseLeftButtonUp(e);
+        }
+
+        /// <summary>Scrolls the line's box so the line shows.</summary>
+        private void ScrollTo(UIElement line)
+        {
+            if (!_boxOf.TryGetValue(line, out Box box)) return;
+            int index = box.Lines.IndexOf(line);
+            _first.TryGetValue(box.Key, out int first);
+            if (index < first) first = index;
+            else
+            {
+                double used = box.Lines[index].DesiredSize.Height;
+                int earliest = index;   // the earliest first line that still shows this one
+                while (earliest > 0 && used + box.Lines[earliest - 1].DesiredSize.Height <= box.Avail + 0.5)
+                    used += box.Lines[--earliest].DesiredSize.Height;
+                first = Math.Max(first, earliest);
+            }
+            _first[box.Key] = first;
+            InvalidateArrange();
+            UpdateLayout();
+        }
 
         /// <summary>The plain lines, the boxes with something to show, and what is drawn nowhere.</summary>
-        private (List<UIElement> plain, List<Box> boxes, List<UIElement> nowhere) Group()
+        private (List<UIElement> plain, List<Box> boxes, List<UIElement> nowhere, List<UIElement> lead) Group()
         {
             var plain = new List<UIElement>();
+            var lead = new List<UIElement>();
             var boxes = new List<Box>();
             var nowhere = new List<UIElement>();
             Box current = null;
@@ -269,6 +454,11 @@ namespace Roda.Common
                     if (MenuBoxes.GetTitle(child) != null) heading = child;
                     else nowhere.Add(child);
                 }
+                else if (MenuBoxes.GetLead(child))
+                {
+                    End();
+                    lead.Add(child);
+                }
                 else if (MenuBoxes.GetPlain(child))
                 {
                     End();
@@ -282,7 +472,7 @@ namespace Roda.Common
                 }
             }
             End();
-            return (plain, boxes, nowhere);
+            return (plain, boxes, nowhere, lead);
         }
 
         private Size MeasureColumns()
@@ -300,14 +490,46 @@ namespace Roda.Common
         {
             _boxes.Clear();
             _columnOf.Clear();
+            _boxOf.Clear();
+            _boxViews.Clear();
             _places = new List<KeyValuePair<UIElement, Rect>>();
-            var (plain, boxes, nowhere) = Group();
+            var (plain, boxes, nowhere, lead) = Group();
+            double leadHeight = lead.Sum(l => l.DesiredSize.Height), leadWidth = lead.Select(l => l.DesiredSize.Width).DefaultIfEmpty(0).Max();
             foreach (UIElement e in nowhere) _places.Add(new KeyValuePair<UIElement, Rect>(e, new Rect(0, 0, 0, 0)));
 
             double top = plain.Sum(p => p.DesiredSize.Height + Gap);
             double room = (double.IsNaN(Room) ? SystemParameters.WorkArea.Height - 80 : Room) - top - 2 * Edge;
-            List<List<int>> packed = ColumnPacker.Pack(boxes.Select(b => b.Height + Gap).ToList(), room + Gap, int.MaxValue, Columns);
+            List<List<int>> packed;
+            int most = MaxColumns > 0 ? Math.Max(Columns, MaxColumns) : int.MaxValue;
+            while (true)
+            {
+            foreach (Box b in boxes) b.Cap = Math.Max(120, room);
+            packed = ColumnPacker.Pack(boxes.Select(b => b.Height + Gap).ToList(), room + Gap, most, Columns);
+            if (MaxColumns > 0 || most != int.MaxValue)
+            {
+                // with the columns capped, a column still too tall shortens its tallest box, which then scrolls
+                foreach (List<int> column in packed)
+                {
+                    for (int guard = 0; guard < 20; guard++)
+                    {
+                        double excess = column.Sum(i => boxes[i].Height) + Gap * (column.Count - 1) - room;
+                        Box tallest = column.Select(i => boxes[i]).OrderByDescending(b => b.Height).First();
+                        if (excess <= 0 || tallest.Height <= 120) break;
+                        tallest.Cap = Math.Max(120, tallest.Height - excess);
+                    }
+                }
+            }
+            // wider than the room it has (the screen less the status panel): one column fewer, the boxes scroll instead
+            if (!double.IsNaN(RoomWidth) && packed.Count > 1
+                && 2 * Side + packed.Sum(c => c.Max(i => boxes[i].Width)) + ColumnGap * (packed.Count - 1) > RoomWidth)
+            {
+                most = packed.Count - 1;
+                continue;
+            }
+            break;
+            }
             var widths = packed.Select(c => c.Max(i => boxes[i].Width)).ToList();
+            if (widths.Count > 0) widths[0] = Math.Max(widths[0], leadWidth + 2 * PadX);
             double natural = 2 * Side + widths.Sum() + ColumnGap * Math.Max(0, widths.Count - 1);
             double widestPlain = plain.Count == 0 ? 0 : plain.Max(p => p.DesiredSize.Width);
             if (double.IsNaN(width)) width = Math.Max(natural, widestPlain);
@@ -319,29 +541,61 @@ namespace Roda.Common
                 _places.Add(new KeyValuePair<UIElement, Rect>(p, new Rect(0, y, width, p.DesiredSize.Height)));
                 y += p.DesiredSize.Height + Gap;
             }
-            double foot = y + packed.Select(c => c.Sum(i => boxes[i].Height) + Gap * (c.Count - 1)).DefaultIfEmpty(0).Max();
+            double foot = y + packed.Select((c, n) => c.Sum(i => boxes[i].Height) + Gap * (c.Count - 1) + (n == 0 ? leadHeight : 0)).DefaultIfEmpty(0).Max();
 
             double x = Side;
             for (int c = 0; c < packed.Count; c++)
             {
                 double w = widths[c] + spare, by = y;
+                if (c == 0)
+                {
+                    foreach (UIElement l in lead)
+                    {
+                        _places.Add(new KeyValuePair<UIElement, Rect>(l, new Rect(x + PadX, by, Math.Max(0, w - 2 * PadX), l.DesiredSize.Height)));
+                        by += l.DesiredSize.Height;
+                    }
+                }
                 for (int k = 0; k < packed[c].Count; k++)
                 {
                     Box box = boxes[packed[c][k]];
                     double start = by, ly = by + PadY;
-                    foreach (UIElement e in (box.Heading == null ? box.Lines : box.Lines.Prepend(box.Heading)))
-                    {
-                        _places.Add(new KeyValuePair<UIElement, Rect>(e, new Rect(x + PadX, ly, Math.Max(0, w - 2 * PadX), e.DesiredSize.Height)));
-                        _columnOf[e] = c;
-                        ly += e.DesiredSize.Height;
-                    }
                     bool last = k == packed[c].Count - 1;
-                    double end = last ? foot : start + box.Height;   // the last box reaches the common foot
+                    double end = last && box.Lines.Count > 0 ? foot : start + box.Height;   // the last box reaches the common foot, unless it is folded or empty
+                    if (box.Heading != null)
+                    {
+                        _places.Add(new KeyValuePair<UIElement, Rect>(box.Heading, new Rect(x + PadX, ly, Math.Max(0, w - 2 * PadX), box.Heading.DesiredSize.Height)));
+                        _columnOf[box.Heading] = c;
+                        ly += box.Heading.DesiredSize.Height;
+                    }
+                    // a box with more lines than fit shows from its first line on and scrolls by the wheel
+                    box.ListTop = ly;
+                    box.Avail = end - PadY - ly;
+                    _first.TryGetValue(box.Key, out int first);
+                    first = Math.Max(0, Math.Min(first, LastFirst(box)));
+                    _first[box.Key] = first;
+                    double used = 0;
+                    for (int i = 0; i < box.Lines.Count; i++)
+                    {
+                        UIElement e = box.Lines[i];
+                        _boxOf[e] = box;
+                        double h = e.DesiredSize.Height;
+                        if (i < first || used + h > box.Avail + 0.5)
+                        {
+                            _places.Add(new KeyValuePair<UIElement, Rect>(e, new Rect(0, 0, 0, 0)));
+                            _columnOf[e] = c;   // still in the key order; ScrollTo brings it into view
+                            continue;
+                        }
+                        _places.Add(new KeyValuePair<UIElement, Rect>(e, new Rect(x + PadX, ly + used, Math.Max(0, w - 2 * PadX), h)));
+                        _columnOf[e] = c;
+                        used += h;
+                    }
+                    _boxViews.Add((new Rect(x, start, w, end - start), box));
                     _boxes.Add(new Rect(x, start, w, end - start));
                     by = end + Gap;
                 }
                 x += w + ColumnGap;
             }
+            InvalidateVisual();   // the scroll bars follow a scrolled box
             return new Size(width, Math.Max(y, foot) + Edge - (packed.Count == 0 ? Gap : 0));
         }
 
@@ -372,7 +626,7 @@ namespace Roda.Common
                     var here = lines[at];
                     if (e.Key == Key.Right && here.Item.HasItems) return;   // Right opens its submenu, as ever
                     int column = here.Column + (e.Key == Key.Right ? 1 : -1);
-                    var beside = lines.Where(l => l.Column == column).ToList();
+                    var beside = lines.Where(l => l.Column == column && l.Rect.Height > 0).ToList();
                     if (beside.Count == 0) return;
                     double mid = here.Rect.Top + here.Rect.Height / 2;
                     to = beside.OrderBy(l => Math.Abs(l.Rect.Top + l.Rect.Height / 2 - mid)).First().Item;
@@ -380,6 +634,7 @@ namespace Roda.Common
                 default:
                     return;
             }
+            ScrollTo(to);
             to.Focus();
             e.Handled = true;
         }
@@ -398,6 +653,12 @@ namespace Roda.Common
                 // Was a rounded rectangle of 8.
                 dc.DrawGeometry(fill, pen, DecoGeometry.Chamfer(r, new CornerRadius(Corner), new Thickness(0)));
                 dc.Pop();
+            }
+            var thumbBrush = new SolidColorBrush(Color.FromArgb(0x77, 0x80, 0x80, 0x80));
+            foreach (var view in _boxViews)
+            {
+                Rect? track = Track(view.Area, view.Box);
+                if (track != null) dc.DrawRoundedRectangle(thumbBrush, null, Thumb(track.Value, view.Box), BarWidth / 2, BarWidth / 2);
             }
         }
     }

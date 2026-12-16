@@ -73,7 +73,7 @@ namespace Roda.MenuBar
             DockPanel.SetDock(_editToggle, Dock.Right);
             top.Children.Add(_editToggle);
 
-            var mode = new DecoBorder { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 10, 0), Child = _modeButtons };
+            var mode = new DecoBorder { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 10, 0), Child = _modeButtons };
             mode.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             mode.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
             _modeButtons.Children.Add(ModeButton(_groupsLabel, false));
@@ -146,7 +146,7 @@ namespace Roda.MenuBar
             DockPanel.SetDock(magnifier, Dock.Left);
             inner.Children.Add(magnifier);
             inner.Children.Add(field);
-            var box = new DecoBorder { Height = 30, CornerRadius = new CornerRadius(4), Padding = new Thickness(11, 0, 11, 0), BorderThickness = new Thickness(1), Cursor = Cursors.IBeam, Child = inner, Margin = new Thickness(0, 0, 8, 0) };
+            var box = new DecoBorder { Height = 30, CornerRadius = new CornerRadius(8), Padding = new Thickness(11, 0, 11, 0), BorderThickness = new Thickness(1), Cursor = Cursors.IBeam, Child = inner, Margin = new Thickness(0, 0, 8, 0) };
             box.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
             box.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             // a click anywhere in the box, the magnifier too, goes to the text
@@ -184,7 +184,7 @@ namespace Roda.MenuBar
 
         private DecoBorder ModeButton(TextBlock label, bool atoZ)
         {
-            var b = new DecoBorder { Child = label, CornerRadius = new CornerRadius(4), Padding = new Thickness(12, 3, 12, 3), Cursor = Cursors.Hand };
+            var b = new DecoBorder { Child = label, CornerRadius = new CornerRadius(6), Padding = new Thickness(12, 3, 12, 3), Cursor = Cursors.Hand };
             AutomationProperties.SetName(b, label.Text);
             Click(b, () => { _atoZ = atoZ; ShowMode(); Refresh(true); });
             return b;
@@ -207,7 +207,7 @@ namespace Roda.MenuBar
         {
             var label = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center };
             label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
-            var pill = new DecoBorder { Child = label, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(13, 3, 13, 3), Cursor = Cursors.Hand };
+            var pill = new DecoBorder { Child = label, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(13, 3, 13, 3), Cursor = Cursors.Hand };
             pill.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             pill.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
             AutomationProperties.SetName(pill, text);

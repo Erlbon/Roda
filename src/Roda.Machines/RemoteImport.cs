@@ -59,20 +59,33 @@ namespace Roda.Machines
                             if (mru.GetValue(valueName) is string host && !string.IsNullOrWhiteSpace(host))
                             {
                                 hints.TryGetValue(host, out var user);
-                                list.Add(new RemoteComputer { Protocol = "rdp", Name = host, Address = host, User = string.IsNullOrWhiteSpace(user) ? null : user });
+                                list.Add(new RemoteComputer { Protocol = "rdp", Name = host, Address = host, User = string.IsNullOrWhiteSpace(user) ? null : WithoutOwnDomain(user) });
                             }
                         }
                     }
                 }
                 foreach (var pair in hints.Where(h => !list.Any(c => string.Equals(c.Address, h.Key, StringComparison.OrdinalIgnoreCase))))
                 {
-                    list.Add(new RemoteComputer { Protocol = "rdp", Name = pair.Key, Address = pair.Key, User = string.IsNullOrWhiteSpace(pair.Value) ? null : pair.Value });
+                    list.Add(new RemoteComputer { Protocol = "rdp", Name = pair.Key, Address = pair.Key, User = string.IsNullOrWhiteSpace(pair.Value) ? null : WithoutOwnDomain(pair.Value) });
                 }
             }
             catch
             {
             }
             return list;
+        }
+
+        /// <summary>Windows' Remote Desktop Connection remembers the user as "DOMAIN\name" with this PC's own domain or name in
+        /// front (16 Dec 2026, Erlend: "KNOWIT is the domain"), which made a second entry for the same login. That prefix goes;
+        /// another domain's prefix is part of the login and stays.</summary>
+        public static string WithoutOwnDomain(string user)
+        {
+            int slash = user.IndexOf('\\');
+            if (slash <= 0) return user;
+            string prefix = user.Substring(0, slash);
+            return prefix.Equals(Environment.UserDomainName, StringComparison.OrdinalIgnoreCase) || prefix.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase)
+                ? user.Substring(slash + 1)
+                : user;
         }
 
         /// <summary>.rdp files directly in Documents (not its subfolders: a large Documents tree is not walked).</summary>

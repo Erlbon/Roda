@@ -882,9 +882,11 @@
                                                   MinWidth="17"
                                                   Width="Auto"
                                                   SharedSizeGroup="MenuItemIconColumnGroup" />
-                                <ColumnDefinition Width="Auto"
+                                <ColumnDefinition x:Name="Col1"
+                                                  Width="Auto"
                                                   SharedSizeGroup="MenuTextColumnGroup" />
-                                <ColumnDefinition Width="Auto"
+                                <ColumnDefinition x:Name="Col2"
+                                                  Width="Auto"
                                                   SharedSizeGroup="MenuItemIGTColumnGroup" />
                                 <ColumnDefinition x:Name="Col3"
                                                   Width="14" />
@@ -946,6 +948,9 @@
                                             <common:BoxedMenuPanel IsItemsHost="True"
                                                         Boxed="{TemplateBinding common:MenuBoxes.On}"
                                                         Columns="{TemplateBinding common:MenuBoxes.Columns}"
+                                                        MaxColumns="{TemplateBinding common:MenuBoxes.MaxColumns}"
+                                                        RoomWidth="{TemplateBinding common:MenuBoxes.RoomWidth}"
+                                                        Room="{TemplateBinding common:MenuBoxes.Room}"
                                                         TintFill="{TemplateBinding common:MenuBoxes.BoxFill}"
                                                         TintLine="{TemplateBinding common:MenuBoxes.BoxLine}"
                                                         Fill="{DynamicResource RodaBarRise}"
@@ -1191,6 +1196,20 @@
                             <Setter Property="FontFamily"
                                     Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
                         </Trigger>
+                        <!-- 16 Dec 2026: in a menu of boxes the text column is not shared by the whole menu (every box was as
+                             wide as the longest line of any box); a box is as wide as its own longest line, the text fills it -->
+                        <Trigger Property="common:MenuBoxes.InBox"
+                                 Value="True">
+                            <Setter Property="SharedSizeGroup"
+                                    Value="{x:Null}"
+                                    TargetName="Col1" />
+                            <Setter Property="Width"
+                                    Value="*"
+                                    TargetName="Col1" />
+                            <Setter Property="SharedSizeGroup"
+                                    Value="{x:Null}"
+                                    TargetName="Col2" />
+                        </Trigger>
                         <!-- If no Icon is present the we collapse the Icon Content -->
                         <Trigger Property="Icon"
                                  Value="{x:Null}">
@@ -1262,6 +1281,9 @@
 												<common:BoxedMenuPanel IsItemsHost="True"
 															Boxed="{TemplateBinding common:MenuBoxes.On}"
 															Columns="{TemplateBinding common:MenuBoxes.Columns}"
+															MaxColumns="{TemplateBinding common:MenuBoxes.MaxColumns}"
+															RoomWidth="{TemplateBinding common:MenuBoxes.RoomWidth}"
+															Room="{TemplateBinding common:MenuBoxes.Room}"
 															TintFill="{TemplateBinding common:MenuBoxes.BoxFill}"
 															TintLine="{TemplateBinding common:MenuBoxes.BoxLine}"
 															Fill="{DynamicResource RodaBarRise}"
@@ -3265,8 +3287,10 @@
                             BorderThickness="1">
                         <Border.Style>
                             <Style TargetType="Border">
+                                <!-- 16 Dec 2026: the track has no colour (it was #22000000, a grey bar on light themes), so the
+                                     thumb carries a neutral fill that shows on light and dark alike -->
                                 <Setter Property="Background"
-                                        Value="#33FFFFFF" />
+                                        Value="#44808080" />
                                 <Setter Property="BorderBrush"
                                         Value="#55000000" />
                                 <Style.Triggers>
@@ -3274,7 +3298,7 @@
                                              Value="True">
                                         <Trigger.Setters>
                                             <Setter Property="Background"
-                                                    Value="#55FFFFFF" />
+                                                    Value="#66808080" />
                                             <Setter Property="BorderBrush"
                                                     Value="#44000000" />
                                         </Trigger.Setters>
@@ -3289,7 +3313,7 @@
     </Style>
     <ControlTemplate x:Key="VerticalScrollBar"
                      TargetType="{x:Type ScrollBar}">
-        <Border Background="#22000000">
+        <Border Background="Transparent">
             <Track Name="PART_Track"
                    IsDirectionReversed="true">
                 <Track.DecreaseRepeatButton>
@@ -3309,7 +3333,7 @@
     </ControlTemplate>
     <ControlTemplate x:Key="HorizontalScrollBar"
                      TargetType="{x:Type ScrollBar}">
-        <Border Background="#22000000">
+        <Border Background="Transparent">
             <Track Name="PART_Track"
                    IsDirectionReversed="False">
                 <Track.DecreaseRepeatButton>

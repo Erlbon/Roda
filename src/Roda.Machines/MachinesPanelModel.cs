@@ -132,6 +132,7 @@ namespace Roda.Machines
                     .Any(s => !string.IsNullOrEmpty(s) && s.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0));
 
             var tailnet = snap.TailscalePeers;
+            TailscalePeer PeerOf(Machine m) => m.IsRemoteComputer && tailnet != null ? tailnet.FirstOrDefault(p => p.Matches(m.Remote?.Address)) : null;
             PanelLine Line(Machine m)
             {
                 var line = new PanelLine
@@ -142,7 +143,7 @@ namespace Roda.Machines
                     Buttons = ButtonsOf(m, q.SpiceViewerFound),
                 };
                 // 2926A: a computer saved by hand that is also on the tailnet takes the peer's online dot
-                var peer = m.IsRemoteComputer && tailnet != null ? tailnet.FirstOrDefault(p => p.Matches(m.Remote?.Address)) : null;
+                var peer = PeerOf(m);
                 if (peer != null)
                 {
                     line.HasDot = true;
@@ -167,6 +168,13 @@ namespace Roda.Machines
             var containers = shown.Where(m => IsContainer(m) && Matches(m)).ToList();
             var outgoing = shown.Where(m => m.IsRemote && m.Kind != MachineKind.FileServer && Matches(m)).ToList();
             var fileServers = shown.Where(m => m.Kind == MachineKind.FileServer && Matches(m)).ToList();
+
+            // 16 Dec 2026 (his word: "merge them"): saved computers that are the same Tailscale computer with the same
+            // protocol (a name and an address for it, whatever the user) read as one line, the one with the name;
+            // "Show hidden" lists them all again
+            if (!q.ShowHidden)
+                outgoing = outgoing.GroupBy(m => PeerOf(m) is TailscalePeer p ? (object)(m.Remote.Protocol?.ToLowerInvariant(), p) : m)
+                    .Select(g => g.OrderBy(m => System.Net.IPAddress.TryParse(m.Remote?.Address, out _) ? 1 : 0).First()).ToList();
 
             if (q.AtoZ)
             {

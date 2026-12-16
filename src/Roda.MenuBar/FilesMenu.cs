@@ -34,7 +34,7 @@ namespace Roda.MenuBar
 {
     internal sealed class FilesMenu
     {
-        private const int RecentCount = 10, FilesPerBox = 5, SubfoldersPerBox = 12;
+        private const int RecentCount = 10, FilesPerBox = 100;
         private static readonly TimeSpan TopLimit = TimeSpan.FromSeconds(2), WalkLimit = TimeSpan.FromSeconds(20), WalkAgain = TimeSpan.FromMinutes(1);
 
         private sealed class Top
@@ -65,13 +65,14 @@ namespace Roda.MenuBar
             _app = app;
             MenuBoxes.SetOn(_root, true);
             MenuBoxes.SetColumns(_root, 2);
+            MenuBoxes.SetMaxColumns(_root, 2);   // 16 Dec 2026: the boxes list everything now, so a long one scrolls instead of making a third column
         }
 
-        /// <summary>The folders with a box: Downloads, Documents and Desktop.</summary>
+        /// <summary>The folders with a box: Documents, Downloads and Desktop.</summary>
         private static string[] Boxed() => new[]
         {
-            KnownFolders.GetPath(KnownFolder.Downloads),
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments, Environment.SpecialFolderOption.DoNotVerify),
+            KnownFolders.GetPath(KnownFolder.Downloads),   // 16 Dec 2026: Documents before Downloads, so Downloads, the longest, heads the right lane
             Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolderOption.DoNotVerify),
         };
 
@@ -96,6 +97,7 @@ namespace Roda.MenuBar
         {
             if (_search != null) _search.Text = "";   // starts empty each time, as the Programs and Settings menus' search
             Walk();
+            MenuBoxes.LimitToWorkArea(_root, 0.6);   // 16 Dec 2026: the boxes list everything, so the menu stops at 60% of the screen and they scroll
             if (_tops == null) Fill(waiting: true);
             for (int tries = 0; tries < 3; tries++)
             {
@@ -247,32 +249,27 @@ namespace Roda.MenuBar
 
         private void Box(Top top)
         {
-            MenuItem folder = Item(top.Name, null, null, top.Folder.Path, bold: true);
+            MenuItem folder = Item(top.Name, null, null, null, top.Folder.Path, bold: true);
             folder.Icon = IconSets.Icon(IconSets.Places);   // Roda's own folder sign, as on the bar
             folder.Click += (s, e) => Open(top.Folder.Path);
             _root.Items.Add(folder);
-            foreach (string sub in top.Folder.Subfolders.Take(SubfoldersPerBox))
+            DateTime now = DateTime.Now;
+            foreach (string sub in top.Folder.Subfolders)
             {
-                MenuItem line = Item(PathNames.LastPart(sub), _sizes.TryGetValue(sub, out long size) ? UpdateRules.SizeText(size) : null, null, sub);
+                bool known = _sizes.TryGetValue(sub, out long size);
+                if (known && size == 0) continue;   // an empty folder is not worth a line
+                MenuItem line = Item(PathNames.LastPart(sub), known ? UpdateRules.SizeText(size) : null,
+                    top.Folder.SubfolderChanged.TryGetValue(sub, out DateTime changed) ? FilesScan.WhenText(changed, now) : null, null, sub);
                 line.Icon = IconSets.Icon(IconSets.Places);
                 line.Click += (s, e) => Open(sub);
                 _root.Items.Add(line);
             }
-            int more = top.Folder.Subfolders.Count - SubfoldersPerBox;
-            if (more > 0)
-            {
-                MenuItem rest = Item($"{more} more folders", null, null, top.Folder.Path, keep: false);
-                rest.FontStyle = FontStyles.Italic;
-                rest.Click += (s, e) => Open(top.Folder.Path);
-                _root.Items.Add(rest);
-            }
-            DateTime now = DateTime.Now;
             foreach (FileLine file in top.Folder.Files) _root.Items.Add(FileItem(file, now));
         }
 
         private MenuItem FileItem(FileLine file, DateTime now)
         {
-            MenuItem item = Item(file.Name, FilesScan.WhenText(file.Changed, now), IconOf(file.Path), file.Path);
+            MenuItem item = Item(file.Name, UpdateRules.SizeText(file.Length), FilesScan.WhenText(file.Changed, now), IconOf(file.Path), file.Path);
             item.Click += (s, e) => _commands.InvokeCommand("OpenLocationInWindow", ("Path", file.Path));
             item.PreviewMouseRightButtonUp += (s, e) =>
             {
@@ -284,17 +281,24 @@ namespace Roda.MenuBar
         }
 
         /// <summary>A line; <paramref name="keep"/>: the name is a file's or folder's own, never translated.</summary>
-        private static MenuItem Item(string name, string right, ImageSource icon, string path, bool keep = true, bool bold = false)
+        private static MenuItem Item(string name, string size, string when, ImageSource icon, string path, bool keep = true, bool bold = false)
         {
             var header = new DockPanel { LastChildFill = true };
-            // every line has the right-hand slot, empty or not, so all names in a box start in one line
-            var r = new TextBlock { Text = right ?? "", Margin = new Thickness(18, 0, 0, 0), FontSize = 11, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
-            r.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
-            DockPanel.SetDock(r, Dock.Right);
-            header.Children.Add(r);
+            // every line has both right-hand slots, empty or not, so names, sizes and dates each stand in a line
+            foreach ((string value, double width) in new[] { (when, 68.0), (size, 44.0) })
+            {
+                var r = new TextBlock
+                {
+                    Text = value ?? "", Width = width, TextAlignment = TextAlignment.Right, Margin = new Thickness(10, 0, 0, 0),
+                    FontSize = 11, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center,
+                };
+                r.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+                DockPanel.SetDock(r, Dock.Right);
+                header.Children.Add(r);
+            }
             var text = new TextBlock
             {
-                Text = name, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260, VerticalAlignment = VerticalAlignment.Center,
+                Text = name, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 200, VerticalAlignment = VerticalAlignment.Center,
                 FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
             };
             if (keep) AutoTranslate.SetKeep(text, true);
@@ -354,9 +358,9 @@ namespace Roda.MenuBar
             DockPanel.SetDock(mark, Dock.Left);
             inside.Children.Add(mark);
             inside.Children.Add(text);
-            var box = new Border
+            var box = new DecoBorder
             {
-                Child = inside, Height = 30, CornerRadius = new CornerRadius(15), Padding = new Thickness(11, 0, 11, 0), BorderThickness = new Thickness(1), Cursor = Cursors.IBeam,
+                Child = inside, Height = 30, CornerRadius = new CornerRadius(8), Padding = new Thickness(11, 0, 11, 0), BorderThickness = new Thickness(1), Cursor = Cursors.IBeam,
             };
             box.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
             box.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
@@ -405,7 +409,7 @@ namespace Roda.MenuBar
             label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             var b = new DecoBorder
             {
-                Child = label, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(12, 0, 12, 0),
+                Child = label, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(12, 0, 12, 0),
                 Margin = new Thickness(8, 0, 0, 0), Height = 30, Cursor = Cursors.Hand,
             };
             void Look(bool over)

@@ -559,6 +559,30 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
+        public void ImportDropsThisPcsOwnDomainFromTheUserNameButNotAnotherDomain()
+        {
+            Assert.Equal("Erlend", RemoteImport.WithoutOwnDomain(Environment.UserDomainName + @"\Erlend"));
+            Assert.Equal("Erlend", RemoteImport.WithoutOwnDomain(Environment.MachineName + @"\Erlend"));
+            Assert.Equal(@"OTHER\Erlend", RemoteImport.WithoutOwnDomain(@"OTHER\Erlend"));
+            Assert.Equal("Erlend", RemoteImport.WithoutOwnDomain("Erlend"));
+        }
+
+        [Fact]
+        public void TwoSavedComputersThatAreOneTailscalePeerReadAsOneLineUnlessHiddenAreShown()
+        {
+            var snap = new MachinesSnapshot
+            {
+                TailscalePeers = Tailscale.ParsePeers(TailnetJson),
+                Remote = { Remote("100.64.0.5", "rdp"), Remote("nas.example.ts.net", "rdp"), Remote("laptop", "ssh") },
+            };
+            snap.Remote[0].Remote.User = @"DOMAIN\me";   // a different user name does not keep it a second line
+            var view = MachinesPanelModel.Build(snap, new MachinesData(), null);
+            Assert.Equal(new[] { "nas.example.ts.net", "laptop" }, view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Lines.Select(l => l.Machine.Remote.Address));   // the named one stays
+            view = MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { ShowHidden = true });
+            Assert.Equal(3, view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Lines.Count);
+        }
+
+        [Fact]
         public void TheTailnetIsReadAndAStoppedOrSignedOutTailscaleGivesNothing()
         {
             var peers = Tailscale.ParsePeers(TailnetJson);
