@@ -24,10 +24,18 @@ namespace Roda.ActionCentre
         public AlertCenter Center { get; } = new AlertCenter();
 
         private readonly IActionCentreOptions _options;
-        // 2788B, 2795B (12 Dec 2026): the rail is always on screen and the panel opens and closes only by the menu bar's
-        // arrow and the rail's own buttons, so nothing watches the pointer at the edge any more. The slow jobs run on
-        // the 1 s timer.
+        // 2788B, 2795B (12 Dec 2026): the rail is always on screen and the menu bar's arrow opens and closes the panel.
+        // The pointer at the edge opens it too (below, back since 16 Dec 2026). The slow jobs run on the 1 s timer.
         private readonly DispatcherTimer _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+
+        // 16 Dec 2026 (Erlend: "please re-enable"): the hot edge is back. The pointer resting at the screen's right edge
+        // opens the panel, and a panel the edge opened closes when the pointer has left. A panel opened by the arrow or
+        // the pin stays until closed, as 2795B decided. The 100 ms check runs only while it has work: the pointer is over
+        // the rail, or an edge-opened panel is open.
+        private readonly EdgeTrigger _trigger = new EdgeTrigger();
+        private readonly DispatcherTimer _edgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        private bool _openedByEdge;
+        private const double HotEdgeDip = 6;
         private PanelWindow _panel;
         private AlertSources _sources;
 
@@ -173,13 +181,16 @@ namespace Roda.ActionCentre
             // desktop was "inexplicable" (Erlend). Confirmation dialogs open in the screen's middle, clear of the panel.
             _panel.CommandRequested += id => _runCommand?.Invoke(id);
             _panel.PinChanged += OnPinChanged;
+            _panel.MouseEnter += (s, e) => StartEdgeCheck();
             Center.ToastRequested += OnToast;
             BuildStrips();
             _panel.Rest(Target());
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
+            _edgeTimer.Tick += OnEdgeTick;
             _slowTimer.Tick += OnSlowTick;
             _slowTimer.Start();
+            if (!_edges.Any) _edgeTimer.Start();   // no strips (the preview rig): no mouse-enter to start it, so it runs all the time
 
             // Disk space, CPU temperature and Windows Update (1769-1771)
             _sources = new AlertSources(Center);
@@ -194,6 +205,7 @@ namespace Roda.ActionCentre
 
         private void End()
         {
+            _edgeTimer.Stop();
             _slowTimer.Stop();
             _options.PlacementsChanged -= _onOptionsPlacementsChanged;
             if (_options is IDisposable disp) disp.Dispose();
@@ -327,9 +339,48 @@ namespace Roda.ActionCentre
         }
 
         // 3054A: opening and closing both clear the arrow's mark, so an alert that came while the panel was open leaves none
-        private void Open() { Center.MarkSeen(); _panel.SlideIn(Target()); }
+        private void Open() { _openedByEdge = false; Center.MarkSeen(); _panel.SlideIn(Target()); }
 
-        private void Close() { Center.MarkSeen(); _panel.SlideOut(); }
+        private void Close() { _openedByEdge = false; _trigger.CloseManually(); Center.MarkSeen(); _panel.SlideOut(); }
+
+        private void StartEdgeCheck()
+        {
+            if (_panel != null && !_edgeTimer.IsEnabled) _edgeTimer.Start();
+        }
+
+        private void OnEdgeTick(object sender, EventArgs e)
+        {
+            if (_panel == null) return;
+            System.Drawing.Point p = Cursor.Position;
+            bool nearEdge;
+            if (_edges.Any)
+            {
+                EdgeStrip strip = _edges.Current;
+                nearEdge = strip != null && EdgeGeometry.AtScreenEdge(PanelSide.Right, strip.Bounds, strip.WorkArea, p,
+                    (int)Math.Round(HotEdgeDip * (strip.DpiScale > 0 ? strip.DpiScale : 1)));
+            }
+            else
+            {
+                Screen primary = Screen.PrimaryScreen;
+                nearEdge = EdgeGeometry.AtScreenEdge(PanelSide.Right, primary.Bounds, primary.WorkingArea, p);
+            }
+
+            if (!_panel.IsShown) { _openedByEdge = false; if (_trigger.IsOpen) _trigger.CloseManually(); }
+            if (!(_panel.IsShown && !_openedByEdge))   // a panel opened by the arrow or the pin is the arrow's to close
+            {
+                // 2551A: while a task is being typed the panel stays, wherever the pointer drifts
+                bool overPanel = _panel.IsShown && (_panel.OpenBounds.Contains(p) || _panel.IsTyping);
+                bool suppressed = FullscreenOn(_edges.Any ? _edges.Current : null) || Control.MouseButtons != MouseButtons.None;
+                EdgeAction a = _trigger.Update(DateTime.Now, nearEdge, overPanel, _options.Pinned, suppressed);
+                if (a == EdgeAction.Open) { Open(); _openedByEdge = true; }
+                else if (a == EdgeAction.Close) Close();
+            }
+
+            bool idle = _edges.Any && (_panel.IsShown
+                ? _options.Pinned || !_openedByEdge
+                : !_trigger.IsOpen && !nearEdge && !_panel.RailBounds.Contains(p));
+            if (idle) _edgeTimer.Stop();
+        }
 
         private void OnToast(Alert alert)
         {
@@ -348,6 +399,7 @@ namespace Roda.ActionCentre
             PollClock();          // timers, alarms, the day's task alert
             _panel.TickRailClock();
             _panel.KeepRailOnTopTick();
+            if (!_edgeTimer.IsEnabled && _panel.RailBounds.Contains(Cursor.Position)) StartEdgeCheck();   // a mouse-enter that was missed
         }
     }
 }
