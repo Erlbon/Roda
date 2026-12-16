@@ -18,17 +18,15 @@ namespace Roda.ActionCentre
     /// <summary>3122-3129 (15 Dec 2026): the rail's groups, top to bottom. An item moves only inside its own group.</summary>
     public enum RailGroup { Hardware, Windows, Tray, State }
 
-    /// <summary>The three levels of the rail's one state button (3124C): Presenting is the stricter level of Do not disturb.</summary>
-    public enum StateLevel { Off, DoNotDisturb, Presenting }
+    /// <summary>The four levels of the rail's bell (16 Dec 2026, from 3124C's three): Full Alert, Quiet Alert, Do not disturb,
+    /// Presentation Mode. Presenting is the stricter level of Do not disturb.</summary>
+    public enum StateLevel { FullAlert, QuietAlert, DoNotDisturb, Presenting }
 
     public static class StateButton
     {
         /// <summary>Presenting, by hand or by Windows, shows above Do not disturb; Do not disturb is by hand or a fullscreen app.</summary>
-        public static StateLevel LevelOf(DndState s) => s.Presenting ? StateLevel.Presenting : s.Any ? StateLevel.DoNotDisturb : StateLevel.Off;
-
-        /// <summary>One click: off, Do not disturb, Presenting, off.</summary>
-        public static StateLevel Next(StateLevel level) => level == StateLevel.Off ? StateLevel.DoNotDisturb
-            : level == StateLevel.DoNotDisturb ? StateLevel.Presenting : StateLevel.Off;
+        public static StateLevel LevelOf(DndState s) => s.Presenting ? StateLevel.Presenting : s.Any ? StateLevel.DoNotDisturb
+            : s.Full ? StateLevel.FullAlert : StateLevel.QuietAlert;
     }
 
     /// <summary>

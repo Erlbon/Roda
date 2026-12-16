@@ -30,6 +30,8 @@
         <Geometry x:Key="IconHourglass">M6.5 3h11 M6.5 21h11 M7.5 3c0 5.5 9 5.5 9 9s-9 3.5-9 9 M16.5 3c0 5.5-9 5.5-9 9s9 3.5 9 9</Geometry>
         <Geometry x:Key="IconBellOff">M8.5 5.2a6 6 0 0 1 9.5 4.8v6 M6 11v6l-1.5 1.5h13 M10 21h4 M3 3l18 18</Geometry>
         <Geometry x:Key="IconBell">M6 17v-6a6 6 0 0 1 12 0v6l1.5 1.5h-15z M10 21h4</Geometry>
+        <Geometry x:Key="IconBellRinging">M6 17v-6a6 6 0 0 1 12 0v6l1.5 1.5h-15z M10 21h4 M3 8a9 9 0 0 1 2.5-4.5 M21 8a9 9 0 0 0-2.5-4.5</Geometry>
+        <Geometry x:Key="IconPresent">M3 4h18 M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4 M12 16v4 M9 20h6 M8 12l3-3 2 2 3-3</Geometry>
         <Geometry x:Key="IconPause">M9 6v12 M15 6v12</Geometry>
         <Geometry x:Key="IconPlay">M8 5.5l10.5 6.5-10.5 6.5z</Geometry>
         <Geometry x:Key="IconStop">M7 7h10v10H7z</Geometry>
@@ -375,29 +377,24 @@
                                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-4,0" Visibility="Collapsed"/>
                     </Grid>
                 </Button>
-                <!-- Roda change (7 Dec 2026): do not disturb (1763) is a small button here, with its own icon (a bell
-                     struck through; the moon is Sleep's). Erlend: the card took "too much screen estate for a small
-                     function". Amber while on; the tooltip says why and what is held back. -->
-                <!-- 3124C, 3125C (15 Dec 2026): Do not disturb and Presenting are one button with three states: off, Do not
-                     disturb (the button amber), Presenting (a red dot that blinks slowly). The struck bell is a placeholder. -->
-                <Button x:Name="DndButton" Style="{StaticResource StripButton}" Click="Dnd_Click">
+                <!-- 16 Dec 2026 (Erlend: "I want the alarm bell to have four different states that you choose on click"): the
+                     bell and the Do not disturb / Presenting button are one. A click opens a menu of Full Alert, Quiet Alert,
+                     Do not disturb and Presentation Mode, and Show alerts; the icon shows the level (Presentation Mode adds
+                     the red dot that blinks slowly, 3125C), the number under it counts the alerts showing. -->
+                <Button x:Name="RailAlerts" Style="{StaticResource StripButton}" Margin="0,4,0,0"
+                        Click="RailAlerts_Click" AutomationProperties.Name="Alerts">
                     <Button.ToolTip>
                         <StackPanel>
-                            <TextBlock x:Name="DndTitle" Text="Do not disturb" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="DndTitle" FontWeight="SemiBold"/>
                             <TextBlock x:Name="DndStatus"/>
                         </StackPanel>
                     </Button.ToolTip>
-                    <Grid>
-                        <Path x:Name="DndIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconBellOff}"/>
-                        <Ellipse x:Name="PresentingDot" Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                 Margin="0,-1,-4,0" Visibility="Collapsed"/>
-                    </Grid>
-                </Button>
-                <!-- 14 Dec 2026: named for screen readers (it had no name) -->
-                <Button x:Name="RailAlerts" Style="{StaticResource StripButton}" Margin="0,4,0,0"
-                        Click="RailAlerts_Click" ToolTip="Alerts" AutomationProperties.Name="Alerts">
                     <StackPanel>
-                        <Path Style="{StaticResource IconPath}" Data="{StaticResource IconBell}"/>
+                        <Grid>
+                            <Path x:Name="DndIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconBell}"/>
+                            <Ellipse x:Name="PresentingDot" Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                     Margin="0,-1,-4,0" Visibility="Collapsed"/>
+                        </Grid>
                         <TextBlock x:Name="RailAlertCount" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" HorizontalAlignment="Center"
                                    Foreground="{DynamicResource RodaBarAmber}" Visibility="Collapsed"/>
                     </StackPanel>

@@ -119,15 +119,20 @@ namespace Roda.ActionCentre
             Center.SetPresenting(PresentingByHand || PresentingByWindows);
         }
 
-        /// <summary>3124C: the rail's one state button. One click takes the level shown now to the next; Presenting is the
-        /// stricter level, so Do not disturb by hand goes off when Presenting goes on.</summary>
-        public void StepState()
+        /// <summary>The rail's bell (16 Dec 2026): the level picked in its menu. Presenting is the stricter level, so Do not
+        /// disturb by hand goes off when Presenting goes on; Full and Quiet Alert are the two ways of being off both.</summary>
+        public void ChooseLevel(StateLevel level)
         {
-            switch (StateButton.Next(StateButton.LevelOf(Center.Dnd)))
+            switch (level)
             {
-                case StateLevel.DoNotDisturb: SetDoNotDisturb(true); break;
+                case StateLevel.DoNotDisturb: SetPresenting(false); SetDoNotDisturb(true); break;
                 case StateLevel.Presenting: SetDoNotDisturb(false); SetPresenting(true); break;
-                default: SetDoNotDisturb(false); SetPresenting(false); break;
+                default:
+                    _options.FullAlert = level == StateLevel.FullAlert;
+                    Center.SetFullAlert(_options.FullAlert);
+                    SetDoNotDisturb(false);
+                    SetPresenting(false);
+                    break;
             }
         }
 
@@ -159,6 +164,7 @@ namespace Roda.ActionCentre
         private void Begin()
         {
             Center.SetManualDnd(_options.DoNotDisturb);
+            Center.SetFullAlert(_options.FullAlert);
             // 2837: before Program posts "Roda started again after an error", which then sits above them
             Center.PersistErrorAlerts(System.IO.Path.Combine(Roda.Common.RodaPaths.DataFolder, "error-alerts.json"),
                 () => Roda.Common.WhatHappened.OpenOrFolder(Roda.Common.RodaPaths.LogsFolder));

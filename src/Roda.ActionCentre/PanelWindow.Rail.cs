@@ -231,11 +231,90 @@ namespace Roda.ActionCentre
             int count = _center.Visible.Count;
             RailAlertCount.Text = count.ToString(CultureInfo.CurrentCulture);
             RailAlertCount.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            ShowBellLevel();
         }
 
-        /// <summary>The bell: opens the panel, or closes it; a pinned panel stays open with its pin, and shows the alerts
-        /// (14 Dec 2026: the bell closed it and dropped the pin).</summary>
+        private static readonly StateLevel[] BellLevels = { StateLevel.FullAlert, StateLevel.QuietAlert, StateLevel.DoNotDisturb, StateLevel.Presenting };
+
+        private static string LevelName(StateLevel level)
+        {
+            switch (level)
+            {
+                case StateLevel.FullAlert: return "Full Alert";
+                case StateLevel.QuietAlert: return "Quiet Alert";
+                case StateLevel.DoNotDisturb: return "Do not disturb";
+                default: return "Presentation Mode";
+            }
+        }
+
+        private string LevelText(StateLevel level)
+        {
+            switch (level)
+            {
+                case StateLevel.FullAlert: return "A new alert toasts as well";
+                case StateLevel.QuietAlert: return "Listed and counted, no toast";
+                case StateLevel.DoNotDisturb: return BarButtonItem.DndStatusText(_center);
+                default: return BarButtonItem.PresentingStatusText();
+            }
+        }
+
+        private Geometry LevelIcon(StateLevel level)
+        {
+            string key = level == StateLevel.FullAlert ? "IconBellRinging" : level == StateLevel.QuietAlert ? "IconBell"
+                : level == StateLevel.DoNotDisturb ? "IconBellOff" : "IconPresent";
+            return (Geometry)FindResource(key);
+        }
+
+        /// <summary>16 Dec 2026: the bell shows the level: ringing, plain, struck (amber), or Presentation Mode with the red dot.</summary>
+        private void ShowBellLevel()
+        {
+            StateLevel level = StateButton.LevelOf(_center.Dnd);
+            DndIcon.Data = LevelIcon(level);
+            DndTitle.Text = LevelName(level);
+            DndStatus.Text = LevelText(level);
+            Brush amber = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
+            DndIcon.Stroke = level == StateLevel.DoNotDisturb ? amber : (Brush)TryFindResource("RodaBarText");
+            PresentingDot.Fill = AlertItem.Red;
+            PresentingDot.Visibility = level == StateLevel.Presenting ? Visibility.Visible : Visibility.Collapsed;
+            if (level == StateLevel.Presenting) PresentingDot.BeginAnimation(OpacityProperty, SlowBlink);
+            else PresentingDot.BeginAnimation(OpacityProperty, null);
+        }
+
+        /// <summary>The bell opens a menu of the four levels, each with its icon and its text, the one now on ticked, and
+        /// "Show alerts" under a line (16 Dec 2026).</summary>
         private void RailAlerts_Click(object sender, RoutedEventArgs e)
+        {
+            StateLevel now = StateButton.LevelOf(_center.Dnd);
+            var menu = new ContextMenu();
+            foreach (StateLevel level in BellLevels)
+            {
+                var icon = new Path { Data = LevelIcon(level), StrokeThickness = 1.7, Width = 22, Height = 22, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 10, 0) };
+                icon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(MenuItem), 1) });
+                var words = new StackPanel();
+                words.Children.Add(new TextBlock { Text = LevelName(level), FontWeight = FontWeights.SemiBold });
+                words.Children.Add(new TextBlock { Text = LevelText(level), FontSize = 11, Opacity = 0.7 });
+                var tick = new TextBlock { Text = level == now ? "✓" : "", Width = 18, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                var row = new StackPanel { Orientation = Orientation.Horizontal, MinWidth = 250 };
+                row.Children.Add(icon);
+                row.Children.Add(words);
+                row.Children.Add(tick);
+                var item = new MenuItem { Header = row };
+                StateLevel picked = level;
+                item.Click += (s, args) => { ActionCentreHost.Instance?.ChooseLevel(picked); ShowAlertCount(); };
+                menu.Items.Add(item);
+            }
+            menu.Items.Add(new Separator());
+            int count = _center.Visible.Count;
+            var show = new MenuItem { Header = count > 0 ? $"Show alerts ({count})" : "Show alerts" };
+            show.Click += (s, args) => ShowAlerts();
+            menu.Items.Add(show);
+            PanelColumn.Fit(menu, RailAlerts);
+            menu.IsOpen = true;
+        }
+
+        /// <summary>Opens or closes the panel; a pinned panel stays open with its pin, and shows the alerts
+        /// (14 Dec 2026: the bell closed it and dropped the pin).</summary>
+        private void ShowAlerts()
         {
             if (!StatusColumn.BellKeepsOpen(IsShown, _options.Pinned)) { ActionCentreHost.Instance?.Toggle(); return; }
             if (!_showHistory) return;

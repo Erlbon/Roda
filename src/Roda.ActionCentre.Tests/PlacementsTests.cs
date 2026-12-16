@@ -95,20 +95,24 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
-        public void StateButton_cyclesOffDoNotDisturbPresentingOff()
+        public void StateButton_levelsAreFullQuietDoNotDisturbPresenting()
         {
-            Assert.Equal(StateLevel.DoNotDisturb, StateButton.Next(StateLevel.Off));
-            Assert.Equal(StateLevel.Presenting, StateButton.Next(StateLevel.DoNotDisturb));
-            Assert.Equal(StateLevel.Off, StateButton.Next(StateLevel.Presenting));
+            Assert.Equal(StateLevel.QuietAlert, StateButton.LevelOf(new DndState()));
+            Assert.Equal(StateLevel.FullAlert, StateButton.LevelOf(new DndState { Full = true }));
+            Assert.Equal(StateLevel.DoNotDisturb, StateButton.LevelOf(new DndState { Manual = true, Full = true }));
+            Assert.Equal(StateLevel.DoNotDisturb, StateButton.LevelOf(new DndState { Fullscreen = true }));
+            Assert.Equal(StateLevel.Presenting, StateButton.LevelOf(new DndState { Manual = true, Presenting = true }));
         }
 
         [Fact]
-        public void StateButton_presentingShowsAboveDoNotDisturb()
+        public void FullAlert_toastsANewAlert_QuietAlertDoesNot()
         {
-            Assert.Equal(StateLevel.Off, StateButton.LevelOf(new DndState()));
-            Assert.Equal(StateLevel.DoNotDisturb, StateButton.LevelOf(new DndState { Manual = true }));
-            Assert.Equal(StateLevel.DoNotDisturb, StateButton.LevelOf(new DndState { Fullscreen = true }));
-            Assert.Equal(StateLevel.Presenting, StateButton.LevelOf(new DndState { Manual = true, Presenting = true }));
+            var alert = new Alert { Colour = AlertColour.Blue, Urgency = AlertUrgency.Normal };
+            Assert.Equal(AlertDecision.ShowAndToast, DndPolicy.Decide(alert, new DndState { Full = true }));
+            Assert.Equal(AlertDecision.Show, DndPolicy.Decide(alert, new DndState()));
+            Assert.Equal(AlertDecision.Hold, DndPolicy.Decide(alert, new DndState { Full = true, Manual = true }));
+            Assert.Equal(AlertDecision.Hold, DndPolicy.Decide(alert, new DndState { Full = true, Presenting = true }));
+            Assert.False(DndPolicy.Holds(AlertDecision.ShowAndToast));
         }
 
         [Fact]

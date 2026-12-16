@@ -12,6 +12,9 @@ namespace Roda.ActionCentre
         /// then shows only as the mark on the arrow, never as text, so nothing toasts, whatever its urgency.
         /// </summary>
         public bool Presenting;
+        /// <summary>16 Dec 2026: Full Alert, the rail bell's top level. A new alert toasts as well as listing; off is Quiet
+        /// Alert, the list, the count and the arrow's mark only (how it was before).</summary>
+        public bool Full;
 
         public bool Automatic => Fullscreen;
         public bool Any => Manual || Automatic;
@@ -20,13 +23,16 @@ namespace Roda.ActionCentre
     /// <summary>The do-not-disturb rules, as Erlend decided them (1763, 1767, 1768, 1772-1774).</summary>
     public static class DndPolicy
     {
+        /// <summary>Held alerts wait in the list, marked held; Show and ShowAndToast are listed as normal.</summary>
+        public static bool Holds(AlertDecision decision) => decision == AlertDecision.Hold || decision == AlertDecision.Toast;
+
         public static AlertDecision Decide(Alert alert, DndState state)
         {
             if (state.Presenting)
                 return AlertDecision.Hold;
 
             if (!state.Any)
-                return AlertDecision.Show;
+                return state.Full ? AlertDecision.ShowAndToast : AlertDecision.Show;
 
             // Over a fullscreen app every red alert may show as a small toast (1785B),
             // whatever its urgency and its own rule.
