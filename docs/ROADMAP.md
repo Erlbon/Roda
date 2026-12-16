@@ -483,6 +483,7 @@ Detail rows: [section 3av](#3av-decided-cpu-and-ram-on-the-menu-bar-16-dec-2026-
 | 3182A | The CPU and RAM item's hover list follows the one flyout template of cards 3150-3159 | small | Built with its own look | Move to the template | Cards 3150-3159 |
 | 3183B | The CPU and RAM bars turn red when Vigil says usage stayed high | medium | Not built | Vigil has no usage check; the bars keep one colour | A usage check in Spoke-Vigil |
 | 2514A | The Startup doctor starts from Vigil (Erlend, 16 Dec 2026: a gap to fix) | large | Reading built (16 Dec 2026) | Spoke-Vigil PRs 3, 4, 5: Run keys, startup folders, Winlogon, IFEO, AppInit, services and drivers, scheduled tasks, browsers and their policies, the proxy and the hosts file; read only, `vigil startup`. Not yet: a broken signature reads as "not signed"; the task reader has not run on real task files (needs administrator rights); not compared entry by entry with the PowerShell doctor; Roda does not call it yet. Turn off stays in Ianitor (2514A) | - |
+| 3210A-3216A | The Startup list window: own window from the Roda menu, worst first, Turn off for every kind with Undo, one line in "Check this PC", Keep tied to the file, the watcher judged by Vigil, an administrator button (section 3ay) | large | Not built | Decided 16 Dec 2026 | Erlend |
 | 3170A-3179B | Argus as Spoke-Argus, cut down; task manager candidates Argus, CyberManager, Awam | large | Not built | Backburner on Erlend's word, 16 Dec 2026 | Erlend |
 | 3190B-3197B | The change board: a window in the Roda menu for a project's `board.json` (five columns, card fields, the Released rule, a list of boards, CSV) | medium | Part built (branch `claude/change-board`, not in main) | Not run live; no drag between columns; no `board.json` yet in Roda's or Ianitor's repo; no Norwegian beyond the new texts | Erlend trying it on a PC where changing it is fine |
 
@@ -2192,6 +2193,22 @@ Erlend, 16 Dec 2026: a local change-management board, open source, C#, "we want 
 | 3197B | A card cannot move to Released without an approver and a linked PR or commit; the CSV import follows the same rule | **Built**: `BoardOps.Move`, tested |
 
 Checked by unit tests (`Roda.Board.Tests`, 6) and a Release build; the window has not been run live. Dragging a card between columns is not built (every move is the Move button).
+
+## 3ay. Decided: the Startup list window (16 Dec 2026, cards 3210-3216, all answered, not built)
+
+Erlend, 16 Dec 2026, after the Startup doctor's reading was merged into Spoke-Vigil: "Start with a design page". Page `startup-window` (outside the repo). The page numbered the cards 3190-3196 by mistake, because the change board (3ax) already holds 3190-3197; they are 3210-3216 here, in the same order. Answers 3210A 3211A 3212B 3213B 3214B 3215B 3216A, every one the recommendation. Spoke-Vigil is the reader (2514A); Roda does the showing and the Turn off.
+
+| Card | What | State |
+|---|---|---|
+| 3210A | Its own window, opened from the Roda menu ("Startup programs...") and from an "Open the list" button on the alerts | Not built |
+| 3211A | Opens on what to look at, worst first, with filter buttons by kind (programs, services and drivers, scheduled tasks, browsers, proxy and hosts); "Looks fine" is hidden until a box is ticked, and the count says how many are hidden | Not built |
+| 3212B | Turn off for every kind, each with Undo: scheduled tasks switched off (not deleted), services and drivers set to Disabled, browser add-ons moved to quarantine, proxy settings; a boot driver asks first and says plainly that it is risky | Not built (1457A: risky repairs get a warning, not a missing button) |
+| 3213B | "Check this PC" shows one line for the whole startup check with an "Open the list" button; a suspicious startup item still gets its own red item | Not built |
+| 3214B | "Keep" is tied to the name, where it starts, and the file (path, date and size); a changed file comes back as new, "changed since you kept it" | Not built |
+| 3215B | The watcher keeps its two places (Run keys, startup folders) but Vigil judges each new entry: the alert carries the mark and the reasons, and a "Looks fine" entry is a quiet notice. Scheduled tasks and services in the watcher are a later step | Not built |
+| 3216A | What cannot be read without administrator rights is shown plainly, with one button that asks Windows for the administrator prompt and reads the rest, for that window only | Not built |
+
+Part of the build, not a card: Roda carries Spoke-Vigil at a commit from before the startup check, so the build moves it up. Argus's Startup page stays until this window works (3171B).
 
 ## 4. Later (ask again when this list is planned)
 
