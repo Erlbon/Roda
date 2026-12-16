@@ -42,7 +42,10 @@ engine is not on the PC (3251A); it opens the Spokes page at Garrio and starts t
 zip `Spoke-Garrio-<version>-win-x64.zip` with `garrio-host.exe` and its DLLs at the top, SHA256SUMS, `part.json` and the
 source zip. Update and Remove while the engine runs: the manager asks, ends Roda's client, sends `quit` on a connection of
 its own and waits for the pipe to go (3253A, `GarrioClient.QuitEngineAsync`); nothing restarts the engine until SoMe is
-opened. Not run against the real engine.
+opened. `QuitEngineAsync` was run against the real engine of release v0.1.0 on 16 Dec 2026 (pipe gone after 0.1 s); the
+manager's Add of that release was refused because its SHA256SUMS did not list `part.json` (every file the manager
+downloads must be listed). The licence line on the Spokes page says GPL-2.0-or-later for the engine and GPL-3.0 for the
+package, whose WhatsApp plugin carries libsignal (GPL-3.0), as the engine's maker reported.
 
 ## Secrets and the history key (3111B, 3112B; built interim 16 Dec 2026, UI 3230A-3239B)
 **Decided** (Erlend, 15 Dec 2026, decision page "Garrio engine"):
