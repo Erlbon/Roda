@@ -79,6 +79,17 @@ Dossier's `CLAUDE.md`). Dossier opens as an Explorer-style window (`dossier.exe 
 | 122A | Dossier is a part on the Spokes page (Add, Update, Remove, from Dossier's GitHub release) | **Part built, cannot install yet**: Erlend chose that Roda runs Dossier's own setup (16 Dec 2026). The entry `dossier` in `spokes.json` has `"setup"` (Dossier's Inno AppId) and the asset `dossier-setup.exe`; the manager runs it silently into `C:\Roda\Dossier` with no optional tasks, has `unins000.exe` take it away on Remove, and refuses to add a second copy when Dossier's own setup already put one elsewhere (`PartFiles.RunSetup`, `RunUninstall`, `OwnSetupFolder`). Never run against a real setup. **Blocked**: Roda only downloads a file that is in the release's `SHA256SUMS` (2319A), and Dossier's releases carry no `SHA256SUMS` (checked on 0.15), so Add says "the release has no SHA256SUMS file" until they do. Dossier's build 2026-12-16#03 writes and publishes one (`tools/release_check.py sums`, `extra_assets`), so the first Dossier release made from it unblocks Add (not tried: no release has been made) |
 | 123A | Dossier takes This PC (its Home page) and the Recycle Bin (its Trash); Control Panel and other Windows-only places stay with Explorer | **Built** in Roda (`FileManagerChoice.DossierTarget`) and in Dossier (build 2026-12-16#02 reads `home://` and `trash://` from the command line) |
 
+### Section 3az: The CSV/SQL client, Spoke-Quaero (16 Dec 2026, cards 3320-3329)
+
+Detail rows: [section 3az](#3az-decided-the-csvsql-client-spoke-quaero-16-dec-2026-cards-3320-3329-all-answered).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3320C, 3321A | Spoke-Quaero, a repository and a program of its own, held by Roda as a submodule | medium | Not built | The repository; Roda's submodule and Spokes-page part | Erlend's yes to make the repository |
+| 3322A | A window from the Roda menu's Tools box; the Data room (3322B) later | small | Not built | The Tools box line, greyed when the program is missing | 3320C |
+| 3323A-3327C | The CSV slice: short table names, three-part window, grid that fetches as you scroll, export to CSV and .xlsx, the separator rule | medium | Built in Spoke-Quaero, not yet in a repository | The repository; a look at the window by eye | 3320C |
+| 3328A, 3329A | MSSQL and ODBC next (Netezza, Oracle through ODBC), then Snowflake and Databricks | large | Not built | Everything | The CSV slice |
+
 ### Cards 3150-3155: One shell for every flyout menu (16 Dec 2026)
 
 Erlend, 16 Dec 2026: "none of the menus that fly out on the rail menu are using the same template. I want a mockup of the best possible menu, and that written down as instructions to use to change all the menus. Also remember that we can send most of these to the top menu bar, so the menus needs to survive being opened beneath as well." Scope, as he corrected it the same day: the template is only the shell (frame, title band, foot band, placement, closing). What each menu is for stays as built (Volume's stepped edge and stepped lines, Wi-Fi's link block and key panel, the mouse rings, and so on). Answered 16 Dec 2026: 3150A, 3151A, 3152A, 3153A, 3154A, 3155A. Not built, and not to be built from the decision page's drawings (Erlend: the mockups did not do it for him); the look needs a new mockup, drawn from the real menus, before a build. Detail rows: the claim row of 3150-3159 in `docs/action-centre-handover.md`.
@@ -2243,6 +2254,42 @@ Erlend, 16 Dec 2026, after the Startup doctor's reading was merged into Spoke-Vi
 | 3285A | The menu-bar twins use the same standard as the rail | **Built**: `BarButtonItem` (light/dark, timers, Dnd, presenting) now goes through `FlatMenuButton`; the clipboard, CPU/RAM and keyboard-device buttons get `StripButton` through `BarObjectUi.UseStripStyle` where the menu bar had no style for it. Not run on a real desktop (16 Dec) |
 
 Part of the build, not a card: Roda carries Spoke-Vigil at a commit from before the startup check, so the build moves it up. Argus's Startup page stays until this window works (3171B).
+
+## 3az. Decided: the CSV/SQL client, Spoke-Quaero (16 Dec 2026, cards 3320-3329, all answered)
+
+Erlend, 16 Dec 2026: "open new session for the csv/sql client", from "Do these first", items 1-4 in
+`docs/INSPIRATION-VALUE.md` (DuckDB; Microsoft.Data.SqlClient and ODBC; the Snowflake connector and the ADBC Databricks
+driver; ClosedXML). Page "Roda: the CSV/SQL client, first slice" (outside the repo). Answers 3320C 3321A 3322A ("B on the
+roadmap") 3323A 3324A 3325A 3326B 3327C 3328A 3329A, every one the recommendation. The cards were first meant as
+3290-3299; the Indago duplicates page took those the same evening.
+
+Settled before the page, not asked: CSV stays the main local file and DuckDB queries it in place (9 Dec 2026); DuckLake
+is the opt-in workspace (decision A, 9 Dec 2026) and comes after the first slices; the sheet is ReoGrid + Grist;
+connection secrets are Spoke-Ego's (3z, "No part of Roda signs in on its own or keeps its own secrets"), and until Ego
+exists they sit in Windows' credential storage, per user, never in a settings file, as for Garrio (3111B). This answers
+the first of the two questions left in INSPIRATION-VALUE.md; 3320C answers the second.
+
+| Card | What | State |
+|---|---|---|
+| 3320C | A Spoke of its own: its own repository and a program that also runs without Roda (on a work PC where Roda is not the desktop). Roda builds it in as a submodule and opens it, as with Fanum and Indago; the Spoke Manager can leave it out. Not Spoke-Quadrum (machines) and not inside Roda | Not built |
+| 3321A | Its name: **Spoke-Quaero**, Latin "I ask, I seek", the root of "query". A name check before its first release (2540B); the French-German search project Quaero (ended) is the known namesake, not checked | - |
+| 3322A | A window, opened from the Roda menu's Tools box and listed under programs like any other. A Data room (3322B) is wanted later, on this roadmap: a room (2530A) for data on a whole screen, a virtual desktop or in a window, with a room bar | Not built; the Data room is Later |
+| 3323A | An opened CSV gets a short table name from its file name (spaces, dots and other signs become `_`), shown in the list on the left; a quoted path in the SQL works too. The CSV is never changed | **Built** in Spoke-Quaero (16 Dec 2026, not yet in a repository): `QueryEngine.Open`, `TableName`; a second file of the same name gets `_2`. Files in the Windows code page are read as Latin-1, files the strict reader refuses in DuckDB's lenient mode. Tested |
+| 3324A | Three parts: opened files (later databases and their tables) in a list on the left, SQL in the middle, the grid below, a status line with row count, time and Export | **Built** (as 3323A): `MainWindow`, Metal Light's colours, not its cut corners or Jost. Run on the build PC through UI Automation, not looked at by eye |
+| 3325A | The grid fetches rows as you scroll: the status line gives the full count, every row can be reached, only rows near the screen are held. Export always writes all rows | **Built** (as 3323A): `RowPages`, pages of 500 rows, 8 held. A 2-million-row CSV (68 MB) counted in 0.2 s, about 300 MB in all, the last row reached by scrolling. The grid's own sorting is off |
+| 3326B | Export to CSV and to .xlsx (ClosedXML) in the first slice; reading .xlsx in comes in the next slice | **Built** (as 3323A): `ExportCsv` (DuckDB's COPY), `ExportXlsx`; a result over Excel's 1,048,575 rows is refused with the reason. Tested, and run through the window's Save dialog. Not built: .xlsx in |
+| 3327C | The CSV export's separator: the separator of the CSV the query read, when it read one (or several with the same separator); otherwise the list separator Windows has set for the user (semicolon on a Norwegian PC). Shown beside Export, and can be changed | **Built** (as 3323A): `ChooseSeparator`, `SeparatorFor`. Tested. Decimals are written with a point whatever the separator (open question) |
+| 3328A | Next after the CSV slice: MSSQL and ODBC (Microsoft.Data.SqlClient, System.Data.Odbc), covering MSSQL, Netezza (IBM's ODBC driver) and Oracle (Oracle's ODBC driver); then Snowflake and Databricks | Not built |
+| 3329A | Oracle through ODBC only; nothing of Oracle's ships with the client, so the Spoke stays under one open licence. Oracle's own driver can be looked at in the Oracle slice if ODBC proves clumsy | Not built |
+
+The slices:
+1. CSV: open a CSV (Open, drag and drop, or on the command line), SQL on it with DuckDB, the scrolling grid, export to
+   CSV and .xlsx (3322A-3327C). Then Roda's side: the submodule, "CSV/SQL..." in the Tools box, greyed with the reason
+   when the program is missing, and the part on the Spokes page.
+2. MSSQL and ODBC (3328A, 3329A), with secrets in Windows' credential storage until Spoke-Ego exists.
+3. Snowflake and Databricks; .xlsx in.
+4. After: DuckLake (decision A), the ReoGrid sheet on the same CSV files, the Data room (3322B), the gaps G3-G6 in
+   INSPIRATION-VALUE.md.
 
 ## 4. Later (ask again when this list is planned)
 
