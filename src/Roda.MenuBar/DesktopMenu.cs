@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using ManagedShell.Common.Helpers;
+using Roda.Common;
 using Roda.VirtualDesktops;
 
 namespace Roda.MenuBar
@@ -111,10 +112,10 @@ namespace Roda.MenuBar
                 TextAlignment = TextAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            var pill = new Border
+            var pill = new DecoBorder
             {
                 Background = Tint(Fore, 0.16),
-                CornerRadius = new CornerRadius(ButtonHeight / 2),
+                CornerRadius = new CornerRadius(6),
                 Height = ButtonHeight,
                 Width = NameWidth,
                 Padding = new Thickness(11, 0, 11, 0),
