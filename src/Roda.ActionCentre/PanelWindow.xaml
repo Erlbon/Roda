@@ -358,23 +358,22 @@
                  Show desktop and power, power the very last item in the lower-right corner (2789C). 3060, 3066 (14 Dec
                  2026): every item keeps its height, the program icons take what is left, and what is over is shared
                  evenly between the items (RailPanel). -->
-            <local:RailPanel x:Name="Rail" Grid.Column="0" Background="{DynamicResource RodaRailBack}"
-                             Plate="{DynamicResource RodaRailPlate}" PlateGlyph="{DynamicResource RodaRailGlyph}" PlateLit="{DynamicResource RodaRailLit}">
+            <local:RailPanel x:Name="Rail" Grid.Column="0" Background="{DynamicResource RodaRailBack}">
                 <!-- 3200 (16 Dec 2026, Erlend): the rail starts under the menu bar; this cell is the menu bar's line, and the
                      time's plate covers it (CornerClock). -->
                 <Border x:Name="RailTop" Height="28"/>
                 <!-- 3200 (16 Dec 2026, Erlend): the pin is the rail's first spot, always there. Pinned, the panel stays open
                      and keeps its 380 DIP of the screen, so windows end at it; the menu bar's arrow is gone (3201). -->
-                <Button x:Name="RailPin" local:RailPanel.Plated="True" Style="{StaticResource StripButton}" Width="56" Height="28" Margin="1,0,2,4"
+                <Button x:Name="RailPin" Style="{StaticResource StripButton}" Width="56" Height="28" Margin="1,0,2,4"
                         Click="RailPin_Click" ToolTip="Keep the panel open">
                     <Path x:Name="RailPinIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconPinOff}"/>
                 </Button>
                 <!-- 1887C (6 Dec 2026): Windows and Roda between light and dark (Roda's command SwitchLightDark) -->
-                <Button x:Name="LightDarkButton" local:RailPanel.Plated="True" Style="{StaticResource StripButton}" Tag="SwitchLightDark" Click="Power_Click"
+                <Button x:Name="LightDarkButton" Style="{StaticResource StripButton}" Tag="SwitchLightDark" Click="Power_Click"
                         ToolTip="Switch Windows and Roda between light and dark"><ContentControl ContentTemplate="{DynamicResource Icon.LightDark}" Focusable="False"/></Button>
                 <!-- "A plus B" (7 Dec 2026): amber with a dot while one is going. 2953B (13 Dec 2026): on the rail only
                      while a timer, the stopwatch or an alarm is going; the timers are the clock card's fourth tab (2952A). -->
-                <Button x:Name="TimersButton" local:RailPanel.Plated="True" Style="{StaticResource StripButton}" Click="TimersButton_Click"
+                <Button x:Name="TimersButton" Style="{StaticResource StripButton}" Click="TimersButton_Click"
                         ToolTip="Timers, stopwatch and alarms">
                     <Grid>
                         <Path Style="{StaticResource IconPath}" Data="{StaticResource IconStopwatch}"/>
@@ -386,7 +385,7 @@
                      bell and the Do not disturb / Presenting button are one. A click opens a menu of Full Alert, Quiet Alert,
                      Do not disturb and Presentation Mode, and Show alerts; the icon shows the level (Presentation Mode adds
                      the red dot that blinks slowly, 3125C), the number under it counts the alerts showing. -->
-                <Button x:Name="RailAlerts" local:RailPanel.Plated="True" Style="{StaticResource StripButton}" Margin="0,4,0,0"
+                <Button x:Name="RailAlerts" Style="{StaticResource StripButton}" Margin="0,4,0,0"
                         Click="RailAlerts_Click" AutomationProperties.Name="Alerts">
                     <Button.ToolTip>
                         <StackPanel>
@@ -409,7 +408,7 @@
                      (16 Dec 2026, Erlend: the list "is just an alt-tab alternative"; Show desktop is a right-click on the desktop button).
                      12 Dec 2026 (Erlend, A): You and power are only here, open or closed; the content's card with them is gone.
                      You opens the account's settings, as the card did. -->
-                <Button x:Name="RailUser" local:RailPanel.Plated="True" Style="{StaticResource StripButton}" Margin="0,2,0,0" Click="User_Click">
+                <Button x:Name="RailUser" Style="{StaticResource StripButton}" Margin="0,2,0,0" Click="User_Click">
                     <Grid Width="30" Height="30">
                         <Rectangle RadiusX="7" RadiusY="7" Fill="{DynamicResource RodaBarActive}"/>
                         <TextBlock x:Name="RailUserInitial" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15"

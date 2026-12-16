@@ -101,15 +101,34 @@
 
     <!-- RodaBar, the action centre and the app bar -->
     <ImageBrush x:Key="RodaBarBack" ImageSource="pack://application:,,,/Roda;component/Resources/woodDarkMenu.jpg" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,320,320" Stretch="Fill" />
-    <!-- brass plates behind the rail's system icons, polished (not brushed), the glyph in black enamel, the pointer lights the plate (16 Dec 2026, Erlend) -->
-    <LinearGradientBrush x:Key="RodaRailPlate" StartPoint="0,0" EndPoint="1,1">
+    <!-- 3281C (16 Dec 2026): every rail and menu-bar icon sits on a polished brass plate (Erlend: no outline, just the glow when lit) -->
+    <LinearGradientBrush x:Key="RodaIconPlate" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#FFD8B558" Offset="0" />
         <GradientStop Color="#FFE9CB72" Offset="0.3" />
         <GradientStop Color="#FFC09B40" Offset="0.65" />
         <GradientStop Color="#FF9A762A" Offset="1" />
     </LinearGradientBrush>
-    <SolidColorBrush Color="#FF140C03" x:Key="RodaRailGlyph" />
-    <SolidColorBrush Color="#66FFB43C" x:Key="RodaRailLit" />
+    <SolidColorBrush Color="Transparent" x:Key="RodaIconPlateLine" />
+    <LinearGradientBrush x:Key="RodaIconHover" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFF6DC8C" Offset="0" />
+        <GradientStop Color="#FFFFE9A0" Offset="0.3" />
+        <GradientStop Color="#FFEDBE50" Offset="0.65" />
+        <GradientStop Color="#FFCC9A32" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush Color="#99FFB43C" x:Key="RodaIconHoverLine" />
+    <LinearGradientBrush x:Key="RodaIconOpen" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFA07C2C" Offset="0" />
+        <GradientStop Color="#FFB8933A" Offset="0.5" />
+        <GradientStop Color="#FF8A6822" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush Color="Transparent" x:Key="RodaIconOpenLine" />
+    <LinearGradientBrush x:Key="RodaIconOn" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFF0CC70" Offset="0" />
+        <GradientStop Color="#FFE2B24A" Offset="0.5" />
+        <GradientStop Color="#FFC08A2A" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush Color="#FFFFC050" x:Key="RodaIconOnLine" />
+    <SolidColorBrush Color="#FF140C03" x:Key="RodaIconGlyph" />
     <!-- the rail's board runs up and down -->
     <ImageBrush x:Key="RodaRailBase" ImageSource="pack://application:,,,/Roda;component/Resources/woodDarkMenu.jpg" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,320,320" Stretch="Fill">
         <ImageBrush.Transform><RotateTransform Angle="90" /></ImageBrush.Transform>

@@ -21,6 +21,7 @@ namespace Roda.Common
     /// open, pressed  RodaIconOpen / RodaIconOpenLine  MenuHeaderButtonSunken / MenuHeaderButtonOpenBorder
     /// on        RodaIconOn / RodaIconOnLine         RodaBarActive / RodaBarLine (3282A)
     /// focus     RodaIconFocusLine                   RodaBarAmber (the border only)
+    /// glyph     RodaIconGlyph                       the icon's own colour (the drawing's Foreground, for a theme with plates)
     /// disabled  the icon is dimmed to <see cref="DisabledOpacity"/> and takes no hover, press or focus (3283A)
     /// </summary>
     public static class IconFrame
@@ -51,7 +52,7 @@ namespace Roda.Common
         private sealed class Entry
         {
             public Func<Border> Frame;
-            public bool Pressed, Dimmed;
+            public bool Pressed, Dimmed, Glyph;
         }
 
         private static readonly ConditionalWeakTable<FrameworkElement, Entry> _entries = new();
@@ -106,6 +107,13 @@ namespace Roda.Common
             else if (entry.Dimmed) { host.Opacity = 1; entry.Dimmed = false; }
 
             if (!(entry.Frame() is Border frame)) return;
+
+            // a theme that puts every icon on a plate may also set the colour of the drawing on it (Wood Dark: black enamel on brass)
+            if (host is Control control)
+            {
+                if (frame.TryFindResource("RodaIconGlyph") != null) { control.SetResourceReference(Control.ForegroundProperty, "RodaIconGlyph"); entry.Glyph = true; }
+                else if (entry.Glyph) { control.ClearValue(Control.ForegroundProperty); entry.Glyph = false; }
+            }
 
             bool open = GetOpen(host);
             bool pressed = enabled && entry.Pressed && host.IsMouseOver;
