@@ -85,14 +85,22 @@ namespace Roda.Common
         }
 
         /// <summary>Lets an icon that is not a Button take the keyboard: Tab reaches it, the focus frame (RodaIconFocusLine) shows
-        /// and Enter or Space does what a click does.</summary>
-        public static void MakeFocusable(FrameworkElement host, Action activate)
+        /// and Enter or Space does what a click does. An icon with a right-click menu passes <paramref name="contextMenu"/>:
+        /// the Apps key (the menu key) and Shift+F10 do what a right click does.</summary>
+        public static void MakeFocusable(FrameworkElement host, Action activate, Action contextMenu = null)
         {
             host.Focusable = true;
             host.FocusVisualStyle = null;
             host.KeyDown += (s, e) =>
             {
-                if (e.Key != System.Windows.Input.Key.Enter && e.Key != System.Windows.Input.Key.Space) return;
+                bool shiftF10 = (Keyboard.Modifiers & ModifierKeys.Shift) != 0 && (e.Key == Key.F10 || (e.Key == Key.System && e.SystemKey == Key.F10));
+                if (contextMenu != null && (e.Key == Key.Apps || shiftF10))
+                {
+                    e.Handled = true;
+                    contextMenu();
+                    return;
+                }
+                if (e.Key != Key.Enter && e.Key != Key.Space) return;
                 e.Handled = true;
                 activate();
             };

@@ -81,8 +81,17 @@ namespace Roda.MenuBarExtensions
         /// <summary>3063: on the rail, the point a program's menu opens from is the rail's left edge, level with the icon,
         /// so a menu laid out from that point (on its left, or turned there by Windows at the screen's edge) leaves the
         /// rail free. A program that reads the pointer itself still opens its menu at the pointer.</summary>
-        internal uint MouseParam(FrameworkElement icon)
+        internal uint MouseParam(FrameworkElement icon, bool fromKeyboard = false)
         {
+            if (fromKeyboard && !_vertical && icon != null)   // the Apps key: the pointer is wherever it was left, so the icon's lower left corner
+            {
+                try
+                {
+                    Point corner = icon.PointToScreen(new Point(0, icon.ActualHeight));
+                    return (uint)((((int)corner.Y & 0xFFFF) << 16) | ((int)corner.X & 0xFFFF));
+                }
+                catch (InvalidOperationException) { return MouseHelper.GetCursorPositionParam(); }
+            }
             if (!_vertical || ActionCentreHost.Instance == null || icon == null) return MouseHelper.GetCursorPositionParam();
             try
             {
