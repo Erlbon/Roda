@@ -1,3 +1,4 @@
+using Roda.Common;
 using Roda.Clock;
 using System;
 using System.Collections.Generic;
@@ -58,8 +59,10 @@ namespace Roda.ActionCentre
             BlockDate.MouseLeftButtonUp += foldedClick;
             BlockFace.MouseLeftButtonUp += foldedClick;
 
-            _clockCardLines = new StackPanel();
-            _clockCard = new ToolTip { Content = _clockCardLines, Placement = PlacementMode.Bottom, PlacementTarget = BlockHead };
+            _clockCardLines = new StackPanel { Margin = new Thickness(14, 8, 14, 10) };
+            _clockCardLines.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "RodaBarText");   // the tooltip's own text colour does not follow the bar's ground
+            var clockFrame = new FlyoutFrame { IconData = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M12 7v5l3.5 2", Title = "Clock", Body = _clockCardLines };
+            _clockCard = new ToolTip { Content = clockFrame, Padding = new Thickness(0), Placement = PlacementMode.Bottom, PlacementTarget = BlockHead };
             ToolTipService.SetInitialShowDelay(BlockHead, 450);
             ToolTipService.SetShowDuration(BlockHead, int.MaxValue);
             ToolTipService.SetBetweenShowDelay(BlockHead, 0);

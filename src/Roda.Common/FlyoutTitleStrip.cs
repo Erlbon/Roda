@@ -59,13 +59,30 @@ namespace Roda.Common
             _end.Content = cross;
         }
 
+        /// <summary>The strip as the first item of a real menu (a context menu, or a menu item's submenu): a menu item with
+        /// no highlight of its own, so the strip is not lit under the pointer, and the close cross still works.</summary>
+        public static MenuItem AsMenuItem(string iconData, string title)
+        {
+            var host = new FrameworkElementFactory(typeof(ContentPresenter));
+            host.SetValue(ContentPresenter.ContentSourceProperty, "Header");
+            return new MenuItem
+            {
+                Header = new FlyoutTitleStrip { IconData = iconData, Title = title, ShowClose = true },
+                Focusable = false,
+                Template = new ControlTemplate(typeof(MenuItem)) { VisualTree = host },
+            };
+        }
+
         private void CloseHost()
         {
             for (DependencyObject up = LogicalTreeHelper.GetParent(this) ?? VisualTreeHelper.GetParent(this); up != null;
                  up = LogicalTreeHelper.GetParent(up) ?? VisualTreeHelper.GetParent(up))
             {
-                if (up is MenuItem item) { item.IsSubmenuOpen = false; return; }
+                // a menu item with no items of its own is the container a menu wraps round this strip: keep walking up
+                if (up is MenuItem item && item.HasItems) { item.IsSubmenuOpen = false; return; }
+                if (up is ContextMenu menu) { menu.IsOpen = false; return; }
                 if (up is System.Windows.Controls.Primitives.Popup popup) { popup.IsOpen = false; return; }
+                if (up is Window window) { window.Hide(); return; }
             }
         }
     }

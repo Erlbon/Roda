@@ -327,6 +327,7 @@ namespace Roda.ActionCentre
         private void RailPower_Click(object sender, RoutedEventArgs e)
         {
             var menu = new ContextMenu();
+            menu.Items.Add(FlyoutTitleStrip.AsMenuItem("M12 3v8 M6.3 6.8a8 8 0 1 0 11.4 0", "Power"));
             foreach ((string tag, string words) in new[] { ("Sleep", "Sleep"), ("LogOff", "Sign out"), ("Restart", "Restart"), ("ShutDown", "Shut down") })
             {
                 var item = new MenuItem { Header = words };
