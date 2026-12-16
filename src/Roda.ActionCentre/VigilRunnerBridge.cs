@@ -50,9 +50,11 @@ namespace Roda.ActionCentre
         {
             var alerts = new List<Alert>();
             var suspicious = report.Findings.Where(f => f.Mark == Mark.Suspicious).ToList();
-            var lookAt = report.Findings.Where(f => f.Mark == Mark.LookAtThis).ToList();
+            // 3223B: the startup check is one line with a button to the list; a suspicious startup item still stands alone
+            var startupLook = report.Findings.Where(f => f.Area == "Startup" && f.Mark == Mark.LookAtThis).ToList();
+            var lookAt = report.Findings.Where(f => f.Mark == Mark.LookAtThis && f.Area != "Startup").ToList();
 
-            if (suspicious.Count == 0 && lookAt.Count == 0)
+            if (suspicious.Count == 0 && lookAt.Count == 0 && startupLook.Count == 0)
             {
                 alerts.Add(new Alert
                 {
@@ -69,6 +71,8 @@ namespace Roda.ActionCentre
             bool red = suspicious.Count > 0;
             string title = red
                 ? $"Check this PC: {suspicious.Count} suspicious, {lookAt.Count} to look at"
+                : lookAt.Count == 0
+                    ? "Check this PC: only startup items to look at"
                 : lookAt.Count == 1
                     ? "Check this PC: 1 item to look at"
                     : $"Check this PC: {lookAt.Count} items to look at";
@@ -94,6 +98,20 @@ namespace Roda.ActionCentre
                     Message = string.IsNullOrEmpty(f.Where) ? f.Reason : $"{f.Reason} ({f.Where})",
                     Colour = isSusp ? AlertColour.Red : AlertColour.Yellow,
                     Urgency = isSusp ? AlertUrgency.Urgent : AlertUrgency.Normal,
+                });
+            }
+            if (startupLook.Count > 0)
+            {
+                alerts.Add(new Alert
+                {
+                    Key = "vigil:startup",
+                    Source = "Vigil · Startup",
+                    Title = $"Startup: {startupLook.Count} to look at",
+                    Message = "Programs, services, tasks and browser settings that start by themselves.",
+                    Colour = AlertColour.Yellow,
+                    Urgency = AlertUrgency.Normal,
+                    ActionText = "Open the list",
+                    Act = () => StartupList.Open?.Invoke(),
                 });
             }
             return alerts;

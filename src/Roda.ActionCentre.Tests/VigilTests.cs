@@ -106,6 +106,48 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(3, roots.Select(a => a.Key).Distinct().Count());
         }
 
+        // ---- the Startup list (3220A-3226A) ----
+
+        [Fact]
+        public void Startup_items_are_one_line_with_a_button_but_a_suspicious_one_stands_alone()
+        {
+            Finding Startup(string name, Mark mark) =>
+                new Finding("startup:run:" + name, "Startup", mark, name + " starts by itself", "why", "Run: x.exe", null);
+
+            var alerts = VigilRunnerBridge.ToAlerts(Report(Startup("a", Mark.LookAtThis), Startup("b", Mark.LookAtThis), Startup("c", Mark.Suspicious)));
+            var line = Assert.Single(alerts, a => a.Key == "vigil:startup");
+            Assert.Equal("Startup: 2 to look at", line.Title);
+            Assert.Equal("Open the list", line.ActionText);
+            Assert.Contains(alerts, a => a.Title == "c starts by itself");
+            Assert.DoesNotContain(alerts, a => a.Title == "a starts by itself");
+
+            var onlyStartup = VigilRunnerBridge.ToAlerts(Report(Startup("a", Mark.LookAtThis)));
+            Assert.Equal(AlertColour.Yellow, onlyStartup[0].Colour);   // not "looks fine"
+        }
+
+        [Fact]
+        public void A_kept_startup_entry_comes_back_when_its_file_changes()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-keep-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string exe = Path.Combine(dir, "helper.exe");
+                File.WriteAllText(exe, "one");
+                string where = "Run, your user: " + exe;
+                var store = new StartupKeepStore(Path.Combine(dir, "kept.json"), StartupKeepStore.FileFingerprint);
+                store.Keep("startup:run:helper", where);
+
+                var again = new StartupKeepStore(Path.Combine(dir, "kept.json"), StartupKeepStore.FileFingerprint);
+                Assert.Contains("startup:run:helper", again.KnownIds(new[] { ("startup:run:helper", where) }));
+
+                File.WriteAllText(exe, "something else entirely");
+                Assert.Empty(again.KnownIds(new[] { ("startup:run:helper", where) }));
+                Assert.True(again.WasKept("startup:run:helper"));
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
         // ---- the low-disk hand-off's "Free up space" (3070B 3071B 3074A): PEroxide's list and result, gdu's export ----
 
         [Fact]
