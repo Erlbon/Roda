@@ -655,6 +655,21 @@
                               Name="chkFoldersOpenDesktopOverlay">
                         <Label Content="{Binding Path=(l10n:DisplayString.sSettings_General_FoldersOpenDesktopOverlay)}" />
                     </CheckBox>
+                    <!-- Roda addition (16 Dec 2026, Dossier's Explorer mode, 121B): shown only when Dossier is on this PC. -->
+                    <StackPanel Orientation="Horizontal" Name="pnlFileManager" Visibility="Collapsed">
+                        <TextBlock Text="Folders open in a window with"
+                                   MinWidth="160"
+                                   VerticalAlignment="Center"
+                                   Margin="5,3,10,4" />
+                        <ComboBox Name="cboFileManager"
+                                  IsEditable="False"
+                                  Width="200"
+                                  SelectionChanged="cboFileManager_SelectionChanged"
+                                  ToolTip="Dossier opens as an Explorer-style window: one panel with a folder tree. This PC and the Recycle Bin open in Dossier; Control Panel and other Windows-only places still open in Windows' Explorer.">
+                            <ComboBoxItem Content="Windows Explorer" />
+                            <ComboBoxItem Content="Dossier" />
+                        </ComboBox>
+                    </StackPanel>
                     <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Appearance)}"
                                Style="{StaticResource SettingGroupHeader}" />
                     <!-- Roda change (13 Dec 2026, card 866): hide Cairo's dock options that RodaBar ignores; show each

@@ -1432,6 +1432,10 @@
   "Windows notifications are not shown here": "Windows-varsler vises ikke her",
   "Windows has not allowed Roda to read its notifications. Allow it in Windows' privacy settings and restart Roda.": "Windows har ikke gitt Roda lov til å lese varslene sine. Gi tillatelse i personverninnstillingene i Windows og start Roda på nytt.",
   "Open Windows' settings": "Åpne innstillinger i Windows",
+  "Dossier opens as an Explorer-style window: one panel with a folder tree. This PC and the Recycle Bin open in Dossier; Control Panel and other Windows-only places still open in Windows' Explorer.": "Dossier åpnes som et vindu i Utforsker-stil: ett panel med et mappetre. Denne PC-en og papirkurven åpnes i Dossier; Kontrollpanel og andre steder som bare finnes i Windows åpnes fortsatt i Windows Utforsker.",
+  "Folders open in a window with": "Mapper åpnes i et vindu med",
+  "it is already on this PC, in {0}, put there by its own setup, which also updates it": "den er allerede på denne PC-en, i {0}, lagt dit av sitt eget oppsett, som også oppdaterer den",
+  "Windows Explorer": "Windows Utforsker",
   "Too short. Use at least 10 characters. A few words in a row make a good, easy key.": "For kort. Bruk minst 10 tegn. Noen få ord på rad gir en god og enkel nøkkel.",
   "A lost key cannot be recovered: Roda keeps no second copy, and Garrio cannot open an archive without it. Forgetting the key deletes nothing; the archives stay on this PC.": "En tapt nøkkel kan ikke gjenopprettes: Roda har ingen ekstra kopi, og Garrio kan ikke åpne et arkiv uten den. Å glemme nøkkelen sletter ingenting; arkivene blir liggende på denne PC-en.",
   "Anyone who can open your files can read your chats.": "Alle som kan åpne filene dine, kan lese samtalene dine.",
@@ -6599,6 +6603,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Dossier": "the file manager's name, a product name",
   "no flyout to open": "an answer of the control channel's rail command (not shown)",
   "no panel": "an answer of the control channel's rail command (not shown)",
   "not on the rail": "an answer of the control channel's rail command (not shown)",
