@@ -59,13 +59,13 @@ namespace Roda.ActionCentre
                 _active.RemoveAll(a => a.Key == alert.Key);
 
             AlertDecision decision = DndPolicy.Decide(alert, _dnd);
-            alert.Held = decision != AlertDecision.Show;
+            alert.Held = DndPolicy.Holds(decision);
             _active.Add(alert);
             if (IsErrorAlert(alert)) SaveErrorAlerts();
 
             Changed?.Invoke(this, EventArgs.Empty);
 
-            if (decision == AlertDecision.Toast)
+            if (decision == AlertDecision.Toast || decision == AlertDecision.ShowAndToast)
                 ToastRequested?.Invoke(alert);
 
             return alert;
@@ -134,6 +134,7 @@ namespace Roda.ActionCentre
 
         public void SetManualDnd(bool on) => SetState(s => { s.Manual = on; return s; });
         public void SetFullscreen(bool on) => SetState(s => { s.Fullscreen = on; return s; });
+        public void SetFullAlert(bool on) => SetState(s => { s.Full = on; return s; });
         public void SetPresenting(bool on) => SetState(s => { s.Presenting = on; return s; });
 
         /// <summary>
@@ -201,7 +202,7 @@ namespace Roda.ActionCentre
                         ActionText = "Show what happened", Act = showWhatHappened
                     };
                     alert.Created = s.Created;
-                    alert.Held = DndPolicy.Decide(alert, _dnd) != AlertDecision.Show;
+                    alert.Held = DndPolicy.Holds(DndPolicy.Decide(alert, _dnd));
                     _active.RemoveAll(a => a.Key == alert.Key);
                     _active.Add(alert);
                 }
@@ -243,14 +244,14 @@ namespace Roda.ActionCentre
         private void SetState(Func<DndState, DndState> change)
         {
             DndState next = change(_dnd);
-            if (next.Manual == _dnd.Manual && next.Fullscreen == _dnd.Fullscreen && next.Presenting == _dnd.Presenting)
+            if (next.Manual == _dnd.Manual && next.Fullscreen == _dnd.Fullscreen && next.Presenting == _dnd.Presenting && next.Full == _dnd.Full)
                 return;
             _dnd = next;
 
             // Re-decide: alerts held back come out when do not disturb ends; a new rule may hold others.
             // No toast here: a toast is only for an alert that arrives while the rule is on.
             foreach (Alert a in _active)
-                a.Held = DndPolicy.Decide(a, _dnd) != AlertDecision.Show;
+                a.Held = DndPolicy.Holds(DndPolicy.Decide(a, _dnd));
 
             Changed?.Invoke(this, EventArgs.Empty);
         }

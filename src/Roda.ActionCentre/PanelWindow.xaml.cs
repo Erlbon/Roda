@@ -112,8 +112,7 @@ namespace Roda.ActionCentre
                 case BarObject.LightDark: return LightDarkButton;
 #endif
                 case BarObject.Timers: return TimersButton;
-                case BarObject.Dnd: return DndButton;   // 3124C: Presenting is a level of this button on the rail
-                default: return null;
+                default: return null;   // Dnd and Presenting are levels of the bell on the rail (16 Dec 2026)
             }
         }
 
@@ -251,17 +250,7 @@ namespace Roda.ActionCentre
                 HistoryLink.Content = "History";
             }
 
-            DndState s = _center.Dnd;
-            StateLevel level = StateButton.LevelOf(s);
-            DndTitle.Text = level == StateLevel.Presenting ? "Presenting" : "Do not disturb";
-            DndStatus.Text = level == StateLevel.Presenting ? BarButtonItem.PresentingStatusText() : BarButtonItem.DndStatusText(_center);
-            Brush amber = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
-            DndIcon.Stroke = level == StateLevel.DoNotDisturb ? amber : (Brush)TryFindResource("RodaBarText");
-            SetSelected(DndButton, s.Manual && level == StateLevel.DoNotDisturb);
-            PresentingDot.Fill = AlertItem.Red;
-            PresentingDot.Visibility = level == StateLevel.Presenting ? Visibility.Visible : Visibility.Collapsed;
-            if (level == StateLevel.Presenting) PresentingDot.BeginAnimation(OpacityProperty, SlowBlink);
-            else PresentingDot.BeginAnimation(OpacityProperty, null);
+            ShowAlertCount();
         }
 
         private static readonly System.Windows.Media.Animation.DoubleAnimation SlowBlink = new System.Windows.Media.Animation.DoubleAnimation(1, 0.15,
@@ -331,12 +320,6 @@ namespace Roda.ActionCentre
         private void Power_Click(object sender, RoutedEventArgs e)
         {
             CommandRequested?.Invoke((string)((FrameworkElement)sender).Tag);
-        }
-
-        private void Dnd_Click(object sender, RoutedEventArgs e)
-        {
-            ActionCentreHost.Instance?.StepState();   // 3124C: off, Do not disturb, Presenting
-            Refresh();
         }
 
         /// <summary>3140B: the card's top line folds the card to that line, or opens it. History entries are not folded.</summary>

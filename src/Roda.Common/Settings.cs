@@ -624,6 +624,13 @@ namespace Roda.Common
             set => Set(ref _actionCentrePlacements, value ?? "");
         }
 
+        private bool _actionCentreFullAlert;
+        public bool ActionCentreFullAlert
+        {
+            get => _actionCentreFullAlert;
+            set => Set(ref _actionCentreFullAlert, value);
+        }
+
         private bool _actionCentreDoNotDisturb;
         public bool ActionCentreDoNotDisturb
         {
