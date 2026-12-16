@@ -1115,7 +1115,8 @@ namespace Roda.Machines.Tests
             Assert.Equal("Start Podman", start.Text);
             Assert.Equal("Podman", start.ProgramId);
             Assert.Contains(lines, l => l.Text == "Podman: stopped");
-            Assert.Empty(view.Band);   // running containers are not in the band unless pinned
+            // running containers are in the band, as running machines are (Erlend, 16 Dec 2026); the stopped one is not
+            Assert.Equal(new[] { "shop-web-1", "scratch" }, view.Band.Select(m => m.InternalName));
         }
     }
 }

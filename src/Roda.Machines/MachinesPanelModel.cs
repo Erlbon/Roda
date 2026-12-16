@@ -212,9 +212,8 @@ namespace Roda.Machines
 
             if (!narrowed)
             {
-                // 2972B: a machine is in the band while it runs, and always while it is pinned (remote computers cannot be
-                // pinned); a container only while pinned, as a compose project alone can run a dozen
-                view.Band = shown.Where(m => !m.IsRemote && ((IsUp(m) && m.Kind != MachineKind.Container) || data.Pinned.Contains(m.Id))).ToList();
+                // 2972B: a machine is in the band while it runs, and always while it is pinned (remote computers cannot be pinned)
+                view.Band = shown.Where(m => !m.IsRemote && (IsUp(m) || data.Pinned.Contains(m.Id))).ToList();
                 var tools = ToolLines(snap, q.HyperVManagerPresent, q.ProgramsFound);
                 if (tools.Count > 0) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tools, Heading = HeadingOf(PanelBoxKind.Tools), Lines = tools });
             }
