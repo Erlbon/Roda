@@ -61,7 +61,7 @@ namespace Roda.ActionCentre
         private ActionCentreHost(IActionCentreOptions options, Action<string> runCommand, Func<BarObject, UIElement> createObject, ShellManager shell)
         {
             _options = options;
-            _edges = new EdgeStripSet(shell, PanelSide.Right, "Action centre", restWidthDip: Roda.Common.StatusColumn.RailWidth + Roda.Common.StatusColumn.EdgeGap);
+            _edges = new EdgeStripSet(shell, PanelSide.Right, "Action centre", restWidthDip: Roda.Common.StatusColumn.RailWidth);
             _runCommand = runCommand;
             _createObject = createObject;
             Placements = Placements.Parse(options.Placements);
@@ -220,7 +220,7 @@ namespace Roda.ActionCentre
             CloseStrips();
         }
 
-        private void BuildStrips() => _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip + Roda.Common.StatusColumn.EdgeGap);
+        private void BuildStrips() => _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip);
 
         private void CloseStrips() => _edges.Close();
 
@@ -241,7 +241,7 @@ namespace Roda.ActionCentre
         private void OnPinChanged()
         {
             if (_edges.Current == null) return;
-            _edges.SetPinned(_options.Pinned, PanelWindow.PanelWidthDip + Roda.Common.StatusColumn.EdgeGap);
+            _edges.SetPinned(_options.Pinned, PanelWindow.PanelWidthDip);
             _panel.Dispatcher.BeginInvoke(new Action(() => _panel?.MoveTo(Target())), DispatcherPriority.Background);
         }
 
@@ -320,16 +320,21 @@ namespace Roda.ActionCentre
             if (_panel != null && _panel.IsShown) Close();
         }
 
-        /// <summary>Pinning opens the panel; unpinning leaves it open until the pointer has been away a moment.</summary>
+        /// <summary>Pinning opens the panel; unpinning leaves it open until the pointer has been away a moment (3201: with
+        /// the menu bar's arrow gone, the hot edge's rules close it).</summary>
         public void SetPinned(bool pinned)
         {
             if (_panel == null) return;
             if (pinned) OpenPanel();
             _panel.SetPinned(pinned);
+            if (pinned || !_panel.IsShown) return;
+            _openedByEdge = true;
+            _trigger.OpenManually(DateTime.Now);
+            StartEdgeCheck();
         }
 
-        /// <summary>The menu bar's arrow (2795B): opens the panel, or closes it. Open, it stays until closed; a panel
-        /// pinned before 2795B is unpinned by closing it, since the pin has left the panel.</summary>
+        /// <summary>The status panel's hot key and the bell: opens the panel, or closes it. Open, it stays until closed; a
+        /// pinned panel is unpinned by closing it.</summary>
         public void Toggle()
         {
             if (_panel == null) return;

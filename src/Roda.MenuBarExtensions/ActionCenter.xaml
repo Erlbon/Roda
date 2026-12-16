@@ -12,21 +12,12 @@
                   ToolTip="{Binding Path=(l10n:DisplayString.sMenuBar_OpenActionCenter)}"
                   ToolTipService.Placement="Bottom">
             <MenuItem.Header>
-                <!-- 2795B (12 Dec 2026): an arrow opens and closes the status panel; it sits just left of the rail, on the
-                     clock's line. It points left, the way the panel opens, and turns to point right while it is open. Two slanted
-                     strokes small at the thin line read as dark grey (Erlend, 12 Dec 2026), so it is drawn larger, at search's weight.
-                     13 Dec 2026: in the rail's text colour, as the rail's clock beside it; the menu item's own foreground came
-                     out black on the dark bar ("Is that a good colour for a very important arrow? NO."). -->
-                <!-- 3054A (14 Dec 2026): a dot on the arrow's corner while an alert waits and the panel is shut: blue, red when urgent -->
-                <Grid>
-                    <Path Name="ActionCenterIcon" Data="M6,1 L1,7 L6,13"
-                          Stroke="{DynamicResource RodaBarText}"
-                          StrokeThickness="1.9" deco:IconLine.Thin="True" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                          Width="10" Height="18" Stretch="Uniform" SnapsToDevicePixels="True"
-                          VerticalAlignment="Center" Margin="10,0" RenderTransformOrigin="0.5,0.5" />
-                    <Ellipse Name="AlertDot" Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Top"
-                             Margin="0,0,5,0" Visibility="Collapsed" />
-                </Grid>
+                <!-- 3201 (16 Dec 2026): only for Windows' own Action Center; Roda's status panel has no button on the bar. -->
+                <Path Data="M6,1 L1,7 L6,13"
+                      Stroke="{DynamicResource RodaBarText}"
+                      StrokeThickness="1.9" deco:IconLine.Thin="True" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                      Width="10" Height="18" Stretch="Uniform" SnapsToDevicePixels="True"
+                      VerticalAlignment="Center" Margin="10,0" />
             </MenuItem.Header>
         </MenuItem>
     </Menu>

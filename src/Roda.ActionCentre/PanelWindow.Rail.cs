@@ -224,14 +224,14 @@ namespace Roda.ActionCentre
             return (true, null);
         }
 
-        /// <summary>The menu bar's line: the rail's top cell (the pin), the content's top line and the time at the corner are
-        /// as tall as the menu bar (2788B, 2950).</summary>
+        /// <summary>The menu bar's line: the rail's top cell, the content's top line and the time at the corner are as tall
+        /// as the menu bar (2788B, 2950, 3200).</summary>
         private void FitRailClock()
         {
             System.Windows.Forms.Screen on = System.Windows.Forms.Screen.FromRectangle(_target);
             double scale = DpiScale > 0 ? DpiScale : 1;
             double line = Math.Max(24, (on.WorkingArea.Top - on.Bounds.Top) / scale);
-            RailPin.Height = line;
+            RailTop.Height = line;
             ContentTop.Height = line;
             if (_yielded) return;
             _corner.PlaceOn(on.Bounds, line, scale);

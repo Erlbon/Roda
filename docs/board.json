@@ -1,0 +1,2283 @@
+{
+  "name": "Roda",
+  "cards": [
+    {
+      "number": "3190B-3197B",
+      "title": "The change board",
+      "column": "Built",
+      "owner": "Erlbon",
+      "risk": "low",
+      "approver": "",
+      "link": "PR 312",
+      "effort": "medium",
+      "notes": "In main since 16 Dec 2026. Checked by unit tests and a Release build; the window has not been run live.",
+      "history": [
+        {
+          "when": "2026-12-16 13:35",
+          "text": "Added in Built"
+        }
+      ]
+    },
+    {
+      "number": "NEW-1",
+      "title": "Try the board live in Roda and fix what the first look shows",
+      "column": "Idea",
+      "owner": "Erlbon",
+      "risk": "low",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "The window, the amber on Decided cards, the file dialogs and the menu entry have never been seen on screen.",
+      "history": [
+        {
+          "when": "2026-12-16 13:35",
+          "text": "Added in Idea"
+        }
+      ]
+    },
+    {
+      "number": "NEW-2",
+      "title": "Drag a card between columns",
+      "column": "Idea",
+      "owner": "Erlbon",
+      "risk": "low",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Not built. Every move is the Move button today; dragging would be a shortcut only.",
+      "history": [
+        {
+          "when": "2026-12-16 13:35",
+          "text": "Added in Idea"
+        }
+      ]
+    },
+    {
+      "number": "3150A",
+      "title": "Every menu has a title strip, Volume and Brightness too (icon, name, the right end for its switch or a close...",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Every menu has a title strip, Volume and Brightness too (icon, name, the right end for its switch or a close cross)\nState: Not built\nMissing: The shell, then each menu moved onto it\nWaits on: Erlend's word to build; a mockup he accepts",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "3151A",
+      "title": "One row chrome",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "One row chrome: flat at rest, a thin line between rows, lit under the pointer; each row's content stays as built\nState: Not built\nMissing: The shared row style; Wi-Fi's and Keyboard layout's stripes, Volume's hover box and Bluetooth's plain rows replaced\nWaits on: As 3150A",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "3152A",
+      "title": "One button look (the cut-corner button of Wi-Fi's foot), in a foot band any menu may have",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "One button look (the cut-corner button of Wi-Fi's foot), in a foot band any menu may have; Windows' own buttons in Bluetooth and Mouse and keyboard replaced\nState: Not built\nMissing: The shared style; the three similar buttons merged\nWaits on: As 3150A",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "3153A",
+      "title": "A click on another icon while a menu is open closes it and the icon acts, in one click, on the rail and the...",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "A click on another icon while a menu is open closes it and the icon acts, in one click, on the rail and the bar\nState: Not built\nMissing: The same close rule in Volume, the Clipboard, Power and the menu-hosted flyouts\nWaits on: As 3150A",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "3154A",
+      "title": "One height rule",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "One height rule: as tall as the content, up to 70 % of the screen's height; only the body scrolls, title and foot stay\nState: Not built\nMissing: The rule in every menu (today 370, 440, 560, 600 and four program rows)\nWaits on: As 3150A",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "3155A",
+      "title": "The clipboard history takes the shell, 380 wide, its own parts unchanged, and no part outside its drawn box...",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "The clipboard history takes the shell, 380 wide, its own parts unchanged, and no part outside its drawn box catches clicks\nState: Not built\nMissing: The window re-laid in 380; the click fault (the pane under it) fixed\nWaits on: As 3150A",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2923A-2926A, 2930A",
+      "title": "One outgoing box with a mark per protocol",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "One outgoing box with a mark per protocol; the running band shows name, marks, Show and Shut down (running time and memory for every kind later, 2924C); a running machine stays in its box (2925B); a saved Tailscale peer is one line (2926A); ways in as the first button plus small buttons Roda can vouch for\nState: Part built\nMissing: Built in slice 1: one Outgoing box with an RDP or SSH mark per line; the band (name, mark, Show, Shut down or Stop); a running machine stays in its box and shows in the band (2925B). Built in slice 3: a saved computer that is also a Tailscale peer takes the peer's online dot and a \"Tailscale\" mark, and the Tailscale box lists only the other peers (2926A); a peer's line opens a menu (Remote Desktop, SSH, add to Outgoing connections, copy address) because Roda cannot tell which the peer has on; running time (QEMU, Hyper-V) and memory (QEMU) on the band's cards (2924C). Not run live: Hyper-V's OnTimeInMilliseconds was not read on a PC with Hyper-V. Built in slice 4 (2972B, 2974A, 2975A): a pinned machine stays in the band (dimmed with \"Start\" when off); small buttons Files (WSL, SSH), Screen and Quadrum (running QEMU). Missing: running time and memory for WSL and Windows Sandbox, other protocols\nWaits on: The panel",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2927A, 2934B",
+      "title": "Incoming connections",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Incoming connections: a switch and setup window for Windows' own Remote Desktop (accounts, port, networks, who is connected) and outbound defaults (user, domain, display, sharing); Roda starts no server of its own for remote access; a list of what Roda itself serves, with Stop\nState: Part built\nMissing: Built in slice 1: the Incoming box shows whether Windows' Remote Desktop is on and its port, and a running QEMU machine's SPICE port, read only. Built in slice 2 (2934B, written and unit tested, never run against Windows): the Incoming Remote Desktop line opens the setup window (on or off, port, accounts, networks, tailnet only, who is connected) and the outbound defaults (user, domain, full screen, monitors, clipboard, drives, printers; applied only to the .rdp files Roda writes). Windows Home is told plainly. Changes go through one elevated PowerShell (one UAC prompt per Apply). Missing: \"Stop\" on what Roda serves; the firewall and port edits are not tried live\nWaits on: Erlend trying it on a PC where changing it is fine",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2929D, 2933A, 2936A",
+      "title": "A Tools box (engine doors, Hyper-V Manager, multi-protocol programs such as uniTerm)",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "A Tools box (engine doors, Hyper-V Manager, multi-protocol programs such as uniTerm); a default program per protocol with \"Open with\"; imports only from the sources read today\nState: Part built\nMissing: Built in slice 1 (2929D): the Tools box with the fix lines (Hypervisor Platform, Hyper-V access), \"Roda's QEMU\" (opens the Spokes page), \"QEMU settings...\" (until \"use another QEMU\" moves to the Spokes page), Hyper-V Manager, and \"Get Roda's QEMU...\" with no engine. Built in slice 2: the \"Remote Desktop setup...\" line; mRemoteNG, MobaXterm and WinSCP as lines when found on the PC (2933A); \"Open with\" on a remote line's \"...\" menu with \"Use X for every Y computer\" as the default per protocol (RDP and SSH only). Built in slice 4 (2978A): SSMS and DBeaver for database lines, WinSCP, FileZilla and File Explorer for file servers, with \"Open with\" and a default per kind. Missing: uniTerm (its exe name is not known), VNC and ICA viewers\nWaits on: The panel",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "484",
+      "title": "Windows Settings, Task View and the notification centre when Roda is the shell",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Windows Settings, Task View and the notification centre when Roda is the shell\nState: Part built\nMissing: TaskViewCommand calls Windows' own Task View, and the Settings menu greys Windows Settings' categories with the reason while Roda is the shell (2049A, SettingsMenu.cs). The notification centre part and anything the VM shows broken: not found\nWaits on: \"depends on the VM test first\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "487",
+      "title": "App notifications (toasts) and their history",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "App notifications (toasts) and their history\nState: Not built\nMissing: UserNotificationListener is used only in the VM test script dev/vm-shell-test/Test-RodaShell.ps1, not in src\nWaits on: VM test (902: permission to read notifications \"decides 487\"); handover: \"check this on the Windows 11 VM before promising it\"; Near future note: needs a package identity from the installer",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "488",
+      "title": "Windows-key shortcuts",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Windows-key shortcuts: which ones Windows still handles\nState: Not built\nMissing: Only a VM test item; no code\nWaits on: \"depends on the VM test first\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "498",
+      "title": "Speed on a real desktop, measured",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Speed on a real desktop, measured\nState: Part built\nMissing: Idle wake-up numbers measured on a laptop (3af, WakeTrace.cs); gap analysis says start-up \"not measured on a real desktop\"\nWaits on: \"depends on the VM test first\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "933",
+      "title": "Bar hides only while the active window reaches under it",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Bar hides only while the active window reaches under it\nState: Not built\nMissing: No such mode in Roda.Taskbar\nWaits on: \"Before 933\" is 867 (auto-hide)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "934",
+      "title": "Replace a bar that has stopped responding (hung)",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Replace a bar that has stopped responding (hung)\nState: Not built\nMissing: IsHungAppWindow exists only for window buttons (RodaBar.xaml.cs:414); Watchdog.cs only handles a crashed process\nWaits on: Extends 482 (built); VM test of the watchdog",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "935 (with 1303, 1304, 1926B)",
+      "title": "Sign for microphone, camera (and location, screen capture) in use",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Sign for microphone, camera (and location, screen capture) in use; battery of wireless mice and headsets\nState: Not built\nMissing: No ConsentStore / CapabilityAccessManager reading, no Bluetooth battery code\nWaits on: Nothing written",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "867",
+      "title": "RodaBar auto-hide",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "RodaBar auto-hide; keep bar shown while its menu is open\nState: Not built\nMissing: Only Cairo's menu-bar auto-hide strings; none for RodaBar\nWaits on: \"Before 933\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "868",
+      "title": "Middle-click a bar button",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Middle-click a bar button: new copy / close; Ctrl+Shift+click as administrator\nState: Part built\nMissing: Ctrl+Shift+click as administrator built 12 Dec 2026 in the program panel and the window bar (RunAsAdministrator.cs), with \"Run as administrator\" on the program panel's right-click menu and \"Start a new copy as administrator\" on the window bar's; the Programs menu's right-click menu (with \"Open as administrator\") opens again. Middle-click exists only in the program panel (1817A); none in Roda.Taskbar",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "869",
+      "title": "Drag a file over a bar button",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Drag a file over a bar button: that window comes forward\nState: Not built\nMissing: No drag-over handler in Roda.Taskbar",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "870",
+      "title": "Progress strip and badge on bar buttons",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Progress strip and badge on bar buttons\nState: Not built\nMissing: Only Cairo's progress-bar styles in Default.xaml; no ITaskbarList3 progress reading in Roda.Taskbar\nWaits on: \"Soon\" (1625, 5 Dec: \"do it soon\")",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "871",
+      "title": "End task, then Move and Size, on a bar button's menu",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "End task, then Move and Size, on a bar button's menu\nState: Not built\nMissing: Not found",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "872",
+      "title": "Minimise animation into the button",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Minimise animation into the button\nState: Not built\nMissing: Not found\nWaits on: \"VM test\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "874",
+      "title": "Tray",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Tray: own icon order by drag; dead icons removed\nState: Not built\nMissing: Not found (a VM test row D01 only checks dead icons)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "877",
+      "title": "After Explorer restarts",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "After Explorer restarts: re-initialise window list, re-read shell flag\nState: Not built\nMissing: No Explorer-restart monitor for the window list",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "878",
+      "title": "Programs menu",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Programs menu: often-used first, \"Most used\" on top\nState: Not built\nMissing: No launch count or UserAssist reading",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "879",
+      "title": "Programs menu",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Programs menu: match start of each word, every word must match\nState: Not built\nMissing: Not found",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "881",
+      "title": "Type-to-find also finds Windows Settings pages by name",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Type-to-find also finds Windows Settings pages by name\nState: Part built\nMissing: The Settings menu has its own search line (2043C, SettingsMenuRules.cs); the Programs / launcher search does not reach the pages (no WindowsSettingsPages use in Roda.Search)\nWaits on: \"After 484's test\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "883",
+      "title": "Resolve MSI-advertised and shell-item shortcuts",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Resolve MSI-advertised and shell-item shortcuts\nState: Not built\nMissing: AppGrabberService loads plain IShellLink only; no advertised-shortcut resolver found",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "885",
+      "title": "Switch user in the system menu",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Switch user in the system menu\nState: Not built\nMissing: Not found",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "890",
+      "title": "Test tool",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Test tool: do Windows' own network, volume, battery, clock and Quick Settings panels open from Roda\nState: Part built\nMissing: The VM test script exists (dev/vm-shell-test); the round has not been run, and no \"use what works\" code\nWaits on: VM round",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "897",
+      "title": "Keyboard-layout item reads the focused thread (GetGUIThreadInfo)",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Keyboard-layout item reads the focused thread (GetGUIThreadInfo)\nState: Part built\nMissing: KeyboardLayoutService reads the layout of the foreground window's thread; no GetGUIThreadInfo (gap analysis: still wrong in Teams, WebView2, new Notepad)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "900",
+      "title": "Recycle Bin icon on the desktop",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Recycle Bin icon on the desktop: full / empty, Open, Empty\nState: Not built\nMissing: No desktop icon, no SHQueryRecycleBin (gap analysis: \"in the menu bar; no desktop icon\")",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "902",
+      "title": "VM round also checks Win+K, Win+P, safely-remove, dead tray icons, Win+V, and more",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "VM round also checks Win+K, Win+P, safely-remove, dead tray icons, Win+V, and more\nState: Not built\nMissing: Test only; rows exist in the VM script\nWaits on: VM round",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "903",
+      "title": "Win+1..9",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Win+1..9: Shift+Win+N new copy; Win+N minimises the window in front\nState: Not built\nMissing: Only in the VM script",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "911",
+      "title": "Sums in the Programs search box",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Sums in the Programs search box; Enter copies the answer\nState: Not built\nMissing: No calculator in the search\nWaits on: Same box as 1629B",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "912",
+      "title": "Find an open window by typing",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Find an open window by typing\nState: Not built\nMissing: Not found",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "913",
+      "title": "Commands by typing",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Commands by typing: lock, sleep, hibernate, sign out, restart, shut down, empty Recycle Bin, my IP, \"week\", \"date\"\nState: Not built\nMissing: Not found (the system menu has the commands; typing them does not work)\nWaits on: Needs 885 and 900 for two of its commands",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "915",
+      "title": "VM round",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "VM round: install PowerToys with Roda as shell\nState: Not built\nMissing: Test only\nWaits on: VM round",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "918",
+      "title": "\"This file is in use\"",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "\"This file is in use\": show the program that holds the file, with End task\nState: Not built\nMissing: No Restart Manager use",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1303",
+      "title": "Mic and camera sign from Windows' privacy records",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Mic and camera sign from Windows' privacy records\nState: Not built\nMissing: See 935",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1304",
+      "title": "Mouse and headset batteries (BLE 0x180F, Windows' own level)",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Mouse and headset batteries (BLE 0x180F, Windows' own level); Logitech's mice and keyboards over HID++ (12 Dec 2026)\nState: Part built\nMissing: Logitech: built on branch claude/mouse-keyboard-devices (2890C, 2891B, 2892A: MouseMenu, LogitechDevices.cs), not tried on a real device; other brands: no Bluetooth battery code\nWaits on: Logitech: a try with a real mouse and receiver (the VM needs USB passed through)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "1305",
+      "title": "Notifications from UserNotificationListener",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Notifications from UserNotificationListener\nState: Not built\nMissing: See 487\nWaits on: VM check",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1308",
+      "title": "Safety journal",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Safety journal: write down before moving or hiding another program's window\nState: Not built\nMissing: No journal; the cards that need it (931, 904, 905) are Later",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1309",
+      "title": "VM round",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "VM round: kill Roda with a maximised window; does the dead bar's space stay reserved\nState: Not built\nMissing: Test only\nWaits on: VM round",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1306 (part)",
+      "title": "Link to Windows' own notification settings from the do-not-disturb switch",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Link to Windows' own notification settings from the do-not-disturb switch\nState: Part built\nMissing: The rule that holds back only what Roda shows is built (DndPolicy.cs); no 'Windows notification settings' link found in src",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "1764",
+      "title": "Windows' own notifications shown in the panel",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Windows' own notifications shown in the panel\nState: Not built\nMissing: Same as 487\nWaits on: \"VM check first (484, 902)\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1768 (part)",
+      "title": "Do not disturb also on in screen sharing",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Do not disturb also on in screen sharing\nState: Part built\nMissing: The rule exists (AlertCenter.SetScreenSharing), but no caller detects screen sharing\nWaits on: Handover: \"urgent alerts during screen sharing were never confirmed\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "1629B",
+      "title": "Menu-bar search box becomes the launcher",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "large",
+      "notes": "Menu-bar search box becomes the launcher: programs, files, sums, commands; Alt+Space grows it\nState: Part built\nMissing: Alt+Space opens the search in the centre of the screen, and sums are worked out (3ak). Missing: learning what you pick (Launchy's feel), and saying which program holds Alt+Space when another one does",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "1653A",
+      "title": "Screen readers and keyboard-only use",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Screen readers and keyboard-only use\nState: Part built\nMissing: Some work exists (AccessibleNames.cs, AccessibleBorder.cs, names on controls); no full pass\nWaits on: \"before a release that is called finished\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "1611B",
+      "title": "Alt+Tab",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Alt+Tab: check in the VM what Windows shows without Explorer, then decide\nState: Not built\nMissing: Test only\nWaits on: VM round",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1781A",
+      "title": "Accipio JSON channel",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Accipio JSON channel: downloads on the menu bar, alerts, link drop\nState: Not built\nMissing: No Accipio code in src (only a program-list line)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1791",
+      "title": "VirtualBox machines in the Machines menu via VBoxManage",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "VirtualBox machines in the Machines menu via VBoxManage\nState: Not built\nMissing: Not found\nWaits on: \"after the containers (1944D, 1958B)\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1792",
+      "title": "VMware Workstation machines via vmrun",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "VMware Workstation machines via vmrun\nState: Not built\nMissing: Not found\nWaits on: \"after VirtualBox (1944D)\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1782B (part)",
+      "title": "Each Hyper-V and WSL machine on its own virtual desktop",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Each Hyper-V and WSL machine on its own virtual desktop\nState: Part built\nMissing: The Machines menu and its alerts are built; src/Roda.Machines and the Machines menu never call the virtual-desktop service",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "1809C",
+      "title": "Programs run as another user",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Programs run as another user; VM as another user; second session over remote desktop on multi-session editions\nState: Part built\nMissing: \"Run as another user...\" is in the program panel (AppBarPanel.xaml.cs, runasuser). Not found: the same line in the launcher, the multi-session detection\nWaits on: The launcher is 1629B",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "1810C",
+      "title": "Remote desktop",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Remote desktop: saved connections, then sessions in Roda's own windows\nState: Part built\nMissing: Step one built (saved connections, Windows' own mstsc, Launchers.cs). Step two (own windows) not found\nWaits on: \"Next, sessions shown inside Roda's own windows\" (1950A, 2560A)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "1812C",
+      "title": "Connections into this PC",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Connections into this PC: alert, setting that lets others in, Roda as shell inside an incoming session\nState: Not built\nMissing: fDenyTSConnections is only read (info stamp); no setting, no alert\nWaits on: VM check of Roda as shell in an incoming session",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1850B",
+      "title": "Roda's own wallpaper page, same beside Explorer and as shell",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Roda's own wallpaper page, same beside Explorer and as shell\nState: Part built\nMissing: Only the wheel wallpaper and day cycle (Settings.Wallpaper.cs: wheel switch, bars follow day, picture list). No general wallpaper page",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "1851C",
+      "title": "Several screens",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Several screens: same picture on each, a picture per screen, or one spread\nState: Part built\nMissing: WheelWallpaperService sets one picture on every screen, fitted. No per-screen picker, no span\nWaits on: With 1850B",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "1852A",
+      "title": "Wallpaper per virtual desktop",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Wallpaper per virtual desktop\nState: Not built\nMissing: Not found\nWaits on: \"With 494\" (494 itself is built)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1853A",
+      "title": "Slideshow from a folder",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Slideshow from a folder\nState: Not built\nMissing: Not found",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1854A",
+      "title": "Solid colour wallpaper",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Solid colour wallpaper\nState: Not built\nMissing: Not found",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1855C",
+      "title": "Desktop icons on more than one screen",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Desktop icons on more than one screen\nState: Not built\nMissing: Not found",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1856B",
+      "title": "Lock-screen picture and sign-in look",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Lock-screen picture and sign-in look\nState: Not built\nMissing: Not found\nWaits on: \"After the wallpaper work\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1859A",
+      "title": "\"Start Explorer for this session\"",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "\"Start Explorer for this session\"; uninstaller resets every user\nState: Not built\nMissing: Welcome.xaml.cs:182 says in so many words: 1859A's \"Start Explorer for this session\" is not built. Not found in the system menu",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1860C",
+      "title": "\"Keep Roda as your shell?\" on first sign-in",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "\"Keep Roda as your shell?\" on first sign-in\nState: Not built\nMissing: Not found",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1861B",
+      "title": "As shell, start Store apps' tasks and run Active Setup, checked against the \"not wanted\" list",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "As shell, start Store apps' tasks and run Active Setup, checked against the \"not wanted\" list\nState: Not built\nMissing: Only a survey in the VM script\nWaits on: VM survey first",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1863B",
+      "title": "First VM round on the logon basics",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "First VM round on the logon basics\nState: Not built\nMissing: Test only\nWaits on: VM round",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1864A",
+      "title": "Start-up screen from sign-in until bars are ready",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Start-up screen from sign-in until bars are ready\nState: Not built\nMissing: Not found\nWaits on: \"After the VM test\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1937C-1941B",
+      "title": "Feature desktops (rooms) of every kind",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "large",
+      "notes": "Feature desktops (rooms) of every kind\nState: Part built\nMissing: Media, Web page, AI and Games rooms exist (FeatureDesktopHost..cs). The Machine room shows \"The machine list... (later)\" (FeatureDesktopHost.cs:447); a Hardware kind constant exists with no page\nWaits on: Still to come: site apps, changing the lists, and the Machine and Hardware kinds (3m; the AI kind is built, 3n)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "1944D",
+      "title": "VirtualBox, then VMware, after containers",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "VirtualBox, then VMware, after containers\nState: Not built\nMissing: See 1791, 1792\nWaits on: \"after the containers (1958B)\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1950A",
+      "title": "Roda's own remote desktop window on Windows' remote desktop part",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "large",
+      "notes": "Roda's own remote desktop window on Windows' remote desktop part; FreeRDP tried first\nState: Not built\nMissing: No MsRdpEx / AxMsTsc code",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2121A",
+      "title": "Databases in the Machines menu",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Databases in the Machines menu\nState: Not built\nMissing: Not found",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1962A",
+      "title": "Streaming sites as site apps on the media desktop",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Streaming sites as site apps on the media desktop\nState: Not built\nMissing: KindPrograms.cs comment: \"Site apps (1962A) need the window's app id and come with the profiles\"\nWaits on: Roadmap: \"Still to come: site apps\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1967B, 1968A",
+      "title": "Hardware page of tiles",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Hardware page of tiles; LibreHardwareMonitorLib with PawnIO; sensor helper\nState: Not built\nMissing: No page, no sensor helper; the same helper is what a real CPU temperature (1770) waits on",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1973C",
+      "title": "Small USB screens as feature desktops",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Small USB screens as feature desktops\nState: Not built\nMissing: Not found",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2160C",
+      "title": "Kinds and profiles added from a file",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Kinds and profiles added from a file; plug-ins later\nState: Not built\nMissing: Not found\nWaits on: \"Plug-ins with code come after Media and AI are compared\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2161B",
+      "title": "Standard written up",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Standard written up: profile format and a kind file\nState: Part built\nMissing: docs/ai-client-profiles.md covers AI profiles; no kind-file standard\nWaits on: With 2160C",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2162A",
+      "title": "Kinds and profiles from others come as files",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Kinds and profiles from others come as files; Roda asks first\nState: Not built\nMissing: Not found\nWaits on: \"No catalogue yet\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1982C",
+      "title": "An MCP server of Roda's for users (read-only first)",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "An MCP server of Roda's for users (read-only first)\nState: Not built\nMissing: Only the developer MCP (dev/Roda.Mcp, 1805A) exists\nWaits on: Tools that act are Later (section 4)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1988A",
+      "title": "One profile format for every kind",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "One profile format for every kind\nState: Part built\nMissing: AI list comes from profile files; the build handover says 1988A's move of media's list (KindPrograms) into profile files is not done",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "1980C, 1990A (part)",
+      "title": "\"Send to\" from the app bar's right-click menu",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "\"Send to\" from the app bar's right-click menu; dropping on the AI screen or its mark\nState: Not built\nMissing: Handover: not built are \"Send to AI\" in the app bar's right-click menu and dropping on the AI screen or its mark (\"neither exists yet\"); no code found for either",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1953B-1959C, 2100A, 2103C",
+      "title": "Containers section in the Machines menu (wslc, Docker, Podman), front and back ends, compose projects",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Containers section in the Machines menu (wslc, Docker, Podman), front and back ends, compose projects\nState: Not built\nMissing: Parsing.cs only hides Docker's own WSL distributions; no container code\nWaits on: \"Containers in the menu come straight after the first Machines menu\" (1958B); front/back ends wait on feature desktops",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2101B, 2104B, 2102B",
+      "title": "Linux desktop helper (xrdp in WSL",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Linux desktop helper (xrdp in WSL; Xfce, KDE, MATE); WSL desktop in Roda's remote desktop window\nState: Not built\nMissing: Not found\nWaits on: \"after step 2 of 1942A\" (Roda's own remote desktop window, 1950A)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1926B",
+      "title": "In-use sign covers microphone, camera, location, screen capture",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "In-use sign covers microphone, camera, location, screen capture\nState: Not built\nMissing: See 935",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1927A",
+      "title": "Now Playing item on the menu bar",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Now Playing item on the menu bar\nState: Not built\nMissing: MediaSessions.cs is used by the media desktop only (gap analysis: \"MediaSessions.cs on the media desktop only\")",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1928A",
+      "title": "A » button for what does not fit on the right side",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "A » button for what does not fit on the right side\nState: Part built\nMissing: The » fold exists for the left side's folders (BarLayout.cs); no right-side fold found",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2361A",
+      "title": "Windows' pop-up banners off while the panel is open",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Windows' pop-up banners off while the panel is open; second half: Windows' notifications as cards in the panel\nState: Part built\nMissing: First half tried 7 Dec and taken out (Windows ignores the setting); \"Open: another way is needed\". Second half not built\nWaits on: Package identity from the installer, Notification access allowed once",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2362A",
+      "title": "Bluetooth on/off and paired devices",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Bluetooth on/off and paired devices; brightness per screen (DDC/CI)\nState: Not built\nMissing: No Bluetooth radio or brightness code in the panel (slots exist as dimmed stand-ins)\nWaits on: \"Until then neither icon is shown\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2575D (updated by 2911A)",
+      "title": "A way in where Windows has none",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "A way in where Windows has none: OpenUU Session-0 (MIT) vs FreeRDP shadow server probe (replaces AGPL RustDesk in the probe)\nState: Not built\nMissing: Probe not run yet\nWaits on: A Windows Home VM",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2577B",
+      "title": "RodaPE connects out through Roda's own FreeRDP client",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "RodaPE connects out through Roda's own FreeRDP client\nState: Not built\nMissing: Not found\nWaits on: \"once it is built\" (Roda's own client)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2579A (and Proxmox part of 2580B)",
+      "title": "VNC computers opened in Quadrum or a viewer on the PC",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "VNC computers opened in Quadrum or a viewer on the PC; Proxmox machines\nState: Part built\nMissing: VNC kind in Roda.Machines and Quadrum.exe (MarcusW.VncClient, MIT) + QEMU -vnc built (13 Dec 2026, 2940A); Proxmox not built\nWaits on: Proxmox",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2664C",
+      "title": "A running Android app docked in the left bar",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "large",
+      "notes": "A running Android app docked in the left bar\nState: Not built for Android apps; built for the phone's screen (12 Dec 2026), whose panel widening (AppBarPanel.SetWidth) and placing (PlaceDocked) an Android app can reuse\nMissing: Only the constant WineDroid.Docked on the Android side\nWaits on: \"Needs a docked (borderless) window in WineDroid\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2669A",
+      "title": "\"Get apps\" view (F-Droid) drawn by Roda",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "\"Get apps\" view (F-Droid) drawn by Roda\nState: Not built\nMissing: Only the constant WineDroid.FDroid\nWaits on: \"Needs 2653C built in WineDroid\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2652B (part)",
+      "title": "Roda opens .apk files from Explorer (\"Add X to Roda?\")",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Roda opens .apk files from Explorer (\"Add X to Roda?\")\nState: Not built\nMissing: Drop on the panel is built; no file association found in Installer or src",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2730A-2735A",
+      "title": "The Programs menu's slider between Windows, Linux and Android",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "The Programs menu's slider between Windows, Linux and Android: three stops, \"Windows · Linux · Android\", a set-up offer where Linux is missing, opens where left, search everywhere with tags\nState: Not built\nMissing: Everything; which programs are Linux ones (WSLg's Start-menu entries) to check on a PC first",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2750A",
+      "title": "The dispatcher's code lives inside Spoke-Struo, created when the build starts",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "The dispatcher's code lives inside Spoke-Struo, created when the build starts\nState: Part built\nMissing: The repo exists (12 Dec 2026, github.com/Erlbon/Spoke-Struo, Apache 2.0) with the test scripts; in Roda as a submodule (Spokes/Spoke-Struo, 12 Dec 2026), which nothing in Roda builds or calls; the dispatcher stays PowerShell (Erlend, 13 Dec 2026: keep it and finish it, no program; cards 2982B-2986C)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2751A",
+      "title": "Quota numbers",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Quota numbers: measure first what a program outside the Claude app can read; then build the strip\nState: Part built\nMissing: Measured, and the strip is built on the Code room's bar (12 Dec 2026, see section 3ah). Missing: the status-line feed is not switched on in the user settings, so the strip reads \"Quota unknown\" until it is; the app's own Team account (not read); per-model weekly numbers (no source)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2752B",
+      "title": "A job may carry a quota limit (\"do not start while the 5-hour limit is above 80%\", or \"wait for the reset\")",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "A job may carry a quota limit (\"do not start while the 5-hour limit is above 80%\", or \"wait for the reset\")\nState: Part built\nMissing: Built 12 Dec 2026 in Spoke-Struo (quota-limit.ps1: a limited job starts only on a fresh quota reading, else it is held with the reason) and shown in Roda's Jobs list (the limit and why it is held). A limit is set from the Jobs list's New job form (12 Dec 2026) or by enqueue-claude.ps1. The status line feed was switched on in the user settings on 12 Dec 2026; no real reading has been seen yet (until one arrives a limited job is held as \"no quota reading\")\nWaits on: 2751A (the quota source)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2753A",
+      "title": "Claude Code gets the first adapter",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Claude Code gets the first adapter; other agents run as plain commands until asked\nState: Part built\nMissing: Built in Spoke-Struo (12 Dec 2026), tested with a stand-in for claude and run once with a real prompt (a Haiku \"ok\", Erlend's yes). Not yet seen: the status-line script in a live terminal, and a job started from Task Scheduler",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2754B",
+      "title": "An agent prompt job waits for your OK in the Code room",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "An agent prompt job waits for your OK in the Code room; scripts start on their own\nState: Part built\nMissing: The dispatcher skips a Claude Code job until allow-job.ps1 has set Allow (Spoke-Struo, 12 Dec 2026). The Jobs button on the Code room's bar (his pick \"A, Jobs button\", 12 Dec 2026) lists the queue with Allow and Cancel, and Spoke-Struo has cancel-job.ps1. A real Claude job ran through Task Scheduler on 12 Dec 2026 (queued, held for Allow, allowed, started by the tick, answer \"ok\"). Missing: seeing the list in a running Roda, and the dispatcher proper (the test task runs the script from a scratch checkout)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2755A",
+      "title": "The scheduled task runs only while the user is logged on",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "The scheduled task runs only while the user is logged on\nState: Part built\nMissing: The prototype's install.ps1 registers it that way; the dispatcher stays PowerShell (Erlend, 13 Dec 2026: keep it and finish it, no program; cards 2982B-2986C)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2770A",
+      "title": "One Roda folder holds everything Roda keeps",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "large",
+      "notes": "One Roda folder holds everything Roda keeps. The user chooses where, on any drive and at any path; C:\\Roda (the system drive's root) is only the default. Roda keeps nothing of its own in the user profile, so the folder can be copied by hand and taken to another PC\nState: Part built\nMissing: Step 1 built (12 Dec 2026): every place is asked of Roda.Places.RodaFolder (src/Roda.Places), and a test fails when code builds a Roda folder in the profile itself. Still fixed: the root is C:\\Roda, and settings, logs and Roda itself are in %LOCALAPPDATA% (2773, 2774B)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2771B",
+      "title": "Spokes go in the Roda folder's Spokes subfolder",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Spokes go in the Roda folder's Spokes subfolder: <Roda folder>\\Spokes\\<Name> (e.g. D:\\Roda\\Spokes\\Generalmajor); Spoke-Sincere moves there from %LOCALAPPDATA%\\Programs\nState: Part built\nMissing: Built (12 Dec 2026, step 2): the list's programs:Spoke-<Name> now means <Roda folder>\\Spokes\\<Name> (older Rodas reading the same list keep the old place), with Roda's permissions as QEMU's folder; the old place is still looked in, and a Spoke Roda put there moves at its next update. Left: moving Spoke-Sincere (put there by its own setup, which is not on Roda's list) and Spoke setups of their own defaulting to the new place (in each Spoke's repository); a Spoke's settings and data (data:Spoke-<Name>) stay in %LOCALAPPDATA% until 2774B",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2801A",
+      "title": "Roda asks once for a games folder and remembers it",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Roda asks once for a games folder and remembers it; more can be added\nState: Not built\nMissing: Everything",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2803A",
+      "title": "Newer consoles (GameCube and later)",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Newer consoles (GameCube and later): found and started when the person has the emulator\nState: Not built\nMissing: Everything\nWaits on: Fetching them as parts is a Later line",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2804A",
+      "title": "A console's own system file",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "A console's own system file: Roda says before the first start which file is missing and takes it from a button, checked by checksum\nState: Not built\nMissing: Everything\nWaits on: 2800D",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2805C, then B",
+      "title": "Console games in a library of their own in the Games room, behind a \"Steam · Consoles\" switch, with a shelf...",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Console games in a library of their own in the Games room, behind a \"Steam · Consoles\" switch, with a shelf per console\nState: Not built\nMissing: Everything\nWaits on: Steps E1 and E3",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2811A",
+      "title": "Safe mode",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Safe mode: Roda's normal bars with the extras off and one plain line that says so\nState: Part built (14 Dec 2026; the line and the clock 3052A, 3053B built the same day)\nMissing: /safe=true starts the core only, with a clock and one amber \"Extras are off\" item at the right end of the menu bar (SafeModeMenuBarExtension.cs); the list of parts is in (2830, 14 Dec 2026; /ctl parts; safe mode has no developer channel to ask it)\nWaits on: Work card 2830; a decision page with mockups of the line",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2812A",
+      "title": "An error in a part is one plain sentence and a button",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "An error in a part is one plain sentence and a button; a mark on the panel button while an alert waits; \"switched off\" and \"Roda started again\" pass the manual do not disturb\nState: Part built (14 Dec 2026)\nMissing: The mark (a dot on the panel button's arrow, 3054A) and the \"Roda started again after an error.\" alert (3057A) are built; the screen grabber's two alerts are built with the part list (14 Dec 2026)\nWaits on: Work cards 2832, 2835, 2836; fix/errors-in-panel merged; a decision page with mockups of the mark",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2814A",
+      "title": "After two sign-ins that ended in Explorer, Roda starts with its extras off",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "After two sign-ins that ended in Explorer, Roda starts with its extras off\nState: Part built (14 Dec 2026)\nMissing: The third sign-in starts in safe mode; nothing says so yet (the line of 2811A)\nWaits on: The line of 2811A",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2817A",
+      "title": "RodaPE gets the watchdog and safe mode, with Ianitor's tools as the last step",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "RodaPE gets the watchdog and safe mode, with Ianitor's tools as the last step\nState: Not built\nMissing: The watchdog is compiled out of RodaPE (Watchdog.cs:13)\nWaits on: Work cards 2838, 2840, 2852; Ianitor",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "3183B",
+      "title": "The CPU and RAM bars turn red when Vigil says usage stayed high",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "The CPU and RAM bars turn red when Vigil says usage stayed high\nState: Not built\nMissing: Vigil has no usage check; the bars keep one colour\nWaits on: A usage check in Spoke-Vigil",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "3170A-3179B",
+      "title": "Argus as Spoke-Argus, cut down",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "large",
+      "notes": "Argus as Spoke-Argus, cut down; task manager candidates Argus, CyberManager, Awam\nState: Not built\nMissing: Backburner on Erlend's word, 16 Dec 2026\nWaits on: Erlend",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "930, 1302",
+      "title": "Jump lists",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Jump lists\nState: Not built\nMissing: Not found\nWaits on: \"mockups first\" (1624B)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "931",
+      "title": "Window previews on hover",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Window previews on hover\nState: Not built\nMissing: Not found\nWaits on: Later (1623B)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1766",
+      "title": "Sound effects on alerts",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Sound effects on alerts\nState: Not built\nMissing: Not found for the panel\nWaits on: \"Later\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "875, 876, 880, 882, 884, 886, 893, 895, 899, 904, 905, 909, 910",
+      "title": "Mouse wheel on bar buttons",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Mouse wheel on bar buttons; Show desktop per screen; typo-tolerant matching; App Paths programs; Explorer's menu on Programs entries; Update and restart; media keys; keep awake; power mode; window grid; saved layouts; RodaBar words in language tables; script-driven menu-bar items\nState: Not built\nMissing: Not found\nWaits on: \"Later\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "891, 892",
+      "title": "Bluetooth, brightness (planned in the panel)",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Bluetooth, brightness (planned in the panel)\nState: Not built\nMissing: Same as 2362A\nWaits on: \"Planned\" (1637)",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "914, 916, 917",
+      "title": "Unit converter",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Unit converter; hold-Win shortcut card; Space for quick preview\nState: Not built\nMissing: Not found\nWaits on: \"Later\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1307",
+      "title": "Hot corners",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Hot corners\nState: Not built\nMissing: Not found\nWaits on: \"Later\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1852 (tint)",
+      "title": "Wallpaper tinted in a colour",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Wallpaper tinted in a colour\nState: Not built\nMissing: Not found\nWaits on: \"Later\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1882B",
+      "title": "Windows' accent colour as Roda's highlight",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Windows' accent colour as Roda's highlight\nState: Not built\nMissing: Read only (gap analysis)\nWaits on: \"Later\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1983A",
+      "title": "AI agent working inside a machine",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "AI agent working inside a machine\nState: Not built\nMissing: Not found\nWaits on: \"After that window (step 2 of 1942A)\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "1971B",
+      "title": "Sound device per feature desktop",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Sound device per feature desktop\nState: Not built\nMissing: Not found\nWaits on: \"Until then, Windows' own setting\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2158C",
+      "title": "Local music and video player",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Local music and video player\nState: Not built\nMissing: Not found\nWaits on: \"comes later, tried first with the Pluteus player\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2530A (part)",
+      "title": "Code room",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Code room: the AI room renamed and widened to programming tools\nState: Part built\nMissing: The name Code is built (the posters PR, 11 Dec 2026); the programming tools: not found\nWaits on: Which programming tools come ready-made",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2578A",
+      "title": "Reaching this PC from a browser",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "",
+      "notes": "Reaching this PC from a browser; game-grade streaming\nState: Not built\nMissing: Not found\nWaits on: \"Ask again when this list is planned\"",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2531A, 2532A",
+      "title": "A room in a window",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "A room in a window; on a PC with one screen that comes first\nState: Not built\nMissing: Not found",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    },
+    {
+      "number": "2538A",
+      "title": "Roda's own settings window is always \"Roda settings\", with the wheel icon",
+      "column": "Building",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "Roda's own settings window is always \"Roda settings\", with the wheel icon\nState: Part built\nMissing: The name is built (11 Dec 2026); the wheel icon on the window was not checked",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        }
+      ]
+    },
+    {
+      "number": "2596A",
+      "title": "The program panel as a launcher only",
+      "column": "Decided",
+      "owner": "",
+      "risk": "",
+      "approver": "",
+      "link": "",
+      "effort": "large",
+      "notes": "The program panel as a launcher only: favourites, all programs A to Z with a search box, folders; open programs leave it\nState: Not built\nMissing: The panel still lists the open programs (AppBarLines.cs); only the Android room has an A to Z list",
+      "history": [
+        {
+          "when": "2026-12-16 14:00",
+          "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        }
+      ]
+    }
+  ]
+}

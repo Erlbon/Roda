@@ -14,10 +14,6 @@ namespace Roda.Common
         /// its bottom edge; closed, only this rail shows, and the menu bar and the window bar end where it begins.</summary>
         public const double RailWidth = 60;
 
-        /// <summary>3121B (15 Dec 2026): the space kept free beside the rail (closed) and beside the panel (pinned), so
-        /// windows end this far short of it.</summary>
-        public const double EdgeGap = 8;
-
         /// <summary>The open panel: the rail and the content (320 DIP) on its right.</summary>
         public const double PanelWidth = 380;
 

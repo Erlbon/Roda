@@ -20,14 +20,11 @@ namespace Roda.MenuBarExtensions
 
         public override UserControl StartControl(IMenuBar host)
         {
-            // Roda change (5 Dec 2026, 1760A): the button opens Roda's own action centre when it runs (it started
-            // just before this); otherwise it falls back to Windows' own Action Center, as before.
+            // 3201 (16 Dec 2026, Erlend): with Roda's own status panel running there is no arrow on the bar; the pin and the
+            // hot edge open and close it. Without it the button opens Windows' own Action Center, as before.
             // Roda change (6 Dec 2026, 1900B): the button has its own tick; the panel stays on EnableMenuExtraActionCenter
             if (!_settings.ShowActionCentreButton) return null;
-            if (_settings.EnableMenuExtraActionCenter && Roda.ActionCentre.ActionCentreHost.Instance != null)
-            {
-                return new ActionCenter(host);
-            }
+            if (Roda.ActionCentre.ActionCentreHost.Instance != null) return null;
 
             if (_settings.EnableMenuExtraActionCenter && EnvironmentHelper.IsWindows10OrBetter && !EnvironmentHelper.IsAppRunningAsShell)
             {
