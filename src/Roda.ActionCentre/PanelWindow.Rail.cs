@@ -175,6 +175,30 @@ namespace Roda.ActionCentre
 
         private static readonly Size SlotSize = new Size(44, 40);
 
+        /// <summary>The control channel's "rail" command (16 Dec 2026): opens or closes what a click on the rail item
+        /// opens, so each flyout can be pictured. The light/dark and timers buttons are not opened: a click on them
+        /// changes the theme or the timers.</summary>
+        internal string OpenRailItem(BarObject o, bool open)
+        {
+            int i = _railObjects.IndexOf(o);
+            if (i < 0) return "not on the rail";
+            var item = (FrameworkElement)_railItems[i];
+            if (First<MenuItem>(item) is MenuItem menu) { menu.IsSubmenuOpen = open; return "menu"; }
+            if (First<System.Windows.Controls.Primitives.ButtonBase>(item) is System.Windows.Controls.Primitives.ButtonBase button && !Placements.IsPanelButton(o))
+            {
+                ((System.Windows.Automation.Provider.IInvokeProvider)System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(button)
+                    .GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)).Invoke();
+                return "button";
+            }
+            if (o == BarObject.Volume && First<UserControl>(item) is UserControl sound && sound.Content is UIElement hit)
+            {
+                hit.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left)
+                    { RoutedEvent = UIElement.MouseLeftButtonUpEvent, Source = hit });
+                return "sound";
+            }
+            return "no flyout to open";
+        }
+
         private static T First<T>(DependencyObject at) where T : DependencyObject
         {
             if (at is T found) return found;

@@ -19,7 +19,7 @@ namespace Roda
 {
     internal static class ControlCommands
     {
-        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "desktops", "timers", "clock", "alert", "picture", "log", "setting", "ai", "settings", "menu", "featuredesktops", "fault", "parts" };
+        internal static readonly string[] Names = { "status", "quit", "restart", "windows", "panel", "appbar", "machines", "settingsmenu", "desktops", "timers", "clock", "alert", "picture", "log", "setting", "ai", "settings", "menu", "featuredesktops", "fault", "parts", "rail" };
 
         internal static object Run(string cmd, IDictionary<string, string> args, ControlServer server)
         {
@@ -60,6 +60,10 @@ namespace Roda
                     }
                 case "settings": return SettingsCmd(Arg(args, "page", ""), double.TryParse(Arg(args, "scroll", "-1"), out double sc) ? sc : -1);
                 case "menu": return MenuCmd(Arg(args, "name", ""), Arg(args, "action", "open") != "close");
+                // 16 Dec 2026: item=WiFi|Volume|Battery|Bluetooth|Brightness|Keyboard|Mouse|Search|Clipboard|Camera, action=open|close
+                case "rail":
+                    if (!Enum.TryParse(Arg(args, "item", ""), true, out BarObject railItem)) throw new ControlException("item=<" + string.Join("|", Enum.GetNames(typeof(BarObject))) + ">.");
+                    return new { item = railItem.ToString(), how = Host.OpenRailItem(railItem, Arg(args, "action", "open") != "close") };
                 case "featuredesktops": return FeatureDesktopsCmd(args);   // 2295A: was "aidesktop"
                 default: throw new ControlException($"Unknown command \"{cmd}\". Commands: {string.Join(", ", Names)}.");
             }
