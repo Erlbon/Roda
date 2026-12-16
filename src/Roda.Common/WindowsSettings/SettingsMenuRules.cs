@@ -23,6 +23,10 @@ namespace Roda.Common.WindowsSettings
         /// <summary>Nothing known: every page shows.</summary>
         public static PcParts Unknown => new PcParts(PcPart.None, PcPart.None);
 
+        /// <summary>The last reading of the PC's parts, made in the background by the Settings menu; Unknown until it
+        /// has been read. The searches (881) use it too, so a Battery page is not offered on a PC without one.</summary>
+        public static PcParts Last { get; set; } = Unknown;
+
         /// <summary>False only where Roda knows the PC lacks a part the page needs.</summary>
         public bool Shows(SettingsPage page)
         {
@@ -110,6 +114,16 @@ namespace Roda.Common.WindowsSettings
                 .Take(max)
                 .ToList();
         }
+
+        /// <summary>881: what the Programs search and the search box offer: the Windows Settings pages (ms-settings: links)
+        /// the Settings menu's search would find, best first. Control Panel applets and Windows tools are left out: they
+        /// are read from Windows only when the Settings menu has been opened, so the answer would depend on that.</summary>
+        public static List<SettingsPage> SearchLinks(IEnumerable<SettingsPage> roots, string text, PcParts parts, int max) =>
+            Search(roots, text, parts, int.MaxValue)
+                .Select(h => h.Page)
+                .Where(p => p.Kind == SettingsPageKind.WindowsSettings && p.Target != null)
+                .Take(max)
+                .ToList();
 
         private static IEnumerable<SettingsPage> Shown(IEnumerable<SettingsPage> pages, PcParts parts)
         {

@@ -150,7 +150,7 @@ namespace Roda.MenuBar
 
         private void Open()
         {
-            _parts = _lastParts;
+            _parts = PcParts.Last;
             ReadPartsInBackground();
             _shellMode = EnvironmentHelper.IsAppRunningAsShell;
             WindowsLinesRead -= OnWindowsLinesRead;
@@ -182,7 +182,6 @@ namespace Roda.MenuBar
         // Bluetooth's and the network adapters' readings can take a moment, so the menu never waits for them: it
         // opens with the last reading and follows when a new one differs.
 
-        private static PcParts _lastParts = PcParts.Unknown;
         private static DateTime _partsRead = DateTime.MinValue;
         private static int _partsReading;
         private static event EventHandler PartsRead;
@@ -196,8 +195,8 @@ namespace Roda.MenuBar
                 try
                 {
                     PcParts parts = SettingsMenuReader.ReadParts();
-                    bool changed = parts.Known != _lastParts.Known || parts.Has != _lastParts.Has;
-                    _lastParts = parts;
+                    bool changed = parts.Known != PcParts.Last.Known || parts.Has != PcParts.Last.Has;
+                    PcParts.Last = parts;
                     _partsRead = DateTime.UtcNow;
                     ShellLogger.Debug($"Settings menu: parts known {parts.Known}, present {parts.Has}");
                     if (changed) PartsRead?.Invoke(null, EventArgs.Empty);
@@ -212,7 +211,7 @@ namespace Roda.MenuBar
         private void OnPartsRead(object sender, EventArgs e) => _root.Dispatcher.BeginInvoke(new Action(() =>
         {
             if (!_root.IsSubmenuOpen) return;
-            _parts = _lastParts;
+            _parts = PcParts.Last;
             if (_search != null && _search.Text.Length > 0) ShowResults();
             else if (!AnySubmenuOpen()) Build(keepSearch: true);
         }));

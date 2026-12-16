@@ -290,6 +290,27 @@ namespace Roda.Settings.Tests
             Assert.Equal(expected, string.Join(",", SettingsMenuRules.DropPin(new[] { "a", "b", "c" }, dragged, target, lowerHalf)));
         }
 
+        // ---- 881: the Programs search and the search box offer Settings pages ----
+
+        [Fact]
+        public void SearchLinks_findsSettingsPagesByName_bestFirst_andStopsAtMax()
+        {
+            var pages = SettingsMenuRules.SearchLinks(WindowsSettingsPages.All, "night light", PcParts.Unknown, 5);
+            Assert.Equal("Night light", pages[0].Name);
+            Assert.StartsWith("ms-settings:", pages[0].Target);
+            Assert.Equal(3, SettingsMenuRules.SearchLinks(WindowsSettingsPages.All, "s", PcParts.Unknown, 3).Count);
+            Assert.Empty(SettingsMenuRules.SearchLinks(WindowsSettingsPages.All, "  ", PcParts.Unknown, 5));
+        }
+
+        [Fact]
+        public void SearchLinks_leavesOutControlPanelAppletsAndWindowsTools()
+        {
+            var tools = new SettingsPage { Id = "t", Name = "Windows tools", Kind = SettingsPageKind.WindowsTools };
+            WindowsSettingsPages.Fill(tools, new[] { new SettingsPage { Id = "tool:services", Name = "Services", Target = "services.msc", Kind = SettingsPageKind.WindowsTool } });
+            Assert.Single(SettingsMenuRules.Search(new[] { tools }, "serv", PcParts.Unknown));
+            Assert.Empty(SettingsMenuRules.SearchLinks(new[] { tools }, "serv", PcParts.Unknown, 5));
+        }
+
         [Fact]
         public void PinnedPages_skipUnknownAndHiddenIds_inPinOrder()
         {

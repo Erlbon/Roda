@@ -693,11 +693,12 @@ namespace Roda.AppGrabber
 
             if (app.AllowRunAsAdmin && app.AlwaysAdmin)
             {
-                LaunchProgramVerb(app, "runas");
+                LaunchProgramVerb(app, "runas");   // counts the start itself
             }
             // RodaPE change (2 Dec 2026, card 424): null-safe (an entry without <Target> crashed every launch in shell mode)
             else if (EnvironmentHelper.IsAppRunningAsShell && (app.Target ?? "").EndsWith("explorer.exe", StringComparison.OrdinalIgnoreCase))
             {
+                LaunchCounts.Record(app);
                 // special case: if we are shell and launching explorer, give it a parameter so that it doesn't do shell things.
                 if (!ShellHelper.StartProcess(app.Path, ShellFolderPath.ComputerFolder.Value))
                 {
@@ -706,6 +707,7 @@ namespace Roda.AppGrabber
             }
             else
             {
+                LaunchCounts.Record(app);   // 878
                 // Store apps that are FullTrust can be activated, which works even without Explorer
                 // Non-FullTrust apps will not launch without Explorer and will hang us, so don't use activation for them
                 if (app.IsStoreApp && app.AllowRunAsAdmin)
@@ -759,6 +761,7 @@ namespace Roda.AppGrabber
             }
 
             ClearNew(app);
+            LaunchCounts.Record(app);   // 878
 
             string path = app.Path;
 

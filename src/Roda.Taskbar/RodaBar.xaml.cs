@@ -359,6 +359,13 @@ namespace Roda.Taskbar
                         FetchIconInBackground(entry); // RodaPE change (2 Dec 2026, card 446): no longer on the UI thread
                     }
 
+                    // 870: progress strip and badge, as the program set them through the taskbar
+                    var progress = Roda.Common.TaskProgress.KindOf(mw == null ? 0 : (int)mw.ProgressState);
+                    entry.Progress = progress;
+                    entry.ProgressFraction = Roda.Common.TaskProgress.Fraction(progress, mw?.ProgressValue ?? 0);
+                    entry.OverlayIcon = mw?.OverlayIcon;
+                    entry.OverlayText = mw?.OverlayIconDescription;
+
                     entry.State = ComputeState(entry, mw, fgIsOurs ? _lastActive : fg, fgIsOurs ? RootOf(_lastActive) : fgRoot);
                     entry.IsTopmost = RodaBarNative.IsTopmost(entry.Handle);
 #if !RODAPE
