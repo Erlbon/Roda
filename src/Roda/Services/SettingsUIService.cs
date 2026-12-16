@@ -91,7 +91,7 @@ namespace Roda.Services
             switch (tabIdentifier)
             {
                 case "menubar": return ui => ui.TabMenuBar;                 // 1900B: the bar's right-click
-                case "statuspanel": return ui => ui.TabStatusPanel;         // the clock block's "Clock settings..."
+                case "statuspanel": return ui => ui.TabStatusPanel;         // the clock window's "All clock settings"
                 case "desktop": return ui => ui.TabDesktop;                 // the desktop's right-click
                 case "infostamp": return ui => ui.TabInfoStamp;             // the stamp's right-click
                 case "featuredesktops": return ui => ui.TabFeatureDesktops; // 2169A: a room's menu

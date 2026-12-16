@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Roda.Clock
 {
@@ -88,6 +89,102 @@ namespace Roda.Clock
                 if (o.Compose() == format) return o;
             }
             return null;
+        }
+    }
+
+    /// <summary>What a part of the time can be shown in: nowhere, the status panel's block, or that and the bar.</summary>
+    public enum ClockPlaces
+    {
+        Off,
+        Block,
+        Both
+    }
+
+    public enum ClockPart
+    {
+        Seconds,
+        Weekday,
+        Date,
+        Year,
+        WeekNumber
+    }
+
+    /// <summary>The bar's format and the block's as one choice per part (Erlend, 14 Dec 2026). The block shows all the
+    /// bar shows, and 12 or 24 hours is the bar's, for both.</summary>
+    public static class ClockShows
+    {
+        /// <summary>What the block showed before it had ticks of its own.</summary>
+        public const string BlockStart = "'w'W d MMM yyyy HH:mm:ss";
+
+        /// <summary>The bar's ticks. A format of someone's own (typed before 13 Dec 2026) is read by its letters, so
+        /// what it shows is not marked Off and dropped by the next choice.</summary>
+        public static ClockFormatOptions Bar(string barFormat)
+        {
+            ClockFormatOptions ticks = ClockFormatOptions.TryParse(barFormat);
+            if (ticks != null) return ticks;
+            string letters = Regex.Replace(barFormat ?? "", "'[^']*'|\"[^\"]*\"|\\\\.", "");   // quoted text shows no part
+            return new ClockFormatOptions
+            {
+                Hours24 = !letters.Contains('h'),
+                Seconds = letters.Contains('s'),
+                Weekday = letters.Contains("ddd"),
+                Date = Regex.IsMatch(letters, "(?<!d)d{1,2}(?!d)|M"),
+                Year = letters.Contains('y'),
+                WeekNumber = letters.Contains('W')
+            };
+        }
+
+        public static ClockFormatOptions Block(string barFormat, string blockFormat)
+        {
+            ClockFormatOptions bar = Bar(barFormat), own = ClockFormatOptions.TryParse(blockFormat) ?? ClockFormatOptions.TryParse(BlockStart);
+            return new ClockFormatOptions
+            {
+                Hours24 = bar.Hours24,
+                Seconds = own.Seconds || bar.Seconds,
+                Weekday = own.Weekday || bar.Weekday,
+                Date = own.Date || bar.Date,
+                Year = own.Year || bar.Year,
+                WeekNumber = own.WeekNumber || bar.WeekNumber
+            };
+        }
+
+        public static ClockPlaces PlaceOf(ClockPart part, string barFormat, string blockFormat) =>
+            Get(Bar(barFormat), part) ? ClockPlaces.Both : Get(Block(barFormat, blockFormat), part) ? ClockPlaces.Block : ClockPlaces.Off;
+
+        /// <summary>The two formats after a choice. A bar format of someone's own is replaced only when the choice
+        /// changes what the bar shows.</summary>
+        public static (string Bar, string Block) Choose(ClockPart part, ClockPlaces where, string barFormat, string blockFormat)
+        {
+            ClockFormatOptions bar = Bar(barFormat), block = Block(barFormat, blockFormat);
+            string before = bar.Compose();
+            Set(bar, part, where == ClockPlaces.Both);
+            Set(block, part, where != ClockPlaces.Off);
+            // the year belongs to the date: choosing it brings the date along, and no date leaves no year
+            foreach (ClockFormatOptions o in new[] { bar, block })
+                if (part == ClockPart.Year && o.Year) o.Date = true;
+                else if (!o.Date) o.Year = false;
+            return (bar.Compose() == before ? barFormat : bar.Compose(), block.Compose());
+        }
+
+        private static bool Get(ClockFormatOptions o, ClockPart part) => part switch
+        {
+            ClockPart.Seconds => o.Seconds,
+            ClockPart.Weekday => o.Weekday,
+            ClockPart.Date => o.Date,
+            ClockPart.Year => o.Year,
+            _ => o.WeekNumber
+        };
+
+        private static void Set(ClockFormatOptions o, ClockPart part, bool on)
+        {
+            switch (part)
+            {
+                case ClockPart.Seconds: o.Seconds = on; break;
+                case ClockPart.Weekday: o.Weekday = on; break;
+                case ClockPart.Date: o.Date = on; break;
+                case ClockPart.Year: o.Year = on; break;
+                default: o.WeekNumber = on; break;
+            }
         }
     }
 }

@@ -104,8 +104,8 @@ namespace Roda.Clock.Tests
         {
             Assert.Equal("14:07", StatusClock.Digits(Mockup));
             Assert.Equal("32", StatusClock.Seconds(Mockup));
-            Assert.Equal("9 December 2026", StatusClock.DateLine(Mockup));
-            Assert.Equal("Wednesday 9 December 2026", StatusClock.DateLine(Mockup, weekday: true));
+            Assert.Equal("9 December", StatusClock.DateLine(Mockup, new ClockFormatOptions { Weekday = false, Date = true }));
+            Assert.Equal("Wednesday 9 December 2026", StatusClock.DateLine(Mockup, new ClockFormatOptions { Date = true, Year = true }));
             Assert.Equal("Week 50, day 343 of 365", StatusClock.YearLine(Mockup));
             Assert.Equal("Week 53, day 366 of 366", StatusClock.YearLine(new DateTime(2020, 12, 31)));
         }
@@ -116,6 +116,37 @@ namespace Roda.Clock.Tests
             Assert.Equal("00:05", StatusClock.Digits(new DateTime(2026, 12, 9, 0, 5, 3)));
             Assert.Equal("03", StatusClock.Seconds(new DateTime(2026, 12, 9, 0, 5, 3)));
             Assert.Equal("23:59", StatusClock.Digits(new DateTime(2026, 12, 9, 23, 59, 59)));
+        }
+
+        [Fact]
+        public void The_block_shows_what_the_bar_shows_and_its_own()
+        {
+            var (bar, block) = ("ddd d MMM HH:mm", ClockShows.BlockStart);
+            Assert.Equal(ClockPlaces.Both, ClockShows.PlaceOf(ClockPart.Weekday, bar, block));
+            Assert.Equal(ClockPlaces.Block, ClockShows.PlaceOf(ClockPart.Year, bar, block));
+            foreach (ClockPlaces where in new[] { ClockPlaces.Off, ClockPlaces.Block, ClockPlaces.Both })
+            {
+                var chosen = ClockShows.Choose(ClockPart.Year, where, bar, block);
+                Assert.Equal(where, ClockShows.PlaceOf(ClockPart.Year, chosen.Bar, chosen.Block));
+            }
+            var noDate = ClockShows.Choose(ClockPart.Date, ClockPlaces.Off, bar, block);
+            Assert.Equal(ClockPlaces.Off, ClockShows.PlaceOf(ClockPart.Year, noDate.Bar, noDate.Block));   // no date, no year
+        }
+
+        [Fact]
+        public void A_bar_format_of_ones_own_is_kept_until_the_bar_is_changed()
+        {
+            const string own = "yyyy-MM-dd HH:mm";
+            Assert.Equal(own, ClockShows.Choose(ClockPart.Seconds, ClockPlaces.Off, own, ClockShows.BlockStart).Bar);
+            Assert.Equal("d MMM yyyy HH:mm:ss", ClockShows.Choose(ClockPart.Seconds, ClockPlaces.Both, own, ClockShows.BlockStart).Bar);
+        }
+
+        [Fact]
+        public void A_typed_format_keeps_what_it_shows_when_a_part_is_added()
+        {
+            const string typed = "dddd d MMMM yyyy HH:mm:ss";
+            var chosen = ClockShows.Choose(ClockPart.WeekNumber, ClockPlaces.Both, typed, ClockShows.BlockStart);
+            Assert.Equal("'w'W ddd d MMM yyyy HH:mm:ss", chosen.Bar);
         }
 
         [Fact]

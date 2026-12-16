@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 
 namespace Roda.Clock
 {
@@ -39,6 +40,10 @@ namespace Roda.Clock
     public static class StatusClock
     {
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
+
+        /// <summary>The culture of the clock's day and month names: Roda's own language, not Windows' (Erlend, 14 Dec
+        /// 2026), set once when the shell starts.</summary>
+        public static CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
 
         /// <summary>The saved look; anything unknown is the start value, round face and digits.</summary>
         public static BigClockLook ParseLook(string saved)
@@ -94,14 +99,19 @@ namespace Roda.Clock
         /// the name of the page the four tabs are on.</summary>
         public static string HeadPage(StatusBlockView view) => view.ToString();
 
-        /// <summary>The big digits, always 24 hours: "14:07".</summary>
-        public static string Digits(DateTime now) => now.ToString("HH:mm", En);
+        /// <summary>The big digits: "14:07", or "2:07" on 12 hours.</summary>
+        public static string Digits(DateTime now, bool hours24 = true) => now.ToString(hours24 ? "HH:mm" : "h:mm", En);
+
+        /// <summary>"PM", beside the digits on 12 hours.</summary>
+        public static string HalfDay(DateTime now) => now.ToString("tt", Culture);
 
         /// <summary>The small seconds after the digits: "32".</summary>
         public static string Seconds(DateTime now) => now.ToString("ss", En);
 
-        /// <summary>Under the digits: "9 December 2026"; with the weekday when there is room (digits only).</summary>
-        public static string DateLine(DateTime now, bool weekday = false) => now.ToString(weekday ? "dddd d MMMM yyyy" : "d MMMM yyyy", En);
+        /// <summary>Under the digits, as ticked: "Wednesday 9 December 2026"; empty with neither weekday nor date.</summary>
+        public static string DateLine(DateTime now, ClockFormatOptions shows, string between = " ") =>
+            string.Join(between, new[] { shows.Weekday ? "dddd" : null, shows.Date ? shows.Year ? "d MMMM yyyy" : "d MMMM" : null }
+                .Where(p => p != null).Select(p => now.ToString(p, Culture)));
 
         /// <summary>"Week 50, day 343 of 365", the same words as the box beneath the menu bar's clock.</summary>
         public static string YearLine(DateTime now)
@@ -111,7 +121,8 @@ namespace Roda.Clock
         }
 
         /// <summary>"UTC 13:07", from the local time given.</summary>
-        public static string UtcLine(DateTime now) => "UTC " + now.ToUniversalTime().ToString("HH:mm", En);
+        public static string UtcLine(DateTime now, bool hours24 = true) =>
+            "UTC " + (hours24 ? Digits(now.ToUniversalTime()) : Digits(now.ToUniversalTime(), false) + " " + HalfDay(now.ToUniversalTime()));
 
         /// <summary>The hands' angles in degrees, clockwise from the top. The hour and minute hands creep; the second
         /// hand steps. On a 24-hour dial (2554A, the faces slice) the hour hand goes round once a day.</summary>

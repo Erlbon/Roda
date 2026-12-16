@@ -39,7 +39,7 @@ does not hand it to the user:
 - A fallback beats a failure: when one way is refused, try the next quietly, and write it in the log.
 
 Done this way already: the clock alert measures the clock against a time server before warning, comes only when it is
-more than a minute off, and carries a "Set the time now" button that starts Windows' time service itself (PR 82). The
+more than a minute off, and carries a "Synchronise time" button that starts Windows' time service itself (PR 82). The
 watchdog restarts Roda after a crash and falls back to Explorer (README). Start at sign-in falls back to the Run key
 where Windows refuses the scheduled task (PR 109, open). Touchpad scrolling on the volume is added up to whole notches
 (3ag).
@@ -181,6 +181,7 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 | Desktop button | Top, the screen's middle, never moves | The current virtual desktop (the coin with its number); dots and arrows for the others; the name part (fixed 150 DIP) shows the program in front, and the desktop's own name while none is | Always there; click the name part for the program's window menu, the rest for the desktop list, wheel for next or previous | 2610C, 2611A, 2612B, 3160A-3163B |
 | Front program's name | In the desktop button's name part (since 15 Dec 2026) | The program in front, on the screen where its window is; its window menu | Always there (Settings > Menu bar > "Program in front") | 1925A, 3160A-3163B |
 | Status panel head | Top right, 380 DIP | Tray, status icons, clock, search, the panel button | Always there | 2613A, 2614B |
+| Clock window | A window, centre of the screen | The time on the bar and the panel's clock as they look, with what each shows beside them (Off, Block, Both) and the time format | A click on the time, then "Roda clock"; the other choice there is Windows' date and time. A right click has the four copy lines | 3100 |
 | Status panel | Right side, full height | State, timers, the calendar, the account (the menu bar's right side made large) | The right borderline, or the panel button in the head; can be pinned | 2534A, 2613A, 1795A |
 | Program panel | Left side | Decided: a launcher only, with pinned favourites, all programs A to Z, search, folders (2596A). Built today: pinned programs, then open ones with their windows (1798A, 1816A). Rooms as tabs (Android) | The left borderline; can be pinned | 2535A, 2596A, 2597, 2662A |
 | Window bar | Bottom | One button per open window, on the screen where the window is | Always there | 2536A |

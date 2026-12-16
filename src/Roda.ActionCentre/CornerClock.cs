@@ -1,6 +1,5 @@
 // Roda addition (13 Dec 2026, 2950). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -13,8 +12,8 @@ namespace Roda.ActionCentre
     /// 2950 (13 Dec 2026, Erlend: "show on the top bar, and keep its space unchanged while the status panel unfolds"):
     /// the time at the screen's top-right corner, on the menu bar's line, in the menu bar clock's own format (Settings'
     /// TimeFormat). A window of its own, owned by the panel, so it stays put while the panel slides under it and can be
-    /// wider than the rail; the menu bar's right side leaves room for it (StatusColumn.CornerWidth). A click opens or
-    /// closes the panel; a right-click has the four copy lines.
+    /// wider than the rail; the menu bar's right side leaves room for it (StatusColumn.CornerWidth). A click has two
+    /// choices, the clock's window or Windows' date and time; a right-click has the four copy lines.
     /// </summary>
     internal sealed class CornerClock : Window
     {
@@ -30,7 +29,7 @@ namespace Roda.ActionCentre
         private double _heightDip = 28, _scale = 1;
         private string _shown;
 
-        public CornerClock(Window owner, IActionCentreOptions options)
+        public CornerClock(PanelWindow owner, IActionCentreOptions options)
         {
             _options = options;
             WindowStyle = WindowStyle.None;
@@ -51,7 +50,12 @@ namespace Roda.ActionCentre
             _hwnd = Native.MakeNoActivate(this);
             // 3120B: the strip is wider than the time while the panel is open; only the time takes clicks
             System.Windows.Interop.HwndSource.FromHwnd(_hwnd)?.AddHook(OnlyTheTimeHits);
-            MouseLeftButtonUp += (s, e) => ActionCentreHost.Instance?.Toggle();
+            MouseLeftButtonUp += (s, e) =>
+            {
+                e.Handled = true;
+                Native.TakeFocus(_hwnd);   // or a click outside would not close the menu
+                owner.ShowClockChoices(this);
+            };
             MouseRightButtonUp += (s, e) =>
             {
                 e.Handled = true;
@@ -75,11 +79,11 @@ namespace Roda.ActionCentre
         public void Tick(bool force = false)
         {
             DateTime now = DateTime.Now;
-            string time = StatusClock.FoldedLine(now, _options.ClockTimeFormat, CultureInfo.CurrentCulture);
+            string time = StatusClock.FoldedLine(now, _options.ClockTimeFormat, StatusClock.Culture);
             if (time == _shown && !force) return;
             _shown = time;
             _text.Text = time;
-            ToolTip = now.ToString("D", CultureInfo.CurrentCulture);
+            ToolTip = now.ToString("D", StatusClock.Culture);
             if (_screen.IsEmpty) return;
             _text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             double widthDip = Math.Max(StatusColumn.RailWidth, Math.Ceiling(_text.DesiredSize.Width + _text.Margin.Left + _text.Margin.Right));

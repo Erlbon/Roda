@@ -9,7 +9,7 @@ namespace Roda
     // SettingsClockPanel.cs: buildBigClock, buildTasksFile), so SettingsUI.xaml stays as it is.
     // 10 Dec 2026 (2641A): the whole Clock group (format ticks, faces, counts, world clocks, working day, calendar files,
     // checks, timer buttons) moved here from the Menu Bar page, under a "Clock" heading, since the menu bar clock is
-    // retired into the status panel's block; the block's "Clock settings..." opens this page.
+    // retired into the status panel's block; the clock window's "All clock settings" opens this page.
     public partial class SettingsUI
     {
         private readonly StackPanel pnlStatus = new StackPanel { Orientation = Orientation.Vertical };

@@ -23,6 +23,8 @@ namespace Roda
         private void buildClockGroup()
         {
             pnlClock.Children.Clear();
+#if RODAPE
+            // RodaPE has no status panel, so no clock window: its menu bar clock is ticked here
             ClockFormatOptions parsed = ClockFormatOptions.TryParse(_settings.TimeFormat);
             ClockFormatOptions o = parsed ?? new ClockFormatOptions();
 
@@ -50,6 +52,7 @@ namespace Roda
                     Margin = new Thickness(5, 2, 5, 2), Opacity = 0.75, TextWrapping = TextWrapping.Wrap
                 });
             }
+#endif
 
             buildClockFaces();
 
@@ -131,27 +134,13 @@ namespace Roda
 
         #region The status panel's big clock (2548C)
 
-        private static readonly string[] BigClockNames = { "Round face and digits", "Round face only", "Digits only" };
-
-        /// <summary>One line: what the big clock in the status panel's block shows (9 Dec 2026). The order is
-        /// Roda.Clock.BigClockLook's.</summary>
+        /// <summary>The big clock's face in the status panel's block (9 Dec 2026); what it shows is chosen in the
+        /// clock's own window.</summary>
         private void buildBigClock()
         {
             var header = new TextBlock { Text = "Status panel", FontWeight = FontWeights.SemiBold, Margin = new Thickness(5, 4, 5, 2) };
             header.Inlines.Add(new System.Windows.Documents.Run("  " + "(the block with the big clock, the month view and the tasks)") { FontWeight = FontWeights.Normal });
             pnlStatus.Children.Add(header);
-            var line = new StackPanel { Orientation = Orientation.Horizontal };
-            line.Children.Add(RowLabel("Big clock", 200));
-            var box = new ComboBox { Width = 190, IsEditable = false };
-            foreach (string name in BigClockNames) box.Items.Add(name);
-            box.SelectedIndex = (int)StatusClock.ParseLook(_settings.StatusPanelBigClock);
-            box.SelectionChanged += (s, e) =>
-            {
-                if (box.SelectedIndex >= 0) _settings.StatusPanelBigClock = ((BigClockLook)box.SelectedIndex).ToString();
-            };
-            line.Children.Add(box);
-            pnlStatus.Children.Add(line);
-
             // 2554A-2557A (9 Dec 2026): the face, the 24-hour dial tick (every face) and the face's dial. Every face has
             // dials (Erlend, 9 Dec): Plain is light or dark, Classic is silver or dark, Commander has four.
             var faceLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };

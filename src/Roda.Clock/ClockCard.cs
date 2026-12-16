@@ -123,7 +123,7 @@ namespace Roda.Clock
             {
                 $"Week {IsoWeek.Of(now)}, day {now.DayOfYear} of {daysInYear}",
                 "UTC " + now.ToUniversalTime().ToString(seconds ? "HH:mm:ss" : "HH:mm", En),
-                $"Signed in {signedIn.ToString(signedIn.Date == now.Date ? "HH:mm" : "d MMM HH:mm", En)} ({Ago(now - signedIn)})",
+                $"Signed in {signedIn.ToString(signedIn.Date == now.Date ? "HH:mm" : "d MMM HH:mm", StatusClock.Culture)} ({Ago(now - signedIn)})",
             };
             if (!string.IsNullOrEmpty(workingWords)) lines.Add(workingWords);
             if (!string.IsNullOrEmpty(otherCalendar)) lines.Add(otherCalendar);
@@ -131,7 +131,7 @@ namespace Roda.Clock
         }
 
         /// <summary>The card's bold first line: "Thursday 10 December 2026".</summary>
-        public static string CardTitle(DateTime now) => now.ToString("dddd d MMMM yyyy", En);
+        public static string CardTitle(DateTime now) => now.ToString("dddd d MMMM yyyy", StatusClock.Culture);
 
         /// <summary>Today in the other calendar (1918C) as a card line: "27 November 2026  Julian". Null when the
         /// calendar cannot give this day.</summary>
@@ -148,7 +148,7 @@ namespace Roda.Clock
             {
                 DateTime? there = w.TimeAt(utc);
                 if (there is DateTime t)
-                    rows.Add((w.Name, t.ToString("HH:mm", En) + (t.Date != now.Date ? " " + t.ToString("ddd", En) : ""), WorldClock.Difference(t, now)));
+                    rows.Add((w.Name, t.ToString("HH:mm", En) + (t.Date != now.Date ? " " + t.ToString("ddd", StatusClock.Culture) : ""), WorldClock.Difference(t, now)));
                 else
                     rows.Add((w.Name, "unknown zone", ""));
             }

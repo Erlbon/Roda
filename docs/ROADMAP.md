@@ -2124,6 +2124,16 @@ now use too) and the rules are in `NetworkLogic`, with tests in `Roda.Network.Te
   (`ms-settings:privacy-location`; not in RodaPE). When the connection's details are withheld, the item still shows
   Wi-Fi as connected, with "name hidden by Windows" and no signal.
 
+## 3au. Decided: the clock's own window (14 Dec 2026, card 3100)
+
+Erlend, in chat: a left click on the time offers two choices, "the roda clock menu or the windows date and time
+settings"; the clock menu is a window with "a mockup of what is shown when unfolded" on one side and "an easy to use
+picker to change the options" beside it, "OS X pretty, not linux crontab". Agreed on sketches the same day.
+
+| Card | What | State |
+|---|---|---|
+| 3100 | Left: the time on the bar and the panel's clock block, with Face and time / Face only / Time only under it. Right: Seconds, Weekday, Date, Year and Week number, each Off / Block / Both, and Time format (13:23 / 1:23 PM). Under them: Convert dates, Synchronise time, All clock settings. These ticks and the "Big clock" box leave the Settings page (RodaPE keeps the ticks). Day and month names are in Roda's language, not Windows'; the four copy lines still follow Windows. A bar format typed before 13 Dec is read by its letters, so the switches show what the bar shows. A click on the time at the screen's corner no longer opens the panel | **Built** 14 Dec 2026 and tried in the Roda-Test VM the same day |
+
 ## 4. Later (ask again when this list is planned)
 
 - Short maker names in the Wi-Fi scanner (Erlend, 13 Dec 2026, after 3040A: "in the future, we might want to make an alias table - ie. "ASUSTEK COMPUTER INC." = "Asus", but let us not overcomplicate this further"). Section 3at.
