@@ -1,6 +1,7 @@
 // Roda addition (14 Dec 2026, 3060, 3061, 3062, 3064A, 3066). Licensed under the Apache License 2.0, like the rest of
 // this tree.
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -48,9 +49,19 @@ namespace Roda.ActionCentre
             return offset;
         }
 
-        /// <summary>The room between two items when the rail has <paramref name="spare"/> DIP over (3066): shared evenly
-        /// between the gaps of <paramref name="items"/> items, none when there is nothing over.</summary>
-        public static double Gap(double spare, int items) => items > 1 && spare > 0 ? spare / (items - 1) : 0;
+        /// <summary>Where each item starts (3066, redone 16 Dec 2026): the items before <paramref name="footStart"/> stack
+        /// from the top with no room between them, and the foot (You, power) stacks against the bottom, so what the rail
+        /// has over is one gap above the foot. With too little height the foot follows the rest, as the rail used to run.</summary>
+        public static double[] Tops(IReadOnlyList<double> heights, int footStart, double total)
+        {
+            var tops = new double[heights.Count];
+            double y = 0, foot = 0;
+            for (int i = 0; i < footStart; i++) { tops[i] = y; y += heights[i]; }
+            for (int i = footStart; i < heights.Count; i++) foot += heights[i];
+            y = Math.Max(y, total - foot);
+            for (int i = footStart; i < heights.Count; i++) { tops[i] = y; y += heights[i]; }
+            return tops;
+        }
     }
 
     /// <summary>
@@ -69,6 +80,9 @@ namespace Roda.ActionCentre
         }
 
         private UIElement _space;
+
+        /// <summary>The first of the items that sit against the bottom edge (You, power); null: none does.</summary>
+        public UIElement FootFrom { get; set; }
 
         protected override Size MeasureOverride(Size available)
         {
@@ -90,21 +104,13 @@ namespace Roda.ActionCentre
 
         protected override Size ArrangeOverride(Size final)
         {
-            double used = 0;
-            int items = 0;
+            var heights = new List<double>();
             foreach (UIElement child in InternalChildren)
-            {
-                if (child.Visibility == Visibility.Collapsed || child.DesiredSize.Height <= 0) continue;
-                used += child.DesiredSize.Height;
-                items++;
-            }
-            double gap = RailLayout.Gap(final.Height - used, items), y = 0;
-            foreach (UIElement child in InternalChildren)
-            {
-                double h = child.Visibility == Visibility.Collapsed ? 0 : child.DesiredSize.Height;
-                child.Arrange(new Rect(0, y, final.Width, h));
-                if (h > 0) y += h + gap;
-            }
+                heights.Add(child.Visibility == Visibility.Collapsed ? 0 : child.DesiredSize.Height);
+            int foot = FootFrom == null ? heights.Count : InternalChildren.IndexOf(FootFrom);
+            double[] tops = RailLayout.Tops(heights, foot < 0 ? heights.Count : foot, final.Height);
+            for (int i = 0; i < heights.Count; i++)
+                InternalChildren[i].Arrange(new Rect(0, tops[i], final.Width, heights[i]));
             return final;
         }
     }

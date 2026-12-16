@@ -500,8 +500,6 @@
     <!-- Image resources -->
     <BitmapImage x:Key="MenuIcon"
                  UriSource="..\Resources\rodaMenuDefault.png"></BitmapImage>
-    <BitmapImage x:Key="SearchIcon"
-                 UriSource="..\Resources\searchDefault.png"></BitmapImage>
     <BitmapImage x:Key="ActionCenterIcon"
                  UriSource="..\Resources\actionCenterDefault.png"></BitmapImage>
     <BitmapImage x:Key="VolumeIcon"

@@ -149,6 +149,22 @@ namespace Roda.ActionCentre
             frame.Padding = new Thickness(side, 0, side, 0);
             frame.Height = SlotSize.Height;
             NoShadow(frame);   // the menu bar's shadow under its icons greys thin lines; the panel's own icons have none
+            if (frame is MenuItem menuItem) CentreHeader(content, menuItem, icon);
+        }
+
+        /// <summary>16 Dec 2026: a menu item's template has room of its own round the header (the search box's 13 DIP on the
+        /// right, the camera's icon, shortcut and arrow columns). It pushed the icon off the slot's middle, and an item wider
+        /// than the slot was shrunk by its Viewbox. The search box's extra padding goes, and the header's own padding is
+        /// set so the icon is in the middle of a slot-wide item.</summary>
+        private static void CentreHeader(FrameworkElement content, MenuItem item, FrameworkElement icon)
+        {
+            if (item.Template?.FindName("ContainerBorder", item) is Border container) container.Padding = new Thickness(0);
+            content.UpdateLayout();
+            Rect ink = icon is Shape shape ? shape.RenderedGeometry.Bounds : new Rect(icon.RenderSize);
+            Point middle = icon.TranslatePoint(new Point(ink.X + ink.Width / 2, ink.Y + ink.Height / 2), content);
+            double across = middle.X - content.ActualWidth / 2;
+            double down = middle.Y - content.ActualHeight / 2;   // the header sits in a cell, so a margin of t and b moves it (t - b) / 2
+            item.Padding = new Thickness(Math.Max(0, item.Padding.Left - across), Math.Max(0, -2 * down), Math.Max(0, item.Padding.Right + across), Math.Max(0, 2 * down));
         }
 
         private static void NoShadow(DependencyObject at)

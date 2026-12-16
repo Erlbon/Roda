@@ -149,11 +149,18 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
-        public void Rail_spareHeightIsSharedEvenlyBetweenItsItems() // 3066: no gap in one place
+        public void Rail_spareHeightIsOneGapAboveTheFoot() // 3066, redone 16 Dec 2026
         {
-            Assert.Equal(10, RailLayout.Gap(spare: 150, items: 16));
-            Assert.Equal(0, RailLayout.Gap(spare: -20, items: 16));   // too little room: nothing shared, never negative
-            Assert.Equal(0, RailLayout.Gap(spare: 100, items: 1));
+            // pin, two icons, alerts, then You and power: 28, 44, 44, 44 at the top, 44 and 44 for the foot
+            var tops = RailLayout.Tops(new double[] { 28, 44, 44, 44, 44, 44 }, footStart: 4, total: 600);
+            Assert.Equal(new double[] { 0, 28, 72, 116, 512, 556 }, tops);   // the head packs, the foot ends at 600
+        }
+
+        [Fact]
+        public void Rail_tooLittleHeight_theFootFollowsTheRest()
+        {
+            var tops = RailLayout.Tops(new double[] { 28, 44, 44, 44, 44, 44 }, footStart: 4, total: 200);
+            Assert.Equal(new double[] { 0, 28, 72, 116, 160, 204 }, tops);   // nothing overlaps
         }
     }
 }
