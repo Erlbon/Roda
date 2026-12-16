@@ -2,7 +2,7 @@
 // The first SoMe window: accounts with their conversations on the left (3241A), messages with send on the right, a strip when
 // the engine is not connected (3242A) and one for a closed history (3245A). It only draws SomeRoomModel (Roda.Common/Garrio),
 // which holds the rules. Not in this slice: files, presence, typing, QR and login screens (the engine does not send them yet),
-// the history key screens (another thread: SomeRoomHost.OpenHistoryKeyScreens), the Spoke Manager's "Get Garrio...".
+// the history key screens (another thread: SomeRoomHost.OpenHistoryKeyScreens). "Get Spoke-Garrio..." is a line under the greyed SoMe line of the Roda menu (3251A), not in this window.
 
 using System;
 using System.Linq;

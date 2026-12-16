@@ -36,6 +36,14 @@ installed", "Garrio is starting", "Garrio did not start"); `StateChanged` tells 
 the engine; what needs it greys out (ROADMAP section 5, 2628A "Get it..." belongs to a greyed item). No item in Roda
 needs it yet, so nothing is greyed yet.
 
+Since 16 Dec 2026 the SoMe line in the Roda menu is greyed this way, and "Get Spoke-Garrio..." sits under it while the
+engine is not on the PC (3251A); it opens the Spokes page at Garrio and starts the Add. The manager's row is `garrio` in
+`spokes.json`: releases of `Erlbon/Spoke-Garrio-releases` (public; the engine's own repository stays private, 3250B), the
+zip `Spoke-Garrio-<version>-win-x64.zip` with `garrio-host.exe` and its DLLs at the top, SHA256SUMS, `part.json` and the
+source zip. Update and Remove while the engine runs: the manager asks, ends Roda's client, sends `quit` on a connection of
+its own and waits for the pipe to go (3253A, `GarrioClient.QuitEngineAsync`); nothing restarts the engine until SoMe is
+opened. Not run against the real engine.
+
 ## Secrets and the history key (3111B, 3112B; built interim 16 Dec 2026, UI 3230A-3239B)
 **Decided** (Erlend, 15 Dec 2026, decision page "Garrio engine"):
 - 3111B: secrets are kept in Windows credential storage, per user; never in a settings file.
@@ -164,7 +172,7 @@ the top of the file) and are skipped otherwise. The engine is a console program 
 Roda window.
 
 ## Not built, or not checked
-- Packaging the engine and its DLLs into `Spokes\Garrio` and a `spokes.json` entry (the Spoke Manager).
+- Packaging the engine and its DLLs into the release zip (Spoke-Garrio's side). The `spokes.json` entry is done (3250B).
 - The history key screens run live in Roda (built and unit-tested only), their alerts attached to a client, any real protocol's account secret (only the Demo protocol was run), and Spoke-Ego as the
   final holder (section above).
 - That the engine outlives Roda when Roda itself runs inside a job object that is closed: a child of Roda stays in

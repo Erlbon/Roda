@@ -77,6 +77,11 @@ namespace Roda.Common.Garrio
 
         public bool Available => State == GarrioState.Connected;
 
+        /// <summary>3251A: true when the engine is not on this PC (so "Get Spoke-Garrio..." belongs under the greyed line):
+        /// before the client started, no program and no running pipe; after, the client's own Missing state.</summary>
+        public static bool EngineMissing(bool clientStarted, bool engineThere, GarrioState state) =>
+            clientStarted ? state == GarrioState.Missing : !engineThere;
+
         /// <summary>3242A: the strip above the room while the engine is not connected; null when it is.</summary>
         public string Banner => Available ? null : EngineReason + "...";
 

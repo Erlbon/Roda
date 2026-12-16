@@ -8,5 +8,9 @@ namespace Roda.Application.Interfaces
     public interface IRodaCommandGreyed
     {
         string GreyedReason { get; }
+
+        /// <summary>3251A: the Spoke Manager part whose absence greys the line ("Get Spoke-Garrio..." follows it and starts
+        /// that part's Add); null when the reason is another one.</summary>
+        string GetPartId { get; }
     }
 }

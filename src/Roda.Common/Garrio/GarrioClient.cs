@@ -328,6 +328,39 @@ namespace Roda.Common.Garrio
             StateChanged?.Invoke(state);
         }
 
+        /// <summary>3253A: ends a running engine with "quit" over a short connection of its own, and waits until its pipe is
+        /// gone, so the Spoke Manager can replace or remove the program. A client of this process must be disposed first, or it
+        /// starts the engine again. True when no engine answers any more.</summary>
+        public static async Task<bool> QuitEngineAsync(GarrioOptions options, TimeSpan wait)
+        {
+            try
+            {
+                using var pipe = new NamedPipeClientStream(".", options.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                await pipe.ConnectAsync(500).ConfigureAwait(false);
+                var writer = new StreamWriter(pipe, Utf8) { AutoFlush = true };
+                await writer.WriteLineAsync("{\"cmd\":\"quit\"}").ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is TimeoutException || ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return true;   // no engine there
+            }
+            var end = DateTime.UtcNow + wait;
+            while (DateTime.UtcNow < end)
+            {
+                try
+                {
+                    using var probe = new NamedPipeClientStream(".", options.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                    await probe.ConnectAsync(100).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is TimeoutException || ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    return true;
+                }
+                await Task.Delay(100).ConfigureAwait(false);
+            }
+            return false;
+        }
+
         /// <summary>Ends this client. The engine keeps running (3110B): only "Stop Garrio" (the quit command) or logoff ends it.</summary>
         public void Dispose()
         {

@@ -39,16 +39,41 @@ namespace Roda
         {
             if (_client != null) return;
             _options ??= GarrioOptions.Load();
-            _client = new GarrioClient(_options);
-            Model.SetEngine(_client.State, _client.Reason);
-            _client.StateChanged += state => OnUi(() => Model.SetEngine(state, _client.Reason));
-            _client.HistoryStateChanged += state => OnUi(() => Model.SetHistory(state));
-            _client.EventReceived += (name, body) =>
+            var client = _client = new GarrioClient(_options);
+            Model.SetEngine(client.State, client.Reason);
+            client.StateChanged += state => OnUi(() => Model.SetEngine(state, client.Reason));
+            client.HistoryStateChanged += state => OnUi(() => Model.SetHistory(state));
+            client.EventReceived += (name, body) =>
             {
                 var copy = body.Clone();
                 OnUi(() => Model.Handle(name, copy));
             };
-            _client.Start();
+            client.Start();
+        }
+
+        /// <summary>3253A: the question the Spoke Manager asks before it updates or removes Spoke-Garrio, or null when no
+        /// engine runs (one cheap pipe check) or the part is another.</summary>
+        public static string RunningQuestion(string partId)
+        {
+            if (partId != "garrio") return null;
+            _options ??= GarrioOptions.Load();
+            return System.IO.File.Exists(@"\\.\pipe\" + _options.PipeName)
+                ? "Garrio is running. To change it, it has to stop. Your chats go offline until you open SoMe again. Stop it and continue?"
+                : null;
+        }
+
+        /// <summary>3253A: ends the client and then the engine; nothing starts again until SoMe is opened.</summary>
+        public static async System.Threading.Tasks.Task StopForChangeAsync()
+        {
+            var client = _client;
+            _client = null;
+            if (client != null)
+            {
+                await System.Threading.Tasks.Task.Run(client.Dispose);
+                Model.SetEngine(GarrioState.Stopped, "Garrio is off");
+            }
+            _options ??= GarrioOptions.Load();
+            await GarrioClient.QuitEngineAsync(_options, TimeSpan.FromSeconds(10));
         }
 
         /// <summary>"Stop Garrio" (3110B): the engine ends; Roda looks for it again by itself.</summary>
