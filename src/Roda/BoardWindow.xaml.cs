@@ -1,0 +1,399 @@
+// Roda addition (new file, 16 Dec 2026, cards 3190B-3197B). Licensed under the Apache License 2.0. Desktop build only.
+// The change board: a list of boards (3195B), five columns (3190B), a card's fields (3191B) and a file per project
+// (3192A, 3193A). Every action is a button; a card is selected with a click and moved with "Move" (3197B: Released needs
+// an approver and a linked PR or commit). Each change is saved to the board's JSON file at once. CSV: 3196A.
+// Dragging a card between columns is not built yet.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Roda.Board;
+using Roda.Common;
+using Roda.Common.Localization;
+
+namespace Roda
+{
+    public partial class BoardWindow : Window
+    {
+        private static BoardWindow _open;
+
+        private readonly Settings _settings;
+        private readonly Dictionary<string, ListBox> _lists = new Dictionary<string, ListBox>();
+        private readonly ComboBox _boardPicker = new ComboBox { MinWidth = 260 };
+        private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+        private readonly TextBox _number = new TextBox { Width = 90, Margin = new Thickness(0, 0, 6, 0) };
+        private readonly TextBox _newTitle = new TextBox { MinWidth = 240, Margin = new Thickness(0, 0, 6, 0) };
+        private readonly StackPanel _detail = new StackPanel { Visibility = Visibility.Collapsed };
+        private readonly TextBlock _detailHead = new TextBlock { FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap };
+        private readonly TextBox _title = new TextBox();
+        private readonly TextBox _owner = new TextBox();
+        private readonly TextBox _approver = new TextBox();
+        private readonly TextBox _link = new TextBox();
+        private readonly TextBox _notes = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        private readonly TextBox _history = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MinHeight = 70, MaxHeight = 120, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        private readonly ComboBox _risk = new ComboBox { ItemsSource = new[] { "", "low", "medium", "high" } };
+        private readonly ComboBox _effort = new ComboBox { ItemsSource = new[] { "", "small", "medium", "large" } };
+        private readonly ComboBox _moveTo = new ComboBox { ItemsSource = BoardColumns.All, MinWidth = 120, Margin = new Thickness(0, 0, 6, 0) };
+
+        private Board.Board _board;
+        private string _path;
+        private Card _selected;
+        private bool _loading;
+
+        /// <summary>Opens the window, or brings the open one to the front.</summary>
+        public static void ShowOne(Settings settings)
+        {
+            if (_open != null)
+            {
+                _open.Activate();
+                return;
+            }
+            _open = new BoardWindow(settings);
+            _open.Closed += (s, e) => _open = null;
+            _open.Show();
+            _open.Activate();
+        }
+
+        private BoardWindow(Settings settings)
+        {
+            _settings = settings;
+            InitializeComponent();
+            Title = Text("Change board");
+            Build();
+            FillPicker(_settings.BoardFiles.FirstOrDefault());
+        }
+
+        private static string Text(string english) => AutoTranslate.Text(english);
+
+        #region Layout
+
+        private Button Btn(string english, Action click)
+        {
+            var b = new Button { Content = Text(english), Style = (Style)FindResource("RodaButtonStyle"), Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(10, 3, 10, 3) };
+            b.Click += (s, e) => click();
+            return b;
+        }
+
+        private void Build()
+        {
+            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            var close = Btn("Close", Close);
+            DockPanel.SetDock(close, Dock.Right);
+            head.Children.Add(close);
+            head.Children.Add(new TextBlock { Text = Text("Change board"), FontWeight = FontWeights.Bold, FontSize = 20, VerticalAlignment = VerticalAlignment.Center });
+            DockPanel.SetDock(head, Dock.Top);
+            root.Children.Add(head);
+
+            var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+            _boardPicker.SelectionChanged += (s, e) => { if (!_loading && _boardPicker.SelectedItem is string p) LoadBoard(p); };
+            _boardPicker.Margin = new Thickness(0, 0, 6, 0);
+            bar.Children.Add(_boardPicker);
+            bar.Children.Add(Btn("Add board...", AddBoard));
+            bar.Children.Add(Btn("Remove board", RemoveBoard));
+            bar.Children.Add(Btn("Export CSV...", ExportCsv));
+            bar.Children.Add(Btn("Import CSV...", ImportCsv));
+            bar.Children.Add(new TextBlock { Text = Text("New card:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(18, 0, 6, 0) });
+            bar.Children.Add(_number);
+            bar.Children.Add(_newTitle);
+            bar.Children.Add(Btn("Add card", AddCard));
+            DockPanel.SetDock(bar, Dock.Top);
+            root.Children.Add(bar);
+
+            _status.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
+            DockPanel.SetDock(_status, Dock.Bottom);
+            root.Children.Add(_status);
+
+            var detailBox = new ScrollViewer { Width = 330, Margin = new Thickness(12, 0, 0, 0), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _detail };
+            DockPanel.SetDock(detailBox, Dock.Right);
+            root.Children.Add(detailBox);
+            BuildDetail();
+
+            var columns = new Grid();
+            for (int i = 0; i < BoardColumns.All.Length; i++)
+            {
+                columns.ColumnDefinitions.Add(new ColumnDefinition());
+                var name = BoardColumns.All[i];
+                var panel = new DockPanel { Margin = new Thickness(i == 0 ? 0 : 6, 0, 0, 0) };
+                var header = new TextBlock { Text = Text(name), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) };
+                DockPanel.SetDock(header, Dock.Top);
+                panel.Children.Add(header);
+                var list = new ListBox();
+                list.SelectionChanged += (s, e) => OnPick((ListBox)s);
+                _lists[name] = list;
+                panel.Children.Add(list);
+                Grid.SetColumn(panel, i);
+                columns.Children.Add(panel);
+            }
+            root.Children.Add(columns);
+        }
+
+        private static void Row(Panel to, string label, FrameworkElement field)
+        {
+            to.Children.Add(new TextBlock { Text = label, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 2) });
+            to.Children.Add(field);
+        }
+
+        private void BuildDetail()
+        {
+            _detail.Children.Add(_detailHead);
+            Row(_detail, Text("Title"), _title);
+            Row(_detail, Text("Owner"), _owner);
+            Row(_detail, Text("Risk"), _risk);
+            Row(_detail, Text("Approver"), _approver);
+            Row(_detail, Text("Linked PR or commit"), _link);
+            Row(_detail, Text("Effort"), _effort);
+            Row(_detail, Text("Notes"), _notes);
+            foreach (var box in new[] { _title, _owner, _approver, _link, _notes })
+                box.LostFocus += (s, e) => WriteFields();
+            _risk.SelectionChanged += (s, e) => WriteFields();
+            _effort.SelectionChanged += (s, e) => WriteFields();
+
+            var move = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+            move.Children.Add(_moveTo);
+            move.Children.Add(Btn("Move", MoveSelected));
+            _detail.Children.Add(move);
+            Row(_detail, Text("History"), _history);
+        }
+
+        #endregion
+
+        #region Boards
+
+        private void FillPicker(string select)
+        {
+            _loading = true;
+            _boardPicker.ItemsSource = _settings.BoardFiles;
+            _boardPicker.SelectedItem = select;
+            _loading = false;
+            if (select == null)
+            {
+                _board = null;
+                _path = null;
+                Refresh();
+                Say(Text("No board yet. Add board... points Roda at a project's board.json (or names a new one)."), false);
+            }
+            else LoadBoard(select);
+        }
+
+        private void LoadBoard(string path)
+        {
+            try
+            {
+                _board = BoardStore.Load(path);
+                _path = path;
+                Say("", false);
+            }
+            catch (Exception ex) when (ex is IOException || ex is System.Text.Json.JsonException || ex is UnauthorizedAccessException)
+            {
+                _board = null;
+                _path = null;
+                Say(Text("This board could not be read:") + " " + ex.Message, true);
+            }
+            _selected = null;
+            Refresh();
+        }
+
+        private void AddBoard()
+        {
+            using var dlg = new System.Windows.Forms.SaveFileDialog
+            {
+                Title = Text("Pick a project's board.json, or name a new one"),
+                Filter = "board.json|*.json|All files|*.*", FileName = "board.json",
+                CheckFileExists = false, OverwritePrompt = false
+            };
+            if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+            string path = dlg.FileName;
+            if (!_settings.BoardFiles.Contains(path)) _settings.BoardFiles = _settings.BoardFiles.Concat(new[] { path }).ToArray();
+            if (!File.Exists(path))
+            {
+                var fresh = new Board.Board { Name = new DirectoryInfo(Path.GetDirectoryName(path) ?? "").Name };
+                BoardStore.Save(path, fresh);
+            }
+            FillPicker(path);
+        }
+
+        private void RemoveBoard()
+        {
+            if (_path == null) return;
+            _settings.BoardFiles = _settings.BoardFiles.Where(p => p != _path).ToArray();
+            FillPicker(_settings.BoardFiles.FirstOrDefault());
+            Say(Text("Board removed from the list. Its file is untouched."), false);
+        }
+
+        private void Save()
+        {
+            try { BoardStore.Save(_path, _board); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Say(Text("The board could not be saved:") + " " + ex.Message, true);
+            }
+        }
+
+        #endregion
+
+        #region Cards
+
+        private void Say(string text, bool warn)
+        {
+            _status.Text = text;
+            _status.Opacity = warn ? 1 : 0.75;
+        }
+
+        private void Refresh()
+        {
+            _loading = true;
+            foreach (var column in BoardColumns.All)
+            {
+                var list = _lists[column];
+                list.Items.Clear();
+                if (_board == null) continue;
+                foreach (var card in _board.Cards.Where(c => c.Column == column))
+                {
+                    var line = new ListBoxItem { Content = card.Number + "  " + card.Title, Tag = card, ToolTip = card.Title };
+                    // 3190B: a decided card that is not built yet stands out (the rule of 10 Dec: decided, not built, is work left)
+                    if (column == BoardColumns.Decided) line.SetResourceReference(Control.ForegroundProperty, "RodaBarAmber");
+                    list.Items.Add(line);
+                    if (card == _selected) list.SelectedItem = line;
+                }
+            }
+            _loading = false;
+            ShowDetail();
+        }
+
+        private void OnPick(ListBox from)
+        {
+            if (_loading) return;
+            if (from.SelectedItem is ListBoxItem item)
+            {
+                _loading = true;
+                foreach (var other in _lists.Values.Where(l => l != from)) other.SelectedItem = null;
+                _loading = false;
+                _selected = (Card)item.Tag;
+                ShowDetail();
+            }
+        }
+
+        private void ShowDetail()
+        {
+            _loading = true;
+            _detail.Visibility = _selected == null ? Visibility.Collapsed : Visibility.Visible;
+            if (_selected != null)
+            {
+                _detailHead.Text = _selected.Number + "  (" + _selected.Column + ")";
+                _title.Text = _selected.Title;
+                _owner.Text = _selected.Owner;
+                _risk.SelectedItem = _selected.Risk;
+                _approver.Text = _selected.Approver;
+                _link.Text = _selected.Link;
+                _effort.SelectedItem = _selected.Effort;
+                _notes.Text = _selected.Notes;
+                _moveTo.SelectedItem = _selected.Column;
+                _history.Text = string.Join(Environment.NewLine, _selected.History.AsEnumerable().Reverse().Select(h => h.When + "  " + h.Text));
+            }
+            _loading = false;
+        }
+
+        private void WriteFields()
+        {
+            if (_loading || _selected == null) return;
+            _selected.Title = _title.Text;
+            _selected.Owner = _owner.Text;
+            _selected.Risk = _risk.SelectedItem as string ?? "";
+            _selected.Approver = _approver.Text;
+            _selected.Link = _link.Text;
+            _selected.Effort = _effort.SelectedItem as string ?? "";
+            _selected.Notes = _notes.Text;
+            Save();
+            Refresh();
+        }
+
+        private void AddCard()
+        {
+            if (_board == null) { Say(Text("Add a board first."), true); return; }
+            string error = BoardOps.Add(_board, _number.Text, _newTitle.Text, DateTime.Now, out var card);
+            if (error != null) { Say(Text(error), true); return; }
+            _number.Clear();
+            _newTitle.Clear();
+            _selected = card;
+            Save();
+            Say("", false);
+            Refresh();
+        }
+
+        private void MoveSelected()
+        {
+            if (_selected == null || _moveTo.SelectedItem == null) return;
+            WriteFields();
+            string error = BoardOps.Move(_selected, (string)_moveTo.SelectedItem, DateTime.Now);
+            if (error != null) { Say(Text(error), true); ShowDetail(); return; }
+            Save();
+            Say("", false);
+            Refresh();
+        }
+
+        #endregion
+
+        #region CSV (3196A)
+
+        private void ExportCsv()
+        {
+            if (_board == null) return;
+            using var dlg = new System.Windows.Forms.SaveFileDialog { Filter = "CSV files|*.csv", FileName = (string.IsNullOrWhiteSpace(_board.Name) ? "board" : _board.Name) + ".csv" };
+            if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+            try
+            {
+                File.WriteAllText(dlg.FileName, BoardCsv.Export(_board), new UTF8Encoding(true));   // the byte-order mark makes Excel read it as UTF-8
+                Say(Text("Exported to") + " " + dlg.FileName, false);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Say(Text("The CSV could not be written:") + " " + ex.Message, true);
+            }
+        }
+
+        private void ImportCsv()
+        {
+            if (_board == null) return;
+            using var dlg = new System.Windows.Forms.OpenFileDialog { Filter = "CSV files|*.csv|All files|*.*" };
+            if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+            try
+            {
+                var result = BoardCsv.Import(_board, File.ReadAllText(dlg.FileName), DateTime.Now);
+                Save();
+                Refresh();
+                string line = Text("Imported:") + " " + result.Added + " " + Text("added") + ", " + result.Updated + " " + Text("updated") + ", " + result.Skipped + " " + Text("skipped (no number)");
+                if (result.Refused.Count > 0) line += ". " + Text("Refused:") + " " + string.Join(" ", result.Refused);
+                Say(line, result.Refused.Count > 0);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Say(Text("The CSV could not be read:") + " " + ex.Message, true);
+            }
+        }
+
+        #endregion
+
+        private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape && !(Keyboard.FocusedElement is TextBox))
+            {
+                e.Handled = true;
+                Close();
+            }
+        }
+
+        private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is Border)
+            {
+                try { DragMove(); } catch (InvalidOperationException) { }
+            }
+        }
+    }
+}

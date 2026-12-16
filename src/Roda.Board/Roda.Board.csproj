@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Roda addition (16 Dec 2026, cards 3190B-3197B): the change board's engine. One board.json per project
+       (columns Idea, Decided, Building, Built, Released), CSV export and import of the flat columns, and the one
+       rule that a card cannot move into Released without an approver and a linked PR or commit. Pure .NET, no WPF,
+       so the window and any later tool share it. The CSV reading and writing is Roda.Clipboard's CsvCodec. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Platforms>x64;AnyCPU</Platforms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Roda.Clipboard\Roda.Clipboard.csproj" />
+  </ItemGroup>
+
+</Project>

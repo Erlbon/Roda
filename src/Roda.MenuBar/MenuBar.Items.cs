@@ -161,7 +161,7 @@ namespace Roda.MenuBar
             // 3022B as changed (13 Dec 2026): under the Roda card, in two columns; Check for updates, Spokes, Windows
             // Settings and Control Panel left the menu; Check this PC came with 2503C (the card says when an update is ready, 3024A)
             ("This PC", new[] { "Lock", "Sleep", "Hibernate", "LogOff", "Restart", "ShutDown" }),
-            ("Roda", new[] { "OpenRodaSettings", "ShowWhatIsWhere", "ExitRoda" }),
+            ("Roda", new[] { "OpenRodaSettings", "ShowWhatIsWhere", "OpenChangeBoard", "ExitRoda" }),
             ("Tools", new[] { "", "CheckThisPc", "ShowRunDialog", "StartTaskManager" }),
 #endif
         };
@@ -176,6 +176,7 @@ namespace Roda.MenuBar
             {
                 case "OpenRodaSettings": return "M2,5 h7 M12,5 h2 M2,11 h2 M7,11 h7 M9,5 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 z M4,11 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 z";
                 case "ShowWhatIsWhere": return "M2,3 l4,-1 l4,1.5 l4,-1.5 v11 l-4,1.5 l-4,-1.5 l-4,1.5 z M6,2 v11 M10,3.5 v11";
+                case "OpenChangeBoard": return "M2,3 h3.5 v10 h-3.5 z M6.5,3 h3 v6 h-3 z M10.5,3 h3.5 v8 h-3.5 z";
                 case "ExitRoda": return "M9,2 h-5.5 v12 h5.5 M7,8 h7 M11,5 l3,3 l-3,3";
                 case "RodaReady": return "M8,2 v8.5 M4.5,7 l3.5,3.5 l3.5,-3.5 M2.5,13.5 h11";
                 case "": return "M6.5,1.5 a5,5 0 1 1 -0.01,0 z M10.2,10.2 L14.5,14.5";
@@ -198,6 +199,7 @@ namespace Roda.MenuBar
             switch (id)
             {
                 case "ShowWhatIsWhere": return AutoTranslate.Text("Tour of the screen");
+                case "OpenChangeBoard": return AutoTranslate.Text("Cards for a project's changes");
                 case "CheckThisPc": return AutoTranslate.Text("Run Vigil checks");
                 case "ShowRunDialog": return AutoTranslate.Text("Start by name");
                 case "StartTaskManager": return AutoTranslate.Text("See what's running");

@@ -136,6 +136,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Roda.AppGrabber\Roda.AppGrabber.csproj" />
+    <ProjectReference Include="..\Roda.Board\Roda.Board.csproj" />
     <ProjectReference Include="..\Roda.Application\Roda.Application.csproj" />
     <ProjectReference Include="..\Roda.Common\Roda.Common.csproj" />
     <ProjectReference Include="..\Roda.DynamicDesktop\Roda.DynamicDesktop.csproj" />
