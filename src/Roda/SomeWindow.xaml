@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Roda addition (16 Dec 2026, cards 3240A-3247B): the SoMe window. The layout is built in SomeWindow.xaml.cs; this file holds
+     the window's frame, in the same look as the change board and the Startup list. -->
+<Window x:Class="Roda.SomeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
+        Width="900"
+        Height="620"
+        AllowsTransparency="True"
+        WindowStyle="None"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Grid>
+        <deco:DecoBorder Style="{StaticResource RodaWindowStyle}" />
+        <Border Style="{StaticResource RodaWindowContainer}" Padding="18,14,18,14" MouseLeftButtonDown="Window_MouseLeftButtonDown" Background="Transparent">
+            <DockPanel Name="root" />
+        </Border>
+    </Grid>
+</Window>

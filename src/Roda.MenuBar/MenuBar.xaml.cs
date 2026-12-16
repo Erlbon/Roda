@@ -518,13 +518,21 @@ namespace Roda.MenuBar
                     MenuItem menuItem = RodaMenuLine(identifier, command.Label);
                     menuItem.Visibility = command.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
                     menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(command.Identifier);
+                    // Roda addition (16 Dec 2026, 3242A): grey with the reason beside the label (the Spoke rule)
+                    Action applyGrey = () =>
+                    {
+                        string why = (command as IRodaCommandGreyed)?.GreyedReason;
+                        menuItem.IsEnabled = why == null;
+                        menuItem.Header = why == null ? command.Label : command.Label + "  (" + why + ")";
+                    };
+                    applyGrey();
                     if (command is INotifyPropertyChanged notifyPropertyChangedCommand)
                     {
                         PropertyChangedEventHandler changeHandler = (_sender, _e) =>
                         {
-                            if (_e.PropertyName == "Label")
+                            if (_e.PropertyName == "Label" || _e.PropertyName == "GreyedReason")
                             {
-                                menuItem.Header = command.Label;
+                                applyGrey();
                             }
                             if (_e.PropertyName == "IsAvailable")
                             {

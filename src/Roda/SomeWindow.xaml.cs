@@ -1,0 +1,266 @@
+// Roda addition (new file, 16 Dec 2026, cards 3240A-3247B). Licensed under the Apache License 2.0. Desktop build only.
+// The first SoMe window: accounts with their conversations on the left (3241A), messages with send on the right, a strip when
+// the engine is not connected (3242A) and one for a closed history (3245A). It only draws SomeRoomModel (Roda.Common/Garrio),
+// which holds the rules. Not in this slice: files, presence, typing, QR and login screens (the engine does not send them yet),
+// the history key screens (another thread: SomeRoomHost.OpenHistoryKeyScreens), the Spoke Manager's "Get Garrio...".
+
+using System;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Roda.Common.Garrio;
+using Roda.Common.Localization;
+
+namespace Roda
+{
+    public partial class SomeWindow : Window
+    {
+        private static SomeWindow _open;
+
+        private readonly SomeRoomModel _model = SomeRoomHost.Model;
+        private readonly TextBlock _banner = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        private readonly StackPanel _left = new StackPanel();
+        private readonly StackPanel _messages = new StackPanel();
+        private readonly ScrollViewer _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        private readonly TextBlock _title = new TextBlock { FontWeight = FontWeights.Bold, FontSize = 16, Margin = new Thickness(0, 0, 0, 6) };
+        private readonly DockPanel _historyStrip = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        private readonly TextBlock _historyText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        private readonly Button _historyButton;
+        private readonly TextBox _input = new TextBox { Padding = new Thickness(6, 4, 6, 4), VerticalContentAlignment = VerticalAlignment.Center };
+        private readonly Button _send;
+        private readonly Button _newChat;
+        private readonly Button _accounts;
+        private readonly Button _stop;
+        private readonly TextBlock _status = new TextBlock { Margin = new Thickness(0, 8, 0, 0) };
+
+        public static void ShowOne()
+        {
+            if (_open != null)
+            {
+                _open.Activate();
+                return;
+            }
+            _open = new SomeWindow();
+            _open.Closed += (s, e) => { _open._model.Changed -= _open.Redraw; _open._model.Deselect(); _open = null; };
+            _open.Show();
+            _open.Activate();
+        }
+
+        private SomeWindow()
+        {
+            InitializeComponent();
+            Title = Text("SoMe");
+            _send = Btn("Send", Send);
+            _newChat = Btn("New chat", ShowContacts);
+            _accounts = Btn("Accounts", ShowAccounts);
+            _stop = Btn("Stop Garrio", () => SomeRoomHost.StopEngine());
+            _historyButton = Btn("History key...", () => SomeRoomHost.OpenHistoryKeyScreens?.Invoke());
+            Build();
+            _model.Changed += Redraw;
+            Redraw();
+        }
+
+        private static string Text(string english) => AutoTranslate.Text(english);
+
+        private Button Btn(string english, Action click)
+        {
+            var b = new Button { Content = Text(english), Style = (Style)FindResource("RodaButtonStyle"), Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(10, 3, 10, 3) };
+            b.Click += (s, e) => click();
+            return b;
+        }
+
+        private void Build()
+        {
+            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            var close = Btn("Close", Close);
+            DockPanel.SetDock(close, Dock.Right);
+            head.Children.Add(close);
+            DockPanel.SetDock(_stop, Dock.Right);
+            head.Children.Add(_stop);
+            var left = new StackPanel { Orientation = Orientation.Horizontal };
+            left.Children.Add(new TextBlock { Text = Text("SoMe"), FontWeight = FontWeights.Bold, FontSize = 20, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) });
+            left.Children.Add(_newChat);
+            left.Children.Add(_accounts);
+            head.Children.Add(left);
+            DockPanel.SetDock(head, Dock.Top);
+            root.Children.Add(head);
+
+            _banner.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
+            DockPanel.SetDock(_banner, Dock.Top);
+            root.Children.Add(_banner);
+
+            DockPanel.SetDock(_status, Dock.Bottom);
+            _status.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            root.Children.Add(_status);
+
+            var side = new ScrollViewer { Width = 240, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _left, Margin = new Thickness(0, 0, 12, 0) };
+            DockPanel.SetDock(side, Dock.Left);
+            root.Children.Add(side);
+
+            var compose = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+            DockPanel.SetDock(_send, Dock.Right);
+            _send.Margin = new Thickness(6, 0, 0, 0);
+            compose.Children.Add(_send);
+            _input.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; Send(); } };
+            compose.Children.Add(_input);
+            DockPanel.SetDock(compose, Dock.Bottom);
+            root.Children.Add(compose);
+
+            DockPanel.SetDock(_historyButton, Dock.Right);
+            _historyStrip.Children.Add(_historyButton);
+            _historyStrip.Children.Add(_historyText);
+            DockPanel.SetDock(_title, Dock.Top);
+            root.Children.Add(_title);
+            DockPanel.SetDock(_historyStrip, Dock.Top);
+            root.Children.Add(_historyStrip);
+
+            _scroll.Content = _messages;
+            root.Children.Add(_scroll);
+        }
+
+        private void Redraw()
+        {
+            _banner.Text = _model.Banner ?? "";
+            _banner.Visibility = _model.Banner == null ? Visibility.Collapsed : Visibility.Visible;
+            bool on = _model.Available;
+            _newChat.IsEnabled = on;
+            _accounts.IsEnabled = on;
+            _stop.IsEnabled = on;
+            _send.IsEnabled = on && _model.Selected != null;
+            _input.IsEnabled = on && _model.Selected != null;
+
+            var strip = _model.HistoryStrip;
+            _historyStrip.Visibility = strip == null || _model.Selected == null ? Visibility.Collapsed : Visibility.Visible;
+            _historyText.Text = strip == null ? "" : Text(strip);
+            _historyText.SetResourceReference(TextBlock.ForegroundProperty, _model.HistoryNeedsKey ? "RodaBarAmber" : "RodaMuted");
+            _historyButton.Visibility = _model.HistoryNeedsKey && SomeRoomHost.OpenHistoryKeyScreens != null ? Visibility.Visible : Visibility.Collapsed;
+
+            DrawLeft();
+            DrawMessages();
+            int connected = _model.Accounts.Count(a => a.Connected), attention = _model.Accounts.Count(a => a.NeedsAttention);
+            _status.Text = connected + " " + Text("connected") + (attention > 0 ? "   " + attention + " " + Text("needs attention") : "");
+        }
+
+        private void DrawLeft()
+        {
+            _left.Children.Clear();
+            if (_model.Accounts.Count == 0)
+                _left.Children.Add(new TextBlock { Text = Text("No account yet. Use Accounts to add one."), TextWrapping = TextWrapping.Wrap });
+            foreach (var a in _model.Accounts)
+            {
+                var head = new StackPanel { Margin = new Thickness(0, 8, 0, 2) };
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                row.Children.Add(new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 6, 0), Fill = a.Connected ? Brushes.SeaGreen : a.NeedsAttention ? Brushes.DarkOrange : Brushes.Gray });
+                row.Children.Add(new TextBlock { Text = (a.Protocol.Length > 0 ? a.Protocol + ", " : "") + a.Title, FontWeight = FontWeights.SemiBold });
+                head.Children.Add(row);
+                if (a.NeedsAttention)
+                    head.Children.Add(new TextBlock { Text = a.Error, TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Brushes.DarkOrange });
+                _left.Children.Add(head);
+                foreach (var c in _model.Conversations.Where(c => c.AccountId == a.Id))
+                {
+                    var conv = c;
+                    var line = new DockPanel { Margin = new Thickness(10, 1, 0, 1), Background = Brushes.Transparent, Cursor = Cursors.Hand };
+                    if (c.Unread > 0)
+                    {
+                        var badge = new TextBlock { Text = c.Unread.ToString(), FontSize = 11, FontWeight = FontWeights.Bold, Margin = new Thickness(6, 0, 0, 0) };
+                        badge.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
+                        DockPanel.SetDock(badge, Dock.Right);
+                        line.Children.Add(badge);
+                    }
+                    var name = new TextBlock { Text = c.Title, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = c == _model.Selected ? FontWeights.Bold : FontWeights.Normal };
+                    line.Children.Add(name);
+                    line.MouseLeftButtonUp += (s, e) => _model.Select(conv);
+                    _left.Children.Add(line);
+                }
+            }
+        }
+
+        private void DrawMessages()
+        {
+            var c = _model.Selected;
+            _title.Text = c == null ? Text("Pick a conversation, or start one with New chat.") : c.Title;
+            _messages.Children.Clear();
+            if (c == null) return;
+            foreach (var l in c.Lines.Skip(Math.Max(0, c.Lines.Count - 200)))
+            {
+                var who = new TextBlock { Text = l.From + "  " + l.Time.ToString("HH:mm") + (l.Failed ? "  " + Text("not sent") : ""), FontSize = 11, Margin = new Thickness(2, 6, 2, 0) };
+                who.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+                var text = new TextBlock { Text = l.Text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 0, 2, 0) };
+                if (l.Failed) text.Foreground = Brushes.DarkOrange;
+                var box = new StackPanel { HorizontalAlignment = l.Own ? HorizontalAlignment.Right : HorizontalAlignment.Left, MaxWidth = 520 };
+                box.Children.Add(who);
+                box.Children.Add(text);
+                _messages.Children.Add(box);
+            }
+            _scroll.ScrollToEnd();
+        }
+
+        private void Send()
+        {
+            if (_model.SendText(_input.Text)) _input.Clear();
+        }
+
+        private void ShowContacts()
+        {
+            var menu = new ContextMenu();
+            foreach (var a in _model.Accounts.Where(a => a.Connected))
+                foreach (var contact in a.Contacts)
+                {
+                    var account = a;
+                    var item = new MenuItem { Header = contact.Name + "  (" + a.Title + ")" };
+                    item.Click += (s, e) => _model.OpenChat(account.Id, contact.Id);
+                    menu.Items.Add(item);
+                }
+            if (menu.Items.Count == 0) menu.Items.Add(new MenuItem { Header = Text("No contacts yet"), IsEnabled = false });
+            menu.PlacementTarget = _newChat;
+            menu.IsOpen = true;
+        }
+
+        private void ShowAccounts()
+        {
+            var dialog = new Window { Title = Text("Add account"), Owner = this, Width = 340, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+            dialog.SetResourceReference(Window.BackgroundProperty, "MenuBackgroundGradient");
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            var service = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
+            foreach (var p in _model.Protocols) service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
+            service.SelectedIndex = service.Items.Count > 0 ? 0 : -1;
+            var name = new TextBox { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(4) };
+            panel.Children.Add(new TextBlock { Text = Text("Service") });
+            panel.Children.Add(service);
+            panel.Children.Add(new TextBlock { Text = Text("Name") });
+            panel.Children.Add(name);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var add = Btn("Add", () => { });
+            add.Click += (s, e) =>
+            {
+                if (service.SelectedItem == null || name.Text.Trim().Length == 0) return;
+                _model.AddAccount((string)((ComboBoxItem)service.SelectedItem).Tag, name.Text.Trim());
+                dialog.Close();
+            };
+            buttons.Children.Add(add);
+            buttons.Children.Add(Btn("Cancel", dialog.Close));
+            panel.Children.Add(buttons);
+            dialog.Content = panel;
+            dialog.ShowDialog();
+        }
+
+        private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                Close();
+            }
+        }
+
+        private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is Border)
+            {
+                try { DragMove(); } catch (InvalidOperationException) { }
+            }
+        }
+    }
+}

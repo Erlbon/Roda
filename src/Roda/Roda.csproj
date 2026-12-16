@@ -63,7 +63,9 @@
     <Compile Remove="Welcome.xaml.cs;WhatIsWhere.xaml.cs;Commands\ShowWhatIsWhereCommand.cs;Commands\CheckThisPcCommand.cs;Services\FirstRunService.cs" />
     <!-- Roda addition (16 Dec 2026, 3220A): the Startup list reads with Spoke-Vigil, which RodaPE does not carry -->
     <Compile Remove="StartupWindow.xaml.cs;StartupAdminLauncher.cs;Commands\OpenStartupListCommand.cs" />
-    <Page Remove="Welcome.xaml;WhatIsWhere.xaml;StartupWindow.xaml" />
+    <!-- Roda addition (16 Dec 2026, 3240A): the SoMe window talks to the Garrio engine, which RodaPE does not carry -->
+    <Compile Remove="SomeWindow.xaml.cs;SomeRoomHost.cs;Commands\OpenSomeRoomCommand.cs" />
+    <Page Remove="Welcome.xaml;WhatIsWhere.xaml;StartupWindow.xaml;SomeWindow.xaml" />
     <Resource Remove="Resources\Welcome\rodaIcon.png" />
   </ItemGroup>
 
