@@ -1,5 +1,6 @@
 using Roda.Clock;
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
@@ -23,15 +24,11 @@ namespace Roda.ActionCentre
         private StatusBlockView _blockView;
         private bool _blockFolded;         // 10 Dec 2026: one line, the menu bar clock's text
         private string _foldedShownMinute = "";
-        private BigClockLook _bigLook;
         private ClockMonthView _blockMonth;
         private Func<DateTime, IReadOnlyList<string>> _blockEvents = day => new string[0];
-        private FrameworkElement _bigClock;
-        private IBigFace _bigFace;
-        private string _bigKey = "";
-        private Run _bigDigits, _bigSeconds;
-        private TextBlock _bigDate, _bigYear, _bigUtc;
-        private DateTime _blockShownDay, _bigShownSecond;
+        private BigClockView _big;
+        private DateTime _blockShownDay;
+        private (string Look, string Bar, string Block) _headShown;
         private readonly DispatcherTimer _blockTick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
 
         private void BuildClockBlock()
@@ -41,6 +38,8 @@ namespace Roda.ActionCentre
             _blockMonth = new ClockMonthView(day => _blockEvents(day), () => _options.WorkingWeek, inPanel: true,
                 tasksOn: day => ClockTasks.DueOn(ClockHub.Tasks.List.Tasks, day));   // 2552B: a due day is marked
             BlockBody.Children.Add(_blockMonth);
+            _big = new BigClockView(_options, row => ShowClockChoices(row), row => OpenOnBlock(CopyMenu(row)));
+            BlockBody.Children.Add(_big);
             BuildTasksView();   // 2549B, PanelWindow.Tasks.cs
             BuildClockMenu();   // 10 Dec 2026, 2631A-2638A: the retired menu bar clock's menu, card and lines (PanelWindow.ClockMenu.cs)
             _blockTick.Tick += (s, e) => UpdateClockBlock(DateTime.Now);
@@ -58,28 +57,51 @@ namespace Roda.ActionCentre
 
         /// <summary>The card's head line within the room the four tabs (2952A) leave (seen cut to "Sunday 13 Decen" in the
         /// Roda-Test VM, 13 Dec 2026): the week goes first, it is also under the clock; then the weekday is shortened, then
-        /// left out. Again when the line changes width.</summary>
+        /// left out. Again when the line changes width. In the clock view the date stands beside the face, so the top line
+        /// has it only when the face is alone.</summary>
         private void FitHeadDate(DateTime now)
         {
-            double room = BlockHead.ActualWidth - 8;   // a little air before the tabs
-            foreach (UIElement child in BlockHead.Children)
-                if (child != BlockDate && child != BlockWeek && child.Visibility == Visibility.Visible && child is FrameworkElement fe)
-                    room -= fe.ActualWidth + fe.Margin.Left + fe.Margin.Right;
-            var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
-            BlockWeek.Text = StatusClock.HeadWeek(now);
-            BlockWeek.Visibility = Visibility.Visible;   // a collapsed text measures 0
-            BlockWeek.Measure(any);
-            double week = BlockWeek.DesiredSize.Width;
-            BlockDate.Text = StatusClock.HeadDate(now);
-            BlockDate.Measure(any);
-            _headWeekFits = room <= 0 || BlockDate.DesiredSize.Width + week <= room;
-            ShowHeadWeek();
-            if (_headWeekFits) return;
-            foreach (string text in new[] { StatusClock.HeadDate(now), StatusClock.HeadDate(now, shortDay: true), StatusClock.HeadDayMonth(now) })
+            bool date = true, week = true, weekday = true;
+            if (_blockView == StatusBlockView.Clock)
             {
-                BlockDate.Text = text;
-                BlockDate.Measure(any);
-                if (BlockDate.DesiredSize.Width <= room) return;
+                ClockFormatOptions shows = ClockShows.Block(_options.ClockTimeFormat, _options.BlockClockFormat);
+                bool alone = _big.Look == BigClockLook.FaceOnly;
+                date = alone && shows.Date;
+                weekday = shows.Weekday;
+                week = alone && shows.WeekNumber;
+            }
+            BlockWeek.Text = week ? StatusClock.HeadWeek(now) : "";
+            BlockWeek.Visibility = Visibility.Visible;   // a collapsed text measures 0
+            var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
+            BlockWeek.Measure(any);
+            double room = HeadRoom(BlockHead, BlockDate, BlockWeek);
+            BlockDate.Text = "";
+            if (date) FitDate(BlockDate, room, now, weekday);
+            BlockDate.Measure(any);
+            string full = !date ? "" : weekday ? StatusClock.HeadDate(now) : StatusClock.HeadDayMonth(now);
+            _headWeekFits = week && (room <= 0 || BlockDate.Text == full && BlockDate.DesiredSize.Width + BlockWeek.DesiredSize.Width <= room);
+            ShowHeadWeek();
+        }
+
+        /// <summary>The width a card's head line has for its texts, beside the signs.</summary>
+        internal static double HeadRoom(Panel head, params UIElement[] texts)
+        {
+            double room = head.ActualWidth - 8;   // a little air before the tabs
+            foreach (UIElement child in head.Children)
+                if (!texts.Contains(child) && child.Visibility == Visibility.Visible && child is FrameworkElement fe)
+                    room -= fe.ActualWidth + fe.Margin.Left + fe.Margin.Right;
+            return room;
+        }
+
+        /// <summary>The longest of the head line's dates that fits; the full one before the line is laid out.</summary>
+        internal static void FitDate(TextBlock date, double room, DateTime now, bool weekday)
+        {
+            foreach (string text in weekday ? new[] { StatusClock.HeadDate(now), StatusClock.HeadDate(now, shortDay: true), StatusClock.HeadDayMonth(now) }
+                : new[] { StatusClock.HeadDayMonth(now) })
+            {
+                date.Text = text;
+                date.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                if (room <= 0 || date.DesiredSize.Width <= room) return;
             }
         }
 
@@ -135,9 +157,7 @@ namespace Roda.ActionCentre
             ShowTasksView(!_blockFolded && _blockView == StatusBlockView.Tasks);
             _blockMonth.Visibility = _blockView == StatusBlockView.Month ? Visibility.Visible : Visibility.Collapsed;
             RefreshTimers();   // 2952A: the timers' state shows or hides, and is drawn
-            if (_blockView == StatusBlockView.Clock) BuildBigClock(force: false);
             ShowBigClock();
-            _bigShownSecond = DateTime.MinValue;
             _blockShownDay = DateTime.MinValue;   // the top line is written again: date, or taskbar time and date
             _foldedShownMinute = "";
             UpdateClockBlock(DateTime.Now);
@@ -153,7 +173,6 @@ namespace Roda.ActionCentre
                 _blockMonth.Show(DateTime.Today);
                 RefreshTasks();
                 _blockShownDay = DateTime.MinValue;
-                _bigShownSecond = DateTime.MinValue;
                 UpdateClockBlock(DateTime.Now);
                 _blockTick.Start();
                 ShowBigClock();
@@ -168,10 +187,12 @@ namespace Roda.ActionCentre
 
         private void UpdateClockBlock(DateTime now)
         {
-            if (now.Date != _blockShownDay)
+            var head = (_options.BigClockLook, _options.ClockTimeFormat, _options.BlockClockFormat);
+            if (now.Date != _blockShownDay || head != _headShown)
             {
-                bool newDay = _blockShownDay != DateTime.MinValue;
+                bool newDay = _blockShownDay != DateTime.MinValue && now.Date != _blockShownDay;
                 _blockShownDay = now.Date;
+                _headShown = head;
                 BlockWeek.Text = StatusClock.HeadWeek(now);
                 if (!_blockFolded) FitHeadDate(now);
                 if (newDay)
@@ -194,97 +215,7 @@ namespace Roda.ActionCentre
             }
             if (_blockView != StatusBlockView.Clock) return;
 
-            BuildBigClock(force: false);   // the look may have been changed in Settings
-            var second = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second);
-            if (second == _bigShownSecond) return;
-            _bigShownSecond = second;
-            _bigFace?.Update(now);
-            if (_bigDigits != null)
-            {
-                _bigDigits.Text = StatusClock.Digits(now);
-            }
-            if (_bigSeconds != null)
-            {
-                _bigSeconds.Text = StatusClock.Seconds(now);
-                _bigDate.Text = StatusClock.DateLine(now, weekday: _bigLook == BigClockLook.DigitsOnly);
-                _bigYear.Text = _bigLook == BigClockLook.DigitsOnly ? StatusClock.YearLine(now) + "  ·  " + StatusClock.UtcLine(now) : StatusClock.YearLine(now);
-                if (_bigUtc != null) _bigUtc.Text = StatusClock.UtcLine(now);
-            }
-        }
-
-        /// <summary>Builds the big clock for the look set in Settings (2548C); again only when the look changed.</summary>
-        private void BuildBigClock(bool force)
-        {
-            BigClockLook look = StatusClock.ParseLook(_options.BigClockLook);
-            BigClockFace face = StatusClock.ParseFace(_options.ClockFace);
-            bool dial24 = _options.ClockDial24;
-            string dial = StatusClock.ParseDial(_options.CommanderDial);
-            bool classicDark = StatusClock.ParseOf(StatusClock.ClassicDials, _options.ClassicDial) == "Dark";
-            bool plainDark = StatusClock.ParseOf(StatusClock.PlainDials, _options.PlainDial) == "Dark";
-            string skeleton = StatusClock.ParseOf(StatusClock.SkeletonDials, _options.SkeletonDial);
-            string key = look + "|" + face + "|" + dial24 + "|" + dial + "|" + classicDark + "|" + plainDark + "|" + skeleton;
-            if (_bigClock != null && key == _bigKey && !force) return;
-            _bigKey = key;
-            _bigLook = look;
-            FrameworkElement MakeFace(double size) => face switch
-            {
-                BigClockFace.Classic => new WatchFace(size, classicDark ? WatchKind.ClassicDark : WatchKind.Classic, dial24, dial),
-                BigClockFace.Commander => new WatchFace(size, WatchKind.Commander, dial24, dial),
-                BigClockFace.Skeleton => new WatchFace(size, WatchKind.Skeleton, dial24, skeleton),
-                BigClockFace.Minimal => new MinimalFace(size),
-                _ => new PlainFace(size, dial24, plainDark)
-            };
-            if (_bigClock != null) BlockBody.Children.Remove(_bigClock);
-            _bigFace = null;
-            _bigDigits = _bigSeconds = null;
-            _bigDate = _bigYear = _bigUtc = null;
-            _bigShownSecond = DateTime.MinValue;
-
-            switch (look)
-            {
-                case BigClockLook.FaceOnly:
-                    FrameworkElement only = MakeFace(190);
-                    only.HorizontalAlignment = HorizontalAlignment.Center;
-                    only.VerticalAlignment = VerticalAlignment.Center;
-                    MakeFaceClickable(only);
-                    _bigFace = (IBigFace)only;
-                    _bigClock = only;
-                    break;
-                case BigClockLook.DigitsOnly:
-                {
-                    var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                    column.Children.Add(DigitsRow(64, 24, HorizontalAlignment.Center));
-                    column.Children.Add(_bigDate = BigLine(13, false, new Thickness(0, 12, 0, 0), TextAlignment.Center));
-                    column.Children.Add(_bigYear = BigLine(11, true, new Thickness(0, 2, 0, 0), TextAlignment.Center));
-                    _bigClock = column;
-                    break;
-                }
-                default:
-                {
-                    // The face on the left, the time on its right with the date, week and UTC under it (Erlend, 14 Dec 2026:
-                    // "Clock face should not be centered, but display the digital time on the right side and info box
-                    // beneath, like it was"; the 13 Dec split put the face over the time). The face is 128 (was 180) and
-                    // the time 34, so both fit the 320 DIP content beside the rail (2789C). The Minimal face too.
-                    var row = new DockPanel { VerticalAlignment = VerticalAlignment.Center, LastChildFill = true };
-                    FrameworkElement round = MakeFace(128);
-                    round.Margin = new Thickness(0, 0, 12, 0);
-                    round.VerticalAlignment = VerticalAlignment.Center;
-                    MakeFaceClickable(round);
-                    _bigFace = (IBigFace)round;
-                    DockPanel.SetDock(round, Dock.Left);
-                    row.Children.Add(round);
-                    var column = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                    column.Children.Add(DigitsRow(34, 15, HorizontalAlignment.Left));
-                    column.Children.Add(_bigDate = BigLine(13, false, new Thickness(0, 6, 0, 0), TextAlignment.Left));
-                    column.Children.Add(_bigYear = BigLine(11, true, new Thickness(0, 1, 0, 0), TextAlignment.Left));
-                    column.Children.Add(_bigUtc = BigLine(11, true, new Thickness(0, 1, 0, 0), TextAlignment.Left));
-                    row.Children.Add(column);
-                    _bigClock = row;
-                    break;
-                }
-            }
-            BlockBody.Children.Add(_bigClock);
-            ShowBigClock();
+            _big.Update(now);
         }
 
         /// <summary>The big clock shows in the clock view while the panel is open or sliding. Closed, only the rail is on
@@ -295,93 +226,7 @@ namespace Roda.ActionCentre
 
         private void ShowBigClock()
         {
-            if (_bigClock != null) _bigClock.Visibility = BigClockVisibility(_blockView == StatusBlockView.Clock, IsShown || _sliding);
-        }
-
-        /// <summary>A click on the round face opens its menu (Erlend, 9 Dec 2026: "clicking on the clock face would be a
-        /// better place to configure it"): the face, the 24-hour dial and, for the Commander, the dial's colour. The same
-        /// choices as Settings, Status panel; a choice shows at once. A right click opens it too (Erlend, 13 Dec 2026:
-        /// "both, left and right click. for now").</summary>
-        private void MakeFaceClickable(FrameworkElement face)
-        {
-            if (face is Canvas canvas) canvas.Background = System.Windows.Media.Brushes.Transparent;   // a click anywhere on the face
-            face.Cursor = System.Windows.Input.Cursors.Hand;
-            System.Windows.Input.MouseButtonEventHandler open = (s, e) =>
-            {
-                ShowFaceMenu(face);
-                e.Handled = true;
-            };
-            face.MouseLeftButtonUp += open;
-            face.MouseRightButtonUp += open;
-        }
-
-        private void ShowFaceMenu(FrameworkElement face)
-        {
-            // Erlend, 9 Dec 2026: every face is treated alike: its dials are in a side menu, and choosing a dial also
-            // chooses that face. The tick is on the face in use and, in its side menu, on its dial.
-            var menu = new ContextMenu { PlacementTarget = face, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-            BigClockFace current = StatusClock.ParseFace(_options.ClockFace);
-
-            MenuItem Face(BigClockFace f, string[] dials, string inUse, Action<string> setDial)
-            {
-                var item = new MenuItem { Header = f.ToString(), IsChecked = f == current };
-                foreach (string name in dials)
-                {
-                    string pick = name;
-                    var sub = new MenuItem { Header = pick,IsChecked = f == current && pick == inUse };
-                    sub.Click += (s, e) =>
-                    {
-                        setDial(pick);
-                        _options.ClockFace = f.ToString();
-                        UpdateClockBlock(DateTime.Now);   // built and set to the time at once
-                    };
-                    item.Items.Add(sub);
-                }
-                return item;
-            }
-
-            menu.Items.Add(Face(BigClockFace.Plain, StatusClock.PlainDials, StatusClock.ParseOf(StatusClock.PlainDials, _options.PlainDial), v => _options.PlainDial = v));
-            menu.Items.Add(Face(BigClockFace.Classic, StatusClock.ClassicDials, StatusClock.ParseOf(StatusClock.ClassicDials, _options.ClassicDial), v => _options.ClassicDial = v));
-            menu.Items.Add(Face(BigClockFace.Commander, StatusClock.CommanderDials, StatusClock.ParseDial(_options.CommanderDial), v => _options.CommanderDial = v));
-            menu.Items.Add(Face(BigClockFace.Skeleton, StatusClock.SkeletonDials, StatusClock.ParseOf(StatusClock.SkeletonDials, _options.SkeletonDial), v => _options.SkeletonDial = v));
-            var minimal = new MenuItem { Header = BigClockFace.Minimal.ToString(), IsChecked = current == BigClockFace.Minimal };   // it has no dials
-            minimal.Click += (s, e) => { _options.ClockFace = BigClockFace.Minimal.ToString(); UpdateClockBlock(DateTime.Now); };
-            menu.Items.Add(minimal);
-            menu.Items.Add(new Separator());
-            var dial24 = new MenuItem { Header = "24-hour dial", IsCheckable = true, IsChecked = _options.ClockDial24 };
-            dial24.Click += (s, e) => { _options.ClockDial24 = dial24.IsChecked; UpdateClockBlock(DateTime.Now); };
-            menu.Items.Add(dial24);
-            menu.IsOpen = true;
-        }
-
-        /// <summary>The big digits with the small, muted seconds after them, on one baseline; no seconds at size 0.</summary>
-        private FrameworkElement DigitsRow(double size, double secondsSize, HorizontalAlignment align)
-        {
-            // two runs of one line of text share its baseline, so the seconds stand on the digits' line
-            var row = new TextBlock { HorizontalAlignment = align, Background = System.Windows.Media.Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand };
-            // 10 Dec 2026 (2631A, Erlend: "click on the digital time to get the options"): the clock's menu
-            row.MouseLeftButtonUp += (s, e) =>
-            {
-                e.Handled = true;
-                ShowClockMenu(row);
-            };
-            _bigDigits = new Run { FontSize = size, FontWeight = FontWeights.Light };
-            row.Inlines.Add(_bigDigits);
-            if (secondsSize > 0)
-            {
-                _bigSeconds = new Run { FontSize = secondsSize };
-                _bigSeconds.SetResourceReference(TextElement.ForegroundProperty, "RodaBarMuted");
-                row.Inlines.Add(new Run(" ") { FontSize = secondsSize });
-                row.Inlines.Add(_bigSeconds);
-            }
-            return row;
-        }
-
-        private static TextBlock BigLine(double size, bool muted, Thickness margin, TextAlignment align)
-        {
-            var t = new TextBlock { FontSize = size, Margin = margin, TextAlignment = align, TextTrimming = TextTrimming.CharacterEllipsis };
-            if (muted) t.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
-            return t;
+            _big.Visibility = BigClockVisibility(_blockView == StatusBlockView.Clock, IsShown || _sliding);
         }
 
         /// <summary>Developer tools: what the block shows now.</summary>

@@ -337,6 +337,15 @@ namespace Roda.Common
             set => Set(ref _statusPanelBigClock, value ?? "FaceAndDigits");
         }
 
+        // What the block with the big clock shows beyond the bar (14 Dec 2026), in TimeFormat's words
+        // (Roda.Clock.ClockShows); it starts as what the block showed before.
+        private string _statusPanelClockFormat = "'w'W d MMM yyyy HH:mm:ss";
+        public string StatusPanelClockFormat
+        {
+            get => _statusPanelClockFormat;
+            set => Set(ref _statusPanelClockFormat, value ?? "");
+        }
+
         // The big clock's face (9 Dec 2026, 2554A-2557A): "Minimal" (start since 13 Dec 2026), "Plain", "Classic" (saved as "Dress" before 10 Dec 2026), "Commander" or "Skeleton"; the 24-hour dial tick
         // (every face); the Commander's dial: "Black" (start), "Green", "Blue" or "Cream".
         private string _statusPanelFace = "Minimal";

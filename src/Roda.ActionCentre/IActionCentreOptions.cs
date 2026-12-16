@@ -39,7 +39,10 @@ namespace Roda.ActionCentre
         bool StatusBlockFolded { get => false; set { } }
 
         /// <summary>The menu bar clock's format (Settings' TimeFormat), which the folded block shows too.</summary>
-        string ClockTimeFormat => "HH:mm";
+        string ClockTimeFormat { get => "HH:mm"; set { } }
+
+        /// <summary>What the block shows beyond the bar (Roda.Clock.ClockShows).</summary>
+        string BlockClockFormat { get => Roda.Clock.ClockShows.BlockStart; set { } }
 
         // ---- the menu bar clock retired into the block (10 Dec 2026, 2630C-2641A) ----
 
@@ -58,8 +61,8 @@ namespace Roda.ActionCentre
 
         string WorkingHours => "";
 
-        /// <summary>The block's menu (2631A): "Convert dates...", "Clock settings..." (Settings, Status panel) and
-        /// "Windows' date and time..." (timedate.cpl).</summary>
+        /// <summary>The clock window's "Convert dates..." and "All clock settings" (Settings, Status panel), and the
+        /// time's "Windows' date and time" (timedate.cpl).</summary>
         void OpenConverter() { }
 
         void OpenClockSettings() { }
@@ -77,8 +80,8 @@ namespace Roda.ActionCentre
         /// <paramref name="countUp"/> picks the title and a new count's date. Null when cancelled.</summary>
         Roda.Clock.ClockCount AskCount(Roda.Clock.ClockCount old, bool countUp) => null;
 
-        /// <summary>The big clock's look (2548C), as Roda.Clock.BigClockLook; set in Settings, Clock.</summary>
-        string BigClockLook => "";
+        /// <summary>The big clock's look (2548C), as Roda.Clock.BigClockLook; set in the clock's window.</summary>
+        string BigClockLook { get => ""; set { } }
 
         /// <summary>The big clock's face (2554A-2557A): "Minimal", "Plain", "Classic", "Commander" or "Skeleton".</summary>
         string ClockFace { get => ""; set { } }

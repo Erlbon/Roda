@@ -42,7 +42,7 @@ namespace Roda.ActionCentre
                     CheckTimeSync();
                 };
                 _syncTimer.Start();
-                // 8 Dec 2026: when the clock is set (Windows' time changed, or "Set the time now" ran), look again
+                // 8 Dec 2026: when the clock is set (Windows' time changed, or "Synchronise time" ran), look again
                 // after a moment, so the alert goes away by itself once the clock is right
                 Microsoft.Win32.SystemEvents.TimeChanged += OnTimeChanged;
                 ClockHub.RecheckTimeSync = () => RecheckTimeSyncSoon();
@@ -207,12 +207,12 @@ namespace Roda.ActionCentre
                 Title = "The clock is wrong",
                 Message = message,
                 Colour = AlertColour.Yellow,
-                ActionText = "Set the time now",   // 10 Dec 2026: set it from the alert, not only from the clock's menu
+                ActionText = "Synchronise time",   // 10 Dec 2026: set it from the alert, not only from the clock's menu
                 Act = SetTimeFromAlert
             });
         }
 
-        /// <summary>The alert's "Set the time now" button (the alert is gone by now). Done: the check runs again. Failed:
+        /// <summary>The alert's "Synchronise time" button (the alert is gone by now). Done: the check runs again. Failed:
         /// an alert says why, with the button again.</summary>
         private async void SetTimeFromAlert()
         {
@@ -236,12 +236,12 @@ namespace Roda.ActionCentre
                 Title = "Could not set the clock",
                 Message = result.Value.Message,
                 Colour = AlertColour.Yellow,
-                ActionText = "Set the time now",
+                ActionText = "Synchronise time",
                 Act = SetTimeFromAlert
             });
         }
 
-        /// <summary>"Set the time now" in the clock block's menu (1914A, 2631A; was the menu bar clock's): "w32tm /resync"
+        /// <summary>"Synchronise time" in the clock block's menu (1914A, 2631A; was the menu bar clock's): "w32tm /resync"
         /// with administrator rights (Windows asks). The answer is an alert; the time-sync check looks again.</summary>
         internal async void SetTimeNowFromMenu()
         {
@@ -261,7 +261,7 @@ namespace Roda.ActionCentre
                 Title = result.Value.Ok ? "The clock is set" : "Could not set the clock",
                 Message = result.Value.Message,
                 Colour = result.Value.Ok ? AlertColour.Blue : AlertColour.Yellow,
-                ActionText = result.Value.Ok ? null : "Set the time now",
+                ActionText = result.Value.Ok ? null : "Synchronise time",
                 Act = result.Value.Ok ? null : (Action)SetTimeFromAlert
             });
         }
@@ -295,7 +295,7 @@ namespace Roda.ActionCentre
             {
                 case "menu":
                     Open();
-                    menu = _panel.ShowClockMenu(_panel.BlockHeadElement).Items.Cast<object>()
+                    menu = _panel.ShowClockChoices(_panel.BlockHeadElement).Items.Cast<object>()
                         .Select(i => i is System.Windows.Controls.MenuItem m ? m.Header?.ToString() : "-").ToArray();
                     break;
                 case "card":

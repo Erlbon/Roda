@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace Roda.Clock
 {
     /// <summary>Roda addition (10 Dec 2026): measures the clock against a time server and sets it, for the time-sync
-    /// check and its "Set the time now" button. Windows' own status ("Source: Local CMOS Clock") only says the time
+    /// check and its "Synchronise time" button. Windows' own status ("Source: Local CMOS Clock") only says the time
     /// service has not synced since it last started; the service is started on demand and stops again, so that status
     /// is common on a clock that is right. Only a measured offset says the clock is wrong.</summary>
     public static class TimeCheck
@@ -106,7 +106,7 @@ namespace Roda.Clock
                 ? $"{reason} (w32tm /resync, code 0x{code:X8})"
                 : $"Windows could not set the clock (w32tm /resync ended with code 0x{code:X8}). The Windows Time service may be stopped or the time server out of reach.";
 
-        /// <summary>1914A "Set the time now": starts the Windows Time service if it is stopped and runs "w32tm /resync",
+        /// <summary>1914A "Synchronise time": starts the Windows Time service if it is stopped and runs "w32tm /resync",
         /// with administrator rights (Windows asks). The result as a sentence and whether it worked; null when the
         /// administrator question was answered No.</summary>
         public static Task<(bool Ok, string Message)?> SetTimeNowAsync() => Task.Run<(bool, string)?>(() =>

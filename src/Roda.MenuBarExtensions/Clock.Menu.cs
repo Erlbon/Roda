@@ -14,7 +14,7 @@ using System.Windows.Threading;
 namespace Roda.MenuBarExtensions
 {
     // Roda addition (6 Dec 2026): the clock's menu, left-click (1909B month view; Convert dates... 1920B; Count-down... /
-    // Count-up... 1919B; Timer and stopwatch... 1921B; world clocks 1910B; Set the time now 1914A; Pin the box 1916A;
+    // Count-up... 1919B; Timer and stopwatch... 1921B; world clocks 1910B; Synchronise time 1914A; Pin the box 1916A;
     // the faces' switches at the bottom 1915B; Date and time settings), and the copy clicks (1912A): right-click for the
     // four formats, middle click copies the first.
     public partial class Clock
@@ -46,7 +46,7 @@ namespace Roda.MenuBarExtensions
                 (_timersItem = Item("Timer and stopwatch...", () => ClockHub.ShowTimers?.Invoke())),
                 (_worldSeparator = new Separator()),
                 new Separator(),
-                Item("Set the time now", SetTimeNow),
+                Item("Synchronise time", SetTimeNow),
                 (_pinItem = Item("Pin the box", () => _settings.ClockBoxPinned = !_settings.ClockBoxPinned)),
                 new Separator(),
             };
@@ -151,7 +151,7 @@ namespace Roda.MenuBarExtensions
             var result = await Roda.Clock.TimeCheck.SetTimeNowAsync();
             if (result == null) return;   // the administrator question was answered No
             Roda.Clock.ClockHub.RecheckTimeSync?.Invoke();   // 8 Dec 2026: the clock alert clears itself when right
-            Roda.Common.RodaMessage.Show(result.Value.Message, "Set the time now", Roda.Common.RodaMessageImage.Default);
+            Roda.Common.RodaMessage.Show(result.Value.Message, "Synchronise time", Roda.Common.RodaMessageImage.Default);
         }
 
         #region Copy (1912A)

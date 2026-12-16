@@ -12,10 +12,9 @@ using System.Windows.Threading;
 namespace Roda.ActionCentre
 {
     // Roda addition (10 Dec 2026, 2630C-2638A): the menu bar clock is retired into the block. What it did lives here now:
-    // - the clock's menu (2631A) opens on a click of the digital time (the big digits, or the folded line): the four
-    //   copy lines (2632A), then Convert dates..., Clock settings..., Windows' date and time... and Set the time now;
-    // - a right-click anywhere on the block's top line, or on the time at the screen's corner, has the four copy lines
-    //   only (14 Dec 2026);
+    // - a left click on the time (the big digits, the folded line, the screen's corner) has two choices (14 Dec 2026):
+    //   the clock's window (ClockWindow.cs) or Windows' date and time;
+    // - a right click on the time, or anywhere on the block's top line, has the four copy lines (2632A);
     // - a middle click on the top line copies the first copy format, with a short "Copied ..." note (2632A);
     // - a hover card on the top line, folded or open, when the pointer rests on it (2634A): the full date, week and day
     //   of the year, UTC, signed in, the working day's words, today in the other calendar (2636A) and the world clocks'
@@ -48,13 +47,13 @@ namespace Roda.ActionCentre
                 e.Handled = true;
                 CopyFirstFormat();
             };
-            // the folded line is the digital time: a click opens the menu (Erlend: "click on the digital time to get the
-            // options")
+            // the folded line is the digital time: a click opens the choices (Erlend: "click on the digital time to get
+            // the options")
             MouseButtonEventHandler foldedClick = (s, e) =>
             {
                 if (!_blockFolded) return;
                 e.Handled = true;
-                ShowClockMenu(BlockHead);
+                ShowClockChoices(BlockHead);
             };
             BlockDate.MouseLeftButtonUp += foldedClick;
             BlockFace.MouseLeftButtonUp += foldedClick;
@@ -106,23 +105,19 @@ namespace Roda.ActionCentre
             return menu;
         }
 
-        /// <summary>The clock's menu (2631A) under the given place: the four copy lines, then the clock's own
-        /// lines.</summary>
-        internal ContextMenu ShowClockMenu(FrameworkElement under)
+        /// <summary>A left click on the time (14 Dec 2026): two choices, the clock's window or Windows' own date and
+        /// time.</summary>
+        internal ContextMenu ShowClockChoices(FrameworkElement under)
         {
-            ContextMenu menu = CopyMenu(under);
-            menu.Items.Add(new Separator());
-            MenuItem Line(string header, Action click)
+            var menu = new ContextMenu { PlacementTarget = under, Placement = PlacementMode.Bottom };
+            void Line(string header, Action click)
             {
-                var m = new MenuItem { Header = header };
-                m.Click += (s, e) => click();
-                menu.Items.Add(m);
-                return m;
+                var item = new MenuItem { Header = header };
+                item.Click += (s, e) => click();
+                menu.Items.Add(item);
             }
-            Line("Convert dates...", () => _options.OpenConverter());
-            Line("Clock settings...", () => _options.OpenClockSettings());
-            Line("Windows' date and time...", () => _options.OpenDateTimeSettings());
-            Line("Set the time now", () => ActionCentreHost.Instance?.SetTimeNowFromMenu());
+            Line("Roda clock", () => ClockWindow.Open(Resources, _options));
+            Line("Windows' date and time", () => _options.OpenDateTimeSettings());
             return OpenOnBlock(menu);
         }
 
@@ -237,10 +232,10 @@ namespace Roda.ActionCentre
             BlockDate.Visibility = drawn != null ? Visibility.Collapsed : Visibility.Visible;
             if (drawn != null)
             {
-                BlockFace.ToolTip = ClockFaceModes.NameOf(face) + ": " + StatusClock.FoldedLine(now, format);
+                BlockFace.ToolTip = ClockFaceModes.NameOf(face) + ": " + StatusClock.FoldedLine(now, format, StatusClock.Culture);
                 return;
             }
-            string line = ClockCard.FaceText(face, now, format);
+            string line = ClockCard.FaceText(face, now, format, StatusClock.Culture);
             if (line != _foldedShownMinute)
             {
                 _foldedShownMinute = line;

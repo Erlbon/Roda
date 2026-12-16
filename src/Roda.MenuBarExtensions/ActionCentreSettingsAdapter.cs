@@ -15,6 +15,7 @@ namespace Roda.MenuBarExtensions
             _settings = settings;
             _commandService = commandService;
             _settings.PropertyChanged += OnSettingsPropertyChanged;
+            Roda.Clock.StatusClock.Culture = System.Globalization.CultureInfo.GetCultureInfo(Roda.Common.Localization.AutoTranslate.LanguageShown.Replace('_', '-'));
         }
 
         private void OnSettingsPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -84,7 +85,17 @@ namespace Roda.MenuBarExtensions
             set => _settings.StatusPanelBlockFolded = value;
         }
 
-        public string ClockTimeFormat => _settings.TimeFormat;
+        public string ClockTimeFormat
+        {
+            get => _settings.TimeFormat;
+            set => _settings.TimeFormat = value;
+        }
+
+        public string BlockClockFormat
+        {
+            get => _settings.StatusPanelClockFormat;
+            set => _settings.StatusPanelClockFormat = value;
+        }
 
         // 10 Dec 2026 (2631A-2638A): the menu bar clock's settings and menu lines, for the block that replaces it
         public string ClockFaces => _settings.ClockFaces;
@@ -110,7 +121,11 @@ namespace Roda.MenuBarExtensions
 
         public Roda.Clock.ClockCount AskCount(Roda.Clock.ClockCount old, bool countUp) => ClockCountDialog.Ask(old, countUp);
 
-        public string BigClockLook => _settings.StatusPanelBigClock;
+        public string BigClockLook
+        {
+            get => _settings.StatusPanelBigClock;
+            set => _settings.StatusPanelBigClock = value;
+        }
 
         public string ClockFace
         {
