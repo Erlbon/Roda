@@ -14,7 +14,7 @@ namespace Roda.Common
     public enum PcRadio { WiFi, Bluetooth }
 
     /// <summary>The system menu's commands, typed in a search field (913, 16 Dec 2026), and "my IP".</summary>
-    public enum PcCommand { Lock, Sleep, Hibernate, SwitchUser, SignOut, Restart, ShutDown, MyIp }
+    public enum PcCommand { Lock, Sleep, Hibernate, SwitchUser, SignOut, Restart, ShutDown, MyIp, EmptyRecycleBin }
 
     public static class QuickCommands
     {
@@ -118,8 +118,8 @@ namespace Roda.Common
 
         /// <summary>A system command (913, PowerToys Run's System plugin as the model), or null when the text is not
         /// one. The whole text must be the command, in English or Norwegian: "lock", "sleep", "hibernate", "switch user", "sign out",
-        /// "restart", "shut down", "my ip" ("lås", "hvilemodus", "dvalemodus", "bytt bruker", "logg av", "start på nytt", "slå av",
-        /// "min ip"). So "lock screen settings" or "restart manager" stay searches.</summary>
+        /// "restart", "shut down", "my ip", "empty recycle bin" ("lås", "hvilemodus", "dvalemodus", "bytt bruker", "logg av",
+        /// "start på nytt", "slå av", "min ip", "tøm papirkurven"). So "lock screen settings" or "restart manager" stay searches.</summary>
         public static PcCommand? Pc(string text)
         {
             string t = string.Join(" ", (text ?? "").Trim().ToLowerInvariant()
@@ -142,6 +142,9 @@ namespace Roda.Common
                     return PcCommand.ShutDown;
                 case "my ip": case "my ip address": case "min ip": case "min ip-adresse":
                     return PcCommand.MyIp;
+                case "empty recycle bin": case "empty the recycle bin": case "empty trash": case "empty bin":
+                case "tøm papirkurv": case "tøm papirkurven":
+                    return PcCommand.EmptyRecycleBin;
                 default:
                     return null;
             }
