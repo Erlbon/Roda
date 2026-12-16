@@ -98,7 +98,7 @@ namespace Roda.ActionCentre
                     };
                 if (o != BarObject.Tray) FitIconOnLoad(content);
                 // the menu bar's objects take the rail's text colour, as the panel's own buttons do
-                content.SetResourceReference(Control.ForegroundProperty, "RodaBarText");
+                content.SetResourceReference(Control.ForegroundProperty, Roda.Common.IconFrame.HasGlyph ? "RodaIconGlyph" : "RodaBarText");
                 // an item that hides itself (the mouse and keyboard item while no device answers, 2891) takes its slot along
                 slot.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(Visibility)) { Source = content });
                 BarObjectUi.AttachMoving(slot, o, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place),
@@ -129,11 +129,15 @@ namespace Roda.ActionCentre
         {
             Control frame;
             FrameworkElement icon;
-            if (First<MenuItem>(content) is MenuItem item && item.Header is FrameworkElement header) { frame = item; icon = header; }
+            if (First<MenuItem>(content) is MenuItem item && item.Header is FrameworkElement header)
+            {
+                frame = item; icon = header;
+                if (header is Shape drawing && Roda.Common.IconFrame.HasGlyph) drawing.SetResourceReference(Shape.StrokeProperty, "RodaIconGlyph");
+            }
             else if (First<Path>(content) is Path path && path.Parent is Border border && border.TemplatedParent == null)
             {
                 IconLine.FitTo(path, 21);
-                path.SetResourceReference(Shape.StrokeProperty, "RodaBarText");   // drawn in the menu's text colour
+                path.SetResourceReference(Shape.StrokeProperty, Roda.Common.IconFrame.HasGlyph ? "RodaIconGlyph" : "RodaBarText");   // drawn in the menu's text colour
                 border.Padding = new Thickness(0);
                 border.Width = SlotSize.Width;
                 border.Height = SlotSize.Height;
@@ -312,7 +316,9 @@ namespace Roda.ActionCentre
             DndTitle.Text = LevelName(level);
             DndStatus.Text = LevelText(level);
             Brush amber = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
-            DndIcon.Stroke = level == StateLevel.DoNotDisturb ? amber : (Brush)TryFindResource("RodaBarText");
+            Brush glyph = (Brush)TryFindResource("RodaIconGlyph");   // a theme with plates: the drawing on the plate is one colour
+            DndIcon.Stroke = glyph ?? (level == StateLevel.DoNotDisturb ? amber : (Brush)TryFindResource("RodaBarText"));
+            RailAlertCount.Foreground = glyph ?? amber;
             Roda.Common.IconFrame.SetSelected(RailAlerts, level == StateLevel.DoNotDisturb || level == StateLevel.Presenting);
             PresentingDot.Fill = AlertItem.Red;
             PresentingDot.Visibility = level == StateLevel.Presenting ? Visibility.Visible : Visibility.Collapsed;

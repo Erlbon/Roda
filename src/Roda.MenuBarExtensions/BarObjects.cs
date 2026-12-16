@@ -68,7 +68,7 @@ namespace Roda.MenuBarExtensions
         /// <summary>Clipboard history button: opens Roda's clipboard pop-up (1643A, 2990A).</summary>
         private static Button ClipboardButton()
         {
-            var icon = BarObjectUi.CreateIcon(BarObject.Clipboard, 22, "RodaBarText");
+            var icon = BarObjectUi.CreateIcon(BarObject.Clipboard, 22, Roda.Common.IconFrame.HasGlyph ? "RodaIconGlyph" : "RodaBarText");
             var button = new Button { Content = icon, ToolTip = BarObjectUi.Name(BarObject.Clipboard) };
             System.Windows.Automation.AutomationProperties.SetName(button, BarObjectUi.Name(BarObject.Clipboard));
             BarObjectUi.UseStripStyle(button);

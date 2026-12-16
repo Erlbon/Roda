@@ -42,6 +42,16 @@ namespace Roda.Common
                     Attach(control, () => control.Template?.FindName(name, control) as Border);
             }));
 
+        /// <summary>An icon that is Windows' own (a tray icon) and cannot take a theme's plate: it uses the fallbacks in the right-hand column.</summary>
+        public static readonly DependencyProperty PlainProperty = DependencyProperty.RegisterAttached(
+            "Plain", typeof(bool), typeof(IconFrame), new PropertyMetadata(false));
+
+        /// <summary>True while the theme sets <c>RodaIconGlyph</c>: the drawing on a plate takes that colour, not the text colour.</summary>
+        public static bool HasGlyph => Application.Current?.TryFindResource("RodaIconGlyph") != null;
+
+        public static bool GetPlain(DependencyObject d) => (bool)d.GetValue(PlainProperty);
+        public static void SetPlain(DependencyObject d, bool value) => d.SetValue(PlainProperty, value);
+
         public static bool GetOpen(DependencyObject d) => (bool)d.GetValue(OpenProperty);
         public static void SetOpen(DependencyObject d, bool value) => d.SetValue(OpenProperty, value);
         public static bool GetSelected(DependencyObject d) => (bool)d.GetValue(SelectedProperty);
@@ -109,7 +119,8 @@ namespace Roda.Common
             if (!(entry.Frame() is Border frame)) return;
 
             // a theme that puts every icon on a plate may also set the colour of the drawing on it (Wood Dark: black enamel on brass)
-            if (host is Control control)
+            bool plain = GetPlain(host);
+            if (!plain && host is Control control)
             {
                 if (frame.TryFindResource("RodaIconGlyph") != null) { control.SetResourceReference(Control.ForegroundProperty, "RodaIconGlyph"); entry.Glyph = true; }
                 else if (entry.Glyph) { control.ClearValue(Control.ForegroundProperty); entry.Glyph = false; }
@@ -125,9 +136,9 @@ namespace Roda.Common
             else if (GetSelected(host)) { fill = "RodaIconOn"; line = "RodaIconOnLine"; }
             else { fill = "RodaIconPlate"; line = "RodaIconPlateLine"; }
 
-            Paint(frame, Border.BackgroundProperty, fill);
-            if (enabled && host.IsKeyboardFocused) Paint(frame, Border.BorderBrushProperty, "RodaIconFocusLine");
-            else Paint(frame, Border.BorderBrushProperty, line);
+            Paint(frame, Border.BackgroundProperty, fill, plain);
+            if (enabled && host.IsKeyboardFocused) Paint(frame, Border.BorderBrushProperty, "RodaIconFocusLine", plain);
+            else Paint(frame, Border.BorderBrushProperty, line, plain);
         }
 
         private static string Fallback(string key)
@@ -145,9 +156,9 @@ namespace Roda.Common
             }
         }
 
-        private static void Paint(Border frame, DependencyProperty property, string key)
+        private static void Paint(Border frame, DependencyProperty property, string key, bool plain)
         {
-            string use = frame.TryFindResource(key) != null ? key : Fallback(key);
+            string use = !plain && frame.TryFindResource(key) != null ? key : Fallback(key);
             if (use == null) frame.SetValue(property, Brushes.Transparent);
             else frame.SetResourceReference(property, use);
         }
