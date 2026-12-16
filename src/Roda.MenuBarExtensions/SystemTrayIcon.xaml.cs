@@ -40,7 +40,17 @@ namespace Roda.MenuBarExtensions
         {
             InitializeComponent();
             Roda.Common.IconFrame.Attach(IconHit, IconHit);
+            Roda.Common.IconFrame.MakeFocusable(IconHit, ClickFromKeyboard);
         }
+
+        // Enter or Space on a program's icon is a left click on it
+        private void ClickFromKeyboard() => Guarded(nameof(ClickFromKeyboard), () =>
+        {
+            var trayIcon = IconOf(IconHit);
+            Host?.SetTrayHostSizeData();
+            trayIcon?.IconMouseDown(MouseButton.Left, MouseParam(IconHit), System.Windows.Forms.SystemInformation.DoubleClickTime);
+            trayIcon?.IconMouseUp(MouseButton.Left, MouseParam(IconHit), System.Windows.Forms.SystemInformation.DoubleClickTime);
+        });
 
         private void UserControl_Loaded(object sender, RoutedEventArgs e)
         {

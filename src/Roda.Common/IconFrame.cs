@@ -82,6 +82,20 @@ namespace Roda.Common
             if (host.IsLoaded) Refresh(host);
         }
 
+        /// <summary>Lets an icon that is not a Button take the keyboard: Tab reaches it, the focus frame (RodaIconFocusLine) shows
+        /// and Enter or Space does what a click does.</summary>
+        public static void MakeFocusable(FrameworkElement host, Action activate)
+        {
+            host.Focusable = true;
+            host.FocusVisualStyle = null;
+            host.KeyDown += (s, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Enter && e.Key != System.Windows.Input.Key.Space) return;
+                e.Handled = true;
+                activate();
+            };
+        }
+
         /// <summary>Paints the frame for the icon's present state. Call it after a theme or template change.</summary>
         public static void Refresh(DependencyObject d)
         {

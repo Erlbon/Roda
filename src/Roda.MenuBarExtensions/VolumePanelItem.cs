@@ -36,6 +36,7 @@ namespace Roda.MenuBarExtensions
                 available => _hit.IsEnabled = available);
             IconFrame.Attach(_hit, _hit);
             _hit.MouseLeftButtonUp += (s, e) => _surface.Toggle();
+            IconFrame.MakeFocusable(_hit, _surface.Toggle);
             Content = _hit;
             ToolTip = AutoTranslate.Text("Volume");
             AutomationProperties.SetName(this, AutoTranslate.Text("Volume"));

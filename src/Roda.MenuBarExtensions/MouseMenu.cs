@@ -4,6 +4,7 @@
 // from the mouse (Erlend: "It makes sense to keep them separated"). Hidden while no device answers. The desktop build only.
 
 using OpenLogi.Core.DeviceInfo;
+using Roda.ActionCentre;
 using System;
 using System.Collections.Generic;
 using System.Linq;
