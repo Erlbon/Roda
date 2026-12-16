@@ -118,6 +118,18 @@
       "neededBy": "VNC computers and QEMU screens in Roda's own window (Machines menu)"
     },
     {
+      "id": "quaero",
+      "name": "Spoke-Quaero",
+      "kind": "spoke",
+      "about": "SQL on CSV files: opens a CSV where it lies, runs SQL on it, shows the rows and exports them to CSV or Excel.",
+      "repository": "Erlbon/Spoke-Quaero",
+      "asset": "Spoke-Quaero-*-win-x64.zip",
+      "folder": "programs:Spoke-Quaero",
+      "check": "Quaero.exe",
+      "licence": "Apache-2.0; carries DuckDB and ClosedXML (MIT)",
+      "neededBy": "CSV/SQL (the Roda menu)"
+    },
+    {
       "id": "garrio",
       "name": "Spoke-Garrio",
       "kind": "spoke",
