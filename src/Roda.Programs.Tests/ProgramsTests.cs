@@ -120,6 +120,18 @@ namespace Roda.Programs.Tests
         }
 
         [Fact]
+        public void OffersAreTheWholeListInTheMenusOrderWithNothingTicked()
+        {
+            IReadOnlyList<ProgramOffer> offers = ProgramOffer.Read();
+            Assert.Equal(RecommendedList.Read().Count, offers.Count);
+            Assert.All(offers, o => Assert.False(o.IsTicked || o.IsInstalled));
+            Assert.All(offers, o => Assert.Equal(RecommendedList.Licences().GetValueOrDefault(o.Entry.Line, ""), o.Licence));
+            List<string> columns = FreedesktopCategories.Columns().Select(c => c.Code).ToList();
+            List<int> order = offers.Select(o => columns.FindIndex(c => c.Equals(o.Column, StringComparison.OrdinalIgnoreCase))).ToList();
+            Assert.Equal(order.OrderBy(i => i), order);
+        }
+
+        [Fact]
         public void OpenSourceMeansALicenceThatIsNotFreewareOrProprietary()
         {
             Assert.True(RecommendedList.IsOpenSource("GPL-3.0"));

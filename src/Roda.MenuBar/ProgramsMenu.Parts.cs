@@ -260,6 +260,7 @@ namespace Roda.MenuBar
         private bool RebuildGroups()
         {
             if (Grabber == null) return false;
+            if (_installing) return RebuildOffers();
             // Roda (8 Dec 2026, 2383A 2384B 2385A): outside edit mode hidden programs and headings are left out; in edit
             // mode they stay where they are, greyed
             bool editing = _editing;

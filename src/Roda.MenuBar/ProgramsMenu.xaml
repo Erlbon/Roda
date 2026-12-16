@@ -340,12 +340,151 @@
                 </MenuItem>
             </DataTemplate>
 
-            <!-- The rows of a group: the light row, or in edit mode the one with the tick, the tag and the bin. -->
+            <!-- Roda addition (16 Dec 2026): install mode. A program of the recommended list sits in its category like any
+                 other (icon slot, name), with a tick box at the right. Programs already on the PC are left out. -->
+            <Style x:Key="OfferTick" TargetType="Border">
+                <Setter Property="Width" Value="13" />
+                <Setter Property="Height" Value="13" />
+                <Setter Property="CornerRadius" Value="2" />
+                <Setter Property="BorderThickness" Value="1.3" />
+                <Setter Property="BorderBrush" Value="{StaticResource EditTickBrush}" />
+                <Setter Property="Background" Value="Transparent" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Path=IsTicked}" Value="True">
+                        <Setter Property="Background" Value="{StaticResource EditTickBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="OfferTickMark" TargetType="Path">
+                <Setter Property="Data" Value="M2.5,6 L5,8.5 L9.5,3" />
+                <Setter Property="Stroke" Value="White" />
+                <Setter Property="StrokeThickness" Value="1.6" />
+                <Setter Property="Stretch" Value="None" />
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Path=IsTicked}" Value="True">
+                        <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <!-- the icon strip on top in install mode: the list's best picks, as tiles with a tick in the corner -->
+            <DataTemplate x:Key="OfferTileTemplate">
+                <Grid Width="84" Height="68">
+                    <MenuItem Style="{StaticResource TopTile}" Click="offerRow_Click" StaysOpenOnClick="True" ContextMenu="{x:Null}"
+                              ToolTip="{Binding Path=ToolTip}" AutomationProperties.Name="{Binding Path=Name}">
+                        <MenuItem.Header>
+                            <StackPanel Width="78" Height="66" Margin="3,0">
+                                <Path Data="M1.5,2.5 h13 v11 h-13 z M1.5,5.5 h13" Stroke="{DynamicResource RodaMuted}" StrokeThickness="1.3" Width="32" Height="32"
+                                      Stretch="Uniform" Margin="0,5,0,1" SnapsToDevicePixels="True" />
+                                <TextBlock Text="{Binding Path=Name}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" LineHeight="13" LineStackingStrategy="BlockLineHeight" MaxHeight="26"
+                                           TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <Border Style="{StaticResource OfferTick}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,8,0" IsHitTestVisible="False">
+                        <Path Style="{StaticResource OfferTickMark}" />
+                    </Border>
+                </Grid>
+            </DataTemplate>
+
+            <!-- the bar's buttons in the look of "Install programs" and "Edit"; a pressed toggle gets the accent line -->
+            <Style x:Key="BarButton" TargetType="Button">
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <deco:DecoBorder x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="4" BorderThickness="1"
+                                    BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarRise}"
+                                    TextElement.Foreground="{DynamicResource RodaBarText}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </deco:DecoBorder>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="bd" Property="Opacity" Value="0.5" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="BarToggle" TargetType="ToggleButton">
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <deco:DecoBorder x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="4" BorderThickness="1"
+                                    BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarRise}"
+                                    TextElement.Foreground="{DynamicResource RodaBarText}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </deco:DecoBorder>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
+                                    <Setter TargetName="bd" Property="BorderThickness" Value="2" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="bd" Property="Opacity" Value="0.5" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <DataTemplate x:Key="ProgramInstallTemplate">
+                <MenuItem Style="{StaticResource ProgramRow}" Click="offerRow_Click" StaysOpenOnClick="True" ContextMenu="{x:Null}"
+                          ToolTip="{Binding Path=ToolTip}">
+                    <MenuItem.Icon>
+                        <!-- no icon exists before a program is installed: a plain window mark in its place -->
+                        <Path Data="M1.5,2.5 h13 v11 h-13 z M1.5,5.5 h13" Stroke="{DynamicResource RodaMuted}" StrokeThickness="1.3" Width="16" Height="16"
+                              Stretch="None" SnapsToDevicePixels="True" />
+                    </MenuItem.Icon>
+                    <MenuItem.Header>
+                        <!-- the tick sits where the blue dot of a new program sits -->
+                        <DockPanel Width="191" LastChildFill="True">
+                            <Border DockPanel.Dock="Right" Margin="6,0,2,0" Style="{StaticResource OfferTick}">
+                                <Path Style="{StaticResource OfferTickMark}" />
+                            </Border>
+                            <!-- the list's stamps (classic, choice, paid...), as the "often removed" tag of edit mode is drawn -->
+                            <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Path=Tags}" Focusable="False" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <deco:DecoBorder Margin="3,0,0,0" Padding="4,0,4,1" CornerRadius="3" Background="#332F7FED" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding}" FontSize="10" FontFamily="{DynamicResource SmallFontFamily}" FontWeight="Normal"
+                                                       Foreground="{DynamicResource RodaMuted}" />
+                                        </deco:DecoBorder>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding Path=Name}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </MenuItem.Header>
+                </MenuItem>
+            </DataTemplate>
+
+            <!-- The rows of a group: the light row, or in edit mode the one with the tick, the tag and the bin, or in install
+                 mode the one with the tick box. -->
             <Style x:Key="ProgramRows" TargetType="ItemsControl">
                 <Setter Property="ItemTemplate" Value="{StaticResource ProgramItemTemplate}" />
                 <Style.Triggers>
                     <Trigger Property="local:ProgramsMenu.Editing" Value="True">
                         <Setter Property="ItemTemplate" Value="{StaticResource ProgramEditTemplate}" />
+                    </Trigger>
+                    <Trigger Property="local:ProgramsMenu.Installing" Value="True">
+                        <Setter Property="ItemTemplate" Value="{StaticResource ProgramInstallTemplate}" />
                     </Trigger>
                 </Style.Triggers>
             </Style>
@@ -597,6 +736,23 @@
             <TextBlock x:Name="txtEditHint" TextWrapping="Wrap" Foreground="{DynamicResource RodaMuted}" FontSize="11.5" MaxWidth="480"
                        HorizontalAlignment="Left" VerticalAlignment="Center" />
         </DockPanel>
+        <!-- Roda addition (16 Dec 2026): install mode, in the menu's own columns. The buttons act on the press (the menu
+             item around the menu takes the click); the code wires them (ProgramsMenu.Install.cs). -->
+        <StackPanel x:Name="installBar" Grid.Row="1" Margin="10,0,8,6" Visibility="Collapsed">
+            <DockPanel>
+                <Button x:Name="btnInstallDone" Style="{StaticResource BarButton}" DockPanel.Dock="Right" Padding="12,2" Margin="8,0,0,0" Content="Done" />
+                <Button x:Name="btnInstallRun" Style="{StaticResource BarButton}" DockPanel.Dock="Right" Padding="12,2" Margin="8,0,0,0">
+                    <TextBlock x:Name="txtInstallRun" />
+                </Button>
+                <WrapPanel VerticalAlignment="Center">
+                    <ToggleButton x:Name="tglOpenOnly" Style="{StaticResource BarToggle}" Padding="8,2" Margin="0,0,6,0" Content="Open source only" />
+                    <ToggleButton x:Name="tglClassic" Style="{StaticResource BarToggle}" Padding="8,2" Margin="0,0,6,0" Content="Classic" ToolTip="What most people use" />
+                    <ToggleButton x:Name="tglChoice" Style="{StaticResource BarToggle}" Padding="8,2" Margin="0,0,6,0" Content="Choice" ToolTip="Picked by the maker of the list" />
+                </WrapPanel>
+            </DockPanel>
+            <TextBlock x:Name="txtInstallHint" TextWrapping="Wrap" Margin="0,5,0,0" Foreground="{DynamicResource RodaMuted}" FontSize="11.5"
+                       HorizontalAlignment="Left" MaxWidth="720" />
+        </StackPanel>
         <!-- Roda addition (11 Dec 2026): the programs of Windows' taskbar and the user's desktop, on top -->
         <deco:DecoBorder x:Name="topPanel" Grid.Row="2" HorizontalAlignment="Left" Margin="8,4" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource RodaBarLine}"
                 Background="{DynamicResource RodaBarRise}" Padding="8,2" Visibility="Collapsed">
