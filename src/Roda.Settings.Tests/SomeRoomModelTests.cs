@@ -1,0 +1,166 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using Roda.Common.Garrio;
+using Xunit;
+
+namespace Roda.Settings.Tests
+{
+    /// <summary>The first SoMe room's rules (cards 3240A-3247B), with events as the engine sends them (INTERFACE.md). No window.</summary>
+    public class SomeRoomModelTests
+    {
+        private readonly List<(string Cmd, (string Key, object Value)[] Fields)> _sent = new List<(string, (string, object)[])>();
+        private readonly DateTime _t0 = new DateTime(2026, 12, 16, 12, 0, 0, DateTimeKind.Local);
+        private readonly SomeRoomModel _m;
+
+        public SomeRoomModelTests()
+        {
+            _m = new SomeRoomModel((cmd, fields) => { _sent.Add((cmd, fields)); return true; }, () => _t0);
+        }
+
+        private void Event(string json) => _m.Handle(JsonDocument.Parse(json).RootElement.GetProperty("event").GetString(), JsonDocument.Parse(json).RootElement.Clone());
+
+        private object Field(string cmd, string key) => _sent.Last(s => s.Cmd == cmd).Fields.First(f => f.Key == key).Value;
+
+        private void ConnectedDemoAccount()
+        {
+            _m.AddAccount("prpl-demo", "anna");
+            Event("{\"event\":\"account_added\",\"account\":\"acc1\"}");
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":2}");
+        }
+
+        [Fact]
+        public void AnAccountShowsItsNameAndAskedForItsContactsWhenItConnects()
+        {
+            ConnectedDemoAccount();
+            Assert.Equal("anna", _m.Accounts.Single().Title);
+            Assert.True(_m.Accounts.Single().Connected);
+            Assert.Equal("acc1", Field("contacts", "account"));
+        }
+
+        [Fact]
+        public void ADroppedAccountNeedsAttentionWithTheEnginesOwnWordsAndAConnectedOneDoesNot()
+        {
+            ConnectedDemoAccount();
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":0,\"error\":\"Pairing is needed.\"}");
+            var a = _m.Accounts.Single();
+            Assert.True(a.NeedsAttention);
+            Assert.Equal("Pairing is needed.", a.Error);
+            Event("{\"event\":\"account_state\",\"account\":\"acc1\",\"state\":2}");
+            Assert.False(a.NeedsAttention);
+        }
+
+        [Fact]
+        public void TryAgainAsksTheEngineToEnableTheAccount()
+        {
+            ConnectedDemoAccount();
+            Assert.True(_m.Retry("acc1"));
+            Assert.Equal("acc1", Field("enable_account", "account"));
+        }
+
+        [Fact]
+        public void TheBannerAndTheHistoryStripFollowTheStates()
+        {
+            Assert.Equal("Garrio is not installed...", Banner(GarrioState.Missing, "Garrio is not installed"));
+            Assert.Null(Banner(GarrioState.Connected, ""));
+
+            _m.SetHistory(GarrioHistoryState.OpenEncrypted);
+            Assert.Null(_m.HistoryStrip);
+            _m.SetHistory(GarrioHistoryState.OpenPlain);
+            Assert.NotNull(_m.HistoryStrip);
+            Assert.False(_m.HistoryNeedsKey);
+            _m.SetHistory(GarrioHistoryState.KeyNeeded);
+            Assert.True(_m.HistoryNeedsKey);
+            _m.SetHistory(GarrioHistoryState.WrongKey);
+            Assert.True(_m.HistoryNeedsKey);
+        }
+
+        private string Banner(GarrioState state, string reason)
+        {
+            _m.SetEngine(state, reason);
+            return _m.Banner;
+        }
+
+        [Fact]
+        public void AChatOpenedForAnAccountBelongsToItAndMessagesCountAsUnreadOnlyWhileItIsNotOpen()
+        {
+            ConnectedDemoAccount();
+            _m.OpenChat("acc1", "echo");
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+            var c = _m.Conversations.Single();
+            Assert.Equal("acc1", c.AccountId);
+            Assert.Same(c, _m.Selected);
+            _m.Deselect();
+
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"echo\",\"own\":false,\"text\":\"hi\"}");
+            Assert.Equal(1, c.Unread);
+            Assert.Equal(1, _m.UnreadTotal);
+
+            _m.Select(c);
+            Assert.Equal(0, c.Unread);
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"echo\",\"own\":false,\"text\":\"again\"}");
+            Assert.Equal(0, c.Unread);
+
+            _m.Deselect();
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"echo\",\"own\":false,\"text\":\"later\"}");
+            Assert.Equal(1, c.Unread);
+        }
+
+        [Fact]
+        public void ASentLineShowsAtOnceIsNotDoubledByTheEnginesOwnMessageAndFailsOnSentFalse()
+        {
+            ConnectedDemoAccount();
+            _m.OpenChat("acc1", "echo");
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+            var c = _m.Conversations.Single();
+            _m.Select(c);
+
+            Assert.True(_m.SendText("hello"));
+            Assert.Equal("acc1", Field("send", "account"));
+            Assert.Equal("c1", Field("send", "conversation"));
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"anna\",\"own\":true,\"text\":\"hello\"}");
+            Assert.Single(c.Lines);
+
+            Assert.True(_m.SendText("lost"));
+            Event("{\"event\":\"sent\",\"conversation\":\"c1\",\"ok\":false,\"text\":\"offline\"}");
+            Assert.True(c.Lines.Last().Failed);
+            Assert.False(c.Lines.First().Failed);
+        }
+
+        [Fact]
+        public void TheLatestMonthOfAnOpenHistoryComesBeforeThisSessionsLinesWithoutDoubling()
+        {
+            ConnectedDemoAccount();
+            _m.SetHistory(GarrioHistoryState.OpenEncrypted);
+            _m.OpenChat("acc1", "echo");
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+            var c = _m.Conversations.Single();
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"echo\",\"own\":false,\"text\":\"live\"}");
+            _m.Select(c);
+            Assert.Equal("prpl-demo", Field("history_months", "protocol"));
+
+            Event("{\"event\":\"history_months\",\"protocol\":\"prpl-demo\",\"conversation\":\"c1\",\"months\":[\"2026-11\",\"2026-12\"]}");
+            Assert.Equal("2026-12", Field("history_read", "month"));
+
+            string past = _t0.AddDays(-1).ToUniversalTime().ToString("o");
+            string flushed = _t0.AddSeconds(1).ToUniversalTime().ToString("o");
+            string csv = "\"time\",\"from\",\"own\",\"text\"\n\"" + past + "\",\"echo\",\"0\",\"say \"\"hi\"\"\nthere\"\n\"" + flushed + "\",\"echo\",\"0\",\"live\"\n";
+            var body = JsonSerializer.SerializeToElement(new { @event = "history", protocol = "prpl-demo", conversation = "c1", month = "2026-12", csv });
+            _m.Handle("history", body);
+
+            Assert.Equal(new[] { "say \"hi\"\nthere", "live" }, c.Lines.Select(l => l.Text).ToArray());
+        }
+
+        [Fact]
+        public void AClosedHistoryAsksForNothing()
+        {
+            ConnectedDemoAccount();
+            _m.SetHistory(GarrioHistoryState.KeyNeeded);
+            _m.OpenChat("acc1", "echo");
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+            _m.Select(_m.Conversations.Single());
+            Assert.DoesNotContain(_sent, s => s.Cmd == "history_months");
+        }
+    }
+}

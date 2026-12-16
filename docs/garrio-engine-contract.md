@@ -7,8 +7,7 @@ never links, copies or includes it, and Spoke-Garrio is not a submodule of Roda.
 `docs/INTERFACE.md`; this note is only what Roda does.
 
 Built 16 Dec 2026 in `src/Roda.Common/Garrio` (`GarrioClient`, `GarrioOptions`), tests in
-`src/Roda.Settings.Tests/GarrioClientTests.cs`. There is no "Room - SoMe" code in Roda yet: the client is a library the
-room will use, and nothing in the menus or bars uses it so far.
+`src/Roda.Settings.Tests/GarrioClientTests.cs`. The first SoMe window uses it (see "The first SoMe window" below).
 
 ## The pipe
 - Name `Garrio.<SessionId>` (`GarrioOptions.DefaultPipeName`, one constant; Roda's own pipes are `<Name>.<SessionId>`; the
@@ -111,6 +110,35 @@ engine: it only changes Credential Manager. The windows are `HistoryKeyWindow.cs
 - Any program running as the user can read Credential Manager (ROADMAP section 3z says the same of Windows' store); this
   interim holder does not check which program asks.
 
+## The first SoMe window (cards 3240A-3247B, Erlend, 16 Dec 2026; built the same day, not run live)
+Answers: 3240A a window (not a room on a whole screen), 3241A conversations grouped by account, 3242A the menu line greys with
+the reason, 3243A an Add account dialog from the engine's protocol list, 3244A a dropped account shows the engine's own words
+and no pairing screen, 3245A a strip over the messages only for a closed history (and a quiet line for an unencrypted one),
+3246A unread counts in the window only, 3247B the conversation list lives for the session only.
+
+Code: the rules are in `Roda.Common/Garrio/SomeRoomModel.cs` (no window code; tested in `SomeRoomModelTests`), the window in
+`src/Roda/SomeWindow.xaml(.cs)`, the one client and model for the whole run in `SomeRoomHost.cs`, the menu line is
+`OpenSomeRoomCommand` ("SoMe" in the Roda menu's Tools box). A command may implement `IRodaCommandGreyed` to grey its menu line
+with a reason beside it. The client starts when SoMe is first opened, not with Roda (Erlend, 16 Dec 2026, 3B: resource-light, services
+are not started before they are needed). Before that, the menu line only checks that the engine's program or its pipe exists
+(two file checks) and greys with "Garrio is not installed" when neither does; after the first open it follows the engine's state.
+Desktop build only: RodaPE does not carry the window.
+
+What the model does with the engine's messages, and where INTERFACE.md leaves it guessing (so the limits are Roda's):
+- `conversation` and `contacts` carry no account. A chat Roda opened (`open_dm`) belongs to the account it was opened for;
+  a chat a protocol makes itself goes to the only account, else the first connected one. Contacts go to the last connected
+  account that has none. Checked with one account only.
+- A sent line shows at once; the engine's `message` with `own: true` and the same text is taken as that line, not shown twice
+  (unchecked whether the engine echoes own messages for a send from Roda). `sent` with `ok: false` marks the line "not sent".
+- Unread counts messages from others that arrive while the conversation is not open in the window; it is lost at restart.
+- With the history open, the newest month is read (`history_months`, `history_read`) and put before this session's lines;
+  rows at or after the first line shown this session are dropped, because the engine may have flushed them already.
+- "Try again" on a dropped account sends `enable_account` (engine command built 16 Dec 2026; checked with the Demo protocol
+  only, by an engine test that disables and enables an account; not with WhatsApp).
+- Left out because the engine cannot yet: pairing and login screens, files, presence, typing, a list of existing conversations.
+- The history key screens are another thread's (cards 3230-3239); the strip's "History key..." button shows only when
+  `SomeRoomHost.OpenHistoryKeyScreens` is set.
+
 ## Developer setting
 The engine's libpurple DLLs are not packaged, so the engine's program and variables come from `garrio-dev.json` in
 Roda's data folder (`GarrioOptions.Load`):
@@ -142,4 +170,4 @@ Roda window.
 - That the engine outlives Roda when Roda itself runs inside a job object that is closed: a child of Roda stays in
   whatever job Roda is in. Not checked (the tests end the engine with `quit`, and Roda was not run).
 - A connection from another user account, and a Roda in another session (the pipe name carries the session id).
-- The room, its look and its decisions.
+- The window was built and its rules tested, but never run: it has not been drawn on a screen or tried against the engine.
