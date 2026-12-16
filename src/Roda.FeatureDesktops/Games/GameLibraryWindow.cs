@@ -70,6 +70,63 @@ namespace Roda.FeatureDesktops.Games
 
         public FeatureDesktop Desktop { get; }
 
+#if !RODAPE   // console games are a desktop-build part (Spoke-Otium is not in RodaPE)
+        /// <summary>The console games' library (2805C), shown instead of Steam's when the switch says Consoles.</summary>
+        public ConsoleLibraryView Consoles { get; } = new ConsoleLibraryView();
+
+        /// <summary>The switch was turned: true for Consoles, false for Steam.</summary>
+        public event Action<bool> LibraryChosen;
+
+        private readonly Button _steamSide = new Button { Content = "Steam" };
+        private readonly Button _consoleSide = new Button { Content = "Consoles" };
+
+        private bool ShowingConsoles => Consoles.Visibility == Visibility.Visible;
+
+        /// <summary>Shows the console games (true) or Steam's (false), and lights that side of the switch.</summary>
+        public void ShowConsoles(bool consoles)
+        {
+            Consoles.Visibility = consoles ? Visibility.Visible : Visibility.Collapsed;
+            _steamSide.Background = consoles ? Brushes.Transparent : PlayBrush;
+            _consoleSide.Background = consoles ? PlayBrush : Brushes.Transparent;
+            if (consoles) Consoles.Focus();
+        }
+
+        private UIElement Switch()
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (Button b in new[] { _steamSide, _consoleSide })
+            {
+                b.Foreground = Brushes.White;
+                b.Background = Brushes.Transparent;
+                b.BorderThickness = new Thickness(0);
+                b.Padding = new Thickness(14, 4, 14, 4);
+                b.Focusable = false;
+                b.Cursor = Cursors.Hand;
+                b.Template = FlatButton();
+                bool consoles = b == _consoleSide;
+                b.Click += (s, e) =>
+                {
+                    ShowConsoles(consoles);
+                    LibraryChosen?.Invoke(consoles);
+                };
+                row.Children.Add(b);
+            }
+            ShowConsoles(false);
+            return new Border
+            {
+                Child = row,
+                Background = Frozen(Color.FromArgb(0xc0, 0x0e, 0x14, 0x20)),
+                BorderBrush = Line,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(2),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 16, 20, 0),
+            };
+        }
+#endif
+
         public GameLibraryWindow(FeatureDesktop desktop)
         {
             Desktop = desktop;
@@ -113,6 +170,12 @@ namespace Roda.FeatureDesktops.Games
             FeaturePoster.Band(_poster, FeatureKinds.Games);
             FeaturePoster.Fill(_emptyPoster, FeatureKinds.Games).Children.Add(_emptyPanel);   // under the name
             outer.Children.Add(_emptyPoster);
+#if !RODAPE
+            // 2805C: console games have a library of their own beside Steam's, behind a switch in the upper right corner
+            Consoles.Visibility = Visibility.Collapsed;
+            outer.Children.Add(Consoles);
+            outer.Children.Add(Switch());
+#endif
             Content = outer;
 
             PreviewKeyDown += OnKey;
@@ -349,7 +412,7 @@ namespace Roda.FeatureDesktops.Games
             return b;
         }
 
-        private static ControlTemplate FlatButton()
+        internal static ControlTemplate FlatButton()
         {
             var bd = new FrameworkElementFactory(typeof(Border), "bd");
             bd.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
@@ -432,6 +495,9 @@ namespace Roda.FeatureDesktops.Games
 
         private void OnKey(object sender, KeyEventArgs e)
         {
+#if !RODAPE
+            if (ShowingConsoles) return;   // the console library reads its own keys
+#endif
             if (_games.Count == 0) return;
             int i = _games.IndexOf(Selected);
             if (i < 0)
