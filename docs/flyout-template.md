@@ -3,7 +3,7 @@
 Status: decided (3150A to 3155A, every answer A, 16 Dec 2026) and approved to build ("Accept, build it", after the
 mockup `flyouts.html`, drawn from the real menus). Written as a draft by another thread; the lines marked [Q] are the
 decided answers. Built so far (steps 1 to 3 of the order of work): `FlyoutFrame`, `FlyoutTitleStrip`, `FlyoutRow` and `FlyoutButton` in
-`Roda.Common`, and Bluetooth, Volume, Brightness, Mouse and keyboard, Network (Wi-Fi) and Keyboard layout moved onto them; the Screen grabber (a real menu of items) has the title strip only. Step 3 added Clipboard and Search on the frame, and the strip on Power, Theme choice and the Clock card. Still to do: the right-click menus, 3153A, the leftover `ComputerButton`, the width hacks in `PanelColumn.Fit`.
+`Roda.Common`, and Bluetooth, Volume, Brightness, Mouse and keyboard, Network (Wi-Fi) and Keyboard layout moved onto them; the Screen grabber (a real menu of items) has the title strip only. Step 3 added Clipboard and Search on the frame, and the strip on Power, Theme choice and the Clock card. Step 4 deleted `ComputerButton` (the computer keys are FlyoutButtons) and put the strip on the right-click menu of every rail and bar icon. Still to do: 3153A. `PanelColumn.Fit` keeps its 380 width: the Screen grabber and the context menus are real menus with no frame to carry it.
 
 **Where this differs from the draft's "The box" below:** the box round a menu-hosted flyout is the one the theme's popup
 already draws (`SubMenuBorderTop` and `SubMenuBorder`, with the cut feet, the double line and the shadow). Drawing a second
