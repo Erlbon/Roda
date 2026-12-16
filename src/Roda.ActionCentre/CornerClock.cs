@@ -44,7 +44,11 @@ namespace Roda.ActionCentre
             Title = "Roda clock";
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
             _text.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
-            Content = _text;
+            // 3202 (16 Dec 2026, Erlend): the time is a plate of its own on the rail's ground, with a line on its left
+            // edge; the menu bar's line runs under it. Wider than the rail, it grows to the left and the rail stays as it is.
+            var plate = new Border { BorderThickness = new Thickness(1, 0, 0, 0), Child = _text };
+            plate.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            Content = plate;
             // owned by the panel's window, so always above it; the native owner, since the panel may not be shown yet
             new System.Windows.Interop.WindowInteropHelper(this).Owner = new System.Windows.Interop.WindowInteropHelper(owner).Handle;
             _hwnd = Native.MakeNoActivate(this);
@@ -86,7 +90,7 @@ namespace Roda.ActionCentre
             ToolTip = now.ToString("D", StatusClock.Culture);
             if (_screen.IsEmpty) return;
             _text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            double widthDip = Math.Max(StatusColumn.RailWidth, Math.Ceiling(_text.DesiredSize.Width + _text.Margin.Left + _text.Margin.Right));
+            double widthDip = Math.Max(StatusColumn.RailWidth, Math.Ceiling(_text.DesiredSize.Width + _text.Margin.Left + _text.Margin.Right) + 1);   // 1: the plate's left line
             // one pixel short of the line, so the menu bar's and the panel's bottom line still shows under the time
             _textWidthPx = (int)Math.Round(widthDip * _scale);
             _heightPx = (int)Math.Round(_heightDip * _scale) - 1;
