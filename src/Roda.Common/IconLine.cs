@@ -220,7 +220,9 @@ namespace Roda.Common
                 if (path.IsVisible && (path.GetValue(SourceProperty) as Geometry ?? path.Data) is Geometry g)
                     drawn.Union(g.Bounds);
             if (drawn.IsEmpty || Math.Max(drawn.Width, drawn.Height) <= 0) return;
-            double k = size / Math.Max(drawn.Width, drawn.Height);
+            // 16 Dec 2026: sized by area, not by the longest side, so a wide, shallow icon (the battery, the keyboard)
+            // and a narrow, tall one (Bluetooth) carry the same weight as a round one; the longest side stays under 1.05 x size
+            double k = Math.Min(size * 1.05 / Math.Max(drawn.Width, drawn.Height), size * 0.76 / Math.Sqrt(drawn.Width * drawn.Height));
             icon.Margin = new Thickness(0);
             foreach (FrameworkElement e in others)
             {
