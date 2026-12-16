@@ -719,6 +719,7 @@ namespace Roda.Common.Localization
         public static string sKeys_CentreSearch => getString();
         public static string sKeys_Run => getString();
         public static string sKeys_ShowDesktop => getString();
+        public static string sKeys_WindowNumbers => getString();
         public static string sKeys_ThisPC => getString();
         public static string sKeys_ControlPanel => getString();
         public static string sKeys_SystemProperties => getString();

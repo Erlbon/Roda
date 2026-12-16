@@ -150,5 +150,37 @@ namespace Roda.Settings.Tests
             Assert.Equal(40, VolumeLogic.Command("vol 40"));
             Assert.Null(VolumeLogic.Command("bri 40"));
         }
+
+        // 879: a program is found by the start of each typed word, and every typed word must match
+        [Theory]
+        [InlineData("Firefox Developer Edition", "fire", true)]
+        [InlineData("Firefox Developer Edition", "dev fire", true)]
+        [InlineData("Firefox Developer Edition", "FIRE EDITION", true)]
+        [InlineData("Firefox Developer Edition", "fox", false)]
+        [InlineData("Firefox Developer Edition", "fire chrome", false)]
+        [InlineData("Visual Studio Code", "vs", false)]
+        [InlineData("Microsoft Edge", "soft", false)]
+        [InlineData(".NET Runtime", "net run", true)]
+        [InlineData("C++ Redistributable", "c++", true)]
+        [InlineData("Notes", "", false)]
+        public void A_program_name_is_matched_by_the_start_of_each_typed_word(string name, string typed, bool found)
+        {
+            string[] words = typed.Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+            Assert.Equal(found, NameMatch.EachWordStartsAWord(name, words));
+        }
+
+        // 903: Win+N acts on the Nth window bar button
+        [Theory]
+        [InlineData(1, 3, false, false, WindowNumberAction.BringForward)]
+        [InlineData(3, 3, true, false, WindowNumberAction.Minimise)]
+        [InlineData(2, 3, true, true, WindowNumberAction.NewCopy)]
+        [InlineData(4, 3, false, false, WindowNumberAction.Nothing)]
+        [InlineData(4, 3, false, true, WindowNumberAction.Nothing)]
+        [InlineData(1, 0, false, false, WindowNumberAction.Nothing)]
+        [InlineData(0, 3, false, false, WindowNumberAction.Nothing)]
+        public void Win_and_a_number_acts_on_that_window_bar_button(int number, int buttons, bool inFront, bool shift, WindowNumberAction expected)
+        {
+            Assert.Equal(expected, WindowNumberKeys.Decide(number, buttons, inFront, shift));
+        }
     }
 }

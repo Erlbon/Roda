@@ -561,7 +561,7 @@ namespace Roda.Search.Shell
             {
                 string name = app?.Name;
                 if (string.IsNullOrEmpty(name)) continue;
-                if (!words.All(w => name.IndexOf(w, StringComparison.CurrentCultureIgnoreCase) >= 0)) continue;
+                if (!NameMatch.EachWordStartsAWord(name, words)) continue;   // 879
                 rows.Add(new SearchRow
                 {
                     Kind = SearchRowKind.Program,

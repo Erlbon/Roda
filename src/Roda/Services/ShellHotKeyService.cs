@@ -36,6 +36,16 @@ namespace Roda.Services
                     new HotKey(Key.I, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinICommand, true, Roda.Common.Localization.DisplayString.sKeys_ControlPanel);
                     new HotKey(Key.Pause, HotKeyModifier.Win | HotKeyModifier.NoRepeat, OnWinPauseCommand, true, Roda.Common.Localization.DisplayString.sKeys_SystemProperties);
 
+                    // 903: Win+1..9 bring or minimise the Nth window bar button's window, Shift+Win+1..9 start a new copy.
+                    // Only the first is listed in "What is where"; its words cover all nine.
+                    for (int number = 1; number <= 9; number++)
+                    {
+                        int n = number;
+                        Key key = Key.D1 + (n - 1);
+                        new HotKey(key, HotKeyModifier.Win | HotKeyModifier.NoRepeat, _ => PressWindowNumber(n, false), true, n == 1 ? Roda.Common.Localization.DisplayString.sKeys_WindowNumbers : null);
+                        new HotKey(key, HotKeyModifier.Win | HotKeyModifier.Shift | HotKeyModifier.NoRepeat, _ => PressWindowNumber(n, true));
+                    }
+
                     // 13 Dec 2026: Windows' own shortcuts that nothing here does yet are held with no action, or the
                     // program in front gets the letter
                     foreach (Key key in new[] { Key.X, Key.Z, Key.N, Key.Tab, Key.Left, Key.Right, Key.Up, Key.Down, Key.OemPeriod })
@@ -43,6 +53,9 @@ namespace Roda.Services
                 });
             }
         }
+
+        private void PressWindowNumber(int number, bool shift) =>
+            _rodaApplication.Dispatch(() => Roda.Taskbar.RodaBar.PressNumber(number, shift));
 
         private void OnWinDCommand(HotKey obj)
         {
