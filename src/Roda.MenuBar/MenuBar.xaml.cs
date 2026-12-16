@@ -520,7 +520,7 @@ namespace Roda.MenuBar
                     menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(command.Identifier);
                     // Roda addition (16 Dec 2026, 3242A): grey with the reason beside the label (the Spoke rule)
                     MenuItem getItem = null;
-                    if (command is IRodaCommandGreyed) getItem = RodaMenuLine(identifier + "Get", "");
+                    if (command is IRodaCommandGreyed) getItem = RodaMenuLine(identifier, "");
                     Action applyGrey = () =>
                     {
                         string why = (command as IRodaCommandGreyed)?.GreyedReason;
