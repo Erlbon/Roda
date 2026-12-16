@@ -156,10 +156,16 @@ namespace Roda.MenuBarExtensions
                 int number = host.Index + 1;
                 var key = new Button
                 {
-                    Style = (Style)FindResource("ComputerButton"), Content = number.ToString(),
-                    Tag = host.IsCurrent ? "current" : null, IsEnabled = canChange,
+                    Style = (Style)FindResource("FlyoutButton"), Content = number.ToString(), MinWidth = 34, Padding = new Thickness(0, 3, 0, 3),
+                    Margin = new Thickness(0, 0, 6, 0), IsEnabled = canChange,
                     ToolTip = host.IsCurrent ? $"Computer {number}: this one" : $"Send it to computer {number}. It leaves this computer at once.",
                 };
+                if (host.IsCurrent)   // the one this is: bold, amber line, nothing to press
+                {
+                    key.FontWeight = FontWeights.Bold;
+                    key.Cursor = System.Windows.Input.Cursors.Arrow;
+                    key.SetResourceReference(Control.BorderBrushProperty, "RodaBarAmber");
+                }
                 if (!host.IsCurrent)
                     key.Click += async (s, e) => { await _devices.SwitchComputerAsync(d, (byte)host.Index); await _devices.RefreshAsync(); };
                 keys.Children.Add(key);

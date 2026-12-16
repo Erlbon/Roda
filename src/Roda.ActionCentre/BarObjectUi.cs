@@ -133,7 +133,11 @@ namespace Roda.ActionCentre
                 var item = new MenuItem { Header = now == BarPlace.Panel ? "Move to the menu bar" : "Move to the status panel" };
                 item.Click += (s2, e2) => move(o, now == BarPlace.Panel ? BarPlace.MenuBar : BarPlace.Panel);
                 ContextMenu menu = ownMenu?.Invoke() ?? new ContextMenu();
-                if (menu.Items.Count > 0) menu.Items.Add(new Separator());
+                // 3150A: the title strip first (the theme choice menu has its own); a line between the object's own items and "Move"
+                bool titled = menu.Items.Count > 0 && menu.Items[0] is MenuItem first && first.Header is FlyoutTitleStrip;
+                bool hasItems = menu.Items.Count > (titled ? 1 : 0);
+                if (!titled) menu.Items.Insert(0, FlyoutTitleStrip.AsMenuItem(IconData(o), Name(o)));
+                if (hasItems) menu.Items.Add(new Separator());
                 menu.Items.Add(item);
                 PanelColumn.Fit(menu, element);
                 menu.IsOpen = true;
