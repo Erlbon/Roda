@@ -98,12 +98,16 @@ namespace Roda
             bar.Children.Add(Btn("Remove board", RemoveBoard));
             bar.Children.Add(Btn("Export CSV...", ExportCsv));
             bar.Children.Add(Btn("Import CSV...", ImportCsv));
-            bar.Children.Add(new TextBlock { Text = Text("New card:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(18, 0, 6, 0) });
-            bar.Children.Add(_number);
-            bar.Children.Add(_newTitle);
-            bar.Children.Add(Btn("Add card", AddCard));
             DockPanel.SetDock(bar, Dock.Top);
             root.Children.Add(bar);
+
+            var addRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+            addRow.Children.Add(new TextBlock { Text = Text("New card:"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+            addRow.Children.Add(_number);
+            addRow.Children.Add(_newTitle);
+            addRow.Children.Add(Btn("Add card", AddCard));
+            DockPanel.SetDock(addRow, Dock.Top);
+            root.Children.Add(addRow);
 
             _status.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
             DockPanel.SetDock(_status, Dock.Bottom);
@@ -124,6 +128,7 @@ namespace Roda
                 DockPanel.SetDock(header, Dock.Top);
                 panel.Children.Add(header);
                 var list = new ListBox();
+                ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
                 list.SelectionChanged += (s, e) => OnPick((ListBox)s);
                 _lists[name] = list;
                 panel.Children.Add(list);
@@ -255,7 +260,7 @@ namespace Roda
                 if (_board == null) continue;
                 foreach (var card in _board.Cards.Where(c => c.Column == column))
                 {
-                    var line = new ListBoxItem { Content = card.Number + "  " + card.Title, Tag = card, ToolTip = card.Title };
+                    var line = new ListBoxItem { Content = new TextBlock { Text = card.Number + "  " + card.Title, TextWrapping = TextWrapping.Wrap }, Tag = card };
                     // 3190B: a decided card that is not built yet stands out (the rule of 10 Dec: decided, not built, is work left)
                     if (column == BoardColumns.Decided) line.SetResourceReference(Control.ForegroundProperty, "RodaBarAmber");
                     list.Items.Add(line);
@@ -329,8 +334,9 @@ namespace Roda
         private void MoveSelected()
         {
             if (_selected == null || _moveTo.SelectedItem == null) return;
+            string target = (string)_moveTo.SelectedItem;   // read first: WriteFields redraws the form and resets this box to the card's column
             WriteFields();
-            string error = BoardOps.Move(_selected, (string)_moveTo.SelectedItem, DateTime.Now);
+            string error = BoardOps.Move(_selected, target, DateTime.Now);
             if (error != null) { Say(Text(error), true); ShowDetail(); return; }
             Save();
             Say("", false);
