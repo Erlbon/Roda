@@ -52,6 +52,7 @@ namespace Roda.MenuBar
             _settings = settings;
             _root = new MenuItem { Name = "SettingsMenu" };
             MenuBoxes.SetOn(_root, true);
+            MenuBoxes.SetMaxColumns(_root, 4);
             MenuBoxes.SetColumns(_root, 2);   // 3002A: the boxes side by side, the Files menu's rule (3ar)
             _root.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
             var header = new StackPanel { Orientation = Orientation.Horizontal };
@@ -158,6 +159,7 @@ namespace Roda.MenuBar
             PartsRead += OnPartsRead;
             StartReadingWindowsLines();
             ApplyBoxColour();
+            MenuBoxes.LimitToWorkArea(_root);
             Build(keepSearch: false);   // the search line starts empty each time, as the Programs menu's does
             // after the menu has taken the keyboard, so typing right after opening lands in the search line
             _root.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
@@ -319,7 +321,8 @@ namespace Roda.MenuBar
             MenuBoxes.SetFolded(heading, folded);
             if (_headingBrush != null) MenuBoxes.SetHeadingBrush(heading, _headingBrush);
             heading.ToolTip = folded ? "Show the lines" : "Fold the box";
-            heading.MouseLeftButtonUp += (s, e) =>
+            heading.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;   // the menu must not take the press and close (16 Dec 2026)
+            heading.PreviewMouseLeftButtonUp += (s, e) =>
             {
                 e.Handled = true;
                 _settings.SettingsMenuFolded = SettingsMenuRules.ToggleFold(_settings.SettingsMenuFolded, id);
@@ -373,9 +376,9 @@ namespace Roda.MenuBar
                 content.Children.Add(mark);
             }
             content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-            var button = new Border
+            var button = new DecoBorder
             {
-                Child = content, BorderThickness = new Thickness(1), Padding = new Thickness(9, 2, 9, 2), Margin = new Thickness(0, 0, 6, 4),
+                Child = content, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Padding = new Thickness(9, 2, 9, 2), Margin = new Thickness(0, 0, 6, 4),
                 Background = Brushes.Transparent, Cursor = Cursors.Hand,
             };
             button.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
@@ -438,9 +441,9 @@ namespace Roda.MenuBar
             DockPanel.SetDock(mark, Dock.Left);
             inside.Children.Add(mark);
             inside.Children.Add(text);
-            var box = new Border
+            var box = new DecoBorder
             {
-                Child = inside, Height = 30, CornerRadius = new CornerRadius(15), Padding = new Thickness(11, 0, 11, 0), BorderThickness = new Thickness(1),
+                Child = inside, Height = 30, CornerRadius = new CornerRadius(8), Padding = new Thickness(11, 0, 11, 0), BorderThickness = new Thickness(1),
                 Margin = new Thickness(0, 1, 8, 4), Cursor = Cursors.IBeam,
             };
             box.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");

@@ -108,6 +108,7 @@ namespace Roda.MenuBar
             item.MinWidth = BarLayout.IconButtonWidth;   // a minimum: flat needs room (Erlend, 11 Dec 2026)
             item.Height = ButtonHeight;
             item.Padding = new Thickness(0);
+            item.Effect = null;   // 16 Dec 2026: the words' engraved shadow (MenuHeaderShadow) thickened the icon's thin line; the rail's icons have none
             item.Margin = ButtonMargin;
             item.HorizontalContentAlignment = HorizontalAlignment.Center;
             item.VerticalContentAlignment = VerticalAlignment.Center;

@@ -20,12 +20,13 @@ namespace Roda.Common
             return name;
         }
 
-        /// <summary>"On this PC since 2 Dec · beside Windows 11 Pro", or "... · as your desktop" when Roda is the shell.</summary>
+        /// <summary>"On this PC since 2 Dec" and, on a second line so the long Windows name does not widen the menu, "beside
+        /// Windows 11 Pro" (or "as your desktop" when Roda is the shell).</summary>
         public static string Line(DateTime since, DateTime today, string windows, bool asShell)
         {
             string date = since.ToString(since.Year == today.Year ? "d MMM" : "d MMM yyyy", CultureInfo.CurrentCulture);
             string how = asShell ? AutoTranslate.Text("as your desktop") : string.Format(AutoTranslate.Text("beside {0}"), windows);
-            return string.Format(AutoTranslate.Text("On this PC since {0}"), date) + " · " + how;
+            return string.Format(AutoTranslate.Text("On this PC since {0}"), date) + "\n" + how;
         }
 
         /// <summary>The ready line: Roda's own update first, else the parts' (3024A); null when nothing is ready.</summary>

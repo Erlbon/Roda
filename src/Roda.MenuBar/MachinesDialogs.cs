@@ -702,8 +702,25 @@ namespace Roda.MenuBar
                     _foundKeys.Add(c.Protocol + "|" + c.Address);
                 _foundSection.Children.Add(new TextBlock { Text = L("Found: tick the ones to add"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 4) });
                 _foundSection.Children.Add(new ScrollViewer { Content = _foundList, MaxHeight = 200, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+                // 16 Dec 2026: a found computer that is the same Tailscale computer as one already saved (a name and an
+                // address for it) is not offered again
+                var peers = Tailscale.Read();
+                int sameAsSaved = 0;
                 foreach (var f in RemoteImport.FindAll())
+                {
+                    var peer = peers?.FirstOrDefault(p => p.Matches(f.Computer.Address));
+                    if (peer != null && store.Data.Computers.Any(c => c.Protocol == f.Computer.Protocol && peer.Matches(c.Address)))
+                    {
+                        sameAsSaved++;
+                        continue;
+                    }
                     AddFoundItem(f.Computer, L(f.Source));
+                }
+                if (sameAsSaved > 0)
+                {
+                    _scanStatus.Text = L("{0} found under another address are already added (same Tailscale computer).", sameAsSaved);
+                    _scanStatus.Visibility = Visibility.Visible;
+                }
                 panel.Children.Add(_foundSection);
             }
 

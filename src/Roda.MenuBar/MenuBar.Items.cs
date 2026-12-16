@@ -160,9 +160,9 @@ namespace Roda.MenuBar
 #else
             // 3022B as changed (13 Dec 2026): under the Roda card, in two columns; Check for updates, Spokes, Windows
             // Settings and Control Panel left the menu; Check this PC came with 2503C (the card says when an update is ready, 3024A)
+            ("This PC", new[] { "Lock", "Sleep", "Hibernate", "LogOff", "Restart", "ShutDown" }),
             ("Roda", new[] { "OpenRodaSettings", "ShowWhatIsWhere", "ExitRoda" }),
             ("Tools", new[] { "", "CheckThisPc", "ShowRunDialog", "StartTaskManager" }),
-            ("This PC", new[] { "Lock", "Sleep", "Hibernate", "LogOff", "Restart", "ShutDown" }),
 #endif
         };
 
@@ -241,7 +241,7 @@ namespace Roda.MenuBar
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), Children = { name, about } };
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 8, 6), Children = { new Viewbox { Width = 34, Height = 34, Child = wheel }, words } };
             var card = new MenuItem { Header = row, StaysOpenOnClick = true, Focusable = false, IsHitTestVisible = false };
-            MenuBoxes.SetPlain(card, true);
+            MenuBoxes.SetLead(card, true);   // 16 Dec 2026: the card heads the left column, This PC under it; Roda and Tools stand right
             RodaMenu.Items.Add(card);
 
             var spokes = Spokes.SpokeManager.Instance;

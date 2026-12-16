@@ -1687,6 +1687,7 @@
   "A QEMU on this PC": "En QEMU på denne PC-en",
   "Incoming connections": "Innkommende tilkoblinger",
   "Outgoing connections": "Utgående tilkoblinger",
+  "{0} found under another address are already added (same Tailscale computer).": "{0} funnet under en annen adresse er allerede lagt til (samme Tailscale-maskin).",
   "No machine matches.": "Ingen maskin passer.",
   "Show": "Vis",
   "Show all machines": "Vis alle maskiner",

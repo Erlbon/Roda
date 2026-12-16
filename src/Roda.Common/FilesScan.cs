@@ -15,12 +15,15 @@ namespace Roda.Common
         public string Name { get; init; }
         public string Path { get; init; }
         public DateTime Changed { get; init; }
+        public long Length { get; init; }
     }
 
     public sealed class FolderTop
     {
         public string Path { get; init; }
         public List<string> Subfolders { get; init; } = new List<string>();
+        /// <summary>When each subfolder was changed, by its full path.</summary>
+        public Dictionary<string, DateTime> SubfolderChanged { get; } = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
         public List<FileLine> Files { get; init; } = new List<FileLine>();
     }
 
@@ -56,11 +59,12 @@ namespace Roda.Common
             var dir = new DirectoryInfo(folder);
             if (!dir.Exists) return top;
             var options = new EnumerationOptions { IgnoreInaccessible = true };
-            top.Subfolders.AddRange(dir.EnumerateDirectories("*", options).Select(d => d.FullName)
-                .OrderBy(p => Path.GetFileName(p), StringComparer.CurrentCultureIgnoreCase));
+            var subs = dir.EnumerateDirectories("*", options).OrderBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            top.Subfolders.AddRange(subs.Select(d => d.FullName));
+            foreach (DirectoryInfo d in subs) top.SubfolderChanged[d.FullName] = d.LastWriteTime;
             top.Files.AddRange(dir.EnumerateFiles("*", options).Where(f => IsWork(f.Name, f.Attributes))
                 .OrderByDescending(f => f.LastWriteTime).Take(files)
-                .Select(f => new FileLine { Name = f.Name, Path = f.FullName, Changed = f.LastWriteTime }));
+                .Select(f => new FileLine { Name = f.Name, Path = f.FullName, Changed = f.LastWriteTime, Length = f.Length }));
             return top;
         }
 
@@ -70,17 +74,17 @@ namespace Roda.Common
         {
             var walk = new FolderWalk();
             var keep = new List<FileLine>();
-            void Consider(string path, DateTime changed, FileAttributes attributes)
+            void Consider(string path, long length, DateTime changed, FileAttributes attributes)
             {
                 if (keep.Count == newest && changed <= keep[^1].Changed) return;
                 if (!IsWork(Path.GetRelativePath(folder, path), attributes)) return;
                 int at = keep.FindIndex(f => f.Changed < changed);
-                keep.Insert(at < 0 ? keep.Count : at, new FileLine { Name = Path.GetFileName(path), Path = path, Changed = changed });
+                keep.Insert(at < 0 ? keep.Count : at, new FileLine { Name = Path.GetFileName(path), Path = path, Changed = changed, Length = length });
                 if (keep.Count > newest) keep.RemoveAt(keep.Count - 1);
             }
 
             if (!Directory.Exists(folder)) return walk;
-            foreach (var f in Entries(folder, false)) Consider(f.Path, f.Changed, f.Attributes);
+            foreach (var f in Entries(folder, false)) Consider(f.Path, f.Length, f.Changed, f.Attributes);
             foreach (string sub in Directory.EnumerateDirectories(folder, "*", new EnumerationOptions { IgnoreInaccessible = true }))
             {
                 long size = 0;
@@ -89,7 +93,7 @@ namespace Roda.Common
                 {
                     if (stop.IsCancellationRequested) { done = false; break; }
                     size += f.Length;
-                    Consider(f.Path, f.Changed, f.Attributes);
+                    Consider(f.Path, f.Length, f.Changed, f.Attributes);
                 }
                 if (!done) break;
                 walk.Sizes[sub] = size;
