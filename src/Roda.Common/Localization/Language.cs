@@ -27,6 +27,7 @@ namespace Roda.Common.Localization
             { "sRodaMenu_ShutDown", "Shut down..." },
             { "sRodaMenu_Lock", "Lock" },
             { "sRodaMenu_LogOff", "Sign out..." },
+            { "sRodaMenu_SwitchUser", "Switch user" },
             { "sAbout_Version", "Version" },
             { "sAbout_PreRelease", "Pre-release" },
             // RodaPE change (2 Dec 2026, card 440): Roda's line, keeping the credit to Cairo

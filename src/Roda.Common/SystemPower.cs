@@ -103,6 +103,18 @@ namespace Roda.Common
             else ManagedShell.Common.Logging.ShellLogger.Warning("SystemPower: hibernation is still off after powercfg /hibernate on.");
         }
 
+        [System.Runtime.InteropServices.DllImport("wtsapi32.dll", SetLastError = true)]
+        private static extern bool WTSDisconnectSession(IntPtr server, int sessionId, bool wait);
+
+        /// <summary>885: Switch user, as Windows' own menu does it: this session stays signed in and the sign-in screen
+        /// comes up for someone else. No question first, nothing is closed.</summary>
+        public static void SwitchUser()
+        {
+            const int CurrentSession = -1;   // WTS_CURRENT_SESSION
+            if (!WTSDisconnectSession(IntPtr.Zero, CurrentSession, false))
+                ManagedShell.Common.Logging.ShellLogger.Warning($"SystemPower: could not switch user (error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()}).");
+        }
+
         public static void ShowLogOffConfirmation()
         {
             ShowActionConfirmation(DisplayString.sLogoff_Info

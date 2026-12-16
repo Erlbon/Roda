@@ -160,7 +160,7 @@ namespace Roda.MenuBar
 #else
             // 3022B as changed (13 Dec 2026): under the Roda card, in two columns; Check for updates, Spokes, Windows
             // Settings and Control Panel left the menu; Check this PC came with 2503C (the card says when an update is ready, 3024A)
-            ("This PC", new[] { "Lock", "Sleep", "Hibernate", "LogOff", "Restart", "ShutDown" }),
+            ("This PC", new[] { "Lock", "Sleep", "Hibernate", "SwitchUser", "LogOff", "Restart", "ShutDown" }),
             ("Roda", new[] { "OpenRodaSettings", "ShowWhatIsWhere", "OpenChangeBoard", "ExitRoda" }),
             ("Tools", new[] { "", "CheckThisPc", "OpenStartupList", "OpenSoMe", "ShowRunDialog", "StartTaskManager" }),
 #endif
@@ -189,6 +189,7 @@ namespace Roda.MenuBar
                 case "Hibernate": return "M8,2 v12 M2.8,5 l10.4,6 M13.2,5 l-10.4,6";
                 case "Lock": return "M4,7.5 h8 v6 h-8 z M5.5,7.5 v-2.5 a2.5,2.5 0 0 1 5,0 v2.5";
                 case "LogOff": return "M8,8 a3,3 0 1 0 -0.01,0 z M2.5,14 a5.5,5 0 0 1 11,0";
+                case "SwitchUser": return "M5.5,7 a2.2,2.2 0 1 0 -0.01,0 z M1.5,13.5 a4,4 0 0 1 8,0 M11.5,6 a2,2 0 1 0 -0.01,0 z M10.5,10 a3.5,3.5 0 0 1 4,3.5";
                 case "Restart": return "M13.5,8 a5.5,5.5 0 1 1 -1.6,-3.9 M12.2,1.6 v3 h-3";
                 case "ShutDown": return "M8,2 v6 M5,3.9 a5.3,5.3 0 1 0 6,0";
                 default: return null;
@@ -293,6 +294,7 @@ namespace Roda.MenuBar
                 case "Hibernate": return "Hibernate";
                 case "Lock": return "Lock";
                 case "LogOff": return "Sign out";
+                case "SwitchUser": return "Switch user";
                 case "Restart": return "Restart";
                 case "ShutDown": return "Shut down";
                 case "ExitRoda": return "Exit Roda";

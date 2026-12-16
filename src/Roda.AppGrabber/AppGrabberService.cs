@@ -583,6 +583,9 @@ namespace Roda.AppGrabber
                         link.GetPath(builder, 260, out ManagedShell.ShellFolders.Structs.WIN32_FIND_DATA pfd, ManagedShell.ShellFolders.Enums.SLGP_FLAGS.SLGP_RAWPATH);
 
                         target = builder.ToString();
+                        // 883: an advertised (Windows Installer) shortcut names no program file of its own
+                        if (string.IsNullOrEmpty(target) || !File.Exists(target) || !ExecutableExtensions.Contains(Path.GetExtension(target), StringComparer.OrdinalIgnoreCase))
+                            target = ResolveAdvertisedShortcut(filePath) ?? target;
                         // Roda addition (11 Dec 2026): for ProgramFilter
                         StringBuilder arguments = new StringBuilder(1024);
                         link.GetArguments(arguments, arguments.Capacity);
@@ -632,6 +635,25 @@ namespace Roda.AppGrabber
                 ShellLogger.Error($"AppGrabberService: Error creating ApplicationInfo object: {ex.Message}");
                 return null;
             }
+        }
+
+        [DllImport("msi.dll", CharSet = CharSet.Unicode)]
+        private static extern int MsiGetShortcutTarget(string shortcutPath, StringBuilder productCode, StringBuilder featureId, StringBuilder componentCode);
+
+        [DllImport("msi.dll", CharSet = CharSet.Unicode)]
+        private static extern int MsiGetComponentPath(string productCode, string componentCode, StringBuilder path, ref int pathLength);
+
+        /// <summary>883: the program file an advertised (Windows Installer) shortcut starts, or null when the shortcut is
+        /// not advertised or its program is not installed on this PC.</summary>
+        public static string ResolveAdvertisedShortcut(string shortcutPath)
+        {
+            var product = new StringBuilder(39);
+            var component = new StringBuilder(39);
+            if (MsiGetShortcutTarget(shortcutPath, product, null, component) != 0) return null;
+            int length = 260;
+            var path = new StringBuilder(length);
+            int state = MsiGetComponentPath(product.ToString(), component.ToString(), path, ref length);
+            return state == 3 || state == 4 ? path.ToString() : null;   // INSTALLSTATE_LOCAL, INSTALLSTATE_SOURCE
         }
 
         private List<ApplicationInfo> mergeLists(List<List<ApplicationInfo>> listOfApplicationLists)
