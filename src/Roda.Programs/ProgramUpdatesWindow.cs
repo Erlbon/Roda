@@ -17,9 +17,11 @@ using static Roda.Programs.ProgramsText;
 namespace Roda.Programs
 {
     /// <summary>
-    /// "Program updates" (opened from the action centre's alert): every program with an update waiting, with Update and
-    /// Hold on each, and Update all. A program linked to its package by its name only gets "Check..." instead of Update:
-    /// it is updated only after you confirm that it is that package. Held programs are listed below, with Unhold.
+    /// "Program updates" (opened from the action centre's alert): every program with an update waiting, in a box, with
+    /// Update on each, and Update all. Hold is not a button of its own (card 3094A, 14 Dec 2026): it sits under the caret
+    /// next to Update. A program linked to its package by its name only gets "Check..." instead of Update: it is updated
+    /// only after you confirm that it is that package. Held programs are listed in a second box, with Unhold. Chocolatey's
+    /// ".install" helper packages are folded into their program (one row, updated and held together).
     /// </summary>
     public sealed class ProgramUpdatesWindow : Window
     {
@@ -32,6 +34,7 @@ namespace Roda.Programs
         private readonly Button _checkAgain = new Button { Content = L("Check again"), MinWidth = 100, Margin = new Thickness(0, 0, 8, 0) };
         private readonly Button _close = new Button { Content = L("Close"), IsCancel = true, MinWidth = 80 };
         private ScanResult<PackageUpdate> _updates;
+        private IReadOnlyList<ProgramEntry> _known = Array.Empty<ProgramEntry>();
         private readonly Dictionary<PackageKey, TextBlock> _outcomes = new Dictionary<PackageKey, TextBlock>();
         private readonly RodaWheel _wheel = new RodaWheel { Margin = new Thickness(0, 9, 8, 0), VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed };   // 11 Dec 2026
         private bool _busy;
@@ -54,6 +57,7 @@ namespace Roda.Programs
             MaxHeight = SystemParameters.WorkArea.Height * 0.85;
             ResizeMode = ResizeMode.CanMinimize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            _known = RecommendedList.Read();
 
             _updateAll.Click += async (s, e) => await UpdateAllAsync();
             _checkAgain.Click += async (s, e) => await LoadAsync();
@@ -97,12 +101,14 @@ namespace Roda.Programs
         private static string Warnings(ScanResult<PackageUpdate> r) =>
             r.Warnings.Count == 0 ? "" : string.Join(Environment.NewLine, r.Warnings);
 
+        private IReadOnlyList<UpdateRow> Waiting => UpdateRows.Fold(_updates.Items.Where(u => u.HeldBy == null));
+
         private void Build()
         {
             _rows.Children.Clear();
             _outcomes.Clear();
-            List<PackageUpdate> waiting = _updates.Items.Where(u => u.HeldBy == null).ToList();
-            List<PackageUpdate> held = _updates.Items.Where(u => u.HeldBy != null).ToList();
+            IReadOnlyList<UpdateRow> waiting = Waiting;
+            IReadOnlyList<UpdateRow> held = UpdateRows.Fold(_updates.Items.Where(u => u.HeldBy != null));
 
             _summary.Text = waiting.Count == 0 ? L("Every program is up to date.")
                 : waiting.Count == 1 ? L("1 program has an update.")
@@ -110,27 +116,39 @@ namespace Roda.Programs
             if (ProgramsService.Instance.LastChecked is DateTime at)
                 _summary.Text += " " + F("Checked at {0:t}.", at);
 
-            foreach (PackageUpdate u in waiting) _rows.Children.Add(Row(u));
-            if (held.Count > 0)
-            {
-                _rows.Children.Add(new TextBlock { Text = L("Held back"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
-                foreach (PackageUpdate u in held) _rows.Children.Add(Row(u));
-            }
+            if (waiting.Count > 0) _rows.Children.Add(Box(L("Updates"), waiting));
+            if (held.Count > 0) _rows.Children.Add(Box(L("Held back"), held));
             ShowState();
         }
 
-        private FrameworkElement Row(PackageUpdate u)
+        /// <summary>A box like the Programs menu's: the heading in the accent colour, then one line per program.</summary>
+        private DecoBorder Box(string heading, IReadOnlyList<UpdateRow> rows)
         {
+            var frame = new DecoBorder { Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(8, 4, 8, 4), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1) };
+            frame.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+            frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            var stack = new StackPanel();
+            var title = new TextBlock { Text = heading, FontWeight = FontWeights.Bold, FontSize = 14, Margin = new Thickness(0, 0, 0, 3) };
+            title.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
+            stack.Children.Add(title);
+            foreach (UpdateRow r in rows) stack.Children.Add(Row(r));
+            frame.Child = stack;
+            return frame;
+        }
+
+        private FrameworkElement Row(UpdateRow row)
+        {
+            PackageUpdate u = row.Main;
             InstalledPackage p = u.Installed;
             var grid = new Grid { Margin = new Thickness(0, 3, 0, 3) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(240) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var name = new StackPanel();
-            name.Children.Add(new TextBlock { Text = p.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-            var detail = new TextBlock { Text = p.Key.Source + "/" + p.Key.Id, Opacity = 0.7, FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis };
-            name.Children.Add(detail);
+            name.Children.Add(new TextBlock { Text = UpdateRows.NiceName(p, _known), FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            var via = new TextBlock { Text = L(UpdateRows.Via(p.Key)), Opacity = 0.7, FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = p.Key.Source + "/" + p.Key.Id };
+            name.Children.Add(via);
             var outcome = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
             name.Children.Add(outcome);
             _outcomes[u.Key] = outcome;
@@ -145,15 +163,14 @@ namespace Roda.Programs
             if (u.HeldBy != null)
             {
                 buttons.Children.Add(new TextBlock { Text = u.HeldBy.Describe(), Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
-                buttons.Children.Add(Small(L("Unhold"), async () => { ProgramsService.Instance.Unhold(u.Key); await LoadAsync(); }));
+                buttons.Children.Add(Small(L("Unhold"), async () => { foreach (PackageUpdate each in row.All) ProgramsService.Instance.Unhold(each.Key); await LoadAsync(); }));
             }
             else
             {
-                if (p.Match == MatchConfidence.NameOnly)
-                    buttons.Children.Add(Small(L("Check..."), () => ConfirmAsync(u)));
-                else
-                    buttons.Children.Add(Small(L("Update"), () => UpdateAsync(new[] { u })));
-                buttons.Children.Add(HoldButton(u));
+                buttons.Children.Add(p.Match == MatchConfidence.NameOnly
+                    ? Small(L("Check..."), () => ConfirmAsync(u))
+                    : Small(L("Update"), () => UpdateAsync(new[] { row })));
+                buttons.Children.Add(Caret(row));
             }
             Grid.SetColumn(buttons, 2);
             grid.Children.Add(buttons);
@@ -167,19 +184,25 @@ namespace Roda.Programs
             return b;
         }
 
-        private Button HoldButton(PackageUpdate u)
+        /// <summary>The caret next to Update: Hold, in its three kinds, for the program and its folded helper packages.</summary>
+        private Button Caret(UpdateRow row)
         {
-            var b = new Button { Content = L("Hold") + " ▾", Margin = new Thickness(4, 0, 0, 0), MinWidth = 64 };
+            PackageUpdate u = row.Main;
+            var b = new Button { Content = "▾", Margin = new Thickness(1, 0, 0, 0), Padding = new Thickness(5, 1, 5, 1), ToolTip = L("Hold") };
             var menu = new ContextMenu();
-            void Add(string text, Hold hold)
+            void Add(string text, Func<PackageUpdate, Hold> hold)
             {
                 var item = new MenuItem { Header = text };
-                item.Click += async (s, e) => { ProgramsService.Instance.Hold(hold); await LoadAsync(); };
+                item.Click += async (s, e) =>
+                {
+                    foreach (PackageUpdate each in row.All) ProgramsService.Instance.Hold(hold(each));
+                    await LoadAsync();
+                };
                 menu.Items.Add(item);
             }
-            Add(F("Skip {0}", u.AvailableVersion), new Hold { Source = u.Key.Source, Id = u.Key.Id, Kind = HoldKind.SkipVersion, Version = u.AvailableVersion });
-            Add(L("Pause for 30 days"), new Hold { Source = u.Key.Source, Id = u.Key.Id, Kind = HoldKind.Until, Until = DateOnly.FromDateTime(DateTime.Today.AddDays(30)) });
-            Add(L("Hold until I unhold it"), new Hold { Source = u.Key.Source, Id = u.Key.Id, Kind = HoldKind.Always });
+            Add(F("Skip {0}", u.AvailableVersion), each => new Hold { Source = each.Key.Source, Id = each.Key.Id, Kind = HoldKind.SkipVersion, Version = each.AvailableVersion });
+            Add(L("Pause for 30 days"), each => new Hold { Source = each.Key.Source, Id = each.Key.Id, Kind = HoldKind.Until, Until = DateOnly.FromDateTime(DateTime.Today.AddDays(30)) });
+            Add(L("Hold until I unhold it"), each => new Hold { Source = each.Key.Source, Id = each.Key.Id, Kind = HoldKind.Always });
             b.ContextMenu = menu;
             b.Click += (s, e) => { if (_busy) return; menu.PlacementTarget = b; menu.IsOpen = true; };
             return b;
@@ -200,22 +223,25 @@ namespace Roda.Programs
         }
 
         private Task UpdateAllAsync() =>
-            UpdateAsync(_updates.Items.Where(u => u.HeldBy == null && u.Installed.Match != MatchConfidence.NameOnly).ToList());
+            UpdateAsync(Waiting.Where(r => r.Main.Installed.Match != MatchConfidence.NameOnly).ToList());
 
-        private async Task UpdateAsync(IReadOnlyList<PackageUpdate> updates)
+        private async Task UpdateAsync(IReadOnlyList<UpdateRow> rows)
         {
-            if (updates.Count == 0) return;
-            var results = new List<OperationResult>();
-            for (int i = 0; i < updates.Count; i++)
+            if (rows.Count == 0) return;
+            // the helper packages of a program go right after it, named after it; the row shows the program's own outcome
+            var ops = new List<ProgramOperation>();
+            var mainAt = new List<int>();
+            foreach (UpdateRow row in rows)
             {
-                PackageUpdate u = updates[i];
-                Busy(true, updates.Count == 1 ? F("Updating {0}...", u.Installed.Name) : F("Updating {0} ({1} of {2})...", u.Installed.Name, i + 1, updates.Count));
-                OperationResult r;
-                try { r = await ProgramsService.Instance.UpdateAsync(u); }
-                catch (Exception ex) { r = new OperationResult { Kind = OperationKind.Update, Source = u.Key.Source, Id = u.Key.Id, Outcome = OperationOutcome.Failed, Message = ex.Message }; }
-                results.Add(r);
-                ShowOutcome(u.Key, r);
+                string name = UpdateRows.NiceName(row.Main.Installed, _known);
+                mainAt.Add(ops.Count);
+                ops.Add(ProgramOperation.Update(row.Main, name));
+                ops.AddRange(row.Twins.Select(t => ProgramOperation.Update(t, F("{0} (helper package)", name))));
             }
+            Busy(true, rows.Count == 1 ? F("Updating {0}...", ops[0].Name) : F("Updating {0} programs...", rows.Count));
+            IReadOnlyList<OperationResult> all = await ProgramProgressWindow.RunAsync(L("Updating programs"), ops);
+            var results = mainAt.Select(i => all[i]).ToList();
+            for (int i = 0; i < rows.Count; i++) ShowOutcome(rows[i].Main.Key, results[i]);
 
             int done = results.Count(r => r.Succeeded), failed = results.Count - done;
             string summary = failed == 0 ? F("{0} updated.", done) : F("{0} updated, {1} not.", done, failed);
@@ -246,7 +272,7 @@ namespace Roda.Programs
 
         private void ShowState()
         {
-            int ready = _updates?.Items.Count(u => u.HeldBy == null && u.Installed.Match != MatchConfidence.NameOnly) ?? 0;
+            int ready = _updates == null ? 0 : Waiting.Count(r => r.Main.Installed.Match != MatchConfidence.NameOnly);
             _updateAll.Content = ready > 0 ? F("Update all ({0})", ready) : L("Update all");
             _updateAll.IsEnabled = !_busy && ready > 0;
             _checkAgain.IsEnabled = !_busy;

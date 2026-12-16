@@ -10,7 +10,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
              Loaded="UserControl_Loaded"
              Unloaded="UserControl_Unloaded">
-    <UserControl.Resources>
+    <UserControl.Resources><ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="RodaControls.xaml" /></ResourceDictionary.MergedDictionaries>
         <!-- 2881A (13 Dec 2026): 4 px cut-corner buttons in the theme's colours -->
         <Style x:Key="NetButton" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource ResourceKey=SearchResultText}" />
@@ -76,7 +77,7 @@
             <Setter Property="Foreground" Value="{DynamicResource ResourceKey=SearchTitleText}" />
             <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
         </Style>
-    </UserControl.Resources>
+    </ResourceDictionary></UserControl.Resources>
     <Menu Style="{StaticResource RodaMenuBarMainContainerStyle}">
         <MenuItem x:Name="NetworkMenuItem"
                   ItemContainerStyle="{StaticResource RodaMenuItemContainerStyle}"
@@ -147,6 +148,13 @@
                                Margin="15,8,15,0"
                                Foreground="{DynamicResource ResourceKey=SearchTitleText}"
                                FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
+                    <!-- 3139B (15 Dec 2026): airplane mode, a row with a switch -->
+                    <DockPanel Margin="15,8,15,0">
+                        <CheckBox Name="airplaneSwitch" DockPanel.Dock="Right" Style="{StaticResource RodaSwitch}" VerticalAlignment="Center"
+                                  Click="airplaneSwitch_Click" AutomationProperties.Name="Airplane mode" />
+                        <TextBlock Text="Airplane mode" VerticalAlignment="Center" Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                                   FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" ToolTip="Switch every radio off at once: Wi-Fi, Bluetooth and the rest" />
+                    </DockPanel>
                     <WrapPanel Margin="15,8,15,6">
                         <Button Name="btnRepair" Style="{StaticResource NetButton}" Content="Repair"
                                 ToolTip="Empty the DNS cache, renew the address, rejoin Wi-Fi, then check the internet again" Click="btnRepair_Click" />

@@ -536,16 +536,16 @@
                 </ControlTemplate>
             </ToggleButton.Template>
         </ToggleButton>
-        <!-- Roda addition (10 Dec 2026, Spoke-Capio slice 5): "Add recommended programs", left of Edit (desktop build;
+        <!-- Roda addition (10 Dec 2026, Spoke-Capio slice 5): "Install programs", left of Edit (desktop build;
              shown from code) -->
         <Button x:Name="btnAddPrograms" DockPanel.Dock="Right" Margin="0,6,6,4" Padding="13,3" VerticalAlignment="Center"
                 PreviewMouseLeftButtonDown="btnAddPrograms_PreviewMouseLeftButtonDown" FocusVisualStyle="{x:Null}" Cursor="Hand"
-                Visibility="Collapsed" ToolTip="Add recommended programs" AutomationProperties.Name="Add recommended programs">
+                Visibility="Collapsed" ToolTip="Install programs" AutomationProperties.Name="Install programs">
             <Button.Template>
                 <ControlTemplate TargetType="Button">
                     <deco:DecoBorder x:Name="bd" Padding="{TemplateBinding Padding}" CornerRadius="4" BorderThickness="1"
                             BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarRise}">
-                        <TextBlock x:Name="txt" Text="Add" Foreground="{DynamicResource RodaBarText}" />
+                        <TextBlock x:Name="txt" Text="Install programs" Foreground="{DynamicResource RodaBarText}" />
                     </deco:DecoBorder>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">

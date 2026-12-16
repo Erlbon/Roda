@@ -30,6 +30,8 @@
         <Geometry x:Key="IconHourglass">M6.5 3h11 M6.5 21h11 M7.5 3c0 5.5 9 5.5 9 9s-9 3.5-9 9 M16.5 3c0 5.5-9 5.5-9 9s9 3.5 9 9</Geometry>
         <Geometry x:Key="IconBellOff">M8.5 5.2a6 6 0 0 1 9.5 4.8v6 M6 11v6l-1.5 1.5h13 M10 21h4 M3 3l18 18</Geometry>
         <Geometry x:Key="IconBell">M6 17v-6a6 6 0 0 1 12 0v6l1.5 1.5h-15z M10 21h4</Geometry>
+        <Geometry x:Key="IconBellRinging">M6 17v-6a6 6 0 0 1 12 0v6l1.5 1.5h-15z M10 21h4 M3 8a9 9 0 0 1 2.5-4.5 M21 8a9 9 0 0 0-2.5-4.5</Geometry>
+        <Geometry x:Key="IconPresent">M3 4h18 M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4 M12 16v4 M9 20h6 M8 12l3-3 2 2 3-3</Geometry>
         <Geometry x:Key="IconPause">M9 6v12 M15 6v12</Geometry>
         <Geometry x:Key="IconPlay">M8 5.5l10.5 6.5-10.5 6.5z</Geometry>
         <Geometry x:Key="IconStop">M7 7h10v10H7z</Geometry>
@@ -240,6 +242,24 @@
 
         <!-- 8 Dec 2026: an alert's own action ("Switch W11PPI's panel off", "Restart Roda") as a real button: an outlined
              box that lights on hover. As amber link text it read as more of the message (Erlend, real-PC test). -->
+        <!-- 3140B (16 Dec 2026): an alert card's top line, a flat button that folds and opens the card -->
+        <Style x:Key="FoldRow" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="AlertActionButton" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource RodaBarAmber}"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -247,9 +267,9 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <deco:DecoBorder x:Name="bd" CornerRadius="4" BorderThickness="1" Padding="10,3,10,4"
+                        <deco:DecoBorder x:Name="bd" CornerRadius="3" BorderThickness="1" Padding="8,1,8,2"
                                 Background="Transparent" BorderBrush="{DynamicResource RodaBarAmber}">
-                            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="13"/>
+                            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="12"/>
                         </deco:DecoBorder>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -357,40 +377,31 @@
                                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-4,0" Visibility="Collapsed"/>
                     </Grid>
                 </Button>
-                <!-- Roda change (7 Dec 2026): do not disturb (1763) is a small button here, with its own icon (a bell
-                     struck through; the moon is Sleep's). Erlend: the card took "too much screen estate for a small
-                     function". Amber while on; the tooltip says why and what is held back. -->
-                <Button x:Name="DndButton" Style="{StaticResource StripButton}" Click="Dnd_Click">
+                <!-- 16 Dec 2026 (Erlend: "I want the alarm bell to have four different states that you choose on click"): the
+                     bell and the Do not disturb / Presenting button are one. A click opens a menu of Full Alert, Quiet Alert,
+                     Do not disturb and Presentation Mode, and Show alerts; the icon shows the level (Presentation Mode adds
+                     the red dot that blinks slowly, 3125C), the number under it counts the alerts showing. -->
+                <Button x:Name="RailAlerts" Style="{StaticResource StripButton}" Margin="0,4,0,0"
+                        Click="RailAlerts_Click" AutomationProperties.Name="Alerts">
                     <Button.ToolTip>
                         <StackPanel>
-                            <TextBlock Text="Do not disturb" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="DndTitle" FontWeight="SemiBold"/>
                             <TextBlock x:Name="DndStatus"/>
                         </StackPanel>
                     </Button.ToolTip>
-                    <Path x:Name="DndIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconBellOff}"/>
-                </Button>
-                <!-- 3055A (14 Dec 2026): by hand, an alert shows only as the dot on the menu bar's arrow, never as text. Amber while
-                     on, by hand or because Windows reports a presentation. -->
-                <Button x:Name="PresentingButton" Style="{StaticResource StripButton}" Click="Presenting_Click">
-                    <Button.ToolTip>
-                        <StackPanel>
-                            <TextBlock Text="Presenting" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="PresentingStatus"/>
-                        </StackPanel>
-                    </Button.ToolTip>
-                    <Path x:Name="PresentingIcon" Style="{StaticResource IconPath}" Data="M3 4h18 M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4 M12 16v4 M9 20h6 M8 12l3-3 2 2 3-3"/>
-                </Button>
-                <!-- 14 Dec 2026: named for screen readers (it had no name) -->
-                <Button x:Name="RailAlerts" Style="{StaticResource StripButton}" Margin="0,4,0,0"
-                        Click="RailAlerts_Click" ToolTip="Alerts" AutomationProperties.Name="Alerts">
                     <StackPanel>
-                        <Path Style="{StaticResource IconPath}" Data="{StaticResource IconBell}"/>
+                        <Grid>
+                            <Path x:Name="DndIcon" Style="{StaticResource IconPath}" Data="{StaticResource IconBell}"/>
+                            <Ellipse x:Name="PresentingDot" Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                     Margin="0,-1,-4,0" Visibility="Collapsed"/>
+                        </Grid>
                         <TextBlock x:Name="RailAlertCount" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" HorizontalAlignment="Center"
                                    Foreground="{DynamicResource RodaBarAmber}" Visibility="Collapsed"/>
                     </StackPanel>
                 </Button>
 
-                <!-- The foot: You, Window list, Show desktop, and power the last item, in the corner.
+                <!-- The foot: You, and power the last item, in the corner. The window list and Show desktop left the rail
+                     (16 Dec 2026, Erlend: the list "is just an alt-tab alternative"; Show desktop is a right-click on the desktop button).
                      12 Dec 2026 (Erlend, A): You and power are only here, open or closed; the content's card with them is gone.
                      You opens the account's settings, as the card did. -->
                 <Button x:Name="RailUser" Style="{StaticResource StripButton}" Margin="0,2,0,0" Click="User_Click">
@@ -401,20 +412,9 @@
                         <Rectangle x:Name="RailUserPicture" RadiusX="7" RadiusY="7" Visibility="Collapsed"/>
                     </Grid>
                 </Button>
-                <Button Style="{StaticResource StripButton}" Margin="0,2,0,0" Tag="WindowList" Click="Power_Click"
-                        ToolTip="Every open window, with full titles.">
-                    <Path Style="{StaticResource IconPath}" Data="M3,6 h18 M3,12 h18 M3,18 h18"/>
-                </Button>
-                <Button Style="{StaticResource StripButton}" Margin="0,2,0,0" Tag="ShowDesktop" Click="Power_Click"
-                        ToolTip="Minimise every window; click again to bring them back.">
-                    <!-- the window bar's IconDesktop and IconList, from their 16 grid to this 24 one -->
-                    <Path Style="{StaticResource IconPath}" Data="M1.5,3 h21 v13.5 h-21 z M7.5,21 h9 M12,16.5 v4.5"/>
-                </Button>
-                <Button x:Name="RailPower" Style="{StaticResource StripButton}" Margin="0,2,0,6"
-                        Click="RailPower_Click" ToolTip="Lock, sleep, sign out, restart or shut down">
-                    <!-- Icon.ShutDown is drawn at 28 px; scaled to the rail's 22, not cut off -->
-                    <Viewbox Width="22" Height="22"><ContentControl ContentTemplate="{DynamicResource Icon.ShutDown}" Focusable="False"/></Viewbox>
-                </Button>
+                <!-- 3123B, 3129B (15 Dec 2026): power is the window in the screen's corner (CornerPower); this cell keeps its
+                     room, and is empty when the panel is open and the rail has slid left -->
+                <Border Height="48"/>
             </local:RailPanel>
 
         <Border Grid.Column="1" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1,0,0,0">
@@ -425,6 +425,7 @@
                 <RowDefinition Height="Auto"/>   <!-- do not disturb -->
                 <RowDefinition Height="Auto"/>   <!-- timers, stopwatch, alarms (1922A) -->
                 <RowDefinition Height="*"/>      <!-- alerts or history -->
+                <RowDefinition Height="Auto"/>   <!-- the bottom line: Sleep and Sign out (3122D) -->
             </Grid.RowDefinitions>
 
             <!-- 3. Do not disturb (1763): moved into the row above as a button (7 Dec 2026) -->
@@ -471,15 +472,13 @@
                             <ContentControl x:Name="BlockFace" DockPanel.Dock="Left" VerticalAlignment="Center" Focusable="False"
                                             Visibility="Collapsed"/>
                             <TextBlock x:Name="BlockDate" DockPanel.Dock="Left" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="BlockWeek" Margin="8,2,8,0" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource RodaBarMuted}"/>
                         </DockPanel>
                         <!-- 10 Dec 2026 (2638A): how far the working day has come, under the top line, folded or open -->
                         <Grid x:Name="BlockWorkTrack" Visibility="Collapsed" Height="2">
                             <Rectangle x:Name="BlockWorkLine" HorizontalAlignment="Left" Height="2" RadiusX="1" RadiusY="1"
                                        Opacity="0.55" Fill="{DynamicResource RodaBarText}"/>
                         </Grid>
-                        <Grid x:Name="BlockBody" Height="212"/>
+                        <Grid x:Name="BlockBody" Height="196"/>
                     </StackPanel>
                 </deco:DecoBorder>
                 <StackPanel x:Name="LiveCards"/>
@@ -522,28 +521,57 @@
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <deco:DecoBorder Grid.Column="0" Background="{Binding Stripe}" CornerRadius="5,0,0,5"/>
-                                            <StackPanel Grid.Column="1" Margin="10,8,10,8">
-                                                <DockPanel Margin="0,0,30,0">
-                                                    <TextBlock Text="{Binding Source}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"/>
-                                                    <TextBlock Text="{Binding Badge}" Foreground="{DynamicResource RodaBarAmber}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="8,0,0,0"/>
-                                                </DockPanel>
-                                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource RodaBarText}" FontSize="14" TextWrapping="Wrap" Margin="0,0,30,0"/>
-                                                <TextBlock Text="{Binding Message}" Foreground="{DynamicResource RodaBarMuted}" FontSize="12" TextWrapping="Wrap"
-                                                           Visibility="{Binding MessageVisibility}"/>
-                                                <TextBlock Text="{Binding When}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,4,0,0"/>
-                                                <!-- 1877B (6 Dec 2026): the alert's own button, such as "Restart Roda"; 2744A (11 Dec 2026): a
-                                                     second one beside it for an offer's other answer, "Not now". 14 Dec 2026: across the
-                                                     card's full width; the second goes under the first only when both still do not fit -->
-                                                <WrapPanel Orientation="Horizontal" Margin="0,6,0,-4" Visibility="{Binding ButtonsVisibility}">
-                                                    <Button Style="{StaticResource AlertActionButton}" HorizontalAlignment="Left" Margin="0,0,8,6"
-                                                            Content="{Binding ActionText}" Tag="{Binding Id}" Click="AlertAction_Click"
-                                                            Visibility="{Binding ActionVisibility}"/>
-                                                    <Button Style="{StaticResource AlertActionButton}" HorizontalAlignment="Left" Margin="0,0,0,6"
-                                                            Content="{Binding SecondText}" Tag="{Binding Id}" Click="AlertSecond_Click"
-                                                            Visibility="{Binding SecondVisibility}"/>
-                                                </WrapPanel>
+                                            <!-- 3140B, 3141A (16 Dec 2026): the top line, the time and the headline, folds the card to that
+                                                 line; open, the message, then one foot line: the category at the left, the buttons smaller
+                                                 and at the right ("Not now" before the alert's own button) -->
+                                            <StackPanel Grid.Column="1" Margin="4,0,8,0">
+                                                <Button Style="{StaticResource FoldRow}" Tag="{Binding Id}" Click="Fold_Click" Height="30" Padding="0,0,30,0">
+                                                    <DockPanel LastChildFill="True">
+                                                        <Path DockPanel.Dock="Left" Width="10" Height="12" Margin="4,0,6,0" Data="M2,4 L6,8 L10,4" Stretch="None"
+                                                              Stroke="{DynamicResource RodaBarMuted}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                              StrokeLineJoin="Round" RenderTransformOrigin="0.5,0.5">
+                                                            <Path.Style>
+                                                                <Style TargetType="Path">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsOpen}" Value="False">
+                                                                            <Setter Property="RenderTransform">
+                                                                                <Setter.Value><RotateTransform Angle="-90"/></Setter.Value>
+                                                                            </Setter>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Path.Style>
+                                                        </Path>
+                                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Time}" Foreground="{DynamicResource RodaBarMuted}" FontSize="12"
+                                                                   FontFamily="{DynamicResource SmallFontFamily}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                        <TextBlock Text="{Binding Title}" Foreground="{DynamicResource RodaBarText}" FontSize="14" FontWeight="SemiBold"
+                                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                    </DockPanel>
+                                                </Button>
+                                                <StackPanel Margin="26,0,0,6" Visibility="{Binding OpenVisibility}">
+                                                    <TextBlock Text="{Binding Message}" Foreground="{DynamicResource RodaBarMuted}" FontSize="12" TextWrapping="Wrap"
+                                                               Margin="0,0,0,4" Visibility="{Binding MessageVisibility}"/>
+                                                    <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"
+                                                               Margin="0,0,0,4" Visibility="{Binding DetailVisibility}"/>
+                                                    <DockPanel LastChildFill="True">
+                                                        <!-- 1877B (6 Dec 2026): the alert's own button, such as "Restart Roda"; 2744A (11 Dec 2026): a
+                                                             second one beside it for an offer's other answer, "Not now" -->
+                                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom" Visibility="{Binding ButtonsVisibility}">
+                                                            <Button Style="{StaticResource AlertActionButton}" Margin="6,0,0,0"
+                                                                    Content="{Binding SecondText}" Tag="{Binding Id}" Click="AlertSecond_Click"
+                                                                    Visibility="{Binding SecondVisibility}"/>
+                                                            <Button Style="{StaticResource AlertActionButton}" Margin="6,0,0,0"
+                                                                    Content="{Binding ActionText}" Tag="{Binding Id}" Click="AlertAction_Click"
+                                                                    Visibility="{Binding ActionVisibility}"/>
+                                                        </StackPanel>
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                                            <TextBlock Text="{Binding Source}" Foreground="{DynamicResource RodaBarMuted}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}"/>
+                                                            <TextBlock Text="{Binding Badge}" Foreground="{DynamicResource RodaBarAmber}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="8,0,0,0"/>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </StackPanel>
                                             </StackPanel>
-                                            <Button Grid.Column="1" Style="{StaticResource StripButton}" Width="30" Height="30" Margin="0,6,6,0"
+                                            <Button Grid.Column="1" Style="{StaticResource StripButton}" Width="30" Height="30" Margin="0,0,2,0"
                                                     HorizontalAlignment="Right" VerticalAlignment="Top"
                                                     Tag="{Binding Id}" Click="Dismiss_Click" ToolTip="Dismiss" Visibility="{Binding DismissVisibility}">
                                                 <Path Style="{StaticResource IconPath}" Data="{StaticResource IconClose}" Width="14" Height="14"/>
@@ -556,6 +584,35 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
+
+            <!-- 3122D (15 Dec 2026): the bottom line, open panel only, four plates as in the rail's first version, the word under the icon: Sleep (Roda says when this PC cannot sleep and
+                 offers Hibernate, SystemPower.SleepOrExplain), Sign out, Restart and Shut down. The right 60 DIP are power's corner (CornerPower). -->
+            <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,64,6">
+                <Button Style="{StaticResource StripButton}" Width="80" Height="46" Tag="Sleep" Click="Power_Click" ToolTip="Sleep">
+                    <StackPanel>
+                        <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.Sleep}" Focusable="False"/></Viewbox>
+                        <TextBlock Text="Sleep" FontSize="12" Margin="0,2,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource StripButton}" Width="80" Height="46" Tag="LogOff" Click="Power_Click" ToolTip="Sign out">
+                    <StackPanel>
+                        <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.SignOut}" Focusable="False"/></Viewbox>
+                        <TextBlock Text="Sign out" FontSize="12" Margin="0,2,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource StripButton}" Width="80" Height="46" Tag="Restart" Click="Power_Click" ToolTip="Restart">
+                    <StackPanel>
+                        <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.Restart}" Focusable="False"/></Viewbox>
+                        <TextBlock Text="Restart" FontSize="12" Margin="0,2,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource StripButton}" Width="80" Height="46" Tag="ShutDown" Click="Power_Click" ToolTip="Shut down">
+                    <StackPanel>
+                        <Viewbox Width="18" Height="18"><ContentControl ContentTemplate="{DynamicResource Icon.ShutDown}" Focusable="False"/></Viewbox>
+                        <TextBlock Text="Shut down" FontSize="12" Margin="0,2,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
         </Grid>
         </Border>
         </Grid>

@@ -61,10 +61,58 @@ namespace Roda.ActionCentre.Tests
         {
             Assert.Equal(new[]
             {
-                BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard, BarObject.Mouse,
-                BarObject.Clipboard, BarObject.Search, BarObject.Camera, BarObject.Tray,
-                BarObject.LightDark, BarObject.Timers, BarObject.Dnd, BarObject.Presenting
+                BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
+                BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
+                BarObject.Tray,
+                BarObject.Dnd, BarObject.Presenting
             }, Placements.All);
+        }
+
+        [Fact]
+        public void Rail_showsTheFourGroupsInOrder_evenFromAnOldSavedOrder()
+        {
+            // an order saved before the groups (13 Dec) put Dnd first and the Wi-Fi last: the groups still come in their order
+            var p = Placements.Parse("Order=Dnd,Tray,Camera,WiFi");
+            RailGroup[] groups = p.In(BarPlace.Panel).Select(Placements.GroupOf).ToArray();
+            Assert.Equal(groups.OrderBy(g => g), groups);
+            Assert.Equal(new[] { RailGroup.Hardware, RailGroup.Windows, RailGroup.Tray, RailGroup.State }, groups.Distinct());
+            Assert.Equal(BarObject.WiFi, p.In(BarPlace.Panel).First());
+            Assert.Equal(RailGroup.Hardware, Placements.GroupOf(BarObject.Keyboard));   // 16 Dec 2026: with Bluetooth and Volume
+        }
+
+        [Fact]
+        public void Reordering_staysInsideTheItemsGroup()
+        {
+            var p = new Placements();
+            Assert.True(p.MoveBefore(BarObject.Camera, BarObject.LightDark));   // same group: moves
+            Assert.Equal(BarObject.Camera, p.In(BarPlace.Panel).First(o => Placements.GroupOf(o) == RailGroup.Windows));
+
+            // dropped before an item of another group, the Wi-Fi stays a hardware item, last of its group
+            p.MoveBefore(BarObject.WiFi, BarObject.Search);
+            BarObject[] hardware = p.In(BarPlace.Panel).Where(o => Placements.GroupOf(o) == RailGroup.Hardware).ToArray();
+            Assert.Equal(BarObject.WiFi, hardware.Last());
+            Assert.Equal(BarObject.Volume, hardware.First());
+        }
+
+        [Fact]
+        public void StateButton_levelsAreFullQuietDoNotDisturbPresenting()
+        {
+            Assert.Equal(StateLevel.QuietAlert, StateButton.LevelOf(new DndState()));
+            Assert.Equal(StateLevel.FullAlert, StateButton.LevelOf(new DndState { Full = true }));
+            Assert.Equal(StateLevel.DoNotDisturb, StateButton.LevelOf(new DndState { Manual = true, Full = true }));
+            Assert.Equal(StateLevel.DoNotDisturb, StateButton.LevelOf(new DndState { Fullscreen = true }));
+            Assert.Equal(StateLevel.Presenting, StateButton.LevelOf(new DndState { Manual = true, Presenting = true }));
+        }
+
+        [Fact]
+        public void FullAlert_toastsANewAlert_QuietAlertDoesNot()
+        {
+            var alert = new Alert { Colour = AlertColour.Blue, Urgency = AlertUrgency.Normal };
+            Assert.Equal(AlertDecision.ShowAndToast, DndPolicy.Decide(alert, new DndState { Full = true }));
+            Assert.Equal(AlertDecision.Show, DndPolicy.Decide(alert, new DndState()));
+            Assert.Equal(AlertDecision.Hold, DndPolicy.Decide(alert, new DndState { Full = true, Manual = true }));
+            Assert.Equal(AlertDecision.Hold, DndPolicy.Decide(alert, new DndState { Full = true, Presenting = true }));
+            Assert.False(DndPolicy.Holds(AlertDecision.ShowAndToast));
         }
 
         [Fact]
@@ -112,9 +160,10 @@ namespace Roda.ActionCentre.Tests
             var p = Placements.Parse("Volume=MenuBar;LightDark=MenuBar");
             Assert.Equal(new[]
             {
-                BarObject.WiFi, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard, BarObject.Mouse,
-                BarObject.Clipboard, BarObject.Search, BarObject.Camera, BarObject.Tray,
-                BarObject.Timers, BarObject.Dnd, BarObject.Presenting
+                BarObject.WiFi, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
+                BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
+                BarObject.Tray,
+                BarObject.Dnd, BarObject.Presenting
             }, p.In(BarPlace.Panel));
             Assert.Equal(new[] { BarObject.Volume, BarObject.LightDark }, p.In(BarPlace.MenuBar));
         }
@@ -143,15 +192,15 @@ namespace Roda.ActionCentre.Tests
         public void MoveBefore_reordersTheRail_andRoundTripsWithThePlaces()
         {
             var p = new Placements();
-            Assert.True(p.MoveBefore(BarObject.Tray, BarObject.WiFi));
-            Assert.True(p.MoveBefore(BarObject.WiFi, null));   // last
+            Assert.True(p.MoveBefore(BarObject.Battery, BarObject.WiFi));
+            Assert.True(p.MoveBefore(BarObject.WiFi, null));   // last of its group
             Assert.False(p.MoveBefore(BarObject.WiFi, null));  // already last
             p.Move(BarObject.Volume, BarPlace.MenuBar);
 
             var back = Placements.Parse(p.ToString());
             Assert.Equal(p.In(BarPlace.Panel), back.In(BarPlace.Panel));
-            Assert.Equal(BarObject.Tray, back.In(BarPlace.Panel).First());
-            Assert.Equal(BarObject.WiFi, back.In(BarPlace.Panel).Last());
+            Assert.Equal(BarObject.Battery, back.In(BarPlace.Panel).First());
+            Assert.Equal(BarObject.WiFi, back.In(BarPlace.Panel).Last(o => Placements.GroupOf(o) == RailGroup.Hardware));
             Assert.True(back.IsInMenuBar(BarObject.Volume));
         }
 
@@ -163,7 +212,8 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal("Volume=MenuBar", Placements.Parse("Volume=MenuBar").ToString());
             var p = Placements.Parse("Order=Dnd,Dnd,7,Nothing,Camera");
             var order = p.In(BarPlace.Panel).ToList();
-            Assert.Equal(new[] { BarObject.Dnd, BarObject.Camera }, order.Take(2));
+            Assert.True(order.IndexOf(BarObject.Camera) >= 0 && order.IndexOf(BarObject.Dnd) > order.IndexOf(BarObject.Camera));   // each in its own group
+            Assert.Equal(BarObject.Camera, order.First(o => Placements.GroupOf(o) == RailGroup.Windows));
             Assert.Equal(Placements.All.Length, order.Distinct().Count());
             Assert.Equal(order.Count, Placements.All.Length);
         }

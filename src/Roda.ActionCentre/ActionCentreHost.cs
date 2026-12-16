@@ -53,7 +53,7 @@ namespace Roda.ActionCentre
         private ActionCentreHost(IActionCentreOptions options, Action<string> runCommand, Func<BarObject, UIElement> createObject, ShellManager shell)
         {
             _options = options;
-            _edges = new EdgeStripSet(shell, PanelSide.Right, "Action centre", restWidthDip: Roda.Common.StatusColumn.RailWidth);
+            _edges = new EdgeStripSet(shell, PanelSide.Right, "Action centre", restWidthDip: Roda.Common.StatusColumn.RailWidth + Roda.Common.StatusColumn.EdgeGap);
             _runCommand = runCommand;
             _createObject = createObject;
             Placements = Placements.Parse(options.Placements);
@@ -119,6 +119,23 @@ namespace Roda.ActionCentre
             Center.SetPresenting(PresentingByHand || PresentingByWindows);
         }
 
+        /// <summary>The rail's bell (16 Dec 2026): the level picked in its menu. Presenting is the stricter level, so Do not
+        /// disturb by hand goes off when Presenting goes on; Full and Quiet Alert are the two ways of being off both.</summary>
+        public void ChooseLevel(StateLevel level)
+        {
+            switch (level)
+            {
+                case StateLevel.DoNotDisturb: SetPresenting(false); SetDoNotDisturb(true); break;
+                case StateLevel.Presenting: SetDoNotDisturb(false); SetPresenting(true); break;
+                default:
+                    _options.FullAlert = level == StateLevel.FullAlert;
+                    Center.SetFullAlert(_options.FullAlert);
+                    SetDoNotDisturb(false);
+                    SetPresenting(false);
+                    break;
+            }
+        }
+
         /// <summary>Runs a Roda command by identifier (2553A: the menu bar's light/dark button, "SwitchLightDark").</summary>
         public void RunCommand(string id) => _runCommand?.Invoke(id);
 
@@ -147,6 +164,10 @@ namespace Roda.ActionCentre
         private void Begin()
         {
             Center.SetManualDnd(_options.DoNotDisturb);
+            Center.SetFullAlert(_options.FullAlert);
+            // 2837: before Program posts "Roda started again after an error", which then sits above them
+            Center.PersistErrorAlerts(System.IO.Path.Combine(Roda.Common.RodaPaths.DataFolder, "error-alerts.json"),
+                () => Roda.Common.WhatHappened.OpenOrFolder(Roda.Common.RodaPaths.LogsFolder));
             _panel = new PanelWindow(Center, _options);
             // 13 Dec 2026: the panel stays as it is; the rail is always there, and closing it on Window list or Show
             // desktop was "inexplicable" (Erlend). Confirmation dialogs open in the screen's middle, clear of the panel.
@@ -187,7 +208,7 @@ namespace Roda.ActionCentre
             CloseStrips();
         }
 
-        private void BuildStrips() => _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip);
+        private void BuildStrips() => _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip + Roda.Common.StatusColumn.EdgeGap);
 
         private void CloseStrips() => _edges.Close();
 
@@ -208,7 +229,7 @@ namespace Roda.ActionCentre
         private void OnPinChanged()
         {
             if (_edges.Current == null) return;
-            _edges.SetPinned(_options.Pinned, PanelWindow.PanelWidthDip);
+            _edges.SetPinned(_options.Pinned, PanelWindow.PanelWidthDip + Roda.Common.StatusColumn.EdgeGap);
             _panel.Dispatcher.BeginInvoke(new Action(() => _panel?.MoveTo(Target())), DispatcherPriority.Background);
         }
 

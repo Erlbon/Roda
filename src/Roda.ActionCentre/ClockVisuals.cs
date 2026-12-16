@@ -342,11 +342,11 @@ namespace Roda.ActionCentre
 
             for (int c = 0; c < 8; c++)
                 _days.ColumnDefinitions.Add(new ColumnDefinition { Width = inPanel ? (c == 0 ? new GridLength(34) : new GridLength(1, GridUnitType.Star)) : new GridLength(c == 0 ? 30 : 28) });
-            for (int r = 0; r < 7; r++) _days.RowDefinitions.Add(new RowDefinition { Height = new GridLength(r == 0 ? 18 : (inPanel ? 24 : 22)) });
+            for (int r = 0; r < 7; r++) _days.RowDefinitions.Add(new RowDefinition { Height = new GridLength(r == 0 ? 18 : 22) });
             Children.Add(_days);
             if (inPanel)
             {
-                _dayLine = new TextBlock { FontSize = 12, Margin = new Thickness(0, 4, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+                _dayLine = new TextBlock { FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
                 _dayLine.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                 Children.Add(_dayLine);
             }
@@ -370,7 +370,7 @@ namespace Roda.ActionCentre
             _month = new DateTime(anyDayOfMonth.Year, anyDayOfMonth.Month, 1);
             _title.Text = ClockCalendars.GregorianMonth(_month.Month) + " " + _month.Year;
             _days.Children.Clear();
-            if (_dayLine != null) _dayLine.Text = "";
+            if (_dayLine != null) { _dayLine.Text = ""; _dayLine.Visibility = Visibility.Collapsed; }   // room only once a day is picked
 
             Add(new TextBlock { Text = "Wk", Opacity = 0.55, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center }, 0, 0);
             for (int i = 0; i < 7; i++)
@@ -441,6 +441,7 @@ namespace Roda.ActionCentre
                 cell.MouseLeftButtonUp += (s, e) =>
                 {
                     _dayLine.Text = StatusClock.DayLine(d, holiday, named) ?? d.ToString("ddd d MMM", System.Globalization.CultureInfo.InvariantCulture);
+                    _dayLine.Visibility = Visibility.Visible;
                     e.Handled = true;
                 };
             }

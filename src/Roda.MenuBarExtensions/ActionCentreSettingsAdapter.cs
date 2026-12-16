@@ -45,6 +45,12 @@ namespace Roda.MenuBarExtensions
             set => _settings.ActionCentreDoNotDisturb = value;
         }
 
+        public bool FullAlert
+        {
+            get => _settings.ActionCentreFullAlert;
+            set => _settings.ActionCentreFullAlert = value;
+        }
+
         public string Placements
         {
             get => _settings.ActionCentrePlacements;

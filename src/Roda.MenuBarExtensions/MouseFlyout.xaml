@@ -1,0 +1,59 @@
+<!-- Roda addition (13 Dec 2026, 2891B, 2892A), split out on 15 Dec 2026 (3135B). Licensed under the Apache License 2.0.
+     The pop-up of the mouse and keyboard item: each device's battery, speed, free-spinning wheel and computer (LogitechDevices).
+     MouseMenu makes one ring on the bar for each device; a mouse ring opens this. The desktop build only. -->
+<UserControl x:Class="Roda.MenuBarExtensions.MouseFlyout"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common">
+    <UserControl.Resources><ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="RodaControls.xaml" /></ResourceDictionary.MergedDictionaries>
+        <!-- which computer: raised keys with cut corners; the current one pushed in -->
+        <Style x:Key="ComputerButton" TargetType="Button">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource SearchResultText}" />
+            <Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <deco:DecoBorder x:Name="bd" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource SearchResultSubtext}"
+                                         Background="{DynamicResource MenuHeaderButtonRaised}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </deco:DecoBorder>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="current">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource MenuHeaderButtonSunken}" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </ResourceDictionary></UserControl.Resources>
+            <DockPanel Width="340">
+                <StackPanel DockPanel.Dock="Top" Background="{DynamicResource ResourceKey=SearchTitleBackground}">
+                    <TextBlock Margin="15,12,15,10"
+                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                               FontSize="{DynamicResource ResourceKey=LargeFontSize}"
+                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                               Text="Mouse and keyboard" />
+                </StackPanel>
+                <!-- while Logitech's own program drives the devices: say so, with the one button that hands them to Roda -->
+                <StackPanel x:Name="ownerNote" DockPanel.Dock="Bottom" Visibility="Collapsed"
+                            Background="{DynamicResource ResourceKey=SearchTitleBackground}">
+                    <TextBlock x:Name="ownerText" Margin="15,10,15,6" TextWrapping="Wrap"
+                               Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}" />
+                    <Button x:Name="takeOverButton" Margin="15,0,15,12" HorizontalAlignment="Left" Padding="12,4"
+                            Content="Let Roda look after them" Click="TakeOver_Click" />
+                </StackPanel>
+                <StackPanel x:Name="deviceList" Background="{DynamicResource ResourceKey=SearchResultBackground1}" />
+            </DockPanel>
+</UserControl>

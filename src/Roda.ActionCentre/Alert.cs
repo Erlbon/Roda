@@ -19,6 +19,8 @@ namespace Roda.ActionCentre
     {
         /// <summary>It sits in the panel as normal.</summary>
         Show,
+        /// <summary>It sits in the panel as normal, and a small toast is shown (Full Alert).</summary>
+        ShowAndToast,
         /// <summary>It is held back (in the list, marked held, until do not disturb ends).</summary>
         Hold,
         /// <summary>It is held in the panel, and a small toast is shown (urgent alert over a fullscreen app, 1774).</summary>

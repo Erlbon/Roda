@@ -14,7 +14,18 @@ namespace Roda.ActionCentre
         public Visibility MessageVisibility => string.IsNullOrEmpty(Message) ? Visibility.Collapsed : Visibility.Visible;
         public Brush Stripe { get; set; }
         public string Badge { get; set; }
-        public string When { get; set; }
+        /// <summary>The time on the card's top line (3140B, 16 Dec 2026).</summary>
+        public string Time { get; set; }
+        /// <summary>When it expires, or ended: under the message, only when there is something to say.</summary>
+        public string Detail { get; set; }
+        public Visibility DetailVisibility => string.IsNullOrEmpty(Detail) ? Visibility.Collapsed : Visibility.Visible;
+        /// <summary>Open: the message, the category and the buttons show under the top line. Folded: only the top line.</summary>
+        public bool IsOpen { get; set; } = true;
+        public Visibility OpenVisibility => IsOpen ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <summary>3140B: an urgent alert (or a red one) starts open, the others start folded; the history is shown open.</summary>
+        public static bool StartsOpen(Alert a) => a.Urgency == AlertUrgency.Urgent || a.Colour == AlertColour.Red;
+
         public double Opacity { get; set; } = 1;
         public Visibility DismissVisibility { get; set; } = Visibility.Visible;
         /// <summary>The alert's own button (1877B: "Restart Roda"), active alerts only.</summary>
@@ -29,7 +40,7 @@ namespace Roda.ActionCentre
         private static readonly Brush Neutral = Frozen("#FF9AA4B5");
         private static readonly Brush Green = Frozen("#FF4FBF8A");
         private static readonly Brush Yellow = Frozen("#FFF2D14B");
-        private static readonly Brush Red = Frozen("#FFE5534B");
+        internal static readonly Brush Red =Frozen("#FFE5534B");
         private static readonly Brush Blue = Frozen("#FF4DA3FF");
 
         private static Brush Frozen(string hex)
@@ -64,15 +75,17 @@ namespace Roda.ActionCentre
 
         private static string T(string english) => string.IsNullOrEmpty(english) ? english : (Translate?.Invoke(english) ?? english);
 
-        public static AlertItem FromActive(Alert a, DateTime now)
+        /// <param name="open">The reader's own choice for this alert while the panel has been open (3141A: forgotten when
+        /// it closes); null = the starting rule.</param>
+        public static AlertItem FromActive(Alert a, DateTime now, bool? open = null)
         {
             string badge = a.Held ? "Held (do not disturb)" : (a.Urgency == AlertUrgency.Urgent ? "Urgent" : null);
-            string when = FormatTime(a.Created, now);
-            if (a.ExpiresAt.HasValue) when += $"   {T("expires")} {FormatTime(a.ExpiresAt.Value, now)}";
             return new AlertItem
             {
                 Id = a.Id, Source = T(a.Source), Title = T(a.Title), Message = T(a.Message),
-                Stripe = ColourBrush(a.Colour), Badge = T(badge), When = when, Opacity = a.Held ? 0.55 : 1,
+                IsOpen = open ?? StartsOpen(a),
+                Detail = a.ExpiresAt.HasValue ? $"{T("expires")} {FormatTime(a.ExpiresAt.Value, now)}" : null,
+                Stripe = ColourBrush(a.Colour), Badge = T(badge), Time = FormatTime(a.Created, now), Opacity = a.Held ? 0.55 : 1,
                 ActionText = a.Act != null ? T(a.ActionText) : null,
                 SecondText = a.SecondAct != null ? T(a.SecondText) : null
             };
@@ -85,7 +98,7 @@ namespace Roda.ActionCentre
                 Id = h.Alert.Id, Source = T(h.Alert.Source), Title = T(h.Alert.Title), Message = T(h.Alert.Message),
                 Stripe = ColourBrush(h.Alert.Colour),
                 Badge = T(h.Reason == AlertEndReason.Expired ? "Expired" : "Dismissed"),
-                When = $"{FormatTime(h.Alert.Created, now)}   {T("ended")} {FormatTime(h.Ended, now)}",
+                Time = FormatTime(h.Alert.Created, now), Detail = $"{T("ended")} {FormatTime(h.Ended, now)}",
                 Opacity = 0.8, DismissVisibility = Visibility.Collapsed
             };
         }

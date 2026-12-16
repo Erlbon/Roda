@@ -15,7 +15,7 @@ namespace Roda.ActionCentre
     /// <summary>
     /// The rail: the status panel's left 60 DIP, always on screen from the top edge to the bottom edge (2788B). Icons
     /// only, stacked (2789C): the clock on the menu bar's line, the objects placed in the panel, the alerts; at the foot
-    /// You, Window list, Show desktop and power, power the last item, in the lower-right corner.
+    /// You, and power in the lower-right corner (the window list and Show desktop left the rail, 16 Dec 2026).
     /// </summary>
     public partial class PanelWindow
     {
@@ -57,10 +57,17 @@ namespace Roda.ActionCentre
             while (!ReferenceEquals(Rail.Children[start], RailAlerts)) Rail.Children.RemoveAt(start);
             Rail.Space = null;
             _railObjects.Clear();
+            _railItems.Clear();
+            int at = start;
+            RailGroup? lastGroup = null;
             void Add(UIElement item, BarObject o)
             {
-                Rail.Children.Insert(start + _railObjects.Count, item);
+                RailGroup group = Placements.GroupOf(o);
+                if (lastGroup != null && lastGroup != group) Rail.Children.Insert(at++, GroupLine());   // 3127A
+                lastGroup = group;
+                Rail.Children.Insert(at++, item);
                 _railObjects.Add(o);
+                _railItems.Add(item);
             }
             foreach (BarObject o in host.Placements.In(BarPlace.Panel))
             {
@@ -170,16 +177,31 @@ namespace Roda.ActionCentre
         /// <summary>The object of each item of the rail's middle (from <see cref="MiddleStart"/>), in the same order.</summary>
         private readonly List<BarObject> _railObjects = new List<BarObject>();
 
+        /// <summary>The element of each of <see cref="_railObjects"/>; the lines between the groups are not in it.</summary>
+        private readonly List<UIElement> _railItems = new List<UIElement>();
+
+        /// <summary>3127A (15 Dec 2026): the thin double line between two groups.</summary>
+        private static UIElement GroupLine()
+        {
+            var line = new Grid { Height = 7, Width = 30, Margin = new Thickness(0, 2, 0, 2), IsHitTestVisible = false };
+            foreach (VerticalAlignment edge in new[] { VerticalAlignment.Top, VerticalAlignment.Bottom })
+            {
+                var rule = new Rectangle { Height = 1, VerticalAlignment = edge };
+                rule.SetResourceReference(Shape.FillProperty, "RodaBarLine");
+                line.Children.Add(rule);
+            }
+            return line;
+        }
+
         /// <summary>Where a drop lands (13 Dec 2026, reordering in the rail): on the rail, just before the first item
         /// whose middle is below the pointer, or last; anywhere else in the panel, the item only moves in.</summary>
         private (bool inRail, BarObject? before) RailSpot(DragEventArgs e)
         {
             Point inRail = e.GetPosition(Rail);
             if (inRail.X < 0 || inRail.X > Rail.ActualWidth) return (false, null);
-            int start = MiddleStart;
             for (int i = 0; i < _railObjects.Count; i++)
             {
-                var child = (FrameworkElement)Rail.Children[start + i];
+                var child = (FrameworkElement)_railItems[i];
                 double middle = child.TranslatePoint(new Point(0, child.ActualHeight / 2), Rail).Y;
                 if (inRail.Y < middle) return (true, _railObjects[i]);
             }
@@ -195,7 +217,9 @@ namespace Roda.ActionCentre
             double line = Math.Max(24, (on.WorkingArea.Top - on.Bounds.Top) / scale);
             RailPin.Height = line;
             ContentTop.Height = line;
-            if (!_yielded) _corner.PlaceOn(on.Bounds, line, scale);
+            if (_yielded) return;
+            _corner.PlaceOn(on.Bounds, line, scale);
+            _power.PlaceOn(on.Bounds, scale);
         }
 
         /// <summary>Once a second (the host's slow timer): the time at the corner.</summary>
@@ -207,11 +231,90 @@ namespace Roda.ActionCentre
             int count = _center.Visible.Count;
             RailAlertCount.Text = count.ToString(CultureInfo.CurrentCulture);
             RailAlertCount.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            ShowBellLevel();
         }
 
-        /// <summary>The bell: opens the panel, or closes it; a pinned panel stays open with its pin, and shows the alerts
-        /// (14 Dec 2026: the bell closed it and dropped the pin).</summary>
+        private static readonly StateLevel[] BellLevels = { StateLevel.FullAlert, StateLevel.QuietAlert, StateLevel.DoNotDisturb, StateLevel.Presenting };
+
+        private static string LevelName(StateLevel level)
+        {
+            switch (level)
+            {
+                case StateLevel.FullAlert: return "Full Alert";
+                case StateLevel.QuietAlert: return "Quiet Alert";
+                case StateLevel.DoNotDisturb: return "Do not disturb";
+                default: return "Presentation Mode";
+            }
+        }
+
+        private string LevelText(StateLevel level)
+        {
+            switch (level)
+            {
+                case StateLevel.FullAlert: return "A new alert toasts as well";
+                case StateLevel.QuietAlert: return "Listed and counted, no toast";
+                case StateLevel.DoNotDisturb: return BarButtonItem.DndStatusText(_center);
+                default: return BarButtonItem.PresentingStatusText();
+            }
+        }
+
+        private Geometry LevelIcon(StateLevel level)
+        {
+            string key = level == StateLevel.FullAlert ? "IconBellRinging" : level == StateLevel.QuietAlert ? "IconBell"
+                : level == StateLevel.DoNotDisturb ? "IconBellOff" : "IconPresent";
+            return (Geometry)FindResource(key);
+        }
+
+        /// <summary>16 Dec 2026: the bell shows the level: ringing, plain, struck (amber), or Presentation Mode with the red dot.</summary>
+        private void ShowBellLevel()
+        {
+            StateLevel level = StateButton.LevelOf(_center.Dnd);
+            DndIcon.Data = LevelIcon(level);
+            DndTitle.Text = LevelName(level);
+            DndStatus.Text = LevelText(level);
+            Brush amber = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
+            DndIcon.Stroke = level == StateLevel.DoNotDisturb ? amber : (Brush)TryFindResource("RodaBarText");
+            PresentingDot.Fill = AlertItem.Red;
+            PresentingDot.Visibility = level == StateLevel.Presenting ? Visibility.Visible : Visibility.Collapsed;
+            if (level == StateLevel.Presenting) PresentingDot.BeginAnimation(OpacityProperty, SlowBlink);
+            else PresentingDot.BeginAnimation(OpacityProperty, null);
+        }
+
+        /// <summary>The bell opens a menu of the four levels, each with its icon and its text, the one now on ticked, and
+        /// "Show alerts" under a line (16 Dec 2026).</summary>
         private void RailAlerts_Click(object sender, RoutedEventArgs e)
+        {
+            StateLevel now = StateButton.LevelOf(_center.Dnd);
+            var menu = new ContextMenu();
+            foreach (StateLevel level in BellLevels)
+            {
+                var icon = new Path { Data = LevelIcon(level), StrokeThickness = 1.7, Width = 22, Height = 22, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 10, 0) };
+                icon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding("Foreground") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(MenuItem), 1) });
+                var words = new StackPanel();
+                words.Children.Add(new TextBlock { Text = LevelName(level), FontWeight = FontWeights.SemiBold });
+                words.Children.Add(new TextBlock { Text = LevelText(level), FontSize = 11, Opacity = 0.7 });
+                var tick = new TextBlock { Text = level == now ? "✓" : "", Width = 18, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                var row = new StackPanel { Orientation = Orientation.Horizontal, MinWidth = 250 };
+                row.Children.Add(icon);
+                row.Children.Add(words);
+                row.Children.Add(tick);
+                var item = new MenuItem { Header = row };
+                StateLevel picked = level;
+                item.Click += (s, args) => { ActionCentreHost.Instance?.ChooseLevel(picked); ShowAlertCount(); };
+                menu.Items.Add(item);
+            }
+            menu.Items.Add(new Separator());
+            int count = _center.Visible.Count;
+            var show = new MenuItem { Header = count > 0 ? $"Show alerts ({count})" : "Show alerts" };
+            show.Click += (s, args) => ShowAlerts();
+            menu.Items.Add(show);
+            PanelColumn.Fit(menu, RailAlerts);
+            menu.IsOpen = true;
+        }
+
+        /// <summary>Opens or closes the panel; a pinned panel stays open with its pin, and shows the alerts
+        /// (14 Dec 2026: the bell closed it and dropped the pin).</summary>
+        private void ShowAlerts()
         {
             if (!StatusColumn.BellKeepsOpen(IsShown, _options.Pinned)) { ActionCentreHost.Instance?.Toggle(); return; }
             if (!_showHistory) return;
@@ -219,22 +322,5 @@ namespace Roda.ActionCentre
             Refresh();
         }
 
-        /// <summary>Power, the last item: Lock, Sleep, Hibernate (when this PC can), Sign out, Restart and Shut down, each
-        /// through Roda's confirmation (3023A, 13 Dec 2026: the corner has them all, as the Roda menu's This PC box).</summary>
-        private void RailPower_Click(object sender, RoutedEventArgs e)
-        {
-            var menu = new ContextMenu();
-            PanelColumn.Fit(menu, RailPower);
-            var lines = new List<(string tag, string words)> { ("Lock", "Lock"), ("Sleep", "Sleep") };
-            if (ManagedShell.Common.Helpers.PowerHelper.CanHibernate()) lines.Add(("Hibernate", "Hibernate"));
-            lines.AddRange(new[] { ("LogOff", "Sign out"), ("Restart", "Restart"), ("ShutDown", "Shut down") });
-            foreach ((string tag, string words) in lines)
-            {
-                var item = new MenuItem { Header = words, Tag = tag };
-                item.Click += Power_Click;
-                menu.Items.Add(item);
-            }
-            menu.IsOpen = true;
-        }
     }
 }

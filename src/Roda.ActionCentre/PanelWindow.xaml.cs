@@ -17,6 +17,9 @@ namespace Roda.ActionCentre
         private readonly IActionCentreOptions _options;
         private IntPtr _hwnd;
         private bool _showHistory;
+
+        /// <summary>3141A: what the reader opened or folded by hand while the panel has been open; forgotten when it closes.</summary>
+        private readonly System.Collections.Generic.Dictionary<Guid, bool> _foldChoice = new System.Collections.Generic.Dictionary<Guid, bool>();
         private readonly DispatcherTimer _slideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(15) };
         private DateTime _slideStart;
         private bool _sliding;
@@ -36,6 +39,9 @@ namespace Roda.ActionCentre
         /// <summary>The time at the screen's top-right corner (2950), above the panel.</summary>
         private readonly CornerClock _corner;
 
+        /// <summary>Power at the screen's lower-right corner (3123B), above the panel.</summary>
+        private readonly CornerPower _power;
+
         public PanelWindow(AlertCenter center, IActionCentreOptions options)
         {
 #if !RODAPE
@@ -52,6 +58,7 @@ namespace Roda.ActionCentre
             _options = options;
             _hwnd = Native.MakeNoActivate(this);
             _corner = new CornerClock(this, options);
+            _power = new CornerPower(this, id => CommandRequested?.Invoke(id));
             Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open panel
             PanelColumn.Rail = this;   // what opens from the rail opens beside it
             KeepRailOnTop();
@@ -73,7 +80,8 @@ namespace Roda.ActionCentre
             foreach (BarObject o in Placements.All.Where(Placements.IsPanelButton))
             {
                 Button button = PanelButton(o);
-                if (button != null) BarObjectUi.AttachMoving(button, o, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place));
+                if (button != null) BarObjectUi.AttachMoving(button, o, () => BarPlace.Panel, (obj, place) => host.MoveObject(obj, place),
+                                                              ownMenu: o == BarObject.LightDark ? ThemeChoiceMenu.Build : (Func<ContextMenu>)null);
             }
             RebuildRail();
             EventHandler onPlacementsChanged = (s, e) => RebuildRail();
@@ -104,9 +112,7 @@ namespace Roda.ActionCentre
                 case BarObject.LightDark: return LightDarkButton;
 #endif
                 case BarObject.Timers: return TimersButton;
-                case BarObject.Dnd: return DndButton;
-                case BarObject.Presenting: return PresentingButton;
-                default: return null;
+                default: return null;   // Dnd and Presenting are levels of the bell on the rail (16 Dec 2026)
             }
         }
 
@@ -161,6 +167,7 @@ namespace Roda.ActionCentre
         {
             if (!IsShown) return;
             IsShown = false;
+            if (_foldChoice.Count > 0) { _foldChoice.Clear(); Refresh(); }
             RailPin.Visibility = Visibility.Hidden;
             Roda.Common.StatusColumn.Set(false, _options.Pinned);
             TimersShownChanged();   // stops the tick and folds the timers block (2172A)
@@ -191,11 +198,13 @@ namespace Roda.ActionCentre
             {
                 Hide();
                 _corner.Hide();
+                _power.Hide();
                 return;
             }
             if (!_corner.IsVisible) FitRailClock();
             if (!IsVisible) Show();
             Native.PlaceTopmost(_hwnd, XFor(IsShown ? 1 : 0), _target.Top, _target.Width, _target.Height);
+            _corner.FollowPanel(XFor(IsShown ? 1 : 0) + RailPx);
         }
 
         private void SlideTick(object sender, EventArgs e)
@@ -203,7 +212,11 @@ namespace Roda.ActionCentre
             double t = Math.Min(1, (DateTime.UtcNow - _slideStart).TotalMilliseconds / SlideMs);
             double eased = 1 - Math.Pow(1 - t, 3);
             double open = _slideOpening ? eased : 1 - eased;
-            if (!_yielded) Native.PlaceTopmost(_hwnd, XFor(open), _target.Top, _target.Width, _target.Height);
+            if (!_yielded)
+            {
+                Native.PlaceTopmost(_hwnd, XFor(open), _target.Top, _target.Width, _target.Height);
+                _corner.FollowPanel(XFor(open) + RailPx);
+            }
             if (t >= 1)
             {
                 _slideTimer.Stop();
@@ -227,7 +240,7 @@ namespace Roda.ActionCentre
             }
             else
             {
-                var items = _center.Active.Select(a => AlertItem.FromActive(a, now)).ToList();
+                var items = _center.Active.Select(a => AlertItem.FromActive(a, now, _foldChoice.TryGetValue(a.Id, out bool open) ? open : (bool?)null)).ToList();
                 AlertList.ItemsSource = items;
                 int held = _center.HeldCount;
                 ListTitle.Text = items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})";
@@ -237,18 +250,11 @@ namespace Roda.ActionCentre
                 HistoryLink.Content = "History";
             }
 
-            DndState s = _center.Dnd;
-            DndStatus.Text = BarButtonItem.DndStatusText(_center);   // shared with the menu bar's button (2553A)
-            // 7 Dec 2026: the small button (was a card with a switch): amber while on, by hand or automatically
-            bool dndOn = BarButtonItem.DndOn(s);
-            Brush amber = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
-            DndIcon.Stroke = dndOn ? amber : (Brush)TryFindResource("RodaBarText");
-            SetSelected(DndButton, s.Manual);
-
-            PresentingStatus.Text = BarButtonItem.PresentingStatusText();
-            PresentingIcon.Stroke = s.Presenting ? amber : (Brush)TryFindResource("RodaBarText");
-            SetSelected(PresentingButton, ActionCentreHost.Instance?.PresentingByHand == true);
+            ShowAlertCount();
         }
+
+        private static readonly System.Windows.Media.Animation.DoubleAnimation SlowBlink = new System.Windows.Media.Animation.DoubleAnimation(1, 0.15,
+            new Duration(TimeSpan.FromSeconds(1.2))) { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
 
         /// <summary>The colour of the pinned pushpin's part lines: what is behind the pin, so the lines read as cut into
         /// the amber. The button's own background when it has one (a switched-on button), otherwise the panel's.</summary>
@@ -316,17 +322,13 @@ namespace Roda.ActionCentre
             CommandRequested?.Invoke((string)((FrameworkElement)sender).Tag);
         }
 
-        private void Dnd_Click(object sender, RoutedEventArgs e)
+        /// <summary>3140B: the card's top line folds the card to that line, or opens it. History entries are not folded.</summary>
+        private void Fold_Click(object sender, RoutedEventArgs e)
         {
-            // 7 Dec 2026: a button now, so each click switches it. 2553A: the same way as the menu bar's button
-            ActionCentreHost.Instance?.SetDoNotDisturb(!_center.Dnd.Manual);
-            Refresh();
-        }
-
-        private void Presenting_Click(object sender, RoutedEventArgs e)
-        {
-            ActionCentreHost host = ActionCentreHost.Instance;
-            host?.SetPresenting(!host.PresentingByHand);
+            if (_showHistory) return;
+            var id = (Guid)((FrameworkElement)sender).Tag;
+            bool wasOpen = ((FrameworkElement)sender).DataContext is AlertItem item && item.IsOpen;
+            _foldChoice[id] = !wasOpen;
             Refresh();
         }
 

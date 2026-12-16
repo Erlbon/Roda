@@ -16,44 +16,49 @@ using Roda.VirtualDesktops;
 namespace Roda.MenuBar
 {
     /// <summary>
-    /// The name of the program in front, in bold, after the left side of the menu bar, on the screen where that window
-    /// is (1925A). A click opens the window's menu: minimise, maximise (or restore), move to another screen or desktop,
-    /// show the window or the whole program on every desktop (2200A), close. The name is what the program calls itself ("Google Chrome"; a Windows app by its own name), the full title
-    /// is in the tooltip. Nothing is shown while no program window is in front (the desktop, the taskbar, Roda's own
+    /// The program in front, on the screen where that window is (1925A). Since 3160-3163 it is not a bar item of its own:
+    /// its name is the name part of the desktop button, and a click there opens the window's menu: minimise, maximise
+    /// (or restore), move to another screen or desktop, show the window or the whole program on every desktop (2200A),
+    /// close. The name is what the program calls itself ("Google Chrome"; a Windows app by its own name), the full title
+    /// is in the tooltip. The name is null while no program window is in front (the desktop, the taskbar; Roda's own
     /// menus keep the last one). The tick is EnableFrontProgramMenu.
     /// </summary>
     internal sealed class FrontProgramMenu
     {
-        private readonly MenuItem _root;
-        private readonly TextBlock _name;
+        private readonly ContextMenu _menu = new ContextMenu();
+        private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
         private readonly string _deviceName;
         private readonly int _ownPid = Process.GetCurrentProcess().Id;
         private bool _wanted = true;
         private IntPtr _front;
         private IntPtr _target;   // the window the open menu acts on
 
-        public MenuItem Root => _root;
+        /// <summary>The program's name, or null while no program window is in front on this screen.</summary>
+        public string Name { get; private set; }
+        /// <summary>The window's full title, for the tooltip.</summary>
+        public string Title { get; private set; }
+        /// <summary>Raised when Name or Title changed; the desktop button redraws.</summary>
+        public event Action Changed;
 
         public FrontProgramMenu(string screenDeviceName)
         {
             _deviceName = screenDeviceName;
-            _name = new TextBlock
-            {
-                FontWeight = FontWeights.Bold,
-                MaxWidth = 260,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            _root = new MenuItem { Name = "FrontProgramMenu", Header = _name, Visibility = Visibility.Collapsed };
-            _root.Items.Add(new MenuItem());   // so it opens as a menu; filled on opening
-            _root.SubmenuOpened += (s, e) => { if (e.OriginalSource == _root) Build(); };
+            _menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
             // a change that came while the menu was open was skipped: catch up when it closes (no timer to do it, 2693A)
-            _root.SubmenuClosed += (s, e) => { if (e.OriginalSource == _root) Tick(); };
+            _menu.Closed += (s, e) => Tick();
             // 2693A (11 Dec 2026): no timer. Windows tells us when the window in front, or its name, changes
             // (ForegroundEvents); it was a look every 400 ms. The first look comes once the bar is built.
             _handler = Tick;
             Subscribe();
-            _root.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Tick));
+            _dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Tick));
+        }
+
+        /// <summary>3162 (P4A): a click on the desktop button's name part opens the window's menu under it.</summary>
+        public void OpenMenu(FrameworkElement under)
+        {
+            Build();
+            _menu.PlacementTarget = under;
+            _menu.IsOpen = true;
         }
 
         private readonly Action _handler;
@@ -80,14 +85,22 @@ namespace Roda.MenuBar
         {
             _wanted = wanted;
             if (wanted) { Subscribe(); Tick(); }
-            else { Unsubscribe(); _root.Visibility = Visibility.Collapsed; }
+            else { Unsubscribe(); Set(null, null); }
+        }
+
+        private void Set(string name, string title)
+        {
+            if (name == Name && title == Title) return;
+            Name = name;
+            Title = title;
+            Changed?.Invoke();
         }
 
         // ---- following the window in front ----
 
         private void Tick()
         {
-            if (!_wanted || _root.IsSubmenuOpen) return;
+            if (!_wanted || _menu.IsOpen) return;
             try
             {
                 IntPtr fg = GetForegroundWindow();
@@ -105,19 +118,18 @@ namespace Roda.MenuBar
             if (window == IntPtr.Zero || !OnThisScreen(window))
             {
                 _front = window;
-                _root.Visibility = Visibility.Collapsed;
+                Set(null, null);
                 return;
             }
-            if (window != _front || _root.Visibility != Visibility.Visible || string.IsNullOrEmpty(_name.Text))
+            string name = Name;
+            if (window != _front || string.IsNullOrEmpty(name))
             {
                 _front = window;
-                string name = ProgramNames.Resolve(window, ProgramNames.ExePathOf(window));
+                name = ProgramNames.Resolve(window, ProgramNames.ExePathOf(window));
                 if (string.IsNullOrWhiteSpace(name)) name = TitleOf(window);
-                _name.Text = (name ?? "").Replace("_", "__");
             }
-            _root.Visibility = string.IsNullOrEmpty(_name.Text) ? Visibility.Collapsed : Visibility.Visible;
             string title = TitleOf(window);
-            _root.ToolTip = string.IsNullOrEmpty(title) ? null : title;   // the window's full title
+            Set(string.IsNullOrWhiteSpace(name) ? null : name.Trim(), string.IsNullOrEmpty(title) ? null : title);
         }
 
         private bool OnThisScreen(IntPtr window)
@@ -160,21 +172,21 @@ namespace Roda.MenuBar
 
         private void Build()
         {
-            _root.Items.Clear();
+            _menu.Items.Clear();
             _target = _front;
             IntPtr h = _target;
-            if (h == IntPtr.Zero || !IsWindow(h)) { _root.Items.Add(new MenuItem { Header = "No window", IsEnabled = false }); return; }
+            if (h == IntPtr.Zero || !IsWindow(h)) { _menu.Items.Add(new MenuItem { Header = "No window", IsEnabled = false }); return; }
 
             bool iconic = IsIconic(h), zoomed = IsZoomed(h);
-            _root.Items.Add(Action(zoomed || iconic ? "Restore" : "Maximise", () => ShowWindow(h, zoomed || iconic ? 9 : 3)));   // SW_RESTORE, SW_MAXIMIZE
-            _root.Items.Add(Action("Minimise", () => ShowWindow(h, 6), enabled: !iconic));   // SW_MINIMIZE
-            _root.Items.Add(new Separator());
+            _menu.Items.Add(Action(zoomed || iconic ? "Restore" : "Maximise", () => ShowWindow(h, zoomed || iconic ? 9 : 3)));   // SW_RESTORE, SW_MAXIMIZE
+            _menu.Items.Add(Action("Minimise", () => ShowWindow(h, 6), enabled: !iconic));   // SW_MINIMIZE
+            _menu.Items.Add(new Separator());
 
             AddScreens(h);
             AddDesktops(h);
 
-            _root.Items.Add(new Separator());
-            _root.Items.Add(Action("Close", () => PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero)));   // WM_CLOSE
+            _menu.Items.Add(new Separator());
+            _menu.Items.Add(Action("Close", () => PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero)));   // WM_CLOSE
         }
 
         private static MenuItem Action(string text, Action action, bool enabled = true)
@@ -202,7 +214,7 @@ namespace Roda.MenuBar
                 string label = target.Primary ? $"Screen {i + 1} (main)" : $"Screen {i + 1}";
                 move.Items.Add(Action(label, () => MoveToScreen(h, target)));
             }
-            if (move.Items.Count > 0) _root.Items.Add(move);
+            if (move.Items.Count > 0) _menu.Items.Add(move);
         }
 
         /// <summary>Centres the window on the other screen's work area (it keeps its size where that fits, and stays
@@ -242,7 +254,7 @@ namespace Roda.MenuBar
                 DesktopInfo d = service.Create(switchTo: false);   // Roda stays where you are, as in 2201A
                 if (d != null) service.MoveWindow(h, d);
             }));
-            _root.Items.Add(move);
+            _menu.Items.Add(move);
 
             // 2200A (11 Dec 2026, the UX review's W3): "Show this window on every desktop" and "Show <program> on every
             // desktop", the same two lines as the app bar's right-click menu (EveryDesktopLines)
@@ -252,7 +264,7 @@ namespace Roda.MenuBar
                 MenuItem mi = Action(line.Text, line.Toggle, line.Enabled);
                 mi.IsChecked = line.Checked;
                 if (!manage) { mi.ToolTip = move.ToolTip; ToolTipService.SetShowOnDisabled(mi, true); }
-                _root.Items.Add(mi);
+                _menu.Items.Add(mi);
             }
         }
 
@@ -265,7 +277,7 @@ namespace Roda.MenuBar
 
         // ---- developer tools: "/ctl" is not wired for this item; the state is for tests ----
 
-        internal string State() => $"front={_front} shown={_root.Visibility == Visibility.Visible} name={_name.Text} open={_root.IsSubmenuOpen}";
+        internal string State() => $"front={_front} name={Name} open={_menu.IsOpen}";
 
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();

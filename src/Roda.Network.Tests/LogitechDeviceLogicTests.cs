@@ -2,6 +2,7 @@
 using OpenLogi.Core.DeviceInfo;
 using OpenLogi.Hid;
 using Roda.MenuBarExtensions;
+using System;
 using System.Collections.Generic;
 using Xunit;
 
@@ -41,6 +42,83 @@ namespace Roda.Network.Tests
             var mouse = new LogitechDevice { Name = "MX Master 3S", Kind = DeviceKind.Mouse, Online = false };
             Assert.Same(mouse, LogitechDeviceLogic.IconDevice(new[] { keys, mouse }));
             Assert.Null(LogitechDeviceLogic.IconDevice(new List<LogitechDevice>()));
+        }
+
+        [Fact]
+        public void Bluetooth_batteries_list_connected_mice_and_keyboards_once_and_leave_the_rest()
+        {
+            Guid mouse = Guid.NewGuid(), keys = Guid.NewGuid(), pad = Guid.NewGuid(), off = Guid.NewGuid();
+            var devices = BluetoothBatteryLogic.Devices(new[]
+            {
+                new PnpNode(@"BTHLE\DEV_A1\x", mouse, "Bluetooth", "Pebble M350", 62, true),
+                new PnpNode(@"HID\x", mouse, "Mouse", "HID mouse", null, null),
+                new PnpNode(@"BTHLE\DEV_A1\y", mouse, "Bluetooth", "Pebble M350", 62, true),     // a second node of the same device
+                new PnpNode(@"BTHENUM\DEV_B2\x", keys, "Bluetooth", "K380", 90, true),
+                new PnpNode(@"HID\y", keys, "Keyboard", "HID keyboard", null, null),
+                new PnpNode(@"BTHLE\DEV_C3\x", pad, "Bluetooth", "Controller", 44, true),         // no keyboard or mouse part
+                new PnpNode(@"BTHLE\DEV_D4\x", off, "Bluetooth", "Old mouse", 20, false),         // last level of a device that is off
+                new PnpNode(@"HID\z", off, "Mouse", "HID mouse", null, null),
+            });
+
+            Assert.Equal(new[] { "Pebble M350", "K380" }, devices.ConvertAll(d => d.Name));
+            Assert.Equal(new[] { DeviceKind.Mouse, DeviceKind.Keyboard }, devices.ConvertAll(d => d.Kind));
+            Assert.Equal(62, devices[0].BatteryPercent);
+            Assert.Null(devices[0].Route);
+        }
+
+        [Fact]
+        public void A_Logitech_mouse_over_Bluetooth_stays_the_Logitech_entry()
+        {
+            var logitech = new List<LogitechDevice> { new LogitechDevice { Name = "MX Anywhere 2S", Kind = DeviceKind.Mouse, Online = true } };
+            var windows = new[]
+            {
+                new LogitechDevice { Name = "mx anywhere 2s", Kind = DeviceKind.Mouse, Online = true, BatteryPercent = 20 },
+                new LogitechDevice { Name = "K380", Kind = DeviceKind.Keyboard, Online = true, BatteryPercent = 90 },
+            };
+
+            Assert.Equal(new[] { "MX Anywhere 2S", "K380" }, BluetoothBatteryLogic.Merge(logitech, windows).ConvertAll(d => d.Name));
+        }
+
+        [Fact]
+        public void The_Bluetooth_flyout_lists_each_connected_Bluetooth_device_once_with_its_battery_when_known()
+        {
+            Guid phone = Guid.NewGuid(), pad = Guid.NewGuid(), off = Guid.NewGuid(), usb = Guid.NewGuid();
+            var nodes = new[]
+            {
+                new PnpNode(@"BTHENUM\DEV_1\a", phone, "Bluetooth", "Phone", null, true),
+                new PnpNode(@"BTHENUM\DEV_1\b", phone, "Bluetooth", "Phone", null, true),          // the same device again
+                new PnpNode(@"BTHLE\DEV_2\a", pad, "Bluetooth", "Game pad", 44, true),
+                new PnpNode(@"BTHLE\DEV_3\a", off, "Bluetooth", "Old mouse", 20, false),           // Windows keeps a stale level
+                new PnpNode(@"HID\USB", usb, "Mouse", "Wired mouse", null, true),
+            };
+            Assert.Equal(new[] { ("Phone", (int?)null), ("Game pad", (int?)44) }, BluetoothBatteryLogic.Connected(nodes).ToArray());
+        }
+
+        [Fact]
+        public void Keyboards_and_numpads_get_the_keyboard_ring_and_a_new_battery_level_keeps_the_rings()
+        {
+            Assert.True(MouseMenu.IsKeyboard(DeviceKind.Keyboard));
+            Assert.True(MouseMenu.IsKeyboard(DeviceKind.Numpad));
+            Assert.False(MouseMenu.IsKeyboard(DeviceKind.Mouse));
+
+            var mouse = new LogitechDevice { Name = "MX Master 3S", Kind = DeviceKind.Mouse, BatteryPercent = 80 };
+            var later = new LogitechDevice { Name = "MX Master 3S", Kind = DeviceKind.Mouse, BatteryPercent = 79 };
+            var keys = new LogitechDevice { Name = "MX Keys", Kind = DeviceKind.Keyboard };
+            Assert.Equal(MouseMenu.Signature(new[] { mouse }), MouseMenu.Signature(new[] { later }));    // same ring, an open pop-up stays
+            Assert.NotEqual(MouseMenu.Signature(new[] { mouse }), MouseMenu.Signature(new[] { mouse, keys }));
+        }
+
+        [Theory]
+        [InlineData(100, RingLevel.Full)]   // blue at 100 %
+        [InlineData(99, RingLevel.Good)]   // green above 20 %
+        [InlineData(21, RingLevel.Good)]
+        [InlineData(20, RingLevel.Warn)]    // 3134B: amber at 20 % or less
+        [InlineData(11, RingLevel.Warn)]
+        [InlineData(10, RingLevel.Low)]     // red at 10 % or less
+        [InlineData(0, RingLevel.Low)]
+        public void The_ring_turns_amber_at_20_and_red_at_10(int percent, RingLevel level)
+        {
+            Assert.Equal(level, BatteryRingLogic.Level(percent));
         }
 
         [Fact]

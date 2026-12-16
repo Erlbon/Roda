@@ -12,9 +12,10 @@ using Capio.Engine.Operations;
 namespace Roda.Programs.Elevated
 {
     /// <summary>
-    /// RodaPrograms.exe install|update|uninstall &lt;source&gt; &lt;id&gt; &lt;result file&gt; [--accept-agreements]
-    /// Runs one operation through Spoke-Capio (with its after-check) and writes the OperationResult as JSON to the result
-    /// file. Exit code 0 when it succeeded, 1 when not, 2 for a bad command line.
+    /// RodaPrograms.exe &lt;result file&gt; [--accept-agreements] (install|update|uninstall &lt;source&gt; &lt;id&gt; &lt;chocolatey fallback or -&gt;)...
+    /// Runs the operations in order through Spoke-Capio (each with its after-check), so a batch of programs needs one UAC
+    /// prompt, and writes each OperationResult as one line of JSON to the result file the moment it is done. Exit code 0
+    /// when all succeeded, 1 when not, 2 for a bad command line.
     /// </summary>
     internal static class Program
     {
@@ -54,68 +55,112 @@ namespace Roda.Programs.Elevated
             }
         }
 
+        private sealed record Operation(string Verb, string Source, string Id, string Choco);
+
+        private const int MaxOperations = 200;
+
+        private static bool TryParse(string[] args, out string resultFile, out bool accept, out Operation[] operations)
+        {
+            resultFile = args.Length > 0 ? args[0] : null;
+            accept = args.Length > 1 && args[1] == "--accept-agreements";
+            operations = null;
+            int first = accept ? 2 : 1, rest = args.Length - first;
+            if (rest < 4 || rest % 4 != 0 || rest / 4 > MaxOperations) return false;
+            operations = new Operation[rest / 4];
+            for (int i = 0; i < operations.Length; i++)
+            {
+                int at = first + i * 4;
+                string verb = args[at].ToLowerInvariant(), source = args[at + 1], id = args[at + 2], choco = args[at + 3] == "-" ? null : args[at + 3];
+                if (verb is not ("install" or "update" or "uninstall") || !IsValidSource(source) || !IsValidPackageId(id)
+                    || (choco != null && (verb != "install" || !IsValidPackageId(choco))))
+                    return false;
+                operations[i] = new Operation(verb, source, id, choco);
+            }
+            return true;
+        }
+
         private static async Task<int> Main(string[] args)
         {
-            if (args.Length < 4 || args.Length > 5 || (args.Length == 5 && args[4] != "--accept-agreements"))
-                return 2;
-            string verb = args[0].ToLowerInvariant(), source = args[1], id = args[2], resultFile = args[3];
-            if (!IsValidSource(source) || !IsValidPackageId(id) || !TryValidateResultFile(resultFile, out string safeResultPath))
+            if (!TryParse(args, out string resultFile, out bool accept, out Operation[] operations)
+                || !TryValidateResultFile(resultFile, out string safeResultPath))
                 return 2;
 
-            var options = new ActionOptions { AcceptPackageAgreements = args.Length == 5 };
-
-            OperationResult result;
-            try
+            var options = new ActionOptions { AcceptPackageAgreements = accept };
+            // CreateNew guarantees the elevated helper will never overwrite an existing or pre-planted file. Roda reads
+            // it while it grows, so each result shows as soon as it is done.
+            using var fs = new FileStream(safeResultPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
+            using var writer = new StreamWriter(fs, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            void Write(OperationResult r)
             {
-                using var engine = new ProgramsEngine();
-                Task<OperationResult> work = verb switch
+                writer.Write(JsonSerializer.Serialize(r) + "\n");
+                writer.Flush();
+            }
+
+            string controlPath = Path.ChangeExtension(safeResultPath, ".control");
+            bool allSucceeded = true;
+            using var engine = new ProgramsEngine();
+            foreach (Operation op in operations)
+            {
+                if (!await MayGoOnAsync(controlPath)) return 1;
+                OperationResult result;
+                try
                 {
-                    "install" when source.Equals("chocolatey", StringComparison.OrdinalIgnoreCase) =>
-                        engine.InstallAsync(new ProgramEntry { Choco = id }, options),
-                    "install" => engine.InstallAsync(new ProgramEntry { Id = id, Source = source }, options),
-                    "update" => engine.UpdateAsync(source, id, options),
-                    "uninstall" => engine.UninstallAsync(source, id, options),
-                    _ => null,
-                };
-                if (work == null) return 2;
-                // 2833 (E6): Roda, not elevated, cannot end this program, so it limits itself: past the limit it writes
-                // a failed result and ends, and Roda's lock for program work is free again.
-                if (await Task.WhenAny(work, Task.Delay(Limit)) != work)
-                {
-                    WriteResult(safeResultPath, Failed(verb, source, id,
-                        new TimeoutException($"RodaPrograms.exe did not finish within {Limit.TotalHours:0.#} hours and was stopped.").Message));
-                    Environment.Exit(1);
+                    Task<OperationResult> work = op.Verb switch
+                    {
+                        "install" when op.Source.Equals("chocolatey", StringComparison.OrdinalIgnoreCase) =>
+                            engine.InstallAsync(new ProgramEntry { Choco = op.Id }, options),
+                        "install" => engine.InstallAsync(new ProgramEntry { Id = op.Id, Source = op.Source, Choco = op.Choco }, options),
+                        "update" => engine.UpdateAsync(op.Source, op.Id, options),
+                        _ => engine.UninstallAsync(op.Source, op.Id, options),
+                    };
+                    // 2833 (E6): Roda, not elevated, cannot end this program, so it limits itself: past the limit it writes
+                    // a failed result and ends, and Roda's lock for program work is free again.
+                    if (await Task.WhenAny(work, Task.Delay(Limit)) != work)
+                    {
+                        Write(Failed(op, new TimeoutException($"RodaPrograms.exe did not finish within {Limit.TotalHours:0.#} hours and was stopped.").Message));
+                        Environment.Exit(1);
+                    }
+                    result = await work;
                 }
-                result = await work;
+                catch (Exception ex)
+                {
+                    result = Failed(op, ex.Message);
+                }
+                Write(result);
+                allSucceeded &= result.Succeeded;
             }
-            catch (Exception ex)
-            {
-                result = Failed(verb, source, id, ex.Message);
-            }
+            return allSucceeded ? 0 : 1;
+        }
 
-            WriteResult(safeResultPath, result);
-            return result.Succeeded ? 0 : 1;
+        /// <summary>Roda's Pause and Stop, read before each program from the control file beside the result file: waits
+        /// while it says "pause" (at most <see cref="Limit"/>, so a helper whose Roda is gone does not wait for ever),
+        /// false at "stop". No file means go on.</summary>
+        private static async Task<bool> MayGoOnAsync(string controlPath)
+        {
+            DateTime pausedSince = DateTime.UtcNow;
+            while (true)
+            {
+                string control;
+                try { control = File.ReadAllText(controlPath).Trim(); }
+                catch (FileNotFoundException) { return true; }
+                catch (IOException) { control = "pause"; }   // Roda is writing it: look again
+                if (control == "stop" || DateTime.UtcNow - pausedSince > Limit) return false;
+                if (control != "pause") return true;
+                await Task.Delay(500);
+            }
         }
 
         /// <summary>How long one operation may take here. Longer than Spoke-Capio's own limit for an installer whose
         /// windows show (4 hours), so Capio normally stops a hung choco or winget first and reports it.</summary>
         internal static readonly TimeSpan Limit = TimeSpan.FromHours(4.25);
 
-        private static OperationResult Failed(string verb, string source, string id, string message) => new OperationResult
+        private static OperationResult Failed(Operation op, string message) => new OperationResult
         {
-            Kind = verb == "uninstall" ? OperationKind.Uninstall : verb == "update" ? OperationKind.Update : OperationKind.Install,
-            Source = source,
-            Id = id,
+            Kind = op.Verb == "uninstall" ? OperationKind.Uninstall : op.Verb == "update" ? OperationKind.Update : OperationKind.Install,
+            Source = op.Source,
+            Id = op.Id,
             Outcome = OperationOutcome.Failed,
             Message = message,
         };
-
-        private static void WriteResult(string safeResultPath, OperationResult result)
-        {
-            // CreateNew guarantees the elevated helper will never overwrite an existing or pre-planted file.
-            using var fs = new FileStream(safeResultPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            using var writer = new StreamWriter(fs, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-            writer.Write(JsonSerializer.Serialize(result));
-        }
     }
 }

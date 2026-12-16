@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Xunit;
 
 namespace Roda.ActionCentre.Tests
@@ -289,6 +290,89 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal("grabber", list.FindByStack("   at Roda.MenuBarExtensions.ScreenGrabService.Grab(GrabKind kind)", null).Name);
             Assert.Equal("menubar", list.FindByStack("   at Roda.MenuBar.MenuBar.Open()", null).Name);
             Assert.Null(list.FindByStack("   at Roda.Program.Main(String[] args)", null));
+        }
+
+        // 2837: an error alert outlives a restart until the user has seen it
+        private static string KeptFile() =>
+            System.IO.Path.Combine(System.IO.Path.GetTempPath(), "roda-test-" + Guid.NewGuid().ToString("N"), "error-alerts.json");
+
+        private static void Forget(string file) => System.IO.Directory.Delete(System.IO.Path.GetDirectoryName(file), true);
+
+        [Fact]
+        public void An_error_alert_is_shown_again_after_a_restart_until_the_user_has_seen_it()
+        {
+            string file = KeptFile();
+            try
+            {
+                var first = new AlertCenter();
+                first.PersistErrorAlerts(file, () => { });
+                first.Post(ErrorReport.ToAlert("Search had an error", () => { }));
+                first.Post(new Alert { Key = "disk", Title = "Disk C: is nearly full" });
+
+                int opened = 0;
+                var second = new AlertCenter();
+                second.PersistErrorAlerts(file, () => opened++);
+                Alert back = Assert.Single(second.Active);
+                Assert.Equal("Search had an error", back.Title);
+                Assert.Equal("Show what happened", back.ActionText);
+                Assert.Equal(AlertMark.Waiting, second.Mark);
+                Assert.True(second.RunAction(back.Id));
+                Assert.Equal(1, opened);
+
+                // dismissed: gone for the next copy
+                Assert.Empty(RestoredFrom(file));
+
+                var third = new AlertCenter();
+                third.PersistErrorAlerts(file, () => { });
+                third.Post(ErrorReport.ToAlert("Search had an error", () => { }));
+                third.MarkSeen();   // the user opened the panel
+                Assert.Empty(RestoredFrom(file));
+            }
+            finally { if (System.IO.Directory.Exists(System.IO.Path.GetDirectoryName(file))) Forget(file); }
+        }
+
+        private static IReadOnlyList<Alert> RestoredFrom(string file)
+        {
+            var center = new AlertCenter();
+            center.PersistErrorAlerts(file, () => { });
+            return center.Active;
+        }
+
+        [Fact]
+        public void A_corrupt_or_huge_file_does_not_stop_the_alerts_and_the_next_error_replaces_it()
+        {
+            string file = KeptFile();
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file));
+            try
+            {
+                System.IO.File.WriteAllText(file, "[{\"Key\": \"roda-error:x\", \"Colour\": \"Purple\"");
+                Assert.Empty(RestoredFrom(file));
+                System.IO.File.WriteAllText(file, "[{\"Key\":\"roda-error:x\",\"Title\":\"" + new string('a', 200_000) + "\"}]");
+                Assert.Empty(RestoredFrom(file));
+
+                var center = new AlertCenter();
+                center.PersistErrorAlerts(file, () => { });
+                center.Post(ErrorReport.ToAlert("Search had an error", () => { }));
+                Assert.Single(RestoredFrom(file));
+            }
+            finally { Forget(file); }
+        }
+
+        [Fact]
+        public void The_kept_file_does_not_carry_the_account_name()
+        {
+            string file = KeptFile();
+            try
+            {
+                string account = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                var center = new AlertCenter();
+                center.PersistErrorAlerts(file, () => { });
+                center.Post(ErrorReport.ToAlert("Could not open " + account + @"\Notes.txt", () => { }));
+                string text = System.IO.File.ReadAllText(file);
+                Assert.DoesNotContain(account.Replace(@"\", @"\\"), text, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("~", text);
+            }
+            finally { Forget(file); }
         }
     }
 }

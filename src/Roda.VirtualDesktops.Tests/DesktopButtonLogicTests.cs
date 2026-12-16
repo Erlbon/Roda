@@ -82,6 +82,14 @@ namespace Roda.VirtualDesktops.Tests
         }
 
         [Fact]
+        public void The_name_part_shows_the_program_in_front_else_the_desktops_name() // 3160A
+        {
+            Assert.Equal("Claude", DesktopButtonLogic.NameText(" Claude ", "Work"));
+            Assert.Equal("Work", DesktopButtonLogic.NameText(null, "Work"));
+            Assert.Equal("Work", DesktopButtonLogic.NameText("  ", "Work"));
+        }
+
+        [Fact]
         public void No_current_desktop_means_no_button() // 2610C
         {
             Assert.Null(DesktopButtonLogic.Build(Desktops(3, 0)));

@@ -1,0 +1,31 @@
+<!-- Roda addition (15 Dec 2026, 3136A). Licensed under the Apache License 2.0.
+     The Bluetooth pop-up: the on/off switch, the connected devices with their charge, and a link to Windows' Bluetooth settings
+     (to pair a new device). A deliberate switch, so a stray click does not drop a Bluetooth mouse. The desktop build only. -->
+<UserControl x:Class="Roda.MenuBarExtensions.BluetoothFlyout"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="RodaControls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <DockPanel Width="300">
+        <StackPanel DockPanel.Dock="Top" Background="{DynamicResource ResourceKey=SearchTitleBackground}">
+            <DockPanel Margin="15,12,15,10">
+                <CheckBox x:Name="radioSwitch" DockPanel.Dock="Right" Style="{StaticResource RodaSwitch}" VerticalAlignment="Center"
+                          Click="RadioSwitch_Click" AutomationProperties.Name="Bluetooth" />
+                <TextBlock Foreground="{DynamicResource ResourceKey=SearchTitleText}"
+                           FontSize="{DynamicResource ResourceKey=LargeFontSize}"
+                           FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                           Text="Bluetooth" />
+            </DockPanel>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Background="{DynamicResource ResourceKey=SearchTitleBackground}">
+            <Button Margin="15,8,15,10" HorizontalAlignment="Left" Padding="12,4" Content="Open Windows' Bluetooth settings"
+                    Click="Settings_Click" />
+        </StackPanel>
+        <StackPanel x:Name="deviceList" Background="{DynamicResource ResourceKey=SearchResultBackground1}" MinHeight="40" />
+    </DockPanel>
+</UserControl>

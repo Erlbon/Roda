@@ -381,6 +381,19 @@ namespace Roda.MenuBarExtensions
             // networks unless we hit a button")
             Refresh(true);
             CheckInternet();
+            airplaneSwitch.IsChecked = Roda.ActionCentre.AirplaneMode.IsOn() == true;
+        }
+
+        // 3139B: Windows does not document the switch, so when it refuses Windows' own airplane mode page opens
+        private void airplaneSwitch_Click(object sender, RoutedEventArgs e)
+        {
+            bool wanted = airplaneSwitch.IsChecked == true;
+            if (!Roda.ActionCentre.AirplaneMode.Set(wanted))
+            {
+                airplaneSwitch.IsChecked = !wanted;
+                try { Process.Start(new ProcessStartInfo("ms-settings:network-airplanemode") { UseShellExecute = true }); }
+                catch (Exception ex) { ShowStatus("Could not open Windows' airplane mode page: " + ex.Message); }
+            }
         }
 
         private void StartScan()

@@ -25,5 +25,9 @@ namespace Roda
         /// <summary>The watchdog ended a Roda that had not answered for about twenty seconds (card 2827): to the rule
         /// this is a crash like any other.</summary>
         public const int Hung = 6;
+
+        /// <summary>This copy started a new copy because of an error (card 2829): the watchdog counts it as an unexpected end,
+        /// so a restart that repeats ends in safe mode and then Explorer, where a file in the temp folder used to stop it.</summary>
+        public const int RestartedAfterError = 7;
     }
 }

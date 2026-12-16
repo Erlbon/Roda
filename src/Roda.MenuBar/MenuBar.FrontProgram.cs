@@ -13,18 +13,12 @@ namespace Roda.MenuBar
         private FrontProgramMenu _frontProgramMenu;
 #endif
 
-        /// <summary>The front program's name, bold, at the end of the left side (1925A). The tick is
-        /// EnableFrontProgramMenu, on by default.</summary>
+        /// <summary>The front program's name as the desktop button's name part (1925A, 3160A). Made with the desktop
+        /// button (setupDesktopMenu). The tick is EnableFrontProgramMenu, on by default.</summary>
         private void setupFrontProgramMenu()
         {
 #if !RODAPE
-            if (_frontProgramMenu == null)
-            {
-                _frontProgramMenu = new FrontProgramMenu(Screen.DeviceName);
-                FlatMenuButton.Apply(_frontProgramMenu.Root);
-                _frontMenu.Items.Add(_frontProgramMenu.Root);   // 2612B: right of the desktop button
-            }
-            _frontProgramMenu.SetWanted(_settings.EnableFrontProgramMenu);
+            _frontProgramMenu?.SetWanted(_settings.EnableFrontProgramMenu);
 #endif
         }
 

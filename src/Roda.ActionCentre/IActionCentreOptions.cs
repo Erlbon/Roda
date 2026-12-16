@@ -11,6 +11,9 @@ namespace Roda.ActionCentre
         /// <summary>The manual do-not-disturb switch.</summary>
         bool DoNotDisturb { get; set; }
 
+        /// <summary>Full Alert (16 Dec 2026): a new alert toasts. Off = Quiet Alert, which is how Roda behaved before.</summary>
+        bool FullAlert { get => false; set { } }
+
         /// <summary>Where the five movable objects sit, as saved text (see <see cref="Roda.ActionCentre.Placements"/>). Empty = all in the panel.</summary>
         string Placements { get; set; }
 

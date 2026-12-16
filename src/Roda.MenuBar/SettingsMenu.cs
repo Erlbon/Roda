@@ -87,11 +87,11 @@ namespace Roda.MenuBar
 
         private void OnSettingChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            if (!_root.IsSubmenuOpen) return;
+            // every setting arrives here, also from other threads (the daily update look): touch the menu only via its Dispatcher
             // the pins change in place, so a submenu open elsewhere in the menu stays open
             if (e.PropertyName == nameof(Settings.SettingsMenuPins))
             {
-                _root.Dispatcher.BeginInvoke(new Action(BuildPins));
+                _root.Dispatcher.BeginInvoke(new Action(() => { if (_root.IsSubmenuOpen) BuildPins(); }));
             }
             else if (e.PropertyName == nameof(Settings.SettingsMenuFolded))
             {

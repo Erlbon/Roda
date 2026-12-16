@@ -27,8 +27,6 @@ namespace Roda.ActionCentre
         private readonly IActionCentreOptions _options;
         private readonly BigClockView _big;
         private readonly TextBlock _bar = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8, 0, 8, 6) };
-        private readonly TextBlock _headDate = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        private readonly DockPanel _head = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         private readonly TextBlock _own = new TextBlock { FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), MaxWidth = 250 };
         private readonly TextBlock _hours24 = new TextBlock(), _hours12 = new TextBlock();
         private readonly List<Action> _marks = new List<Action>();
@@ -123,16 +121,17 @@ namespace Roda.ActionCentre
             fold.IsHitTestVisible = false;
             fold.Margin = new Thickness(4, 0, 0, 0);
             DockPanel.SetDock(fold, Dock.Right);
-            _head.Children.Add(fold);
+            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            head.Children.Add(fold);
             var frame = Framed(signs);
             DockPanel.SetDock(frame, Dock.Right);
-            _head.Children.Add(frame);
-            _head.Children.Add(_headDate);
+            head.Children.Add(frame);
+            head.Children.Add(new TextBlock { Text = StatusClock.HeadPage(StatusBlockView.Clock), FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
 
-            var body = new Grid { Height = 212 };   // the panel's BlockBody: every view of the block has this height
+            var body = new Grid { Height = 196 };   // the panel's BlockBody: every view of the block has this height
             body.Children.Add(_big);
             var stack = new StackPanel();
-            stack.Children.Add(_head);
+            stack.Children.Add(head);
             stack.Children.Add(body);
             var card = new DecoBorder { Padding = new Thickness(12, 10, 12, 10), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Child = stack };
             card.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
@@ -226,10 +225,6 @@ namespace Roda.ActionCentre
             string format = _options.ClockTimeFormat;
             _bar.Text = StatusClock.FoldedLine(now, format, StatusClock.Culture);
             _big.Update(now);
-            _headDate.Text = "";
-            ClockFormatOptions shows = ClockShows.Block(format, _options.BlockClockFormat);
-            if (_big.Look == BigClockLook.FaceOnly && shows.Date)
-                PanelWindow.FitDate(_headDate, PanelWindow.HeadRoom(_head, _headDate), now, shows.Weekday);
             _hours24.Text = StatusClock.Digits(now);
             _hours12.Text = StatusClock.Digits(now, false) + " " + StatusClock.HalfDay(now);
             bool own = ClockFormatOptions.TryParse(format) == null;

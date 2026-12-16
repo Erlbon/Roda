@@ -1,6 +1,6 @@
-// Roda addition (13 Dec 2026, 2891B, 2892A). Licensed under the Apache License 2.0.
-// The mouse and keyboard item (MouseMenu.xaml): the bar's mouse filled to its charge, and the pop-up's rows, made from
-// what each device answers. Every change applies at once; nothing to save.
+// Roda addition (13 Dec 2026, 2891B, 2892A), split out on 15 Dec 2026 (3135B). Licensed under the Apache License 2.0.
+// The pop-up of the mouse and keyboard item (MouseFlyout.xaml): the rows, made from what each device answers. Every change
+// applies at once; nothing to save.
 
 using ManagedShell.Common.Logging;
 using OpenLogi.Hid;
@@ -16,17 +16,16 @@ using System.Windows.Threading;
 
 namespace Roda.MenuBarExtensions
 {
-    public partial class MouseMenu : UserControl
+    public partial class MouseFlyout : UserControl
     {
         private readonly LogitechDevices _devices = LogitechDevices.Instance;
         // the speed is written once the slider has stood still for a moment, not on every step of a drag
         private readonly DispatcherTimer _speedWait;
         private Action _writeSpeed;
 
-        public MouseMenu()
+        public MouseFlyout()
         {
             InitializeComponent();
-            Roda.Common.PanelColumn.Follow(DevicesMenu);   // opens in the status panel's column, as the keyboard layout list does
             _speedWait = new DispatcherTimer(TimeSpan.FromMilliseconds(350), DispatcherPriority.Background, (s, e) =>
             {
                 _speedWait.Stop();
@@ -34,42 +33,11 @@ namespace Roda.MenuBarExtensions
             }, Dispatcher) { IsEnabled = false };
         }
 
-        private void UserControl_Loaded(object sender, RoutedEventArgs e)
-        {
-            _devices.Changed += Devices_Changed;
-            _devices.Start();
-            ShowBar();
-        }
-
-        private void UserControl_Unloaded(object sender, RoutedEventArgs e) => _devices.Changed -= Devices_Changed;
-
-        private void Devices_Changed() => Dispatcher.BeginInvoke(new Action(ShowBar));
-
-        /// <summary>The bar: hidden with no device; else the mouse (or the first device) filled to its charge.</summary>
-        private void ShowBar()
-        {
-            LogitechDevice icon = LogitechDeviceLogic.IconDevice(_devices.Devices);
-            Visibility = icon == null ? Visibility.Collapsed : Visibility.Visible;
-            if (icon == null) return;
-            double level = (icon.BatteryPercent ?? 0) / 100.0;
-            double top = 20.5 - 17 * level;   // the body runs from 3.5 to 20.5 on the 24 grid
-            chargeFill.Clip = new RectangleGeometry(new Rect(0, top, 24, 24 - top));
-            chargeFill.Opacity = icon.Online ? 0.42 : 0.2;
-            DevicesMenu.ToolTip = icon.BatteryPercent is int pct
-                ? $"{icon.Name}: {pct} %. Click for your mouse and keyboard."
-                : $"{icon.Name}. Click for your mouse and keyboard.";
-        }
-
-        private async void DevicesMenu_SubmenuOpened(object sender, RoutedEventArgs e)
-        {
-            if (e.OriginalSource == DevicesMenu) await ReadAllAsync();
-        }
-
-        private async Task ReadAllAsync()
+        /// <summary>Called when the pop-up opens: read every device, then show the controls.</summary>
+        public async Task ReadAllAsync()
         {
             ShowList(null);
             await _devices.RefreshAsync();
-            ShowBar();
             var details = new Dictionary<LogitechDevice, LogitechDetails>();
             foreach (LogitechDevice d in _devices.Devices.Where(x => x.Online))
                 details[d] = await _devices.ReadDetailsAsync(d);
@@ -118,6 +86,11 @@ namespace Roda.MenuBarExtensions
             meter.SizeChanged += (s, e) => fill.Width = e.NewSize.Width * (pct ?? 0) / 100.0;
             block.Children.Add(meter);
 
+            if (d.Route == null)
+            {
+                block.Children.Add(Line("Bluetooth. Roda shows its battery only.", true));
+                return block;
+            }
             if (!d.Online)
             {
                 block.Children.Add(Line("Asleep. Move it or press a key to wake it, then open this again.", true, wrap: true));
@@ -166,7 +139,7 @@ namespace Roda.MenuBarExtensions
         {
             var sw = new CheckBox
             {
-                Style = (Style)FindResource("WheelSwitch"), IsChecked = LogitechDeviceLogic.FreeSpinOn(wheel), IsEnabled = canChange,
+                Style = (Style)FindResource("RodaSwitch"), IsChecked = LogitechDeviceLogic.FreeSpinOn(wheel), IsEnabled = canChange,
                 VerticalAlignment = VerticalAlignment.Center, ToolTip = "Free-spinning wheel",
             };
             sw.Click += async (s, e) => await _devices.SetFreeSpinAsync(d, sw.IsChecked == true, wheel);

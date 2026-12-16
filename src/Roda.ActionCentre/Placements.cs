@@ -15,6 +15,20 @@ namespace Roda.ActionCentre
 
     public enum BarPlace { Panel, MenuBar }
 
+    /// <summary>3122-3129 (15 Dec 2026): the rail's groups, top to bottom. An item moves only inside its own group.</summary>
+    public enum RailGroup { Hardware, Windows, Tray, State }
+
+    /// <summary>The four levels of the rail's bell (16 Dec 2026, from 3124C's three): Full Alert, Quiet Alert, Do not disturb,
+    /// Presentation Mode. Presenting is the stricter level of Do not disturb.</summary>
+    public enum StateLevel { FullAlert, QuietAlert, DoNotDisturb, Presenting }
+
+    public static class StateButton
+    {
+        /// <summary>Presenting, by hand or by Windows, shows above Do not disturb; Do not disturb is by hand or a fullscreen app.</summary>
+        public static StateLevel LevelOf(DndState s) => s.Presenting ? StateLevel.Presenting : s.Any ? StateLevel.DoNotDisturb
+            : s.Full ? StateLevel.FullAlert : StateLevel.QuietAlert;
+    }
+
     /// <summary>
     /// Where each object sits. An object is in the panel OR the menu bar, never both (no double icons), and on a fresh
     /// install all are in the panel (1775). Saved as one text: "WiFi=MenuBar;Volume=Panel". An object missing from the
@@ -27,10 +41,24 @@ namespace Roda.ActionCentre
         /// <summary>Every object, in the order the panel's top group shows them: the icons, then the buttons (2553A).</summary>
         public static readonly BarObject[] All =
         {
-            BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Keyboard, BarObject.Mouse,
-            BarObject.Clipboard, BarObject.Search, BarObject.Camera, BarObject.Tray,
-            BarObject.LightDark, BarObject.Timers, BarObject.Dnd, BarObject.Presenting
+            BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
+            BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
+            BarObject.Tray,
+            BarObject.Dnd, BarObject.Presenting
         };
+
+        public static RailGroup GroupOf(BarObject o)
+        {
+            switch (o)
+            {
+                case BarObject.WiFi: case BarObject.Volume: case BarObject.Battery: case BarObject.Bluetooth:
+                case BarObject.Brightness: case BarObject.Mouse: case BarObject.Keyboard:
+                    return RailGroup.Hardware;
+                case BarObject.Tray: return RailGroup.Tray;
+                case BarObject.Dnd: case BarObject.Presenting: return RailGroup.State;
+                default: return RailGroup.Windows;
+            }
+        }
 
         /// <summary>The panel's own buttons (2553A): the panel keeps its button for them; the menu bar gets a button of its own.</summary>
         public static bool IsPanelButton(BarObject o) => o == BarObject.LightDark || o == BarObject.Timers || o == BarObject.Dnd || o == BarObject.Presenting;
@@ -72,16 +100,22 @@ namespace Roda.ActionCentre
             return true;
         }
 
-        public IEnumerable<BarObject> In(BarPlace place) => _order.Where(o => _places[o] == place);
+        /// <summary>The objects in <paramref name="place"/>, group by group (3128A), each group in its saved order.</summary>
+        public IEnumerable<BarObject> In(BarPlace place) => _order.Where(o => _places[o] == place).OrderBy(GroupOf);
 
-        /// <summary>Puts <paramref name="o"/> just before <paramref name="before"/>, or last when that is null. Returns
-        /// true if the order changed.</summary>
+        /// <summary>Puts <paramref name="o"/> just before <paramref name="before"/>, or last when that is null or lies in
+        /// another group: an item moves only inside its own group (3128A). Returns true if the order changed.</summary>
         public bool MoveBefore(BarObject o, BarObject? before)
         {
             if (before == o) return false;
             var order = new List<BarObject>(_order);
             order.Remove(o);
-            order.Insert(before == null ? order.Count : order.IndexOf(before.Value), o);
+            if (before != null && GroupOf(before.Value) == GroupOf(o)) order.Insert(order.IndexOf(before.Value), o);
+            else
+            {
+                int last = order.FindLastIndex(x => GroupOf(x) == GroupOf(o));
+                order.Insert(last + 1, o);
+            }
             if (order.SequenceEqual(_order)) return false;
             _order.Clear();
             _order.AddRange(order);
