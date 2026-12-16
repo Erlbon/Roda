@@ -273,35 +273,6 @@ namespace Roda.FeatureDesktops
             catch (Exception) { return null; }
         }
 
-        // ---- DWM live pictures (2146B) ----
-
-        internal static IntPtr RegisterThumbnail(IntPtr destination, IntPtr source) =>
-            DwmRegisterThumbnail(destination, source, out IntPtr thumb) == 0 ? thumb : IntPtr.Zero;
-
-        internal static void UnregisterThumbnail(IntPtr thumb)
-        {
-            if (thumb != IntPtr.Zero) DwmUnregisterThumbnail(thumb);
-        }
-
-        internal static Size ThumbnailSourceSize(IntPtr thumb) =>
-            DwmQueryThumbnailSourceSize(thumb, out SIZE s) == 0 ? new Size(s.cx, s.cy) : Size.Empty;
-
-        /// <summary>source: the part of the window to show (in the window's own pixels), or empty for all of it.</summary>
-        internal static void ShowThumbnail(IntPtr thumb, Rectangle dest, bool visible, Rectangle source = default)
-        {
-            var props = new DWM_THUMBNAIL_PROPERTIES
-            {
-                dwFlags = DWM_TNP_RECTDESTINATION | DWM_TNP_VISIBLE | DWM_TNP_OPACITY | DWM_TNP_SOURCECLIENTAREAONLY
-                          | (source.IsEmpty ? 0 : DWM_TNP_RECTSOURCE),
-                rcDestination = new RECT { Left = dest.Left, Top = dest.Top, Right = dest.Right, Bottom = dest.Bottom },
-                rcSource = new RECT { Left = source.Left, Top = source.Top, Right = source.Right, Bottom = source.Bottom },
-                opacity = 255,
-                fVisible = visible,
-                fSourceClientAreaOnly = false,
-            };
-            DwmUpdateThumbnailProperties(thumb, ref props);
-        }
-
         /// <summary>The part of a window below its clipped top, in its own pixels (empty when nothing is clipped).</summary>
         internal static Rectangle BelowCut(IntPtr h, Size source, int cut)
         {
@@ -349,7 +320,6 @@ namespace Roda.FeatureDesktops
         private const uint EDD_GET_DEVICE_INTERFACE_NAME = 1;
         private const uint WINEVENT_OUTOFCONTEXT = 0, WINEVENT_SKIPOWNPROCESS = 2;
         private const ushort VT_LPWSTR = 31;
-        private const uint DWM_TNP_RECTDESTINATION = 0x1, DWM_TNP_RECTSOURCE = 0x2, DWM_TNP_OPACITY = 0x4, DWM_TNP_VISIBLE = 0x8, DWM_TNP_SOURCECLIENTAREAONLY = 0x10;
 
         private delegate bool EnumWindowsProc(IntPtr h, IntPtr l);
 
@@ -358,19 +328,6 @@ namespace Roda.FeatureDesktops
         {
             public int Left, Top, Right, Bottom;
             public Rectangle ToRectangle() => Rectangle.FromLTRB(Left, Top, Right, Bottom);
-        }
-
-        [StructLayout(LayoutKind.Sequential)] private struct SIZE { public int cx, cy; }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct DWM_THUMBNAIL_PROPERTIES
-        {
-            public uint dwFlags;
-            public RECT rcDestination;
-            public RECT rcSource;
-            public byte opacity;
-            [MarshalAs(UnmanagedType.Bool)] public bool fVisible;
-            [MarshalAs(UnmanagedType.Bool)] public bool fSourceClientAreaOnly;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -419,10 +376,6 @@ namespace Roda.FeatureDesktops
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool EnumDisplayDevices(string device, uint index, ref DISPLAY_DEVICE dd, uint flags);
         [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int value, int size);
         [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT value, int size);
-        [DllImport("dwmapi.dll")] private static extern int DwmRegisterThumbnail(IntPtr dest, IntPtr src, out IntPtr thumb);
-        [DllImport("dwmapi.dll")] private static extern int DwmUnregisterThumbnail(IntPtr thumb);
-        [DllImport("dwmapi.dll")] private static extern int DwmQueryThumbnailSourceSize(IntPtr thumb, out SIZE size);
-        [DllImport("dwmapi.dll")] private static extern int DwmUpdateThumbnailProperties(IntPtr thumb, ref DWM_THUMBNAIL_PROPERTIES props);
         [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern bool QueryFullProcessImageName(IntPtr p, int flags, StringBuilder sb, ref int size);

@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using Roda.VirtualDesktops;
 
 namespace Roda.FeatureDesktops
 {
@@ -70,14 +71,14 @@ namespace Roda.FeatureDesktops
                 wanted.Add((windows[i], new Rectangle(slots[i].Left - strip.Left, slots[i].Top - strip.Top, slots[i].Width, slots[i].Height)));
             foreach (long gone in _thumbs.Keys.Where(k => !windows.Contains(k)).ToList())
             {
-                WinApi.UnregisterThumbnail(_thumbs[gone]);
+                DwmThumbnail.Unregister(_thumbs[gone]);
                 _thumbs.Remove(gone);
             }
             foreach (long w in windows)
             {
                 if (!_thumbs.ContainsKey(w))
                 {
-                    IntPtr t = WinApi.RegisterThumbnail(Handle, new IntPtr(w));
+                    IntPtr t = DwmThumbnail.Register(Handle, new IntPtr(w));
                     if (t != IntPtr.Zero) _thumbs[w] = t;
                 }
             }
@@ -97,7 +98,7 @@ namespace Roda.FeatureDesktops
         {
             if (!Visible) return;
             _refit.Stop();
-            foreach (IntPtr t in _thumbs.Values) WinApi.UnregisterThumbnail(t);
+            foreach (IntPtr t in _thumbs.Values) DwmThumbnail.Unregister(t);
             _thumbs.Clear();
             _slots.Clear();
             Hide();
@@ -108,13 +109,13 @@ namespace Roda.FeatureDesktops
             foreach (var (hwnd, slot) in _slots)
             {
                 if (!_thumbs.TryGetValue(hwnd, out IntPtr t)) continue;
-                Size source = WinApi.ThumbnailSourceSize(t);
+                Size source = DwmThumbnail.SourceSize(t);
                 // a Windows Terminal window shows without its tab row in the picture too
                 Rectangle part = WinApi.BelowCut(new IntPtr(hwnd), source, _host.TabRowCutOf(hwnd));
                 Size shown = part.IsEmpty ? source : part.Size;
                 Rectangle inner = Rectangle.Inflate(slot, -3, -3);
                 Box fit = Layouts.FitPicture(shown.Width, shown.Height, new Box(inner.Left, inner.Top, inner.Width, inner.Height));
-                WinApi.ShowThumbnail(t, new Rectangle(fit.Left, fit.Top, fit.Width, fit.Height), true, part);
+                DwmThumbnail.Show(t, new Rectangle(fit.Left, fit.Top, fit.Width, fit.Height), true, part);
             }
         }
 
@@ -157,7 +158,7 @@ namespace Roda.FeatureDesktops
             if (disposing)
             {
                 _refit.Dispose();
-                foreach (IntPtr t in _thumbs.Values) WinApi.UnregisterThumbnail(t);
+                foreach (IntPtr t in _thumbs.Values) DwmThumbnail.Unregister(t);
                 _thumbs.Clear();
             }
             base.Dispose(disposing);
