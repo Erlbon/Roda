@@ -18,24 +18,19 @@
                       Width="24" Height="24" Stretch="None" SnapsToDevicePixels="True"
                       VerticalAlignment="Center" Margin="9,0" />
             </MenuItem.Header>
+            <!-- 3150A to 3155A (16 Dec 2026): the one flyout template; the results keep their own scroll bar (the list is virtualised) -->
+            <deco:FlyoutFrame IconData="M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13z M15.2 15.2L20 20" Title="Search" ShowClose="True" ScrollBody="False">
             <DockPanel>
                 <StackPanel Orientation="Horizontal"
                             FocusManager.FocusedElement="{Binding ElementName=searchStr}"
-                            Background="{DynamicResource ResourceKey=SearchTitleBackground}">
-                    <StackPanel Margin="15"
+                            Background="{DynamicResource RodaBarBack}">
+                    <StackPanel Margin="12,10,12,10"
                                 Orientation="Horizontal">
-                        <TextBlock MinWidth="100"
-                                   Foreground="{DynamicResource ResourceKey=SearchTitleText}"
-                                   FontSize="{DynamicResource ResourceKey=LargeFontSize}"
-                                   FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
-                                   Margin="0,1,0,0"
-                                   Text="{Binding Path=(l10n:DisplayString.sSearch_Title)}" />
-                        <deco:DecoBorder Background="{DynamicResource ResourceKey=SearchResultBackground1}"
+                        <deco:DecoBorder Background="{DynamicResource RodaBarPanel}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                                          CornerRadius="4"
-                                         Margin="10,0,0,0"
                                          Padding="7,1,4,1">
                             <StackPanel Orientation="Horizontal">
-                                <TextBox Style="{StaticResource SearchTextBox}"
+                                <TextBox Style="{StaticResource SearchTextBox}" Width="300"
                                          Name="searchStr"
                                          PreviewKeyDown="searchStr_KeyDown"
                                          PreviewLostKeyboardFocus="searchStr_PreviewLostKeyboardFocus" />
@@ -75,7 +70,6 @@
                     <ListView BorderThickness="0"
                               Background="{x:Null}"
                               MinHeight="0"
-                              MaxHeight="600"
                               HorizontalAlignment="Stretch"
                               Margin="-1"
                               AlternationCount="2"
@@ -101,6 +95,7 @@
                     </ListView>
                 </DockPanel>
             </DockPanel>
+            </deco:FlyoutFrame>
         </MenuItem>
     </Menu>
 </UserControl>

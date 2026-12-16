@@ -37,11 +37,13 @@
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Margin" Value="0,0,6,6" />
+        <Setter Property="BorderBrush" Value="{DynamicResource RodaBarLine}" />
+        <Setter Property="Padding" Value="11,4,11,4" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <deco:DecoBorder x:Name="Bd" CornerRadius="4" Padding="11,4,11,4" BorderThickness="1"
-                                     BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarRise}">
+                    <deco:DecoBorder x:Name="Bd" CornerRadius="4" Padding="{TemplateBinding Padding}" BorderThickness="1"
+                                     BorderBrush="{TemplateBinding BorderBrush}" Background="{DynamicResource RodaBarRise}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </deco:DecoBorder>
                     <ControlTemplate.Triggers>

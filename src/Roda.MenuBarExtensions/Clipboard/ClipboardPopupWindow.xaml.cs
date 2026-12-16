@@ -443,8 +443,6 @@ namespace Roda.MenuBarExtensions.Clipboard
             pnlUndo.Visibility = Visibility.Collapsed;
         }
 
-        private void OnCloseClick(object sender, RoutedEventArgs e) => HidePopup();
-
         private void OnItemClick(object sender, MouseButtonEventArgs e)
         {
             if (e.OriginalSource is DependencyObject dep)
