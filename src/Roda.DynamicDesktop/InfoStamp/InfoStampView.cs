@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using Roda.Common;
 using Roda.InfoStamp;
 
 namespace Roda.DynamicDesktop.InfoStamp
@@ -16,7 +17,7 @@ namespace Roda.DynamicDesktop.InfoStamp
     /// step, MenuItemForeground, GlobalFontFamily), dark on the dark themes and light on the light ones. Yellow and red
     /// values as on W11PPI's panel (2016B), in shades that read on either.
     /// </summary>
-    public sealed class InfoStampView : Border
+    public sealed class InfoStampView : DecoBorder
     {
         private const double BarWidth = 70;
 
