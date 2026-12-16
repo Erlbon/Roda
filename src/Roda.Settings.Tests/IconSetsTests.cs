@@ -49,7 +49,7 @@ namespace Roda.Settings.Tests
         {
             string xaml = File.ReadAllText(Path.Combine(SourceRoot(), "Roda.Common", "Icons", "Colour.xaml"));
             foreach (string name in new[] { IconSets.Programs, IconSets.Places, IconSets.Machines, IconSets.Settings,
-                IconSets.Sleep, IconSets.SignOut, IconSets.Restart, IconSets.ShutDown, IconSets.LightDark, IconSets.LightDarkBar })
+                IconSets.Sleep, IconSets.SignOut, IconSets.Restart, IconSets.ShutDown, IconSets.LightDark, IconSets.LightDarkBar, IconSets.PowerRail })
                 Assert.Contains($"x:Key=\"{IconSets.Key(name)}\"", xaml);
         }
 

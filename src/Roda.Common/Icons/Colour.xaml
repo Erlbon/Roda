@@ -297,6 +297,59 @@
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
+    <!-- 16 Dec 2026 (Erlend: the brass buttons must fill the entire box): the rail's power sign, the same plate drawn
+         44 x 40, the size of the rail's button, so it fills the box top to bottom. Icon.ShutDown stays 42 x 28 for the
+         unfolded panel's row. -->
+    <DataTemplate x:Key="Icon.PowerRail">
+        <Grid Width="44" Height="40">
+            <Canvas x:Name="Plate" Width="44" Height="40">
+                <Canvas>
+                    <Canvas.RenderTransform><TransformGroup><ScaleTransform ScaleX="0.6" ScaleY="0.6" /><TranslateTransform X="0.1" Y="0.2" /></TransformGroup></Canvas.RenderTransform>
+                    <Path Fill="#000000" Opacity="0.30" Data="M7.50,0.50 L65.50,0.50 L72.50,7.50 L72.50,58.50 L65.50,65.50 L7.50,65.50 L0.50,58.50 L0.50,7.50 Z"><Path.RenderTransform><TranslateTransform Y="2.4" /></Path.RenderTransform><Path.Effect><BlurEffect Radius="4.5" /></Path.Effect></Path>
+                    <Path Fill="#000000" Opacity="0.28" Data="M7.50,0.50 L65.50,0.50 L72.50,7.50 L72.50,58.50 L65.50,65.50 L7.50,65.50 L0.50,58.50 L0.50,7.50 Z"><Path.RenderTransform><TranslateTransform Y="0.9" /></Path.RenderTransform><Path.Effect><BlurEffect Radius="1.4" /></Path.Effect></Path>
+                    <Path x:Name="Halo" Fill="#F0A128" Opacity="0" Data="M7.50,0.50 L65.50,0.50 L72.50,7.50 L72.50,58.50 L65.50,65.50 L7.50,65.50 L0.50,58.50 L0.50,7.50 Z"><Path.Effect><BlurEffect Radius="13" /></Path.Effect></Path>
+                    <Path Fill="{StaticResource Icon.Brass}" Data="M7.50,0.50 L65.50,0.50 L72.50,7.50 L72.50,58.50 L65.50,65.50 L7.50,65.50 L0.50,58.50 L0.50,7.50 Z" />
+                    <Path Fill="{StaticResource Icon.BrassGrain}" Data="M7.50,0.50 L65.50,0.50 L72.50,7.50 L72.50,58.50 L65.50,65.50 L7.50,65.50 L0.50,58.50 L0.50,7.50 Z" />
+                    <Path Fill="#FFF6CF" Opacity="0.55" Data="M7.50,0.50 L65.50,0.50 L64.38,3.20 L8.62,3.20 Z" /><Path Fill="#E9CF86" Opacity="0.35" Data="M65.50,0.50 L72.50,7.50 L69.80,8.62 L64.38,3.20 Z" /><Path Fill="#3E2A0C" Opacity="0.42" Data="M72.50,7.50 L72.50,58.50 L69.80,57.38 L69.80,8.62 Z" /><Path Fill="#2E1E06" Opacity="0.62" Data="M72.50,58.50 L65.50,65.50 L64.38,62.80 L69.80,57.38 Z" /><Path Fill="#3E2A0C" Opacity="0.5" Data="M65.50,65.50 L7.50,65.50 L8.62,62.80 L64.38,62.80 Z" /><Path Fill="#FFF0BC" Opacity="0.3" Data="M7.50,65.50 L0.50,58.50 L3.20,57.38 L8.62,62.80 Z" /><Path Fill="#FFF3C4" Opacity="0.4" Data="M0.50,58.50 L0.50,7.50 L3.20,8.62 L3.20,57.38 Z" /><Path Fill="#FFFBE6" Opacity="0.62" Data="M0.50,7.50 L7.50,0.50 L8.62,3.20 L3.20,8.62 Z" />
+                    <Path Stroke="#5E4512" StrokeThickness="0.6" Opacity="0.8" Data="M7.50,0.50 L65.50,0.50 L72.50,7.50 L72.50,58.50 L65.50,65.50 L7.50,65.50 L0.50,58.50 L0.50,7.50 Z" />
+                    <Canvas><Canvas.RenderTransform><ScaleTransform ScaleX="1.3" ScaleY="1.3" CenterX="36.5" CenterY="33" /></Canvas.RenderTransform><Canvas Opacity="0.6"><Canvas.RenderTransform><TranslateTransform Y="0.9" /></Canvas.RenderTransform><Canvas><Canvas.RenderTransform><TransformGroup><ScaleTransform ScaleX="0.875" ScaleY="0.875" /><TranslateTransform X="36.5" Y="33" /></TransformGroup></Canvas.RenderTransform><Path Stroke="#FFF3C4" StrokeThickness="4.4" Data="M-6.5,-9.5 A12,12 0 1 0 6.5,-9.5 M0,-15.5 L0,2" /></Canvas></Canvas><Canvas><Canvas.RenderTransform><TransformGroup><ScaleTransform ScaleX="0.875" ScaleY="0.875" /><TranslateTransform X="36.5" Y="33" /></TransformGroup></Canvas.RenderTransform><Path Stroke="#140E05" StrokeThickness="4.4" Data="M-6.5,-9.5 A12,12 0 1 0 6.5,-9.5 M0,-15.5 L0,2" /></Canvas></Canvas>
+                    <Canvas x:Name="Lit" Opacity="0">
+                        <Path Fill="#73905A0E" Data="M7.50,0.50 L65.50,0.50 L72.50,7.50 L72.50,58.50 L65.50,65.50 L7.50,65.50 L0.50,58.50 L0.50,7.50 Z" />
+                        <Path Fill="{StaticResource Icon.BrassGlass}" Stroke="#C0140802" StrokeThickness="1.2" Data="M8.74,3.50 L64.26,3.50 L69.50,8.74 L69.50,57.26 L64.26,62.50 L8.74,62.50 L3.50,57.26 L3.50,8.74 Z" />
+                        <Path Fill="{StaticResource Icon.BrassGlint}" Data="M8.74,3.50 L64.26,3.50 L69.50,8.74 L69.50,57.26 L64.26,62.50 L8.74,62.50 L3.50,57.26 L3.50,8.74 Z" />
+                        <Canvas><Canvas.Effect><DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#FF9D1E" /></Canvas.Effect><Canvas><Canvas.RenderTransform><ScaleTransform ScaleX="1.3" ScaleY="1.3" CenterX="36.5" CenterY="33" /></Canvas.RenderTransform><Canvas><Canvas.RenderTransform><TransformGroup><ScaleTransform ScaleX="0.875" ScaleY="0.875" /><TranslateTransform X="36.5" Y="33" /></TransformGroup></Canvas.RenderTransform><Path Stroke="#FFF6D2" StrokeThickness="4.4" Data="M-6.5,-9.5 A12,12 0 1 0 6.5,-9.5 M0,-15.5 L0,2" /></Canvas></Canvas></Canvas>
+                        <Canvas><Canvas.RenderTransform><ScaleTransform ScaleX="1.3" ScaleY="1.3" CenterX="36.5" CenterY="33" /></Canvas.RenderTransform></Canvas>
+                    </Canvas>
+                </Canvas>
+            </Canvas>
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                <Setter TargetName="Lit" Property="Opacity" Value="1" />
+                <Setter TargetName="Halo" Property="Opacity" Value="1" />
+            </DataTrigger>
+            <!-- the lamp warms up, unless Windows' animations are off -->
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True" />
+                    <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <MultiDataTrigger.EnterActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="Lit" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.18" FillBehavior="Stop" />
+                            <DoubleAnimation Storyboard.TargetName="Halo" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.18" FillBehavior="Stop" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </MultiDataTrigger.EnterActions>
+            </MultiDataTrigger>
+            <DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                <Setter TargetName="Plate" Property="RenderTransform">
+                    <Setter.Value><TranslateTransform Y="1.5" /></Setter.Value>
+                </Setter>
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
 
     <DataTemplate x:Key="Icon.LightDark">
         <Canvas Width="22" Height="22">
