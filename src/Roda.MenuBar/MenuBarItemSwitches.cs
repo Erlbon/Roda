@@ -113,8 +113,9 @@ namespace Roda.MenuBar
                             sw.Set = v => Move(s, BarObject.Mouse, v ? BarPlace.MenuBar : BarPlace.Panel);
                         }
                         break;
-                    case MenuBarItemOrder.Meter:   // 3181A (16 Dec 2026): always on the bar, never in the status panel
+                    case MenuBarItemOrder.Meter:   // 3181A (16 Dec 2026): in the menu bar until moved to the rail
                         sw.On = s.EnableMenuExtraMeter; sw.Set = v => s.EnableMenuExtraMeter = v;
+                        if (panel && s.EnableMenuExtraMeter) PlaceSwitch(sw, s, BarObject.Meter);
                         break;
                     case MenuBarItemOrder.Clipboard:   // 1643A, 2920A (13 Dec 2026): clipboard history (desktop build only)
                         sw.On = s.EnableClipboardHistory; sw.Set = v => s.EnableClipboardHistory = v;

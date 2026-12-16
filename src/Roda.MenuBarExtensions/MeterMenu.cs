@@ -107,6 +107,7 @@ namespace Roda.MenuBarExtensions
             _lists.Children.Add(Text("Reading the programs…", 12, false));
             _before = null;
             _popup.PlacementTarget = target;
+            _popup.Placement = ReferenceEquals(Window.GetWindow(this), Roda.Common.PanelColumn.Rail) ? PlacementMode.Left : PlacementMode.Bottom;
             _popup.IsOpen = true;
             ReadPrograms();
             _listTimer.Start();
