@@ -1,0 +1,47 @@
+{
+  "name": "Roda",
+  "cards": [
+    {
+      "number": "3190B-3197B",
+      "title": "The change board",
+      "column": "Built",
+      "owner": "Erlbon",
+      "risk": "low",
+      "approver": "",
+      "link": "PR 312",
+      "effort": "medium",
+      "notes": "In main since 16 Dec 2026. Checked by unit tests and a Release build; the window has not been run live.",
+      "history": [
+        { "when": "2026-12-16 13:35", "text": "Added in Built" }
+      ]
+    },
+    {
+      "number": "NEW-1",
+      "title": "Try the board live in Roda and fix what the first look shows",
+      "column": "Idea",
+      "owner": "Erlbon",
+      "risk": "low",
+      "approver": "",
+      "link": "",
+      "effort": "small",
+      "notes": "The window, the amber on Decided cards, the file dialogs and the menu entry have never been seen on screen.",
+      "history": [
+        { "when": "2026-12-16 13:35", "text": "Added in Idea" }
+      ]
+    },
+    {
+      "number": "NEW-2",
+      "title": "Drag a card between columns",
+      "column": "Idea",
+      "owner": "Erlbon",
+      "risk": "low",
+      "approver": "",
+      "link": "",
+      "effort": "medium",
+      "notes": "Not built. Every move is the Move button today; dragging would be a shortcut only.",
+      "history": [
+        { "when": "2026-12-16 13:35", "text": "Added in Idea" }
+      ]
+    }
+  ]
+}
