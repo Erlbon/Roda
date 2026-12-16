@@ -27,7 +27,7 @@ namespace Roda.MenuBarExtensions
         {
             Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("RodaControls.xaml", UriKind.Relative) });
             _rows.SetResourceReference(Panel.BackgroundProperty, "SearchResultBackground1");
-            Content = _rows;
+            Content = new StackPanel { Children = { FlyoutTitle.Create("Brightness", "SearchTitleBackground", "SearchTitleText"), _rows } };   // 3150A
             _wait = new DispatcherTimer(TimeSpan.FromMilliseconds(350), DispatcherPriority.Background, (s, e) => Write(), Dispatcher) { IsEnabled = false };
         }
 
