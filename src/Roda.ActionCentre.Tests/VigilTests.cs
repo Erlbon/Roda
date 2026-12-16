@@ -173,6 +173,95 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void Turn_off_moves_a_browser_add_on_folder_and_file_away_and_Undo_puts_them_back()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-off-test-" + Guid.NewGuid().ToString("N"));
+            string folder = Path.Combine(dir, "Extensions", "abcid");
+            Directory.CreateDirectory(Path.Combine(folder, "1.0"));
+            File.WriteAllText(Path.Combine(folder, "1.0", "manifest.json"), "{}");
+            string xpi = Path.Combine(dir, "x@y.xpi");
+            File.WriteAllText(xpi, "x");
+            try
+            {
+                var log = new StartupTurnOffLog(Path.Combine(dir, "log.json"));
+                var ext = new StartupListItem { Id = "e1", Name = "Helper", OffKind = "extension-folder", OffWhere = folder };
+                var ff = new StartupListItem { Id = "e2", Name = "Ffx", OffKind = "extension-file", OffWhere = xpi };
+
+                Assert.Null(StartupTurnOff.TurnOff(ext, log, Path.Combine(dir, "quarantine")));
+                Assert.Null(StartupTurnOff.TurnOff(ff, log, Path.Combine(dir, "quarantine")));
+                Assert.False(Directory.Exists(folder));
+                Assert.False(File.Exists(xpi));
+
+                foreach (var done in log.Items.ToList()) Assert.Null(StartupTurnOff.Undo(done, log));
+                Assert.True(File.Exists(Path.Combine(folder, "1.0", "manifest.json")));
+                Assert.True(File.Exists(xpi));
+                Assert.Empty(log.Items);
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Fact]
+        public void Turn_off_of_a_browser_add_on_the_browser_holds_open_says_to_close_the_browser_and_logs_nothing()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-off-test-" + Guid.NewGuid().ToString("N"));
+            string folder = Path.Combine(dir, "Extensions", "abcid");
+            Directory.CreateDirectory(folder);
+            string held = Path.Combine(folder, "background.js");
+            File.WriteAllText(held, "x");
+            try
+            {
+                var log = new StartupTurnOffLog(Path.Combine(dir, "log.json"));
+                var ext = new StartupListItem { Id = "e1", Name = "Helper", OffKind = "extension-folder", OffWhere = folder };
+                using (new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.None))
+                    Assert.Equal(StartupTurnOff.CloseBrowser, StartupTurnOff.TurnOff(ext, log, Path.Combine(dir, "quarantine")));
+                Assert.Empty(log.Items);
+                Assert.True(Directory.Exists(folder));
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Fact]
+        public void Turn_off_switches_the_Windows_proxy_off_and_Undo_brings_the_old_values_back()
+        {
+            string sub = @"Software\RodaTest-" + Guid.NewGuid().ToString("N");
+            string dir = Path.Combine(Path.GetTempPath(), "roda-off-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(sub))
+                {
+                    k.SetValue("ProxyEnable", 1, Microsoft.Win32.RegistryValueKind.DWord);
+                    k.SetValue("ProxyServer", "10.1.1.1:8080");
+                    k.SetValue("AutoConfigURL", "http://10.1.1.1/p.pac");
+                }
+                var log = new StartupTurnOffLog(Path.Combine(dir, "log.json"));
+                var server = new StartupListItem { Id = "p1", Name = "Proxy server", OffKind = "proxy", OffWhere = @"HKCU\" + sub, OffName = "ProxyEnable" };
+                var pac = new StartupListItem { Id = "p2", Name = "Proxy script (PAC)", OffKind = "proxy", OffWhere = @"HKCU\" + sub, OffName = "AutoConfigURL" };
+
+                Assert.Null(StartupTurnOff.TurnOff(server, log, dir));
+                Assert.Null(StartupTurnOff.TurnOff(pac, log, dir));
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(sub))
+                {
+                    Assert.Equal(0, k.GetValue("ProxyEnable"));
+                    Assert.Equal("10.1.1.1:8080", k.GetValue("ProxyServer"));
+                    Assert.Null(k.GetValue("AutoConfigURL"));
+                }
+
+                foreach (var done in log.Items.ToList()) Assert.Null(StartupTurnOff.Undo(done, log));
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(sub))
+                {
+                    Assert.Equal(1, k.GetValue("ProxyEnable"));
+                    Assert.Equal("http://10.1.1.1/p.pac", k.GetValue("AutoConfigURL"));
+                }
+            }
+            finally
+            {
+                Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(sub, false);
+                Directory.Delete(dir, true);
+            }
+        }
+
+        [Fact]
         public void Turn_off_takes_a_Run_value_out_and_Undo_restores_its_text_and_kind()
         {
             string sub = @"Software\RodaTest-" + Guid.NewGuid().ToString("N");

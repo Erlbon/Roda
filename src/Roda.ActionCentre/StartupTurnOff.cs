@@ -1,6 +1,6 @@
 // Roda addition (new file, 16 Dec 2026, card 3222B). Licensed under the Apache License 2.0.
 // Turn off, and Undo, for the entries of the Startup list: a Run-key value is taken out of its key, a startup-folder file
-// is moved to a quarantine folder, a service is set to Disabled, a scheduled task is disabled. Every one is written to a
+// or a browser add-on (its folder or file) is moved to a quarantine folder, a Windows proxy setting is switched off, a service is set to Disabled, a scheduled task is disabled. Every one is written to a
 // log first, so Undo still works after Roda restarts. Spoke-Vigil only reads; it names where each entry lives.
 // Needs administrator rights for the all-users places, services and most tasks (3226A, the button for that, is not built).
 #if !RODAPE
@@ -61,6 +61,7 @@ namespace Roda.ActionCentre
     public static class StartupTurnOff
     {
         public const string NeedsAdmin = "This needs administrator rights. Start Roda as administrator to turn it off.";
+        public const string CloseBrowser = "Close the browser first.";
 
         public static bool CanTurnOff(StartupListItem item) => item.OffKind != null;
 
@@ -89,14 +90,33 @@ namespace Roda.ActionCentre
                         return null;
                     }
                     case "startup-file":
+                    case "extension-folder":
+                    case "extension-file":
                     {
-                        if (!File.Exists(item.OffWhere)) return "That startup file is no longer there.";
+                        string from = item.OffWhere.TrimEnd(Path.DirectorySeparatorChar);
+                        bool isFolder = Directory.Exists(from);
+                        if (!isFolder && !File.Exists(from))
+                            return item.OffKind == "startup-file" ? "That startup file is no longer there." : "That browser add-on is no longer there.";
                         Directory.CreateDirectory(quarantineFolder);
-                        string dest = Path.Combine(quarantineFolder, DateTime.UtcNow.ToString("yyyyMMddHHmmss") + "_" + Path.GetFileName(item.OffWhere));
-                        t.Data = item.OffWhere;
+                        string dest = Path.Combine(quarantineFolder, DateTime.UtcNow.ToString("yyyyMMddHHmmss") + "_" + Path.GetFileName(from));
+                        if (isFolder && !string.Equals(Path.GetPathRoot(Path.GetFullPath(dest)), Path.GetPathRoot(Path.GetFullPath(from)), StringComparison.OrdinalIgnoreCase))
+                            return "The browser add-on is on another drive than Roda's quarantine folder, so it cannot be moved.";
+                        t.Data = from;
                         t.Extra = dest;
                         log.Add(t);
-                        File.Move(item.OffWhere, dest);
+                        Move(from, dest, isFolder);
+                        return null;
+                    }
+                    case "proxy":
+                    {
+                        using var key = OpenRunKey(item.OffWhere, writable: true);
+                        object data = key?.GetValue(item.OffName, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+                        if (data == null) return "That proxy setting is no longer there.";
+                        t.Data = data.ToString();
+                        t.Extra = key.GetValueKind(item.OffName).ToString();
+                        log.Add(t);
+                        if (item.OffName == "ProxyEnable") key.SetValue("ProxyEnable", 0, RegistryValueKind.DWord);
+                        else key.DeleteValue(item.OffName, throwOnMissingValue: false);
                         return null;
                     }
                     case "service":
@@ -127,8 +147,16 @@ namespace Roda.ActionCentre
             catch (Exception ex) when (ex is IOException || ex is InvalidOperationException)
             {
                 log.Remove(t);
-                return ex.Message;
+                return IsBrowserAddOn(item.OffKind) ? CloseBrowser : ex.Message;
             }
+        }
+
+        private static bool IsBrowserAddOn(string kind) => kind == "extension-folder" || kind == "extension-file";
+
+        private static void Move(string from, string to, bool isFolder)
+        {
+            if (isFolder) Directory.Move(from, to);
+            else File.Move(from, to, overwrite: true);
         }
 
         /// <summary>Null when it worked, else what went wrong in plain words.</summary>
@@ -139,16 +167,23 @@ namespace Roda.ActionCentre
                 switch (t.Kind)
                 {
                     case "run-value":
+                    case "proxy":
                     {
                         using var key = OpenRunKey(t.Where, writable: true, create: true);
                         key.SetValue(t.Name, t.Data, Enum.TryParse(t.Extra, out RegistryValueKind k) ? k : RegistryValueKind.String);
                         break;
                     }
                     case "startup-file":
-                        if (!File.Exists(t.Extra)) return "The quarantined file could not be found.";
+                    case "extension-folder":
+                    case "extension-file":
+                    {
+                        bool isFolder = Directory.Exists(t.Extra);
+                        if (!isFolder && !File.Exists(t.Extra)) return "The quarantined file could not be found.";
+                        if (isFolder && Directory.Exists(t.Data)) return "The browser has put something in the add-on's place; remove that first.";
                         Directory.CreateDirectory(Path.GetDirectoryName(t.Data));
-                        File.Move(t.Extra, t.Data, overwrite: true);
+                        Move(t.Extra, t.Data, isFolder);
                         break;
+                    }
                     case "service":
                     {
                         using var key = Registry.LocalMachine.OpenSubKey(ServiceKey(t.Where), writable: true);
@@ -172,7 +207,7 @@ namespace Roda.ActionCentre
             }
             catch (Exception ex) when (ex is IOException || ex is InvalidOperationException)
             {
-                return ex.Message;
+                return IsBrowserAddOn(t.Kind) ? CloseBrowser : ex.Message;
             }
         }
 
