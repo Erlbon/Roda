@@ -12,6 +12,7 @@ namespace Roda.ActionCentre
     public static class ToastHistoryFile
     {
         private const int Keep = 200;
+        private const string KeptKey = ToastMirror.KeyPrefix + "kept";
 
         private sealed class Entry
         {
@@ -36,7 +37,7 @@ namespace Roda.ActionCentre
             }
             foreach (Entry e in saved ?? new List<Entry>())
             {
-                var alert = new Alert { Key = ToastMirror.KeyPrefix + "kept", Source = e.App, Title = e.Title, Message = e.Message, Colour = AlertColour.Blue };
+                var alert = new Alert { Key = KeptKey, Source = e.App, Title = e.Title, Message = e.Message, Colour = AlertColour.Blue };
                 alert.Created = e.Created;
                 center.RestoreHistory(alert, e.Ended);
             }
