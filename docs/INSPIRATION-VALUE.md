@@ -30,7 +30,9 @@ How to read it:
 4. **ClosedXML**: send any result or CSV out as .xlsx, and read .xlsx in. MIT, C#. Medium.
 5. **Kiri in the container reader (1953B)**: Kiri speaks the Docker Engine API, so the
    planned Docker.DotNet reader sees it with almost no code; one more name in the list of
-   container programs. Small. (Lower value than 1-4, but nearly free.)
+   container programs. Small. (Lower value than 1-4, but nearly free.) Built 16 Dec 2026 with 1953B, not merged:
+   Roda reads Kiri on its pipe `\\.\pipe\kiri` (from `libracoder/kiri`, `docs/features.md`) and starts it with
+   `kiri-win.exe`; no library was needed. Not run against a real Kiri.
 
 Items 1-4 together are a first CSV/SQL client: one window, a CSV or a database on the left,
 SQL in the middle, a grid below, export to CSV or xlsx. DuckLake (opt-in workspace, decision A)

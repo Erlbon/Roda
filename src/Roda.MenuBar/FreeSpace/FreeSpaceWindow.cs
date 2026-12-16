@@ -106,13 +106,20 @@ namespace Roda.MenuBar.FreeSpace
             Grid.SetColumn(right, 2);
             cols.Children.Add(right);
 
-            var close = new Button { Content = "Close", MinWidth = 80, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+            var close = new Button { Content = "Close", MinWidth = 80, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right };
             close.Click += (s, e) => Close();
+            // 3293B (16 Dec 2026): duplicates are one more way to free space, beside the cleaner
+            var duplicates = new Button { Content = $"Find duplicates on {drive.Substring(0, 2)}", MinWidth = 160, Padding = new Thickness(10, 2, 10, 2) };
+            duplicates.Click += (s, e) => FindDuplicates.Open(_drive);
+            var buttons = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+            DockPanel.SetDock(duplicates, Dock.Left);
+            buttons.Children.Add(duplicates);
+            buttons.Children.Add(close);
             var root = new DockPanel { Margin = new Thickness(14) };
             DockPanel.SetDock(_free, Dock.Top);
-            DockPanel.SetDock(close, Dock.Bottom);
+            DockPanel.SetDock(buttons, Dock.Bottom);
             root.Children.Add(_free);
-            root.Children.Add(close);
+            root.Children.Add(buttons);
             root.Children.Add(cols);
             Content = root;
 

@@ -7,8 +7,8 @@ decided each row.
 Not tried on 13 Dec: safely remove hardware, AutoPlay, gestures, a second screen or a resolution change, PowerToys,
 dead tray icons, sign-out and restart, Shift at sign-in.
 
-**Summary (16 Dec).** Of 109 shell jobs, Roda has 55, has 24 in part, misses 26, and 4 are
-still untried (9 Dec: 40, 15, 50 and 4; the 16 Dec re-check gave 49, 25, 31 before 868, 871, 869, 903, 885 and 897 were built, and 883 half built). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
+**Summary (16 Dec).** Of 109 shell jobs, Roda has 55, has 25 in part, misses 25, and 4 are
+still untried (counted row by row 16 Dec; 9 Dec: 40, 15, 50 and 4; the 16 Dec re-check gave 49, 25, 31 before 868, 871, 869, 903, 885, 897 and 900 were built, and 883 half built). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
 from a crash loop, the Settings app, other programs' toasts) are partly answered in code: the first two have fixes that
 no VM has seen yet, the last two have none.
 
@@ -65,7 +65,7 @@ Status words:
 | Find files | Has | RodaFind, RodaSearchHost (now the Spoke-Indago part, not read 16 Dec), menu-bar box, Win+S | 4c |
 | Find programs by typing | Has | Programs menu | 485 |
 | Find Settings pages by name | Part | The Settings menu has a search line. The Programs menu and the Alt+Space search do not reach the pages | 881 |
-| Sums, commands, open windows by typing | Part | In the box and Alt+Space search only: sums, switch to a window by name, and commands for the clock (timer, stopwatch, and since 16 Dec "week" and "date"), volume, brightness, airplane, Wi-Fi, Bluetooth and dark mode. 16 Dec: lock, sleep, hibernate, sign out, restart, shut down and "my ip" too. "switch user" too (885). Not there: empty Recycle Bin (waits for 900) | 911, 912, 913 |
+| Sums, commands, open windows by typing | Part | In the box and Alt+Space search only: sums, switch to a window by name, and commands for the clock (timer, stopwatch, and since 16 Dec "week" and "date"), volume, brightness, airplane, Wi-Fi, Bluetooth and dark mode. 16 Dec: lock, sleep, hibernate, sign out, restart, shut down and "my ip" too. "switch user" too (885). "empty recycle bin" too (900). Re-checked in code 16 Dec: the sums and the window switching are in the box and Alt+Space (911, 912 were marked Not built by mistake) | 911, 912, 913 |
 | Web results | Has | A Bing row, last in the box search (5e619e5e, 11 Dec); not shown for sums and clock commands. "Not wanted so far" no longer holds | - |
 
 ## 4. Taskbar
@@ -89,7 +89,7 @@ Status words:
 | Minimise animation into the button | Missing | Decided | 872 |
 | Win+1..9 | Has | 16 Dec: Win+N brings forward or minimises the Nth button's window, Shift+Win+N starts a new copy; only where Roda owns the Win keys. Not tried live | 903 |
 | Mouse wheel on buttons | Missing | Later | 875 |
-| Re-initialise after Explorer restarts | Part | Bars reopen on `TaskbarCreated` (Cairo code) and the virtual-desktop service reconnects (a30ee358). Re-reading the window list and shell flags is not built. VM re-test | 877 |
+| Re-initialise after Explorer restarts | Part | Bars reopen on `TaskbarCreated` (Cairo code) and the virtual-desktop service reconnects (a30ee358). Re-reading the window list and shell flags is not built, and 16 Dec it was judged not small: ManagedShell already sets its taskbar-list window again and hides Explorer's taskbar again, and the shell flag is read once at start (changing it live is a decision). VM test row D05 | 877 |
 
 ## 5. Notification area and system items
 
@@ -150,7 +150,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Desktop icons, keys, drag and drop | Has | `Roda.DynamicDesktop` | 493 |
 | Right-click menus, New menu, file operations | Has | ManagedShell `ShellItemContextMenu`, `ShellNewMenu`, `FileOperationWorker` (not re-read 16 Dec) | - |
 | Wallpaper, per screen, slideshow | Part | Wheel wallpapers (set on every screen) and the info stamp. A picture of its own per screen, or a slideshow, was not found in `WheelWallpaperService.cs` | 3p, 3s |
-| Recycle Bin | Missing | The Files menu dropped the bin (31efb818). Delete sends to the bin, but there is no desktop icon, Open or Empty | 900 |
+| Recycle Bin | Part | Built 16 Dec, not tried live: the bin is a desktop icon with Windows' own menu (Open, Empty), its picture follows full / empty (checked every 3 s), and "empty recycle bin" works typed. Windows' own "hide the icon" setting is not read | 900 |
 | "File in use" with End task | Missing | Decided | 918 |
 | Show desktop per screen | Has | Right-click on the Show desktop button (659c72f9) | 876 |
 
@@ -216,10 +216,10 @@ hiding of Windows' duplicate volume, network and battery tray icons (7105fb49).
    sign-out and restart, Shift at sign-in.
 2. **What is still Missing and daily:** the Settings app (484; no fix yet), other programs' toasts (487), Snap and
    Task View (the keys are held but nothing answers).
-3. **Small taskbar ports from RetroBar (Apache):** finish 877, then auto-hide 867 (868, 871, 869 and 903
+3. **Small taskbar ports from RetroBar (Apache):** 877 needs the VM test (D05) first, then auto-hide 867 (868, 871, 869 and 903
    built 16 Dec).
 4. **Daily-use gaps:** 870 progress and badge, 878 for the Programs menu (879 built 16 Dec), 901 Alt+F4 (test
-   it), 900 desktop Recycle Bin (885 Switch user and 897 keyboard layout built 16 Dec).
+   it) (885 Switch user, 897 keyboard layout and 900 desktop Recycle Bin built 16 Dec).
 5. **Quick Settings:** Bluetooth, brightness and airplane mode are built; battery saver, night light, mobile
    hotspot and the accessibility toggles have no card yet, so they need Erlend's decision first. Bluetooth
    pairing is the open part of 2362A.
