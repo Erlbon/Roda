@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Roda addition (16 Dec 2026, cards 3190B-3197B): the change board. Opened from the Roda menu. The layout is built in
+     BoardWindow.xaml.cs; this file holds the window's frame, in the same look as "What is where". -->
+<Window x:Class="Roda.BoardWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
+        Width="1180"
+        Height="700"
+        AllowsTransparency="True"
+        WindowStyle="None"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Grid>
+        <deco:DecoBorder Style="{StaticResource RodaWindowStyle}" />
+        <Border Style="{StaticResource RodaWindowContainer}" Padding="22,16,22,16" MouseLeftButtonDown="Window_MouseLeftButtonDown" Background="Transparent">
+            <DockPanel Name="root" />
+        </Border>
+    </Grid>
+</Window>

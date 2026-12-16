@@ -484,6 +484,7 @@ Detail rows: [section 3av](#3av-decided-cpu-and-ram-on-the-menu-bar-16-dec-2026-
 | 3183B | The CPU and RAM bars turn red when Vigil says usage stayed high | medium | Not built | Vigil has no usage check; the bars keep one colour | A usage check in Spoke-Vigil |
 | 2514A | The Startup doctor starts from Vigil (Erlend, 16 Dec 2026: a gap to fix) | large | First slice built (16 Dec 2026) | Spoke-Vigil PR 3: Run keys, startup folders, Winlogon, IFEO, AppInit, read only, `vigil startup`. Not yet: services, scheduled tasks, browsers and policies; a broken signature reads as "not signed"; Roda does not call it yet. Turn off stays in Ianitor (2514A) | - |
 | 3170A-3179B | Argus as Spoke-Argus, cut down; task manager candidates Argus, CyberManager, Awam | large | Not built | Backburner on Erlend's word, 16 Dec 2026 | Erlend |
+| 3190B-3197B | The change board: a window in the Roda menu for a project's `board.json` (five columns, card fields, the Released rule, a list of boards, CSV) | medium | Part built (branch `claude/change-board`, not in main) | Not run live; no drag between columns; no `board.json` yet in Roda's or Ianitor's repo; no Norwegian beyond the new texts | Erlend trying it on a PC where changing it is fine |
 
 ### Section 4: Later (decided "Later", not built; listed in short)
 
@@ -2174,6 +2175,23 @@ Erlend, 16 Dec 2026: "I think B" (a Spoke, its own program), then "put both on t
 | 3178A, 3179B | The Spoke is called Spoke-Argus; a LiberNT run comes later | Not built (backburner) |
 
 **Task manager candidates (backburner, none started):** Argus (Ray-lea/Argus, Rust, AGPL-3.0); CyberManager (CyberGems/CyberManager, C# WPF .NET 10, GPL-3.0-only); Awam (mrsealhh/awam, C#, MIT, created 15 Dec 2026, a C# replica of Argus's pages on AwAUI; `Awam.Core` has no AwAUI package reference, its pages do; Erlend: converting AwAUI to WPF "is rather trivial compared to porting everything from rust"). AGPL and GPL code is ideas only in Roda; MIT code can be ported with its notice. Nothing was run or compared.
+
+## 3ax. Decided: the change board (16 Dec 2026, cards 3190-3197, all answered)
+
+Erlend, 16 Dec 2026: a local change-management board, open source, C#, "we want csv or jason anyway"; GitHub is "secondary" (roadmaps and gaps); "focus on the local first". Page `change-board` (outside the repo). Answers 3190B 3191B 3192A 3193A 3194A 3195B 3196A 3197B, every one the recommendation.
+
+| Card | What | State |
+|---|---|---|
+| 3190B | Columns Idea, Decided, Building, Built, Released; a Decided card shows in the amber | **Built**: `BoardColumns` (`src/Roda.Board/Board.cs`), `BoardWindow.xaml.cs` |
+| 3191B | A card holds number, title, column, owner, risk, approver, linked PR or commit, effort, notes and a history written on every move | **Built**: `Card` |
+| 3192A | One `board.json` per project | **Built**: `BoardStore` |
+| 3193A | The file lives in the project's repo | Nothing to build; no `board.json` is in Roda's or Ianitor's repo yet. Roda is public, so card text carries no drive paths |
+| 3194A | A window in Roda, opened from the Roda menu ("Change board...") | **Built**: `OpenChangeBoardCommand`, `BoardWindow` |
+| 3195B | A list of boards; "Add board..." points Roda at any project's `board.json` | **Built**: `Settings.BoardFiles` |
+| 3196A | CSV export and import of the flat columns; history stays in the JSON | **Built**: `BoardCsv` (reuses `Roda.Clipboard.CsvCodec`) |
+| 3197B | A card cannot move to Released without an approver and a linked PR or commit; the CSV import follows the same rule | **Built**: `BoardOps.Move`, tested |
+
+Checked by unit tests (`Roda.Board.Tests`, 6) and a Release build; the window has not been run live. Dragging a card between columns is not built (every move is the Move button).
 
 ## 4. Later (ask again when this list is planned)
 
