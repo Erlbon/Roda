@@ -1,0 +1,270 @@
+// Roda addition (16 Dec 2026, decision 3110B). Licensed under the Apache License 2.0, like the rest of this tree.
+// Roda's client of the Garrio chat engine (Spoke-Garrio, a program of its own under GPL-2.0-or-later: it is talked to
+// over a named pipe, never linked or copied). The contract is docs/garrio-engine-contract.md.
+//
+// One client keeps one connection: it connects to the engine's pipe; when there is no engine it starts the program
+// (once), waits for the pipe and connects; when the pipe drops it goes round again. It never starts a second engine:
+// it starts none while the one it started is still running, and the engine itself exits with code 3 when its pipe name
+// is taken, which is read as "already running, connect to that one".
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Pipes;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Roda.Common.Garrio
+{
+    public enum GarrioState
+    {
+        /// <summary>Not looking yet (Start was not called, or the client was disposed).</summary>
+        Stopped,
+        /// <summary>Looking for the engine, or starting it.</summary>
+        Connecting,
+        /// <summary>Connected; commands go through.</summary>
+        Connected,
+        /// <summary>No engine program where Roda looks, and none running: what needs it is greyed.</summary>
+        Missing,
+        /// <summary>The engine program is there but did not come up (it exited, or never opened its pipe).</summary>
+        Failed
+    }
+
+    public sealed class GarrioClient : IDisposable
+    {
+        private const int EngineAlreadyRunningExitCode = 3;
+        private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
+
+        private readonly GarrioOptions _options;
+        private readonly CancellationTokenSource _stop = new CancellationTokenSource();
+        private readonly SemaphoreSlim _writeLock = new SemaphoreSlim(1, 1);
+        private readonly TimeSpan _retryAfterFailure;
+        private Process _engine;
+        private StreamWriter _writer;
+        private Task _loop;
+        private bool _disposed;
+        private volatile GarrioState _state = GarrioState.Stopped;
+
+        /// <param name="retryAfterFailure">How long to wait before trying again when there is no engine or it failed.</param>
+        public GarrioClient(GarrioOptions options, TimeSpan? retryAfterFailure = null)
+        {
+            _options = options;
+            _retryAfterFailure = retryAfterFailure ?? TimeSpan.FromSeconds(10);
+        }
+
+        public GarrioState State => _state;
+
+        /// <summary>The Spoke rule (ROADMAP section 5): Roda works without the engine, and what needs it is greyed.
+        /// True only while connected; <see cref="Reason"/> says why not.</summary>
+        public bool IsAvailable => _state == GarrioState.Connected;
+
+        public string Reason => _state switch
+        {
+            GarrioState.Connected => "",
+            GarrioState.Connecting => "Garrio is starting",
+            GarrioState.Missing => "Garrio is not installed",
+            GarrioState.Failed => "Garrio did not start",
+            _ => "Garrio is off"
+        };
+
+        /// <summary>Raised on a background thread when the state changes.</summary>
+        public event Action<GarrioState> StateChanged;
+
+        /// <summary>Raised on a background thread for every line the engine sends: the event's name (the "event" field)
+        /// and the whole object. Unknown events and fields are the caller's to ignore (INTERFACE.md, section 5).</summary>
+        public event Action<string, JsonElement> EventReceived;
+
+        /// <summary>Begins connecting in the background and keeps the connection up until Dispose.</summary>
+        public void Start()
+        {
+            if (_loop != null) return;
+            _loop = Task.Run(() => Run(_stop.Token));
+        }
+
+        /// <summary>Sends one command, e.g. Send("open_dm", ("account", id), ("contact", "echo")). False when there is no
+        /// connection (nothing is queued: the engine drops what it cannot take, and the caller shows it as unavailable).</summary>
+        public bool Send(string cmd, params (string Key, object Value)[] fields)
+        {
+            var command = new Dictionary<string, object> { ["cmd"] = cmd };
+            foreach (var (key, value) in fields) command[key] = value;
+            return SendLine(JsonSerializer.Serialize(command));
+        }
+
+        private bool SendLine(string json)
+        {
+            var writer = _writer;
+            if (writer == null) return false;
+            _writeLock.Wait();
+            try
+            {
+                writer.WriteLine(json);
+                writer.Flush();
+                return true;
+            }
+            catch (IOException)
+            {
+                return false;   // the pipe dropped; the read side notices and reconnects
+            }
+            catch (ObjectDisposedException)
+            {
+                return false;
+            }
+            finally
+            {
+                _writeLock.Release();
+            }
+        }
+
+        private async Task Run(CancellationToken stop)
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                SetState(GarrioState.Connecting);
+                NamedPipeClientStream pipe = await FindOrStartEngine(stop).ConfigureAwait(false);
+                if (pipe != null)
+                {
+                    await Serve(pipe, stop).ConfigureAwait(false);
+                    continue;   // dropped: look again at once, the engine may be just restarting
+                }
+                if (stop.IsCancellationRequested) break;
+                try { await Task.Delay(_retryAfterFailure, stop).ConfigureAwait(false); }
+                catch (OperationCanceledException) { break; }
+            }
+            SetState(GarrioState.Stopped);
+        }
+
+        /// <summary>Connect to a running engine; else start one and wait for its pipe. Null when there is none (state
+        /// Missing or Failed is set).</summary>
+        private async Task<NamedPipeClientStream> FindOrStartEngine(CancellationToken stop)
+        {
+            var pipe = await TryConnect(300, stop).ConfigureAwait(false);
+            if (pipe != null) return pipe;
+
+            if (_engine == null || _engine.HasExited)
+            {
+                if (string.IsNullOrEmpty(_options.ExePath) || !File.Exists(_options.ExePath))
+                {
+                    SetState(GarrioState.Missing);
+                    return null;
+                }
+                try { _engine = StartEngine(); }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+                {
+                    SetState(GarrioState.Failed);
+                    return null;
+                }
+            }
+
+            // The engine needs a moment to load libpurple before it opens the pipe.
+            var deadline = DateTime.UtcNow + _options.StartTimeout;
+            while (DateTime.UtcNow < deadline && !stop.IsCancellationRequested)
+            {
+                pipe = await TryConnect(200, stop).ConfigureAwait(false);
+                if (pipe != null) return pipe;
+                bool exited = _engine.HasExited;
+                if (exited && _engine.ExitCode != EngineAlreadyRunningExitCode)
+                {
+                    SetState(GarrioState.Failed);
+                    return null;
+                }
+                // Exit code 3: another engine owns the pipe name, so keep trying to connect to that one.
+                try { await Task.Delay(100, stop).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return null; }
+            }
+            if (!stop.IsCancellationRequested) SetState(GarrioState.Failed);
+            return null;
+        }
+
+        private Process StartEngine()
+        {
+            var info = new ProcessStartInfo(_options.ExePath)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,   // a console program: never a window
+                WorkingDirectory = Path.GetDirectoryName(_options.ExePath)
+            };
+            foreach (var pair in _options.Environment) info.Environment[pair.Key] = pair.Value;
+            info.Environment["GARRIO_PIPE"] = _options.PipeName;
+            return Process.Start(info);
+        }
+
+        private async Task<NamedPipeClientStream> TryConnect(int timeoutMs, CancellationToken stop)
+        {
+            var pipe = new NamedPipeClientStream(".", _options.PipeName, PipeDirection.InOut,
+                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            try
+            {
+                await pipe.ConnectAsync(timeoutMs, stop).ConfigureAwait(false);
+                return pipe;
+            }
+            catch (Exception ex) when (ex is TimeoutException || ex is IOException || ex is OperationCanceledException || ex is UnauthorizedAccessException)
+            {
+                pipe.Dispose();
+                return null;
+            }
+        }
+
+        private async Task Serve(NamedPipeClientStream pipe, CancellationToken stop)
+        {
+            using (pipe)
+            {
+                var reader = new StreamReader(pipe, Utf8);
+                _writer = new StreamWriter(pipe, Utf8) { AutoFlush = false };
+                SetState(GarrioState.Connected);
+                try
+                {
+                    while (!stop.IsCancellationRequested)
+                    {
+                        string line = await reader.ReadLineAsync(stop).ConfigureAwait(false);
+                        if (line == null) break;   // the engine closed the pipe
+                        Dispatch(line);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException || ex is ObjectDisposedException || ex is OperationCanceledException)
+                {
+                    // dropped, or Dispose: the caller loops or ends
+                }
+                finally
+                {
+                    _writer = null;
+                }
+            }
+        }
+
+        private void Dispatch(string line)
+        {
+            if (line.Length == 0) return;
+            try
+            {
+                using var document = JsonDocument.Parse(line);
+                var root = document.RootElement.Clone();
+                string name = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("event", out var e) && e.ValueKind == JsonValueKind.String
+                    ? e.GetString() : null;
+                if (name != null) EventReceived?.Invoke(name, root);
+            }
+            catch (JsonException)
+            {
+                // not one of ours (a stray log line); ignored like any unknown line
+            }
+        }
+
+        private void SetState(GarrioState state)
+        {
+            if (_state == state) return;
+            _state = state;
+            StateChanged?.Invoke(state);
+        }
+
+        /// <summary>Ends this client. The engine keeps running (3110B): only "Stop Garrio" (the quit command) or logoff ends it.</summary>
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _stop.Cancel();
+            try { _loop?.Wait(2000); } catch (AggregateException) { }
+            _stop.Dispose();
+        }
+    }
+}
