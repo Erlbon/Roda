@@ -429,19 +429,24 @@ namespace Roda.FeatureDesktops.Games
 
         private void OnKey(object sender, KeyEventArgs e)
         {
-            if (_games.Count == 0) return;
+            if (HandleKey(e.Key)) e.Handled = true;
+        }
+
+        /// <summary>A key, or a pad's press as the key it stands for (3330A). True when it did something.</summary>
+        public bool HandleKey(Key key)
+        {
+            if (_games.Count == 0) return false;
             List<GameEntry> flat = _groups.SelectMany(x => x.Games).ToList();
             GameEntry sel = Selected;
             if (sel == null)
             {
-                if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.Enter)) return;
-                Select(e.Key == Key.End ? flat[^1] : flat[0], true);
-                e.Handled = true;
-                return;
+                if (key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.Enter)) return false;
+                Select(key == Key.End ? flat[^1] : flat[0], true);
+                return true;
             }
             int shelf = _groups.FindIndex(x => x.Games.Contains(sel));
             int place = _groups[shelf].Games.IndexOf(sel);
-            switch (e.Key)
+            switch (key)
             {
                 case Key.Left: Select(_groups[shelf].Games[Math.Max(0, place - 1)], true); break;
                 case Key.Right: Select(_groups[shelf].Games[Math.Min(_groups[shelf].Games.Count - 1, place + 1)], true); break;
@@ -450,9 +455,9 @@ namespace Roda.FeatureDesktops.Games
                 case Key.Home: Select(flat[0], true); break;
                 case Key.End: Select(flat[^1], true); break;
                 case Key.Enter when sel.System != null: ActionAsked?.Invoke(sel, ConsoleAction.Play); break;
-                default: return;
+                default: return false;
             }
-            e.Handled = true;
+            return true;
         }
 
         private static GameEntry Near(List<GameEntry> shelf, int place) => shelf[Math.Min(place, shelf.Count - 1)];

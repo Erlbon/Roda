@@ -228,4 +228,38 @@
     <Resource Include="Resources\volumeOffIconDefault.png" />
   </ItemGroup>
 
+  <!-- Roda addition (16 Dec 2026, 3330A 3331A): SDL3 (zlib) reads the pads, and SDL3.dll comes with Roda. The build
+       fetches SDL's own Windows x64 release once, checks it against the SHA-256 GitHub publishes for it, and puts SDL3.dll
+       and its licence beside Roda.exe. Not in RodaPE (the Games room's pads are a desktop part). -->
+  <PropertyGroup Condition="'$(RodaPE)'!='true'">
+    <SdlVersion>3.4.22</SdlVersion>
+    <SdlZipSha256>274a51d063f1e66dc4a529af80e52e5f9de382be3f045b84f0560d76b277f417</SdlZipSha256>
+    <SdlDownloads>$(MSBuildThisFileDirectory)..\..\ThirdParty\downloads\</SdlDownloads>
+    <SdlZip>$(SdlDownloads)SDL3-$(SdlVersion)-win32-x64.zip</SdlZip>
+    <SdlHome>$(SdlDownloads)SDL3-$(SdlVersion)-win32-x64\</SdlHome>
+  </PropertyGroup>
+
+  <Target Name="RodaFetchSdl" BeforeTargets="Build" Condition="'$(RodaPE)'!='true'">
+    <DownloadFile Condition="!Exists('$(SdlZip)')" SourceUrl="https://github.com/libsdl-org/SDL/releases/download/release-$(SdlVersion)/SDL3-$(SdlVersion)-win32-x64.zip" DestinationFolder="$(SdlDownloads)" />
+    <VerifyFileHash File="$(SdlZip)" Hash="$(SdlZipSha256)" Algorithm="SHA256" />
+    <Unzip Condition="!Exists('$(SdlHome)SDL3.dll')" SourceFiles="$(SdlZip)" DestinationFolder="$(SdlHome)" />
+    <ItemGroup>
+      <SdlFile Include="$(SdlHome)SDL3.dll" />
+      <SdlLicence Include="$(SdlHome)LICENSE.txt" />
+    </ItemGroup>
+    <Error Condition="!Exists('$(SdlHome)SDL3.dll')" Text="SDL3.dll is not in $(SdlZip)." />
+  </Target>
+
+  <Target Name="RodaCopySdl" AfterTargets="Build" DependsOnTargets="RodaFetchSdl" Condition="'$(RodaPE)'!='true'">
+    <Copy SourceFiles="@(SdlFile)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(SdlLicence)" DestinationFiles="$(OutDir)LICENSE-SDL3.txt" SkipUnchangedFiles="true" Condition="Exists('$(SdlHome)LICENSE.txt')" />
+  </Target>
+
+  <Target Name="RodaPublishSdl" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="RodaFetchSdl" Condition="'$(RodaPE)'!='true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(SdlFile)" RelativePath="SDL3.dll" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="@(SdlLicence)" RelativePath="LICENSE-SDL3.txt" CopyToPublishDirectory="PreserveNewest" Condition="Exists('$(SdlHome)LICENSE.txt')" />
+    </ItemGroup>
+  </Target>
+
 </Project>
