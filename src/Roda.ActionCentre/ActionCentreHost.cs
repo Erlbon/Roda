@@ -220,7 +220,10 @@ namespace Roda.ActionCentre
             CloseStrips();
         }
 
-        private void BuildStrips() => _edges.Build(_options.Pinned, PanelWindow.PanelWidthDip);
+        /// <summary>The control channel's "rail" command: opens or closes a rail item's flyout (see PanelWindow.OpenRailItem).</summary>
+        public string OpenRailItem(BarObject o, bool open) => _panel?.OpenRailItem(o, open) ?? "no panel";
+
+        private void BuildStrips() =>_edges.Build(_options.Pinned, PanelWindow.PanelWidthDip);
 
         private void CloseStrips() => _edges.Close();
 

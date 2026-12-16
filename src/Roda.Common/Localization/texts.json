@@ -3799,6 +3799,7 @@
   "Show button names on the window bar (Show desktop, Window list, Switch, On top)": "Vis knappenavn på vinduslinjen (Vis skrivebord, Vindusliste, Bytt, Øverst)",
   "Show the names beside the icons on the menu bar (Roda menu, Programs, Files, Machines, Settings)": "Vis navnene ved siden av ikonene på menylinjen (Roda-menyen, Programmer, Filer, Maskiner, Innstillinger)",
   "Show the Switch button on the window bar (all windows as big tiles)": "Vis Bytt-knappen på vinduslinjen (alle vinduer som store fliser)",
+  "Draw the programs on the window bar flat, without a button around each": "Tegn programmene på vinduslinjen flate, uten knapp rundt hvert",
   "Roda can reload a page only in its own window. Untick \"My browser\" to set Reload.": "Roda kan bare laste en side på nytt i sitt eget vindu. Fjern haken for «Min nettleser» for å velge Last på nytt.",
   "Looking for \"{0}\"...": "Ser etter «{0}» ...",
   "There is no \"{0}\" on your network. Did you mean {1}? It is filled in above: press OK to use it.": "Det finnes ingen «{0}» på nettverket ditt. Mente du {1}? Det er fylt inn over: trykk OK for å bruke det.",
@@ -6582,6 +6583,9 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "no flyout to open": "an answer of the control channel's rail command (not shown)",
+  "no panel": "an answer of the control channel's rail command (not shown)",
+  "not on the rail": "an answer of the control channel's rail command (not shown)",
   "Garrio": "the chat engine's name, a product name",
   "chat history": "the name of a Settings load step in the log (not shown)",
   "Known": "a mark's name in code, shown as \"Kept\"",
