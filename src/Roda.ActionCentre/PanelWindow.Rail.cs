@@ -313,6 +313,7 @@ namespace Roda.ActionCentre
             DndStatus.Text = LevelText(level);
             Brush amber = (Brush)TryFindResource("RodaBarAmber") ?? Brushes.Orange;
             DndIcon.Stroke = level == StateLevel.DoNotDisturb ? amber : (Brush)TryFindResource("RodaBarText");
+            Roda.Common.IconFrame.SetSelected(RailAlerts, level == StateLevel.DoNotDisturb || level == StateLevel.Presenting);
             PresentingDot.Fill = AlertItem.Red;
             PresentingDot.Visibility = level == StateLevel.Presenting ? Visibility.Visible : Visibility.Collapsed;
             if (level == StateLevel.Presenting) PresentingDot.BeginAnimation(OpacityProperty, SlowBlink);

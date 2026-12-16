@@ -39,6 +39,7 @@ namespace Roda.MenuBarExtensions
         public SystemTrayIcon()
         {
             InitializeComponent();
+            Roda.Common.IconFrame.Attach(IconHit, IconHit);
         }
 
         private void UserControl_Loaded(object sender, RoutedEventArgs e)

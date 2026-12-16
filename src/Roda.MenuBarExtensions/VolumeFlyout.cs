@@ -159,8 +159,8 @@ namespace Roda.MenuBarExtensions
             _frame = frame;
             _popup = new Popup { PlacementTarget = target, StaysOpen = false, AllowsTransparency = true, Child = _frame };
             PanelColumn.Fit(_popup, target);   // 2360A: in the action centre's column
-            _popup.Opened += (s, e) => { _svc.Changed += OnChanged; Rebuild(); _meter.Start(); };
-            _popup.Closed += (s, e) => { _closedAt = Environment.TickCount64; _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
+            _popup.Opened += (s, e) => { IconFrame.SetOpen(target, true); _svc.Changed += OnChanged; Rebuild(); _meter.Start(); };
+            _popup.Closed += (s, e) => { IconFrame.SetOpen(target, false); _closedAt = Environment.TickCount64; _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
             // Track mouse-down-outside closes without leaking a strong DependencyPropertyDescriptor static listener.
             _popup.PreviewMouseDown += (s, e) => { if (!_popup.IsOpen) _closedAt = Environment.TickCount64; };
             _meter.Tick += (s, e) => Meter();

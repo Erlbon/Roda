@@ -420,7 +420,7 @@
                      it stays on the rail, also when the panel is open and the rail has slid left. -->
                 <Button x:Name="RailPower" Style="{StaticResource StripButton}" Margin="0,2,0,6" Click="RailPower_Click"
                         ToolTip="Sleep, sign out, restart or shut down" AutomationProperties.Name="Power">
-                    <Viewbox Width="22" Height="22"><ContentControl ContentTemplate="{DynamicResource Icon.ShutDown}" Focusable="False"/></Viewbox>
+                    <ContentControl ContentTemplate="{DynamicResource Icon.PowerRail}" Focusable="False"/>
                 </Button>
             </local:RailPanel>
 

@@ -33,7 +33,8 @@ namespace Roda.MenuBarExtensions
             _surface = new VolumeSurface(_hit,
                 (state, muted) => { _icon.Data = Geometry.Parse(StatusIcons.VolumePath(state)); _icon.Opacity = muted ? 0.55 : 1; },
                 tip => { ToolTip = tip; AutomationProperties.SetName(this, tip); },
-                available => _hit.Opacity = available ? 1 : 0.45);
+                available => _hit.IsEnabled = available);
+            IconFrame.Attach(_hit, _hit);
             _hit.MouseLeftButtonUp += (s, e) => _surface.Toggle();
             Content = _hit;
             ToolTip = AutoTranslate.Text("Volume");
