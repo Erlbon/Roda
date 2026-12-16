@@ -310,7 +310,7 @@ frame's foot. The glyph follows if the icon draws in `RodaBarText` (the rail's p
 (the bar's); an icon that fixes its own stroke brush stays as it is. Open, pressed, on and focus look as before.
 
 Volume, the battery and the program icons take the keyboard through `IconFrame.MakeFocusable`: Tab reaches them, the
-focus frame shows, and Enter or Space does what a click does (16 Dec 2026).
+focus frame shows, and Enter or Space does what a click does (16 Dec 2026). A program's icon also answers the Apps key (the menu key) and Shift+F10 as a right click: the program's own menu opens beside the icon.
 
 ## 7. Words
 
