@@ -1,6 +1,6 @@
 // Roda addition (new file, 14 Dec 2026). Licensed under the Apache License 2.0.
 // Windows' live pictures of windows (DWM thumbnails, as in Alt+Tab): the room strip (2146B) and the desktop list's
-// picture of a screen (2871A).
+// picture of a screen (2871A) and the window bar's picture above a button (3260A).
 
 using System;
 using System.Drawing;

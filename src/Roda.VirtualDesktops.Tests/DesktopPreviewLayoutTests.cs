@@ -40,5 +40,22 @@ namespace Roda.VirtualDesktops.Tests
             var away = new Rect(-1920, 0, 800, 600);
             Assert.Null(DesktopPreviewLayout.Window(Screen, away, away, pictureWidth: 480));
         }
+
+        [Fact]
+        public void A_windows_picture_keeps_its_proportions_and_is_never_enlarged() // 3260A
+        {
+            Assert.Equal(new Size(300, 150), DesktopPreviewLayout.Fit(new Size(1200, 600), new Size(300, 190)));
+            Assert.Equal(new Size(95, 190), DesktopPreviewLayout.Fit(new Size(500, 1000), new Size(300, 190)));
+            Assert.Equal(new Size(160, 90), DesktopPreviewLayout.Fit(new Size(160, 90), new Size(300, 190)));
+        }
+
+        [Fact]
+        public void The_box_stands_above_its_button_and_stays_on_the_screen() // 3260A
+        {
+            var box = new Size(300, 200);
+            Assert.Equal(new Point(450, 830), DesktopPreviewLayout.Above(Screen, new Rect(500, 1040, 200, 36), box, gap: 10));
+            Assert.Equal(new Point(0, 830), DesktopPreviewLayout.Above(Screen, new Rect(0, 1040, 100, 36), box, gap: 10));
+            Assert.Equal(new Point(1620, 830), DesktopPreviewLayout.Above(Screen, new Rect(1850, 1040, 70, 36), box, gap: 10));
+        }
     }
 }

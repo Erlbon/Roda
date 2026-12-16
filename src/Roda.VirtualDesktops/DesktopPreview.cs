@@ -1,7 +1,7 @@
 // Roda addition (new file, 14 Dec 2026, 2871A). Licensed under the Apache License 2.0.
-// A live picture of a desktop's screen, shown beside the desktop list while a row is pointed at: Windows' own live
-// pictures (DWM thumbnails) of the windows seen on that desktop, each where it is on the screen. It never takes the
-// focus, so the menu it stands beside stays open.
+// Live pictures made of Windows' own (DWM thumbnails): a desktop's screen beside the desktop list while a row is
+// pointed at, each window where it is on the screen (2871A), and one window above its button on the window bar (3260A).
+// It never takes the focus, so the menu it stands beside stays open.
 
 using System;
 using System.Collections.Generic;
@@ -38,16 +38,37 @@ namespace Roda.VirtualDesktops
             return (new Rect(on.X - window.X, on.Y - window.Y, on.Width, on.Height),
                 new Rect((on.X - screen.X) * scale, (on.Y - screen.Y) * scale, on.Width * scale, on.Height * scale));
         }
+
+        /// <summary>A window of size <paramref name="source"/> in its proportions, as large as fits in
+        /// <paramref name="most"/> and never larger than itself.</summary>
+        public static Size Fit(Size source, Size most)
+        {
+            double scale = Math.Min(1, Math.Min(most.Width / source.Width, most.Height / source.Height));
+            return new Size(Math.Round(source.Width * scale), Math.Round(source.Height * scale));
+        }
+
+        /// <summary>The top left corner of a box centred above <paramref name="button"/>, kept on the screen.</summary>
+        public static Point Above(Rect screen, Rect button, Size box, double gap)
+        {
+            double x = button.X + (button.Width - box.Width) / 2;
+            return new Point(Math.Round(Math.Max(screen.Left, Math.Min(x, screen.Right - box.Width))),
+                Math.Round(button.Y - gap - box.Height));
+        }
     }
 
     public sealed class DesktopPreview : Window
     {
         // sizes in DIP: the picture's widest and narrowest, the frame round it, the space to the list, the cut corner
         private const double WidestPicture = 440, NarrowestPicture = 180, Inset = 7, Gap = 8, Cut = 6;
+        // one window's picture, at most this large; the box is never narrower, so its words have room
+        private const double WindowPictureWidth = 300, WindowPictureHeight = 190;
 
         private readonly List<IntPtr> _thumbs = new List<IntPtr>();
         private readonly Border _frame;
         private readonly Border[] _lines = { new Border { Height = 1 }, new Border { Height = 1, Margin = new Thickness(0, 2, 0, 0) } };
+        private readonly TextBlock _title = new TextBlock { FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+        private readonly TextBlock _detail = new TextBlock { Opacity = 0.7, TextTrimming = TextTrimming.CharacterEllipsis };
+        private readonly StackPanel _words;
 
         public DesktopPreview()
         {
@@ -61,7 +82,14 @@ namespace Roda.VirtualDesktops
             Topmost = true;
             var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
             foreach (Border line in _lines) lines.Children.Add(line);
-            _frame = new Border { BorderThickness = new Thickness(1), Child = lines };
+            _words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(Inset, 0, Inset, 5) };
+            _words.Children.Add(_title);
+            _words.Children.Add(_detail);
+            var content = new Grid();
+            content.Children.Add(lines);
+            content.Children.Add(_words);
+            _frame = new Border { BorderThickness = new Thickness(1), Child = content };
+            SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
             Content = _frame;
         }
 
@@ -76,14 +104,9 @@ namespace Roda.VirtualDesktops
         /// corner is <paramref name="list"/> (screen pixels).</summary>
         public void ShowBeside(Point list, IReadOnlyList<IntPtr> windows, Brush back, Brush edge)
         {
-            var at = new POINT { X = (int)list.X, Y = (int)list.Y };
-            IntPtr monitor = MonitorFromPoint(at, MONITOR_DEFAULTTONEAREST);
-            var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
-            if (!GetMonitorInfo(monitor, ref info)) return;
-            Rect screen = info.Monitor.ToRect();
-            _frame.Background = back;
-            _frame.BorderBrush = edge;
-            foreach (Border line in _lines) line.Background = edge;
+            if (ScreenAt(list) is not Rect screen) return;
+            Paint(back, edge);
+            _words.Visibility = Visibility.Collapsed;
 
             IntPtr h = new WindowInteropHelper(this).EnsureHandle();
             double dpi = GetDpiForWindow(h) / 96.0;
@@ -91,10 +114,7 @@ namespace Roda.VirtualDesktops
             Rect? place = DesktopPreviewLayout.Picture(screen, list, Gap * dpi + inset, WidestPicture * dpi, NarrowestPicture * dpi);
             if (place == null) { HidePicture(); return; }
             Rect p = place.Value;
-            int width = (int)p.Width + 2 * inset, height = (int)p.Height + 2 * inset;
-            SetWindowPos(h, HWND_TOPMOST, (int)p.X - inset, (int)p.Y - inset, width, height, SWP_NOACTIVATE);
-            SetWindowRgn(h, CutCorners(width, height, (int)Math.Round(Cut * dpi)), true);
-            Show();
+            Place(h, new Rect(p.X - inset, p.Y - inset, p.Width + 2 * inset, p.Height + 2 * inset), dpi);
 
             Clear();
             // Windows draws the later one on top: the bottom window first, under them all Windows' own desktop
@@ -115,6 +135,61 @@ namespace Roda.VirtualDesktops
                 dest.Offset(inset, inset);
                 DwmThumbnail.Show(thumb, Pixels(dest), true, Pixels(source));
             }
+        }
+
+        /// <summary>Shows one window live above its button (<paramref name="button"/> in screen pixels), with its title
+        /// and a line under it (3260A). A minimised window shows its last picture.</summary>
+        public void ShowAbove(Rect button, IntPtr window, string title, string detail, Brush back, Brush fore, Brush edge)
+        {
+            Clear();
+            if (ScreenAt(button.TopLeft) is not Rect screen) return;
+            IntPtr h = new WindowInteropHelper(this).EnsureHandle();
+            IntPtr thumb = DwmThumbnail.Register(h, window);
+            var size = thumb == IntPtr.Zero ? default : DwmThumbnail.SourceSize(thumb);
+            if (size.Width < 1 || size.Height < 1)
+            {
+                if (thumb != IntPtr.Zero) DwmThumbnail.Unregister(thumb);
+                HidePicture();
+                return;
+            }
+            _thumbs.Add(thumb);
+
+            Paint(back, edge);
+            Foreground = fore;
+            _title.Text = title;
+            _detail.Text = detail;
+            _words.Visibility = Visibility.Visible;
+            double dpi = GetDpiForWindow(h) / 96.0;
+            int inset = (int)Math.Round(Inset * dpi);
+            Size picture = DesktopPreviewLayout.Fit(new Size(size.Width, size.Height), new Size(WindowPictureWidth * dpi, WindowPictureHeight * dpi));
+            double width = Math.Round(WindowPictureWidth * dpi) + 2 * inset;
+            _words.Measure(new Size(width / dpi, double.PositiveInfinity));
+            var box = new Size(width, picture.Height + 2 * inset + Math.Ceiling(_words.DesiredSize.Height * dpi));
+            Point at = DesktopPreviewLayout.Above(screen, button, box, Gap * dpi);
+            Place(h, new Rect(at, box), dpi);
+            var dest = new Rect(new Point((width - picture.Width) / 2, inset), picture);
+            DwmThumbnail.Show(thumb, Pixels(dest), true);
+        }
+
+        private static Rect? ScreenAt(Point point)
+        {
+            IntPtr monitor = MonitorFromPoint(new POINT { X = (int)point.X, Y = (int)point.Y }, MONITOR_DEFAULTTONEAREST);
+            var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
+            return GetMonitorInfo(monitor, ref info) ? info.Monitor.ToRect() : null;
+        }
+
+        private void Paint(Brush back, Brush edge)
+        {
+            _frame.Background = back;
+            _frame.BorderBrush = edge;
+            foreach (Border line in _lines) line.Background = edge;
+        }
+
+        private void Place(IntPtr h, Rect at, double dpi)
+        {
+            SetWindowPos(h, HWND_TOPMOST, (int)at.X, (int)at.Y, (int)at.Width, (int)at.Height, SWP_NOACTIVATE);
+            SetWindowRgn(h, CutCorners((int)at.Width, (int)at.Height, (int)Math.Round(Cut * dpi)), true);
+            Show();
         }
 
         public void HidePicture()

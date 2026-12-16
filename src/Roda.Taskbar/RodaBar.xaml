@@ -133,7 +133,8 @@
             <self:AccessibleBorder x:Name="box" AutomationProperties.Name="{Binding DisplayTitle}" Width="{Binding Width}" Height="36" Margin="2,0" CornerRadius="{DynamicResource MenuHeaderButtonCornerRadius}"
                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                     Cursor="Hand" ToolTip="{Binding ToolTipText}" ToolTipService.Placement="Top"
-                    MouseLeftButtonUp="Entry_MouseLeftButtonUp" MouseRightButtonUp="Entry_MouseRightButtonUp">
+                    MouseLeftButtonUp="Entry_MouseLeftButtonUp" MouseRightButtonUp="Entry_MouseRightButtonUp"
+                    MouseEnter="Entry_MouseEnter" MouseLeave="Entry_MouseLeave">
                 <!-- Roda change (3 Dec 2026): the attention blink fades this layer in and out, so its colour comes from
                      the theme (a colour animation needs fixed colours). -->
                 <Grid>
