@@ -1,4 +1,4 @@
-// Roda addition (12 Dec 2026, 2788B, 2789C). Licensed under the Apache License 2.0, like the rest of this tree.
+﻿// Roda addition (12 Dec 2026, 2788B, 2789C). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -66,6 +66,7 @@ namespace Roda.ActionCentre
                 if (lastGroup != null && lastGroup != group) Rail.Children.Insert(at++, GroupLine());   // 3127A
                 lastGroup = group;
                 Rail.Children.Insert(at++, item);
+                if (o != BarObject.Tray) RailPanel.SetPlated(item, true);
                 _railObjects.Add(o);
                 _railItems.Add(item);
             }

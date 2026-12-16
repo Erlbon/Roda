@@ -246,6 +246,7 @@ namespace Roda.Services
             SeeThroughStep step = IsPeBuild ? SeeThroughStep.Off : ThemeModes.StepFor(_settings.SeeThroughSteps, _settings.Theme);
             double opacity = ThemeModes.Opacity(step);
             values["RodaSurfaceBack"] = AtOpacity(RodaApplication.Current.TryFindResource("RodaBarBack") as Brush, opacity);
+            values["RodaRailBack"] = AtOpacity(RodaApplication.Current.TryFindResource("RodaRailBase") as Brush, opacity);
             values["MenuDropBack"] = AtOpacity(RodaApplication.Current.TryFindResource("MenuBackgroundGradient") as Brush, opacity);
             if (step != SeeThroughStep.Off)
             {

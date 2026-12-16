@@ -91,6 +91,12 @@
     <None Include="Themes\Metal Dark.xaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Include="Themes\Wood Light.xaml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="Themes\Wood Dark.xaml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Include="..\..\LICENSE" Link="LICENSE">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
@@ -207,6 +213,14 @@
     <Resource Include="Application.ico" />
     <!-- Roda change (7 Dec 2026, 2170B): the light mark, Roda's window icon under a light theme (RodaMark) -->
     <Resource Include="ApplicationLight.ico" />
+    <Resource Include="Resources\woodLightBar.jpg" />
+    <Resource Include="Resources\woodLightMenu.jpg" />
+    <Resource Include="Resources\woodLightButton.jpg" />
+    <Resource Include="Resources\woodLightButtonDown.jpg" />
+    <Resource Include="Resources\woodDarkBar.jpg" />
+    <Resource Include="Resources\woodDarkMenu.jpg" />
+    <Resource Include="Resources\woodDarkButton.jpg" />
+    <Resource Include="Resources\woodDarkButtonDown.jpg" />
     <Resource Include="Resources\menubarShadow.png" />
     <Resource Include="Resources\dateTimeIcon.png" />
     <Resource Include="Resources\nullIcon.png" />

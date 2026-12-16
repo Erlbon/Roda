@@ -429,3 +429,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+## Wood textures for Wood Light and Wood Dark (CC0 1.0)
+
+The wood grain in `Resources/woodLight*.jpg` and `Resources/woodDark*.jpg` is made from two photographed veneers released under CC0 1.0 (public domain dedication), rotated, colour-graded and overlaid by Roda: "Okoume Veneer" and "Sapele Veneer" from Poly Haven (polyhaven.com), 1K diffuse maps. No attribution is required; it is given here as a courtesy.

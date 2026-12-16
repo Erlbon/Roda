@@ -50,6 +50,13 @@
     <!-- Roda change (3 Dec 2026): RodaBar's palette, moved here from RodaBar.xaml so a theme can change it. These are the
          Ianitor colours it always had, so RodaBar looks the same in every theme that does not set them. -->
     <SolidColorBrush Color="#FF12171F" x:Key="RodaBarBack" />
+    <!-- 16 Dec 2026: the status panel's rail has no ground of its own unless a theme gives one (the wood themes, grain running up and down) -->
+    <SolidColorBrush Color="Transparent" x:Key="RodaRailBase" />
+    <!-- 16 Dec 2026: the rail draws a plate behind each system item only while a theme sets RodaRailPlate (Wood Dark: brass),
+         with the glyph in RodaRailGlyph and the pointer glow in RodaRailLit -->
+    <x:Null x:Key="RodaRailPlate" />
+    <x:Null x:Key="RodaRailGlyph" />
+    <x:Null x:Key="RodaRailLit" />
     <SolidColorBrush Color="#FF313B4F" x:Key="RodaBarLine" />
     <SolidColorBrush Color="#FF1E2535" x:Key="RodaBarRise" />
     <SolidColorBrush Color="#FF2A3448" x:Key="RodaBarActive" />
