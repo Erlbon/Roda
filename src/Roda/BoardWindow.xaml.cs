@@ -2,7 +2,7 @@
 // The change board: a list of boards (3195B), five columns (3190B), a card's fields (3191B) and a file per project
 // (3192A, 3193A). Every action is a button; a card is selected with a click and moved with "Move" (3197B: Released needs
 // an approver and a linked PR or commit). Each change is saved to the board's JSON file at once. CSV: 3196A.
-// Dragging a card between columns is not built yet.
+// A card can also be dragged to another column; that is a shortcut for Move, under the same rule.
 
 using System;
 using System.Collections.Generic;
@@ -45,6 +45,8 @@ namespace Roda
         private string _path;
         private Card _selected;
         private bool _loading;
+        private Point _dragStart;
+        private ListBoxItem _dragItem;
 
         /// <summary>Opens the window, or brings the open one to the front.</summary>
         public static void ShowOne(Settings settings)
@@ -130,6 +132,17 @@ namespace Roda
                 var list = new ListBox();
                 ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
                 list.SelectionChanged += (s, e) => OnPick((ListBox)s);
+                list.AllowDrop = true;
+                list.PreviewMouseLeftButtonDown += (s, e) =>
+                {
+                    _dragStart = e.GetPosition(null);
+                    _dragItem = e.OriginalSource is DependencyObject hit ? ItemsControl.ContainerFromElement((ListBox)s, hit) as ListBoxItem : null;
+                };
+                list.PreviewMouseMove += (s, e) => StartDrag(e);
+                list.Drop += (s, e) =>
+                {
+                    if (e.Data.GetData(typeof(Card)) is Card dropped) MoveCard(dropped, name);
+                };
                 _lists[name] = list;
                 panel.Children.Add(list);
                 Grid.SetColumn(panel, i);
@@ -336,11 +349,28 @@ namespace Roda
             if (_selected == null || _moveTo.SelectedItem == null) return;
             string target = (string)_moveTo.SelectedItem;   // read first: WriteFields redraws the form and resets this box to the card's column
             WriteFields();
-            string error = BoardOps.Move(_selected, target, DateTime.Now);
+            MoveCard(_selected, target);
+        }
+
+        private void MoveCard(Card card, string column)
+        {
+            string error = BoardOps.Move(card, column, DateTime.Now);
             if (error != null) { Say(Text(error), true); ShowDetail(); return; }
+            _selected = card;
             Save();
             Say("", false);
             Refresh();
+        }
+
+        // Dragging a card to another column is a shortcut for Move, under the same rule (3197B).
+        private void StartDrag(System.Windows.Input.MouseEventArgs e)
+        {
+            if (e.LeftButton != MouseButtonState.Pressed || _dragItem == null) return;
+            Vector moved = e.GetPosition(null) - _dragStart;
+            if (Math.Abs(moved.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(moved.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            var item = _dragItem;
+            _dragItem = null;
+            DragDrop.DoDragDrop(item, new DataObject(typeof(Card), item.Tag), DragDropEffects.Move);
         }
 
         #endregion

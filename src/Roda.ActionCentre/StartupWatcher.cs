@@ -21,6 +21,13 @@ namespace Roda.ActionCentre
         public string FilePath { get; init; }
     }
 
+    /// <summary>Spoke-Vigil's verdict on a new startup entry (3225B): "Suspicious", "LookAtThis" or "LooksFine", with its reasons.</summary>
+    public sealed class StartupJudgement
+    {
+        public string Mark { get; init; }
+        public string Reason { get; init; }
+    }
+
     /// <summary>Undo token returned when a startup entry is turned off (quarantined, 2503C).</summary>
     public sealed class StartupQuarantineRecord
     {

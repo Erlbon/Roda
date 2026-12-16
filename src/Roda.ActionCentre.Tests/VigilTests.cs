@@ -148,6 +148,128 @@ namespace Roda.ActionCentre.Tests
             finally { Directory.Delete(dir, true); }
         }
 
+        [Fact]
+        public void Turn_off_moves_a_startup_file_away_and_Undo_puts_it_back_even_after_a_restart()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-off-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string file = Path.Combine(dir, "helper.lnk");
+                File.WriteAllText(file, "x");
+                var item = new StartupListItem { Id = "startup:startup folders:x:helper.lnk", Name = "helper.lnk", OffKind = "startup-file", OffWhere = file };
+                string logPath = Path.Combine(dir, "log.json");
+
+                Assert.Null(StartupTurnOff.TurnOff(item, new StartupTurnOffLog(logPath), Path.Combine(dir, "quarantine")));
+                Assert.False(File.Exists(file));
+
+                var afterRestart = new StartupTurnOffLog(logPath);
+                var done = Assert.Single(afterRestart.Items);
+                Assert.Null(StartupTurnOff.Undo(done, afterRestart));
+                Assert.True(File.Exists(file));
+                Assert.Empty(new StartupTurnOffLog(logPath).Items);
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Fact]
+        public void Turn_off_takes_a_Run_value_out_and_Undo_restores_its_text_and_kind()
+        {
+            string sub = @"Software\RodaTest-" + Guid.NewGuid().ToString("N");
+            string dir = Path.Combine(Path.GetTempPath(), "roda-off-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(sub))
+                    k.SetValue("Helper", @"%APPDATA%\h.exe", Microsoft.Win32.RegistryValueKind.ExpandString);
+                var item = new StartupListItem { Id = "startup:run:helper", Name = "Helper", OffKind = "run-value", OffWhere = @"HKCU\" + sub, OffName = "Helper" };
+                var log = new StartupTurnOffLog(Path.Combine(dir, "log.json"));
+
+                Assert.Null(StartupTurnOff.TurnOff(item, log, dir));
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(sub)) Assert.Null(k.GetValue("Helper"));
+
+                Assert.Null(StartupTurnOff.Undo(log.Items[0], log));
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(sub))
+                {
+                    Assert.Equal(@"%APPDATA%\h.exe", k.GetValue("Helper", null, Microsoft.Win32.RegistryValueOptions.DoNotExpandEnvironmentNames));
+                    Assert.Equal(Microsoft.Win32.RegistryValueKind.ExpandString, k.GetValueKind("Helper"));
+                }
+            }
+            finally
+            {
+                Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(sub, false);
+                Directory.Delete(dir, true);
+            }
+        }
+
+        [Fact]
+        public void The_administrator_copy_turns_an_entry_off_and_on_and_answers_in_a_file()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-admin-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string file = Path.Combine(dir, "helper.lnk");
+                File.WriteAllText(file, "x");
+                string Run(StartupAdminJob job)
+                {
+                    job.Out = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".json");
+                    string jobFile = job.Out + ".job";
+                    File.WriteAllText(jobFile, System.Text.Json.JsonSerializer.Serialize(job));
+                    StartupAdmin.Execute(jobFile);
+                    return job.Out;
+                }
+                var item = new StartupListItem { Id = "startup:x", Name = "helper.lnk", OffKind = "startup-file", OffWhere = file };
+                var off = System.Text.Json.JsonSerializer.Deserialize<StartupAdminResult>(File.ReadAllText(
+                    Run(new StartupAdminJob { Action = "turnoff", Item = item, QuarantineFolder = Path.Combine(dir, "q") })));
+                Assert.Null(off.Error);
+                Assert.False(File.Exists(file));
+
+                var on = System.Text.Json.JsonSerializer.Deserialize<StartupAdminResult>(File.ReadAllText(
+                    Run(new StartupAdminJob { Action = "undo", Turned = off.Turned })));
+                Assert.Null(on.Error);
+                Assert.True(File.Exists(file));
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Fact]
+        public void A_new_startup_entry_is_matched_to_Vigils_item_by_its_key_and_the_alert_carries_the_verdict()
+        {
+            var items = new[]
+            {
+                new StartupListItem { Name = "other", OffKind = "run-value", OffName = "Helper", OffWhere = @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run", Mark = "LooksFine" },
+                new StartupListItem { Name = "Helper", OffKind = "run-value", OffName = "Helper", OffWhere = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", Mark = "Suspicious", Reason = "Runs a hidden PowerShell." },
+                new StartupListItem { Name = "x.lnk", OffKind = "startup-file", OffWhere = @"C:\Start\x.lnk", Mark = "LooksFine" },
+            };
+            var run = new StartupEntry { Key = "k1", Name = "Helper", Location = "Current user Run", Command = "powershell -enc AAAA", IsRegistry = true, RegistryValueName = "Helper" };
+            var file = new StartupEntry { Key = "k2", Name = "x", Location = "User Startup folder", Command = @"C:\Start\X.lnk", FilePath = @"C:\Start\X.lnk" };
+
+            Assert.Equal("Suspicious", StartupList.Match(run, items).Mark);          // the current user's key, not the machine's
+            Assert.Equal("LooksFine", StartupList.Match(file, items).Mark);
+            Assert.Null(StartupList.Match(new StartupEntry { IsRegistry = true, RegistryValueName = "Nope" }, items));
+
+            var red = AlertSources.StartupAlert(run, new StartupJudgement { Mark = "Suspicious", Reason = "Runs a hidden PowerShell." }, null, null);
+            Assert.Equal(AlertColour.Red, red.Colour);
+            Assert.Equal(AlertUrgency.Urgent, red.Urgency);
+            Assert.Contains("hidden PowerShell", red.Message);
+
+            var fine = AlertSources.StartupAlert(file, new StartupJudgement { Mark = "LooksFine", Reason = "Signed." }, null, null);
+            Assert.Equal(AlertColour.Green, fine.Colour);
+            Assert.NotNull(fine.ExpiresAt);
+
+            var plain = AlertSources.StartupAlert(file, null, null, null);
+            Assert.Equal(AlertColour.Yellow, plain.Colour);
+        }
+
+        [Fact]
+        public void Only_a_driver_that_starts_at_boot_is_risky_to_turn_off()
+        {
+            Assert.True(StartupTurnOff.IsRiskyDriver(new StartupListItem { OffKind = "service", OffName = "0" }));
+            Assert.False(StartupTurnOff.IsRiskyDriver(new StartupListItem { OffKind = "service", OffName = "2" }));
+            Assert.False(StartupTurnOff.IsRiskyDriver(new StartupListItem { OffKind = "task", OffName = "0" }));
+        }
+
         // ---- the low-disk hand-off's "Free up space" (3070B 3071B 3074A): PEroxide's list and result, gdu's export ----
 
         [Fact]
