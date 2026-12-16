@@ -32,6 +32,7 @@ namespace Roda.MenuBarExtensions
             _row.Children.Add(_text);
             _frame = new Border { Background = Brushes.Transparent, Height = 30, Child = _row, Cursor = System.Windows.Input.Cursors.Hand };
             Content = _frame;
+            Roda.Common.IconFrame.Attach(_frame, _frame);
 
             Loaded += (s, e) => { OnRail(); Refresh(); _timer.Start(); };
             Unloaded += (s, e) => _timer.Stop();

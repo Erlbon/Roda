@@ -254,25 +254,14 @@ namespace Roda.ActionCentre
         /// the amber. The button's own background when it has one (a switched-on button), otherwise the panel's.</summary>
         internal static Brush PinCutBrush(Button button)
         {
-            if (button.Background is SolidColorBrush own && own.Color.A > 0) return own;
+            var on = (button.TryFindResource("RodaIconOn") ?? button.TryFindResource("RodaBarActive")) as SolidColorBrush;
+            if (Roda.Common.IconFrame.GetSelected(button) && on != null && on.Color.A > 0) return on;
             return (Brush)button.TryFindResource("RodaSurfaceBack") ?? Brushes.Black;
         }
 
         /// <summary>7 Dec 2026: the panel's buttons are flat; one that is switched on (the pin, do not disturb, the open
         /// timers block) looks pushed. Erlend: "keep all flat default, and then show as pushed when they are selected".</summary>
-        private void SetSelected(Button button, bool on)
-        {
-            if (on)
-            {
-                button.SetResourceReference(Control.BackgroundProperty, "RodaBarActive");
-                button.SetResourceReference(Control.BorderBrushProperty, "RodaBarLine");
-            }
-            else
-            {
-                button.Background = Brushes.Transparent;
-                button.BorderBrush = Brushes.Transparent;
-            }
-        }
+        private static void SetSelected(Button button, bool on) => Roda.Common.IconFrame.SetSelected(button, on);
 
         /// <summary>The rail's pin (13 Dec 2026): pinning opens the panel and keeps its room on the screen; unpinning gives
         /// the room back to the windows and leaves the panel open until it is closed.</summary>

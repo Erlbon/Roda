@@ -16,7 +16,7 @@
         </ResourceDictionary>
     </UserControl.Resources>
     <StackPanel Style="{DynamicResource NotifyIconPanel}">
-        <Border MouseUp="Image_MouseUp" 
+        <Border x:Name="IconHit" MouseUp="Image_MouseUp"
                 MouseDown="Image_MouseDown" 
                 MouseEnter="Image_MouseEnter" 
                 MouseLeave="Image_MouseLeave" 

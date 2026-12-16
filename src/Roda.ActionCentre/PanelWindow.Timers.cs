@@ -177,6 +177,7 @@ namespace Roda.ActionCentre
             TimersButton.SetResourceReference(ForegroundProperty, "RodaBarAmber");
             TimersDot.Visibility = Visibility.Visible;
             TimersButton.Visibility = T.AnyActive ? Visibility.Visible : Visibility.Collapsed;
+            Roda.Common.IconFrame.SetSelected(TimersButton, T.AnyActive);
 
             _timersView.Visibility = _blockOpen ? Visibility.Visible : Visibility.Collapsed;
             if (_blockOpen)

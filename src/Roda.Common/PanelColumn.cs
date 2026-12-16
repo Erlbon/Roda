@@ -57,6 +57,8 @@ namespace Roda.Common
         public static void Fit(ContextMenu menu, FrameworkElement target)
         {
             menu.PlacementTarget = target;
+            menu.Opened += (s, e) => IconFrame.SetOpen(target, true);
+            menu.Closed += (s, e) => IconFrame.SetOpen(target, false);
             if (!OnRail(target)) return;
             menu.Placement = PlacementMode.Custom;
             menu.CustomPopupPlacementCallback = (popupSize, targetSize, offset) => BesideRail(target, popupSize);

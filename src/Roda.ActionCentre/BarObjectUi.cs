@@ -70,6 +70,16 @@ namespace Roda.ActionCentre
             }
         }
 
+        private static Style _stripButton;
+
+        /// <summary>The rail's button look for a button that may sit on the menu bar, where EdgePanelStyles is not merged:
+        /// asked for by name there it found no style (16 Dec 2026).</summary>
+        public static void UseStripStyle(Button button)
+        {
+            _stripButton ??= (Style)new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.ActionCentre;component/EdgePanelStyles.xaml") }["StripButton"];
+            button.Style = _stripButton;
+        }
+
         public static Path CreateIcon(BarObject o, double size, string brushKey)
         {
             var p = new Path

@@ -146,6 +146,18 @@ namespace Roda.MenuBarExtensions.Clipboard
                     IntPtr target = _foregroundTracker?.LastExternalWindow ?? IntPtr.Zero;
                     bool nearPointer = fromHotKey ? _settings.ClipboardPopupAtPointer : true;
                     _popup.ShowPopup(target, nearPointer, from);
+                    if (from != null)
+                    {
+                        Roda.Common.IconFrame.SetOpen(from, true);
+                        DependencyPropertyChangedEventHandler closed = null;
+                        closed = (s, e) =>
+                        {
+                            if (_popup.IsVisible) return;
+                            _popup.IsVisibleChanged -= closed;
+                            Roda.Common.IconFrame.SetOpen(from, false);
+                        };
+                        _popup.IsVisibleChanged += closed;
+                    }
                 }
             }));
         }
