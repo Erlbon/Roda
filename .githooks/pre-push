@@ -6,6 +6,13 @@
 # --artifacts-path puts bin and obj in the scratch folder as well.
 root="$(git rev-parse --show-toplevel)" || exit 1
 cd "$root" || exit 1
+# A push that only deletes branches carries no code: git gives a deleted ref an all-zero local sha, and there is
+# nothing to publish or test (16 Dec 2026: deleting a merged branch ran the whole gate and failed on an unrelated test).
+only_deletes=1
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in *[!0]*) only_deletes=0 ;; esac
+done
+[ "$only_deletes" = 1 ] && exit 0
 scratch="${TMPDIR:-${TEMP:-/tmp}}/roda-pre-push-$$"
 mkdir -p "$scratch" || exit 1
 trap 'rm -rf "$scratch"' EXIT
