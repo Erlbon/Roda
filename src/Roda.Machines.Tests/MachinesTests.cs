@@ -995,4 +995,128 @@ namespace Roda.Machines.Tests
             finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
         }
     }
+
+    // 1953B-1956A: the container programs and their containers
+    public class ContainerTests
+    {
+        private static readonly ContainerProgram Kiri = new ContainerProgram { Name = "Kiri", Running = true, Pipe = "kiri" };
+
+        // GET /containers/json as Docker, Podman and Kiri answer it
+        private const string EngineJson = @"[
+            {""Id"":""aaa111"",""Names"":[""/shop-web-1""],""Image"":""nginx"",""State"":""running"",""Labels"":{""com.docker.compose.project"":""shop""}},
+            {""Id"":""bbb222"",""Names"":[""/shop-db-1""],""Image"":""postgres"",""State"":""exited"",""Labels"":{""com.docker.compose.project"":""shop""}},
+            {""Id"":""ccc333"",""Names"":[""/scratch""],""Image"":""alpine"",""State"":""running"",""Labels"":{}}]";
+
+        [Fact]
+        public void EngineApiGivesNameStateImageAndComposeProject()
+        {
+            var list = ContainerParse.FromEngineApi(EngineJson, Kiri);
+            Assert.Equal(new[] { "shop-web-1", "shop-db-1", "scratch" }, list.Select(m => m.InternalName));
+            Assert.Equal(new[] { MachineState.Running, MachineState.Off, MachineState.Running }, list.Select(m => m.State));
+            Assert.Equal(new[] { "shop", "shop", null }, list.Select(m => m.Container.Project));
+            Assert.All(list, m => { Assert.Equal(MachineKind.Container, m.Kind); Assert.Equal("Kiri", m.Engine); Assert.Same(Kiri, m.Container.Program); });
+            Assert.Equal("container:kiri:shop-web-1", list[0].Id);
+        }
+
+        [Fact]
+        public void CommandLineJsonAsDockerPsWritesItAndAsAnArray()
+        {
+            var docker = new ContainerProgram { Name = "Docker (Ubuntu)" };
+            var lines = ContainerParse.FromCli(
+                "{\"ID\":\"ddd444\",\"Names\":\"api-1\",\"Image\":\"node\",\"State\":\"running\",\"Labels\":\"maintainer=x,com.docker.compose.project=api\"}\n" +
+                "WARNING: not json\n" +
+                "{\"ID\":\"eee555\",\"Names\":\"old\",\"Image\":\"busybox\",\"State\":\"exited\",\"Labels\":\"\"}\n", docker);
+            Assert.Equal(new[] { "api-1", "old" }, lines.Select(m => m.InternalName));
+            Assert.Equal(new[] { "api", null }, lines.Select(m => m.Container.Project));
+            Assert.Equal("ddd444", lines[0].Container.Id);
+
+            var array = ContainerParse.FromCli("[{\"ID\":\"fff666\",\"Names\":\"box\",\"State\":\"Running\",\"Labels\":{\"com.docker.compose.project\":\"p\"}}]", docker);
+            Assert.Equal(MachineState.Running, array.Single().State);
+            Assert.Equal("p", array.Single().Container.Project);
+        }
+
+        [Fact]
+        public void AProgramThatIsMissingIsNotListedAndOneThatIsStoppedCanBeStarted()
+        {
+            // nothing installed, no pipes: no programs
+            Assert.Empty(Containers.Find(new List<string>(), _ => false, false));
+
+            // Kiri and Docker Desktop installed; Kiri's pipe is open, Docker Desktop's is not
+            var found = Containers.Find(new List<string> { "kiri", "docker_engine" },
+                path => path.EndsWith("kiri-win.exe") || path.EndsWith("Docker Desktop.exe"), false);
+            Assert.Equal(new[] { "Docker Desktop", "Kiri" }, found.Select(p => p.Name));
+            var desktop = found[0];
+            Assert.False(desktop.Running);
+            Assert.EndsWith("Docker Desktop.exe", desktop.StartExe);
+            var kiri = found[1];
+            Assert.True(kiri.Running);
+            Assert.Equal("kiri", kiri.Pipe);
+            Assert.Equal(new[] { "-H", "npipe:////./pipe/kiri", "start", "x" }, kiri.Args("start", "x"));
+        }
+
+        [Fact]
+        public void PodmanByItsMachinePipeAndThePlainEngineOnlyWhileDockerdRuns()
+        {
+            var pipes = new List<string> { "podman-machine-default", "docker_engine" };
+            Assert.Equal(new[] { "Podman" }, Containers.Find(pipes, _ => false, false).Select(p => p.Name));
+            var both = Containers.Find(pipes, _ => false, true);
+            Assert.Equal(new[] { "Podman", "Docker" }, both.Select(p => p.Name));
+            Assert.Equal("podman-machine-default", both[0].Pipe);
+            Assert.Null(both[0].StartExe);   // a pipe without podman.exe where Roda looks: nothing to start it with
+        }
+
+        [Fact]
+        public void WslcPutsContainerBeforeItsCommandsButNotBeforeExec()
+        {
+            var wslc = Containers.Find(new List<string>(), path => path.EndsWith("wslc.exe"), false).Single();
+            Assert.Equal("WSL containers", wslc.Name);
+            Assert.Equal(new[] { "container", "stop", "x" }, wslc.Args("stop", "x"));
+            Assert.Equal(new[] { "exec", "-i", "x" }, wslc.Args("exec", "-i", "x"));
+        }
+
+        [Theory]
+        [InlineData("", false)]                                              // no docker in the distribution, or its engine is down
+        [InlineData("Docker Desktop\n{\"ID\":\"a\",\"Names\":\"x\"}", false)] // Docker Desktop's WSL integration: not an engine of its own
+        [InlineData("Ubuntu 24.04 LTS\n{\"ID\":\"a\",\"Names\":\"x\",\"State\":\"running\"}", true)]
+        public void AWslDistributionCountsOnlyWithAnEngineOfItsOwn(string output, bool engine)
+        {
+            var list = Containers.WslEngine(output, new ContainerProgram { Name = "Docker (Ubuntu)" });
+            Assert.Equal(engine, list != null);
+            if (engine) Assert.Equal("x", list.Single().InternalName);
+        }
+
+        private static MachinesSnapshot Snapshot(params ContainerProgram[] programs)
+        {
+            var snap = new MachinesSnapshot { ContainerPrograms = programs.Prepend(Kiri).ToList() };
+            snap.Containers = ContainerParse.FromEngineApi(EngineJson, Kiri);
+            return snap;
+        }
+
+        [Fact]
+        public void RunningContainersShowWithStoppedOnesBehindALineAndComposeProjectsUnderTheirName()
+        {
+            var lines = MachinesPanelModel.Build(Snapshot(), new MachinesData(), null).Boxes.Single(b => b.Kind == PanelBoxKind.Containers).Lines;
+            Assert.Equal(new[] { "scratch", "shop", "shop-web-1", "Show stopped ones (1)" }, lines.Select(l => l.Machine?.InternalName ?? l.Text));
+            Assert.True(lines[1].IsGroup);
+            Assert.Empty(lines[0].Marks);   // one container program on the PC: no tag
+
+            var all = MachinesPanelModel.Build(Snapshot(), new MachinesData(), new PanelQuery { ShowStoppedContainers = true }).Boxes.Single(b => b.Kind == PanelBoxKind.Containers).Lines;
+            Assert.Equal(new[] { "scratch", "shop", "shop-db-1", "shop-web-1", "Hide stopped ones" }, all.Select(l => l.Machine?.InternalName ?? l.Text));
+        }
+
+        [Fact]
+        public void WithTwoProgramsEachLineIsTaggedAndAStoppedProgramOffersStart()
+        {
+            var podman = new ContainerProgram { Name = "Podman", StartExe = "podman.exe" };
+            var view = MachinesPanelModel.Build(Snapshot(podman), new MachinesData(), null);
+            var lines = view.Boxes.Single(b => b.Kind == PanelBoxKind.Containers).Lines;
+            Assert.Equal("Kiri", lines.First(l => l.Machine != null).Marks.Single());
+            var start = lines.Single(l => l.Tool == PanelTool.StartContainerProgram);
+            Assert.Equal("Start Podman", start.Text);
+            Assert.Equal("Podman", start.ProgramId);
+            Assert.Contains(lines, l => l.Text == "Podman: stopped");
+            // running containers are in the band, as running machines are (Erlend, 16 Dec 2026); the stopped one is not
+            Assert.Equal(new[] { "shop-web-1", "scratch" }, view.Band.Select(m => m.InternalName));
+        }
+    }
 }
