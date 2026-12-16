@@ -37,6 +37,51 @@ installed", "Garrio is starting", "Garrio did not start"); `StateChanged` tells 
 the engine; what needs it greys out (ROADMAP section 5, 2628A "Get it..." belongs to a greyed item). No item in Roda
 needs it yet, so nothing is greyed yet.
 
+## Secrets and the history key (3111B, 3112B; documented 16 Dec 2026, not built)
+**Decided** (Erlend, 15 Dec 2026, decision page "Garrio engine"):
+- 3111B: secrets are kept in Windows credential storage, per user; never in a settings file.
+- 3112B: history is stored locally as csv.zip archives, encrypted with a key the user makes ("with an encryption key the
+  user needs to make, which can be stored in windows credential storage"). Later the same day: "set your password to blank
+  to have your archive unencrypted": a blank key is an opt-in, after a warning and an explicit confirm, never by accident.
+
+**Changed 16 Dec 2026 (Erlend):** "just document it properly, and we can always go back to it later. We need the Spoke-Ego
+for secrets and credentials to do everything proper." So Roda builds no credential store of its own for Garrio. The holder
+of secrets and of the history key is Spoke-Ego, the identity store (ROADMAP section 3z: decided 9 Dec 2026, no cards, not
+built). A Credential Manager version was built and tested on 16 Dec 2026 and then discarded unmerged (a patch is kept in
+the session notes, not in the repository).
+
+**How it works, engine side** (INTERFACE.md sections 2, 3 and 5):
+- The engine never stores a secret or the history key. They come over the pipe and live in its memory only:
+  `add_account.secret`, `history_open.password`, and `history_open.confirm_plain` for a blank password. Nothing is written
+  to a settings file or the engine's log.
+- The engine opens history only when a client sends `history_open`; until then rows wait in memory, and are lost if the
+  engine ends first.
+
+**Until Ego exists:** Garrio has no stored secret and no stored history key. `GarrioClient` sends no `history_open` by
+itself, so history stays closed unless a client supplies a key at run time (the engine's own `test\history.ps1` does; Roda's tests do not use history). No
+protocol needs an account secret yet (the Demo protocol needs none).
+
+**What Garrio will need from Ego** (requirements for Ego's future design; **not designed**):
+1. Give a named secret (an account's, or the history key) to a named client or part, under a grant, at the moment it is
+   needed (after every engine `ready`, reconnects included), and never to another part.
+2. Store the history key, and the user's recorded confirm for unencrypted history. The holder records that confirm; the
+   client never guesses it from an empty key.
+3. Tell Garrio when a grant is revoked, so Garrio forgets the secret it holds in memory.
+4. Keep these out of `settings.json`, the logs and the control channel, as section 3z already says.
+5. Garrio must still run when Ego is missing: Garrio then has no key, history stays closed and the room says so.
+
+**What the room must offer once Ego exists** (not built; a decision for Erlend with a mockup): create the key; change it;
+a blank key with the warning and the confirm; forget it; and the states "history key needed", "history closed: wrong key",
+"history open, encrypted or unencrypted".
+
+**Known gaps:**
+- Changing the key needs the old key, because the engine cannot re-encrypt archives yet (an engine gap).
+- The WhatsApp plugin's own session file, `whatsmeow.db` in the engine's data folder, is unencrypted and is not covered by
+  any of this (INTERFACE.md section 6b).
+- A wrong key is not seen at `history_open`: the engine reads an existing archive only when it has rows to add, so
+  `history_open` answers `ok:true` and the "history closed, rows kept in memory" error comes with the first flush, a few
+  seconds after the first message (found by a test on 16 Dec 2026; for the engine session to know).
+
 ## Developer setting
 The engine's libpurple DLLs are not packaged, so the engine's program and variables come from `garrio-dev.json` in
 Roda's data folder (`GarrioOptions.Load`):
@@ -58,8 +103,7 @@ Roda window.
 
 ## Not built, or not checked
 - Packaging the engine and its DLLs into `Spokes\Garrio` and a `spokes.json` entry (the Spoke Manager).
-- Secrets (3111B) and history key handling (3112B): the engine's side is described in its INTERFACE.md; Roda's side (read
-  the key from Windows credential storage, send `history_open`) is not built.
+- Secrets (3111B) and the history key (3112B): waits for Spoke-Ego (section above).
 - That the engine outlives Roda when Roda itself runs inside a job object that is closed: a child of Roda stays in
   whatever job Roda is in. Not checked (the tests end the engine with `quit`, and Roda was not run).
 - A connection from another user account, and a Roda in another session (the pipe name carries the session id).
