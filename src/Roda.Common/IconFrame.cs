@@ -22,7 +22,8 @@ namespace Roda.Common
     /// open, pressed  RodaIconOpen / RodaIconOpenLine  MenuHeaderButtonSunken / MenuHeaderButtonOpenBorder
     /// on        RodaIconOn / RodaIconOnLine         RodaBarActive / RodaBarLine (3282A)
     /// focus     RodaIconFocusLine                   RodaBarAmber (the border only)
-    /// glyph     RodaIconGlyph                       the icon's own colour (the drawing's Foreground, for a theme with plates)
+    /// glyph     RodaIconGlyph                       the icon's own colour (the drawing's Foreground, for a theme with plates); a drawing
+    ///                                               points at RodaIconInk, which the theme service defines as RodaIconGlyph or the text colour
     /// lit       RodaIconGlyphHover, RodaIconGlow    the drawing's colour and a halo while hovered or open; nothing unless a theme sets them
     /// disabled  the icon is dimmed to <see cref="DisabledOpacity"/> and takes no hover, press or focus (3283A)
     /// </summary>
@@ -124,7 +125,7 @@ namespace Roda.Common
             bool plain = GetPlain(host);
             if (!plain && host is Control control)
             {
-                if (frame.TryFindResource("RodaIconGlyph") != null) { control.SetResourceReference(Control.ForegroundProperty, "RodaIconGlyph"); entry.Glyph = true; }
+                if (frame.TryFindResource("RodaIconGlyph") != null) { control.SetResourceReference(Control.ForegroundProperty, "RodaIconInk"); entry.Glyph = true; }
                 else if (entry.Glyph) { control.ClearValue(Control.ForegroundProperty); entry.Glyph = false; }
             }
 
@@ -148,8 +149,8 @@ namespace Roda.Common
         /// same as the one on the power button"): RodaIconGlyphHover is the drawing's colour while lit and RodaIconGlow a halo round the plate.</summary>
         private static void Light(FrameworkElement host, Border frame, Entry entry, bool lit)
         {
-            if (lit && frame.TryFindResource("RodaIconGlyphHover") is Brush glyph) host.Resources["RodaIconGlyph"] = glyph;
-            else host.Resources.Remove("RodaIconGlyph");
+            if (lit && frame.TryFindResource("RodaIconGlyphHover") is Brush glyph) host.Resources["RodaIconInk"] = glyph;
+            else host.Resources.Remove("RodaIconInk");
 
             if (lit && frame.TryFindResource("RodaIconGlow") is SolidColorBrush glow)
             {

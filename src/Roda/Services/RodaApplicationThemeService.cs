@@ -295,6 +295,9 @@ namespace Roda.Services
                     }
                 }
             }
+            // the colour code gives an icon's drawing: the theme's RodaIconGlyph, else the text colour; always defined, so a drawing
+            // that points at it keeps its colour when the theme changes while Roda runs
+            values["RodaIconInk"] = RodaApplication.Current.TryFindResource("RodaIconGlyph") ?? RodaApplication.Current.TryFindResource("RodaBarText");
             ApplySeeThrough(values);
             RodaApplication.Current.Resources.MergedDictionaries.Add(values);
         }
