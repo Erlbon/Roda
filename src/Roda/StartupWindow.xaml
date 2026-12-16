@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Roda addition (16 Dec 2026, cards 3210A-3216A): the Startup list window. Opened from the Roda menu. The layout is built in
+<!-- Roda addition (16 Dec 2026, cards 3220A-3226A): the Startup list window. Opened from the Roda menu. The layout is built in
      StartupWindow.xaml.cs; this file holds the window's frame, in the same look as the change board. -->
 <Window x:Class="Roda.StartupWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

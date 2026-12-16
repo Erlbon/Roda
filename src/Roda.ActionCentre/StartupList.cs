@@ -1,6 +1,6 @@
-// Roda addition (new file, 16 Dec 2026, cards 3210A-3216A). Licensed under the Apache License 2.0.
-// What the Startup list window shows: Spoke-Vigil's startup check on this PC, every entry (3211A), with the entries the
-// user kept marked Known (3214B). Vigil only reads; Roda keeps the list of kept entries. Never in RodaPE.
+// Roda addition (new file, 16 Dec 2026, cards 3220A-3226A). Licensed under the Apache License 2.0.
+// What the Startup list window shows: Spoke-Vigil's startup check on this PC, every entry (3221A), with the entries the
+// user kept marked Known (3224B). Vigil only reads; Roda keeps the list of kept entries. Never in RodaPE.
 #if !RODAPE
 using System;
 using System.Collections.Generic;
@@ -36,7 +36,7 @@ namespace Roda.ActionCentre
         public List<string> Notes { get; init; } = new List<string>();
     }
 
-    /// <summary>"Keep" (3214B): tied to the entry's id and to the file it starts (path, size, date).</summary>
+    /// <summary>"Keep" (3224B): tied to the entry's id and to the file it starts (path, size, date).</summary>
     public sealed class StartupKeepStore
     {
         public sealed class Kept { public string Id { get; set; } public string Fingerprint { get; set; } }

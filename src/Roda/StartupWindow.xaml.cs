@@ -1,7 +1,7 @@
-// Roda addition (new file, 16 Dec 2026, cards 3210A and 3211A). Licensed under the Apache License 2.0. Desktop build only.
+// Roda addition (new file, 16 Dec 2026, cards 3220A and 3221A). Licensed under the Apache License 2.0. Desktop build only.
 // The Startup list: what starts by itself on this PC, read by Spoke-Vigil. It opens on what to look at, worst first,
 // with filter buttons by kind; "Looks fine" is hidden until the box is ticked and the count says how many are hidden.
-// "Keep" (3214B) is tied to the entry and its file. Not built yet: Turn off (3212B), the administrator button (3216A).
+// "Keep" (3224B) is tied to the entry and its file. Not built yet: Turn off (3222B), the administrator button (3226A).
 
 using System;
 using System.Collections.Generic;

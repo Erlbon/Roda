@@ -106,7 +106,7 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(3, roots.Select(a => a.Key).Distinct().Count());
         }
 
-        // ---- the Startup list (3210A-3216A) ----
+        // ---- the Startup list (3220A-3226A) ----
 
         [Fact]
         public void Startup_items_are_one_line_with_a_button_but_a_suspicious_one_stands_alone()

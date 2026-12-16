@@ -36,6 +36,14 @@ namespace Roda.MenuBarExtensions
         public static readonly DependencyProperty FullInkProperty = DependencyProperty.Register(nameof(FullInk), typeof(Brush), typeof(BatteryRing),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+        /// <summary>3210 (16 Dec 2026, Erlend): a theme that sets this (Metal light: 0.40) draws the battery item as a full
+        /// circle with a wipe in the charge's colour at this strength, and a white battery on top, in place of the ring.
+        /// Zero: the ring.</summary>
+        public static readonly DependencyProperty DiscTintProperty = DependencyProperty.Register(nameof(DiscTint), typeof(double), typeof(BatteryRing),
+            new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public double DiscTint { get => (double)GetValue(DiscTintProperty); set => SetValue(DiscTintProperty, value); }
+
         public Brush GoodInk { get => (Brush)GetValue(GoodInkProperty); set => SetValue(GoodInkProperty, value); }
         public Brush FullInk { get => (Brush)GetValue(FullInkProperty); set => SetValue(FullInkProperty, value); }
         public int? Percent { get => (int?)GetValue(PercentProperty); set => SetValue(PercentProperty, value); }
@@ -62,6 +70,7 @@ namespace Roda.MenuBarExtensions
             SetResourceReference(LowInkProperty, "RodaBarBatteryLow");
             SetResourceReference(GoodInkProperty, "RodaBarBatteryGood");
             SetResourceReference(FullInkProperty, "RodaBarBatteryFull");
+            SetResourceReference(DiscTintProperty, "RodaBarBatteryDiscTint");
             Loaded += (_, _) => UpdateBlink();
             Unloaded += (_, _) => BeginAnimation(BlinkOpacityProperty, null);
         }
@@ -90,6 +99,42 @@ namespace Roda.MenuBarExtensions
 
         protected override Size MeasureOverride(Size availableSize) => new Size(_size, _size);
 
+        private Brush LevelInk(int percent, Brush ink) => BatteryRingLogic.Level(percent) switch
+        {
+            RingLevel.Low => LowInk ?? ink, RingLevel.Warn => WarnInk ?? ink, RingLevel.Good => GoodInk ?? ink, _ => FullInk ?? ink
+        };
+
+        /// <summary>The full circle with a circular wipe (3210): a faint circle, and over it the charge's colour at
+        /// <see cref="DiscTint"/> from the top, clockwise, as far as the charge; while charging a thin blue edge. Returns
+        /// the charge's colour, for the pieces in the battery.</summary>
+        private Brush DrawDisc(DrawingContext dc, Point centre, Brush ink)
+        {
+            Brush level = ink;
+            double radius = _size / 2 - 2;
+            dc.PushOpacity(0.09);
+            dc.DrawEllipse(ink, null, centre, radius, radius);
+            dc.Pop();
+            if (Percent is int percent)
+            {
+                int p = Math.Min(percent, 100);
+                level = LevelInk(p, ink);
+                dc.PushOpacity(DiscTint);
+                if (p >= 100) dc.DrawEllipse(level, null, centre, radius, radius);
+                else if (p > 0)
+                {
+                    double angle = 2 * Math.PI * p / 100;
+                    var end = new Point(centre.X + radius * Math.Sin(angle), centre.Y - radius * Math.Cos(angle));
+                    var figure = new PathFigure { StartPoint = centre, IsClosed = true };
+                    figure.Segments.Add(new LineSegment(new Point(centre.X, centre.Y - radius), false));
+                    figure.Segments.Add(new ArcSegment(end, new Size(radius, radius), 0, p > 50, SweepDirection.Clockwise, false));
+                    dc.DrawGeometry(level, null, new PathGeometry(new[] { figure }));
+                }
+                dc.Pop();
+            }
+            if (Charging) dc.DrawEllipse(null, new Pen(FullInk ?? ink, 1.2), centre, radius, radius);
+            return level;
+        }
+
         protected override void OnRender(DrawingContext dc)
         {
             Brush ink = Ink ?? Brushes.Black;
@@ -99,7 +144,8 @@ namespace Roda.MenuBarExtensions
 
             double scale = r * 1.05 / 12;   // the glyph's 24 grid; its ends reach over the ring
             var glyphToRing = new TransformGroup { Children = { new ScaleTransform(scale, scale), new TranslateTransform(centre.X - 12 * scale, centre.Y - 12 * scale) } };
-            if (Glyph != null)
+            bool disc = Pieces && DiscTint > 0;
+            if (Glyph != null && !disc)
             {
                 // the ring stops at the glyph's edge, so the ground shows through the battery and the ring does not bleed into it
                 Geometry body = Glyph.Clone();
@@ -107,15 +153,19 @@ namespace Roda.MenuBarExtensions
                 dc.PushClip(new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(0, 0, _size, _size)), body));
             }
 
-            var track = new Pen(Charging ? FullInk ?? ink : ink, Thickness);
-            dc.PushOpacity(Charging ? 0.45 : 0.22);
-            dc.DrawEllipse(null, track, centre, r, r);
-            dc.Pop();
+            if (disc) level = DrawDisc(dc, centre, ink);
+            else
+            {
+                var track = new Pen(Charging ? FullInk ?? ink : ink, Thickness);
+                dc.PushOpacity(Charging ? 0.45 : 0.22);
+                dc.DrawEllipse(null, track, centre, r, r);
+                dc.Pop();
+            }
 
-            if (Percent is int p && p > 0)
+            if (!disc && Percent is int p && p > 0)
             {
                 p = Math.Min(p, 100);
-                level = BatteryRingLogic.Level(p) switch { RingLevel.Low => LowInk ?? ink, RingLevel.Warn => WarnInk ?? ink, RingLevel.Good => GoodInk ?? ink, _ => FullInk ?? ink };
+                level = LevelInk(p, ink);
                 var pen = new Pen(level, Thickness);
                 if (p >= 100) dc.DrawEllipse(null, pen, centre, r, r);
                 else
@@ -130,9 +180,9 @@ namespace Roda.MenuBarExtensions
 
             if (Glyph != null)
             {
-                dc.Pop();   // the clip
+                if (!disc) dc.Pop();   // the clip
                 dc.PushTransform(glyphToRing);
-                dc.DrawGeometry(null, new Pen(ink, 1.7 / scale * 0.55) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, Glyph);
+                dc.DrawGeometry(disc ? Brushes.White : null, new Pen(ink, 1.7 / scale * 0.55) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, Glyph);
                 if (Pieces && Percent is int charge)
                 {
                     int lit = (Math.Min(charge, 100) + 24) / 25;   // a quarter each, rounded up: 80 % lights four, 20 % one

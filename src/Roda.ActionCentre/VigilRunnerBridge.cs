@@ -50,7 +50,7 @@ namespace Roda.ActionCentre
         {
             var alerts = new List<Alert>();
             var suspicious = report.Findings.Where(f => f.Mark == Mark.Suspicious).ToList();
-            // 3213B: the startup check is one line with a button to the list; a suspicious startup item still stands alone
+            // 3223B: the startup check is one line with a button to the list; a suspicious startup item still stands alone
             var startupLook = report.Findings.Where(f => f.Area == "Startup" && f.Mark == Mark.LookAtThis).ToList();
             var lookAt = report.Findings.Where(f => f.Mark == Mark.LookAtThis && f.Area != "Startup").ToList();
 

@@ -8,7 +8,7 @@ using System.Collections.Generic;
 namespace Roda.Commands
 {
     /// <summary>
-    /// Roda addition (16 Dec 2026, 3210A): "Startup programs..." in the Roda menu: the list of what starts by itself,
+    /// Roda addition (16 Dec 2026, 3220A): "Startup programs..." in the Roda menu: the list of what starts by itself,
     /// from Spoke-Vigil. Also opened by the "Open the list" button on the alerts. Desktop build only.
     /// </summary>
     public class OpenStartupListCommand : IRodaCommand
