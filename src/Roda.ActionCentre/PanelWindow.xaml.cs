@@ -39,9 +39,6 @@ namespace Roda.ActionCentre
         /// <summary>The time at the screen's top-right corner (2950), above the panel.</summary>
         private readonly CornerClock _corner;
 
-        /// <summary>Power at the screen's lower-right corner (3123B), above the panel.</summary>
-        private readonly CornerPower _power;
-
         public PanelWindow(AlertCenter center, IActionCentreOptions options)
         {
 #if !RODAPE
@@ -58,7 +55,6 @@ namespace Roda.ActionCentre
             _options = options;
             _hwnd = Native.MakeNoActivate(this);
             _corner = new CornerClock(this, options);
-            _power = new CornerPower(this, id => CommandRequested?.Invoke(id));
             Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open panel
             PanelColumn.Rail = this;   // what opens from the rail opens beside it
             KeepRailOnTop();
@@ -198,7 +194,6 @@ namespace Roda.ActionCentre
             {
                 Hide();
                 _corner.Hide();
-                _power.Hide();
                 return;
             }
             if (!_corner.IsVisible) FitRailClock();

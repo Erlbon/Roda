@@ -219,7 +219,6 @@ namespace Roda.ActionCentre
             ContentTop.Height = line;
             if (_yielded) return;
             _corner.PlaceOn(on.Bounds, line, scale);
-            _power.PlaceOn(on.Bounds, scale);
         }
 
         /// <summary>Once a second (the host's slow timer): the time at the corner.</summary>
@@ -282,6 +281,22 @@ namespace Roda.ActionCentre
 
         /// <summary>The bell opens a menu of the four levels, each with its icon and its text, the one now on ticked, and
         /// "Show alerts" under a line (16 Dec 2026).</summary>
+        /// <summary>Power, the rail's last item (16 Dec 2026, Erlend: "keep the power button on the rail even when it is
+        /// unfolded"): a popup with Sleep, Sign out, Restart and Shut down, each through Roda's confirmation.</summary>
+        private void RailPower_Click(object sender, RoutedEventArgs e)
+        {
+            var menu = new ContextMenu();
+            foreach ((string tag, string words) in new[] { ("Sleep", "Sleep"), ("LogOff", "Sign out"), ("Restart", "Restart"), ("ShutDown", "Shut down") })
+            {
+                var item = new MenuItem { Header = words };
+                string command = tag;
+                item.Click += (s, args) => CommandRequested?.Invoke(command);
+                menu.Items.Add(item);
+            }
+            PanelColumn.Fit(menu, RailPower);
+            menu.IsOpen = true;
+        }
+
         private void RailAlerts_Click(object sender, RoutedEventArgs e)
         {
             StateLevel now = StateButton.LevelOf(_center.Dnd);
