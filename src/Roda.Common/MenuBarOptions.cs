@@ -21,6 +21,7 @@ namespace Roda.Common
         public const string WiFi = "WiFi";
         public const string Keyboard = "Keyboard";
         public const string Mouse = "Mouse";   // 2891B (13 Dec 2026): Logitech mice and keyboards; the desktop build only
+        public const string Meter = "Meter";   // 3181A (16 Dec 2026): CPU and RAM as two thin bars; off by default; the desktop build only
         public const string Clipboard = "Clipboard";   // 1643A, 2920A (13 Dec 2026): clipboard history; the desktop build only
         public const string Clock = "Clock";
         public const string Search = "Search";
@@ -42,7 +43,7 @@ namespace Roda.Common
 #if RODAPE
             Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
 #else
-            Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Clipboard, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
+            Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Meter, Clipboard, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
 #endif
         };
 
