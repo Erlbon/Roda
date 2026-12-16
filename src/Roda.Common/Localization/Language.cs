@@ -289,6 +289,7 @@ namespace Roda.Common.Localization
             { "sKeys_CentreSearch", "The search in the centre of the screen" },
             { "sKeys_Run", "Run a command" },
             { "sKeys_ShowDesktop", "Show the desktop" },
+            { "sKeys_WindowNumbers", "Window bar buttons 1 to 9: bring forward or minimise; with Shift, a new copy" },
             { "sKeys_ThisPC", "Open This PC" },
             { "sKeys_ControlPanel", "Open the Control Panel" },
             { "sKeys_SystemProperties", "System properties" },

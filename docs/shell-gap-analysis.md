@@ -7,8 +7,8 @@ decided each row.
 Not tried on 13 Dec: safely remove hardware, AutoPlay, gestures, a second screen or a resolution change, PowerToys,
 dead tray icons, sign-out and restart, Shift at sign-in.
 
-**Summary (16 Dec).** Of 109 shell jobs, Roda has 51, has 24 in part, misses 30, and 4 are
-still untried (9 Dec: 40, 15, 50 and 4; the 16 Dec re-check gave 49, 25, 31 before 868 and 871 were built). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
+**Summary (16 Dec).** Of 109 shell jobs, Roda has 53, has 24 in part, misses 28, and 4 are
+still untried (9 Dec: 40, 15, 50 and 4; the 16 Dec re-check gave 49, 25, 31 before 868, 871, 869 and 903 were built). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
 from a crash loop, the Settings app, other programs' toasts) are partly answered in code: the first two have fixes that
 no VM has seen yet, the last two have none.
 
@@ -48,7 +48,7 @@ Status words:
 | Hide, uninstall, reorder | Has | Edit mode (PR #26), "Uninstall..." in the right-click menu | 2383A-2389A |
 | Pinned programs | Has | App bar pins; taskbar and desktop icons also sit on top of the menu | 3i |
 | Most used / recent programs first | Missing | Decided; the menu sorts by name only | 878 |
-| Word-start and loose matching | Part | The box search (Alt+Space, menu-bar box) needs every typed word to appear as a substring. No word-start or loose matching, and the Programs menu search is still one plain substring | 879, 880 |
+| Word-start and loose matching | Part | 16 Dec (879): the Programs menu search and the box search (Alt+Space, menu-bar box) need every typed word to start a word of the program's name. No loose matching ("vs" for Visual Studio Code, 880, Later). Not tried live | 879, 880 |
 | MSI-advertised and shell-item shortcuts | Missing | Decided; such programs can be absent today (`AppGrabberService` reads the shortcut's path only) | 883 |
 | App Paths and PATH programs | Missing | Later | 882 |
 | Explorer's right-click menu on entries | Missing | Later; the Programs menu has its own menu | 884 |
@@ -81,13 +81,13 @@ Status words:
 | Auto-hide | Missing | Decided; also "hide only when needed" | 867, 933 |
 | Group by program | Part | App bar groups by program; RodaBar does not | 3i |
 | Middle-click new copy, Ctrl+Shift as admin | Has | Ctrl+Shift+click as administrator and a menu line "Start a new copy as administrator" built (3c50ce72). 16 Dec: middle-click starts a new copy or closes (Settings > Window bar, shown again), Shift does the other. Not tried live | 868 |
-| Drag a file over a button | Missing | Decided | 869 |
+| Drag a file over a button | Has | 16 Dec: a drag resting 500 ms on a button brings that window forward; on Show desktop it shows the desktop. Not tried live | 869 |
 | Progress strip and overlay badge (`ITaskbarList3`) | Missing | Decided, "soon" | 870 |
 | End task, Move, Size on a button | Has | 16 Dec: on the button's right-click menu; End task never ends Roda, Explorer or the Store app host. Not tried live | 871 |
 | Thumbnail previews and peek | Missing | Later (Cairo's code can come back) | 931 |
 | Thumbnail toolbar buttons (play/pause in preview) | Missing | Not decided; needs 931 | - |
 | Minimise animation into the button | Missing | Decided | 872 |
-| Win+1..9 | Missing | Decided | 903 |
+| Win+1..9 | Has | 16 Dec: Win+N brings forward or minimises the Nth button's window, Shift+Win+N starts a new copy; only where Roda owns the Win keys. Not tried live | 903 |
 | Mouse wheel on buttons | Missing | Later | 875 |
 | Re-initialise after Explorer restarts | Part | Bars reopen on `TaskbarCreated` (Cairo code) and the virtual-desktop service reconnects (a30ee358). Re-reading the window list and shell flags is not built. VM re-test | 877 |
 
@@ -216,9 +216,9 @@ hiding of Windows' duplicate volume, network and battery tray icons (7105fb49).
    sign-out and restart, Shift at sign-in.
 2. **What is still Missing and daily:** the Settings app (484; no fix yet), other programs' toasts (487), Snap and
    Task View (the keys are held but nothing answers).
-3. **Small taskbar ports from RetroBar (Apache):** finish 877, then 869, 903, then auto-hide 867 (868 and 871
+3. **Small taskbar ports from RetroBar (Apache):** finish 877, then auto-hide 867 (868, 871, 869 and 903
    built 16 Dec).
-4. **Daily-use gaps:** 870 progress and badge, 878 and 879 for the Programs menu, 885 Switch user, 901 Alt+F4 (test
+4. **Daily-use gaps:** 870 progress and badge, 878 for the Programs menu (879 built 16 Dec), 885 Switch user, 901 Alt+F4 (test
    it), 900 desktop Recycle Bin, 897 keyboard layout.
 5. **Quick Settings:** Bluetooth, brightness and airplane mode are built; battery saver, night light, mobile
    hotspot and the accessibility toggles have no card yet, so they need Erlend's decision first. Bluetooth

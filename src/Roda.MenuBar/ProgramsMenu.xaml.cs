@@ -817,8 +817,9 @@ namespace Roda.MenuBar
                 .Where(c => c.Type == AppCategoryType.Standard || c.Type == AppCategoryType.Uncategorized)
                 .SelectMany(c => c);
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string[] words = query.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);   // 879
             var results = favourites.Concat(_findable)
-                .Where(a => a?.Name != null && a.Name.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0)
+                .Where(a => NameMatch.EachWordStartsAWord(a?.Name, words))
                 .Where(a => seen.Add(a.Name + "|" + (a.Target ?? a.Path)))
                 .OrderBy(a => a.IsHelper ? 1 : 0)
                 .ThenBy(a => a.Name.StartsWith(query, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)

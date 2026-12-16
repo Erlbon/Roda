@@ -653,6 +653,69 @@ namespace Roda.Taskbar
 #endif
         #endregion
 
+        #region Dragging over a button (869)
+        // A drag that rests on a button brings that window forward (RetroBar's DelayedActivationHandler); resting on Show
+        // desktop shows the desktop. Nothing can be dropped on the bar, so the cursor shows "no".
+        private static readonly TimeSpan DragRest = TimeSpan.FromMilliseconds(500);
+        private DispatcherTimer _dragTimer;
+        private object _dragOver;
+        private Action _dragThen;
+
+        private void RestOn(object target, Action then)
+        {
+            if (ReferenceEquals(_dragOver, target)) return;   // counting already, or done
+            _dragOver = target;
+            _dragThen = then;
+            if (_dragTimer == null)
+            {
+                _dragTimer = new DispatcherTimer { Interval = DragRest };
+                _dragTimer.Tick += (s, a) => { _dragTimer.Stop(); _dragThen?.Invoke(); };
+            }
+            _dragTimer.Stop();
+            _dragTimer.Start();
+        }
+
+        // also raised when the drag moves between a button's own parts; the next DragOver then starts the rest again
+        private void DragEnded(object sender, DragEventArgs e)
+        {
+            _dragTimer?.Stop();
+            _dragOver = null;
+        }
+
+        private void Entry_DragOver(object sender, DragEventArgs e)
+        {
+            e.Effects = DragDropEffects.None;
+            e.Handled = true;
+            var entry = EntryOf(sender);
+            if (entry != null) RestOn(entry, () => { Activate(entry); QueueRefresh(); });
+        }
+
+        private void ShowDesktop_DragOver(object sender, DragEventArgs e)
+        {
+            e.Effects = DragDropEffects.None;
+            e.Handled = true;
+            RestOn(sender, () => { if (_hiddenByShowDesktop.Count == 0) ToggleShowDesktop(this); });
+        }
+        #endregion
+
+        /// <summary>903: Win+1 to Win+9 act on the Nth button of the main screen's bar. Called on the UI thread.</summary>
+        public static void PressNumber(int number, bool shift)
+        {
+            var bar = Bars.FirstOrDefault(b => b.Screen.Primary) ?? Bars.FirstOrDefault();
+            if (bar == null) return;
+            bool inFront = number >= 1 && number <= bar._entries.Count && bar._entries[number - 1].State == RodaBarState.Active;
+            WindowNumberAction action = WindowNumberKeys.Decide(number, bar._entries.Count, inFront, shift);
+            if (action == WindowNumberAction.Nothing) return;
+            RodaBarEntry entry = bar._entries[number - 1];
+            switch (action)
+            {
+                case WindowNumberAction.NewCopy: RunAsAdministrator.StartNewCopy(entry.ExePath); break;
+                case WindowNumberAction.Minimise: RodaBarNative.Minimize(entry.Handle); break;
+                default: bar.Activate(entry); break;
+            }
+            bar.QueueRefresh();
+        }
+
         private void ListRow_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             var entry = EntryOf(sender);
