@@ -14,7 +14,7 @@ namespace Roda.Common
     public enum PcRadio { WiFi, Bluetooth }
 
     /// <summary>The system menu's commands, typed in a search field (913, 16 Dec 2026), and "my IP".</summary>
-    public enum PcCommand { Lock, Sleep, Hibernate, SignOut, Restart, ShutDown, MyIp }
+    public enum PcCommand { Lock, Sleep, Hibernate, SwitchUser, SignOut, Restart, ShutDown, MyIp }
 
     public static class QuickCommands
     {
@@ -117,8 +117,8 @@ namespace Roda.Common
         }
 
         /// <summary>A system command (913, PowerToys Run's System plugin as the model), or null when the text is not
-        /// one. The whole text must be the command, in English or Norwegian: "lock", "sleep", "hibernate", "sign out",
-        /// "restart", "shut down", "my ip" ("lås", "hvilemodus", "dvalemodus", "logg av", "start på nytt", "slå av",
+        /// one. The whole text must be the command, in English or Norwegian: "lock", "sleep", "hibernate", "switch user", "sign out",
+        /// "restart", "shut down", "my ip" ("lås", "hvilemodus", "dvalemodus", "bytt bruker", "logg av", "start på nytt", "slå av",
         /// "min ip"). So "lock screen settings" or "restart manager" stay searches.</summary>
         public static PcCommand? Pc(string text)
         {
@@ -132,6 +132,8 @@ namespace Roda.Common
                     return PcCommand.Sleep;
                 case "hibernate": case "dvalemodus":
                     return PcCommand.Hibernate;
+                case "switch user": case "change user": case "bytt bruker":
+                    return PcCommand.SwitchUser;
                 case "sign out": case "sign off": case "log off": case "log out": case "logg av": case "logg ut":
                     return PcCommand.SignOut;
                 case "restart": case "reboot": case "start på nytt":

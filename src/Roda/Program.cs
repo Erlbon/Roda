@@ -233,6 +233,7 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, LockCommand>();
                     services.AddSingleton<IRodaCommand, SwitchLightDarkCommand>();   // Roda addition (6 Dec 2026, 1887C)
                     services.AddSingleton<IRodaCommand, LogOffCommand>();
+                    services.AddSingleton<IRodaCommand, SwitchUserCommand>();
                     // Roda change (6 Dec 2026, 2031B): OpenAppGrabberCommand deleted with the App Grabber's window
                     services.AddSingleton<IRodaCommand, OpenRodaSettingsCommand>();
                     services.AddSingleton<IRodaCommand, OpenControlPanelCommand>();

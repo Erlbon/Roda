@@ -7,8 +7,8 @@ decided each row.
 Not tried on 13 Dec: safely remove hardware, AutoPlay, gestures, a second screen or a resolution change, PowerToys,
 dead tray icons, sign-out and restart, Shift at sign-in.
 
-**Summary (16 Dec).** Of 109 shell jobs, Roda has 53, has 24 in part, misses 28, and 4 are
-still untried (9 Dec: 40, 15, 50 and 4; the 16 Dec re-check gave 49, 25, 31 before 868, 871, 869 and 903 were built). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
+**Summary (16 Dec).** Of 109 shell jobs, Roda has 55, has 24 in part, misses 26, and 4 are
+still untried (9 Dec: 40, 15, 50 and 4; the 16 Dec re-check gave 49, 25, 31 before 868, 871, 869, 903, 885 and 897 were built, and 883 half built). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
 from a crash loop, the Settings app, other programs' toasts) are partly answered in code: the first two have fixes that
 no VM has seen yet, the last two have none.
 
@@ -35,7 +35,7 @@ Status words:
 | Replace a bar that hangs (not crashed) | Part | Built 14 Dec: `Watchdog.cs` probes Roda's windows and ends the whole Roda after a silent limit, so the ladder takes over. It does not replace one bar alone. Not tried live | 934 |
 | Broadcast `TaskbarCreated` so tray icons come back | Has | ManagedShell notification area (not re-read 16 Dec) | - |
 | Lock, sign out, sleep, hibernate, restart, shut down | Has | System menu, ManagedShell `PowerHelper`/`ShellHelper` | 483 |
-| Switch user | Missing | Decided | 885 |
+| Switch user | Has | 16 Dec: "Switch user" in the Roda menu's This PC box and typed in the search ("switch user", "bytt bruker"); it goes to the sign-in screen and keeps the session. Not tried live | 885 |
 | Alt+F4 on the desktop opens Shut down | Part | Code is there (`Desktop.xaml.cs`, from Cairo); untested, so one box on every press is not shown | 901 |
 | Ctrl+Alt+Del screen, UAC prompts | Has | Windows' own (Winlogon, consent.exe); not the shell's job | - |
 | Start-up speed | Part | "Start faster at sign-in" and a loading wheel built (1b624923, 11 Dec); not measured on a real desktop | 498 |
@@ -49,7 +49,7 @@ Status words:
 | Pinned programs | Has | App bar pins; taskbar and desktop icons also sit on top of the menu | 3i |
 | Most used / recent programs first | Missing | Decided; the menu sorts by name only | 878 |
 | Word-start and loose matching | Part | 16 Dec (879): the Programs menu search and the box search (Alt+Space, menu-bar box) need every typed word to start a word of the program's name. No loose matching ("vs" for Visual Studio Code, 880, Later). Not tried live | 879, 880 |
-| MSI-advertised and shell-item shortcuts | Missing | Decided; such programs can be absent today (`AppGrabberService` reads the shortcut's path only) | 883 |
+| MSI-advertised and shell-item shortcuts | Part | 16 Dec: an advertised (Windows Installer) shortcut that names no program file is resolved to the installed program (`AppGrabberService.ResolveAdvertisedShortcut`). Shell-item shortcuts (no file path) are not resolved. Not tried live | 883 |
 | App Paths and PATH programs | Missing | Later | 882 |
 | Explorer's right-click menu on entries | Missing | Later; the Programs menu has its own menu | 884 |
 | Win key opens the menu | Part | `MenuBarHotKeyService.cs`. 13 Dec: opened when Win went down, so a Win shortcut nothing else handled opened the Programs menu. 13 Dec fix (759b74cb): the menu now opens on a tap of Win (HSHELL_TASKMAN) and on Ctrl+Esc. Not seen in a VM since, nor in Win+Shift+S captures. VM re-test | - |
@@ -65,7 +65,7 @@ Status words:
 | Find files | Has | RodaFind, RodaSearchHost (now the Spoke-Indago part, not read 16 Dec), menu-bar box, Win+S | 4c |
 | Find programs by typing | Has | Programs menu | 485 |
 | Find Settings pages by name | Part | The Settings menu has a search line. The Programs menu and the Alt+Space search do not reach the pages | 881 |
-| Sums, commands, open windows by typing | Part | In the box and Alt+Space search only: sums, switch to a window by name, and commands for the clock (timer, stopwatch, and since 16 Dec "week" and "date"), volume, brightness, airplane, Wi-Fi, Bluetooth and dark mode. 16 Dec: lock, sleep, hibernate, sign out, restart, shut down and "my ip" too. Not there: switch user and empty Recycle Bin (wait for 885 and 900) | 911, 912, 913 |
+| Sums, commands, open windows by typing | Part | In the box and Alt+Space search only: sums, switch to a window by name, and commands for the clock (timer, stopwatch, and since 16 Dec "week" and "date"), volume, brightness, airplane, Wi-Fi, Bluetooth and dark mode. 16 Dec: lock, sleep, hibernate, sign out, restart, shut down and "my ip" too. "switch user" too (885). Not there: empty Recycle Bin (waits for 900) | 911, 912, 913 |
 | Web results | Has | A Bing row, last in the box search (5e619e5e, 11 Dec); not shown for sums and clock commands. "Not wanted so far" no longer holds | - |
 
 ## 4. Taskbar
@@ -110,7 +110,7 @@ Status words:
 | Wireless device batteries | Part | `BluetoothBatteries.cs`, `LogitechDevices.cs`, a ring per mouse or keyboard. No headsets found | 935 |
 | Bluetooth | Part | PR #281, `BluetoothFlyout`: radio on/off and connected devices with battery. No pairing, no connecting to paired devices | 2362A |
 | Brightness | Has | PR #282, `BrightnessFlyout.cs`: a slider per screen, WMI for built-in and DDC/CI for external screens | 2362A |
-| Keyboard layout | Part | Wrong in Teams, WebView2, new Notepad (13 Dec); no fix seen | 897 |
+| Keyboard layout | Has | Was wrong in Teams, WebView2, new Notepad (13 Dec). 16 Dec: reads the layout of the thread with the keyboard focus (`GetGUIThreadInfo`). Not tried live | 897 |
 | Mic, camera, location in use | Missing | Decided | 935, 1926B |
 | Safely remove hardware | Untested ⚠ | Comes as a tray icon; no Roda code; on the VM list | 902 |
 | AutoPlay on a new drive | Untested ⚠ | Shell Hardware Detection service starts it; Explorer shows it | - |
@@ -218,8 +218,8 @@ hiding of Windows' duplicate volume, network and battery tray icons (7105fb49).
    Task View (the keys are held but nothing answers).
 3. **Small taskbar ports from RetroBar (Apache):** finish 877, then auto-hide 867 (868, 871, 869 and 903
    built 16 Dec).
-4. **Daily-use gaps:** 870 progress and badge, 878 for the Programs menu (879 built 16 Dec), 885 Switch user, 901 Alt+F4 (test
-   it), 900 desktop Recycle Bin, 897 keyboard layout.
+4. **Daily-use gaps:** 870 progress and badge, 878 for the Programs menu (879 built 16 Dec), 901 Alt+F4 (test
+   it), 900 desktop Recycle Bin (885 Switch user and 897 keyboard layout built 16 Dec).
 5. **Quick Settings:** Bluetooth, brightness and airplane mode are built; battery saver, night light, mobile
    hotspot and the accessibility toggles have no card yet, so they need Erlend's decision first. Bluetooth
    pairing is the open part of 2362A.

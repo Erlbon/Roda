@@ -356,6 +356,7 @@ namespace Roda.Search.Shell
                     if (!PowerHelper.CanHibernate()) return;   // hibernation is off: the row would do nothing
                     title = "Hibernate the PC";
                     break;
+                case PcCommand.SwitchUser: title = "Switch user"; break;
                 case PcCommand.SignOut: title = "Sign out"; break;
                 case PcCommand.Restart: title = "Restart the PC"; break;
                 default: title = "Shut down the PC"; break;
@@ -381,6 +382,7 @@ namespace Roda.Search.Shell
                 case PcCommand.Lock: ShellHelper.Lock(); break;
                 case PcCommand.Sleep: SystemPower.SleepOrExplain(); break;
                 case PcCommand.Hibernate: PowerHelper.Hibernate(); break;
+                case PcCommand.SwitchUser: SystemPower.SwitchUser(); break;
                 case PcCommand.SignOut: SystemPower.ShowLogOffConfirmation(); break;
                 case PcCommand.Restart: SystemPower.ShowRebootConfirmation(); break;
                 case PcCommand.ShutDown: SystemPower.ShowShutdownConfirmation(); break;
