@@ -215,8 +215,23 @@ namespace Roda.Clock.Tests
             Assert.Equal(new DateTime(1917, 11, 7), ClockRequests.Parse("7.11.1917 ns", Now).Date);
         }
 
+        [Fact]
+        public void WeekAndDate()
+        {
+            var week = ClockRequests.Parse("week", Now);   // Now is Sunday 6 Dec 2026
+            Assert.Equal(ClockRequestKind.Week, week.Kind);
+            Assert.Equal("49", week.CopyText);
+            Assert.Equal("Week 49: Monday 30 November 2026 to Sunday 6 December 2026", week.Text);
+            var date = ClockRequests.Parse("Dato", Now);
+            Assert.Equal(ClockRequestKind.Today, date.Kind);
+            Assert.Equal("06.12.2026", date.CopyText);
+            Assert.Equal("Sunday 6 December 2026, week 49", date.Text);
+        }
+
         [Theory]
         [InlineData("notepad")]
+        [InlineData("weekly report")]
+        [InlineData("date and time")]
         [InlineData("timer")]
         [InlineData("until 31.2")]
         [InlineData("timer 0")]

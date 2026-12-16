@@ -562,6 +562,22 @@ namespace Roda.Taskbar
             QueueRefresh();
         }
 
+        // 868 (16 Dec 2026): a middle-click starts a new copy of the program, or closes the window (Settings > Window
+        // bar: "Middle-click action"); Shift+middle-click does the other one. A Store app's window gives no program file
+        // to start (its windows name ApplicationFrameHost.exe), so a new copy does nothing there.
+        private void Entry_MouseUp(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton != MouseButton.Middle) return;
+            var entry = EntryOf(sender);
+            if (entry == null) return;
+            e.Handled = true;
+            bool close = _settings.TaskbarMiddleClick == 1;
+            if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0) close = !close;
+            if (close) RodaBarNative.Close(entry.Handle);
+            else RunAsAdministrator.StartNewCopy(entry.ExePath);
+            QueueRefresh();
+        }
+
         private void ListRow_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             var entry = EntryOf(sender);
@@ -639,6 +655,11 @@ namespace Roda.Taskbar
             menu.Items.Add(MenuEntry("Minimise", "IconMinimize", !iconic, () => RodaBarNative.Minimize(entry.Handle)));
             menu.Items.Add(MenuEntry("Maximise", "IconMaximize", !zoomed || iconic, () => RodaBarNative.Maximize(entry.Handle)));
             menu.Items.Add(MenuEntry("Restore", "IconRestore", iconic || zoomed, () => RodaBarNative.Restore(entry.Handle)));
+            // 871: as on the window's own system menu, not for a maximised window. Started once the menu has closed, so
+            // the focus going back from the menu does not end the move at once.
+            menu.Items.Add(MenuEntry("Move", "IconMove", !zoomed, () => AfterMenu(() => RodaBarNative.StartMove(entry.Handle))));
+            menu.Items.Add(MenuEntry("Size", "IconSize", !zoomed && RodaBarNative.CanSize(entry.Handle),
+                () => AfterMenu(() => RodaBarNative.StartSize(entry.Handle))));
             bool onTop = RodaBarNative.IsTopmost(entry.Handle);
             menu.Items.Add(MenuEntry(onTop ? "Stop keeping on top" : "Keep on top", onTop ? "IconPin" : "IconPinOff", true, () => SetKeepOnTop(entry, !onTop)));
             menu.Items.Add(new Separator());
@@ -646,10 +667,20 @@ namespace Roda.Taskbar
             menu.Items.Add(MenuEntry("Start a new copy as administrator", "IconApp", RunAsAdministrator.CanRun(entry.ExePath),
                 () => RunAsAdministrator.Start(entry.ExePath)));
             menu.Items.Add(new Separator());
+            menu.Items.Add(MenuEntry("End task", "IconEndTask", RodaBarNative.CanEndTask(entry.Handle, entry.ExePath), () => EndTask(entry)));
             menu.Items.Add(MenuEntry("Close", "IconClose", true, () => RodaBarNative.Close(entry.Handle)));
             menu.Placement = PlacementMode.MousePoint;
             TakeFocus();
             menu.IsOpen = true;
+        }
+
+        private void AfterMenu(Action action) =>
+            Dispatcher.BeginInvoke(action, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+
+        private static void EndTask(RodaBarEntry entry)
+        {
+            if (!RodaBarNative.EndTask(entry.Handle, out string error))
+                ShellLogger.Warning($"RodaBar: Windows refused to end {entry.FileName} ({error}; a program run as administrator, while Roda is not?)");
         }
 
         #region Keep on top (RodaPE addition, 3 Dec 2026)

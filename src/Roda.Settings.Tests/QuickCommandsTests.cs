@@ -113,6 +113,37 @@ namespace Roda.Settings.Tests
             Assert.Null(QuickCommands.DarkMode(text));
         }
 
+        [Theory]
+        [InlineData("lock", PcCommand.Lock)]
+        [InlineData(" Lås PC ", PcCommand.Lock)]
+        [InlineData("sleep", PcCommand.Sleep)]
+        [InlineData("dvalemodus", PcCommand.Hibernate)]
+        [InlineData("sign  out", PcCommand.SignOut)]
+        [InlineData("logg av", PcCommand.SignOut)]
+        [InlineData("Restart", PcCommand.Restart)]
+        [InlineData("start på nytt", PcCommand.Restart)]
+        [InlineData("shut down", PcCommand.ShutDown)]
+        [InlineData("slå av", PcCommand.ShutDown)]
+        [InlineData("my IP", PcCommand.MyIp)]
+        public void A_system_command_says_which(string text, PcCommand command)
+        {
+            Assert.Equal(command, QuickCommands.Pc(text));
+        }
+
+        // the ones that hurt: a program or a search that only starts like a command must never restart or sign out
+        [Theory]
+        [InlineData("restart manager")]
+        [InlineData("lock screen")]
+        [InlineData("shutdown timer")]
+        [InlineData("sleep sounds")]
+        [InlineData("ip")]
+        [InlineData("")]
+        [InlineData(null)]
+        public void Other_text_is_no_system_command(string text)
+        {
+            Assert.Null(QuickCommands.Pc(text));
+        }
+
         [Fact]
         public void The_volume_command_still_works()
         {

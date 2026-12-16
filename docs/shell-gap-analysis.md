@@ -7,8 +7,8 @@ decided each row.
 Not tried on 13 Dec: safely remove hardware, AutoPlay, gestures, a second screen or a resolution change, PowerToys,
 dead tray icons, sign-out and restart, Shift at sign-in.
 
-**Summary (16 Dec).** Of 109 shell jobs, Roda has 49, has 25 in part, misses 31, and 4 are
-still untried (9 Dec: 40, 15, 50 and 4). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
+**Summary (16 Dec).** Of 109 shell jobs, Roda has 51, has 24 in part, misses 30, and 4 are
+still untried (9 Dec: 40, 15, 50 and 4; the 16 Dec re-check gave 49, 25, 31 before 868 and 871 were built). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
 from a crash loop, the Settings app, other programs' toasts) are partly answered in code: the first two have fixes that
 no VM has seen yet, the last two have none.
 
@@ -65,14 +65,14 @@ Status words:
 | Find files | Has | RodaFind, RodaSearchHost (now the Spoke-Indago part, not read 16 Dec), menu-bar box, Win+S | 4c |
 | Find programs by typing | Has | Programs menu | 485 |
 | Find Settings pages by name | Part | The Settings menu has a search line. The Programs menu and the Alt+Space search do not reach the pages | 881 |
-| Sums, commands, open windows by typing | Part | In the box and Alt+Space search only: sums, switch to a window by name, and commands for the clock (timer, stopwatch), volume, brightness, airplane, Wi-Fi, Bluetooth and dark mode. Not there: lock, sleep, sign out, restart, shut down, empty Recycle Bin | 911, 912, 913 |
+| Sums, commands, open windows by typing | Part | In the box and Alt+Space search only: sums, switch to a window by name, and commands for the clock (timer, stopwatch, and since 16 Dec "week" and "date"), volume, brightness, airplane, Wi-Fi, Bluetooth and dark mode. 16 Dec: lock, sleep, hibernate, sign out, restart, shut down and "my ip" too. Not there: switch user and empty Recycle Bin (wait for 885 and 900) | 911, 912, 913 |
 | Web results | Has | A Bing row, last in the box search (5e619e5e, 11 Dec); not shown for sums and clock commands. "Not wanted so far" no longer holds | - |
 
 ## 4. Taskbar
 
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
-| One button per window, state, close | Has | RodaBar, plus own EnumWindows sweep; a "flat entries" option (PR #334). The button's menu has no End task | - |
+| One button per window, state, close | Has | RodaBar, plus own EnumWindows sweep; a "flat entries" option (PR #334). End task on the button's menu since 16 Dec (871) | - |
 | Not-responding and attention states | Has | `IsHungAppWindow`, HSHELL_FLASH | - |
 | Bar on every screen, windows per screen | Has | ManagedShell 0.0.374 | 491, 907 |
 | Reserve screen space (app bar) | Has | ManagedShell app bar (not re-read 16 Dec) | - |
@@ -80,10 +80,10 @@ Status words:
 | Window switcher | Has | RodaBar Switch, Window list | - |
 | Auto-hide | Missing | Decided; also "hide only when needed" | 867, 933 |
 | Group by program | Part | App bar groups by program; RodaBar does not | 3i |
-| Middle-click new copy, Ctrl+Shift as admin | Part | Ctrl+Shift+click as administrator and a menu line "Start a new copy as administrator" built (3c50ce72). Middle-click has no handler; its Settings choice is hidden until it is wired | 868 |
+| Middle-click new copy, Ctrl+Shift as admin | Has | Ctrl+Shift+click as administrator and a menu line "Start a new copy as administrator" built (3c50ce72). 16 Dec: middle-click starts a new copy or closes (Settings > Window bar, shown again), Shift does the other. Not tried live | 868 |
 | Drag a file over a button | Missing | Decided | 869 |
 | Progress strip and overlay badge (`ITaskbarList3`) | Missing | Decided, "soon" | 870 |
-| End task, Move, Size on a button | Missing | Decided | 871 |
+| End task, Move, Size on a button | Has | 16 Dec: on the button's right-click menu; End task never ends Roda, Explorer or the Store app host. Not tried live | 871 |
 | Thumbnail previews and peek | Missing | Later (Cairo's code can come back) | 931 |
 | Thumbnail toolbar buttons (play/pause in preview) | Missing | Not decided; needs 931 | - |
 | Minimise animation into the button | Missing | Decided | 872 |
@@ -216,8 +216,8 @@ hiding of Windows' duplicate volume, network and battery tray icons (7105fb49).
    sign-out and restart, Shift at sign-in.
 2. **What is still Missing and daily:** the Settings app (484; no fix yet), other programs' toasts (487), Snap and
    Task View (the keys are held but nothing answers).
-3. **Small taskbar ports from RetroBar (Apache):** finish 877 and 868 (middle-click), then 869, 871, 903, then
-   auto-hide 867.
+3. **Small taskbar ports from RetroBar (Apache):** finish 877, then 869, 903, then auto-hide 867 (868 and 871
+   built 16 Dec).
 4. **Daily-use gaps:** 870 progress and badge, 878 and 879 for the Programs menu, 885 Switch user, 901 Alt+F4 (test
    it), 900 desktop Recycle Bin, 897 keyboard layout.
 5. **Quick Settings:** Bluetooth, brightness and airplane mode are built; battery saver, night light, mobile

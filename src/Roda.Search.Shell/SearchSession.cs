@@ -101,6 +101,7 @@ namespace Roda.Search.Shell
             AirplaneRow(text);
             RadioRow(text);
             DarkModeRow(text);
+            PcRow(text);
             CalcRow(text);
             MachineRows(text);
             WindowRows(text);
@@ -335,6 +336,95 @@ namespace Roda.Search.Shell
             catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not switch dark mode: {ex.Message}"); }
         }
 
+        // Roda addition (16 Dec 2026, 913): the system menu's commands by typing ("lock", "restart"), chosen so Enter does
+        // it; restart, shut down and sign out still ask first, as from the menu. "my ip" lists the PC's addresses to copy.
+        private void PcRow(string text)
+        {
+            PcCommand? command = QuickCommands.Pc(text);
+            if (command == null) return;
+            if (command == PcCommand.MyIp)
+            {
+                IpRows(text);
+                return;
+            }
+            string title;
+            switch (command.Value)
+            {
+                case PcCommand.Lock: title = "Lock the PC"; break;
+                case PcCommand.Sleep: title = "Put the PC to sleep"; break;
+                case PcCommand.Hibernate:
+                    if (!PowerHelper.CanHibernate()) return;   // hibernation is off: the row would do nothing
+                    title = "Hibernate the PC";
+                    break;
+                case PcCommand.SignOut: title = "Sign out"; break;
+                case PcCommand.Restart: title = "Restart the PC"; break;
+                default: title = "Shut down the PC"; break;
+            }
+            bool asks = command == PcCommand.SignOut || command == PcCommand.Restart || command == PcCommand.ShutDown;
+            _rows.Add(SearchRow.Header("System"));
+            _rows.Add(new SearchRow
+            {
+                Kind = SearchRowKind.Pc,
+                Title = title,
+                Subtitle = asks ? "Enter: do it (asks first)" : "Enter: do it",
+                ToolTip = text,
+                Payload = command.Value
+            });
+        }
+
+        private void RunPc(PcCommand command)
+        {
+            _close();
+            _input.Text = "";
+            switch (command)
+            {
+                case PcCommand.Lock: ShellHelper.Lock(); break;
+                case PcCommand.Sleep: SystemPower.SleepOrExplain(); break;
+                case PcCommand.Hibernate: PowerHelper.Hibernate(); break;
+                case PcCommand.SignOut: SystemPower.ShowLogOffConfirmation(); break;
+                case PcCommand.Restart: SystemPower.ShowRebootConfirmation(); break;
+                case PcCommand.ShutDown: SystemPower.ShowShutdownConfirmation(); break;
+            }
+        }
+
+        // 913: the IPv4 address of each network that is up, those with a way out (a gateway) first; Enter copies it
+        private void IpRows(string text)
+        {
+            var found = new List<(string Address, string Network, bool WayOut)>();
+            try
+            {
+                foreach (var n in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (n.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up
+                        || n.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback) continue;
+                    var p = n.GetIPProperties();
+                    bool wayOut = p.GatewayAddresses.Any(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
+                                                             && !g.Address.Equals(System.Net.IPAddress.Any));
+                    foreach (var a in p.UnicastAddresses)
+                        if (a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                            found.Add((a.Address.ToString(), n.Name, wayOut));
+                }
+            }
+            catch (Exception ex) { ShellLogger.Warning($"{_logName}: could not read the network addresses: {ex.Message}"); }
+            _rows.Add(SearchRow.Header("IP address"));
+            if (found.Count == 0)
+            {
+                _rows.Add(SearchRow.Message("No network is connected"));
+                return;
+            }
+            foreach (var f in found.OrderBy(f => f.WayOut ? 0 : 1))
+            {
+                _rows.Add(new SearchRow
+                {
+                    Kind = SearchRowKind.Calc,
+                    Title = f.Address,
+                    Subtitle = $"{f.Network}. Enter: copy it",
+                    ToolTip = text,
+                    Payload = f.Address
+                });
+            }
+        }
+
         // Roda addition (11 Dec 2026, 1629B): a sum's answer ("250*1,08" gives "= 270"), chosen so Enter copies it. No
         // space first: Calculator only answers what has an operator or a bracket, so names and bare numbers stay
         // searches.
@@ -502,7 +592,7 @@ namespace Roda.Search.Shell
 #if !RODAPE
             if (_rows.Any(r => r.Kind == SearchRowKind.Calc || r.Kind == SearchRowKind.Clock || r.Kind == SearchRowKind.Volume
                 || r.Kind == SearchRowKind.Brightness || r.Kind == SearchRowKind.Airplane || r.Kind == SearchRowKind.Radio
-                || r.Kind == SearchRowKind.DarkMode)) return;
+                || r.Kind == SearchRowKind.DarkMode || r.Kind == SearchRowKind.Pc)) return;
             _rows.Add(SearchRow.Header("Web"));
             _rows.Add(new SearchRow
             {
@@ -706,6 +796,10 @@ namespace Roda.Search.Shell
                     SwitchTo((Roda.ActionCentre.OpenWindow)row.Payload);
                     break;
 
+                case SearchRowKind.Pc:
+                    RunPc((PcCommand)row.Payload);
+                    break;
+
                 case SearchRowKind.Web:
                     _close();
                     string address = WebSearchAddress + Uri.EscapeDataString((string)row.Payload);
@@ -809,7 +903,7 @@ namespace Roda.Search.Shell
             foreach (SearchRow r in _rows)
             {
                 if (r.Kind == SearchRowKind.Volume || r.Kind == SearchRowKind.Brightness || r.Kind == SearchRowKind.Airplane
-                    || r.Kind == SearchRowKind.Radio || r.Kind == SearchRowKind.DarkMode)
+                    || r.Kind == SearchRowKind.Radio || r.Kind == SearchRowKind.DarkMode || r.Kind == SearchRowKind.Pc)
                 {
                     _list.SelectedItem = r;
                     return;
