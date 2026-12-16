@@ -71,6 +71,7 @@ namespace Roda
 
             DataContext = _settings;
             _languageAtOpen = _settings.Language;
+            ShowFileManagerChoice();
 
             // Roda change (4 Dec 2026, VM round boot 1: Settings opened but never drew): each start step is timed in
             // Roda's log, and the first frame on screen is logged, so a window that freezes again names its step.
@@ -837,6 +838,47 @@ namespace Roda
             }
 
             return IntPtr.Zero;
+        }
+
+        // Roda addition (16 Dec 2026, 121B): the file manager pick. Dossier is found where Roda's Spokes page puts it, then
+        // where its own setup puts it (per user, or for all users). The row stays hidden when there is no Dossier.
+        private string _dossierPath;
+        private bool _fileManagerShown;
+
+        private void ShowFileManagerChoice()
+        {
+            _dossierPath = FindDossier();
+            bool dossierPicked = FileManagerChoice.IsDossier(_settings.FileManager);
+            if (_dossierPath == null && !dossierPicked) return;
+            bool explorerPicked = string.Equals(Path.GetFileName(Environment.ExpandEnvironmentVariables(_settings.FileManager ?? "")),
+                "explorer.exe", StringComparison.OrdinalIgnoreCase);
+            cboFileManager.SelectedIndex = dossierPicked ? 1 : explorerPicked ? 0 : -1;   // another program set by hand: neither shown, nothing changed
+            pnlFileManager.Visibility = Visibility.Visible;
+            _fileManagerShown = true;
+        }
+
+        private static string FindDossier()
+        {
+            var manager = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            var part = manager.Find("dossier");
+            var places = new List<string>();
+            if (part != null && manager.IsThere(part)) places.Add(Path.Combine(manager.FolderOf(part), "dossier.exe"));
+            places.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Dossier", "dossier.exe"));
+            places.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Dossier", "dossier.exe"));
+            return places.FirstOrDefault(File.Exists);
+        }
+
+        private void cboFileManager_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_fileManagerShown || cboFileManager.SelectedIndex < 0) return;
+            if (cboFileManager.SelectedIndex == 1)
+            {
+                if (_dossierPath != null) _settings.FileManager = _dossierPath;
+            }
+            else
+            {
+                _settings.FileManager = FileManagerChoice.Explorer;
+            }
         }
 
         private void btnDesktopHomeSelect_Click(object sender, RoutedEventArgs e)

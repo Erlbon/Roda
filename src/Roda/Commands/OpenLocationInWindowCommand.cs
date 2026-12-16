@@ -51,6 +51,16 @@ namespace Roda.Commands
             var args = Environment.ExpandEnvironmentVariables(path);
             var filename = Environment.ExpandEnvironmentVariables(_settings.FileManager);
 
+            // 121B, 123A (Dossier's Explorer mode): Dossier opens as Explorer and takes This PC and the Recycle Bin;
+            // a place it cannot show (Control Panel...) goes to Windows' Explorer whatever the setting says.
+            if (FileManagerChoice.IsDossier(filename))
+            {
+                string target = FileManagerChoice.DossierTarget(args);
+                if (target != null)
+                    return ShellHelper.StartProcess(filename, FileManagerChoice.DossierArguments(target));
+                filename = Environment.ExpandEnvironmentVariables(FileManagerChoice.Explorer);
+            }
+
             return ShellHelper.StartProcess(filename, $@"""{args}""");
         }
     }
