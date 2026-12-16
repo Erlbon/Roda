@@ -304,6 +304,7 @@ namespace Roda.Taskbar
                     {
                         ExePath = SafeExePath(h),
                         ProgramTextMode = ProgramTextMode,
+                        Flat = _settings?.RodaBarFlatEntries ?? false,
                         IsNew = DateTime.Now - _startedAt > StartupGrace
                     };
                     _entries.Add(entry);
@@ -459,6 +460,10 @@ namespace Roda.Taskbar
                 || e.PropertyName == nameof(Settings.EnableMenuExtraActionCenter))
             {
                 ApplyButtonNames();
+            }
+            else if (e.PropertyName == nameof(Settings.RodaBarFlatEntries))
+            {
+                foreach (var entry in _entries) entry.Flat = _settings.RodaBarFlatEntries;
             }
             else if (e.PropertyName == nameof(Settings.RodaBarProgramText))
             {

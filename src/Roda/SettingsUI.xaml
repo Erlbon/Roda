@@ -865,6 +865,10 @@
                               Name="chkShowRodaBarSwitch">
                         <Label Content="Show the Switch button on the window bar (all windows as big tiles)" />
                     </CheckBox>
+                    <CheckBox IsChecked="{Binding Path=RodaBarFlatEntries, UpdateSourceTrigger=PropertyChanged}"
+                              Name="chkRodaBarFlatEntries">
+                        <Label Content="Draw the programs on the window bar flat, without a button around each" />
+                    </CheckBox>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Under each window title on the window bar"
                                    MinWidth="160"

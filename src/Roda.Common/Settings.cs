@@ -361,6 +361,15 @@ namespace Roda.Common
             set => Set(ref _showRodaBarSwitch, value);
         }
 
+        // Roda addition (16 Dec 2026, Erlend: show the bar without buttons around the programs): off draws each window
+        // entry flat, no box at rest; hover and the active window still get their box. Settings > Taskbar.
+        private bool _rodaBarFlatEntries = false;
+        public bool RodaBarFlatEntries
+        {
+            get => _rodaBarFlatEntries;
+            set => Set(ref _rodaBarFlatEntries, value);
+        }
+
         // Roda addition (3 Dec 2026, 842B): the line under each window title on RodaBar.
         // 0 = nothing, 1 = the program's file name (dossier.exe, the old behaviour), 2 = its full path,
         // 3 = what the program calls itself (2592A, 10 Dec 2026; the default on the desktop build, not in RodaPE).

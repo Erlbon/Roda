@@ -211,6 +211,11 @@
                     <Setter TargetName="iconCell" Property="HorizontalAlignment" Value="Center" />
                     <Setter TargetName="inner" Property="Margin" Value="0" />
                 </DataTrigger>
+                <!-- Flat bar (16 Dec 2026): no box at rest; placed before the hover and active triggers so they still win -->
+                <DataTrigger Binding="{Binding Flat}" Value="True">
+                    <Setter TargetName="box" Property="Background" Value="Transparent" />
+                    <Setter TargetName="box" Property="BorderBrush" Value="Transparent" />
+                </DataTrigger>
                 <!-- 2880A (13 Dec 2026): gently raised at rest (RodaBarRise), brighter on hover, sunken when pressed -->
                 <Trigger SourceName="box" Property="IsMouseOver" Value="True">
                     <Setter TargetName="box" Property="Background" Value="{DynamicResource MenuHeaderButtonRaised}" />
