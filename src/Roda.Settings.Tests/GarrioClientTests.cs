@@ -14,6 +14,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using Roda.Common.Garrio;
+using Roda.Common.Spokes;
 using Xunit;
 
 namespace Roda.Settings.Tests
@@ -350,6 +351,58 @@ namespace Roda.Settings.Tests
                 WindowsCredentials.Delete(target);
             }
             Assert.Null(WindowsCredentials.Read(target));
+        }
+    }
+
+    // 3250B-3253A (16 Dec 2026): Garrio as a part of the Spoke Manager
+    public class GarrioPartTests
+    {
+        [Fact]
+        public void TheListsGarrioRowPutsTheProgramWhereRodaLooksForIt()
+        {
+            var part = SpokeList.BuiltInList().Single(p => p.Id == "garrio");
+            Assert.True(part.IsSeparate);
+            Assert.Contains("GPL", part.Licence);
+            string spokes = Path.Combine(Path.GetTempPath(), "spokes-folder");
+            string folder = SpokeList.ResolveFolder(part.Folder, new PartPlaces { SpokesFolder = spokes });
+            Assert.Equal(Path.GetFileName(Path.GetDirectoryName(GarrioOptions.SpokeExePath)), Path.GetFileName(folder));
+            Assert.Equal(Path.GetFileName(GarrioOptions.SpokeExePath), part.Check);
+        }
+
+        [Theory]
+        [InlineData(false, false, GarrioState.Stopped, true)]    // never opened, no program, no engine running
+        [InlineData(false, true, GarrioState.Stopped, false)]    // never opened, the program is there
+        [InlineData(true, false, GarrioState.Missing, true)]     // opened, the client found no program
+        [InlineData(true, true, GarrioState.Connecting, false)]
+        [InlineData(true, false, GarrioState.Failed, false)]     // not installed is not the same as did not start
+        public void GetSpokeGarrioShowsOnlyWhileTheEngineIsNotOnThisPc(bool started, bool there, GarrioState state, bool shown)
+        {
+            Assert.Equal(shown, SomeRoomModel.EngineMissing(started, there, state));
+        }
+
+        [Fact]
+        public async System.Threading.Tasks.Task QuitSendsTheCommandAndWaitsUntilTheEngineIsGone()
+        {
+            string name = "Garrio.test." + Guid.NewGuid().ToString("N");
+            using var server = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 1,
+                System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous | System.IO.Pipes.PipeOptions.CurrentUserOnly);
+            string received = null;
+            var engine = System.Threading.Tasks.Task.Run(async () =>
+            {
+                await server.WaitForConnectionAsync();
+                received = await new StreamReader(server).ReadLineAsync();
+                server.Dispose();   // the engine ends: its pipe goes
+            });
+            bool gone = await GarrioClient.QuitEngineAsync(new GarrioOptions { PipeName = name }, TimeSpan.FromSeconds(5));
+            await engine;
+            Assert.True(gone);
+            Assert.Equal("quit", JsonDocument.Parse(received).RootElement.GetProperty("cmd").GetString());
+        }
+
+        [Fact]
+        public async System.Threading.Tasks.Task QuitWithNoEngineThereIsDoneAtOnce()
+        {
+            Assert.True(await GarrioClient.QuitEngineAsync(new GarrioOptions { PipeName = "Garrio.test." + Guid.NewGuid().ToString("N") }, TimeSpan.FromSeconds(5)));
         }
     }
 }

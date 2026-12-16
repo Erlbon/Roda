@@ -32,7 +32,13 @@ namespace Roda.Commands
         public OpenSomeRoomCommandInfo()
         {
             SomeRoomHost.Model.Changed += () => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("GreyedReason"));
+            // an Add or Remove of Spoke-Garrio by the Spoke Manager lifts or sets the grey at once
+            Roda.MenuBar.Spokes.SpokeManager.Instance.Changed += id =>
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("GreyedReason"))));
         }
+
+        public string GetPartId =>
+            Roda.Common.Garrio.SomeRoomModel.EngineMissing(SomeRoomHost.Started, SomeRoomHost.EngineThere, SomeRoomHost.Model.State) ? "garrio" : null;
 
         /// <summary>Before the first open: greyed only when there is no engine to start. After: greyed while the engine
         /// is neither connected nor starting.</summary>
