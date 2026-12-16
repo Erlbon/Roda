@@ -299,13 +299,15 @@ theme, so a theme may choose; unset, it is the depth rule above):
 | State | Theme keys (fill, line) | Used when the theme sets none |
 |---|---|---|
 | Rest | `RodaIconPlate`, `RodaIconPlateLine` | nothing |
-| Hover | `RodaIconHover`, `RodaIconHoverLine` | `MenuHeaderButtonRaised`, `MenuHeaderButtonHoverBorder` |
+| Hover | `RodaIconHover`, `RodaIconHoverLine` | `MenuHeaderButtonRaised`, `MenuHeaderButtonHoverBorder` | 
 | Open, pressed | `RodaIconOpen`, `RodaIconOpenLine` | `MenuHeaderButtonSunken`, `MenuHeaderButtonOpenBorder` |
 | Switched on | `RodaIconOn`, `RodaIconOnLine` | `RodaBarActive`, `RodaBarLine` |
 | Keyboard focus | `RodaIconFocusLine` | `RodaBarAmber` |
 
-Not built: a hover that only turns the glyph the accent colour and draws a bar under it (option C of 3280): no theme
-chooses it yet, and an icon that fixes its own stroke brush would not follow it.
+Option C of 3280 (built 16 Dec 2026, no theme chooses it yet): a theme that defines `RodaIconHoverMark` (a solid brush,
+usually `RodaBarAmber`) gets a hover with no plate: the glyph turns that colour and a 2 DIP bar of it runs along the
+frame's foot. The glyph follows if the icon draws in `RodaBarText` (the rail's paths) or in its menu item's foreground
+(the bar's); an icon that fixes its own stroke brush stays as it is. Open, pressed, on and focus look as before.
 
 Volume, the battery and the program icons take the keyboard through `IconFrame.MakeFocusable`: Tab reaches them, the
 focus frame shows, and Enter or Space does what a click does (16 Dec 2026).

@@ -18,6 +18,8 @@ namespace Roda.Common
     /// of docs/design.md section 6).
     /// rest      RodaIconPlate / RodaIconPlateLine   nothing (flat; a theme or icon set may give every icon one plate, 3281C)
     /// hover     RodaIconHover / RodaIconHoverLine   MenuHeaderButtonRaised / MenuHeaderButtonHoverBorder
+    ///           or, when the theme defines RodaIconHoverMark (option C of 3280D): no plate, the glyph in that colour and a
+    ///           2 DIP bar of it along the frame's foot
     /// open, pressed  RodaIconOpen / RodaIconOpenLine  MenuHeaderButtonSunken / MenuHeaderButtonOpenBorder
     /// on        RodaIconOn / RodaIconOnLine         RodaBarActive / RodaBarLine (3282A)
     /// focus     RodaIconFocusLine                   RodaBarAmber (the border only)
@@ -51,7 +53,7 @@ namespace Roda.Common
         private sealed class Entry
         {
             public Func<Border> Frame;
-            public bool Pressed, Dimmed;
+            public bool Pressed, Dimmed, Tinted;
         }
 
         private static readonly ConditionalWeakTable<FrameworkElement, Entry> _entries = new();
@@ -111,15 +113,55 @@ namespace Roda.Common
             bool pressed = enabled && entry.Pressed && host.IsMouseOver;
             bool hover = enabled && host.IsMouseOver;
 
+            Brush mark = hover && !open && !pressed ? frame.TryFindResource("RodaIconHoverMark") as Brush : null;
+            Tint(host, entry, mark);
+
             string fill, line;
             if (open || pressed) { fill = "RodaIconOpen"; line = "RodaIconOpenLine"; }
+            else if (mark != null) { fill = null; line = "RodaIconPlateLine"; }
             else if (hover) { fill = "RodaIconHover"; line = "RodaIconHoverLine"; }
             else if (GetSelected(host)) { fill = "RodaIconOn"; line = "RodaIconOnLine"; }
             else { fill = "RodaIconPlate"; line = "RodaIconPlateLine"; }
 
-            Paint(frame, Border.BackgroundProperty, fill);
+            if (fill == null) frame.Background = FootBar(mark, frame.ActualHeight);
+            else Paint(frame, Border.BackgroundProperty, fill);
             if (enabled && host.IsKeyboardFocused) Paint(frame, Border.BorderBrushProperty, "RodaIconFocusLine");
             else Paint(frame, Border.BorderBrushProperty, line);
+        }
+
+        private const double MarkBar = 2;
+
+        /// <summary>Option C of 3280D: the glyph takes the mark's colour and nothing else lights. An icon draws its glyph in
+        /// RodaBarText (a path on the rail) or in its menu item's Foreground (the bar), so the host answers for both for as long
+        /// as the pointer is over it.</summary>
+        private static void Tint(FrameworkElement host, Entry entry, Brush mark)
+        {
+            if (mark != null && !entry.Tinted)
+            {
+                host.Resources["RodaBarText"] = mark;
+                if (host is Control control) control.SetCurrentValue(Control.ForegroundProperty, mark);
+                entry.Tinted = true;
+            }
+            else if (mark == null && entry.Tinted)
+            {
+                host.Resources.Remove("RodaBarText");
+                host.InvalidateProperty(Control.ForegroundProperty);
+                entry.Tinted = false;
+            }
+        }
+
+        /// <summary>A transparent plate with a bar of <paramref name="mark"/> along its foot.</summary>
+        private static Brush FootBar(Brush mark, double height)
+        {
+            if (height <= MarkBar) return mark;
+            double at = 1 - MarkBar / height;
+            var bar = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+            bar.GradientStops.Add(new GradientStop(Colors.Transparent, 0));
+            bar.GradientStops.Add(new GradientStop(Colors.Transparent, at));
+            Color colour = (mark as SolidColorBrush)?.Color ?? Colors.White;
+            bar.GradientStops.Add(new GradientStop(colour, at));
+            bar.GradientStops.Add(new GradientStop(colour, 1));
+            return bar;
         }
 
         private static string Fallback(string key)
