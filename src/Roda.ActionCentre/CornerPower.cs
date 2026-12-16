@@ -9,9 +9,9 @@ namespace Roda.ActionCentre
 {
     /// <summary>
     /// 3123B (15 Dec 2026): Power stays in the screen's lower-right corner, open or closed, while the rail slides left
-    /// under it: a window of its own, as <see cref="CornerClock"/> is. A click gives a popup with Restart and Shut down,
-    /// each through Roda's confirmation (the commands "Restart" and "ShutDown"). Sleep and Sign out sit on the open
-    /// panel's bottom line (3122D); Lock is Win+L and the Roda menu's This PC box.
+    /// under it: a window of its own, as <see cref="CornerClock"/> is. A click gives a popup with Sleep, Sign out, Restart and
+    /// Shut down (the commands "Sleep", "LogOff", "Restart" and "ShutDown"), so all four stay reachable while the panel
+    /// is folded. The open panel's bottom line shows the same four, the word under the icon (3122D); Lock is Win+L and the Roda menu's This PC box.
     /// </summary>
     internal sealed class CornerPower : Window
     {
@@ -36,7 +36,7 @@ namespace Roda.ActionCentre
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
             _button = new Button
             {
-                ToolTip = "Restart or shut down",
+                ToolTip = "Sleep, sign out, restart or shut down",
                 Margin = new Thickness(0, 2, 0, 6),
                 Content = new Viewbox { Width = 22, Height = 22, Child = IconSets.Icon(IconSets.ShutDown) }
             };
@@ -63,7 +63,7 @@ namespace Roda.ActionCentre
         {
             Native.TakeFocus(_hwnd);   // or a click outside would not close the menu
             var menu = new ContextMenu { PlacementTarget = _button, Placement = PlacementMode.Left };
-            foreach ((string tag, string words) in new[] { ("Restart", "Restart"), ("ShutDown", "Shut down") })
+            foreach ((string tag, string words) in new[] { ("Sleep", "Sleep"), ("LogOff", "Sign out"), ("Restart", "Restart"), ("ShutDown", "Shut down") })
             {
                 var item = new MenuItem { Header = words };
                 string command = tag;
