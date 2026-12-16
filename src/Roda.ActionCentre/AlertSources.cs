@@ -68,10 +68,18 @@ namespace Roda.ActionCentre
                 Alert cpu = ReadCpu();
 #if !RODAPE
                 List<StartupEntry> newStartup = _startup.FindNew(StartupSnapshot.ReadLive());
+                Dictionary<string, StartupJudgement> judged = null;
+                if (newStartup.Count > 0)
+                {
+                    // 3225B: Spoke-Vigil judges what is new; if it cannot, the alert is the plain one (the entry is already seen)
+                    try { judged = StartupList.Judge(newStartup); }
+                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Action centre: Vigil could not judge a new startup item: " + ex.Message); }
+                }
 #else
                 List<StartupEntry> newStartup = null;
+                Dictionary<string, StartupJudgement> judged = null;
 #endif
-                return (diskResults, cpu, newStartup);
+                return (diskResults, cpu, newStartup, judged);
             }).ContinueWith(t =>
             {
                 _ui.BeginInvoke(new Action(() =>
@@ -87,7 +95,7 @@ namespace Roda.ActionCentre
                     if (t.Result.newStartup != null)
                     {
                         foreach (var entry in t.Result.newStartup)
-                            PostStartupAlert(entry);
+                            PostStartupAlert(entry, t.Result.judged != null && t.Result.judged.TryGetValue(entry.Key, out var j) ? j : null);
                     }
                 }));
             });
@@ -187,22 +195,39 @@ namespace Roda.ActionCentre
             a.SecondAct = () => OpenFreeSpace(driveRoot, true);
         }
 
-        private void PostStartupAlert(StartupEntry entry)
+        private void PostStartupAlert(StartupEntry entry, StartupJudgement judged)
         {
+            _center.Post(StartupAlert(entry, judged, () => TurnOffStartupEntry(entry), () => StartupQuarantine.ShowInFolder(entry)));
+        }
+
+        /// <summary>3225B: the plain alert, or one with Vigil's mark and reasons: red for Suspicious, yellow for Look at this, a short green notice for Looks fine.</summary>
+        public static Alert StartupAlert(StartupEntry entry, StartupJudgement judged, Action turnOff, Action showInFolder)
+        {
+            string place = $"{entry.Location}: {entry.Command}";
             var alert = new Alert
             {
                 Key = "startup:" + entry.Key,
                 Source = "Startup",
                 Title = $"New startup item: {entry.Name}",
-                Message = $"{entry.Location}: {entry.Command}",
+                Message = judged == null ? place : $"{judged.Reason} ({place})",
                 Colour = AlertColour.Yellow,
                 Urgency = AlertUrgency.Normal,
                 ActionText = "Turn off",
-                Act = () => TurnOffStartupEntry(entry),
+                Act = turnOff,
                 SecondText = "Show in folder",
-                SecondAct = () => StartupQuarantine.ShowInFolder(entry),
+                SecondAct = showInFolder,
             };
-            _center.Post(alert);
+            if (judged?.Mark == "Suspicious")
+            {
+                alert.Colour = AlertColour.Red;
+                alert.Urgency = AlertUrgency.Urgent;
+            }
+            else if (judged?.Mark == "LooksFine" || judged?.Mark == "Known")
+            {
+                alert.Colour = AlertColour.Green;
+                alert.ExpiresAt = DateTime.Now.AddMinutes(2);
+            }
+            return alert;
         }
 
         private void TurnOffStartupEntry(StartupEntry entry)

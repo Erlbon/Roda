@@ -234,6 +234,35 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void A_new_startup_entry_is_matched_to_Vigils_item_by_its_key_and_the_alert_carries_the_verdict()
+        {
+            var items = new[]
+            {
+                new StartupListItem { Name = "other", OffKind = "run-value", OffName = "Helper", OffWhere = @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run", Mark = "LooksFine" },
+                new StartupListItem { Name = "Helper", OffKind = "run-value", OffName = "Helper", OffWhere = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", Mark = "Suspicious", Reason = "Runs a hidden PowerShell." },
+                new StartupListItem { Name = "x.lnk", OffKind = "startup-file", OffWhere = @"C:\Start\x.lnk", Mark = "LooksFine" },
+            };
+            var run = new StartupEntry { Key = "k1", Name = "Helper", Location = "Current user Run", Command = "powershell -enc AAAA", IsRegistry = true, RegistryValueName = "Helper" };
+            var file = new StartupEntry { Key = "k2", Name = "x", Location = "User Startup folder", Command = @"C:\Start\X.lnk", FilePath = @"C:\Start\X.lnk" };
+
+            Assert.Equal("Suspicious", StartupList.Match(run, items).Mark);          // the current user's key, not the machine's
+            Assert.Equal("LooksFine", StartupList.Match(file, items).Mark);
+            Assert.Null(StartupList.Match(new StartupEntry { IsRegistry = true, RegistryValueName = "Nope" }, items));
+
+            var red = AlertSources.StartupAlert(run, new StartupJudgement { Mark = "Suspicious", Reason = "Runs a hidden PowerShell." }, null, null);
+            Assert.Equal(AlertColour.Red, red.Colour);
+            Assert.Equal(AlertUrgency.Urgent, red.Urgency);
+            Assert.Contains("hidden PowerShell", red.Message);
+
+            var fine = AlertSources.StartupAlert(file, new StartupJudgement { Mark = "LooksFine", Reason = "Signed." }, null, null);
+            Assert.Equal(AlertColour.Green, fine.Colour);
+            Assert.NotNull(fine.ExpiresAt);
+
+            var plain = AlertSources.StartupAlert(file, null, null, null);
+            Assert.Equal(AlertColour.Yellow, plain.Colour);
+        }
+
+        [Fact]
         public void Only_a_driver_that_starts_at_boot_is_risky_to_turn_off()
         {
             Assert.True(StartupTurnOff.IsRiskyDriver(new StartupListItem { OffKind = "service", OffName = "0" }));
