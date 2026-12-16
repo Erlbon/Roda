@@ -333,6 +333,17 @@ namespace Roda
             // the feature desktops since 2295A; they start with the menu bar's extensions)
             var settingsUi = _host.Services.GetRequiredService<ISettingsUIService>();
             Roda.FeatureDesktops.FeatureDesktopHost.OpenAiSettings = () => settingsUi.Show("ai");
+            // 2773: the Games room asks where Roda keeps its things before the first console game's library file
+            Roda.FeatureDesktops.FeatureDesktopHost.EnsureRodaFolder = owner => Roda.MenuBar.RodaFolderQuestion.EnsureChosen(owner);
+            // ares is a part of its own on the Spokes page, fetched on the person's yes (16 Dec 2026)
+            var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            Roda.FeatureDesktops.FeatureDesktopHost.PartProgram = (id, exe) =>
+            {
+                var place = spokes.PlaceOf(spokes.Find(id));
+                return place.There && !string.IsNullOrEmpty(place.Folder) ? System.IO.Path.Combine(place.Folder, exe) : null;
+            };
+            Roda.FeatureDesktops.FeatureDesktopHost.GetPart = id => Roda.MenuBar.Spokes.SpokeManager.AddPart?.Invoke(id);
+            spokes.Changed += id => Roda.FeatureDesktops.FeatureDesktopHost.RaisePartsChanged();
             }
 #endif
             StartupMarks.Mark("channels");

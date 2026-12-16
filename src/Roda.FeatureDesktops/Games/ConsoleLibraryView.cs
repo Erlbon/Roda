@@ -1,0 +1,505 @@
+// Roda addition (new file, 16 Dec 2026, roadmap 3ao: 2801A, 2803A, 2805C then B, step E2). Licensed under the Apache
+// License 2.0.
+// The console games' own library in the Games room, behind the "Steam · Consoles" switch (2805C), with a shelf per
+// console (2805B). It looks and works as the Steam library does (2237B, 2240B): the picked game large with its line
+// under it, one click selects, Play, a double click or Enter starts. With no games folder yet it asks for one (2801A).
+// The games and their consoles come from Spoke-Otium (Otium.Engine); this view only shows them.
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Otium.Engine;
+
+namespace Roda.FeatureDesktops.Games
+{
+    /// <summary>What the console library asks the host to do with a game.</summary>
+    public enum ConsoleAction
+    {
+        Play,
+        OpenFolder,
+    }
+
+    /// <summary>How a console's games can be started on this PC, for the game's line.</summary>
+    public sealed class StarterState
+    {
+        /// <summary>The program that starts them ("ares", "Dolphin"); null when the console is not known.</summary>
+        public string Name { get; init; }
+
+        /// <summary>True when that program is on the PC.</summary>
+        public bool Found { get; init; }
+
+        /// <summary>The part on the Spokes page that brings the program (ares), for "Get ..." when it is not there.</summary>
+        public string PartId { get; init; }
+
+        /// <summary>The emulator's id, for "Point at ..." when it was not found.</summary>
+        public string EmulatorId { get; init; }
+    }
+
+    public sealed class ConsoleLibraryView : Grid
+    {
+        private static readonly Brush Back = Frozen(Color.FromRgb(0x0e, 0x14, 0x20));
+        private static readonly Brush Panel = Frozen(Color.FromRgb(0x16, 0x21, 0x3a));
+        private static readonly Brush Line = Frozen(Color.FromRgb(0x2c, 0x3d, 0x63));
+        private static readonly Brush Text = Frozen(Color.FromRgb(0xdf, 0xe6, 0xf2));
+        private static readonly Brush Dim = Frozen(Color.FromRgb(0x9f, 0xb0, 0xcc));
+        private static readonly Brush Accent = Frozen(Color.FromRgb(0x6f, 0xb3, 0xff));
+        private static readonly Brush PlayBrush = Frozen(Color.FromRgb(0x2f, 0x6f, 0xd0));
+        private static readonly Brush Warn = Frozen(Color.FromRgb(0xe0, 0xa0, 0x40));
+
+        private const double TileWidth = 132, TileHeight = 184;   // box pictures stand about 5 by 7
+
+        private readonly Grid _hero = new Grid { ClipToBounds = true };
+        private readonly StackPanel _line = new StackPanel { Margin = new Thickness(28, 14, 28, 14) };
+        private readonly Border _lineBorder;
+        private readonly StackPanel _shelves = new StackPanel { Margin = new Thickness(20, 6, 20, 18) };
+        private readonly ScrollViewer _shelvesScroll;
+        private readonly Grid _content = new Grid();
+        private readonly Grid _poster = new Grid();
+        private readonly Grid _emptyPoster = new Grid();
+        private readonly StackPanel _emptyPanel = new StackPanel();
+        private readonly Dictionary<string, ImageSource> _images = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
+        private readonly List<(GameSystem System, List<GameEntry> Games)> _groups = new List<(GameSystem, List<GameEntry>)>();
+
+        private List<GameEntry> _games = new List<GameEntry>();
+        private string _selected;
+        private bool? _covers;
+        private IReadOnlyList<string> _folders = Array.Empty<string>();
+        private bool _scanning;
+
+        /// <summary>A game's action was asked for.</summary>
+        public event Action<GameEntry, ConsoleAction> ActionAsked;
+
+        /// <summary>The person named the console of a game Roda could not tell.</summary>
+        public event Action<GameEntry, GameSystem> ConsoleNamed;
+
+        /// <summary>Choose a games folder (2801A), from the empty library and the Games menu.</summary>
+        public event Action FolderAsked;
+
+        /// <summary>The answer about covers: fetch them (true) or not (false).</summary>
+        public event Action<bool> CoversAnswered;
+
+        /// <summary>Point at an emulator Roda did not find: its id.</summary>
+        public event Action<string> EmulatorAsked;
+
+        /// <summary>Get a part from the Spokes page (ares): its id.</summary>
+        public event Action<string> PartAsked;
+
+        /// <summary>Where a game's cover is on disk (it may not be there yet).</summary>
+        public Func<GameEntry, string> CoverPath { get; set; } = g => null;
+
+        /// <summary>How a console's games are started on this PC.</summary>
+        public Func<GameSystem, StarterState> Starter { get; set; } = s => new StarterState();
+
+        public ConsoleLibraryView()
+        {
+            Background = Back;
+            _content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            _content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            _content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(_hero, 0);
+            _lineBorder = new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(0, 1, 0, 1), Child = _line };
+            Grid.SetRow(_lineBorder, 1);
+            _shelvesScroll = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Content = _shelves,
+                Focusable = false,
+            };
+            Grid.SetRow(_shelvesScroll, 2);
+            _content.Children.Add(_hero);
+            _content.Children.Add(_lineBorder);
+            _content.Children.Add(_shelvesScroll);
+            Children.Add(_content);
+
+            FeaturePoster.Band(_poster, FeatureKinds.Games);
+            FeaturePoster.Fill(_emptyPoster, FeatureKinds.Games).Children.Add(_emptyPanel);
+            Children.Add(_emptyPoster);
+            Focusable = true;
+            PreviewKeyDown += OnKey;
+        }
+
+        private static Brush Frozen(Color c)
+        {
+            var b = new SolidColorBrush(c);
+            b.Freeze();
+            return b;
+        }
+
+        /// <summary>Shows the games, grouped by console in shelf order; the games Roda could not place come last. The
+        /// selection stays on the same game where it can.</summary>
+        public void SetGames(IReadOnlyList<GameEntry> games, IReadOnlyList<string> folders, bool? covers, bool scanning)
+        {
+            _games = games?.ToList() ?? new List<GameEntry>();
+            _folders = folders ?? Array.Empty<string>();
+            _covers = covers;
+            _scanning = scanning;
+            _groups.Clear();
+            foreach (var group in _games.GroupBy(g => g.System))
+                _groups.Add((group.Key, group.ToList()));
+            _groups.Sort((a, b) => Order(a.System).CompareTo(Order(b.System)));
+            if (_games.All(g => g.Path != _selected)) _selected = null;
+
+            bool empty = _games.Count == 0;
+            _emptyPoster.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+            _content.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+            if (empty) DrawEmpty();
+            else Redraw();
+        }
+
+        private static int Order(GameSystem s)
+        {
+            if (s == null) return int.MaxValue;
+            for (int i = 0; i < GameSystems.All.Count; i++) if (GameSystems.All[i] == s) return i;
+            return int.MaxValue - 1;
+        }
+
+        /// <summary>Forgets the pictures, so a cover fetched since is read.</summary>
+        public void ForgetPictures() => _images.Clear();
+
+        private GameEntry Selected => _games.FirstOrDefault(g => g.Path == _selected);
+
+        private void Select(GameEntry g, bool scrollTo)
+        {
+            if (g == null) return;
+            _selected = g.Path;
+            Redraw();
+            if (scrollTo && _tiles.TryGetValue(g.Path, out FrameworkElement tile)) tile.BringIntoView();
+        }
+
+        private readonly Dictionary<string, FrameworkElement> _tiles = new Dictionary<string, FrameworkElement>(StringComparer.OrdinalIgnoreCase);
+
+        private void Redraw()
+        {
+            GameEntry sel = Selected;
+            bool start = sel == null;
+            _content.RowDefinitions[0].Height = new GridLength(start ? FeaturePoster.Share : 1, GridUnitType.Star);
+            // a picked game leaves room for one shelf, and for the covers question above it while that is asked
+            _content.RowDefinitions[2].Height = start ? new GridLength(1 - FeaturePoster.Share, GridUnitType.Star)
+                : new GridLength(TileHeight + 76 + (AskingCovers ? CoversQuestionHeight : 0));
+            DrawHero(sel);
+            DrawLine(sel);
+            DrawShelves(sel);
+        }
+
+        #region The empty library (2801A)
+
+        private void DrawEmpty()
+        {
+            _emptyPanel.Children.Clear();
+            string text = _scanning ? "Looking for console games..."
+                : _folders.Count == 0 ? "Console games live in a folder of your choice. Roda looks through it and puts each game on its console's shelf."
+                : string.Format(CultureInfo.InvariantCulture, "No console games were found in {0}.", string.Join(", ", _folders));
+            _emptyPanel.Children.Add(new TextBlock { Text = text, Foreground = Text, FontSize = 16, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left });
+            if (!_scanning)
+            {
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
+                buttons.Children.Add(Flat(_folders.Count == 0 ? "Choose a games folder..." : "Add another folder...", PlayBrush, true, () => FolderAsked?.Invoke()));
+                _emptyPanel.Children.Add(buttons);
+            }
+            _emptyPanel.Children.Add(new TextBlock
+            {
+                Text = "Games for the NES, Super Nintendo, Nintendo 64, Game Boy, Mega Drive, PlayStation, Saturn and more start in ares, a separate download Roda fetches when you say yes. Games for newer consoles start in their own emulator when it is on this PC: Dolphin, PCSX2, PPSSPP, RPCS3, Cemu and others.",
+                Foreground = Dim,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 900,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 18, 0, 0),
+            });
+        }
+
+        #endregion
+
+        #region The picked game
+
+        private void DrawHero(GameEntry g)
+        {
+            _hero.Children.Clear();
+            _hero.Background = Back;
+            if (g == null)
+            {
+                _hero.Children.Add(_poster);
+                return;
+            }
+            _hero.Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x0e, 0x14, 0x20), 90);
+            var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 24, 36, 26) };
+            ImageSource cover = Load(CoverPath(g), 600);
+            if (cover != null)
+                row.Children.Add(new Image { Source = cover, MaxHeight = 420, MaxWidth = 420, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 28, 0) });
+            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
+            words.Children.Add(new TextBlock { Text = g.System?.Name ?? "Console not known", Foreground = Accent, FontSize = 16, FontWeight = FontWeights.SemiBold });
+            words.Children.Add(new TextBlock { Text = g.Name, FontSize = 38, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 });
+            row.Children.Add(words);
+            _hero.Children.Add(row);
+        }
+
+        private void DrawLine(GameEntry g)
+        {
+            _line.Children.Clear();
+            _lineBorder.Visibility = g == null ? Visibility.Collapsed : Visibility.Visible;
+            if (g == null) return;
+            _line.Children.Add(new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Text });
+            // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
+            var facts = new TextBlock { Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) };
+            List<string> parts = FactParts(g);
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (i > 0) facts.Inlines.Add(new System.Windows.Documents.Run(" · "));
+                facts.Inlines.Add(new System.Windows.Documents.Run(parts[i]));
+            }
+            _line.Children.Add(facts);
+
+            StarterState starter = g.System == null ? new StarterState() : Starter(g.System);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            buttons.Children.Add(Flat("Play", PlayBrush, g.System != null && starter.Found, () => ActionAsked?.Invoke(g, ConsoleAction.Play), bold: true));
+            if (g.System == null) buttons.Children.Add(ConsoleMenuButton(g));
+            else if (!starter.Found && starter.PartId != null)
+                buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Get {0}...", starter.Name), PlayBrush, true, () => PartAsked?.Invoke(starter.PartId), bold: true));
+            else if (!starter.Found && starter.EmulatorId != null)
+                buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Point at {0}...", starter.Name), Line, true, () => EmulatorAsked?.Invoke(starter.EmulatorId)));
+            buttons.Children.Add(Flat("Open its folder", Line, true, () => ActionAsked?.Invoke(g, ConsoleAction.OpenFolder)));
+            _line.Children.Add(buttons);
+
+            string note = g.System == null ? "Roda cannot tell which console this game is for. Say which, and Roda remembers it."
+                : !starter.Found && starter.PartId != null ? string.Format(CultureInfo.InvariantCulture, "{0} games start in {1}, a separate download. Get it, and Roda fetches it from its makers' releases.", g.System.Name, starter.Name)
+                : !starter.Found && starter.Name != null ? string.Format(CultureInfo.InvariantCulture, "{0} games start in {1}, which is not on this PC. Install it, or point at it if it is somewhere Roda did not look.", g.System.Name, starter.Name)
+                : null;
+            if (note != null) _line.Children.Add(new TextBlock { Text = note, Foreground = Warn, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap });
+        }
+
+        /// <summary>"NES · Last played 27 Apr 2026 · 512 KB · Started with ares".</summary>
+        public static List<string> FactParts(GameEntry g)
+        {
+            var parts = new List<string>();
+            parts.Add(g.LastPlayed == null ? "Never played"
+                : string.Format(CultureInfo.InvariantCulture, "Last played {0}", g.LastPlayed.Value.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture)));
+            string size = Size(g.Size);
+            if (size != null) parts.Add(size);
+            return parts;
+        }
+
+        /// <summary>"512 KB", "24.5 MB", "4.3 GB": a cartridge is small.</summary>
+        public static string Size(long bytes) =>
+            bytes <= 0 ? null
+            : bytes < 1048576 ? string.Format(CultureInfo.InvariantCulture, "{0} KB", Math.Max(1, bytes / 1024))
+            : bytes < 1073741824 ? string.Format(CultureInfo.InvariantCulture, "{0} MB", (bytes / 1048576.0).ToString("0.#", CultureInfo.InvariantCulture))
+            : string.Format(CultureInfo.InvariantCulture, "{0} GB", (bytes / 1073741824.0).ToString("0.0", CultureInfo.InvariantCulture));
+
+        private Button ConsoleMenuButton(GameEntry g)
+        {
+            Button b = Flat("Which console?", Line, true, null);
+            b.Click += (s, e) =>
+            {
+                ContextMenu m = ConsoleMenu(g);
+                m.PlacementTarget = b;
+                m.IsOpen = true;
+            };
+            return b;
+        }
+
+        private ContextMenu ConsoleMenu(GameEntry g)
+        {
+            var m = new ContextMenu();
+            foreach (GameSystem s in GameSystems.All)
+            {
+                var item = new MenuItem { Header = s.Name };
+                GameSystem captured = s;
+                item.Click += (o, e) => ConsoleNamed?.Invoke(g, captured);
+                m.Items.Add(item);
+            }
+            return m;
+        }
+
+        #endregion
+
+        #region The shelves (2805B)
+
+        private void DrawShelves(GameEntry sel)
+        {
+            _shelves.Children.Clear();
+            _tiles.Clear();
+            if (AskingCovers) _shelves.Children.Add(CoversQuestion());
+            foreach (var (system, games) in _groups)
+            {
+                var heading = new TextBlock { Foreground = Text, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 12, 0, 4) };
+                heading.Inlines.Add(new System.Windows.Documents.Run(system?.Name ?? "Not sorted yet"));
+                heading.Inlines.Add(new System.Windows.Documents.Run("  " + games.Count.ToString(CultureInfo.InvariantCulture)) { Foreground = Dim, FontWeight = FontWeights.Normal });
+                _shelves.Children.Add(heading);
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                foreach (GameEntry g in games) row.Children.Add(Tile(g, g == sel));
+                _shelves.Children.Add(new ScrollViewer
+                {
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                    Content = row,
+                    Focusable = false,
+                });
+            }
+        }
+
+        private bool AskingCovers => _covers == null && _games.Any(g => g.System?.Libretro != null);
+
+        private const double CoversQuestionHeight = 60;
+
+        private UIElement CoversQuestion()
+        {
+            var panel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 8, 0, 4) };
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Covers: Roda can fetch each game's box picture from libretro's collection on the internet.",
+                Foreground = Text,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 14, 0),
+            });
+            panel.Children.Add(Flat("Fetch covers", PlayBrush, true, () => CoversAnswered?.Invoke(true), bold: true));
+            panel.Children.Add(Flat("Not now", Line, true, () => CoversAnswered?.Invoke(false)));
+            return new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6, 10, 6), Child = panel };
+        }
+
+        private FrameworkElement Tile(GameEntry g, bool isSel)
+        {
+            ImageSource pic = Load(CoverPath(g), 300);
+            UIElement inner;
+            if (pic != null) inner = new Image { Source = pic, Stretch = Stretch.UniformToFill };
+            else
+            {
+                // a drawn card with the name and the console, as for a Steam game without a picture (2248A)
+                var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10) };
+                words.Children.Add(new TextBlock { Text = g.System?.Name ?? "?", Foreground = Accent, FontSize = 11 });
+                words.Children.Add(new TextBlock { Text = g.Name, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap });
+                inner = new Border { Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x16, 0x22, 0x38), 70), Child = words };
+            }
+            var tile = new Border
+            {
+                Width = TileWidth,
+                Height = TileHeight,
+                Margin = new Thickness(4),
+                CornerRadius = new CornerRadius(4),
+                BorderThickness = new Thickness(isSel ? 3 : 0),
+                BorderBrush = Accent,
+                ClipToBounds = true,
+                Child = inner,
+                ToolTip = g.Name,
+                Cursor = Cursors.Hand,
+            };
+            tile.MouseLeftButtonDown += (s, e) =>
+            {
+                if (e.ClickCount >= 2 && g.System != null) ActionAsked?.Invoke(g, ConsoleAction.Play);   // 2240B
+                else Select(g, false);
+                e.Handled = true;
+            };
+            tile.ContextMenu = MenuFor(g);
+            _tiles[g.Path] = tile;
+            return tile;
+        }
+
+        private ContextMenu MenuFor(GameEntry g)
+        {
+            var m = new ContextMenu();
+            var play = new MenuItem { Header = "Play", IsEnabled = g.System != null };
+            play.Click += (s, e) => ActionAsked?.Invoke(g, ConsoleAction.Play);
+            m.Items.Add(play);
+            var folder = new MenuItem { Header = "Open its folder" };
+            folder.Click += (s, e) => ActionAsked?.Invoke(g, ConsoleAction.OpenFolder);
+            m.Items.Add(folder);
+            var console = new MenuItem { Header = g.System == null ? "Which console?" : "Another console" };
+            foreach (GameSystem s in GameSystems.All)
+            {
+                var item = new MenuItem { Header = s.Name, IsChecked = s == g.System };
+                GameSystem captured = s;
+                item.Click += (o, e) => ConsoleNamed?.Invoke(g, captured);
+                console.Items.Add(item);
+            }
+            m.Items.Add(console);
+            m.Opened += (s, e) => Select(g, false);
+            return m;
+        }
+
+        #endregion
+
+        #region Keys (2240B)
+
+        private void OnKey(object sender, KeyEventArgs e)
+        {
+            if (_games.Count == 0) return;
+            List<GameEntry> flat = _groups.SelectMany(x => x.Games).ToList();
+            GameEntry sel = Selected;
+            if (sel == null)
+            {
+                if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.Enter)) return;
+                Select(e.Key == Key.End ? flat[^1] : flat[0], true);
+                e.Handled = true;
+                return;
+            }
+            int shelf = _groups.FindIndex(x => x.Games.Contains(sel));
+            int place = _groups[shelf].Games.IndexOf(sel);
+            switch (e.Key)
+            {
+                case Key.Left: Select(_groups[shelf].Games[Math.Max(0, place - 1)], true); break;
+                case Key.Right: Select(_groups[shelf].Games[Math.Min(_groups[shelf].Games.Count - 1, place + 1)], true); break;
+                case Key.Up when shelf > 0: Select(Near(_groups[shelf - 1].Games, place), true); break;
+                case Key.Down when shelf < _groups.Count - 1: Select(Near(_groups[shelf + 1].Games, place), true); break;
+                case Key.Home: Select(flat[0], true); break;
+                case Key.End: Select(flat[^1], true); break;
+                case Key.Enter when sel.System != null: ActionAsked?.Invoke(sel, ConsoleAction.Play); break;
+                default: return;
+            }
+            e.Handled = true;
+        }
+
+        private static GameEntry Near(List<GameEntry> shelf, int place) => shelf[Math.Min(place, shelf.Count - 1)];
+
+        #endregion
+
+        private Button Flat(string text, Brush back, bool enabled, Action click, bool bold = false)
+        {
+            var b = new Button
+            {
+                Content = text,
+                Background = back,
+                Foreground = Brushes.White,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(14, 5, 14, 5),
+                Margin = new Thickness(0, 0, 8, 0),
+                IsEnabled = enabled,
+                Focusable = false,
+                Cursor = Cursors.Hand,
+                FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+                Template = GameLibraryWindow.FlatButton(),
+            };
+            if (click != null) b.Click += (s, e) => click();
+            return b;
+        }
+
+        private ImageSource Load(string path, int width)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            if (_images.TryGetValue(path, out ImageSource cached)) return cached;
+            ImageSource img = null;
+            try
+            {
+                if (File.Exists(path))
+                {
+                    var b = new BitmapImage();
+                    b.BeginInit();
+                    b.CacheOption = BitmapCacheOption.OnLoad;
+                    b.DecodePixelWidth = width;
+                    b.UriSource = new Uri(path);
+                    b.EndInit();
+                    b.Freeze();
+                    img = b;
+                }
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Games: cover " + path + ": " + ex.Message); }
+            if (img != null) _images[path] = img;   // a cover not there yet is looked for again next time
+            return img;
+        }
+    }
+}

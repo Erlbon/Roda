@@ -281,6 +281,15 @@ PC" (`Spoke.Vigil.Core`, 13 Dec 2026; desktop build only). It ships Eric Zimmerm
 Serilog (Apache 2.0) and System.Text.Encoding.CodePages (MIT), which land beside `Roda.exe`. Its notices are in
 `Spokes/Spoke-Vigil/THIRD-PARTY-NOTICES.md` (distributed beside Roda.exe as `THIRD-PARTY-NOTICES-Vigil.md`).
 
+## Spoke-Otium (Apache 2.0)
+
+Source: https://github.com/Erlbon/Spoke-Otium, in `Spokes/Spoke-Otium` (a git submodule). The console games in the Games
+room (`Otium.Engine`, 16 Dec 2026; desktop build only). Its game names come from libretro-database (CC BY-SA 4.0); its
+notices are in `Spokes/Spoke-Otium/THIRD-PARTY-NOTICES.md`.
+
+ares (https://github.com/ares-emulator/ares, ISC), which starts the games, is not part of Roda: the Spokes page fetches it
+from ares's own releases when the person says yes, and Roda starts it as a program of its own.
+
 ## Microsoft.Web.WebView2 (Microsoft WebView2 SDK License)
 
 Source: https://www.nuget.org/packages/Microsoft.Web.WebView2. Used by `src/Roda.FeatureDesktops` for Web page feature

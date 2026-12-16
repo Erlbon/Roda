@@ -24,13 +24,19 @@ namespace Roda.FeatureDesktops
     public sealed class GamePrograms : IFeatureProgram
     {
         private readonly Func<SteamLibrary> _library;
+        private readonly Func<string, bool> _consoleGame;
 
-        public GamePrograms(Func<SteamLibrary> library) => _library = library;
+        public GamePrograms(Func<SteamLibrary> library, Func<string, bool> consoleGame)
+        {
+            _library = library;
+            _consoleGame = consoleGame;
+        }
 
         public string Kind => FeatureKinds.Games;
 
         public bool Matches(string programPath, string appId)
         {
+            if (_consoleGame(programPath)) return true;
             SteamLibrary lib = _library();
             if (lib == null || string.IsNullOrEmpty(programPath) || !Path.IsPathRooted(programPath)) return false;
             return lib.IsSteamClient(programPath) || lib.IsInLibraryFolder(programPath) || lib.GameOf(programPath) != null;
@@ -63,6 +69,7 @@ namespace Roda.FeatureDesktops
         /// <summary>A program that is a game (in a library folder, or a non-Steam game), not Steam's own client.</summary>
         private bool IsGame(string programPath)
         {
+            if (IsConsoleGameProgram(programPath)) return true;
             SteamLibrary lib = _steam;
             if (lib == null || string.IsNullOrEmpty(programPath) || lib.IsSteamClient(programPath)) return false;
             return lib.IsInLibraryFolder(programPath) || lib.GameOf(programPath) != null;
@@ -167,6 +174,7 @@ namespace Roda.FeatureDesktops
                     w.CameForward += lib => SetAside(lib.Desktop, false);
                     _libraries[d.MonitorId] = w;
                     ShowGames(w);
+                    SetUpConsoles(w);
                     w.Show();
                 }
                 w.Place(d.HideBars || _aside.Contains(d.MonitorId) ? s.Screen.Bounds : s.Screen.WorkingArea);
@@ -193,6 +201,7 @@ namespace Roda.FeatureDesktops
             _edgeTimer?.Stop();
             _gamesTimer?.Stop();
             _gamesTimer = null;
+            CloseConsoles();
         }
 
         /// <summary>Steam does the work: Roda only opens Steam's own links (and Explorer for the folder).</summary>
@@ -246,6 +255,8 @@ namespace Roda.FeatureDesktops
             var store = new MenuItem { Header = "Steam Store", IsEnabled = steam };
             store.Click += (s, e) => OpenSteamLink(SteamStoreLink);
             menu.Items.Add(store);
+            menu.Items.Add(new Separator());
+            FillConsolesMenu(d, menu);
             menu.Items.Add(new Separator());
         }
 
@@ -302,7 +313,7 @@ namespace Roda.FeatureDesktops
         private string GameNameOnBar(string programPath, uint pid)
         {
             SteamGame g = _steam?.GameOf(programPath);
-            if (g == null) return null;
+            if (g == null) return ConsoleGameNameOnBar(programPath);
             string name = g.Name;
             try
             {

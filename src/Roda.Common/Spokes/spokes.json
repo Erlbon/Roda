@@ -35,7 +35,7 @@
       "about": "Starts console games with ares, in full screen, with the keys, settings and system files each game needs.",
       "repository": "Erlbon/Spoke-Otium",
       "licence": "Apache-2.0; ares, the program it starts, is ISC",
-      "neededBy": "Console games in the Games room (being built)"
+      "neededBy": "Console games in the Games room (the Consoles side of its library)"
     },
     {
       "id": "vigil",
@@ -165,6 +165,18 @@
       "check": "dossier.exe",
       "licence": "GPL-3.0-or-later, a program of its own; its source is in its repository",
       "neededBy": "Folders opening in Dossier (Settings, Folders open in a window with)"
+    },
+    {
+      "id": "ares",
+      "name": "ares",
+      "kind": "program",
+      "about": "Plays games of the NES, Super Nintendo, Nintendo 64, Game Boy, Mega Drive, PlayStation, Saturn and other consoles.",
+      "repository": "ares-emulator/ares",
+      "asset": "ares-windows-x64.zip",
+      "folder": "drive:ares",
+      "check": "ares.exe",
+      "licence": "ISC, a program of its own, fetched from ares's own releases; Roda never ships it",
+      "neededBy": "Console games in the Games room (NES to PlayStation)"
     }
   ]
 }
