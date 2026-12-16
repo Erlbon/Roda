@@ -140,16 +140,5 @@ namespace Roda.Clock
         /// added beside it. The culture is Windows' own unless one is given (the tests).</summary>
         public static string FoldedLine(DateTime now, string clockFormat, CultureInfo culture = null)
             => IsoWeek.Format(now, string.IsNullOrWhiteSpace(clockFormat) ? "HH:mm" : clockFormat, culture);
-
-        /// <summary>The line under the month view for a day that was clicked: "Fri 11 Dec: Dentist; 18:00 Choir".
-        /// Null when the day has nothing on it.</summary>
-        public static string DayLine(DateTime day, string holiday, System.Collections.Generic.IReadOnlyList<string> events)
-        {
-            var parts = new System.Collections.Generic.List<string>();
-            if (!string.IsNullOrEmpty(holiday)) parts.Add(holiday);
-            if (events != null) parts.AddRange(events);
-            if (parts.Count == 0) return null;
-            return day.ToString("ddd d MMM", En) + ": " + string.Join("; ", parts);
-        }
     }
 }

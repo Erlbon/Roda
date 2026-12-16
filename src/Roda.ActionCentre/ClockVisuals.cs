@@ -297,7 +297,6 @@ namespace Roda.ActionCentre
         private readonly bool _inPanel;
         private readonly TextBlock _title = new TextBlock { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MinWidth = 130 };
         private readonly Grid _days = new Grid { Margin = new Thickness(0, 4, 0, 0) };
-        private readonly TextBlock _dayLine;
         private DateTime _month;
 
         private static readonly string[] DayHeads = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" };
@@ -344,12 +343,6 @@ namespace Roda.ActionCentre
                 _days.ColumnDefinitions.Add(new ColumnDefinition { Width = inPanel ? (c == 0 ? new GridLength(34) : new GridLength(1, GridUnitType.Star)) : new GridLength(c == 0 ? 30 : 28) });
             for (int r = 0; r < 7; r++) _days.RowDefinitions.Add(new RowDefinition { Height = new GridLength(r == 0 ? 18 : 22) });
             Children.Add(_days);
-            if (inPanel)
-            {
-                _dayLine = new TextBlock { FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
-                _dayLine.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
-                Children.Add(_dayLine);
-            }
             Show(DateTime.Today);
         }
 
@@ -365,12 +358,24 @@ namespace Roda.ActionCentre
         /// <summary>Draws the month shown again (the tasks changed).</summary>
         public void Refresh() => Show(_month);
 
+        /// <summary>The month's height: the height every page of the status block takes, so the
+        /// block does not change size when the page does.</summary>
+        public double RowsHeight(double width)
+        {
+            var self = Visibility;
+            Visibility = Visibility.Visible;
+            Measure(new Size(width, double.PositiveInfinity));
+            double height = DesiredSize.Height;
+            Visibility = self;
+            InvalidateMeasure();
+            return height;
+        }
+
         public void Show(DateTime anyDayOfMonth)
         {
             _month = new DateTime(anyDayOfMonth.Year, anyDayOfMonth.Month, 1);
             _title.Text = ClockCalendars.GregorianMonth(_month.Month) + " " + _month.Year;
             _days.Children.Clear();
-            if (_dayLine != null) { _dayLine.Text = ""; _dayLine.Visibility = Visibility.Collapsed; }   // room only once a day is picked
 
             Add(new TextBlock { Text = "Wk", Opacity = 0.55, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center }, 0, 0);
             for (int i = 0; i < 7; i++)
@@ -435,16 +440,6 @@ namespace Roda.ActionCentre
             tip.AddRange(named);
             cell.ToolTip = string.Join("\n", tip);
             cell.Background = System.Windows.Media.Brushes.Transparent;   // hit-testable for the tooltip
-            if (_dayLine != null)
-            {
-                cell.Cursor = System.Windows.Input.Cursors.Hand;
-                cell.MouseLeftButtonUp += (s, e) =>
-                {
-                    _dayLine.Text = StatusClock.DayLine(d, holiday, named) ?? d.ToString("ddd d MMM", System.Globalization.CultureInfo.InvariantCulture);
-                    _dayLine.Visibility = Visibility.Visible;
-                    e.Handled = true;
-                };
-            }
             return cell;
         }
 

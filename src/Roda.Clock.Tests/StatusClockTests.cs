@@ -187,20 +187,5 @@ namespace Roda.Clock.Tests
             Assert.Equal(180d, StatusClock.HandAngles(new DateTime(2026, 12, 9, 12, 0, 0), dial24: true).Hour);
             Assert.Equal(270d, StatusClock.HandAngles(new DateTime(2026, 12, 9, 18, 0, 0), dial24: true).Hour);
         }
-
-        [Fact]
-        public void Day_line_names_the_holiday_and_the_events()
-        {
-            var day = new DateTime(2026, 12, 25);
-            Assert.Equal("Fri 25 Dec: Christmas Day; 18:00 Dinner", StatusClock.DayLine(day, "Christmas Day", new[] { "18:00 Dinner" }));
-            Assert.Equal("Fri 11 Dec: Dentist; Choir", StatusClock.DayLine(new DateTime(2026, 12, 11), null, new[] { "Dentist", "Choir" }));
-        }
-
-        [Fact]
-        public void Day_line_is_empty_for_a_day_with_nothing_on_it()
-        {
-            Assert.Null(StatusClock.DayLine(new DateTime(2026, 12, 10), null, new string[0]));
-            Assert.Null(StatusClock.DayLine(new DateTime(2026, 12, 10), "", null));
-        }
     }
 }

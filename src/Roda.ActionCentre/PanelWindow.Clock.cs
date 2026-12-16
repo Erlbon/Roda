@@ -103,8 +103,8 @@ namespace Roda.ActionCentre
             UpdateWorkLine(DateTime.Now, force: true);
             ShowTasksView(!_blockFolded && _blockView == StatusBlockView.Tasks);
             _blockMonth.Visibility = _blockView == StatusBlockView.Month ? Visibility.Visible : Visibility.Collapsed;
-            // 15 Dec 2026: the month is as tall as its rows (no spare strip under the last week); the other views keep the 196
-            BlockBody.Height = _blockView == StatusBlockView.Month ? double.NaN : 196;
+            // 15-16 Dec 2026: every page is as tall as the month's rows (no spare strip), so the block keeps its size
+            BlockBody.Height = _blockMonth.RowsHeight(BlockBody.ActualWidth > 0 ? BlockBody.ActualWidth : 340);
             RefreshTimers();   // 2952A: the timers' state shows or hides, and is drawn
             ShowBigClock();
             _blockShownDay = DateTime.MinValue;   // the top line is written again: date, or taskbar time and date
