@@ -19,6 +19,7 @@ namespace Roda.Commands
         public bool Execute(params (string name, object value)[] parameters)
         {
             if (_info.GreyedReason != null) return false;
+            SomeRoomHost.Start();
             SomeWindow.ShowOne();
             return true;
         }
@@ -30,11 +31,20 @@ namespace Roda.Commands
 
         public OpenSomeRoomCommandInfo()
         {
-            SomeRoomHost.Start();
             SomeRoomHost.Model.Changed += () => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("GreyedReason"));
         }
 
-        public string GreyedReason => SomeRoomHost.Model.Available ? null : SomeRoomHost.Model.EngineReason;
+        /// <summary>Before the first open: greyed only when there is no engine to start. After: greyed while the engine
+        /// is neither connected nor starting.</summary>
+        public string GreyedReason
+        {
+            get
+            {
+                if (!SomeRoomHost.Started) return SomeRoomHost.EngineThere ? null : "Garrio is not installed";
+                var m = SomeRoomHost.Model;
+                return m.Available || m.State == Roda.Common.Garrio.GarrioState.Connecting ? null : m.EngineReason;
+            }
+        }
 
         public string Identifier => "OpenSoMe";
 

@@ -105,8 +105,10 @@ and no pairing screen, 3245A a strip over the messages only for a closed history
 Code: the rules are in `Roda.Common/Garrio/SomeRoomModel.cs` (no window code; tested in `SomeRoomModelTests`), the window in
 `src/Roda/SomeWindow.xaml(.cs)`, the one client and model for the whole run in `SomeRoomHost.cs`, the menu line is
 `OpenSomeRoomCommand` ("SoMe" in the Roda menu's Tools box). A command may implement `IRodaCommandGreyed` to grey its menu line
-with a reason beside it. The client starts when Roda starts (the menu line needs the engine's state); with no engine installed
-that is one failed pipe connect every 10 s. Desktop build only: RodaPE does not carry the window.
+with a reason beside it. The client starts when SoMe is first opened, not with Roda (Erlend, 16 Dec 2026, 3B: resource-light, services
+are not started before they are needed). Before that, the menu line only checks that the engine's program or its pipe exists
+(two file checks) and greys with "Garrio is not installed" when neither does; after the first open it follows the engine's state.
+Desktop build only: RodaPE does not carry the window.
 
 What the model does with the engine's messages, and where INTERFACE.md leaves it guessing (so the limits are Roda's):
 - `conversation` and `contacts` carry no account. A chat Roda opened (`open_dm`) belongs to the account it was opened for;
