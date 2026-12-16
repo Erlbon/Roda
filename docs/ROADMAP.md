@@ -485,7 +485,7 @@ Detail rows: [section 3av](#3av-decided-cpu-and-ram-on-the-menu-bar-16-dec-2026-
 | 2514A | The Startup doctor starts from Vigil (Erlend, 16 Dec 2026: a gap to fix) | large | Reading built (16 Dec 2026) | Spoke-Vigil PRs 3, 4, 5: Run keys, startup folders, Winlogon, IFEO, AppInit, services and drivers, scheduled tasks, browsers and their policies, the proxy and the hosts file; read only, `vigil startup`. Not yet: a broken signature reads as "not signed"; the task reader has not run on real task files (needs administrator rights); not compared entry by entry with the PowerShell doctor; Roda does not call it yet. Turn off stays in Ianitor (2514A) | - |
 | 3220A-3226A | The Startup list window: own window from the Roda menu, worst first, Turn off for every kind with Undo, one line in "Check this PC", Keep tied to the file, the watcher judged by Vigil, an administrator button (section 3ay) | large | Part built: 3220A, 3221A, 3223B, 3224B, 3222B for files, Run values, services and tasks | Not built: 3222B for browser add-ons and proxy, 3225B (the watcher); 3226A is built; the window has not been run on screen | Erlend |
 | 3170A-3179B | Argus as Spoke-Argus, cut down; task manager candidates Argus, CyberManager, Awam | large | Not built | Backburner on Erlend's word, 16 Dec 2026 | Erlend |
-| 3190B-3197B | The change board: a window in the Roda menu for a project's `board.json` (five columns, card fields, the Released rule, a list of boards, CSV) | medium | Part built (branch `claude/change-board`, not in main) | Not run live; no drag between columns; no `board.json` yet in Roda's or Ianitor's repo; no Norwegian beyond the new texts | Erlend trying it on a PC where changing it is fine |
+| 3190B-3197B | The change board: a window in the Roda menu for a project's `board.json` (five columns, card fields, the Released rule, a list of boards, CSV) | medium | Built (in main; dragging a card to another column added 16 Dec 2026, not yet tried live) | Run live 16 Dec 2026 in Metal Light (menu entry, Add board, Add card, Move and the Released rule, CSV); not seen in dark themes, on a second screen, by keyboard or with hundreds of cards scrolling; `docs/board.json` is Roda's own board, none yet in Ianitor's repo | Erlend using it; a release for his installed Roda |
 
 ### Section 4: Later (decided "Later", not built; listed in short)
 
@@ -2193,7 +2193,7 @@ Erlend, 16 Dec 2026: a local change-management board, open source, C#, "we want 
 | 3196A | CSV export and import of the flat columns; history stays in the JSON | **Built**: `BoardCsv` (reuses `Roda.Clipboard.CsvCodec`) |
 | 3197B | A card cannot move to Released without an approver and a linked PR or commit; the CSV import follows the same rule | **Built**: `BoardOps.Move`, tested |
 
-Checked by unit tests (`Roda.Board.Tests`, 6) and a Release build; the window has not been run live. Dragging a card between columns is not built (every move is the Move button).
+Checked by unit tests (`Roda.Board.Tests`, 6) and a Release build. Run live on 16 Dec 2026 (Roda 0.4.1182, Metal Light): the menu entry, Add board, Add card, Move with the Released rule, CSV export and import; that run found and fixed a Move that never moved a card (PR 320). Dragging a card to another column (a shortcut for Move, same rule) was added after that run and has not been tried live.
 
 ## 3ay. Decided: the Startup list window (16 Dec 2026, cards 3220-3226, all answered, not built)
 
