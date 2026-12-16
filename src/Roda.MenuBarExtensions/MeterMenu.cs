@@ -5,6 +5,7 @@
 // The desktop build only.
 
 using ManagedShell.Common.Helpers;
+using Roda.ActionCentre;
 using Roda.InfoStamp;
 using System;
 using System.Collections.Generic;
