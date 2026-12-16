@@ -109,18 +109,22 @@
         <GradientStop Color="#FF9A762A" Offset="1" />
     </LinearGradientBrush>
     <SolidColorBrush Color="Transparent" x:Key="RodaIconPlateLine" />
-    <LinearGradientBrush x:Key="RodaIconHover" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#FFF6DC8C" Offset="0" />
-        <GradientStop Color="#FFFFE9A0" Offset="0.3" />
-        <GradientStop Color="#FFEDBE50" Offset="0.65" />
-        <GradientStop Color="#FFCC9A32" Offset="1" />
-    </LinearGradientBrush>
-    <SolidColorBrush Color="#99FFB43C" x:Key="RodaIconHoverLine" />
-    <LinearGradientBrush x:Key="RodaIconOpen" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#FFA07C2C" Offset="0" />
-        <GradientStop Color="#FFB8933A" Offset="0.5" />
-        <GradientStop Color="#FF8A6822" Offset="1" />
-    </LinearGradientBrush>
+    <!-- lit as the power button's brass sign is: amber glass with the lamp behind it, the drawing in cream with a glow, a halo round the plate (17 Dec 2026, Erlend) -->
+    <RadialGradientBrush x:Key="RodaIconHover" Center="0.45,0.46" GradientOrigin="0.45,0.46" RadiusX="0.62" RadiusY="0.7">
+        <GradientStop Color="#FF9A5210" Offset="0" />
+        <GradientStop Color="#FF70380A" Offset="0.5" />
+        <GradientStop Color="#FF472106" Offset="0.85" />
+        <GradientStop Color="#FF241003" Offset="1" />
+    </RadialGradientBrush>
+    <SolidColorBrush Color="Transparent" x:Key="RodaIconHoverLine" />
+    <RadialGradientBrush x:Key="RodaIconOpen" Center="0.45,0.46" GradientOrigin="0.45,0.46" RadiusX="0.62" RadiusY="0.7">
+        <GradientStop Color="#FF9A5210" Offset="0" />
+        <GradientStop Color="#FF70380A" Offset="0.5" />
+        <GradientStop Color="#FF472106" Offset="0.85" />
+        <GradientStop Color="#FF241003" Offset="1" />
+    </RadialGradientBrush>
+    <SolidColorBrush Color="#FFFFF6D2" x:Key="RodaIconGlyphHover" />
+    <SolidColorBrush Color="#FFF0A128" x:Key="RodaIconGlow" />
     <SolidColorBrush Color="Transparent" x:Key="RodaIconOpenLine" />
     <LinearGradientBrush x:Key="RodaIconOn" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#FFF0CC70" Offset="0" />

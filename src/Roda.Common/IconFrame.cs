@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 
 namespace Roda.Common
 {
@@ -22,6 +23,7 @@ namespace Roda.Common
     /// on        RodaIconOn / RodaIconOnLine         RodaBarActive / RodaBarLine (3282A)
     /// focus     RodaIconFocusLine                   RodaBarAmber (the border only)
     /// glyph     RodaIconGlyph                       the icon's own colour (the drawing's Foreground, for a theme with plates)
+    /// lit       RodaIconGlyphHover, RodaIconGlow    the drawing's colour and a halo while hovered or open; nothing unless a theme sets them
     /// disabled  the icon is dimmed to <see cref="DisabledOpacity"/> and takes no hover, press or focus (3283A)
     /// </summary>
     public static class IconFrame
@@ -62,7 +64,7 @@ namespace Roda.Common
         private sealed class Entry
         {
             public Func<Border> Frame;
-            public bool Pressed, Dimmed, Glyph;
+            public bool Pressed, Dimmed, Glyph, Glowing;
         }
 
         private static readonly ConditionalWeakTable<FrameworkElement, Entry> _entries = new();
@@ -129,6 +131,7 @@ namespace Roda.Common
             bool open = GetOpen(host);
             bool pressed = enabled && entry.Pressed && host.IsMouseOver;
             bool hover = enabled && host.IsMouseOver;
+            if (!plain) Light(host, frame, entry, open || pressed || hover);
 
             string fill, line;
             if (open || pressed) { fill = "RodaIconOpen"; line = "RodaIconOpenLine"; }
@@ -139,6 +142,21 @@ namespace Roda.Common
             Paint(frame, Border.BackgroundProperty, fill, plain);
             if (enabled && host.IsKeyboardFocused) Paint(frame, Border.BorderBrushProperty, "RodaIconFocusLine", plain);
             else Paint(frame, Border.BorderBrushProperty, line, plain);
+        }
+
+        /// <summary>A theme may light the icon as the power button's brass sign is lit (Erlend, 17 Dec 2026: "the hover effect should be the
+        /// same as the one on the power button"): RodaIconGlyphHover is the drawing's colour while lit and RodaIconGlow a halo round the plate.</summary>
+        private static void Light(FrameworkElement host, Border frame, Entry entry, bool lit)
+        {
+            if (lit && frame.TryFindResource("RodaIconGlyphHover") is Brush glyph) host.Resources["RodaIconGlyph"] = glyph;
+            else host.Resources.Remove("RodaIconGlyph");
+
+            if (lit && frame.TryFindResource("RodaIconGlow") is SolidColorBrush glow)
+            {
+                if (!entry.Glowing) frame.Effect = new DropShadowEffect { Color = glow.Color, BlurRadius = 14, ShadowDepth = 0, Opacity = 1 };
+                entry.Glowing = true;
+            }
+            else if (entry.Glowing) { frame.Effect = null; entry.Glowing = false; }
         }
 
         private static string Fallback(string key)
