@@ -112,15 +112,35 @@ namespace Roda.ActionCentre
             return StartupKind.Programs;
         }
 
-        public static StartupListResult Read(StartupKeepStore keep)
+        /// <summary>3225B: Vigil's verdict on each new entry the watcher found, by the key Vigil gives the entry; null for one it cannot match.</summary>
+        public static Dictionary<string, StartupJudgement> Judge(IReadOnlyCollection<StartupEntry> entries)
         {
-            var check = new StartupCheck(new WinTrustChecker(), includeFine: true);
+            var items = Read(null, newIsNotAPoint: true).Items;
+            var judged = new Dictionary<string, StartupJudgement>();
+            foreach (var e in entries)
+            {
+                var item = Match(e, items);
+                if (item != null) judged[e.Key] = new StartupJudgement { Mark = item.Mark, Reason = item.Reason };
+            }
+            return judged;
+        }
+
+        public static StartupListItem Match(StartupEntry entry, IEnumerable<StartupListItem> items) =>
+            items.FirstOrDefault(i => entry.IsRegistry
+                ? i.OffKind == "run-value" && i.OffName == entry.RegistryValueName
+                    && i.OffWhere != null && i.OffWhere.StartsWith(entry.IsMachine ? "HKLM\\" : "HKCU\\", StringComparison.Ordinal)
+                    && i.OffWhere.EndsWith("CurrentVersion\\Run", StringComparison.OrdinalIgnoreCase)
+                : i.OffKind == "startup-file" && string.Equals(i.OffWhere, entry.FilePath, StringComparison.OrdinalIgnoreCase));
+
+        public static StartupListResult Read(StartupKeepStore keep, bool newIsNotAPoint = false)
+        {
+            var check = new StartupCheck(new WinTrustChecker(), includeFine: true, newIsNotAPoint: newIsNotAPoint);
             var first = VigilRunner.Run(new LiveTarget(), new ICheck[] { check });
-            var known = keep.KnownIds(first.Findings.Select(f => (f.Id, f.Where)));
+            var known = keep?.KnownIds(first.Findings.Select(f => (f.Id, f.Where))) ?? new HashSet<string>();
             var items = first.Findings.Select(f =>
             {
                 bool kept = known.Contains(f.Id);
-                bool changed = !kept && keep.WasKept(f.Id);
+                bool changed = !kept && keep != null && keep.WasKept(f.Id);
                 return new StartupListItem
                 {
                     Id = f.Id,
