@@ -1,8 +1,9 @@
 // Roda addition (new file, 7 Dec 2026, the games desktop 2235C-2250A). Licensed under the Apache License 2.0.
 // The games desktop: the library under everything on the games screen (2239A), Steam's own files read every few seconds
 // while a games desktop is set up (never Steam's web service), games started through steam:// links, games moved to the
-// games screen when they open but never resized or framed (2243C, 2244A), never slowed (2246B), the bars stepping aside
-// while a game is in front (2245B), and the running game and Steam's downloads on the games bar (2247B).
+// games screen when they open and held there while they start, but never resized or framed (2243C, 2244A), never slowed
+// (2246B), the bars stepping aside while a game is in front (2245B), and the running game and Steam's downloads on the
+// games bar (2247B).
 
 using System;
 using System.Collections.Generic;
@@ -13,6 +14,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using ManagedShell.Common.Logging;
 using Roda.FeatureDesktops.Games;
 
 namespace Roda.FeatureDesktops
@@ -45,6 +47,7 @@ namespace Roda.FeatureDesktops
         private readonly HashSet<string> _aside = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _peeking = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private DispatcherTimer _edgeTimer;
+        private readonly GameHold _held = new GameHold();
 
         /// <summary>An alert for the action centre: key, title, message (2243C). Raised on the UI thread.</summary>
         public event Action<string, string, string> Alert;
@@ -339,9 +342,12 @@ namespace Roda.FeatureDesktops
         {
             if (ExclusiveFullScreen(hwnd))
             {
+                _held.Release(hwnd.ToInt64());   // it cannot be moved, so there is nothing to hold
+                ShellLogger.Info("Games: left in exclusive full screen: " + WhereIs(hwnd));
                 TellFullScreenOnce(hwnd);
                 return;
             }
+            ShellLogger.Info("Games: moving to the games screen: " + WhereIs(hwnd));
             var (device, bounds) = Native.ScreenOf(hwnd);
             Native.GetWindowRect(hwnd, out Native.RECT r);
             bool fillsItsScreen = r.Left <= bounds.Left && r.Top <= bounds.Top && r.Right >= bounds.Left + bounds.Width && r.Bottom >= bounds.Top + bounds.Height;
@@ -353,6 +359,34 @@ namespace Roda.FeatureDesktops
             }
             else MoveToMonitor(hwnd, monitorId);
         }
+
+        private void HoldGame(IntPtr hwnd)
+        {
+            _held.Start(hwnd.ToInt64(), DateTime.UtcNow);
+            ShellLogger.Info("Games: opened: " + WhereIs(hwnd));
+        }
+
+        /// <summary>A game that moved itself off the games screen while starting is moved back (from the safety scan).</summary>
+        private void KeepGamesThere(List<FeatureDesktop> present)
+        {
+            FeatureDesktop home = present.FirstOrDefault(IsGames);
+            if (home == null) return;
+            foreach (long w in _held.Strayed(home.MonitorId, DateTime.UtcNow, ScreenToHold))
+            {
+                var hwnd = new IntPtr(w);
+                MoveGame(hwnd, home.MonitorId);
+                if (Native.GetForegroundWindow() == hwnd) GamesOnForeground(hwnd);   // 2245B: a move sends no foreground event
+            }
+        }
+
+        private static string ScreenToHold(long window)
+        {
+            var hwnd = new IntPtr(window);
+            return IsTopWindow(hwnd) && !Native.IsIconic(hwnd) ? MonitorIdOf(Native.ScreenOf(hwnd).Device) : null;
+        }
+
+        private static string WhereIs(IntPtr hwnd) =>
+            $"{Path.GetFileName(Native.ProgramPath(hwnd, out _))} on {Native.ScreenOf(hwnd).Device}";
 
         /// <summary>2243C: the first time a game is in exclusive full screen on another screen, one alert says where to
         /// change it. Kept per game in the desktop's saved settings.</summary>

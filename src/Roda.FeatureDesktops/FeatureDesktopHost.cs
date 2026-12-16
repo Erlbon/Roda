@@ -757,6 +757,7 @@ namespace Roda.FeatureDesktops
                         break;
                     case Native.EVENT_SYSTEM_MOVESIZESTART:
                         _dragStart[hwnd] = MonitorIdOf(Native.ScreenOf(hwnd).Device);
+                        _held.Release(hwnd.ToInt64());   // where the person puts a game is where it stays
                         break;
                     case Native.EVENT_SYSTEM_MOVESIZEEND:
                         Guard(hwnd, WindowEvent.Moved);
@@ -785,6 +786,7 @@ namespace Roda.FeatureDesktops
 
             WindowFacts facts = FactsOf(hwnd);
             if (facts == null) return;
+            if (what == WindowEvent.Opened && IsGame(facts.ProgramPath)) HoldGame(hwnd);
             _dragStart.TryGetValue(hwnd, out string dragStart);
             WindowDecision d = WindowRule.Decide(facts, what, present, _programs, _lastWorkedMonitor ?? FirstFreeMonitor(present), dragStart);
             if (d.Verdict == WindowVerdict.Stay)
@@ -808,6 +810,7 @@ namespace Roda.FeatureDesktops
             {
                 List<FeatureDesktop> present = Present();
                 if (present.Count == 0 && _cannotMove.Count == 0) return;
+                KeepGamesThere(present);   // first, so a held game is not taken for a stranger on another room's screen
                 foreach (IntPtr w in TopWindows())
                 {
                     string on = MonitorIdOf(Native.ScreenOf(w).Device);
