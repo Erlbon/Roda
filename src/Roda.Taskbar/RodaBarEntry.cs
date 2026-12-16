@@ -76,6 +76,14 @@ namespace Roda.Taskbar
             set => Set(ref _programTextMode, value, nameof(ProgramTextMode), nameof(ProgramText), nameof(ShowProgramLine));
         }
 
+        private bool _flat;
+        /// <summary>Settings.RodaBarFlatEntries: no box at rest.</summary>
+        public bool Flat
+        {
+            get => _flat;
+            set => Set(ref _flat, value);
+        }
+
         private string _programName = "";
         /// <summary>Roda addition (10 Dec 2026, 2592A): what the program calls itself ("Google Chrome"; for a Windows app,
         /// its own name). Filled by the bar while Settings.RodaBarProgramText is 3; the file name until then.</summary>
