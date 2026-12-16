@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Roda.Clock
 {
-    public enum ClockRequestKind { Timer, Stopwatch, Until, Since, OldStyle, NewStyle, Task }
+    public enum ClockRequestKind { Timer, Stopwatch, Until, Since, OldStyle, NewStyle, Task, Week, Today }
 
     /// <summary>A clock request typed in the search box (1923B).</summary>
     public sealed class ClockRequest
@@ -27,7 +27,7 @@ namespace Roda.Clock
 
     /// <summary>The clock's requests in the search box (1923B): "timer 25" (minutes; "1:30", "90s", "2h" too),
     /// "stopwatch", "until 24.12", "since 1.1.2026", "25.10.1917 os" (an Old Style date), "7.11.1917 ns" and
-    /// "task order printer ink fri" (2551A).
+    /// "task order printer ink fri" (2551A), "week" and "date" (913).
     /// Dates are day.month[.year]; anything else is not a clock request (null) and the search runs as before.</summary>
     public static class ClockRequests
     {
@@ -78,6 +78,28 @@ namespace Roda.Clock
 
             if (q.Equals("stopwatch", StringComparison.OrdinalIgnoreCase))
                 return new ClockRequest { Kind = ClockRequestKind.Stopwatch, Text = "Start the stopwatch in the status panel" };
+
+            // 913 (16 Dec 2026): "week" and "date" answer at once; Enter copies the week number or the date
+            string word = q.ToLowerInvariant();
+            if (word == "week" || word == "uke")
+            {
+                int week = IsoWeek.Of(now);
+                DateTime monday = now.Date.AddDays(-(((int)now.DayOfWeek + 6) % 7));
+                return new ClockRequest
+                {
+                    Kind = ClockRequestKind.Week, Date = now.Date, CopyText = week.ToString(CultureInfo.InvariantCulture),
+                    Text = $"Week {week}: Monday {ClockCalendars.Long(monday)} to Sunday {ClockCalendars.Long(monday.AddDays(6))}"
+                };
+            }
+            if (word == "date" || word == "dato")
+            {
+                return new ClockRequest
+                {
+                    Kind = ClockRequestKind.Today, Date = now.Date,
+                    CopyText = now.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
+                    Text = $"{now.DayOfWeek} {ClockCalendars.Long(now)}, week {IsoWeek.Of(now)}"
+                };
+            }
 
             Match m = TimerRx.Match(q);
             if (m.Success)

@@ -35,6 +35,10 @@
         <Geometry x:Key="IconFront">M2,6 h8 v8 h-8 z M6,2 h8 v8 h-4</Geometry>
         <Geometry x:Key="IconApp">M1.5,2.5 h13 v11 h-13 z M1.5,5.5 h13</Geometry>
         <Geometry x:Key="IconSwitch">M1.5,3.5 h5.5 v9 h-5.5 z M9,3.5 h5.5 v9 h-5.5 z</Geometry>
+        <!-- 871 (16 Dec 2026): Move (four arrows), Size (a corner pulled out), End task (a stop sign) -->
+        <Geometry x:Key="IconMove">M8,1.5 v13 M1.5,8 h13 M6,3.5 l2,-2 l2,2 M6,12.5 l2,2 l2,-2 M3.5,6 l-2,2 l2,2 M12.5,6 l2,2 l-2,2</Geometry>
+        <Geometry x:Key="IconSize">M2.5,2.5 h7 v7 h-7 z M9.5,9.5 l4,4 M10.5,13.5 h3 v-3</Geometry>
+        <Geometry x:Key="IconEndTask">M5.5,1.5 h5 l4,4 v5 l-4,4 h-5 l-4,-4 v-5 z M5.5,5.5 l5,5 M10.5,5.5 l-5,5</Geometry>
         <!-- RodaPE addition (3 Dec 2026): a push pin, for "keep this window on top".
              10 Dec 2026: the pushpin stuck in the cork, tipped toward the viewer, the same drawing as the status panel's
              IconPin (EdgePanelStyles.xaml, 24 grid) scaled to this 16 grid (approved as PIN-CANDIDATE-9AD8C562).
@@ -133,7 +137,7 @@
             <self:AccessibleBorder x:Name="box" AutomationProperties.Name="{Binding DisplayTitle}" Width="{Binding Width}" Height="36" Margin="2,0" CornerRadius="{DynamicResource MenuHeaderButtonCornerRadius}"
                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                     Cursor="Hand" ToolTip="{Binding ToolTipText}" ToolTipService.Placement="Top"
-                    MouseLeftButtonUp="Entry_MouseLeftButtonUp" MouseRightButtonUp="Entry_MouseRightButtonUp"
+                    MouseLeftButtonUp="Entry_MouseLeftButtonUp" MouseRightButtonUp="Entry_MouseRightButtonUp" MouseUp="Entry_MouseUp"
                     MouseEnter="Entry_MouseEnter" MouseLeave="Entry_MouseLeave">
                 <!-- Roda change (3 Dec 2026): the attention blink fades this layer in and out, so its colour comes from
                      the theme (a colour animation needs fixed colours). -->

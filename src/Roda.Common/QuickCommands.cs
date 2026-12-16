@@ -13,6 +13,9 @@ namespace Roda.Common
     /// <summary>The radios the search fields can switch (1629B, 11 Dec 2026).</summary>
     public enum PcRadio { WiFi, Bluetooth }
 
+    /// <summary>The system menu's commands, typed in a search field (913, 16 Dec 2026), and "my IP".</summary>
+    public enum PcCommand { Lock, Sleep, Hibernate, SignOut, Restart, ShutDown, MyIp }
+
     public static class QuickCommands
     {
         /// <summary>The percent a level command asks for ("vol 40", "bri 60 %"), or null when the text is not one: one
@@ -108,6 +111,35 @@ namespace Roda.Common
                     return request;
                 case "airplane": case "aeroplane": case "flight": case "fly":
                     return request == SwitchRequest.Toggle ? (SwitchRequest?)null : request;
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>A system command (913, PowerToys Run's System plugin as the model), or null when the text is not
+        /// one. The whole text must be the command, in English or Norwegian: "lock", "sleep", "hibernate", "sign out",
+        /// "restart", "shut down", "my ip" ("lås", "hvilemodus", "dvalemodus", "logg av", "start på nytt", "slå av",
+        /// "min ip"). So "lock screen settings" or "restart manager" stay searches.</summary>
+        public static PcCommand? Pc(string text)
+        {
+            string t = string.Join(" ", (text ?? "").Trim().ToLowerInvariant()
+                .Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+            switch (t)
+            {
+                case "lock": case "lock pc": case "lås": case "lås pc": case "lås skjermen":
+                    return PcCommand.Lock;
+                case "sleep": case "hvilemodus":
+                    return PcCommand.Sleep;
+                case "hibernate": case "dvalemodus":
+                    return PcCommand.Hibernate;
+                case "sign out": case "sign off": case "log off": case "log out": case "logg av": case "logg ut":
+                    return PcCommand.SignOut;
+                case "restart": case "reboot": case "start på nytt":
+                    return PcCommand.Restart;
+                case "shut down": case "shutdown": case "power off": case "slå av":
+                    return PcCommand.ShutDown;
+                case "my ip": case "my ip address": case "min ip": case "min ip-adresse":
+                    return PcCommand.MyIp;
                 default:
                     return null;
             }

@@ -975,10 +975,10 @@
                             </RadioButton>
                         </StackPanel>
                     </StackPanel>
-                    <!-- Roda change (13 Dec 2026, card 866): hidden until card 868 wires middle-click in RodaBar -->
+                    <!-- Roda change (16 Dec 2026, card 868): shown again now that the window bar answers a middle-click -->
                     <StackPanel Orientation="Horizontal"
                                 Style="{StaticResource RadioGroup}"
-                                Visibility="Collapsed">
+                                ToolTip="A middle-click on a window's button in the window bar. Shift+middle-click does the other one.">
                         <TextBlock Text="{Binding Path=(l10n:DisplayString.sSettings_Taskbar_MiddleClick)}"
                                    MinWidth="110"
                                    VerticalAlignment="Top"

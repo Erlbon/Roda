@@ -12,7 +12,7 @@ namespace Roda.Common
     /// <summary>
     /// Starts a program with administrator rights. Roda itself runs without them, so Windows asks (its own UAC box);
     /// Roda never sees a password. Answering no is not an error. Used by the program panel, the window bar and their
-    /// Ctrl+Shift+click (868).
+    /// Ctrl+Shift+click (868). The window bar's middle-click starts a plain new copy through it too.
     /// </summary>
     public static class RunAsAdministrator
     {
@@ -31,12 +31,18 @@ namespace Roda.Common
 
         /// <summary>Starts the program as administrator. False when it did not start (the box was answered no, or the
         /// file is gone); the reason is logged, the user is not bothered.</summary>
-        public static bool Start(string path, string workingDirectory = null)
+        public static bool Start(string path, string workingDirectory = null) => StartWithVerb(path, workingDirectory, "runas");
+
+        /// <summary>868 (16 Dec 2026): a new copy with Roda's own rights, for the window bar's middle-click; the same
+        /// checks and logging as the administrator start.</summary>
+        public static bool StartNewCopy(string path) => StartWithVerb(path, null, null);
+
+        private static bool StartWithVerb(string path, string workingDirectory, string verb)
         {
             if (!CanRun(path)) return false;
             try
             {
-                var info = new ProcessStartInfo(path) { UseShellExecute = true, Verb = "runas" };
+                var info = new ProcessStartInfo(path) { UseShellExecute = true, Verb = verb ?? "" };
                 if (string.IsNullOrEmpty(workingDirectory))
                 {
                     try { workingDirectory = Path.GetDirectoryName(path); } catch { workingDirectory = null; }
