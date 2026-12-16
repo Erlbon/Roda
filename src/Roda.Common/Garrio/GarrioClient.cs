@@ -32,6 +32,20 @@ namespace Roda.Common.Garrio
         Failed
     }
 
+    /// <summary>The engine's history (3112B) as the room shows it.</summary>
+    public enum GarrioHistoryState
+    {
+        /// <summary>Not connected, or the engine has not answered yet.</summary>
+        Unknown,
+        /// <summary>No key (or no recorded confirm for unencrypted history): history stays closed and the user must choose.</summary>
+        KeyNeeded,
+        /// <summary>The stored key does not open the existing archive: history is closed, the archive untouched, and
+        /// the engine keeps new rows in memory until the right key is sent.</summary>
+        WrongKey,
+        OpenEncrypted,
+        OpenPlain
+    }
+
     public sealed class GarrioClient : IDisposable
     {
         private const int EngineAlreadyRunningExitCode = 3;
@@ -75,6 +89,60 @@ namespace Roda.Common.Garrio
         /// <summary>Raised on a background thread for every line the engine sends: the event's name (the "event" field)
         /// and the whole object. Unknown events and fields are the caller's to ignore (INTERFACE.md, section 5).</summary>
         public event Action<string, JsonElement> EventReceived;
+
+        private volatile GarrioHistoryState _history = GarrioHistoryState.Unknown;
+
+        public GarrioHistoryState HistoryState => _history;
+
+        /// <summary>Raised on a background thread when the history state changes.</summary>
+        public event Action<GarrioHistoryState> HistoryStateChanged;
+
+        /// <summary>Sends history_open with what Credential Manager holds: the key, or a blank password when the user's
+        /// confirm for unencrypted history is recorded. With neither, nothing is sent and the state is KeyNeeded. It runs
+        /// by itself after every "ready" (every connect); call it again after the user made, changed or forgot the key.</summary>
+        public void OpenHistory()
+        {
+            string key = _options.Secrets.HistoryKey;
+            if (key != null) Send("history_open", ("password", key));
+            else if (_options.Secrets.HistoryPlainConfirmed) Send("history_open", ("password", ""), ("confirm_plain", true));
+            else SetHistory(GarrioHistoryState.KeyNeeded);
+        }
+
+        /// <summary>Sends add_account, with the account's stored secret (if any) in the "secret" field. No protocol needs
+        /// one yet; the secret never goes anywhere else.</summary>
+        public bool AddAccount(string protocol, string name, IReadOnlyDictionary<string, string> settings = null)
+        {
+            var fields = new List<(string, object)> { ("protocol", protocol), ("name", name) };
+            if (settings != null) fields.Add(("settings", settings));
+            string secret = _options.Secrets.AccountSecret(protocol, name);
+            if (secret != null) fields.Add(("secret", secret));
+            return Send("add_account", fields.ToArray());
+        }
+
+        private void HandleHistory(string name, JsonElement body)
+        {
+            if (name == "ready")
+            {
+                OpenHistory();
+            }
+            else if (name == "history_open" && body.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True)
+            {
+                bool encrypted = body.TryGetProperty("encrypted", out var e) && e.ValueKind == JsonValueKind.True;
+                SetHistory(encrypted ? GarrioHistoryState.OpenEncrypted : GarrioHistoryState.OpenPlain);
+            }
+            else if (name == "error" && body.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String
+                     && text.GetString().StartsWith("history closed", StringComparison.Ordinal))
+            {
+                SetHistory(GarrioHistoryState.WrongKey);
+            }
+        }
+
+        private void SetHistory(GarrioHistoryState state)
+        {
+            if (_history == state) return;
+            _history = state;
+            HistoryStateChanged?.Invoke(state);
+        }
 
         /// <summary>Begins connecting in the background and keeps the connection up until Dispose.</summary>
         public void Start()
@@ -229,6 +297,7 @@ namespace Roda.Common.Garrio
                 finally
                 {
                     _writer = null;
+                    SetHistory(GarrioHistoryState.Unknown);
                 }
             }
         }
@@ -242,7 +311,9 @@ namespace Roda.Common.Garrio
                 var root = document.RootElement.Clone();
                 string name = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("event", out var e) && e.ValueKind == JsonValueKind.String
                     ? e.GetString() : null;
-                if (name != null) EventReceived?.Invoke(name, root);
+                if (name == null) return;
+                HandleHistory(name, root);
+                EventReceived?.Invoke(name, root);
             }
             catch (JsonException)
             {

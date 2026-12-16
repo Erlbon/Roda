@@ -21,6 +21,8 @@ namespace Roda.Common.Garrio
         /// <summary>Set on the engine's process besides GARRIO_PIPE (which is always PipeName). Values may use the
         /// placeholder %PATH% to extend the inherited PATH.</summary>
         public IReadOnlyDictionary<string, string> Environment { get; init; } = new Dictionary<string, string>();
+        /// <summary>The history key and account secrets Roda sends the engine (3111B, 3112B).</summary>
+        public GarrioSecrets Secrets { get; init; } = new GarrioSecrets();
         /// <summary>How long a started engine may take to open its pipe.</summary>
         public TimeSpan StartTimeout { get; init; } = TimeSpan.FromSeconds(20);
 
