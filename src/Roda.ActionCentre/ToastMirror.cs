@@ -1,0 +1,108 @@
+// Roda addition (new file, 16 Dec 2026, cards 3270A-3277B; ROADMAP 1764, 1305). Licensed under the Apache License 2.0.
+// Copies the toasts Windows has in its notification list into the status panel as alerts. Plain C#, no WPF and no Windows
+// calls: the list is passed in (WindowsToastSource reads it) and removing a toast from Windows is a callback, so the rules
+// are tested without a Windows notification system. Call it from the UI thread, like the alert store.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Roda.ActionCentre
+{
+    /// <summary>One toast in Windows' notification list.</summary>
+    public sealed class ToastInfo
+    {
+        public uint Id { get; set; }
+        /// <summary>The sending app's AppUserModelId (what Windows' per-app settings are keyed by, and what opens the app).</summary>
+        public string AppId { get; set; }
+        /// <summary>The sending app's name, as Windows shows it.</summary>
+        public string App { get; set; }
+        public string Title { get; set; }
+        public string Body { get; set; }
+    }
+
+    public sealed class ToastMirror
+    {
+        public const string KeyPrefix = "wintoast:";
+
+        private readonly AlertCenter _center;
+        private readonly Func<string> _leaveOut, _urgent;
+        private readonly Action<uint> _removeFromWindows;
+        private readonly Action<string> _openApp;
+        private readonly Dictionary<uint, Guid> _alertOf = new Dictionary<uint, Guid>();
+        private readonly Dictionary<Guid, uint> _toastOf = new Dictionary<Guid, uint>();
+        // Dismissed here and asked of Windows to remove: not posted again while Windows still lists it
+        private readonly HashSet<uint> _removing = new HashSet<uint>();
+        private bool _first = true;
+
+        /// <param name="leaveOut">3273A: the apps to leave out, as saved text.</param>
+        /// <param name="urgent">3272B: the apps whose toasts count as urgent, as saved text.</param>
+        /// <param name="removeFromWindows">3270A: a toast dismissed in the panel is removed from Windows' list.</param>
+        /// <param name="openApp">3276B: starts the app by its AppUserModelId.</param>
+        public ToastMirror(AlertCenter center, Func<string> leaveOut, Func<string> urgent, Action<uint> removeFromWindows, Action<string> openApp)
+        {
+            _center = center;
+            _leaveOut = leaveOut;
+            _urgent = urgent;
+            _removeFromWindows = removeFromWindows;
+            _openApp = openApp;
+            _center.Ended += OnEnded;
+        }
+
+        public void Stop() => _center.Ended -= OnEnded;
+
+        /// <summary>Windows' list as it is now. Toasts that left it leave the panel (3270A); new ones come in. The first
+        /// call brings in everything already waiting, listed only and never toasted (3275A).</summary>
+        public void Sync(IReadOnlyList<ToastInfo> now)
+        {
+            var ids = new HashSet<uint>(now.Select(t => t.Id));
+
+            foreach (KeyValuePair<uint, Guid> gone in _alertOf.Where(p => !ids.Contains(p.Key)).ToList())
+            {
+                _alertOf.Remove(gone.Key);
+                _toastOf.Remove(gone.Value);
+                _center.Dismiss(gone.Value);
+            }
+            _removing.RemoveWhere(id => !ids.Contains(id));
+
+            foreach (ToastInfo t in now)
+            {
+                if (_alertOf.ContainsKey(t.Id) || _removing.Contains(t.Id) || Listed(_leaveOut(), t)) continue;
+                string appId = t.AppId;
+                Alert alert = _center.Post(new Alert
+                {
+                    Key = KeyPrefix + t.Id,
+                    Source = t.App,
+                    Title = string.IsNullOrWhiteSpace(t.Title) ? t.App : t.Title,
+                    Message = t.Body,
+                    Colour = AlertColour.Blue,
+                    Urgency = Listed(_urgent(), t) ? AlertUrgency.Urgent : AlertUrgency.Normal,
+                    ActionText = "Open",
+                    Act = () => _openApp(appId),
+                    NeverToast = _first,
+                });
+                _alertOf[t.Id] = alert.Id;
+                _toastOf[alert.Id] = t.Id;
+            }
+            _first = false;
+        }
+
+        private void OnEnded(Alert alert, AlertEndReason reason)
+        {
+            if (!_toastOf.TryGetValue(alert.Id, out uint id)) return;
+            _toastOf.Remove(alert.Id);
+            _alertOf.Remove(id);
+            _removing.Add(id);
+            _removeFromWindows(id);
+        }
+
+        /// <summary>The saved list is app names or ids separated by commas, semicolons or line breaks.</summary>
+        public static bool Listed(string list, ToastInfo t)
+        {
+            if (string.IsNullOrWhiteSpace(list)) return false;
+            return list.Split(new[] { ',', ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim())
+                .Any(s => s.Length > 0 && (string.Equals(s, t.App, StringComparison.OrdinalIgnoreCase)
+                                           || string.Equals(s, t.AppId, StringComparison.OrdinalIgnoreCase)));
+        }
+    }
+}

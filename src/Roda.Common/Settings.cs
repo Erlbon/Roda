@@ -640,6 +640,42 @@ namespace Roda.Common
             set => Set(ref _actionCentreFullAlert, value);
         }
 
+        // Roda addition (16 Dec 2026, 3270A-3277B): Windows' notifications in the status panel
+        private bool _mirrorWindowsToasts = true;
+        public bool MirrorWindowsToasts
+        {
+            get => _mirrorWindowsToasts;
+            set => Set(ref _mirrorWindowsToasts, value);
+        }
+
+        private string _toastLeaveOut = "";
+        public string ToastLeaveOut
+        {
+            get => _toastLeaveOut;
+            set => Set(ref _toastLeaveOut, value ?? "");
+        }
+
+        private string _toastUrgentApps = "";
+        public string ToastUrgentApps
+        {
+            get => _toastUrgentApps;
+            set => Set(ref _toastUrgentApps, value ?? "");
+        }
+
+        private bool _toastHideBanners;
+        public bool ToastHideBanners
+        {
+            get => _toastHideBanners;
+            set => Set(ref _toastHideBanners, value);
+        }
+
+        private bool _toastRefusedTold;
+        public bool ToastRefusedTold
+        {
+            get => _toastRefusedTold;
+            set => Set(ref _toastRefusedTold, value);
+        }
+
         private bool _actionCentreDoNotDisturb;
         public bool ActionCentreDoNotDisturb
         {

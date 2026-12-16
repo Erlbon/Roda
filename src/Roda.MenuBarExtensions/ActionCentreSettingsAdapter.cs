@@ -51,6 +51,18 @@ namespace Roda.MenuBarExtensions
             set => _settings.ActionCentreFullAlert = value;
         }
 
+        // 3270A-3277B (16 Dec 2026)
+        public bool MirrorWindowsToasts => _settings.MirrorWindowsToasts;
+        public string ToastLeaveOut => _settings.ToastLeaveOut;
+        public string ToastUrgentApps => _settings.ToastUrgentApps;
+        public bool ToastHideBanners => _settings.ToastHideBanners;
+
+        public bool ToastRefusedTold
+        {
+            get => _settings.ToastRefusedTold;
+            set => _settings.ToastRefusedTold = value;
+        }
+
         public string Placements
         {
             get => _settings.ActionCentrePlacements;

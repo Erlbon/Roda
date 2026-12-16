@@ -22,6 +22,7 @@ namespace Roda
             if (!(TabMenuBar.Parent is TabControl tabs)) return;
 #if !RODAPE
             buildBigClock();
+            buildWindowsToastsGroup();
 #endif
             var heading = new TextBlock { Text = "Clock" };
             heading.SetResourceReference(StyleProperty, "SettingGroupHeader");
