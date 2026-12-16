@@ -2183,7 +2183,7 @@ Erlend, 16 Dec 2026: a local change-management board, open source, C#, "we want 
 
 | Card | What | State |
 |---|---|---|
-| 3190B | Columns Idea, Decided, Building, Built, Released; a Decided card shows in the amber | **Built**: `BoardColumns` (`src/Roda.Board/Board.cs`), `BoardWindow.xaml.cs` |
+| 3190B | Columns Idea, Decided, Building, Built, Released; a Decided card shows in the theme's accent colour (`RodaBarAmber`: amber in most themes, steel blue in Metal Light and Metal Dark) | **Built**: `BoardColumns` (`src/Roda.Board/Board.cs`), `BoardWindow.xaml.cs` |
 | 3191B | A card holds number, title, column, owner, risk, approver, linked PR or commit, effort, notes and a history written on every move | **Built**: `Card` |
 | 3192A | One `board.json` per project | **Built**: `BoardStore` |
 | 3193A | The file lives in the project's repo | Nothing to build; no `board.json` is in Roda's or Ianitor's repo yet. Roda is public, so card text carries no drive paths |
