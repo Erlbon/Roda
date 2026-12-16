@@ -69,13 +69,13 @@ namespace Roda.MenuBar
             editToggle.IsChecked = editToggle.IsChecked != true;
         }
 
-        /// <summary>Spoke-Capio slice 5 (10 Dec 2026): the menu closes and "Install programs" opens.</summary>
+        /// <summary>Spoke-Capio slice 5 (10 Dec 2026): "Install programs". Roda change (16 Dec 2026): the menu itself
+        /// turns into the install list, in the same columns and categories (ProgramsMenu.Install.cs).</summary>
         private void btnAddPrograms_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             e.Handled = true;
 #if !RODAPE
-            if (MenuBar != null) MenuBar.ProgramsMenu.IsSubmenuOpen = false;
-            Dispatcher.BeginInvoke(new Action(Roda.Programs.RecommendedProgramsWindow.ShowFor));
+            if (_installing) EndInstalling(); else BeginInstalling();
 #endif
         }
 
@@ -209,6 +209,7 @@ namespace Roda.MenuBar
         {
             if (!(sender is FrameworkElement fe) || !(fe.DataContext is ProgramsMenuSection section)) return;
             e.Handled = true;
+            if (TickOffers(section)) return;   // Roda (16 Dec 2026): in install mode a heading ticks all of its programs
             if (!GetEditing(fe))
             {
                 Fold(section);   // Roda (11 Dec 2026)
@@ -226,6 +227,7 @@ namespace Roda.MenuBar
         {
             if (!(sender is FrameworkElement fe) || !(fe.DataContext is ProgramsMenuGroup group)) return;
             e.Handled = true;
+            if (TickOffers(group)) return;
             if (!GetEditing(fe))
             {
                 Fold(group);   // Roda (11 Dec 2026)
@@ -609,6 +611,7 @@ namespace Roda.MenuBar
             btnAddPrograms.Visibility = Visibility.Visible;   // Spoke-Capio slice 5
             viewSwitch.Visibility = Visibility.Visible;   // 11 Dec 2026
             IsVisibleChanged += ProgramsMenu_IsVisibleChanged;
+            WireInstallBar();
             _onInstalledAppsChanged = (s, args) => Dispatcher.BeginInvoke(new Action(TakeInstalled));
             grabber.InstalledAppsChanged += _onInstalledAppsChanged;
             if (grabber.InstalledApps != null) TakeInstalled();
@@ -797,6 +800,11 @@ namespace Roda.MenuBar
         {
             string query = (txtSearch.Text ?? "").Trim();
             txtSearchHint.Visibility = txtSearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (_installing)   // Roda (16 Dec 2026): the search narrows the install list
+            {
+                RebuildGroups();
+                return;
+            }
             if (query.Length == 0)
             {
                 resultsList.ItemsSource = null;
@@ -1020,7 +1028,7 @@ namespace Roda.MenuBar
                     workHeight = MenuBar.Screen.WorkingArea.Height / MenuBar.DpiScale;
                 }
                 // the top row (search box, Edit) and, in edit mode, the line that says what edit mode does
-                programsScroller.MaxHeight = Math.Max(200, workHeight - WorkAreaMargin - 44 - (_editing ? 34 : 0) -
+                programsScroller.MaxHeight = Math.Max(200, workHeight - WorkAreaMargin - 44 - (_editing ? 34 : 0) - (_installing ? 64 : 0) -
                     (string.IsNullOrEmpty(txtSearch.Text) ? _topHeight : 0));
             }
             catch
