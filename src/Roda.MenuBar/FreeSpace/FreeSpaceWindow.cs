@@ -12,6 +12,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
@@ -60,6 +61,11 @@ namespace Roda.MenuBar.FreeSpace
         private readonly Button _explorer = new Button { Content = "Open in Explorer", MinWidth = 120 };
         private readonly DockPanel _nav = new DockPanel { Margin = new Thickness(0, 0, 0, 6), Visibility = Visibility.Collapsed };
         private readonly StackPanel _folders = new StackPanel();
+        private readonly ScrollViewer _list;
+        private readonly SpaceMapView _map = new SpaceMapView { MinHeight = 200 };
+        private readonly Button _view = new Button { MinWidth = 100, Margin = new Thickness(0, 0, 6, 0), Visibility = Visibility.Visible };
+        private bool _mapShown = true;
+        private DiskEntry _driveRoot;
         private DiskEntry _shown;
 
         /// <summary>Opens the window for a drive, or brings back the one that is open; <paramref name="folders"/>
@@ -80,6 +86,7 @@ namespace Roda.MenuBar.FreeSpace
         private FreeSpaceWindow(string drive, bool foldersFirst)
         {
             _drive = drive;
+            _list = new ScrollViewer { Content = _folders, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Visibility = Visibility.Collapsed };
             _work = Path.Combine(Roda.Places.RodaFolder.LocalData, "FreeSpace");
             Title = $"Free up space on {drive.Substring(0, 2)}";
             SetResourceReference(StyleProperty, "RodaDialogWindow");
@@ -114,6 +121,8 @@ namespace Roda.MenuBar.FreeSpace
             _clean.Click += async (s, e) => await CleanAsync();
             _up.Click += (s, e) => { if (_shown?.Parent != null) ShowFolder(_shown.Parent); };
             _explorer.Click += (s, e) => { if (_shown != null) OpenInExplorer(_shown.Path, select: false); };
+            _view.Click += (s, e) => { _mapShown = !_mapShown; ShowView(); };
+            _map.Picked += OnMapPicked;
             Closed += (s, e) => { _closing.Cancel(); _getting?.Cancel(); };
             Loaded += async (s, e) =>
             {
@@ -211,19 +220,30 @@ namespace Roda.MenuBar.FreeSpace
         {
             DockPanel.SetDock(_up, Dock.Left);
             DockPanel.SetDock(_explorer, Dock.Right);
+            DockPanel.SetDock(_view, Dock.Right);
             _nav.Children.Add(_up);
             _nav.Children.Add(_explorer);
+            _nav.Children.Add(_view);
             _nav.Children.Add(_path);
             var top = new StackPanel();
-            top.Children.Add(Heading("Biggest folders"));
+            top.Children.Add(Heading("What takes up the space"));
             top.Children.Add(StatusLine(_folderBar, _folderStatus));
             top.Children.Add(_folderStop);
             top.Children.Add(_nav);
             var side = new DockPanel();
             DockPanel.SetDock(top, Dock.Top);
             side.Children.Add(top);
-            side.Children.Add(new ScrollViewer { Content = _folders, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            side.Children.Add(_list);
+            side.Children.Add(_map);
+            ShowView();
             return side;
+        }
+
+        private void ShowView()
+        {
+            _map.Visibility = _mapShown ? Visibility.Visible : Visibility.Collapsed;
+            _list.Visibility = _mapShown ? Visibility.Collapsed : Visibility.Visible;
+            _view.Content = _mapShown ? "Show as list" : "Show as map";
         }
 
         private void ShowFree()
@@ -389,12 +409,20 @@ namespace Roda.MenuBar.FreeSpace
             if (ticked.Count == 0 || _peroxide == null) return;
             var (python, script) = _peroxide.Value;
             string outJson = Path.Combine(_work, "clean.json");
-            File.Delete(outJson);
             _clean.IsEnabled = false;
             Busy(_cleanStatus, _cleanBar, "Cleaning... Files in use are left alone.", true);
             ShellLogger.Info($"Free up space: cleaning {string.Join(",", ticked.Select(i => i.Id))} on {_drive}");
             try
             {
+                // The elevated run writes clean.json and progress.jsonl as an administrator, and a file made that way
+                // inherits only the folder's administrator rights: Roda, not elevated, was then refused its own result
+                // (14 Dec 2026, 22:09). The folder gives this user rights that every new file inherits.
+                var folder = new DirectoryInfo(_work);
+                var rights = folder.GetAccessControl();
+                rights.AddAccessRule(new FileSystemAccessRule(WindowsIdentity.GetCurrent().User, FileSystemRights.FullControl,
+                    InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                folder.SetAccessControl(rights);
+                File.Delete(outJson);
                 // 3073B: Windows asks once for an administrator; the window stays hidden (the result comes back in the file)
                 var p = Process.Start(new ProcessStartInfo(python, FreeSpaceRules.PeroxideArgs(script, "clean", ticked.Select(i => i.Id), _drive, _work, outJson))
                 {
@@ -403,7 +431,14 @@ namespace Roda.MenuBar.FreeSpace
                     WindowStyle = ProcessWindowStyle.Hidden,
                     WorkingDirectory = _work,
                 });
-                await p.WaitForExitAsync(_closing.Token);
+                var started = DateTime.UtcNow;
+                var exited = p.WaitForExitAsync(_closing.Token);
+                while (!exited.IsCompleted)
+                {
+                    await Task.WhenAny(exited, Task.Delay(1000, _closing.Token));
+                    Busy(_cleanStatus, _cleanBar, $"Cleaning... {DateTime.UtcNow - started:m\\:ss}. Files in use are left alone.", true);
+                }
+                await exited;
                 var result = File.Exists(outJson) ? FreeSpaceRules.ReadResult(File.ReadAllText(outJson)) : null;
                 ShowFree();
                 if (p.ExitCode != 0 || result == null)
@@ -429,6 +464,13 @@ namespace Roda.MenuBar.FreeSpace
                 Busy(_cleanStatus, _cleanBar, "The clean could not be started. Roda's log has the details.", false);
                 ShowCleanButton();
             }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                ShellLogger.Warning($"Free up space: the clean's files in {_work} could not be used: {ex}");
+                ShowFree();
+                Busy(_cleanStatus, _cleanBar, "The clean may have run, but Roda could not read what it did. Roda's log has the details.", false);
+                ShowCleanButton();
+            }
             catch (OperationCanceledException) { }   // the window was closed; the clean itself runs to its end
         }
 
@@ -445,14 +487,19 @@ namespace Roda.MenuBar.FreeSpace
                 Directory.CreateDirectory(_work);
                 File.Delete(outJson);
                 var (code, _, err) = await RunAsync(Path.Combine(folder, "gdu.exe"), FreeSpaceRules.GduArgs(_drive, outJson));
-                var root = code == 0 && File.Exists(outJson) ? await Task.Run(() => FreeSpaceRules.ReadGdu(File.ReadAllText(outJson))) : null;
-                if (root == null)
+                double aspect = _map.Aspect;
+                var (root, map) = code == 0 && File.Exists(outJson)
+                    ? await Task.Run(() => { string text = File.ReadAllText(outJson); return (FreeSpaceRules.ReadGdu(text), SpaceMapView.Prepare(text, aspect)); })
+                    : (null, null);
+                if (root == null || map == null)
                 {
                     ShellLogger.Warning($"Free up space: gdu on {_drive} ended with {code}: {err}");
                     Busy(_folderStatus, _folderBar, "The folders could not be added up. Roda's log has the details.", false);
                     return;
                 }
-                Busy(_folderStatus, _folderBar, "Click a folder to go into it. Nothing is deleted from here.", false);
+                Busy(_folderStatus, _folderBar, "Click a box to go into it. Nothing is deleted from here.", false);
+                _driveRoot = root;
+                _map.Load(map);
                 ShowFolder(root);
             }
             catch (Exception ex) when (ex is Win32Exception || ex is IOException || ex is UnauthorizedAccessException)
@@ -468,6 +515,9 @@ namespace Roda.MenuBar.FreeSpace
             _path.Text = folder.Path;
             _up.IsEnabled = folder.Parent != null;
             _nav.Visibility = Visibility.Visible;
+            var names = new List<string>();
+            for (var e = folder; e.Parent != null; e = e.Parent) names.Insert(0, e.Name);
+            _map.Show(names);
             _folders.Children.Clear();
             long biggest = Math.Max(1, folder.Children.Count > 0 ? folder.Children[0].Size : 1);
             foreach (var entry in folder.Children.Where(c => c.Size > 0).Take(40))
@@ -500,6 +550,17 @@ namespace Roda.MenuBar.FreeSpace
             row.MouseLeftButtonUp += (s, e) => Go();
             row.KeyDown += (s, e) => { if (e.Key == Key.Enter || e.Key == Key.Space) { Go(); e.Handled = true; } };
             return row;
+        }
+
+        private void OnMapPicked(IReadOnlyList<string> names, bool isFolder)
+        {
+            var entry = _driveRoot;
+            foreach (string n in names)
+            {
+                entry = entry?.Children.FirstOrDefault(c => !c.IsSmallFiles && c.Name == n);
+            }
+            if (entry == null) return;
+            if (isFolder) ShowFolder(entry); else OpenInExplorer(entry.Path, select: true);
         }
 
         private static void OpenInExplorer(string path, bool select)

@@ -7,6 +7,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+#if !RODAPE
+using Spoke.Vigil;
+#endif
 
 namespace Roda.ActionCentre
 {
@@ -116,55 +119,22 @@ namespace Roda.ActionCentre
         // a root ending in \ before a closing quote would escape the quote: C:\ goes without quotes (a root has no space)
         private static string DriveArg(string driveRoot) => driveRoot.Substring(0, 2) + "\\";
 
-        /// <summary>Reads gdu's export, [1, 2, {meta}, [{root}, entries...]], where a folder is [ {its line}, entries... ] and a
-        /// file is {its line}. Null when it cannot be read.</summary>
+#if !RODAPE
+        /// <summary>Reads gdu's export (Spoke-Vigil's reader) into folders with their paths. Null when it cannot be read.</summary>
         public static DiskEntry ReadGdu(string json)
         {
-            try
-            {
-                using var doc = JsonDocument.Parse(json ?? "", new JsonDocumentOptions { MaxDepth = 1024 });
-                var r = doc.RootElement;
-                if (r.ValueKind != JsonValueKind.Array || r.GetArrayLength() < 4) return null;
-                var root = r[3];
-                if (root.ValueKind != JsonValueKind.Array || root.GetArrayLength() == 0) return null;
-                string name = Str(root[0], "name") ?? "";
-                return ReadFolder(root, null, name, name);
-            }
-            catch (JsonException)
-            {
-                return null;
-            }
+            var root = GduExport.Read(json ?? "");
+            return root == null ? null : ToEntry(root, null, root.Name);
         }
 
-        private static DiskEntry ReadFolder(JsonElement folder, DiskEntry parent, string name, string path)
+        private static DiskEntry ToEntry(SpaceItem item, DiskEntry parent, string path)
         {
-            var line = folder[0];
-            var entry = new DiskEntry { Name = name, Path = path, IsFolder = true, Parent = parent, Size = Num(line, "gdu_dsize") ?? Num(line, "dsize") ?? 0 };
-            for (int i = 1; i < folder.GetArrayLength(); i++)
-            {
-                var child = folder[i];
-                if (child.ValueKind == JsonValueKind.Array && child.GetArrayLength() > 0)
-                {
-                    string n = Str(child[0], "name") ?? "";
-                    entry.Children.Add(ReadFolder(child, entry, n, System.IO.Path.Combine(path, n)));
-                }
-                else if (child.ValueKind == JsonValueKind.Object)
-                {
-                    string n = Str(child, "name") ?? "";
-                    bool lump = child.TryGetProperty("ianitor_lump", out var l) && l.ValueKind == JsonValueKind.True;
-                    entry.Children.Add(new DiskEntry
-                    {
-                        Name = n,
-                        Path = lump ? path : System.IO.Path.Combine(path, n),
-                        Size = Num(child, "dsize") ?? 0,
-                        IsSmallFiles = lump,
-                        Parent = entry,
-                    });
-                }
-            }
-            entry.Children.Sort((a, b) => b.Size.CompareTo(a.Size));
+            var entry = new DiskEntry { Name = item.Name, Path = path, Size = item.Size, IsFolder = item.Kind == SpaceKind.Folder, IsSmallFiles = item.Kind == SpaceKind.SmallFiles, Parent = parent };
+            foreach (var c in item.Children)
+                entry.Children.Add(ToEntry(c, entry, c.Kind == SpaceKind.SmallFiles ? path : System.IO.Path.Combine(path, c.Name)));
             return entry;
         }
+#endif
 
         /// <summary>A size as people read it: 4.2 GB, 830 MB, 12 KB.</summary>
         public static string Size(long bytes)
@@ -177,8 +147,5 @@ namespace Roda.ActionCentre
 
         private static string Str(JsonElement e, string name) =>
             e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-
-        private static long? Num(JsonElement e, string name) =>
-            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.TryGetInt64(out long n) ? n : null;
     }
 }
