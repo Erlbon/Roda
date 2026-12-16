@@ -141,8 +141,7 @@ namespace Roda.ActionCentre
 
             Refresh();
             IsShown = true;
-            RailPin.Visibility = Visibility.Visible;   // 2951: closed, the time covers the pin's cell
-            Roda.Common.StatusColumn.Set(true, _options.Pinned);   // the menu bar's arrow turns (2795B)
+            Roda.Common.StatusColumn.Set(true, _options.Pinned);
             TimersShownChanged();   // the live cards tick only while the panel shows
             ClockBlockShownChanged();   // so does the big clock; the month view is read again
             StartSlide(opening: true);
@@ -165,7 +164,6 @@ namespace Roda.ActionCentre
             if (!IsShown) return;
             IsShown = false;
             if (_foldChoice.Count > 0) { _foldChoice.Clear(); Refresh(); }
-            RailPin.Visibility = Visibility.Hidden;
             Roda.Common.StatusColumn.Set(false, _options.Pinned);
             TimersShownChanged();   // stops the tick and folds the timers block (2172A)
             ClockBlockShownChanged();
