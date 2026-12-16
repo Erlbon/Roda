@@ -24,10 +24,15 @@ namespace Roda
         private readonly CheckBox _showFine = new CheckBox { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
         private readonly TextBlock _status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
         private readonly Button _keepButton;
+        private readonly Button _turnOffButton;
+        private readonly Button _undoButton;
+        private readonly StartupTurnOffLog _log = StartupTurnOffLog.Default();
         private readonly List<Button> _filters = new List<Button>();
 
         private StartupListResult _result = new StartupListResult();
         private StartupKind? _kind;
+        private bool _showTurnedOff;
+        private string _message = "";
 
         public static void ShowOne()
         {
@@ -48,6 +53,10 @@ namespace Roda
             Title = Text("Startup programs");
             _keepButton = Btn("Keep", KeepSelected);
             _keepButton.IsEnabled = false;
+            _turnOffButton = Btn("Turn off", TurnOffSelected);
+            _undoButton = Btn("Undo", UndoSelected);
+            _turnOffButton.IsEnabled = false;
+            _undoButton.IsEnabled = false;
             Build();
             Reload();
         }
@@ -78,6 +87,7 @@ namespace Roda
             AddFilter(bar, "Scheduled tasks", StartupKind.ScheduledTasks);
             AddFilter(bar, "Browsers", StartupKind.Browsers);
             AddFilter(bar, "Proxy and hosts", StartupKind.ProxyAndHosts);
+            AddTurnedOffFilter(bar);
             bar.Children.Add(_showFine);
             _showFine.Checked += (s, e) => Fill();
             _showFine.Unchecked += (s, e) => Fill();
@@ -85,6 +95,8 @@ namespace Roda
             root.Children.Add(bar);
 
             var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            actions.Children.Add(_turnOffButton);
+            actions.Children.Add(_undoButton);
             actions.Children.Add(_keepButton);
             actions.Children.Add(Btn("Check again", Reload));
             DockPanel.SetDock(actions, Dock.Bottom);
@@ -100,7 +112,7 @@ namespace Roda
             AddColumn(grid, "Where", 260, nameof(Row.Where));
             AddColumn(grid, "Why", 460, nameof(Row.Reason));
             _list.View = grid;
-            _list.SelectionChanged += (s, e) => _keepButton.IsEnabled = _list.SelectedItem is Row r && r.Item.Mark != "Known";
+            _list.SelectionChanged += (s, e) => UpdateButtons();
             root.Children.Add(_list);
 
             SelectFilter(0);
@@ -112,9 +124,25 @@ namespace Roda
         private void AddFilter(Panel bar, string english, StartupKind? kind)
         {
             int index = _filters.Count;
-            var b = Btn(english, () => { _kind = kind; SelectFilter(index); Fill(); });
+            var b = Btn(english, () => { _kind = kind; _showTurnedOff = false; SelectFilter(index); Fill(); });
             _filters.Add(b);
             bar.Children.Add(b);
+        }
+
+        private void AddTurnedOffFilter(Panel bar)
+        {
+            int index = _filters.Count;
+            var b = Btn("Turned off", () => { _showTurnedOff = true; SelectFilter(index); Fill(); });
+            _filters.Add(b);
+            bar.Children.Add(b);
+        }
+
+        private void UpdateButtons()
+        {
+            var r = _list.SelectedItem as Row;
+            _keepButton.IsEnabled = r != null && r.Turned == null && r.Item.Mark != "Known";
+            _turnOffButton.IsEnabled = r != null && r.Turned == null && StartupTurnOff.CanTurnOff(r.Item);
+            _undoButton.IsEnabled = r?.Turned != null;
         }
 
         private void SelectFilter(int index)
@@ -140,12 +168,19 @@ namespace Roda
 
         private void Fill()
         {
+            if (_showTurnedOff)
+            {
+                _list.ItemsSource = _log.Items.Select(t => new Row(t)).ToList();
+                _status.Text = _message;
+                UpdateButtons();
+                return;
+            }
             var inKind = _result.Items.Where(i => _kind == null || i.Kind == _kind).ToList();
             int fine = inKind.Count(i => i.LooksFine);
             _showFine.Content = Text("Show \"Looks fine\" too") + " (" + fine + ")";
             _list.ItemsSource = inKind.Where(i => _showFine.IsChecked == true || !i.LooksFine).Select(i => new Row(i)).ToList();
-            var notes = string.Join(" ", _result.Notes);
-            _status.Text = notes;
+            _status.Text = (_message + " " + string.Join(" ", _result.Notes)).Trim();
+            UpdateButtons();
         }
 
         private void KeepSelected()
@@ -155,11 +190,38 @@ namespace Roda
             Reload();
         }
 
+        private void TurnOffSelected()
+        {
+            if (!(_list.SelectedItem is Row r)) return;
+            if (StartupTurnOff.IsRiskyDriver(r.Item) &&
+                MessageBox.Show(this, Text("This is a driver that starts when Windows starts. Turning it off can stop Windows from starting. Turn it off anyway?"),
+                    Text("Turn off"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                return;
+            string error = StartupTurnOff.TurnOff(r.Item, _log, StartupQuarantine.QuarantineFolder);
+            _message = error != null ? Text(error) : Text("Turned off:") + " " + r.Item.Name + ". " + Text("You can undo it under \"Turned off\".");
+            Reload();
+        }
+
+        private void UndoSelected()
+        {
+            if (!(_list.SelectedItem is Row r) || r.Turned == null) return;
+            string error = StartupTurnOff.Undo(r.Turned, _log);
+            _message = error != null ? Text(error) : Text("Put back:") + " " + r.Turned.Title + ".";
+            Reload();
+        }
+
         private sealed class Row
         {
             public Row(StartupListItem item) { Item = item; }
+            public Row(TurnedOff turned)
+            {
+                Turned = turned;
+                Item = new StartupListItem { Id = turned.Id, Mark = "Known", Name = turned.Title, Where = turned.Where,
+                    Reason = AutoTranslate.Text("Turned off on") + " " + turned.When.ToString("d MMM yyyy HH:mm") };
+            }
             public StartupListItem Item { get; }
-            public string MarkText => AutoTranslate.Text(Item.Mark == "Suspicious" ? "Suspicious" : Item.Mark == "LookAtThis" ? "Look at this" : Item.Mark == "Known" ? "Kept" : "Looks fine");
+            public TurnedOff Turned { get; }
+            public string MarkText => Turned != null ? AutoTranslate.Text("Turned off") : AutoTranslate.Text(Item.Mark == "Suspicious" ? "Suspicious" : Item.Mark == "LookAtThis" ? "Look at this" : Item.Mark == "Known" ? "Kept" : "Looks fine");
             public string Name => Item.Name;
             public string Where => Item.Where;
             public string Reason => Item.Reason;

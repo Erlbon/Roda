@@ -25,6 +25,10 @@ namespace Roda.ActionCentre
         public string Where { get; init; }
         public string Reason { get; init; }
         public bool ChangedSinceKept { get; init; }
+        /// <summary>Vigil's key for switching the entry off (3222B): run-value, startup-file, service or task; null when there is none.</summary>
+        public string OffKind { get; init; }
+        public string OffWhere { get; init; }
+        public string OffName { get; init; }
 
         public bool LooksFine => Mark == "LooksFine" || Mark == "Known";
         public int Rank => Mark == "Suspicious" ? 0 : Mark == "LookAtThis" ? 1 : Mark == "LooksFine" ? 2 : 3;
@@ -126,6 +130,9 @@ namespace Roda.ActionCentre
                     Where = f.Where ?? "",
                     Reason = changed ? AutoTranslate.Text("Changed since you kept it.") + " " + f.Reason : f.Reason,
                     ChangedSinceKept = changed,
+                    OffKind = f.Off?.Kind,
+                    OffWhere = f.Off?.Where,
+                    OffName = f.Off?.Name,
                 };
             }).OrderBy(i => i.Rank).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
             return new StartupListResult { Items = items, Notes = first.Notes.ToList() };

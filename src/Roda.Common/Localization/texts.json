@@ -1416,6 +1416,15 @@
  },
  "nb_NO": {
   "Browsers": "Nettlesere",
+  "Put back:": "Satt tilbake:",
+  "That service is no longer there.": "Den tjenesten finnes ikke lenger.",
+  "This is a driver that starts when Windows starts. Turning it off can stop Windows from starting. Turn it off anyway?": "Dette er en driver som starter når Windows starter. Hvis du slår den av, kan Windows slutte å starte. Slå den av likevel?",
+  "This kind of entry cannot be turned off from here yet.": "Denne typen oppføring kan ikke slås av herfra ennå.",
+  "This needs administrator rights. Start Roda as administrator to turn it off.": "Dette krever administratorrettigheter. Start Roda som administrator for å slå det av.",
+  "Turned off": "Slått av",
+  "Turned off on": "Slått av",
+  "Turned off:": "Slått av:",
+  "You can undo it under \"Turned off\".": "Du kan angre det under «Slått av».",
   "Changed since you kept it.": "Endret siden du beholdt den.",
   "Check this PC: only startup items to look at": "Sjekk denne PC-en: bare oppstartspunkter å se på",
   "Open the list": "Åpne listen",
@@ -6479,6 +6488,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+  "Known": "a mark's name in code, shown as \"Kept\"",
   " starts by itself": "Vigil's title suffix, cut off in the Startup list; never shown",
   "Garrio.": "the start of the engine's pipe name (not shown)",
   "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 2.5v2.5 M12 19v2.5 M2.5 12H5 M19 12h2.5 M5.3 5.3l1.8 1.8 M16.9 16.9l1.8 1.8 M5.3 18.7l1.8-1.8 M16.9 7.1l1.8-1.8": "icon outline (drawing data, not prose)",
