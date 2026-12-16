@@ -1,17 +1,24 @@
 # Roda as a full Windows 11 shell: gap analysis
 
 Written 9 Dec 2026 (main at 188de93, after PR #26). Rows marked "13 Dec" were tried with Roda as the logon shell in
-a Windows 11 VM (main at bb00219f); the others still come from the code and `ROADMAP.md`, where card numbers point.
+a Windows 11 VM (main at bb00219f). Rows marked "16 Dec" were re-checked against the code on main at a8183972 (about
+830 commits later); card numbers point into `ROADMAP.md`, whose status columns were last audited 11 Dec, so the code
+decided each row.
 Not tried on 13 Dec: safely remove hardware, AutoPlay, gestures, a second screen or a resolution change, PowerToys,
 dead tray icons, sign-out and restart, Shift at sign-in.
 
-**Summary.** Of 109 shell jobs, Roda has 40, has 15 in part, misses 50, and 4 are still untried. The largest risks
-seen on 13 Dec: Win shortcuts opening the Programs menu, no fallback to Explorer from a crash loop, the Settings
-app, and other programs' toasts.
+**Summary (16 Dec).** Of 109 shell jobs, Roda has 49, has 25 in part, misses 31, and 4 are
+still untried (9 Dec: 40, 15, 50 and 4). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
+from a crash loop, the Settings app, other programs' toasts) are partly answered in code: the first two have fixes that
+no VM has seen yet, the last two have none.
+
+**The code cannot settle everything.** A row marked "VM re-test" had its status from the 13 Dec VM run, and code since
+then targets it, but only a second VM round can show it works. Of the rows still marked Missing, the Explorer-hosted
+ones (Win+X, Task View, Snap, Win+., the touch keyboard, other programs' toasts) have no fix at all.
 
 Status words:
 - **Has**: built in Roda (or in Cairo/ManagedShell code Roda carries).
-- **Part**: built, with a named part missing.
+- **Part**: built, with a named part missing, or built but not yet tried live.
 - **Missing**: not built; the card says whether it is decided.
 - **Untested**: Windows' own feature, which may or may not work with Roda as the shell.
 - **Explorer-hosted**: a Windows feature that lives in explorer.exe or a host it starts. Roda must replace it, start
@@ -22,58 +29,58 @@ Status words:
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
 | Be the logon shell (Winlogon `Shell`), switch back | Has | `ShellSwitch.cs` | - |
-| Run the Run/RunOnce keys and Startup folders | Part | ManagedShell `StartupRunner`. 13 Dec: Edge's Run entry ran; Windows Security's tray program (machine Run key) was not running after sign-in | - |
+| Run the Run/RunOnce keys and Startup folders | Part | ManagedShell `StartupRunner`. 13 Dec: Edge's Run entry ran; Windows Security's tray program (machine Run key) was not running after sign-in. 16 Dec: no fix for that in the code; the Startup list window (PRs #319-#329) shows and turns off entries, it does not start them. VM re-test | - |
 | Signal "shell ready" to Windows | Has | `ShellHelper.SetShellReadyEvent` | - |
-| Restart after a crash, fall back to Explorer | Part | `Watchdog.cs`; Shift at sign-in starts Explorer (not retried). 13 Dec: two kills 12 s apart did not start Explorer and the watchdog logged nothing; Windows' own restart (`AutoRestartShell`) seems to get there first | 482 |
-| Replace a bar that hangs (not crashed) | Missing | Decided | 934 |
-| Broadcast `TaskbarCreated` so tray icons come back | Has | ManagedShell notification area | - |
+| Restart after a crash, fall back to Explorer | Part | `Watchdog.cs` is now a ladder: restart, safe mode, then a rescue panel (`RescuePanel.cs`), then Explorer; a crash is also counted when Windows restarts Roda first (63c65e36), which fits the 13 Dec symptom (two kills 12 s apart, no Explorer). Shift at sign-in starts Explorer (not retried). Not tried in a VM since | 482 |
+| Replace a bar that hangs (not crashed) | Part | Built 14 Dec: `Watchdog.cs` probes Roda's windows and ends the whole Roda after a silent limit, so the ladder takes over. It does not replace one bar alone. Not tried live | 934 |
+| Broadcast `TaskbarCreated` so tray icons come back | Has | ManagedShell notification area (not re-read 16 Dec) | - |
 | Lock, sign out, sleep, hibernate, restart, shut down | Has | System menu, ManagedShell `PowerHelper`/`ShellHelper` | 483 |
 | Switch user | Missing | Decided | 885 |
-| Alt+F4 on the desktop opens Shut down | Missing | Decided | 901 |
+| Alt+F4 on the desktop opens Shut down | Part | Code is there (`Desktop.xaml.cs`, from Cairo); untested, so one box on every press is not shown | 901 |
 | Ctrl+Alt+Del screen, UAC prompts | Has | Windows' own (Winlogon, consent.exe); not the shell's job | - |
-| Start-up speed | Part | Ready in 9.6 s (PR #29, open); not measured on a real desktop | 498 |
+| Start-up speed | Part | "Start faster at sign-in" and a loading wheel built (1b624923, 11 Dec); not measured on a real desktop | 498 |
 
 ## 2. Start menu and launching
 
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
 | All programs, desktop and Store apps | Has | Programs menu, AppGrabber, freedesktop categories | 485, 2370C-2389A |
-| Hide, uninstall, reorder | Has | Edit mode (PR #26) | 2383A-2389A |
-| Pinned programs | Has | App bar pins | 3i |
-| Most used / recent programs first | Missing | Decided | 878 |
-| Word-start and loose matching | Missing | Decided (port PowerToys Run's matcher) | 879, 880 |
-| MSI-advertised and shell-item shortcuts | Missing | Decided; such programs can be absent today | 883 |
+| Hide, uninstall, reorder | Has | Edit mode (PR #26), "Uninstall..." in the right-click menu | 2383A-2389A |
+| Pinned programs | Has | App bar pins; taskbar and desktop icons also sit on top of the menu | 3i |
+| Most used / recent programs first | Missing | Decided; the menu sorts by name only | 878 |
+| Word-start and loose matching | Part | The box search (Alt+Space, menu-bar box) needs every typed word to appear as a substring. No word-start or loose matching, and the Programs menu search is still one plain substring | 879, 880 |
+| MSI-advertised and shell-item shortcuts | Missing | Decided; such programs can be absent today (`AppGrabberService` reads the shortcut's path only) | 883 |
 | App Paths and PATH programs | Missing | Later | 882 |
-| Explorer's right-click menu on entries | Missing | Later | 884 |
-| Win key opens the menu | Part | `MenuBarHotKeyService.cs`. 13 Dec: opens when Win goes down, so a Win shortcut nothing else handles opens the Programs menu and types its letter there; the menu is also in Win+Shift+S captures | - |
+| Explorer's right-click menu on entries | Missing | Later; the Programs menu has its own menu | 884 |
+| Win key opens the menu | Part | `MenuBarHotKeyService.cs`. 13 Dec: opened when Win went down, so a Win shortcut nothing else handled opened the Programs menu. 13 Dec fix (759b74cb): the menu now opens on a tap of Win (HSHELL_TASKMAN) and on Ctrl+Esc. Not seen in a VM since, nor in Win+Shift+S captures. VM re-test | - |
 | Win+R Run dialog | Has | `ShowRunDialogCommand.cs` (Windows' own dialog) | - |
-| Win+X power-user menu | Missing ⚠ | Explorer-hosted; not decided. 13 Dec: opens the Programs menu | - |
+| Win+X power-user menu | Missing ⚠ | Explorer-hosted; not decided. The key is now held with no action (759b74cb), so it should no longer open the Programs menu; no menu is built. VM re-test | - |
 | Jump lists (recent files, tasks) | Missing | Later | 930 |
-| Recommended programs to install | Missing | Later (Pinget) | - |
+| Recommended programs to install | Has | "Install programs" window: a list of 77 programs, installed through Spoke-Capio (Chocolatey); the Programs menu itself offers it (902cec4c, 248d6972). Not tried live | - |
 
 ## 3. Search
 
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
-| Find files | Has | RodaFind, RodaSearchHost, menu-bar box, Win+S | 4c |
+| Find files | Has | RodaFind, RodaSearchHost (now the Spoke-Indago part, not read 16 Dec), menu-bar box, Win+S | 4c |
 | Find programs by typing | Has | Programs menu | 485 |
-| Find Settings pages by name | Missing | Decided, after the VM round | 881 |
-| Sums, commands, open windows by typing | Missing | Decided | 911, 912, 913 |
-| Web results | Missing | Not wanted so far | - |
+| Find Settings pages by name | Part | The Settings menu has a search line. The Programs menu and the Alt+Space search do not reach the pages | 881 |
+| Sums, commands, open windows by typing | Part | In the box and Alt+Space search only: sums, switch to a window by name, and commands for the clock (timer, stopwatch), volume, brightness, airplane, Wi-Fi, Bluetooth and dark mode. Not there: lock, sleep, sign out, restart, shut down, empty Recycle Bin | 911, 912, 913 |
+| Web results | Has | A Bing row, last in the box search (5e619e5e, 11 Dec); not shown for sums and clock commands. "Not wanted so far" no longer holds | - |
 
 ## 4. Taskbar
 
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
-| One button per window, state, close | Has | RodaBar, plus own EnumWindows sweep | - |
+| One button per window, state, close | Has | RodaBar, plus own EnumWindows sweep; a "flat entries" option (PR #334). The button's menu has no End task | - |
 | Not-responding and attention states | Has | `IsHungAppWindow`, HSHELL_FLASH | - |
 | Bar on every screen, windows per screen | Has | ManagedShell 0.0.374 | 491, 907 |
-| Reserve screen space (app bar) | Has | ManagedShell app bar | - |
-| Show desktop | Has | RodaBar, Win+D | 499 |
+| Reserve screen space (app bar) | Has | ManagedShell app bar (not re-read 16 Dec) | - |
+| Show desktop | Has | RodaBar, Win+D; a right-click on the button minimises only that screen's windows (659c72f9) | 499, 876 |
 | Window switcher | Has | RodaBar Switch, Window list | - |
 | Auto-hide | Missing | Decided; also "hide only when needed" | 867, 933 |
 | Group by program | Part | App bar groups by program; RodaBar does not | 3i |
-| Middle-click new copy, Ctrl+Shift as admin | Missing | Decided | 868 |
+| Middle-click new copy, Ctrl+Shift as admin | Part | Ctrl+Shift+click as administrator and a menu line "Start a new copy as administrator" built (3c50ce72). Middle-click has no handler; its Settings choice is hidden until it is wired | 868 |
 | Drag a file over a button | Missing | Decided | 869 |
 | Progress strip and overlay badge (`ITaskbarList3`) | Missing | Decided, "soon" | 870 |
 | End task, Move, Size on a button | Missing | Decided | 871 |
@@ -82,30 +89,30 @@ Status words:
 | Minimise animation into the button | Missing | Decided | 872 |
 | Win+1..9 | Missing | Decided | 903 |
 | Mouse wheel on buttons | Missing | Later | 875 |
-| Re-initialise after Explorer restarts | Missing | Decided | 877 |
+| Re-initialise after Explorer restarts | Part | Bars reopen on `TaskbarCreated` (Cairo code) and the virtual-desktop service reconnects (a30ee358). Re-reading the window list and shell flags is not built. VM re-test | 877 |
 
 ## 5. Notification area and system items
 
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
-| Host other programs' tray icons | Has | ManagedShell; `SystemTray.xaml.cs`. 13 Dec: the Windows Security icon showed only after Roda had been restarted | - |
+| Host other programs' tray icons | Has | ManagedShell; `SystemTray.xaml.cs`, now on the status panel rail. 13 Dec: the Windows Security icon showed only after Roda had been restarted; no fix seen. VM re-test | - |
 | Overflow and hidden icons | Has | `SystemTray.xaml` | - |
 | Own icon order, dead icons removed | Missing | Decided | 874 |
-| Clock, calendar, world clocks | Has | `Roda.Clock`, clock menu | 1909B-1922A |
-| Task list by the calendar | Missing | Decided 9 Dec | 3w |
-| Clock menu tidy-up | Missing | Decided 8 Dec (PR #30), not built | 2420B-2426B |
-| Network | Has | Network item, repair, internet check | 486 |
-| Tailscale and headscale | Missing | Decided 9 Dec; not part of Windows' shell, but in Roda's network item | 3w |
+| Clock, calendar, world clocks | Has | `Roda.Clock`, now in the status panel; a clock window (card 3100, 16 Dec) | 1909B-1922A, 3100 |
+| Task list by the calendar | Has | `ClockTasks.cs` (a `tasks.md` checklist), `PanelWindow.Tasks.cs` | 3w |
+| Clock menu tidy-up | Part | The clock moved into the status panel; a left click on the time gives "Roda clock" or "Windows' date and time". Whether the lines in 2420B-2426B are met was not clear from the code | 2420B-2426B |
+| Network | Has | Network item, repair, internet check; an airplane row and a Wi-Fi scanner | 486 |
+| Tailscale and headscale | Part | `Tailscale.cs` reads the peer list in the Machines panel. The network item does not show Tailscale; no connect, sign-in or headscale code found | 3w |
 | Volume, mute, wheel | Has | `VolumePanelItem.cs` | 1761 |
-| Per-program volume, output device | Missing | Decided | 887 |
-| Volume events instead of polling | Missing | Decided | 888 |
-| Battery | Has | `BatteryItem.cs` | 1761 |
-| Wireless device batteries | Missing | Decided | 935 |
-| Bluetooth | Missing | Decided: on/off and paired devices; slot exists, no control (`BarObjects.cs`) | 2362A |
-| Brightness | Missing | Decided: a slider per screen, DDC/CI for external ones; slot exists, no control | 2362A |
-| Keyboard layout | Part | Wrong in Teams, WebView2, new Notepad | 897 |
+| Per-program volume, output device | Has | `AudioService.cs` (per-app audio sessions, default speaker); PR #106 per the roadmap | 887 |
+| Volume events instead of polling | Has | `AudioService.cs` registers endpoint and control-change callbacks | 888 |
+| Battery | Has | `BatteryItem.cs`, redrawn 15-16 Dec | 1761 |
+| Wireless device batteries | Part | `BluetoothBatteries.cs`, `LogitechDevices.cs`, a ring per mouse or keyboard. No headsets found | 935 |
+| Bluetooth | Part | PR #281, `BluetoothFlyout`: radio on/off and connected devices with battery. No pairing, no connecting to paired devices | 2362A |
+| Brightness | Has | PR #282, `BrightnessFlyout.cs`: a slider per screen, WMI for built-in and DDC/CI for external screens | 2362A |
+| Keyboard layout | Part | Wrong in Teams, WebView2, new Notepad (13 Dec); no fix seen | 897 |
 | Mic, camera, location in use | Missing | Decided | 935, 1926B |
-| Safely remove hardware | Untested ⚠ | Comes as a tray icon; on the VM list | 902 |
+| Safely remove hardware | Untested ⚠ | Comes as a tray icon; no Roda code; on the VM list | 902 |
 | AutoPlay on a new drive | Untested ⚠ | Shell Hardware Detection service starts it; Explorer shows it | - |
 
 ## 6. Quick Settings and flyouts
@@ -115,24 +122,24 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
 | Wi-Fi on/off | Has | Network item | 486 |
-| Airplane mode | Missing | Not decided | - |
-| Bluetooth on/off | Missing | Decided | 2362A |
-| Battery saver, power mode | Missing | Not decided | - |
+| Airplane mode | Has | PR #285: a switch in the Wi-Fi flyout (`QuickSettings.cs`); Windows' own page opens if Windows refuses | - |
+| Bluetooth on/off | Has | PR #281 | 2362A |
+| Battery saver, power mode | Missing | Not decided; only a Settings link | - |
 | Night light | Missing | Only a Settings link | - |
-| Mobile hotspot | Missing | Not decided | - |
-| Accessibility toggles | Missing | Not decided | - |
-| Cast (Win+K), project (Win+P) | Has | Windows' own panels open (13 Dec) | 902 |
+| Mobile hotspot | Missing | Not decided; only a Settings link | - |
+| Accessibility toggles | Missing | Not decided; only a Settings link | - |
+| Cast (Win+K), project (Win+P) | Has | Windows' own panels open (13 Dec); Roda registers neither key | 902 |
 | Media controls (now playing) | Part | `MediaSessions.cs` on the media desktop only | 3m |
 | Volume and brightness pop-up on the keys | Untested ⚠ | Explorer draws it. 13 Dec: volume up showed nothing, but Roda's volume button was greyed, so not conclusive | 902 |
-| Windows' own Quick Settings panel | Has | Opens with Win+A and `ms-availablenetworks:` (13 Dec) | 890 |
+| Windows' own Quick Settings panel | Has | Opens with Win+A and `ms-availablenetworks:` (13 Dec); no Roda code | 890 |
 
 ## 7. Notifications
 
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
-| Roda's own alerts, history, urgent toast | Has | Action centre, `AlertCenter.cs`, `ToastWindow.cs` | 3f, 1774 |
-| Do not disturb, full-screen quiet | Part | `DndPolicy.cs`; switch on the clock not built | 894 |
-| Other programs' toasts on screen | Missing ⚠ | Explorer-hosted. 13 Dec: a test toast opened no window and did not reach Roda's alerts | 487 |
+| Roda's own alerts, history, urgent toast | Has | Action centre, `AlertCenter.cs`, `ToastWindow.cs`; a rail bell with four levels (840e108b) | 3f, 1774 |
+| Do not disturb, full-screen quiet | Has | `DndPolicy.cs` (manual, full-screen, Presenting); the switch is the rail bell: Full Alert, Quiet Alert, Do not disturb, Presentation Mode. It is not on the clock | 894, 3055A |
+| Other programs' toasts on screen | Missing ⚠ | Explorer-hosted. 13 Dec: a test toast opened no window and did not reach Roda's alerts. No `UserNotificationListener` code in `src` | 487 |
 | Other programs' notification history | Missing ⚠ | As above | 487 |
 | Permission to read notifications | Has | Windows answers "Allowed" with Roda as the shell (13 Dec) | 902 |
 
@@ -141,34 +148,34 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
 | Desktop icons, keys, drag and drop | Has | `Roda.DynamicDesktop` | 493 |
-| Right-click menus, New menu, file operations | Has | ManagedShell `ShellItemContextMenu`, `ShellNewMenu`, `FileOperationWorker` | - |
-| Wallpaper, per screen, slideshow | Has | Wheel wallpapers, info stamp | 3p, 3s |
-| Recycle Bin | Part | In the menu bar; no desktop icon | 900 |
+| Right-click menus, New menu, file operations | Has | ManagedShell `ShellItemContextMenu`, `ShellNewMenu`, `FileOperationWorker` (not re-read 16 Dec) | - |
+| Wallpaper, per screen, slideshow | Part | Wheel wallpapers (set on every screen) and the info stamp. A picture of its own per screen, or a slideshow, was not found in `WheelWallpaperService.cs` | 3p, 3s |
+| Recycle Bin | Missing | The Files menu dropped the bin (31efb818). Delete sends to the bin, but there is no desktop icon, Open or Empty | 900 |
 | "File in use" with End task | Missing | Decided | 918 |
-| Show desktop per screen | Missing | Later | 876 |
+| Show desktop per screen | Has | Right-click on the Show desktop button (659c72f9) | 876 |
 
 ## 9. Windows and desktops
 
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
-| Alt+Tab | Part ⚠ | 13 Dec: switches windows, but draws no switcher | 902 |
-| Task View (Win+Tab) | Missing ⚠ | 13 Dec: Win+Tab opens the Programs menu. Roda's own command (`TaskViewCommand.cs`) not tried | 484 |
-| Snap layouts, Win+arrows | Missing ⚠ | 13 Dec: Win+Left and Win+Z open the Programs menu; nothing snaps | 902 |
-| Virtual desktops | Part ⚠ | `Roda.VirtualDesktops`; registry fallback. 13 Dec: Win+Ctrl+D opens the Programs menu and makes no desktop; Roda's own switching not tried | 494 |
+| Alt+Tab | Part ⚠ | 13 Dec: switches windows, but draws no switcher. No Alt+Tab code in Roda. VM re-test | 902 |
+| Task View (Win+Tab) | Missing ⚠ | 13 Dec: Win+Tab opened the Programs menu; the key is now held with no action (759b74cb). `TaskViewCommand.cs` is not offered when Roda is the shell. VM re-test | 484 |
+| Snap layouts, Win+arrows | Missing ⚠ | 13 Dec: Win+Left and Win+Z opened the Programs menu; nothing snapped. The keys are now held with no action; nothing snaps. VM re-test | 902 |
+| Virtual desktops | Part ⚠ | `Roda.VirtualDesktops`; registry fallback; as the shell there are no desktops (1862C), reach is None. 14 Dec: read off the UI thread and full control back after an Explorer restart (a30ee358). Roda's own switching not tried. VM re-test | 494 |
 | Feature desktops, Machines menu | Has | Roda's own | 3l-3n |
 
 ## 10. Keys, input and accessibility
 
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
-| Win, Win+D, E, R, S, I, Pause | Has | `ShellHotKeyService.cs`. 13 Dec: D, E and R work, I opens Control Panel, S opens the Programs menu; Pause not tried | 499 |
-| Which Win shortcuts Windows still handles | Has | Known (13 Dec): Windows answers A, K and P; Roda answers V, D, E, R, I, S and Shift+S; nothing answers X, Tab, Left, Z, N, period or Ctrl+D | 488 |
-| Clipboard history (Win+V) | Has | Roda's own history opens (13 Dec) | 902 |
-| Emoji panel (Win+.) | Missing ⚠ | 13 Dec: opens the Programs menu | - |
-| Screen grab (Win+Shift+S) | Has | Roda's screen grabber | 3d |
+| Win, Win+D, E, R, S, I, Pause | Has | `ShellHotKeyService.cs`. 13 Dec: D, E and R worked, I opened Control Panel, S opened the Programs menu; Pause not tried. Win alone and Ctrl+Esc now come through HSHELL_TASKMAN (759b74cb). VM re-test | 499 |
+| Which Win shortcuts Windows still handles | Has | Known (13 Dec): Windows answers A, K and P; Roda answers V, D, E, R, I, S and Shift+S. Since then Roda also holds X, Z, N, Tab, the four arrows and period with no action, so nothing answers them. VM re-test | 488 |
+| Clipboard history (Win+V) | Has | Roda's own history (`Roda.Clipboard`, `MenuExtraHotKeyService.cs`); opened in the 13 Dec VM | 902 |
+| Emoji panel (Win+.) | Missing ⚠ | 13 Dec: opened the Programs menu. The key is now held with no action; no panel. VM re-test | - |
+| Screen grab (Win+Shift+S) | Has | Roda's screen grabber; Win+Shift+T is a text extractor | 3d |
 | Touch keyboard | Missing ⚠ | Explorer's tray button starts it; nothing in Roda. 13 Dec: starting TabTip opened no window the test could see | - |
 | Touch and touchpad gestures | Untested ⚠ | Three- and four-finger gestures are Explorer's | - |
-| Screen reader names on Roda's own controls | Part | A few `AutomationProperties` only | - |
+| Screen reader names on Roda's own controls | Part | `AccessibleNames.cs` names drawing-only buttons and menu headers from their tooltips (cb13e285). Not tried with a screen reader | - |
 | Narrator, Magnifier keys | Has | Windows' own | - |
 
 ## 11. Look and settings
@@ -177,29 +184,42 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | --- | --- | --- | --- |
 | Light and dark mode | Has | `WindowsMode.cs`, theme service | - |
 | Roda's own themes | Has | | 3o |
-| Windows' accent colour | Part | Read, not used as the highlight | 1882B |
+| Windows' accent colour | Part | Read (`WindowsThemeColorManager.GetAccent`), not used as the highlight | 1882B |
 | Screen added, removed, DPI changed | Part | Handled; the .NET 10 fix untested with a screen change | 908 |
-| Settings app (ms-settings) | Missing ⚠ | 13 Dec: `ms-settings:` and `ms-actioncenter:` links fail with error 0x80040900; classic Control Panel works | 484 |
-| Windows Update, Display links | Has | Windows tools strip | 1778 |
-| Roda's own updates | Part | Update page in `claude/update-buttons`, not merged | 490, 500 |
+| Settings app (ms-settings) | Missing ⚠ | 13 Dec: `ms-settings:` and `ms-actioncenter:` links failed with error 0x80040900; classic Control Panel worked. 16 Dec: no fix for the error. The Settings menu greys the Windows pages in shell mode and says why (2049A). VM re-test | 484 |
+| Windows Update, Display links | Part | Pages in the Settings menu (`WindowsSettingsPages.cs`) and a default pin for Windows Update; greyed in shell mode because `ms-settings:` fails. The old "Windows tools strip" is gone | 1778 |
+| Roda's own updates | Has | `SettingsUpdatesPanel.cs` (Check now, Update now, Go back, Update all), `RodaUpdater.cs`, a daily check; PR #19 is in main. The installer end to end was not tried | 490, 500 |
 
 ## The Explorer-hosted list
 
-These 17 jobs decide how much of Windows 11 still works with Roda as the shell. For each, the VM round answers one
-question: does it work, does it work after Roda starts its host, or must Roda build it?
+These 14 jobs, marked ⚠ in the tables, decide how much of Windows 11 still works with Roda as the shell. For each, the
+VM round answers one question: does it work, does it work after Roda starts its host, or must Roda build it?
 
-Win+X menu, safely remove hardware, AutoPlay, Cast and Project, the volume/brightness pop-up, Windows' Quick
-Settings and its panels (890), other programs' toasts, their history, Alt+Tab, Task View, Snap, virtual desktops,
-Win+V, Win+., the touch keyboard, touch gestures, and the Settings app.
+Win+X menu, safely remove hardware, AutoPlay, the volume/brightness pop-up, other programs' toasts, their history,
+Alt+Tab, Task View, Snap, virtual desktops, Win+., the touch keyboard, touch gestures, and the Settings app.
+
+Two more worked in the 13 Dec VM through Windows' own panels, so they are Has: Cast and Project, and Quick Settings
+(890). Win+V left the list on 13 Dec, when Roda's own clipboard history opened.
+
+## Built since 9 Dec with no row above
+
+Not a gap, but the document did not know about them: Win alone and Ctrl+Esc through HSHELL_TASKMAN, the "hold with no
+action" list for Windows shortcuts, Win+Shift+T text extractor, a CPU and RAM meter, a mouse and keyboard device item,
+the Light/dark and Presenting items, a Wi-Fi scanner window and the location-block handling, search-box commands for
+volume, brightness and the radios, timers and a stopwatch, the Machines panel, keep-on-top pins on title bars, and the
+hiding of Windows' duplicate volume, network and battery tray icons (7105fb49).
 
 ## Order to close the gaps
 
-1. **The VM round** (`vm-shell-test.md`, scripts in `dev/vm-shell-test`). Roda as the logon shell, with cards 890,
-   902 and 915 plus Win+. and touch keyboard added. It turns every ⚠ row into Has, Part or Missing.
-2. **Whatever the VM round finds broken** among Settings, notifications (487), Snap and virtual desktops: these are
-   daily needs.
-3. **Small taskbar ports from RetroBar (Apache):** 877, 868, 869, 871, 903, then auto-hide 867.
-4. **Daily-use gaps:** 870 progress and badge, 878 and 879 for the Programs menu, 885 Switch user, 901 Alt+F4,
-   900 desktop Recycle Bin, 897 keyboard layout.
-5. **Quick Settings:** Bluetooth and brightness are decided (2362A) and wait for a build; airplane mode, battery
-   saver, night light and mobile hotspot have no card yet and need Erlend's decision first.
+1. **A second VM round** (`vm-shell-test.md`, scripts in `dev/vm-shell-test`). Re-test every row marked "VM re-test",
+   and try what 13 Dec did not reach: safely remove hardware, AutoPlay, gestures, a screen change, dead tray icons,
+   sign-out and restart, Shift at sign-in.
+2. **What is still Missing and daily:** the Settings app (484; no fix yet), other programs' toasts (487), Snap and
+   Task View (the keys are held but nothing answers).
+3. **Small taskbar ports from RetroBar (Apache):** finish 877 and 868 (middle-click), then 869, 871, 903, then
+   auto-hide 867.
+4. **Daily-use gaps:** 870 progress and badge, 878 and 879 for the Programs menu, 885 Switch user, 901 Alt+F4 (test
+   it), 900 desktop Recycle Bin, 897 keyboard layout.
+5. **Quick Settings:** Bluetooth, brightness and airplane mode are built; battery saver, night light, mobile
+   hotspot and the accessibility toggles have no card yet, so they need Erlend's decision first. Bluetooth
+   pairing is the open part of 2362A.
