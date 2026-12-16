@@ -25,6 +25,9 @@
 //         "data": "data:Spoke-Vigil",      optional: its settings and data, taken only with the tick (2630A)
 //         "licence": "...", "neededBy": "...", optional, for the row's short page (2621A)
 //         "minRoda": "0.4.770", "maxRoda": "0.9.0",    optional: which Roda versions it fits (2623B)
+//         "setup": "{AppId}",              optional: the release file is the part's own Inno Setup program (Dossier): Roda
+//                                          runs it silently into the folder, and has its uninstaller take it away; the
+//                                          AppId finds a copy its own setup put elsewhere (16 Dec 2026)
 //         "signer": "Example Signer" } optional: the name on the certificate its .exe and .dll files must be signed
 //                                          with; switches the signature check on for this part (2627A 2675A)
 //     ] }
@@ -63,6 +66,9 @@ namespace Roda.Common.Spokes
         public Version MaxRoda { get; init; }
         /// <summary>2675A: the name on the certificate the part's .exe and .dll files must carry; null = no signature check.</summary>
         public string Signer { get; init; }
+        /// <summary>The Inno Setup AppId (with its braces) of a part whose release file is its own setup program, which Roda
+        /// runs silently into the part's folder; null for a part that is a zip.</summary>
+        public string Setup { get; init; }
 
         /// <summary>True when the manager fetches it (not built in).</summary>
         public bool IsSeparate => Kind != PartKind.BuiltIn;
@@ -180,10 +186,13 @@ namespace Roda.Common.Spokes
                 MinRoda = UpdateRules.ParseVersion(Str(p, "minRoda")),
                 MaxRoda = UpdateRules.ParseVersion(Str(p, "maxRoda")),
                 Signer = Str(p, "signer")?.Trim(),
+                Setup = Str(p, "setup")?.Trim(),
             };
             if (!e.IsSeparate) return e;
             // a part the manager fetches must say from where, what and to where, all within the rules
-            if (e.Repository == null || string.IsNullOrWhiteSpace(e.Asset) || !e.Asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return null;
+            if (e.Repository == null || string.IsNullOrWhiteSpace(e.Asset)) return null;
+            if (e.Setup == null ? !e.Asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+                                : !(e.Asset.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && PartFiles.SetupIdOk(e.Setup))) return null;
             if (!FolderTokenOk(e.Folder, data: false)) return null;
             if (e.Data != null && !FolderTokenOk(e.Data, data: true)) return null;
             if (string.IsNullOrWhiteSpace(e.Check) || e.Check != Path.GetFileName(e.Check)) return null;

@@ -106,6 +106,28 @@ namespace Roda.Settings.Tests
 
         private const string Wallpapers = "{\"id\":\"wallpapers\",\"name\":\"Roda's wallpapers\",\"kind\":\"roda\",\"repository\":\"Erlbon/Roda\",\"asset\":\"Roda-wallpapers*.zip\",\"folder\":\"roda:Wallpapers\",\"check\":\"wallpapers.json\"}";
 
+        private static string SetupPart(string asset, string setup) =>
+            "{\"id\":\"dossier\",\"name\":\"Dossier\",\"kind\":\"program\",\"repository\":\"Erlbon/dossier\",\"asset\":\"" + asset +
+            "\",\"setup\":\"" + setup + "\",\"folder\":\"drive:Dossier\",\"check\":\"dossier.exe\"}";
+
+        [Fact]
+        public void A_part_whose_release_file_is_its_own_setup_needs_an_exe_and_an_Inno_AppId()
+        {
+            const string id = "{C61A77AD-D4A2-44EB-8CFB-B15A58A735F3}";
+            Assert.Equal(id, Assert.Single(SpokeList.Parse(List(SetupPart("dossier-setup.exe", id)))).Setup);
+            Assert.Empty(SpokeList.Parse(List(SetupPart("dossier.zip", id))));                       // a setup is an .exe
+            Assert.Empty(SpokeList.Parse(List(SetupPart("dossier-setup.exe", "not-a-guid"))));       // the id goes into a registry path
+        }
+
+        [Fact]
+        public void The_setup_runs_silently_with_no_optional_tasks_into_the_part_folder()
+        {
+            string args = PartFiles.SetupArguments(@"C:\Roda\Dossier");
+            Assert.Contains("/VERYSILENT", args);
+            Assert.Contains("/TASKS=\"\"", args);
+            Assert.Contains("/DIR=\"C:\\Roda\\Dossier\"", args);
+        }
+
         [Fact]
         public void The_list_built_into_Roda_holds_Capio_Fanum_Indago_Otium_Vigil_the_wallpapers_and_QEMU()
         {

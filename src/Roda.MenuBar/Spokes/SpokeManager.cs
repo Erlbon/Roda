@@ -222,6 +222,10 @@ namespace Roda.MenuBar.Spokes
             if (!lookup.Fits || !SpokeList.FitsRoda(part, RodaVersion)) return "it needs a newer Roda";
             string folder = FolderOf(part);
             if (folder == null) return "its folder is not one Roda can use";
+            // a part whose own setup is the release file: a second copy would take over that setup's record of where it is
+            string ownCopy = part.Setup != null ? PartFiles.OwnSetupFolder(part.Setup, part.Check) : null;
+            if (ownCopy != null && !SamePath(ownCopy, folder))
+                return $"it is already on this PC, in {ownCopy}, put there by its own setup, which also updates it";
 
             await _one.WaitAsync(cancel).ConfigureAwait(false);
             string zip = null;
@@ -235,7 +239,10 @@ namespace Roda.MenuBar.Spokes
                     RodaDrive.EnsureProgramFolder(folder);
                 // 2675A: a part with a signer is put in place only when every .exe and .dll in it is signed by that name
                 Func<string, string> vet = part.Signer == null ? null : root => PartSignature.WhyNotSigned(root, part.Signer, Signatures);
-                await Task.Run(() => PartFiles.UnpackInto(zip, folder, part.Check, vet), cancel).ConfigureAwait(false);
+                if (part.Setup != null)
+                    await Task.Run(() => PartFiles.RunSetup(zip, folder, part.Check), cancel).ConfigureAwait(false);   // the release file is its own setup
+                else
+                    await Task.Run(() => PartFiles.UnpackInto(zip, folder, part.Check, vet), cancel).ConfigureAwait(false);
                 if (part.Signer != null) ShellLogger.Info($"Spokes: {part.Id}: every .exe and .dll is signed by {part.Signer}");
                 string version = lookup.Release.Version?.ToString();
                 Records.Set(part.Id, new InstalledPart
@@ -352,6 +359,7 @@ namespace Roda.MenuBar.Spokes
             string folder = place.There && place.Folder != null ? place.Folder : FolderOf(part);
             try
             {
+                if (part.Setup != null) PartFiles.RunUninstall(folder, part.Check);
                 PartFiles.Remove(folder, DataFolderOf(part), alsoData);
                 Records.Set(part.Id, null);
                 string spoke = SpokeRecords.NameOf(part);
