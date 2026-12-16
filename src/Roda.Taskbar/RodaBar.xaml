@@ -154,6 +154,9 @@
                     <Grid x:Name="iconCell" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,7,0">
                         <Image x:Name="icon" Source="{Binding Icon}" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" />
                         <Path x:Name="fallback" Data="{StaticResource IconApp}" Style="{StaticResource RodaBarGlyph}" Visibility="Collapsed" />
+                        <!-- 870 (16 Dec 2026): the badge a program puts on its taskbar button (unread mail, status) -->
+                        <Image x:Name="badge" Source="{Binding OverlayIcon}" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                               Margin="0,0,-4,-3" IsHitTestVisible="False" Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality" />
                     </Grid>
                     <StackPanel x:Name="texts" Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock x:Name="title" Text="{Binding DisplayTitle}" TextTrimming="CharacterEllipsis" FontSize="13.5" />
@@ -189,11 +192,37 @@
                         </Button>
                     </StackPanel>
                 </Grid>
+                <!-- 870 (16 Dec 2026): the progress strip along the bottom, as long as the program says it is done: green,
+                     yellow paused, red on an error (the colours Windows uses; indeterminate is a full, paler strip). -->
+                <Border x:Name="progress" Height="3" Margin="4,0,4,2" VerticalAlignment="Bottom" CornerRadius="1.5" IsHitTestVisible="False"
+                        Background="#FF3FA85A" RenderTransformOrigin="0,0.5" Visibility="Collapsed">
+                    <Border.RenderTransform>
+                        <ScaleTransform ScaleX="{Binding ProgressFraction}" />
+                    </Border.RenderTransform>
+                </Border>
                 </Grid>
             </self:AccessibleBorder>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasIcon}" Value="False">
                     <Setter TargetName="fallback" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasOverlay}" Value="True">
+                    <Setter TargetName="badge" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Progress}" Value="Normal">
+                    <Setter TargetName="progress" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Progress}" Value="Indeterminate">
+                    <Setter TargetName="progress" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="progress" Property="Opacity" Value="0.45" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Progress}" Value="Paused">
+                    <Setter TargetName="progress" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="progress" Property="Background" Value="#FFE0A820" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Progress}" Value="Error">
+                    <Setter TargetName="progress" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="progress" Property="Background" Value="#FFD04B4B" />
                 </DataTrigger>
                 <!-- Roda (3 Dec 2026, 842B): with nothing under the title, the title sits alone in the middle. -->
                 <DataTrigger Binding="{Binding ShowProgramLine}" Value="False">

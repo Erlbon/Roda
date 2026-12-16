@@ -7,8 +7,8 @@ decided each row.
 Not tried on 13 Dec: safely remove hardware, AutoPlay, gestures, a second screen or a resolution change, PowerToys,
 dead tray icons, sign-out and restart, Shift at sign-in.
 
-**Summary (16 Dec).** Of 109 shell jobs, Roda has 55, has 25 in part, misses 25, and 4 are
-still untried (counted row by row 16 Dec; 9 Dec: 40, 15, 50 and 4; the 16 Dec re-check gave 49, 25, 31 before 868, 871, 869, 903, 885, 897 and 900 were built, and 883 half built). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
+**Summary (16 Dec).** Of 109 shell jobs, Roda has 56, has 26 in part, misses 23, and 4 are
+still untried (counted row by row 16 Dec; 9 Dec: 40, 15, 50 and 4; the 16 Dec re-check gave 49, 25, 31 before 868, 871, 869, 903, 885, 897 and 900 were built, and 883 half built; then 881 built, 870 built with delivery unproven, and 878 half built). The 13 Dec risks (Win shortcuts opening the Programs menu, no fallback to Explorer
 from a crash loop, the Settings app, other programs' toasts) are partly answered in code: the first two have fixes that
 no VM has seen yet, the last two have none.
 
@@ -47,7 +47,7 @@ Status words:
 | All programs, desktop and Store apps | Has | Programs menu, AppGrabber, freedesktop categories | 485, 2370C-2389A |
 | Hide, uninstall, reorder | Has | Edit mode (PR #26), "Uninstall..." in the right-click menu | 2383A-2389A |
 | Pinned programs | Has | App bar pins; taskbar and desktop icons also sit on top of the menu | 3i |
-| Most used / recent programs first | Missing | Decided; the menu sorts by name only | 878 |
+| Most used / recent programs first | Part | 16 Dec (878): Roda counts each program it starts (`LaunchCounts`, file `programs-used.txt`), adds Windows' own UserAssist count, and ranks the Programs menu search and the box and Alt+Space search by it. Not tried live. The "Most used" group on top of the menu is not built: the card's place ("above Recently installed") is gone, so where it goes is Erlend's choice | 878 |
 | Word-start and loose matching | Part | 16 Dec (879): the Programs menu search and the box search (Alt+Space, menu-bar box) need every typed word to start a word of the program's name. No loose matching ("vs" for Visual Studio Code, 880, Later). Not tried live | 879, 880 |
 | MSI-advertised and shell-item shortcuts | Part | 16 Dec: an advertised (Windows Installer) shortcut that names no program file is resolved to the installed program (`AppGrabberService.ResolveAdvertisedShortcut`). Shell-item shortcuts (no file path) are not resolved. Not tried live | 883 |
 | App Paths and PATH programs | Missing | Later | 882 |
@@ -64,7 +64,7 @@ Status words:
 | --- | --- | --- | --- |
 | Find files | Has | RodaFind, RodaSearchHost (now the Spoke-Indago part, not read 16 Dec), menu-bar box, Win+S | 4c |
 | Find programs by typing | Has | Programs menu | 485 |
-| Find Settings pages by name | Part | The Settings menu has a search line. The Programs menu and the Alt+Space search do not reach the pages | 881 |
+| Find Settings pages by name | Has | The Settings menu has a search line. 16 Dec (881): the Programs menu search and the box and Alt+Space search also list matching Windows Settings pages (not Control Panel applets or Windows tools), hidden while Roda is the logon shell, where Settings may not open (484). Not tried live | 881 |
 | Sums, commands, open windows by typing | Part | In the box and Alt+Space search only: sums, switch to a window by name, and commands for the clock (timer, stopwatch, and since 16 Dec "week" and "date"), volume, brightness, airplane, Wi-Fi, Bluetooth and dark mode. 16 Dec: lock, sleep, hibernate, sign out, restart, shut down and "my ip" too. "switch user" too (885). "empty recycle bin" too (900). Re-checked in code 16 Dec: the sums and the window switching are in the box and Alt+Space (911, 912 were marked Not built by mistake) | 911, 912, 913 |
 | Web results | Has | A Bing row, last in the box search (5e619e5e, 11 Dec); not shown for sums and clock commands. "Not wanted so far" no longer holds | - |
 
@@ -82,7 +82,7 @@ Status words:
 | Group by program | Part | App bar groups by program; RodaBar does not | 3i |
 | Middle-click new copy, Ctrl+Shift as admin | Has | Ctrl+Shift+click as administrator and a menu line "Start a new copy as administrator" built (3c50ce72). 16 Dec: middle-click starts a new copy or closes (Settings > Window bar, shown again), Shift does the other. Not tried live | 868 |
 | Drag a file over a button | Has | 16 Dec: a drag resting 500 ms on a button brings that window forward; on Show desktop it shows the desktop. Not tried live | 869 |
-| Progress strip and overlay badge (`ITaskbarList3`) | Missing | Decided, "soon" | 870 |
+| Progress strip and overlay badge (`ITaskbarList3`) | Part | 16 Dec: the window bar's buttons show a progress strip (green, yellow paused, red error) and the program's badge on the icon, from ManagedShell's window record. Not known whether those messages reach Roda while Explorer is the shell. Not tried live | 870 |
 | End task, Move, Size on a button | Has | 16 Dec: on the button's right-click menu; End task never ends Roda, Explorer or the Store app host. Not tried live | 871 |
 | Thumbnail previews and peek | Missing | Later (Cairo's code can come back) | 931 |
 | Thumbnail toolbar buttons (play/pause in preview) | Missing | Not decided; needs 931 | - |
@@ -218,8 +218,9 @@ hiding of Windows' duplicate volume, network and battery tray icons (7105fb49).
    Task View (the keys are held but nothing answers).
 3. **Small taskbar ports from RetroBar (Apache):** 877 needs the VM test (D05) first, then auto-hide 867 (868, 871, 869 and 903
    built 16 Dec).
-4. **Daily-use gaps:** 870 progress and badge, 878 for the Programs menu (879 built 16 Dec), 901 Alt+F4 (test
-   it) (885 Switch user, 897 keyboard layout and 900 desktop Recycle Bin built 16 Dec).
+4. **Daily-use gaps:** 878's "Most used" group on top (the count and the ranking are built; where the group goes is
+   Erlend's choice), 901 Alt+F4 (test it) (870 progress and badge, 881 Settings pages in search, 879, 885 Switch user,
+   897 keyboard layout and 900 desktop Recycle Bin built 16 Dec).
 5. **Quick Settings:** Bluetooth, brightness and airplane mode are built; battery saver, night light, mobile
    hotspot and the accessibility toggles have no card yet, so they need Erlend's decision first. Bluetooth
    pairing is the open part of 2362A.

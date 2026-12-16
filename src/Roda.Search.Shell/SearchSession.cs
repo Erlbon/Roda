@@ -129,6 +129,7 @@ namespace Roda.Search.Shell
                 _rows.Add(SearchRow.Header("Programs"));
                 foreach (var row in programRows) _rows.Add(row);
             }
+            SettingsRows(text);
             _rows.Add(SearchRow.Header("Files and folders"));
             _rows.Add(SearchRow.Message(_turningOn ? "Turning on fast file search..." : "Searching..."));
             SelectFirst();   // a clock request is chosen, so Enter acts on it
@@ -567,24 +568,56 @@ namespace Roda.Search.Shell
             var words = text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
             if (_programs == null || words.Length == 0) return rows;
 
-            foreach (var app in _programs)
+            // 879: every typed word starts a word of the name. 878: names that start with the text first, then the most
+            // started (Roda's count plus Windows'), then A to Z.
+            var found = _programs
+                .Where(app => !string.IsNullOrEmpty(app?.Name) && NameMatch.EachWordStartsAWord(app.Name, words))
+                .OrderBy(app => app.Name.StartsWith(text, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)
+                .ThenByDescending(LaunchCounts.Count)
+                .ThenBy(app => app.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Take(_maxPrograms);
+            foreach (var app in found)
             {
-                string name = app?.Name;
-                if (string.IsNullOrEmpty(name)) continue;
-                if (!NameMatch.EachWordStartsAWord(name, words)) continue;   // 879
                 rows.Add(new SearchRow
                 {
                     Kind = SearchRowKind.Program,
-                    Title = name,
+                    Title = app.Name,
                     Subtitle = "Program",
                     ToolTip = app.Path,
                     Icon = SafeIcon(app),
                     Payload = app
                 });
-                if (rows.Count >= _maxPrograms) break;
             }
             return rows;
         }
+
+        // 881 (16 Dec 2026): Windows Settings pages whose name or extra words match ("bluetooth", "night light"), under the
+        // programs. Not while Roda is the logon shell (Windows Settings may not open then, 484; the Settings menu greys
+        // its lines the same way, 2049A) and not in the PE (no Settings app). Nothing is chosen, so Enter still means
+        // "Show all".
+        private void SettingsRows(string text)
+        {
+#if !RODAPE
+            if (EnvironmentHelper.IsAppRunningAsShell) return;
+            var pages = Roda.Common.WindowsSettings.SettingsMenuRules.SearchLinks(
+                Roda.Common.WindowsSettings.WindowsSettingsPages.All, text, Roda.Common.WindowsSettings.PcParts.Last, MaxSettings);
+            if (pages.Count == 0) return;
+            _rows.Add(SearchRow.Header("Settings"));
+            foreach (var page in pages)
+            {
+                _rows.Add(new SearchRow
+                {
+                    Kind = SearchRowKind.Settings,
+                    Title = page.Name,
+                    Subtitle = page.Path.Length > 0 ? page.Path : "Windows Settings",
+                    ToolTip = page.Target,
+                    Payload = page
+                });
+            }
+#endif
+        }
+
+        private const int MaxSettings = 4;
 
         private void ShowFiles(string text, PipeResponse response)
         {
@@ -808,6 +841,13 @@ namespace Roda.Search.Shell
 
                 case SearchRowKind.Pc:
                     RunPc((PcCommand)row.Payload);
+                    break;
+
+                case SearchRowKind.Settings:
+                    _close();
+                    var page = (Roda.Common.WindowsSettings.SettingsPage)row.Payload;
+                    if (!ShellHelper.StartProcess(page.Target))
+                        ShellLogger.Warning($"{_logName}: could not open the Settings page {page.Name} ({page.Target})");
                     break;
 
                 case SearchRowKind.Web:
