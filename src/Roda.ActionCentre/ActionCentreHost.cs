@@ -38,6 +38,7 @@ namespace Roda.ActionCentre
         private const double HotEdgeDip = 6;
         private PanelWindow _panel;
         private AlertSources _sources;
+        private WindowsToastAlerts _toasts;
 
         private readonly Action<string> _runCommand;
         private readonly Func<BarObject, UIElement> _createObject;
@@ -196,6 +197,13 @@ namespace Roda.ActionCentre
             _sources = new AlertSources(Center);
             _sources.Start();
 
+            // Windows' own notifications (1764, 3270A-3277B)
+            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 14393))
+            {
+                _toasts = new WindowsToastAlerts(Center, _options);
+                _toasts.Start();
+            }
+
             // Timers, stopwatch, alarms and the time-sync check (1914A, 1921B, 1922A; 6 Dec 2026)
             StartClock();
 
@@ -212,6 +220,7 @@ namespace Roda.ActionCentre
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             ScreenRoles.Changed -= OnDisplaySettingsChanged;
             _sources?.Stop();
+            if (_toasts != null && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 14393)) _toasts.Stop();
             StopClock();
             Center.ToastRequested -= OnToast;
             _panel?.ClearGrabs();

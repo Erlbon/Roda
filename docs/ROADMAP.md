@@ -232,7 +232,7 @@ Detail rows: [section 3e](#3e-decided-yes-from-the-github-sweep-4-dec-2026).
 |---|---|---|---|---|---|
 | 1303 | Mic and camera sign from Windows' privacy records | small | Not built | See 935 | - |
 | 1304 | Mouse and headset batteries (BLE 0x180F, Windows' own level); Logitech's mice and keyboards over HID++ (12 Dec 2026) | medium | Part built | Logitech: built on branch claude/mouse-keyboard-devices (2890C, 2891B, 2892A: `MouseMenu`, `LogitechDevices.cs`), not tried on a real device; other brands: no Bluetooth battery code | Logitech: a try with a real mouse and receiver (the VM needs USB passed through) |
-| 1305 | Notifications from `UserNotificationListener` | medium | Not built | See 487 | VM check |
+| 1305 | Notifications from `UserNotificationListener` | medium | Built 16 Dec 2026 (3270A-3277B), VM check open | See 487 | VM check |
 | 1308 | Safety journal: write down before moving or hiding another program's window | small (in each card) | Not built | No journal; the cards that need it (931, 904, 905) are Later | - |
 | 1309 | VM round: kill Roda with a maximised window; does the dead bar's space stay reserved | small | Not built | Test only | VM round |
 | 1306 (part) | Link to Windows' own notification settings from the do-not-disturb switch | small | Part built | The rule that holds back only what Roda shows is built (`DndPolicy.cs`); no 'Windows notification settings' link found in `src` | - |
@@ -243,7 +243,7 @@ Detail rows: [section 3f](#3f-decided-yes-rodas-action-centre-5-dec-2026-cards-1
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1764 | Windows' own notifications shown in the panel | medium | Not built | Same as 487 | "VM check first (484, 902)" |
+| 1764 | Windows' own notifications shown in the panel | medium | Built 16 Dec 2026 (3270A-3277B), VM check open | Same as 487 | "VM check first (484, 902)" |
 | 1768 (part) | Do not disturb also on in screen sharing | small | Part built | The rule exists (`AlertCenter.SetScreenSharing`), but no caller detects screen sharing | Handover: "urgent alerts during screen sharing were never confirmed" |
 | - | History kept across restarts | - | Not built | History is in memory only (`AlertCenter.cs`); no save found | Handover "Not built" list |
 | - | Settings page for the per-alert "may toast over a fullscreen app" rule and for thresholds | - | Not built | Fixed in code; not found in settings | Handover "Not built" list |

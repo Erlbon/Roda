@@ -1,0 +1,144 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Microsoft.Win32;
+using Xunit;
+// Spoke.Vigil.Core has a namespace "Registry" that hides the class (see Roda.ActionCentre.csproj)
+using WinRegistry = Microsoft.Win32.Registry;
+
+namespace Roda.ActionCentre.Tests
+{
+    public class ToastMirrorTests
+    {
+        private static ToastInfo T(uint id, string app = "Chat", string title = "Anna", string body = "Lunch?") =>
+            new ToastInfo { Id = id, AppId = app + "!App", App = app, Title = title, Body = body };
+
+        private readonly AlertCenter _center = new AlertCenter();
+        private readonly List<uint> _removed = new List<uint>();
+        private readonly List<string> _opened = new List<string>();
+        private string _leaveOut = "", _urgent = "";
+
+        private ToastMirror Make() => new ToastMirror(_center, () => _leaveOut, () => _urgent, _removed.Add, _opened.Add);
+
+        [Fact]
+        public void NewToast_becomesAnAlert_andGoneFromWindows_leavesThePanel()
+        {
+            ToastMirror m = Make();
+            m.Sync(new[] { T(1) });
+            Assert.Single(_center.Active);
+            Assert.Equal("Anna", _center.Active[0].Title);
+
+            m.Sync(new ToastInfo[0]);
+            Assert.Empty(_center.Active);
+            Assert.Empty(_removed);   // Windows dropped it itself: nothing to remove
+        }
+
+        [Fact]
+        public void DismissedInThePanel_isRemovedFromWindows_andNotPostedAgainWhileWindowsKeepsIt()
+        {
+            ToastMirror m = Make();
+            m.Sync(new[] { T(1) });
+            _center.Dismiss(_center.Active[0].Id);
+            Assert.Equal(new uint[] { 1 }, _removed);
+
+            m.Sync(new[] { T(1) });   // Windows has not dropped it yet
+            Assert.Empty(_center.Active);
+        }
+
+        [Fact]
+        public void ToastsWaitingAtStart_areListedButNeverToasted_laterOnesAre()
+        {
+            _center.SetFullAlert(true);
+            var toasted = new List<Alert>();
+            _center.ToastRequested += toasted.Add;
+            ToastMirror m = Make();
+
+            m.Sync(new[] { T(1), T(2) });
+            Assert.Equal(2, _center.Active.Count);
+            Assert.Empty(toasted);
+
+            m.Sync(new[] { T(1), T(2), T(3) });
+            Assert.Single(toasted);
+        }
+
+        [Fact]
+        public void LeftOutApps_areNotMirrored_urgentAppsAreUrgent()
+        {
+            _leaveOut = "Windows Security, other";
+            _urgent = "Calendar";
+            ToastMirror m = Make();
+            m.Sync(new[] { T(1, app: "Windows Security"), T(2, app: "Calendar"), T(3, app: "Chat") });
+
+            Assert.Equal(2, _center.Active.Count);
+            Assert.Equal(AlertUrgency.Urgent, _center.Active.First(a => a.Source == "Calendar").Urgency);
+            Assert.Equal(AlertUrgency.Normal, _center.Active.First(a => a.Source == "Chat").Urgency);
+        }
+
+        [Fact]
+        public void OpenButton_startsTheSendingApp_andDismissesTheAlert()
+        {
+            ToastMirror m = Make();
+            m.Sync(new[] { T(1, app: "Chat") });
+            _center.RunAction(_center.Active[0].Id);
+            Assert.Equal(new[] { "Chat!App" }, _opened);
+            Assert.Equal(new uint[] { 1 }, _removed);
+        }
+    }
+
+    public class ToastBannersAndHistoryTests : IDisposable
+    {
+        private readonly string _root = @"Software\RodaToastTests\" + Guid.NewGuid().ToString("N");
+        private readonly string _dir = Path.Combine(Path.GetTempPath(), "roda-toast-" + Guid.NewGuid().ToString("N"));
+
+        public void Dispose()
+        {
+            WinRegistry.CurrentUser.DeleteSubKeyTree(_root, throwOnMissingSubKey: false);
+            if (Directory.Exists(_dir)) Directory.Delete(_dir, true);
+        }
+
+        private int? Banner(string app)
+        {
+            using (RegistryKey k = WinRegistry.CurrentUser.OpenSubKey(_root + "\\" + app))
+                return k?.GetValue("ShowBanner") as int?;
+        }
+
+        [Fact]
+        public void Hide_switchesTheBannerOff_andRestoreAllPutsEveryAppBack()
+        {
+            using (RegistryKey k = WinRegistry.CurrentUser.CreateSubKey(_root + "\\HadOne")) k.SetValue("ShowBanner", 1);
+            using (WinRegistry.CurrentUser.CreateSubKey(_root + "\\HadNone")) { }
+            using (RegistryKey k = WinRegistry.CurrentUser.CreateSubKey(_root + "\\UserOff")) k.SetValue("ShowBanner", 0);
+
+            var banners = new ToastBanners(_root, Path.Combine(_dir, "state.json"));
+            banners.Hide("HadOne");
+            banners.Hide("HadNone");
+            banners.Hide("UserOff");
+            Assert.Equal(0, Banner("HadOne"));
+            Assert.Equal(0, Banner("HadNone"));
+
+            // a new run of Roda knows what the last one changed
+            new ToastBanners(_root, Path.Combine(_dir, "state.json")).RestoreAll();
+            Assert.Equal(1, Banner("HadOne"));
+            Assert.Null(Banner("HadNone"));
+            Assert.Equal(0, Banner("UserOff"));   // the user's own choice is never touched
+        }
+
+        [Fact]
+        public void KeptHistory_comesBackAfterARestart()
+        {
+            string file = Path.Combine(_dir, "history.json");
+            var first = new AlertCenter();
+            var mirror = new ToastMirror(first, () => "", () => "", id => { }, app => { });
+            mirror.Sync(new[] { new ToastInfo { Id = 7, AppId = "Chat!App", App = "Chat", Title = "Anna", Body = "Lunch?" } });
+            first.Dismiss(first.Active[0].Id);
+            ToastHistoryFile.Save(file, first);
+
+            var second = new AlertCenter();
+            ToastHistoryFile.Load(file, second);
+            Assert.Single(second.History);
+            Assert.Equal("Lunch?", second.History[0].Alert.Message);
+            Assert.Equal("Chat", second.History[0].Alert.Source);
+        }
+    }
+}

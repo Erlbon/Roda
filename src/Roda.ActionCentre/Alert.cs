@@ -70,6 +70,10 @@ namespace Roda.ActionCentre
         /// <summary>Per-alert rule (1774): may this alert show as a small toast over a fullscreen app?</summary>
         public bool MayToastOverFullscreen { get; set; }
 
+        /// <summary>16 Dec 2026 (3275A): listed only, never a Roda toast, even at Full Alert (the toasts Windows had waiting
+        /// when Roda started).</summary>
+        public bool NeverToast { get; set; }
+
         /// <summary>True while do-not-disturb keeps it from interrupting. Set by the centre.</summary>
         public bool Held { get; internal set; }
     }

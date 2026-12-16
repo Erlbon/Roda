@@ -65,10 +65,22 @@ namespace Roda.ActionCentre
 
             Changed?.Invoke(this, EventArgs.Empty);
 
-            if (decision == AlertDecision.Toast || decision == AlertDecision.ShowAndToast)
+            if (!alert.NeverToast && (decision == AlertDecision.Toast || decision == AlertDecision.ShowAndToast))
                 ToastRequested?.Invoke(alert);
 
             return alert;
+        }
+
+        /// <summary>16 Dec 2026 (3270A): raised when an alert leaves the active list, dismissed or expired.</summary>
+        public event Action<Alert, AlertEndReason> Ended;
+
+        /// <summary>16 Dec 2026 (3274B): puts an alert that ended in an earlier run back into the history.</summary>
+        public void RestoreHistory(Alert alert, DateTime ended)
+        {
+            _history.Add(new HistoryEntry { Alert = alert, Ended = ended, Reason = AlertEndReason.Dismissed });
+            while (_history.Count > _historyLimit)
+                _history.RemoveAt(0);
+            Changed?.Invoke(this, EventArgs.Empty);
         }
 
         public bool Dismiss(Guid id) => End(id, AlertEndReason.Dismissed);
@@ -272,6 +284,7 @@ namespace Roda.ActionCentre
             if (IsErrorAlert(a)) SaveErrorAlerts();
             while (_history.Count > _historyLimit)
                 _history.RemoveAt(0);
+            Ended?.Invoke(a, reason);
         }
     }
 }

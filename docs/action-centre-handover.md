@@ -53,8 +53,11 @@ Expect: on first run the network icon leaves the menu bar until it is moved back
 
 ## Not built
 
-- **Slice 4, Windows notifications (1764, 1305):** `UserNotificationListener` needs the user's permission and may refuse
-  an unpackaged app. Check this on the Windows 11 VM before promising it. Erlend runs the VM; do not touch RodaPE
+- **Slice 4, Windows notifications (1764, 1305): built 16 Dec 2026 (cards 3270A-3277B, see ROADMAP), not yet tried on
+  the Windows 11 VM or a clean PC.** On the laptop an unpackaged program was allowed to read toasts, `NotificationChanged`
+  threw a COMException, and reading the list every 2 seconds worked. Still to check on the VM: that access is granted or
+  asked on a PC that never allowed it, that `RemoveNotification` clears Windows' copy (3270A), and that the per-app
+  `ShowBanner` switch (3271C) takes effect while an app runs. Erlend runs the VM; do not touch RodaPE
   images, and never move the laptop's running Hyper-V machines (the only Hyper-V rule: other Hyper-V and admin work
   is fine).
 - A real CPU temperature: Windows only gives a plain program the ACPI thermal zone (28 C on Erlend's laptop, probably
@@ -2032,6 +2035,7 @@ up): say which thread when quoting 2630-2641. 2650-2669 Android apps in the prog
 3210-3214 the battery icon's circle in Metal light (claimed 16 Dec 2026, branch claude/battery-disc; Erlend, 16 Dec 2026, in chat, mockups on a page outside the repo; 3210 in Metal light the rail's battery item is a full circle with a circular wipe in the charge's colour at 40 % over a faint grey circle (flat circle at 26 % was shown first, "I did want a circular wipe"), the battery on top with a white inside ("Did you remember to give the battery a white background inside the battery"), in place of the ring; charging draws a thin blue edge (my guess, not his); the other themes and the Logitech rings keep the ring; the theme key is RodaBarBatteryDiscTint, a theme without it draws the ring; built 16 Dec 2026, not run live; next free 3211).
 3240-3249 the first SoMe room, the chat window for the Garrio engine (claimed 16 Dec 2026, branch claude/some-room-292566; page "some-room", outside the repo; 3230-3239 left free for the Garrio history key's UI page, which is another thread's; the room only leaves a marked place for it; answered 16 Dec 2026 as 3240A 3241A 3242A 3243A 3244A 3245A 3246A 3247B, every one the recommendation, relayed by another session; 3248-3249 free; ROADMAP section 5, Spoke-Garrio line).
 3250-3259 the Spoke Manager for Garrio and for private or GPL Spokes (claimed 16 Dec 2026, branch claude/spoke-manager-9f0f24; page "spoke-manager-garrio", outside the repo; asked 3250-3254, next free 3255; answered 16 Dec 2026 as 3250B 3251A 3252A 3253A 3254 Keep as is, every one the page's recommendation, pasted by Erlend in the Garrio engine-client session and relayed by it; built the same day; ROADMAP section 3ac, "The third slice").
+3270-3279 Windows notifications in the status panel (claimed 16 Dec 2026, branch claude/windows-toasts; page "roda-windows-toasts", outside the repo; answered 16 Dec 2026 as 3270A 3271C 3272B 3273A 3274B 3275A 3276B 3277B: dismissing syncs both ways, Roda hides Windows' own banners itself (experimental, off until ticked), normal alerts plus an urgent-apps list, all apps plus a leave-out list, the text kept across restarts in Roda's data folder, every toast already waiting is listed at start, an Open button starts the sending app, and a refusal gets a Settings line plus one alert; built the same day; 3278-3279 free).
 Threads: write your claim here before you use a number.
 
 ## Roda in Norwegian (built 7 Dec 2026, branch claude/language-6b3150)
