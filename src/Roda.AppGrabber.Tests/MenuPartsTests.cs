@@ -148,5 +148,51 @@ namespace Roda.AppGrabber.Tests
             Assert.Equal(int.MaxValue, WindowsPins.Place(data, "Pad.lnk"));
             Assert.Equal(int.MaxValue, WindowsPins.Place(null, "Zed.lnk"));
         }
+
+        // ---- 878: how often a program is started ----
+
+        [Fact]
+        public void Each_start_is_counted_for_that_program_only_and_kept_in_the_file()
+        {
+            var word = App("Word", @"C:\Office\word.exe");
+            var calc = App("Calc", @"C:\Windows\calc.exe");
+            LaunchCounts.Record(word);
+            LaunchCounts.Record(word);
+            LaunchCounts.Record(calc);
+            Assert.Equal(2, LaunchCounts.OwnCount(word));
+            Assert.Equal(1, LaunchCounts.OwnCount(calc));
+            Assert.Equal(0, LaunchCounts.OwnCount(App("Never", @"C:\x\never.exe")));
+            string[] lines = File.ReadAllLines(Path.Combine(_dir, "programs-used.txt"));
+            Assert.Equal("2\t" + ProgramSorter.KeyOf(word), lines[0]);   // the most started first
+            Assert.Equal(2, lines.Length);
+        }
+
+        [Fact]
+        public void A_Windows_count_is_read_from_the_value_name_and_data_with_the_known_folder_filled_in()
+        {
+            byte[] data = new byte[72];
+            BitConverter.GetBytes(5u).CopyTo(data, 4);
+            string name = UserAssistCounts.Rot13(@"{6D809377-6AF0-444B-8957-A3773F02200E}\Mozilla Firefox\firefox.exe");
+            Assert.True(UserAssistCounts.TryParse(name, data, id => @"C:\Program Files", out string path, out int runs));
+            Assert.Equal(@"c:\program files\mozilla firefox\firefox.exe", path);
+            Assert.Equal(5, runs);
+
+            // a Store app is named by its id, no folder
+            Assert.True(UserAssistCounts.TryParse(UserAssistCounts.Rot13("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"), data, id => null, out path, out runs));
+            Assert.Equal("microsoft.windowscalculator_8wekyb3d8bbwe!app", path);
+        }
+
+        [Fact]
+        public void A_Windows_value_with_no_starts_an_unknown_folder_or_too_little_data_is_not_a_count()
+        {
+            byte[] none = new byte[72];
+            byte[] some = new byte[72];
+            BitConverter.GetBytes(3u).CopyTo(some, 4);
+            string name = UserAssistCounts.Rot13(@"{6D809377-6AF0-444B-8957-A3773F02200E}\a\b.exe");
+            Assert.False(UserAssistCounts.TryParse(name, none, id => @"C:\x", out _, out _));
+            Assert.False(UserAssistCounts.TryParse(name, some, id => null, out _, out _));
+            Assert.False(UserAssistCounts.TryParse(name, new byte[16], id => @"C:\x", out _, out _));
+            Assert.False(UserAssistCounts.TryParse(name, null, id => @"C:\x", out _, out _));
+        }
     }
 }

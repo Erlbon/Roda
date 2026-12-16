@@ -740,6 +740,16 @@ namespace Roda.MenuBar
 
         #region All programs and search (Roda, card 485, question 450C)
         private const int MaxResults = 30;
+        private const int MaxSettingsResults = 5;
+
+        /// <summary>881: a Settings page found by the search opens with its ms-settings: link.</summary>
+        private void settingsRow_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(sender is MenuItem item) || !(item.DataContext is Roda.Common.WindowsSettings.SettingsPage page)) return;
+            MenuBar.ProgramsMenu.IsSubmenuOpen = false;
+            if (!ManagedShell.Common.Helpers.ShellHelper.StartProcess(page.Target))
+                ManagedShell.Common.Logging.ShellLogger.Warning($"Programs menu: could not open the Settings page {page.Name} ({page.Target})");
+        }
         private List<ApplicationInfo> _installed = new List<ApplicationInfo>();   // programs, for A to Z
         private List<ApplicationInfo> _findable = new List<ApplicationInfo>();    // programs and helpers, for the search
 
@@ -823,12 +833,21 @@ namespace Roda.MenuBar
                 .Where(a => seen.Add(a.Name + "|" + (a.Target ?? a.Path)))
                 .OrderBy(a => a.IsHelper ? 1 : 0)
                 .ThenBy(a => a.Name.StartsWith(query, StringComparison.CurrentCultureIgnoreCase) ? 0 : 1)
+                .ThenByDescending(LaunchCounts.Count)   // 878: the most started first
                 .ThenBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Take(MaxResults)
                 .ToList();
 
             resultsList.ItemsSource = results;
             txtNoResults.Visibility = results.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            // 881: Windows Settings pages that match, under the programs (not while Roda is the logon shell, where Windows
+            // Settings may not open, 484; not in the PE, which has no Settings app)
+            var pages = IsPE || ManagedShell.Common.Helpers.EnvironmentHelper.IsAppRunningAsShell
+                ? new List<Roda.Common.WindowsSettings.SettingsPage>()
+                : Roda.Common.WindowsSettings.SettingsMenuRules.SearchLinks(Roda.Common.WindowsSettings.WindowsSettingsPages.All,
+                      query, Roda.Common.WindowsSettings.PcParts.Last, MaxSettingsResults);
+            settingsList.ItemsSource = pages;
+            txtSettingsHead.Visibility = pages.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             SetMaxHeight();
             resultsScroller.MaxHeight = programsScroller.MaxHeight;
             resultsScroller.Visibility = Visibility.Visible;

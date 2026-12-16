@@ -14,7 +14,8 @@ namespace Roda.Search.Shell
     // DarkMode: Windows and Roda light or dark, Payload = true for dark
     // Radio: Wi-Fi or Bluetooth on or off, Payload = (PcRadio, bool)
     // Brightness: set the screens' brightness, Payload = the percent; Airplane: Payload = the wanted state (bool)
-    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc, Web, Window, Volume, Brightness, Airplane, Radio, DarkMode, Pc }
+    // Settings: a Windows Settings page (881, 16 Dec 2026), Payload = the Roda.Common.WindowsSettings.SettingsPage
+    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc, Web, Window, Volume, Brightness, Airplane, Radio, DarkMode, Pc, Settings }
 
     /// <summary>One row in the search box's list.</summary>
     public sealed class SearchRow : INotifyPropertyChanged

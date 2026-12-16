@@ -132,6 +132,23 @@ namespace Roda.Taskbar
         /// <summary>True for a few seconds after the window first appears (the amber ring).</summary>
         public bool IsNew { get => _isNew; set => Set(ref _isNew, value, nameof(IsNew)); }
 
+        // 870 (16 Dec 2026): what the program told the taskbar: a progress strip (copies, downloads, installers) and a
+        // small badge on the icon (unread mail, status). Filled by the bar from ManagedShell's window record.
+        private Roda.Common.ProgressKind _progress;
+        public Roda.Common.ProgressKind Progress { get => _progress; set => Set(ref _progress, value, nameof(Progress)); }
+
+        private double _progressFraction;
+        /// <summary>0 to 1.</summary>
+        public double ProgressFraction { get => _progressFraction; set => Set(ref _progressFraction, value, nameof(ProgressFraction)); }
+
+        private ImageSource _overlayIcon;
+        public ImageSource OverlayIcon { get => _overlayIcon; set => Set(ref _overlayIcon, value, nameof(OverlayIcon), nameof(HasOverlay)); }
+        public bool HasOverlay => _overlayIcon != null;
+
+        private string _overlayText = "";
+        /// <summary>What the program says its badge means ("3 unread messages").</summary>
+        public string OverlayText { get => _overlayText; set => Set(ref _overlayText, value ?? "", nameof(OverlayText), nameof(ToolTipText)); }
+
         private double _width = 200;
         public double Width { get => _width; set => Set(ref _width, value, nameof(Width), nameof(ShowClose), nameof(ShowText)); }
 
@@ -159,7 +176,8 @@ namespace Roda.Taskbar
             }
         }
 
-        public string ToolTipText => _title + (string.IsNullOrEmpty(_exePath) ? "" : "\n" + _exePath) + "\n" + StateText;
+        public string ToolTipText => _title + (string.IsNullOrEmpty(_exePath) ? "" : "\n" + _exePath) + "\n" + StateText
+                                     + (_overlayText.Length == 0 ? "" : "\n" + _overlayText);
 
         private void Set<T>(ref T field, T value, params string[] names)
         {
