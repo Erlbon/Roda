@@ -7,8 +7,7 @@ never links, copies or includes it, and Spoke-Garrio is not a submodule of Roda.
 `docs/INTERFACE.md`; this note is only what Roda does.
 
 Built 16 Dec 2026 in `src/Roda.Common/Garrio` (`GarrioClient`, `GarrioOptions`), tests in
-`src/Roda.Settings.Tests/GarrioClientTests.cs`. There is no "Room - SoMe" code in Roda yet: the client is a library the
-room will use, and nothing in the menus or bars uses it so far.
+`src/Roda.Settings.Tests/GarrioClientTests.cs`. The first SoMe window uses it (see "The first SoMe window" below).
 
 ## The pipe
 - Name `Garrio.<SessionId>` (`GarrioOptions.DefaultPipeName`, one constant; Roda's own pipes are `<Name>.<SessionId>`; the
@@ -37,6 +36,120 @@ installed", "Garrio is starting", "Garrio did not start"); `StateChanged` tells 
 the engine; what needs it greys out (ROADMAP section 5, 2628A "Get it..." belongs to a greyed item). No item in Roda
 needs it yet, so nothing is greyed yet.
 
+Since 16 Dec 2026 the SoMe line in the Roda menu is greyed this way, and "Get Spoke-Garrio..." sits under it while the
+engine is not on the PC (3251A); it opens the Spokes page at Garrio and starts the Add. The manager's row is `garrio` in
+`spokes.json`: releases of `Erlbon/Spoke-Garrio-releases` (public; the engine's own repository stays private, 3250B), the
+zip `Spoke-Garrio-<version>-win-x64.zip` with `garrio-host.exe` and its DLLs at the top, SHA256SUMS, `part.json` and the
+source zip. Update and Remove while the engine runs: the manager asks, ends Roda's client, sends `quit` on a connection of
+its own and waits for the pipe to go (3253A, `GarrioClient.QuitEngineAsync`); nothing restarts the engine until SoMe is
+opened. `QuitEngineAsync` was run against the real engine of release v0.1.0 on 16 Dec 2026 (pipe gone after 0.1 s); the
+manager's Add of that release was refused because its SHA256SUMS did not list `part.json` (every file the manager
+downloads must be listed). The licence line on the Spokes page says GPL-2.0-or-later for the engine and GPL-3.0 for the
+package, whose WhatsApp plugin carries libsignal (GPL-3.0), as the engine's maker reported.
+
+## Secrets and the history key (3111B, 3112B; built interim 16 Dec 2026, UI 3230A-3239B)
+**Decided** (Erlend, 15 Dec 2026, decision page "Garrio engine"):
+- 3111B: secrets are kept in Windows credential storage, per user; never in a settings file.
+- 3112B: history is stored locally as csv.zip archives, encrypted with a key the user makes ("with an encryption key the
+  user needs to make, which can be stored in windows credential storage"). Later the same day: "set your password to blank
+  to have your archive unencrypted": a blank key is an opt-in, after a warning and an explicit confirm, never by accident.
+
+**Later, 16 Dec 2026 (Erlend):** "We need the Spoke-Ego for secrets and credentials to do everything proper." Spoke-Ego,
+the identity store (ROADMAP section 3z: decided 9 Dec 2026, no cards, not built), is to hold secrets and the history key in
+the end. Until it exists, Roda holds them itself, **interim**, in Windows Credential Manager. Ego replaces this when it is
+built.
+
+**The engine stores nothing** (INTERFACE.md sections 2, 3 and 5). A secret or the history key comes over the pipe and lives in
+the engine's memory only: `add_account.secret`, `history_open.password`, and `history_open.confirm_plain` for a blank
+password. The engine opens history only when a client sends `history_open`; until then its rows wait in memory and are lost
+if it ends first.
+
+**Roda's interim holder** (`src/Roda.Common/Garrio`, built 16 Dec 2026):
+- `WindowsCredentials` reads, writes and deletes generic Windows credentials (current user, kept on this PC only). A secret
+  is never logged, never in a settings file and never in an exception message. `GarrioSecrets` names them:
+  `Roda/Garrio/history-key`, `Roda/Garrio/history-plain-confirmed` (the recorded confirm for unencrypted history) and
+  `Roda/Garrio/account/<protocol>/<name>`.
+- After every `ready` (each connect, reconnects too) the client calls `OpenHistory()`: key stored: `history_open` with it;
+  no key but the confirm recorded: `history_open` with a blank password and `confirm_plain`; neither: nothing is sent and
+  `HistoryState` is `KeyNeeded`. The room calls `OpenHistory()` again after the user makes, changes or forgets the key.
+  A blank key never opens history without the recorded confirm.
+- `GarrioClient.HistoryState` (`HistoryStateChanged`): `Unknown` (not connected), `KeyNeeded` ("history key needed"),
+  `OpenEncrypted`, `OpenPlain`, `WrongKey` ("history closed: wrong key": the engine's error "history closed, rows kept in
+  memory: ...", the archive left untouched, new rows waiting in memory until the right key is sent).
+- `AddAccount(protocol, name, settings)` sends `add_account` with the stored account secret in `secret`. No protocol needs
+  one yet; checked only that the Demo protocol accepts the field.
+
+**The UI** (decided 16 Dec 2026, cards 3230A-3239B, every answer the page's recommendation; built the same day, not run
+live). Where: a "Chat history" tab in Roda's Settings (`SettingsHistoryKeyPanel.cs`), desktop build only. It needs no
+engine: it only changes Credential Manager. The windows are `HistoryKeyWindow.cs`; the rules and the words are
+`Roda.Common.Garrio.HistoryKeyRules`.
+1. Make the key (3232C, 3233B, 3234B): typed twice, or "Make one for me" (32 random symbols in groups of four, shown with a
+   Copy button); at least 10 characters, no other rule; a strength hint that never blocks; the notice that a lost key cannot
+   be recovered, with a tick before "Make key" works. A link in this window leads to the blank key.
+2. Change the key (3235A): old key typed (checked against the key Roda holds, `GarrioSecrets.ChangeHistoryKey`), new key as
+   above, a warning and a tick: the engine cannot re-encrypt an archive yet, so a new key opens only new archives and the
+   old ones stay closed on disk. Not checked against the real engine: which archives count as "new" (a day's archive may
+   still be under the old key and show "wrong key" at the next message).
+3. A blank key (3236A): the warning that anyone who can open the files can read the chats, a tick, and a button named
+   "Keep unencrypted"; only then `ConfirmPlainHistory()`.
+4. Forget the key (3238A): one confirm window that says nothing is deleted; `ForgetHistoryKey()`.
+5. State words (3239B), from `HistoryKeyRules.Describe`: "No history key yet", "History closed: wrong key", "History open,
+   encrypted", "History open, unencrypted", each with a sentence on what it means. With no engine connected the tab says
+   only what Roda holds ("History key set", "Garrio is not running...").
+6. Alerts in the status panel (3231B, 3237A), `GarrioHistoryAlerts` in Roda.ActionCentre: yellow "Chat history is not being
+   saved" (Make a key..., Later) and red "Chat history is closed: wrong key" (Enter the key..., Forget key...). **Built and
+   tested with a state, but attached to nothing**: it needs a `GarrioClient`, which the SoMe room will make.
+   `GarrioSecrets.HistoryChanged` (static, raised after every make, change, blank and forget) is the hook for the room to call
+   `OpenHistory()` again, as the contract above says.
+
+**What Garrio will need from Spoke-Ego** (requirements for Ego's future design; **not designed**):
+1. Give a named secret (an account's, or the history key) to a named client or part, under a grant, at the moment it is
+   needed (after every engine `ready`, reconnects included), and never to another part.
+2. Store the history key, and the user's recorded confirm for unencrypted history. The holder records that confirm; the
+   client never guesses it from an empty key.
+3. Tell Garrio when a grant is revoked, so Garrio forgets the secret it holds in memory.
+4. Keep these out of `settings.json`, the logs and the control channel, as section 3z already says.
+5. Garrio must still run when Ego is missing: with no holder there is no key, history stays closed and the room says so.
+
+**Known gaps:**
+- Changing the key needs the old key, because the engine cannot re-encrypt archives yet (an engine gap).
+- The WhatsApp plugin's own session file, `whatsmeow.db` in the engine's data folder, is unencrypted and is not covered by
+  any of this (INTERFACE.md section 6b).
+- A wrong key is not seen at `history_open`: the engine reads an existing archive only when it has rows to add, so
+  `history_open` answers `ok:true` (state `OpenEncrypted`) and the "history closed" error comes with the first flush, a
+  few seconds after the first message (found by a test on 16 Dec 2026; for the engine session to know).
+- Any program running as the user can read Credential Manager (ROADMAP section 3z says the same of Windows' store); this
+  interim holder does not check which program asks.
+
+## The first SoMe window (cards 3240A-3247B, Erlend, 16 Dec 2026; built the same day, not run live)
+Answers: 3240A a window (not a room on a whole screen), 3241A conversations grouped by account, 3242A the menu line greys with
+the reason, 3243A an Add account dialog from the engine's protocol list, 3244A a dropped account shows the engine's own words
+and no pairing screen, 3245A a strip over the messages only for a closed history (and a quiet line for an unencrypted one),
+3246A unread counts in the window only, 3247B the conversation list lives for the session only.
+
+Code: the rules are in `Roda.Common/Garrio/SomeRoomModel.cs` (no window code; tested in `SomeRoomModelTests`), the window in
+`src/Roda/SomeWindow.xaml(.cs)`, the one client and model for the whole run in `SomeRoomHost.cs`, the menu line is
+`OpenSomeRoomCommand` ("SoMe" in the Roda menu's Tools box). A command may implement `IRodaCommandGreyed` to grey its menu line
+with a reason beside it. The client starts when SoMe is first opened, not with Roda (Erlend, 16 Dec 2026, 3B: resource-light, services
+are not started before they are needed). Before that, the menu line only checks that the engine's program or its pipe exists
+(two file checks) and greys with "Garrio is not installed" when neither does; after the first open it follows the engine's state.
+Desktop build only: RodaPE does not carry the window.
+
+What the model does with the engine's messages, and where INTERFACE.md leaves it guessing (so the limits are Roda's):
+- `conversation` and `contacts` carry no account. A chat Roda opened (`open_dm`) belongs to the account it was opened for;
+  a chat a protocol makes itself goes to the only account, else the first connected one. Contacts go to the last connected
+  account that has none. Checked with one account only.
+- A sent line shows at once; the engine's `message` with `own: true` and the same text is taken as that line, not shown twice
+  (unchecked whether the engine echoes own messages for a send from Roda). `sent` with `ok: false` marks the line "not sent".
+- Unread counts messages from others that arrive while the conversation is not open in the window; it is lost at restart.
+- With the history open, the newest month is read (`history_months`, `history_read`) and put before this session's lines;
+  rows at or after the first line shown this session are dropped, because the engine may have flushed them already.
+- "Try again" on a dropped account sends `enable_account` (engine command built 16 Dec 2026; checked with the Demo protocol
+  only, by an engine test that disables and enables an account; not with WhatsApp).
+- Left out because the engine cannot yet: pairing and login screens, files, presence, typing, a list of existing conversations.
+- The history key screens are another thread's (cards 3230-3239); the strip's "History key..." button shows only when
+  `SomeRoomHost.OpenHistoryKeyScreens` is set.
+
 ## Developer setting
 The engine's libpurple DLLs are not packaged, so the engine's program and variables come from `garrio-dev.json` in
 Roda's data folder (`GarrioOptions.Load`):
@@ -51,16 +164,21 @@ own PC and is never committed.
 ## Tests
 `GarrioClientTests` starts the real engine through the Demo protocol (add_account, open_dm, send, the echo comes back),
 checks the engine stays after the client leaves and is found again, that a new client connects to a running engine
-without starting another, and that after `quit` the client starts an engine again. They run only when
+without starting another, and that after `quit` the client starts an engine again. The history tests use a credential
+prefix of their own per test (`Roda/Garrio/test-<guid>`, deleted afterwards, the real credentials are never read): a stored
+key opens encrypted history and a message reads back with `history_read`; no key leaves history closed (`KeyNeeded`, no
+archive written); a wrong key gives `WrongKey` and the archive stays byte for byte the same; a blank key opens plain
+history only after `ConfirmPlainHistory()`. `WindowsCredentialsTests` (no engine needed) writes, reads and deletes a test
+credential. The engine tests run only when
 `RODA_TEST_GARRIO_HOST`, `RODA_TEST_GARRIO_PREFIX`, `RODA_TEST_GARRIO_MSYS2` and `RODA_TEST_GARRIO_PLUGINS` are set (see
 the top of the file) and are skipped otherwise. The engine is a console program started with no window; the tests open no
 Roda window.
 
 ## Not built, or not checked
-- Packaging the engine and its DLLs into `Spokes\Garrio` and a `spokes.json` entry (the Spoke Manager).
-- Secrets (3111B) and history key handling (3112B): the engine's side is described in its INTERFACE.md; Roda's side (read
-  the key from Windows credential storage, send `history_open`) is not built.
+- Packaging the engine and its DLLs into the release zip (Spoke-Garrio's side). The `spokes.json` entry is done (3250B).
+- The history key screens run live in Roda (built and unit-tested only), their alerts attached to a client, any real protocol's account secret (only the Demo protocol was run), and Spoke-Ego as the
+  final holder (section above).
 - That the engine outlives Roda when Roda itself runs inside a job object that is closed: a child of Roda stays in
   whatever job Roda is in. Not checked (the tests end the engine with `quit`, and Roda was not run).
 - A connection from another user account, and a Roda in another session (the pipe name carries the session id).
-- The room, its look and its decisions.
+- The window was built and its rules tested, but never run: it has not been drawn on a screen or tried against the engine.

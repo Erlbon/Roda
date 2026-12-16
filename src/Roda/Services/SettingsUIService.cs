@@ -31,6 +31,12 @@ namespace Roda.Services
             // Roda addition (10 Dec 2026, 2671A): "Get Roda's QEMU..." (and later "Get it...", 2628A) opens the Spokes page
             Roda.MenuBar.Spokes.SpokeManager.ShowPage = id =>
                 System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => Show("spokes:" + id)));
+#if !RODAPE
+            Roda.MenuBar.Spokes.SpokeManager.RunningQuestion = SomeRoomHost.RunningQuestion;
+            Roda.MenuBar.Spokes.SpokeManager.StopRunning = SomeRoomHost.StopForChangeAsync;
+            Roda.MenuBar.Spokes.SpokeManager.AddPart = id =>
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => { Show("spokes:" + id); _ = SettingsUi.AddSpoke(id); }));
+#endif
         }
         
         public void Show()

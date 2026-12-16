@@ -118,6 +118,18 @@
       "neededBy": "VNC computers and QEMU screens in Roda's own window (Machines menu)"
     },
     {
+      "id": "garrio",
+      "name": "Spoke-Garrio",
+      "kind": "spoke",
+      "about": "The chat engine: social media and messaging accounts, conversations and messages.",
+      "repository": "Erlbon/Spoke-Garrio-releases",
+      "asset": "Spoke-Garrio-*-win-x64.zip",
+      "folder": "programs:Spoke-Garrio",
+      "check": "garrio-host.exe",
+      "licence": "GPL-2.0-or-later for the engine; GPL-3.0 for the package as a whole, since its WhatsApp plugin carries libsignal (GPL-3.0). A program of its own; its source is beside it on the release",
+      "neededBy": "SoMe (the Roda menu)"
+    },
+    {
       "id": "peroxide",
       "name": "PEroxide",
       "kind": "program",

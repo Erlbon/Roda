@@ -32,6 +32,20 @@ namespace Roda.Common.Garrio
         Failed
     }
 
+    /// <summary>The engine's history (3112B) as the room shows it.</summary>
+    public enum GarrioHistoryState
+    {
+        /// <summary>Not connected, or the engine has not answered yet.</summary>
+        Unknown,
+        /// <summary>No key (or no recorded confirm for unencrypted history): history stays closed and the user must choose.</summary>
+        KeyNeeded,
+        /// <summary>The stored key does not open the existing archive: history is closed, the archive untouched, and
+        /// the engine keeps new rows in memory until the right key is sent.</summary>
+        WrongKey,
+        OpenEncrypted,
+        OpenPlain
+    }
+
     public sealed class GarrioClient : IDisposable
     {
         private const int EngineAlreadyRunningExitCode = 3;
@@ -75,6 +89,60 @@ namespace Roda.Common.Garrio
         /// <summary>Raised on a background thread for every line the engine sends: the event's name (the "event" field)
         /// and the whole object. Unknown events and fields are the caller's to ignore (INTERFACE.md, section 5).</summary>
         public event Action<string, JsonElement> EventReceived;
+
+        private volatile GarrioHistoryState _history = GarrioHistoryState.Unknown;
+
+        public GarrioHistoryState HistoryState => _history;
+
+        /// <summary>Raised on a background thread when the history state changes.</summary>
+        public event Action<GarrioHistoryState> HistoryStateChanged;
+
+        /// <summary>Sends history_open with what Credential Manager holds: the key, or a blank password when the user's
+        /// confirm for unencrypted history is recorded. With neither, nothing is sent and the state is KeyNeeded. It runs
+        /// by itself after every "ready" (every connect); call it again after the user made, changed or forgot the key.</summary>
+        public void OpenHistory()
+        {
+            string key = _options.Secrets.HistoryKey;
+            if (key != null) Send("history_open", ("password", key));
+            else if (_options.Secrets.HistoryPlainConfirmed) Send("history_open", ("password", ""), ("confirm_plain", true));
+            else SetHistory(GarrioHistoryState.KeyNeeded);
+        }
+
+        /// <summary>Sends add_account, with the account's stored secret (if any) in the "secret" field. No protocol needs
+        /// one yet; the secret never goes anywhere else.</summary>
+        public bool AddAccount(string protocol, string name, IReadOnlyDictionary<string, string> settings = null)
+        {
+            var fields = new List<(string, object)> { ("protocol", protocol), ("name", name) };
+            if (settings != null) fields.Add(("settings", settings));
+            string secret = _options.Secrets.AccountSecret(protocol, name);
+            if (secret != null) fields.Add(("secret", secret));
+            return Send("add_account", fields.ToArray());
+        }
+
+        private void HandleHistory(string name, JsonElement body)
+        {
+            if (name == "ready")
+            {
+                OpenHistory();
+            }
+            else if (name == "history_open" && body.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True)
+            {
+                bool encrypted = body.TryGetProperty("encrypted", out var e) && e.ValueKind == JsonValueKind.True;
+                SetHistory(encrypted ? GarrioHistoryState.OpenEncrypted : GarrioHistoryState.OpenPlain);
+            }
+            else if (name == "error" && body.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String
+                     && text.GetString().StartsWith("history closed", StringComparison.Ordinal))
+            {
+                SetHistory(GarrioHistoryState.WrongKey);
+            }
+        }
+
+        private void SetHistory(GarrioHistoryState state)
+        {
+            if (_history == state) return;
+            _history = state;
+            HistoryStateChanged?.Invoke(state);
+        }
 
         /// <summary>Begins connecting in the background and keeps the connection up until Dispose.</summary>
         public void Start()
@@ -229,6 +297,7 @@ namespace Roda.Common.Garrio
                 finally
                 {
                     _writer = null;
+                    SetHistory(GarrioHistoryState.Unknown);
                 }
             }
         }
@@ -242,7 +311,9 @@ namespace Roda.Common.Garrio
                 var root = document.RootElement.Clone();
                 string name = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("event", out var e) && e.ValueKind == JsonValueKind.String
                     ? e.GetString() : null;
-                if (name != null) EventReceived?.Invoke(name, root);
+                if (name == null) return;
+                HandleHistory(name, root);
+                EventReceived?.Invoke(name, root);
             }
             catch (JsonException)
             {
@@ -255,6 +326,39 @@ namespace Roda.Common.Garrio
             if (_state == state) return;
             _state = state;
             StateChanged?.Invoke(state);
+        }
+
+        /// <summary>3253A: ends a running engine with "quit" over a short connection of its own, and waits until its pipe is
+        /// gone, so the Spoke Manager can replace or remove the program. A client of this process must be disposed first, or it
+        /// starts the engine again. True when no engine answers any more.</summary>
+        public static async Task<bool> QuitEngineAsync(GarrioOptions options, TimeSpan wait)
+        {
+            try
+            {
+                using var pipe = new NamedPipeClientStream(".", options.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                await pipe.ConnectAsync(500).ConfigureAwait(false);
+                var writer = new StreamWriter(pipe, Utf8) { AutoFlush = true };
+                await writer.WriteLineAsync("{\"cmd\":\"quit\"}").ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is TimeoutException || ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return true;   // no engine there
+            }
+            var end = DateTime.UtcNow + wait;
+            while (DateTime.UtcNow < end)
+            {
+                try
+                {
+                    using var probe = new NamedPipeClientStream(".", options.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                    await probe.ConnectAsync(100).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is TimeoutException || ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    return true;
+                }
+                await Task.Delay(100).ConfigureAwait(false);
+            }
+            return false;
         }
 
         /// <summary>Ends this client. The engine keeps running (3110B): only "Stop Garrio" (the quit command) or logoff ends it.</summary>

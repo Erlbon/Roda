@@ -21,34 +21,42 @@
     {
       "number": "NEW-1",
       "title": "Try the board live in Roda and fix what the first look shows",
-      "column": "Idea",
+      "column": "Built",
       "owner": "Erlbon",
       "risk": "low",
       "approver": "",
-      "link": "",
+      "link": "PR 320",
       "effort": "small",
-      "notes": "The window, the amber on Decided cards, the file dialogs and the menu entry have never been seen on screen.",
+      "notes": "Tried live on 16 Dec 2026 (Roda 0.4.1182, Metal Light): the menu entry, the window, Add board, Add card, Move with the Released rule, CSV export and import all work. The first look found that Move never moved a card; fixed in PR 320, with wrapped titles. Not seen: dark themes, a second screen, keyboard use, a board with hundreds of cards scrolling.",
       "history": [
         {
           "when": "2026-12-16 13:35",
           "text": "Added in Idea"
+        },
+        {
+          "when": "2026-12-16 14:36",
+          "text": "Idea to Built"
         }
       ]
     },
     {
       "number": "NEW-2",
       "title": "Drag a card between columns",
-      "column": "Idea",
+      "column": "Built",
       "owner": "Erlbon",
       "risk": "low",
       "approver": "",
-      "link": "",
+      "link": "PR 324",
       "effort": "medium",
-      "notes": "Not built. Every move is the Move button today; dragging would be a shortcut only.",
+      "notes": "Built in PR 324 as a shortcut for Move, under the same Released rule. Tried live on 16 Dec 2026 (Metal Light, scratch board): drag to another column moves the card and writes history; a drop onto Released without approver and link is refused with the message and the card stays; with both it moves; a drop on the same column changes nothing. Not tried: a column that scrolls, a second screen, touch.",
       "history": [
         {
           "when": "2026-12-16 13:35",
           "text": "Added in Idea"
+        },
+        {
+          "when": "2026-12-16 15:17",
+          "text": "Idea to Built"
         }
       ]
     },

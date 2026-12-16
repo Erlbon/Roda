@@ -5,6 +5,32 @@ using Xunit;
 
 namespace Roda.FeatureDesktops.Tests
 {
+    public class GameHoldTests
+    {
+        private static readonly DateTime Opened = new DateTime(2026, 12, 14, 14, 35, 0, DateTimeKind.Utc);
+
+        [Fact]
+        public void A_starting_game_that_moved_itself_away_is_due_back()
+        {
+            var hold = new Games.GameHold();
+            hold.Start(1, Opened);
+            hold.Start(2, Opened);
+            hold.Start(3, Opened);
+            var on = new Dictionary<long, string> { [1] = "MAIN", [2] = "games", [3] = null };   // 3 is minimised
+            Assert.Equal(new[] { 1L }, hold.Strayed("GAMES", Opened.AddSeconds(6), w => on[w]));
+        }
+
+        [Fact]
+        public void A_dragged_game_and_one_that_has_run_a_while_stay_where_they_are()
+        {
+            var hold = new Games.GameHold();
+            hold.Start(1, Opened);
+            hold.Release(1);
+            hold.Start(2, Opened);
+            Assert.Empty(hold.Strayed("GAMES", Opened.AddMinutes(1), w => "MAIN"));
+        }
+    }
+
     public class FeatureDesktopSetTests
     {
         private static readonly string[] Two = { "MON-A", "MON-B" };

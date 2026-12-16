@@ -297,6 +297,7 @@ namespace Roda.MenuBar
             {
                 var program = p;
                 if (ClientPrograms.IsOnThisPc(program)) Add(program.Name, () => Svc.Store.Update(d => { var c = d.Computers.FirstOrDefault(x => x.Id == m.Remote.Id); if (c != null) c.OpenWith = program.Id; }), program == chosen);
+                else if (program.PartId != null) Add(L("Get {0}...", program.Name), () => Spokes.SpokeManager.AddPart?.Invoke(program.PartId));
                 else Add(L("Get {0}...", program.Name), () => OpenUrl(program.DownloadUrl));
             }
             if (chosen == null) return menu;

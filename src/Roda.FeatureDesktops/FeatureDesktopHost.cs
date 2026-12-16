@@ -757,6 +757,7 @@ namespace Roda.FeatureDesktops
                         break;
                     case Native.EVENT_SYSTEM_MOVESIZESTART:
                         _dragStart[hwnd] = MonitorIdOf(Native.ScreenOf(hwnd).Device);
+                        _held.Release(hwnd.ToInt64());   // where the person puts a game is where it stays
                         break;
                     case Native.EVENT_SYSTEM_MOVESIZEEND:
                         Guard(hwnd, WindowEvent.Moved);
@@ -785,6 +786,7 @@ namespace Roda.FeatureDesktops
 
             WindowFacts facts = FactsOf(hwnd);
             if (facts == null) return;
+            if (what == WindowEvent.Opened && IsGame(facts.ProgramPath)) HoldGame(hwnd);
             _dragStart.TryGetValue(hwnd, out string dragStart);
             WindowDecision d = WindowRule.Decide(facts, what, present, _programs, _lastWorkedMonitor ?? FirstFreeMonitor(present), dragStart);
             if (d.Verdict == WindowVerdict.Stay)
@@ -808,6 +810,7 @@ namespace Roda.FeatureDesktops
             {
                 List<FeatureDesktop> present = Present();
                 if (present.Count == 0 && _cannotMove.Count == 0) return;
+                KeepGamesThere(present);   // first, so a held game is not taken for a stranger on another room's screen
                 foreach (IntPtr w in TopWindows())
                 {
                     string on = MonitorIdOf(Native.ScreenOf(w).Device);
@@ -953,11 +956,13 @@ namespace Roda.FeatureDesktops
                                && !IsGame(f.ProgramPath);   // 2244A: the layouts never place a game
                     }).ToList();
 
-                    // the order: the ones gone leave it; a new one goes behind (the first ones found, in z-order, the
-                    // front first); alt-tab, a click or the bar swaps one into the large place (2297A)
+                    // the order: the ones gone leave it; a new one goes behind unless it is in front (the first ones
+                    // found, in z-order, the front first); alt-tab, a click or the bar swaps one into the large
+                    // place (2297A)
                     WindowOrder order = OrderOf(d);
                     order.Keep(mine.Select(w => w.ToInt64()).ToList());
-                    foreach (IntPtr w in mine) order.Add(w.ToInt64());
+                    IntPtr foreground = Native.GetForegroundWindow();
+                    foreach (IntPtr w in mine) order.Add(w.ToInt64(), w == foreground);
                     List<IntPtr> windows = order.All.Select(k => new IntPtr(k)).ToList();
                     laidOutAll.UnionWith(windows);
 

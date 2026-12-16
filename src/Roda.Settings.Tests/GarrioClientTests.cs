@@ -14,6 +14,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using Roda.Common.Garrio;
+using Roda.Common.Spokes;
 using Xunit;
 
 namespace Roda.Settings.Tests
@@ -71,6 +72,11 @@ namespace Roda.Settings.Tests
             public readonly string Pipe = NewPipeName();
             public readonly string Scratch = Path.Combine(Path.GetTempPath(), "garrio-test-" + Guid.NewGuid().ToString("N"));
             public readonly GarrioOptions Options;
+            /// <summary>Credentials of this test only: never the real ones.</summary>
+            public readonly GarrioSecrets Secrets = new GarrioSecrets("Roda/Garrio/test-" + Guid.NewGuid().ToString("N"));
+            /// <summary>For a client that has no program to start and so can only find the running engine.</summary>
+            public GarrioOptions NoProgram => new GarrioOptions { ExePath = null, PipeName = Pipe, Secrets = Secrets };
+            public string DataDir => Path.Combine(Scratch, "data");
             public Engine()
             {
                 string prefix = Environment.GetEnvironmentVariable("RODA_TEST_GARRIO_PREFIX");
@@ -80,6 +86,7 @@ namespace Roda.Settings.Tests
                 {
                     ExePath = Environment.GetEnvironmentVariable("RODA_TEST_GARRIO_HOST"),
                     PipeName = Pipe,
+                    Secrets = Secrets,
                     Environment = new Dictionary<string, string>
                     {
                         ["PATH"] = Path.Combine(prefix, "bin") + ";" + msys2 + ";" + Environment.GetEnvironmentVariable("PATH"),
@@ -94,9 +101,12 @@ namespace Roda.Settings.Tests
             public void Dispose()
             {
                 // the engine may already be gone; if it is still there, a client ends it
-                using var client = new GarrioClient(new GarrioOptions { ExePath = null, PipeName = Pipe }, TimeSpan.FromMilliseconds(100));
-                client.Start();
-                if (WaitFor(() => client.IsAvailable, 2)) client.Send("quit");
+                using (var client = new GarrioClient(NoProgram, TimeSpan.FromMilliseconds(100)))
+                {
+                    client.Start();
+                    if (WaitFor(() => client.IsAvailable, 2)) client.Send("quit");
+                }
+                Secrets.ForgetHistoryKey();
                 Thread.Sleep(500);
                 try { Directory.Delete(Scratch, true); } catch (IOException) { }
             }
@@ -152,7 +162,7 @@ namespace Roda.Settings.Tests
             }
 
             // The client left (3110B): the engine stays, and a client that has no program to start finds it again.
-            using var again = new GarrioClient(new GarrioOptions { ExePath = null, PipeName = engine.Pipe });
+            using var again = new GarrioClient(engine.NoProgram);
             var againEvents = new Events(again);
             again.Start();
             Assert.NotNull(againEvents.Wait("ready"));
@@ -180,6 +190,219 @@ namespace Roda.Settings.Tests
             second.Send("quit");
             Assert.True(WaitFor(() => !second.IsAvailable));
             Assert.True(WaitFor(() => second.IsAvailable, 30));
+        }
+
+        // ---- 3111B and 3112B: the history key lives in Credential Manager and is sent after every "ready" ----
+
+        private const string Sentence = "history sentence from Roda";
+
+        /// <summary>One Demo chat; returns when the echo is back.</summary>
+        private static void Chat(GarrioClient client, Events events)
+        {
+            Assert.True(WaitFor(() => client.IsAvailable));
+            Assert.True(client.AddAccount("prpl-demo", "test-user", new Dictionary<string, string> { ["display-name"] = "Test User" }));
+            var connected = events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 2);
+            Assert.NotNull(connected);
+            string account = connected.Value.GetProperty("account").GetString();
+            client.Send("open_dm", ("account", account), ("contact", "echo"));
+            string id = events.Wait("conversation").Value.GetProperty("conversation").GetString();
+            client.Send("send", ("account", account), ("conversation", id), ("text", Sentence));
+            Assert.NotNull(events.Wait("message", b => b.GetProperty("from").GetString() == "echo"));
+        }
+
+        [RealEngineFact]
+        public void EnableAccountBringsADisabledDemoAccountBackOnline()
+        {
+            using var engine = new Engine();
+            using var client = new GarrioClient(engine.Options);
+            var events = new Events(client);
+            client.Start();
+            Assert.True(WaitFor(() => client.IsAvailable));
+            Assert.True(client.AddAccount("prpl-demo", "test-user", new Dictionary<string, string> { ["display-name"] = "Test User" }));
+            string account = events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 2).Value.GetProperty("account").GetString();
+
+            client.Send("disable_account", ("account", account));
+            Assert.NotNull(events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 0));
+            client.Send("enable_account", ("account", account));
+            Assert.NotNull(events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 2));
+        }
+
+        private static string[] Archives(Engine engine) =>
+            Directory.Exists(engine.DataDir)
+                ? Directory.GetFiles(engine.DataDir, "*.csv.zip", SearchOption.AllDirectories)
+                : Array.Empty<string>();
+
+        /// <summary>Chats with this key, ends the engine with quit (which writes the archive) and returns the archive's path.</summary>
+        private static string MakeArchive(Engine engine, string key)
+        {
+            engine.Secrets.SetHistoryKey(key);
+            using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
+            var events = new Events(client);
+            client.Start();
+            Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.OpenEncrypted));
+            Chat(client, events);
+            client.Send("quit");
+            Assert.True(WaitFor(() => Archives(engine).Length == 1));
+            return Archives(engine)[0];
+        }
+
+        [RealEngineFact]
+        public void TheStoredKeyOpensEncryptedHistoryAfterEveryConnectAndTheArchiveReadsBack()
+        {
+            using var engine = new Engine();
+            string archive = MakeArchive(engine, "correct horse");
+            string raw = System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(archive));
+            Assert.DoesNotContain(Sentence, raw);   // encrypted at rest
+
+            // The same client brings the engine back after quit; the key is sent again on that connect.
+            using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
+            var events = new Events(client);
+            client.Start();
+            Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.OpenEncrypted, 30));
+            string conversation = "garrio-dm-echo";
+            client.Send("history_months", ("protocol", "prpl-demo"), ("conversation", conversation));
+            var months = events.Wait("history_months");
+            Assert.NotNull(months);
+            string month = months.Value.GetProperty("months")[0].GetString();
+            client.Send("history_read", ("protocol", "prpl-demo"), ("conversation", conversation), ("month", month));
+            var history = events.Wait("history");
+            Assert.NotNull(history);
+            Assert.Contains(Sentence, history.Value.GetProperty("csv").GetString());
+        }
+
+        [RealEngineFact]
+        public void WithoutAKeyHistoryStaysClosedAndSaysSo()
+        {
+            using var engine = new Engine();
+            using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
+            var events = new Events(client);
+            client.Start();
+            Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.KeyNeeded));
+            Assert.Null(events.Wait("history_open", seconds: 2));
+            Chat(client, events);
+            client.Send("quit");
+            Thread.Sleep(1500);
+            Assert.Empty(Archives(engine));   // history was never opened, so nothing is written
+        }
+
+        [RealEngineFact]
+        public void AWrongKeyClosesHistoryAndLeavesTheArchiveUntouched()
+        {
+            using var engine = new Engine();
+            string archive = MakeArchive(engine, "correct horse");
+            byte[] before = File.ReadAllBytes(archive);
+
+            engine.Secrets.SetHistoryKey("wrong horse");
+            using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
+            var events = new Events(client);
+            client.Start();
+            // The engine reads an existing archive only when it has rows to add, so the wrong key shows after the first
+            // message, within the engine's few seconds between writes (not at history_open: engine behaviour, 16 Dec 2026).
+            Chat(client, events);
+            Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.WrongKey, 30));
+            client.Send("quit");
+            Thread.Sleep(1500);
+            Assert.Equal(before, File.ReadAllBytes(archive));
+        }
+
+        [RealEngineFact]
+        public void AnUnencryptedHistoryOpensOnlyAfterTheRecordedConfirm()
+        {
+            using var engine = new Engine();
+            using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
+            client.Start();
+            Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.KeyNeeded));   // blank, not confirmed: not opened
+
+            engine.Secrets.ConfirmPlainHistory();
+            client.OpenHistory();
+            Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.OpenPlain));
+        }
+
+        [RealEngineFact]
+        public void AnAccountSecretGoesToTheEngineOnlyInAddAccount()
+        {
+            using var engine = new Engine();
+            engine.Secrets.SetAccountSecret("prpl-demo", "test-user", "account secret");
+            using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
+            var events = new Events(client);
+            client.Start();
+            Assert.True(WaitFor(() => client.IsAvailable));
+            Assert.True(client.AddAccount("prpl-demo", "test-user", new Dictionary<string, string> { ["display-name"] = "Test User" }));
+            Assert.NotNull(events.Wait("account_state", b => b.GetProperty("state").GetInt32() == 2));
+            Assert.Null(events.Wait("error", seconds: 1));
+            engine.Secrets.ForgetAccountSecret("prpl-demo", "test-user");
+        }
+    }
+
+    public class WindowsCredentialsTests
+    {
+        [Fact]
+        public void ASecretIsWrittenReadBackAndDeleted()
+        {
+            string target = "Roda/Garrio/test-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                Assert.Null(WindowsCredentials.Read(target));
+                WindowsCredentials.Write(target, "pässword with ünicode");
+                Assert.Equal("pässword with ünicode", WindowsCredentials.Read(target));
+            }
+            finally
+            {
+                WindowsCredentials.Delete(target);
+            }
+            Assert.Null(WindowsCredentials.Read(target));
+        }
+    }
+
+    // 3250B-3253A (16 Dec 2026): Garrio as a part of the Spoke Manager
+    public class GarrioPartTests
+    {
+        [Fact]
+        public void TheListsGarrioRowPutsTheProgramWhereRodaLooksForIt()
+        {
+            var part = SpokeList.BuiltInList().Single(p => p.Id == "garrio");
+            Assert.True(part.IsSeparate);
+            Assert.Contains("GPL", part.Licence);
+            string spokes = Path.Combine(Path.GetTempPath(), "spokes-folder");
+            string folder = SpokeList.ResolveFolder(part.Folder, new PartPlaces { SpokesFolder = spokes });
+            Assert.Equal(Path.GetFileName(Path.GetDirectoryName(GarrioOptions.SpokeExePath)), Path.GetFileName(folder));
+            Assert.Equal(Path.GetFileName(GarrioOptions.SpokeExePath), part.Check);
+        }
+
+        [Theory]
+        [InlineData(false, false, GarrioState.Stopped, true)]    // never opened, no program, no engine running
+        [InlineData(false, true, GarrioState.Stopped, false)]    // never opened, the program is there
+        [InlineData(true, false, GarrioState.Missing, true)]     // opened, the client found no program
+        [InlineData(true, true, GarrioState.Connecting, false)]
+        [InlineData(true, false, GarrioState.Failed, false)]     // not installed is not the same as did not start
+        public void GetSpokeGarrioShowsOnlyWhileTheEngineIsNotOnThisPc(bool started, bool there, GarrioState state, bool shown)
+        {
+            Assert.Equal(shown, SomeRoomModel.EngineMissing(started, there, state));
+        }
+
+        [Fact]
+        public async System.Threading.Tasks.Task QuitSendsTheCommandAndWaitsUntilTheEngineIsGone()
+        {
+            string name = "Garrio.test." + Guid.NewGuid().ToString("N");
+            using var server = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 1,
+                System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous | System.IO.Pipes.PipeOptions.CurrentUserOnly);
+            string received = null;
+            var engine = System.Threading.Tasks.Task.Run(async () =>
+            {
+                await server.WaitForConnectionAsync();
+                received = await new StreamReader(server).ReadLineAsync();
+                server.Dispose();   // the engine ends: its pipe goes
+            });
+            bool gone = await GarrioClient.QuitEngineAsync(new GarrioOptions { PipeName = name }, TimeSpan.FromSeconds(5));
+            await engine;
+            Assert.True(gone);
+            Assert.Equal("quit", JsonDocument.Parse(received).RootElement.GetProperty("cmd").GetString());
+        }
+
+        [Fact]
+        public async System.Threading.Tasks.Task QuitWithNoEngineThereIsDoneAtOnce()
+        {
+            Assert.True(await GarrioClient.QuitEngineAsync(new GarrioOptions { PipeName = "Garrio.test." + Guid.NewGuid().ToString("N") }, TimeSpan.FromSeconds(5)));
         }
     }
 }

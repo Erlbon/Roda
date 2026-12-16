@@ -16,11 +16,12 @@ namespace Roda.FeatureDesktops
         public long Front => _order.Count > 0 ? _order[0] : 0;
         public bool Contains(long hwnd) => _order.Contains(hwnd);
 
-        /// <summary>A new window goes behind the others (it does not take the large place by itself); true when added.</summary>
-        public bool Add(long hwnd)
+        /// <summary>A new window goes behind the others, unless it is the one in front (it holds the keyboard, and Windows
+        /// reported that before it was in the order); true when added.</summary>
+        public bool Add(long hwnd, bool inFront = false)
         {
             if (hwnd == 0 || _order.Contains(hwnd)) return false;
-            _order.Add(hwnd);
+            _order.Insert(inFront ? 0 : _order.Count, hwnd);
             return true;
         }
 

@@ -25,6 +25,10 @@ namespace Roda.ActionCentre
         public string Where { get; init; }
         public string Reason { get; init; }
         public bool ChangedSinceKept { get; init; }
+        /// <summary>Vigil's key for switching the entry off (3222B): run-value, startup-file, service or task; null when there is none.</summary>
+        public string OffKind { get; init; }
+        public string OffWhere { get; init; }
+        public string OffName { get; init; }
 
         public bool LooksFine => Mark == "LooksFine" || Mark == "Known";
         public int Rank => Mark == "Suspicious" ? 0 : Mark == "LookAtThis" ? 1 : Mark == "LooksFine" ? 2 : 3;
@@ -108,15 +112,35 @@ namespace Roda.ActionCentre
             return StartupKind.Programs;
         }
 
-        public static StartupListResult Read(StartupKeepStore keep)
+        /// <summary>3225B: Vigil's verdict on each new entry the watcher found, by the key Vigil gives the entry; null for one it cannot match.</summary>
+        public static Dictionary<string, StartupJudgement> Judge(IReadOnlyCollection<StartupEntry> entries)
         {
-            var check = new StartupCheck(new WinTrustChecker(), includeFine: true);
+            var items = Read(null, newIsNotAPoint: true).Items;
+            var judged = new Dictionary<string, StartupJudgement>();
+            foreach (var e in entries)
+            {
+                var item = Match(e, items);
+                if (item != null) judged[e.Key] = new StartupJudgement { Mark = item.Mark, Reason = item.Reason };
+            }
+            return judged;
+        }
+
+        public static StartupListItem Match(StartupEntry entry, IEnumerable<StartupListItem> items) =>
+            items.FirstOrDefault(i => entry.IsRegistry
+                ? i.OffKind == "run-value" && i.OffName == entry.RegistryValueName
+                    && i.OffWhere != null && i.OffWhere.StartsWith(entry.IsMachine ? "HKLM\\" : "HKCU\\", StringComparison.Ordinal)
+                    && i.OffWhere.EndsWith("CurrentVersion\\Run", StringComparison.OrdinalIgnoreCase)
+                : i.OffKind == "startup-file" && string.Equals(i.OffWhere, entry.FilePath, StringComparison.OrdinalIgnoreCase));
+
+        public static StartupListResult Read(StartupKeepStore keep, bool newIsNotAPoint = false)
+        {
+            var check = new StartupCheck(new WinTrustChecker(), includeFine: true, newIsNotAPoint: newIsNotAPoint);
             var first = VigilRunner.Run(new LiveTarget(), new ICheck[] { check });
-            var known = keep.KnownIds(first.Findings.Select(f => (f.Id, f.Where)));
+            var known = keep?.KnownIds(first.Findings.Select(f => (f.Id, f.Where))) ?? new HashSet<string>();
             var items = first.Findings.Select(f =>
             {
                 bool kept = known.Contains(f.Id);
-                bool changed = !kept && keep.WasKept(f.Id);
+                bool changed = !kept && keep != null && keep.WasKept(f.Id);
                 return new StartupListItem
                 {
                     Id = f.Id,
@@ -126,6 +150,9 @@ namespace Roda.ActionCentre
                     Where = f.Where ?? "",
                     Reason = changed ? AutoTranslate.Text("Changed since you kept it.") + " " + f.Reason : f.Reason,
                     ChangedSinceKept = changed,
+                    OffKind = f.Off?.Kind,
+                    OffWhere = f.Off?.Where,
+                    OffName = f.Off?.Name,
                 };
             }).OrderBy(i => i.Rank).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
             return new StartupListResult { Items = items, Notes = first.Notes.ToList() };

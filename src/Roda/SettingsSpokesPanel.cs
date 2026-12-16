@@ -223,6 +223,13 @@ namespace Roda
             return b;
         }
 
+        /// <summary>A part's Add, started from outside this page: the same question, progress and failure on its row.</summary>
+        public async Task AddSpoke(string id)
+        {
+            var part = SpokeManager.Instance.Find(id);
+            if (part != null && !_spokeBusy) await addOrUpdatePart(part);
+        }
+
         // Add and Update (2621A): looked up first when no check has run, then one question with the size (411)
         private async Task addOrUpdatePart(PartEntry part)
         {
@@ -266,6 +273,7 @@ namespace Roda
         /// <summary>Downloads, checks and puts one part in place, with its progress on its row. True when done.</summary>
         private async Task<bool> installPart(PartEntry part)
         {
+            if (!await stopIfRunning(part)) { showSpokeProgress(part.Id, null); return false; }
             string what = string.Format(DisplayString.Translate("Downloading {0}"), part.ShownName);
             showSpokeProgress(part.Id, what + "...");
             var progress = new Progress<double>(p => showSpokeProgress(part.Id, $"{what}... {Math.Round(p * 100)} %"));
@@ -281,17 +289,27 @@ namespace Roda
         }
 
         // Remove (2630A): settings and data stay unless the tick is set
-        private Task removePart(PartEntry part)
+        private async Task removePart(PartEntry part)
         {
             var manager = SpokeManager.Instance;
             var window = new SpokeRemoveWindow(this, part, manager.FolderOf(part), manager.DataFolderOf(part));
-            if (window.ShowDialog() != true) return Task.CompletedTask;
+            if (window.ShowDialog() != true) return;
+            if (!await stopIfRunning(part)) return;
             string error = manager.Remove(part, window.AlsoData);
             showSpokeProgress(part.Id, error == null
                 ? string.Format(DisplayString.Translate("{0} is removed."), part.ShownName)
                 : string.Format(DisplayString.Translate("Not removed: {0}."), DisplayString.Translate(error)));
             afterPartChanged(part);
-            return Task.CompletedTask;
+        }
+
+        // 3253A: a running program cannot be replaced or deleted; ask, then stop it (nothing starts again until it is needed)
+        private async Task<bool> stopIfRunning(PartEntry part)
+        {
+            string question = SpokeManager.RunningQuestion?.Invoke(part.Id);
+            if (question == null) return true;
+            if (!await askAsync(DisplayString.Translate(question), DisplayString.Translate("Garrio is running"), DisplayString.Translate("Stop and continue"))) return false;
+            await SpokeManager.StopRunning();
+            return true;
         }
 
         /// <summary>2624A: updates every part with a newer release (and then Roda, when asked and ready), after one question.</summary>

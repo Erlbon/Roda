@@ -79,6 +79,11 @@ namespace Roda
             }
 
 #if !RODAPE
+            // 3226A: "/startup-admin <job file>" (started with the administrator prompt by the Startup list) does one job and starts nothing
+            if (StartupAdminLauncher.TryRunFromCommandLine(args, out int startupAdminExit))
+            {
+                return startupAdminExit;
+            }
             // 1977A: "/ai-state <session> <state>" reports an AI session's state to the running Roda and starts nothing
             if (AiStateChannel.TryRunFromCommandLine(args, out int aiStateExit))
             {
@@ -200,6 +205,7 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, CheckThisPcCommand>();       // Roda addition (13 Dec 2026, 2503C)
                     services.AddSingleton<IRodaCommand, OpenChangeBoardCommand>();   // Roda addition (16 Dec 2026, 3194A)
                     services.AddSingleton<IRodaCommand, OpenStartupListCommand>();   // Roda addition (16 Dec 2026, 3220A)
+                    services.AddSingleton<IRodaCommand, OpenSomeRoomCommand>();      // Roda addition (16 Dec 2026, 3240A)
                     if (!SafeMode.On)
                     {
                         services.AddHostedService<FirstRunService>();

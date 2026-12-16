@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Roda.Machines;
+using Roda.Common.Spokes;
 using Xunit;
 
 namespace Roda.Machines.Tests
@@ -358,6 +359,20 @@ namespace Roda.Machines.Tests
             var rdpHandlers = ClientPrograms.For("rdp").Select(p => p.Id).ToList();
             Assert.Contains("mstsc", rdpHandlers);
             Assert.Contains("quadrum", rdpHandlers);
+        }
+
+        // a program that is one of Roda's own parts is added by Roda, never fetched by hand from a download page
+        [Fact]
+        public void ClientPrograms_RodasOwnPartsAreAddedByRoda()
+        {
+            var parts = SpokeList.BuiltInList().Where(p => p.IsSeparate).ToList();
+            foreach (var program in ClientPrograms.Handlers.Concat(ClientPrograms.Several))
+            {
+                var part = parts.FirstOrDefault(p => p.Name == program.English);
+                Assert.Equal(part?.Id, program.PartId);
+                if (part != null) Assert.Null(program.DownloadUrl);
+            }
+            Assert.Equal("quadrum", ClientPrograms.SpokeQuadrum.PartId);
         }
 
         [Fact]
