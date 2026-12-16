@@ -93,6 +93,7 @@ namespace Roda
             Step("feature desktops", loadFeatureDesktops);   // Roda addition (7 Dec 2026, 2165A): SettingsFeatureDesktopsPanel.cs
             Step("statuspanel",loadStatusPanelTab);   // Roda addition (9 Dec 2026): SettingsStatusPanelTab.cs
             Step("ai", loadAiPage);             // Roda addition (7 Dec 2026, 2140A): SettingsAiPanel.cs
+            Step("chat history", loadHistoryKey);   // Roda addition (16 Dec 2026, 3230A): SettingsHistoryKeyPanel.cs
             Step("updates", loadUpdates);        // Roda addition (7 Dec 2026, 2315C-2320A): SettingsUpdatesPanel.cs
 #if !RODAPE
             Step("box colours", () => pnlBoxColours.Children.Add(Roda.MenuBar.BoxColoursPanel.Create()));   // 2980A

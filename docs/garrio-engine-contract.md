@@ -37,7 +37,7 @@ installed", "Garrio is starting", "Garrio did not start"); `StateChanged` tells 
 the engine; what needs it greys out (ROADMAP section 5, 2628A "Get it..." belongs to a greyed item). No item in Roda
 needs it yet, so nothing is greyed yet.
 
-## Secrets and the history key (3111B, 3112B; built interim 16 Dec 2026, no UI)
+## Secrets and the history key (3111B, 3112B; built interim 16 Dec 2026, UI 3230A-3239B)
 **Decided** (Erlend, 15 Dec 2026, decision page "Garrio engine"):
 - 3111B: secrets are kept in Windows credential storage, per user; never in a settings file.
 - 3112B: history is stored locally as csv.zip archives, encrypted with a key the user makes ("with an encryption key the
@@ -69,14 +69,28 @@ if it ends first.
 - `AddAccount(protocol, name, settings)` sends `add_account` with the stored account secret in `secret`. No protocol needs
   one yet; checked only that the Demo protocol accepts the field.
 
-**What the UI must offer** (not built; a decision for Erlend with a mockup; no settings page or dialog exists):
-1. Create the key (a password the user makes; `GarrioSecrets.SetHistoryKey`).
-2. Change the key: needs the old key, because the engine cannot re-encrypt an archive yet (an engine gap). Until it can, a
-   new key opens only new archives and the old ones stay unreadable.
-3. A blank key: the warning that history is then kept unencrypted, an explicit confirm, and only then
-   `ConfirmPlainHistory()` (a blank password never opens history by accident).
-4. Forget the key (`ForgetHistoryKey()`): history stays closed until the user chooses again; the archives stay on disk.
-And the room shows the three states above.
+**The UI** (decided 16 Dec 2026, cards 3230A-3239B, every answer the page's recommendation; built the same day, not run
+live). Where: a "Chat history" tab in Roda's Settings (`SettingsHistoryKeyPanel.cs`), desktop build only. It needs no
+engine: it only changes Credential Manager. The windows are `HistoryKeyWindow.cs`; the rules and the words are
+`Roda.Common.Garrio.HistoryKeyRules`.
+1. Make the key (3232C, 3233B, 3234B): typed twice, or "Make one for me" (32 random symbols in groups of four, shown with a
+   Copy button); at least 10 characters, no other rule; a strength hint that never blocks; the notice that a lost key cannot
+   be recovered, with a tick before "Make key" works. A link in this window leads to the blank key.
+2. Change the key (3235A): old key typed (checked against the key Roda holds, `GarrioSecrets.ChangeHistoryKey`), new key as
+   above, a warning and a tick: the engine cannot re-encrypt an archive yet, so a new key opens only new archives and the
+   old ones stay closed on disk. Not checked against the real engine: which archives count as "new" (a day's archive may
+   still be under the old key and show "wrong key" at the next message).
+3. A blank key (3236A): the warning that anyone who can open the files can read the chats, a tick, and a button named
+   "Keep unencrypted"; only then `ConfirmPlainHistory()`.
+4. Forget the key (3238A): one confirm window that says nothing is deleted; `ForgetHistoryKey()`.
+5. State words (3239B), from `HistoryKeyRules.Describe`: "No history key yet", "History closed: wrong key", "History open,
+   encrypted", "History open, unencrypted", each with a sentence on what it means. With no engine connected the tab says
+   only what Roda holds ("History key set", "Garrio is not running...").
+6. Alerts in the status panel (3231B, 3237A), `GarrioHistoryAlerts` in Roda.ActionCentre: yellow "Chat history is not being
+   saved" (Make a key..., Later) and red "Chat history is closed: wrong key" (Enter the key..., Forget key...). **Built and
+   tested with a state, but attached to nothing**: it needs a `GarrioClient`, which the SoMe room will make.
+   `GarrioSecrets.HistoryChanged` (static, raised after every make, change, blank and forget) is the hook for the room to call
+   `OpenHistory()` again, as the contract above says.
 
 **What Garrio will need from Spoke-Ego** (requirements for Ego's future design; **not designed**):
 1. Give a named secret (an account's, or the history key) to a named client or part, under a grant, at the moment it is
@@ -123,7 +137,7 @@ Roda window.
 
 ## Not built, or not checked
 - Packaging the engine and its DLLs into `Spokes\Garrio` and a `spokes.json` entry (the Spoke Manager).
-- The UI for the history key, any real protocol's account secret (only the Demo protocol was run), and Spoke-Ego as the
+- The history key screens run live in Roda (built and unit-tested only), their alerts attached to a client, any real protocol's account secret (only the Demo protocol was run), and Spoke-Ego as the
   final holder (section above).
 - That the engine outlives Roda when Roda itself runs inside a job object that is closed: a child of Roda stays in
   whatever job Roda is in. Not checked (the tests end the engine with `quit`, and Roda was not run).
