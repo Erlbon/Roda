@@ -311,6 +311,7 @@ namespace Roda.FeatureDesktops
                 Console = g.System.Ares,
                 SystemFilePaths = ConsoleLibrary.SystemFiles,
                 SavesFolder = SavesFolder,
+                Pads = _pads?.Connected ?? Array.Empty<ConnectedPad>(),
             };
             // 2804A: a missing system file is said before ares starts, with a button to point at it
             IReadOnlyList<AresProblem> before = AresLauncher.Check(start, out _, out _);
@@ -472,7 +473,65 @@ namespace Roda.FeatureDesktops
             w.ShowConsoles(w.Desktop.ShowConsoles ?? _steam?.Found != true);
             w.Consoles.SetGames(_consoleGames, ConsoleLibrary.Folders, ConsoleLibrary.Covers, _consoleScanning);
             if (_consoleGames.Count == 0 && !_consoleScanning) ScanConsoles();
+            StartPads();
         }
+
+        #region Pads (3330A: read through SDL3, which comes with Roda, 3331A)
+
+        private PadReader _pads;
+        private bool _padsAway;
+
+        private void StartPads()
+        {
+            if (_pads != null) return;
+            try { _pads = new PadReader(); }
+            catch (DllNotFoundException ex)
+            {
+                ShellLogger.Warning("Games: no pads without SDL3.dll beside Roda.exe: " + ex.Message);
+                return;
+            }
+            _pads.Acted += a => _dispatcher.BeginInvoke(new Action(() => OnPad(a)));
+        }
+
+        /// <summary>A pad drives the library only while one of Roda's own windows is in front, so a press in a game or
+        /// another program does nothing here; the press that brings Roda back is ignored too.</summary>
+        private void OnPad(PadAction action)
+        {
+            IntPtr foreground = Native.GetForegroundWindow();
+            Native.GetWindowThreadProcessId(foreground, out uint pid);
+            if (pid != (uint)Environment.ProcessId)
+            {
+                _padsAway = true;
+                return;
+            }
+            if (_padsAway)
+            {
+                _padsAway = false;
+                _pads.Reset();
+                return;
+            }
+            System.Windows.Input.Key? key = action switch
+            {
+                PadAction.Up => System.Windows.Input.Key.Up,
+                PadAction.Down => System.Windows.Input.Key.Down,
+                PadAction.Left => System.Windows.Input.Key.Left,
+                PadAction.Right => System.Windows.Input.Key.Right,
+                PadAction.Accept => System.Windows.Input.Key.Enter,
+                _ => null,
+            };
+            if (key == null) return;
+            GameLibraryWindow w = _libraries.Values.FirstOrDefault(l => new System.Windows.Interop.WindowInteropHelper(l).Handle == foreground)
+                ?? _libraries.Values.FirstOrDefault(l => l.IsVisible);
+            w?.PadKey(key.Value);
+        }
+
+        private void StopPads()
+        {
+            _pads?.Dispose();
+            _pads = null;
+        }
+
+        #endregion
 
         /// <summary>The Games menu's console lines: the folders (2801A) and the covers.</summary>
         private void FillConsolesMenu(FeatureDesktop d, ItemsControl menu)
@@ -514,6 +573,7 @@ namespace Roda.FeatureDesktops
         {
             StopWatchingConsoleFolders();
             _consoleSoon?.Stop();
+            StopPads();
         }
 
         #endregion
