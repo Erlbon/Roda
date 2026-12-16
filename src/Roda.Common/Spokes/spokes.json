@@ -166,6 +166,18 @@
       "neededBy": "See what's using space (the low-disk alert)"
     },
     {
+      "id": "czkawka",
+      "name": "czkawka",
+      "kind": "program",
+      "about": "Finds duplicate files, empty folders and broken files. It only looks; what you tick goes to the Recycle Bin.",
+      "repository": "Erlbon/czkawka",
+      "asset": "czkawka_cli*.zip",
+      "folder": "drive:czkawka",
+      "check": "czkawka_cli.exe",
+      "licence": "MIT, a program of its own; czkawka_cli as qarmin/czkawka publishes it, with its licence beside it",
+      "neededBy": "Find duplicates (the Roda menu, and Free up space)"
+    },
+    {
       "id": "dossier",
       "name": "Dossier",
       "kind": "program",

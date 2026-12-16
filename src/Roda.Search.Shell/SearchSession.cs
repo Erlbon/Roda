@@ -13,6 +13,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+// Spoke-Indago has a RecycleBin of its own (its delete step); the typed "empty recycle bin" (900) is Roda.Common's
+using RecycleBin = Roda.Common.RecycleBin;
 
 namespace Roda.Search.Shell
 {
@@ -359,6 +361,10 @@ namespace Roda.Search.Shell
                 case PcCommand.SwitchUser: title = "Switch user"; break;
                 case PcCommand.SignOut: title = "Sign out"; break;
                 case PcCommand.Restart: title = "Restart the PC"; break;
+                case PcCommand.EmptyRecycleBin:
+                    if (RecycleBin.IsEmpty()) return;   // 900: nothing in it, so the row would do nothing
+                    title = "Empty the Recycle Bin";
+                    break;
                 default: title = "Shut down the PC"; break;
             }
             bool asks = command == PcCommand.SignOut || command == PcCommand.Restart || command == PcCommand.ShutDown;
@@ -386,6 +392,10 @@ namespace Roda.Search.Shell
                 case PcCommand.SignOut: SystemPower.ShowLogOffConfirmation(); break;
                 case PcCommand.Restart: SystemPower.ShowRebootConfirmation(); break;
                 case PcCommand.ShutDown: SystemPower.ShowShutdownConfirmation(); break;
+                case PcCommand.EmptyRecycleBin:
+                    int hr = RecycleBin.Empty();
+                    if (hr != 0) ShellLogger.Warning($"{_logName}: emptying the Recycle Bin answered 0x{hr:X8}.");
+                    break;
             }
         }
 

@@ -372,6 +372,10 @@ $checks = @(
        Hint = 'Change the VM''s resolution and the scale in Display settings (or the classic dialog). Do the bars follow?' }
     @{ Id = 'D04'; Gap = '(915) PowerToys'; Kind = 'Look'; Title = 'PowerToys with Roda as the shell'
        Hint = 'Install it (winget install Microsoft.PowerToys), start it. Tray icon? FancyZones, Awake, Keyboard Manager, PowerToys Run work?' }
+    @{ Id = 'D05'; Gap = 'Re-initialise after Explorer restarts (877)'; Kind = 'Look'; Title = 'Explorer ended and started again under Roda'
+       Hint = 'Needs Roda started by hand beside Explorer, not as the logon shell. End explorer.exe in Task Manager, then Run new task: explorer.exe. Do the bars come back, do the window buttons and the tray icons match what is open, is Windows'' own taskbar hidden again? Note what is missing.' }
+    @{ Id = 'D06'; Gap = 'Recycle Bin on the desktop (900)'; Kind = 'Look'; Title = 'Recycle Bin icon on the desktop'
+       Hint = 'Is the bin on the desktop? Delete a file: within 3 seconds does the picture turn to full? Right-click: Open and Empty Recycle Bin there? After emptying, does it turn empty? Double-click opens it. Type "empty recycle bin" in the box: a row only when the bin holds something; Enter empties.' }
 
     # Z. These end the session: last
     @{ Id = 'Z01'; Gap = 'Restart after a crash, fall back to Explorer'; Kind = 'Script'; Do = 'Watchdog1'; Title = 'Watchdog: Roda killed once comes back'; End = $true }
