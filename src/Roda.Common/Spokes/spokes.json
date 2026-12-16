@@ -152,6 +152,19 @@
       "check": "gdu.exe",
       "licence": "MIT, a program of its own; Erlbon's build of gdu, its source in its repository",
       "neededBy": "See what's using space (the low-disk alert)"
+    },
+    {
+      "id": "dossier",
+      "name": "Dossier",
+      "kind": "program",
+      "about": "A file manager. Opens folders as an Explorer-style window (one panel with a folder tree), or as two panels.",
+      "repository": "Erlbon/dossier",
+      "asset": "dossier-setup.exe",
+      "setup": "{C61A77AD-D4A2-44EB-8CFB-B15A58A735F3}",
+      "folder": "drive:Dossier",
+      "check": "dossier.exe",
+      "licence": "GPL-3.0-or-later, a program of its own; its source is in its repository",
+      "neededBy": "Folders opening in Dossier (Settings, Folders open in a window with)"
     }
   ]
 }

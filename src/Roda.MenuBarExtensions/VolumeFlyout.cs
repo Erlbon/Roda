@@ -223,6 +223,11 @@ namespace Roda.MenuBarExtensions
             _rows.Clear();
             _signature = null;
 
+            // 3150A: the title strip, across the frame's padding
+            FrameworkElement title = FlyoutTitle.Create("Volume", "RodaBarPanel", "RodaBarText");
+            title.Margin = new Thickness(-12, -12, -12, 8);
+            _body.Children.Add(title);
+
             // 1. the speaker button, the stepped edge with a needle, the percent (2701A, 2707A)
             _masterIcon = SpeakerIcon(22);
             _masterButton = Clickable(new Border { Width = 30, Height = 30, Child = _masterIcon }, ToggleMute, AutoTranslate.Text("Mute"));

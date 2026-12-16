@@ -67,6 +67,18 @@ First made on 11 Dec 2026 from a check of the roadmap against the code on main (
 
 Not searched: the separate repositories Spoke-Vigil and Quadrum (not in this checkout), the changes inside WineDroid, and the Windows VM round results (none are recorded in this roadmap).
 
+### Dossier as Roda's file manager (16 Dec 2026, Dossier's questions 121B, 122A, 123A)
+
+Decided on Dossier's decision page (Dossier's own numbers, not Roda card numbers; its record is the "Explorer mode" section of
+Dossier's `CLAUDE.md`). Dossier opens as an Explorer-style window (`dossier.exe --explorer "<folder>"`, built in Dossier's build
+2026-12-16#01) and stays a separate program.
+
+| Question | What | Status |
+|---|---|---|
+| 121B | Explorer stays the default `FileManager`. Settings > General has "Folders open in a window with: Windows Explorer / Dossier", shown only when Dossier is on this PC; Dossier makes Roda add `--explorer` | **Built, not run on a screen**: `FileManagerChoice.cs`, `OpenLocationInWindowCommand.cs`, `SettingsUI.xaml(.cs)`; rules tested in `FileManagerChoiceTests.cs`. The default changes later, on Erlend's word |
+| 122A | Dossier is a part on the Spokes page (Add, Update, Remove, from Dossier's GitHub release) | **Part built, cannot install yet**: Erlend chose that Roda runs Dossier's own setup (16 Dec 2026). The entry `dossier` in `spokes.json` has `"setup"` (Dossier's Inno AppId) and the asset `dossier-setup.exe`; the manager runs it silently into `C:\Roda\Dossier` with no optional tasks, has `unins000.exe` take it away on Remove, and refuses to add a second copy when Dossier's own setup already put one elsewhere (`PartFiles.RunSetup`, `RunUninstall`, `OwnSetupFolder`). Never run against a real setup. **Blocked**: Roda only downloads a file that is in the release's `SHA256SUMS` (2319A), and Dossier's releases carry no `SHA256SUMS` (checked on 0.15), so Add says "the release has no SHA256SUMS file" until they do. Dossier's build 2026-12-16#03 writes and publishes one (`tools/release_check.py sums`, `extra_assets`), so the first Dossier release made from it unblocks Add (not tried: no release has been made) |
+| 123A | Dossier takes This PC (its Home page) and the Recycle Bin (its Trash); Control Panel and other Windows-only places stay with Explorer | **Built** in Roda (`FileManagerChoice.DossierTarget`) and in Dossier (build 2026-12-16#02 reads `home://` and `trash://` from the command line) |
+
 ### Cards 3150-3155: One shell for every flyout menu (16 Dec 2026)
 
 Erlend, 16 Dec 2026: "none of the menus that fly out on the rail menu are using the same template. I want a mockup of the best possible menu, and that written down as instructions to use to change all the menus. Also remember that we can send most of these to the top menu bar, so the menus needs to survive being opened beneath as well." Scope, as he corrected it the same day: the template is only the shell (frame, title band, foot band, placement, closing). What each menu is for stays as built (Volume's stepped edge and stepped lines, Wi-Fi's link block and key panel, the mouse rings, and so on). Answered 16 Dec 2026: 3150A, 3151A, 3152A, 3153A, 3154A, 3155A. Not built, and not to be built from the decision page's drawings (Erlend: the mockups did not do it for him); the look needs a new mockup, drawn from the real menus, before a build. Detail rows: the claim row of 3150-3159 in `docs/action-centre-handover.md`.
@@ -220,7 +232,7 @@ Detail rows: [section 3e](#3e-decided-yes-from-the-github-sweep-4-dec-2026).
 |---|---|---|---|---|---|
 | 1303 | Mic and camera sign from Windows' privacy records | small | Not built | See 935 | - |
 | 1304 | Mouse and headset batteries (BLE 0x180F, Windows' own level); Logitech's mice and keyboards over HID++ (12 Dec 2026) | medium | Part built | Logitech: built on branch claude/mouse-keyboard-devices (2890C, 2891B, 2892A: `MouseMenu`, `LogitechDevices.cs`), not tried on a real device; other brands: no Bluetooth battery code | Logitech: a try with a real mouse and receiver (the VM needs USB passed through) |
-| 1305 | Notifications from `UserNotificationListener` | medium | Not built | See 487 | VM check |
+| 1305 | Notifications from `UserNotificationListener` | medium | Built 16 Dec 2026 (3270A-3277B), VM check open | See 487 | VM check |
 | 1308 | Safety journal: write down before moving or hiding another program's window | small (in each card) | Not built | No journal; the cards that need it (931, 904, 905) are Later | - |
 | 1309 | VM round: kill Roda with a maximised window; does the dead bar's space stay reserved | small | Not built | Test only | VM round |
 | 1306 (part) | Link to Windows' own notification settings from the do-not-disturb switch | small | Part built | The rule that holds back only what Roda shows is built (`DndPolicy.cs`); no 'Windows notification settings' link found in `src` | - |
@@ -231,7 +243,7 @@ Detail rows: [section 3f](#3f-decided-yes-rodas-action-centre-5-dec-2026-cards-1
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1764 | Windows' own notifications shown in the panel | medium | Not built | Same as 487 | "VM check first (484, 902)" |
+| 1764 | Windows' own notifications shown in the panel | medium | Built 16 Dec 2026 (3270A-3277B), VM check open | Same as 487 | "VM check first (484, 902)" |
 | 1768 (part) | Do not disturb also on in screen sharing | small | Part built | The rule exists (`AlertCenter.SetScreenSharing`), but no caller detects screen sharing | Handover: "urgent alerts during screen sharing were never confirmed" |
 | - | History kept across restarts | - | Not built | History is in memory only (`AlertCenter.cs`); no save found | Handover "Not built" list |
 | - | Settings page for the per-alert "may toast over a fullscreen app" rule and for thresholds | - | Not built | Fixed in code; not found in settings | Handover "Not built" list |

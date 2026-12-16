@@ -20,6 +20,8 @@ namespace Roda.MenuBarExtensions
 
         private void CameraMenuItem_SubmenuOpened(object sender, RoutedEventArgs e)
         {
+            if (!(CameraMenuItem.Items[0] is Border))   // 3150A: the title strip, put in once
+                CameraMenuItem.Items.Insert(0, FlyoutTitle.Create("Screen grabber", "SearchTitleBackground", "SearchTitleText"));
             string folder = ScreenGrabService.LastFolder;
             OpenFolderItem.IsEnabled = !string.IsNullOrWhiteSpace(folder) && Directory.Exists(folder);
             var send = ScreenGrabService.ShowSendToAi ? Visibility.Visible : Visibility.Collapsed;

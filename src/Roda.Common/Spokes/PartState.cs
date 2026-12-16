@@ -238,6 +238,51 @@ namespace Roda.Common.Spokes
             }
         }
 
+        /// <summary>An Inno Setup AppId as the setup script writes it: a GUID in braces.</summary>
+        public static bool SetupIdOk(string id) =>
+            id != null && System.Text.RegularExpressions.Regex.IsMatch(id, @"^\{[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}$");
+
+        /// <summary>The command line that installs a part's own Inno Setup silently into <paramref name="target"/>: no
+        /// questions, no windows, no restart, and none of the optional tasks (no file-type offers, no PATH, no desktop icon).</summary>
+        public static string SetupArguments(string target) => $"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=\"\" /DIR=\"{target}\"";
+
+        /// <summary>Where a copy installed by the part's own setup (not by Roda) is, read from Windows' list of installed
+        /// programs; null when there is none or it is not there any more.</summary>
+        public static string OwnSetupFolder(string setupId, string mustHave)
+        {
+            if (!SetupIdOk(setupId)) return null;
+            foreach (var hive in new[] { Microsoft.Win32.Registry.CurrentUser, Microsoft.Win32.Registry.LocalMachine })
+            {
+                using var key = hive.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + setupId + "_is1");
+                string where = (key?.GetValue("InstallLocation") as string)?.TrimEnd('\\');
+                if (!string.IsNullOrEmpty(where) && IsThere(where, mustHave)) return where;
+            }
+            return null;
+        }
+
+        /// <summary>Runs the part's setup silently into the folder and checks the program is there. Throws with the reason.</summary>
+        public static void RunSetup(string setup, string target, string mustHave)
+        {
+            Directory.CreateDirectory(target);
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(setup, SetupArguments(target)) { UseShellExecute = false, CreateNoWindow = true })
+                ?? throw new InvalidOperationException("its setup would not start");
+            if (!process.WaitForExit((int)TimeSpan.FromMinutes(10).TotalMilliseconds)) throw new InvalidOperationException("its setup took too long");
+            if (process.ExitCode != 0) throw new InvalidOperationException($"its setup ended with code {process.ExitCode}");
+            if (!IsThere(target, mustHave)) throw new InvalidDataException($"its setup did not put {mustHave} in the folder");
+        }
+
+        /// <summary>Has the part's own uninstaller (Inno's unins000.exe, in its folder) take it away, silently. Inno's
+        /// uninstaller hands over to a copy of itself and returns at once, so this waits until the program is gone.</summary>
+        public static void RunUninstall(string folder, string mustHave)
+        {
+            string uninstaller = System.IO.Path.Combine(folder, "unins000.exe");
+            if (!File.Exists(uninstaller)) return;
+            using (var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uninstaller, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART") { UseShellExecute = false, CreateNoWindow = true }))
+                process?.WaitForExit((int)TimeSpan.FromMinutes(2).TotalMilliseconds);
+            for (int i = 0; i < 120 && IsThere(folder, mustHave); i++) System.Threading.Thread.Sleep(500);
+            if (IsThere(folder, mustHave)) throw new IOException("its uninstaller did not take it away");
+        }
+
         /// <summary>2630A: takes the part's folder away, and its settings and data folder only when asked.</summary>
         public static void Remove(string folder, string dataFolder, bool alsoData)
         {

@@ -30,6 +30,23 @@ namespace Roda.ActionCentre
         string[] TimerPresets => new[] { "5", "10", "25" };
         string[] EggTimes => new[] { "6", "8", "10" };
 
+        // ---- Windows' notifications in the panel (16 Dec 2026, 3270A-3277B) ----
+
+        /// <summary>The panel shows Windows' own notifications too (1764). On by default.</summary>
+        bool MirrorWindowsToasts => false;
+
+        /// <summary>3273A: apps (names or ids, separated by commas or line breaks) left out of the panel.</summary>
+        string ToastLeaveOut => "";
+
+        /// <summary>3272B: apps whose toasts count as urgent.</summary>
+        string ToastUrgentApps => "";
+
+        /// <summary>3271C (experimental): Roda switches Windows' own banner off for the apps it mirrors.</summary>
+        bool ToastHideBanners => false;
+
+        /// <summary>3277B: the "Windows has not allowed it" alert has been given once.</summary>
+        bool ToastRefusedTold { get => true; set { } }
+
         /// <summary>The time-sync check (1914A): ask Windows' time service now and then, alert when it failed.</summary>
         bool TimeSyncCheck => false;
 
