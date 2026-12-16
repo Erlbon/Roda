@@ -203,6 +203,37 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void The_administrator_copy_turns_an_entry_off_and_on_and_answers_in_a_file()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "roda-admin-test-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string file = Path.Combine(dir, "helper.lnk");
+                File.WriteAllText(file, "x");
+                string Run(StartupAdminJob job)
+                {
+                    job.Out = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".json");
+                    string jobFile = job.Out + ".job";
+                    File.WriteAllText(jobFile, System.Text.Json.JsonSerializer.Serialize(job));
+                    StartupAdmin.Execute(jobFile);
+                    return job.Out;
+                }
+                var item = new StartupListItem { Id = "startup:x", Name = "helper.lnk", OffKind = "startup-file", OffWhere = file };
+                var off = System.Text.Json.JsonSerializer.Deserialize<StartupAdminResult>(File.ReadAllText(
+                    Run(new StartupAdminJob { Action = "turnoff", Item = item, QuarantineFolder = Path.Combine(dir, "q") })));
+                Assert.Null(off.Error);
+                Assert.False(File.Exists(file));
+
+                var on = System.Text.Json.JsonSerializer.Deserialize<StartupAdminResult>(File.ReadAllText(
+                    Run(new StartupAdminJob { Action = "undo", Turned = off.Turned })));
+                Assert.Null(on.Error);
+                Assert.True(File.Exists(file));
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
+        [Fact]
         public void Only_a_driver_that_starts_at_boot_is_risky_to_turn_off()
         {
             Assert.True(StartupTurnOff.IsRiskyDriver(new StartupListItem { OffKind = "service", OffName = "0" }));

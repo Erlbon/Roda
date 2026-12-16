@@ -79,6 +79,11 @@ namespace Roda
             }
 
 #if !RODAPE
+            // 3226A: "/startup-admin <job file>" (started with the administrator prompt by the Startup list) does one job and starts nothing
+            if (StartupAdminLauncher.TryRunFromCommandLine(args, out int startupAdminExit))
+            {
+                return startupAdminExit;
+            }
             // 1977A: "/ai-state <session> <state>" reports an AI session's state to the running Roda and starts nothing
             if (AiStateChannel.TryRunFromCommandLine(args, out int aiStateExit))
             {

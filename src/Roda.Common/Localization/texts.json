@@ -1417,6 +1417,12 @@
  "nb_NO": {
   "Browsers": "Nettlesere",
   "Put back:": "Satt tilbake:",
+  "Read the rest as administrator": "Les resten som administrator",
+  "Waiting for Windows to ask for permission...": "Venter på at Windows ber om tillatelse...",
+  "This needs administrator rights. Do it as administrator now?": "Dette krever administratorrettigheter. Gjøre det som administrator nå?",
+  "Windows did not get your permission.": "Windows fikk ikke din tillatelse.",
+  "The administrator copy of Roda gave no answer.": "Administratorkopien av Roda ga ikke noe svar.",
+  "Unknown job.": "Ukjent oppgave.",
   "That service is no longer there.": "Den tjenesten finnes ikke lenger.",
   "This is a driver that starts when Windows starts. Turning it off can stop Windows from starting. Turn it off anyway?": "Dette er en driver som starter når Windows starter. Hvis du slår den av, kan Windows slutte å starte. Slå den av likevel?",
   "This kind of entry cannot be turned off from here yet.": "Denne typen oppføring kan ikke slås av herfra ennå.",

@@ -26,6 +26,7 @@ namespace Roda
         private readonly Button _keepButton;
         private readonly Button _turnOffButton;
         private readonly Button _undoButton;
+        private readonly Button _adminButton;
         private readonly StartupTurnOffLog _log = StartupTurnOffLog.Default();
         private readonly List<Button> _filters = new List<Button>();
 
@@ -57,6 +58,8 @@ namespace Roda
             _undoButton = Btn("Undo", UndoSelected);
             _turnOffButton.IsEnabled = false;
             _undoButton.IsEnabled = false;
+            _adminButton = Btn("Read the rest as administrator", ReadAsAdministrator);
+            _adminButton.Visibility = Visibility.Collapsed;
             Build();
             Reload();
         }
@@ -99,6 +102,7 @@ namespace Roda
             actions.Children.Add(_undoButton);
             actions.Children.Add(_keepButton);
             actions.Children.Add(Btn("Check again", Reload));
+            actions.Children.Add(_adminButton);
             DockPanel.SetDock(actions, Dock.Bottom);
             root.Children.Add(actions);
 
@@ -143,6 +147,33 @@ namespace Roda
             _keepButton.IsEnabled = r != null && r.Turned == null && r.Item.Mark != "Known";
             _turnOffButton.IsEnabled = r != null && r.Turned == null && StartupTurnOff.CanTurnOff(r.Item);
             _undoButton.IsEnabled = r?.Turned != null;
+            _adminButton.Visibility = _result.Notes.Any(n => n.Contains("administrator")) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>3226A: one administrator prompt, for this read only.</summary>
+        private void ReadAsAdministrator()
+        {
+            _status.Text = Text("Waiting for Windows to ask for permission...");
+            Task.Run(() => StartupAdminLauncher.Run(new StartupAdminJob { Action = "read" })).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (t.IsFaulted) _message = t.Exception.GetBaseException().Message;
+                else if (t.Result.Error != null) _message = Text(t.Result.Error);
+                else { _result = t.Result.List; _message = ""; }
+                Fill();
+            })));
+        }
+
+        /// <summary>Asks first, then does one turn off or undo as administrator. Null Turned means undo.</summary>
+        private bool AskAndRunAsAdministrator(StartupAdminJob job)
+        {
+            if (MessageBox.Show(this, Text("This needs administrator rights. Do it as administrator now?"), Text("Turn off"),
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
+            var result = StartupAdminLauncher.Run(job);
+            if (result.Error != null) { _message = Text(result.Error); return true; }
+            if (job.Action == "turnoff") _log.Add(result.Turned);
+            else _log.Remove(_log.Items.First(t => t.Id == job.Turned.Id && t.Where == job.Turned.Where && t.Name == job.Turned.Name));
+            _message = Text(job.Action == "turnoff" ? "Turned off:" : "Put back:") + " " + (job.Item?.Name ?? job.Turned.Title) + ".";
+            return true;
         }
 
         private void SelectFilter(int index)
@@ -198,6 +229,12 @@ namespace Roda
                     Text("Turn off"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 return;
             string error = StartupTurnOff.TurnOff(r.Item, _log, StartupQuarantine.QuarantineFolder);
+            if (error == StartupTurnOff.NeedsAdmin)
+            {
+                AskAndRunAsAdministrator(new StartupAdminJob { Action = "turnoff", Item = r.Item, QuarantineFolder = StartupQuarantine.QuarantineFolder });
+                Reload();
+                return;
+            }
             _message = error != null ? Text(error) : Text("Turned off:") + " " + r.Item.Name + ". " + Text("You can undo it under \"Turned off\".");
             Reload();
         }
@@ -206,6 +243,12 @@ namespace Roda
         {
             if (!(_list.SelectedItem is Row r) || r.Turned == null) return;
             string error = StartupTurnOff.Undo(r.Turned, _log);
+            if (error == StartupTurnOff.NeedsAdmin)
+            {
+                AskAndRunAsAdministrator(new StartupAdminJob { Action = "undo", Turned = r.Turned });
+                Reload();
+                return;
+            }
             _message = error != null ? Text(error) : Text("Put back:") + " " + r.Turned.Title + ".";
             Reload();
         }
