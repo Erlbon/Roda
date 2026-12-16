@@ -117,6 +117,7 @@ namespace Roda.DynamicDesktop.InfoStamp
             _onSince = DateTime.Now;
             _steppedBack = false;
             StepW11ppiAside();
+            SystemLoad.Instance.Acquire();
             _quickTimer.Start();
             _slowTimer.Start();
             _loadTimer.Start();
@@ -132,6 +133,7 @@ namespace Roda.DynamicDesktop.InfoStamp
             if (!_running) return;
             _running = false;
             ShellLogger.Info("InfoStamp: off; W11PPI's panel may come back");
+            SystemLoad.Instance.Release();
             _quickTimer.Stop();
             _slowTimer.Stop();
             _loadTimer.Stop();

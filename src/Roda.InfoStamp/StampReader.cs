@@ -26,7 +26,6 @@ namespace Roda.InfoStamp
         private string _domain, _caption, _cpu, _graphics;
         private int? _cores, _threads;
         private ulong? _installed, _vram;
-        private long _lastIdle, _lastBusy;
 
         public StampReader(string rodaVersion, string rodaVersionFull = null)
             : this(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), rodaVersion, rodaVersionFull) { }
@@ -44,7 +43,7 @@ namespace Roda.InfoStamp
         /// </summary>
         public void ReadLoad(StampFacts f)
         {
-            Try(() => f.CpuLoad = CpuLoadSinceLast());
+            Try(() => f.CpuLoad = SystemLoad.Instance.CpuAverage(5));
             Try(() => ReadMemory(f));
             Try(() => _temps.Read(f));
             f.GpuMemoryTotalBytes = _vram;
@@ -263,19 +262,6 @@ namespace Roda.InfoStamp
             });
         }
 
-        /// <summary>The share of the time the CPU was busy since the last call (GetSystemTimes); null on the first call.</summary>
-        private double? CpuLoadSinceLast()
-        {
-            if (!GetSystemTimes(out long idle, out long kernel, out long user)) return null;
-            long busy = kernel + user - idle;   // kernel time includes the idle time
-            long dIdle = idle - _lastIdle, dBusy = busy - _lastBusy;
-            bool first = _lastIdle == 0 && _lastBusy == 0;
-            _lastIdle = idle;
-            _lastBusy = busy;
-            if (first || dIdle + dBusy <= 0) return null;
-            return (double)dBusy / (dIdle + dBusy);
-        }
-
         private static void ReadNetwork(StampFacts f)
         {
             var lines = new List<NetLine>();
@@ -345,33 +331,12 @@ namespace Roda.InfoStamp
 
         // ------------------------------------------------------------------ Windows calls
 
-        [StructLayout(LayoutKind.Sequential)]
-        private struct MEMORYSTATUSEX
-        {
-            public uint dwLength;
-            public uint dwMemoryLoad;
-            public ulong ullTotalPhys;
-            public ulong ullAvailPhys;
-            public ulong ullTotalPageFile;
-            public ulong ullAvailPageFile;
-            public ulong ullTotalVirtual;
-            public ulong ullAvailVirtual;
-            public ulong ullAvailExtendedVirtual;
-        }
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX buffer);
-
         private static void ReadMemory(StampFacts f)
         {
-            var m = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
-            if (!GlobalMemoryStatusEx(ref m)) return;
-            f.MemoryTotalBytes = m.ullTotalPhys;
-            f.MemoryFreeBytes = m.ullAvailPhys;
+            if (!SystemLoad.TryReadMemory(out ulong total, out ulong available)) return;
+            f.MemoryTotalBytes = total;
+            f.MemoryFreeBytes = available;
         }
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool GetPhysicallyInstalledSystemMemory(out ulong kilobytes);

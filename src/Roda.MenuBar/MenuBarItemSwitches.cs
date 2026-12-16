@@ -58,6 +58,7 @@ namespace Roda.MenuBar
                 case MenuBarItemOrder.WiFi: return "Wi-Fi";
                 case MenuBarItemOrder.Keyboard: return "Keyboard layout";
                 case MenuBarItemOrder.Mouse: return "Mouse and keyboard";
+                case MenuBarItemOrder.Meter: return "CPU and RAM";
                 case MenuBarItemOrder.Clipboard: return "Clipboard history";
                 case MenuBarItemOrder.Clock: return "Clock";
                 case MenuBarItemOrder.Search: return "Search box";
@@ -111,6 +112,9 @@ namespace Roda.MenuBar
                             sw.On = Placements.Parse(s.ActionCentrePlacements).IsInMenuBar(BarObject.Mouse);
                             sw.Set = v => Move(s, BarObject.Mouse, v ? BarPlace.MenuBar : BarPlace.Panel);
                         }
+                        break;
+                    case MenuBarItemOrder.Meter:   // 3181A (16 Dec 2026): always on the bar, never in the status panel
+                        sw.On = s.EnableMenuExtraMeter; sw.Set = v => s.EnableMenuExtraMeter = v;
                         break;
                     case MenuBarItemOrder.Clipboard:   // 1643A, 2920A (13 Dec 2026): clipboard history (desktop build only)
                         sw.On = s.EnableClipboardHistory; sw.Set = v => s.EnableClipboardHistory = v;
@@ -179,7 +183,7 @@ namespace Roda.MenuBar
             nameof(Settings.EnableMenuExtraVolume), nameof(Settings.EnableMenuExtraNetwork),
             nameof(Settings.EnableSysTray), nameof(Settings.EnableMenuExtraScreenGrab), nameof(Settings.EnableScreenGrabber),
             nameof(Settings.ShowActionCentreButton), nameof(Settings.EnableMenuExtraKeyboardLayout), nameof(Settings.EnableMenuExtraMouse),
-            nameof(Settings.EnableClipboardHistory),
+            nameof(Settings.EnableClipboardHistory), nameof(Settings.EnableMenuExtraMeter),
             nameof(Settings.MenuBarItemOrder), nameof(Settings.MenuBarScreenModes), nameof(Settings.EnableMenuBarMultiMon),
             nameof(Settings.ClockFaces), nameof(Settings.ClockCounts), nameof(Settings.WorldClocks)
         };

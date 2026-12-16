@@ -474,6 +474,17 @@ Detail rows: [section 3ap](#3ap-decided-roda-as-the-shell-fails-gracefully-12-de
 | 2816A | `/quit` as the shell leaves the rescue panel, not an empty screen | small | Built 14 Dec 2026 | The watchdog shows the rescue panel when Roda ends with code 1 and no other Roda is running | Work cards 2841, 2842 |
 | 2817A | RodaPE gets the watchdog and safe mode, with Ianitor's tools as the last step | medium | Not built | The watchdog is compiled out of RodaPE (`Watchdog.cs:13`) | Work cards 2838, 2840, 2852; Ianitor |
 
+### Section 3av and 3aw: CPU and RAM on the menu bar; Argus as a Spoke (16 Dec 2026, cards 3170-3185)
+
+Detail rows: [section 3av](#3av-decided-cpu-and-ram-on-the-menu-bar-16-dec-2026-cards-3180-3185-all-answered), [section 3aw](#3aw-decided-not-built-argus-as-a-spoke-and-the-task-manager-candidates-16-dec-2026-cards-3170-3179-all-answered).
+
+| Card | What | Effort | State | Missing | Waits on |
+|---|---|---|---|---|---|
+| 3182A | The CPU and RAM item's hover list follows the one flyout template of cards 3150-3159 | small | Built with its own look | Move to the template | Cards 3150-3159 |
+| 3183B | The CPU and RAM bars turn red when Vigil says usage stayed high | medium | Not built | Vigil has no usage check; the bars keep one colour | A usage check in Spoke-Vigil |
+| 2514A | The Startup doctor starts from Vigil (Erlend, 16 Dec 2026: a gap to fix) | large | Not built | The PowerShell doctor's scanning, marks and reversible Turn off are not in Spoke-Vigil | - |
+| 3170A-3179B | Argus as Spoke-Argus, cut down; task manager candidates Argus, CyberManager, Awam | large | Not built | Backburner on Erlend's word, 16 Dec 2026 | Erlend |
+
 ### Section 4: Later (decided "Later", not built; listed in short)
 
 Detail rows: [section 4](#4-later-ask-again-when-this-list-is-planned).
@@ -2133,6 +2144,36 @@ picker to change the options" beside it, "OS X pretty, not linux crontab". Agree
 | Card | What | State |
 |---|---|---|
 | 3100 | Left: the time on the bar and the panel's clock block, with Face and time / Face only / Time only under it. Right: Seconds, Weekday, Date, Year and Week number, each Off / Block / Both, and Time format (13:23 / 1:23 PM). Under them: Convert dates, Synchronise time, All clock settings. These ticks and the "Big clock" box leave the Settings page (RodaPE keeps the ticks). Day and month names are in Roda's language, not Windows'; the four copy lines still follow Windows. A bar format typed before 13 Dec is read by its letters, so the switches show what the bar shows. A click on the time at the screen's corner no longer opens the panel | **Built** 14 Dec 2026 and tried in the Roda-Test VM the same day |
+
+## 3av. Decided: CPU and RAM on the menu bar (16 Dec 2026, cards 3180-3185, all answered)
+
+Erlend, 16 Dec 2026: "The small cpu and ram usage form would be nice to have, probably on the top menu bar." Page `topbar-meter` (outside the repo). Answers 3180A 3181A 3182A 3183B 3184B 3185A, every one the recommendation.
+
+| Card | What | State |
+|---|---|---|
+| 3180A | Two thin vertical bars, CPU then RAM, about 5 px wide each, among the right side's hardware icons | **Built** (16 Dec 2026): `src/Roda.MenuBarExtensions/MeterMenu.cs` |
+| 3181A | A movable item, off by default; ticked on in the menu bar items list. Menu bar only, never in the status panel. Desktop build only | **Built**: `MenuBarItemOrder.Meter` (after Mouse), `Settings.EnableMenuExtraMeter` |
+| 3182A | Hover: a small list with the exact numbers and the busiest programs by CPU and by memory (programs with several processes count together). Click: Task Manager | **Built**: `BusiestPrograms.cs`. The list does not yet use the one flyout template of cards 3150-3159 (claimed on another branch, not checked whether built) |
+| 3183B | The bars turn red only when Vigil says usage stayed high, with Vigil's plain-words warning (2506A: Vigil owns the limits). Until Vigil has that check the bars keep one colour | **Not built**: Vigil has no usage check (file names only searched, 16 Dec 2026) |
+| 3184B | One shared reader for CPU and memory, every second while the info stamp or the item is showing; the stamp keeps its own display pace (it now shows the mean of the last 5 seconds) | **Built**: `src/Roda.InfoStamp/SystemLoad.cs`; the stamp's own copy of the two Windows calls is gone |
+| 3185A | CPU and RAM only; disk, network and graphics as their own card when wanted | - |
+
+Checked in Windows only by tests and a Debug build of the whole app; not yet seen on screen (16 Dec 2026). From PcMeters (MIT, mtranchi/PcMeters) only the idea of the hover list and the red warning was taken, no code.
+
+## 3aw. Decided, not built: Argus as a Spoke, and the task manager candidates (16 Dec 2026, cards 3170-3179, all answered)
+
+Erlend, 16 Dec 2026: "I think B" (a Spoke, its own program), then "put both on the backburner, just log them in as task manager candidates. We have other priorities." Page `argus-spoke` (outside the repo). Answers 3170A 3171B 3172B 3173B 3174A 3175A 3176A 3177A 3178A 3179B, every one the recommendation.
+
+| Card | What | State |
+|---|---|---|
+| 3170A | Cut Argus's temperatures, power and SMART: Spoke-Sincere reads them (built, v0.1.0.1, 11 Dec 2026) | Not built (backburner) |
+| 3171B | Keep Argus's Startup page until Vigil's Startup doctor works | Not built. **The Startup doctor does not start from Vigil (Erlend, 16 Dec 2026); the PowerShell port to C# (2514A) is a gap to fix, decided, not built** |
+| 3172B, 3173B | Keep file locks; hide pages, do not delete code | Not built (backburner) |
+| 3174A | Roda catches Ctrl+Shift+Esc itself and starts the task manager; no registry hook on `taskmgr.exe`; the Ctrl+Alt+Del button stays Windows' on stock Windows (a LiberNT logon screen could own it later, not checked) | Not built (backburner) |
+| 3175A, 3176A, 3177A | Cut Argus's updater and its tray, desktop and taskbar monitors; keep its AI access, off by default | Not built (backburner) |
+| 3178A, 3179B | The Spoke is called Spoke-Argus; a LiberNT run comes later | Not built (backburner) |
+
+**Task manager candidates (backburner, none started):** Argus (Ray-lea/Argus, Rust, AGPL-3.0); CyberManager (CyberGems/CyberManager, C# WPF .NET 10, GPL-3.0-only); Awam (mrsealhh/awam, C#, MIT, created 15 Dec 2026, a C# replica of Argus's pages on AwAUI; `Awam.Core` has no AwAUI package reference, its pages do; Erlend: converting AwAUI to WPF "is rather trivial compared to porting everything from rust"). AGPL and GPL code is ideas only in Roda; MIT code can be ported with its notice. Nothing was run or compared.
 
 ## 4. Later (ask again when this list is planned)
 
