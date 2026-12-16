@@ -127,6 +127,8 @@ namespace Roda.Settings.Tests
         [InlineData("shut down", PcCommand.ShutDown)]
         [InlineData("slå av", PcCommand.ShutDown)]
         [InlineData("my IP", PcCommand.MyIp)]
+        [InlineData("Empty Recycle Bin", PcCommand.EmptyRecycleBin)]
+        [InlineData("tøm papirkurven", PcCommand.EmptyRecycleBin)]
         public void A_system_command_says_which(string text, PcCommand command)
         {
             Assert.Equal(command, QuickCommands.Pc(text));
@@ -140,6 +142,8 @@ namespace Roda.Settings.Tests
         [InlineData("shutdown timer")]
         [InlineData("sleep sounds")]
         [InlineData("ip")]
+        [InlineData("empty recycle bin settings")]
+        [InlineData("empty")]
         [InlineData("")]
         [InlineData(null)]
         public void Other_text_is_no_system_command(string text)

@@ -59,6 +59,18 @@ namespace Roda.MenuBar
                 case MachineKind.Ica:
                     Add("Open", () => Svc.Connect(m));
                     break;
+                case MachineKind.Container:
+                    // 3r: start, stop, logs and a shell; the shell and the logs in Windows Terminal (1811B)
+                    Add("Open a shell", () => Svc.Connect(m));
+                    Add("Show the logs", () => Svc.OpenContainerLogs(m));
+                    menu.Items.Add(new Separator());
+                    if (MachinesPanelModel.IsUp(m))
+                    {
+                        Add("Restart", () => Svc.RestartContainer(m), m.State == MachineState.Running);
+                        Add("Stop", () => Svc.ShutDown(m));
+                    }
+                    else Add("Start", () => Svc.StartOnly(m));
+                    break;
                 case MachineKind.Database:
                 case MachineKind.FileServer:
                     Add("Open", () => Svc.Connect(m));
@@ -145,6 +157,7 @@ namespace Roda.MenuBar
             MachineKind.Vnc => "VNC",
             MachineKind.Quadrum => "Quadrum",
             MachineKind.TailRemote => "TailRemote",
+            MachineKind.Container => m.Engine,
             MachineKind.Database or MachineKind.FileServer or MachineKind.Ica => ServerProtocols.Mark(m.Remote?.Protocol),
             _ => L("Remote Desktop"),
         };
