@@ -21,17 +21,21 @@
     {
       "number": "NEW-1",
       "title": "Try the board live in Roda and fix what the first look shows",
-      "column": "Idea",
+      "column": "Built",
       "owner": "Erlbon",
       "risk": "low",
       "approver": "",
-      "link": "",
+      "link": "PR 320",
       "effort": "small",
-      "notes": "The window, the amber on Decided cards, the file dialogs and the menu entry have never been seen on screen.",
+      "notes": "Tried live on 16 Dec 2026 (Roda 0.4.1182, Metal Light): the menu entry, the window, Add board, Add card, Move with the Released rule, CSV export and import all work. The first look found that Move never moved a card; fixed in PR 320, with wrapped titles. Not seen: dark themes, a second screen, keyboard use, a board with hundreds of cards scrolling.",
       "history": [
         {
           "when": "2026-12-16 13:35",
           "text": "Added in Idea"
+        },
+        {
+          "when": "2026-12-16 14:36",
+          "text": "Idea to Built"
         }
       ]
     },
