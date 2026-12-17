@@ -528,6 +528,8 @@ public static class RodaTaskbarProgress
 }
 
 $results = @()
+# powershell -File hands "-Only E01,E02" over as one string
+$Only = @($Only -split ',' | Where-Object { $_ })
 $selected = $checks | Where-Object { (-not $Only -or $Only -contains $_.Id) -and -not ($NoEndChecks -and $_.End) }
 Write-Host ''
 Write-Host 'After each step, click back into this window to answer.' -ForegroundColor Gray
