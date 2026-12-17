@@ -38,6 +38,18 @@ namespace Roda.ActionCentre.Tests
 
             Assert.Null(InfoScreenSettings.WithRodaPage(withPage));
         }
+
+        [Theory]
+        [InlineData("C:\\Roda\\PhoneBox\\PhoneBoxAgent.exe", true)]
+        [InlineData("c:\\roda\\phonebox\\phoneboxagent.exe", true)]
+        [InlineData("C:\\Roda\\PhoneBox settings\\PhoneBoxAgent.exe", false)]                     // the folder beside it
+        [InlineData("C:\\Users\\me\\AppData\\Local\\PhoneBox\\app\\PhoneBoxAgent.exe", false)]  // the person's own copy
+        [InlineData(null, false)]
+        public void An_update_ends_only_the_agent_that_runs_from_the_parts_folder(string exe, bool ends)
+        {
+            Assert.Equal(ends, InfoScreenAgent.RunsFrom(exe, "C:\\Roda\\PhoneBox"));
+            Assert.Equal(ends, InfoScreenAgent.RunsFrom(exe, "C:\\Roda\\PhoneBox\\"));
+        }
     }
 
     public class InfoScreenFeedTests
@@ -112,6 +124,20 @@ namespace Roda.ActionCentre.Tests
             int before = agent.Taken.Count;
             await feed.SyncAsync();
             Assert.Equal(before, agent.Taken.Count);                                 // nothing changed, nothing sent
+        }
+
+        [Fact]
+        public async Task An_agent_started_again_after_an_update_gets_every_value_but_no_second_pop_up()
+        {
+            var (center, agent, feed) = Setup();
+            center.Post(new Alert { Title = "Disk C: is almost full", Urgency = AlertUrgency.Urgent });
+            await feed.SyncAsync();
+            agent.Taken.Clear();
+
+            await feed.ResendAsync();
+            Assert.Equal(new[] { InfoScreenFeed.AlertsKey, InfoScreenFeed.DndKey, InfoScreenFeed.UpdatesKey },
+                agent.Taken.Select(t => t.Path.Substring("/api/push/".Length)).ToArray());
+            Assert.Equal(0, agent.Pops);
         }
     }
 }
