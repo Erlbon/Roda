@@ -146,7 +146,7 @@ namespace Roda.MenuBarExtensions
             }
         }
 
-        private const double LedLit = 0.6, LedDark = 0.15;   // muted, even when lit
+        private const double LedLit = 1.0, LedDark = 0.1;
 
         private WiredLink WorkingWired => _wired.Count > 0 && _wired[0].Working ? _wired[0] : null;
 
