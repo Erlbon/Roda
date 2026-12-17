@@ -42,10 +42,12 @@ namespace Roda
 
             string font = settings.GamesSoundFont;
             bool own = font.Length > 0;
+            bool generalUser = FeatureDesktopHost.GeneralUserSoundFont != null;   // 3381C: used when no file of one's own is chosen
+            string standard = generalUser ? "GeneralUser GS, from the Spokes page" : "The one inside ScummVM";
             var fontLine = new StackPanel { Orientation = Orientation.Horizontal, IsEnabled = settings.GamesFluidSynth };
             fontLine.Children.Add(new TextBlock
             {
-                Text = !own ? "The one inside ScummVM" : File.Exists(font) ? Path.GetFileName(font) : Path.GetFileName(font) + " (not found: the one inside ScummVM plays)",
+                Text = !own ? standard : File.Exists(font) ? Path.GetFileName(font) : Path.GetFileName(font) + (generalUser ? " (not found: GeneralUser GS plays)" : " (not found: the one inside ScummVM plays)"),
                 ToolTip = own ? font : null, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0),
             });
             fontLine.Children.Add(SmallButton("Choose file...", (s, e) =>
@@ -56,7 +58,8 @@ namespace Roda
                 settings.GamesSoundFont = dlg.FileName;
                 buildGames();
             }));
-            if (own) fontLine.Children.Add(SmallButton("Use the one inside ScummVM", (s, e) => { settings.GamesSoundFont = ""; buildGames(); }));
+            if (own) fontLine.Children.Add(SmallButton(generalUser ? "Use GeneralUser GS" : "Use the one inside ScummVM", (s, e) => { settings.GamesSoundFont = ""; buildGames(); }));
+            else if (!generalUser) fontLine.Children.Add(SmallButton("Get GeneralUser GS...", (s, e) => FeatureDesktopHost.GetPart?.Invoke(FeatureDesktopHost.GeneralUserPartId)));
             pnlGames.Children.Add(GamesRow("SoundFont", fontLine));
             pnlGames.Children.Add(Note("A SoundFont is a file of instrument sounds (.sf2 or .sf3) that FluidSynth plays from; a better one gives better music.", 125));
 

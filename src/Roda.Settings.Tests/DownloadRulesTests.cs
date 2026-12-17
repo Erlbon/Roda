@@ -233,6 +233,25 @@ namespace Roda.Settings.Tests
             Assert.Equal("the release has neither a SHA256SUMS file nor GitHub's fingerprint", error);
         }
 
+        [Fact]
+        public async Task AFixedFile_IsCheckedAgainstTheSha256InRodasPartsList_AndAMismatchIsRefused()
+        {
+            using var server = new FlakyServer(Payload);
+            string folder = NewFolder();
+            var good = ReleaseRules.Pinned("mrbumpy409/GeneralUser-GS", "2.0.3", server.Url + "GeneralUser-GS.sf2", server.Hash, Payload.Length);
+            var (path, error) = await ReleaseFetch.DownloadCheckedAsync(good, good.Assets[0], folder, null);
+            Assert.Null(error);
+            Assert.Equal(Payload, File.ReadAllBytes(path));
+            Assert.Equal(new Version(2, 0, 3), good.Version);
+
+            string other = NewFolder();
+            var bad = ReleaseRules.Pinned("mrbumpy409/GeneralUser-GS", "2.0.3", server.Url + "GeneralUser-GS.sf2", new string('0', 64), Payload.Length);
+            (path, error) = await ReleaseFetch.DownloadCheckedAsync(bad, bad.Assets[0], other, null);
+            Assert.Null(path);
+            Assert.Equal("the downloaded file does not match the checksum in Roda's parts list", error);
+            Assert.Empty(Directory.GetFiles(other));
+        }
+
         private static string NewFolder()
         {
             string folder = Path.Combine(Path.GetTempPath(), "roda-download-test-" + Guid.NewGuid().ToString("N"));

@@ -26,6 +26,8 @@ namespace Roda.Common.Updates
         /// <summary>3341A: the files are on the project's own server, each checked against the "&lt;file&gt;.sha256" beside
         /// it, not a SHA256SUMS (<see cref="ReleaseRules.OnOwnServer"/>).</summary>
         public bool OwnServer { get; init; }
+        /// <summary>3381C: one fixed file whose SHA-256 is in Roda's parts list (<see cref="ReleaseRules.Pinned"/>).</summary>
+        public bool Pinned { get; init; }
 
         /// <summary>The release's SHA256SUMS file (SHA256SUMS, SHA256SUMS.txt); null when it has none.</summary>
         public ReleaseFile Sums =>
@@ -190,6 +192,27 @@ namespace Roda.Common.Updates
                 },
             };
         }
+
+        /// <summary>3381C: the file name of a fixed https address (no "{version}"); null when the address is not one.</summary>
+        public static string PinnedName(string url)
+        {
+            if (string.IsNullOrEmpty(url) || url.Contains('{') || !Uri.TryCreate(url, UriKind.Absolute, out Uri uri) || uri.Scheme != Uri.UriSchemeHttps) return null;
+            string name = Uri.UnescapeDataString(uri.Segments.Last());
+            return name.Length == 0 || name.EndsWith("/") || name == "." || name == ".." || name.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0 ? null : name;
+        }
+
+        /// <summary>
+        /// 3381C: the "release" of a part with one fixed file: the list's version, and the file with the list's SHA-256 as
+        /// its fingerprint, so the download is checked against that alone.
+        /// </summary>
+        public static GitHubRelease Pinned(string repository, string version, string url, string sha256, long size) => new GitHubRelease
+        {
+            Repository = repository,
+            Tag = version,
+            Version = UpdateRules.ParseVersion(version),
+            Pinned = true,
+            Assets = new[] { new ReleaseFile { Name = Uri.UnescapeDataString(new Uri(url).Segments.Last()), Size = size, Url = url, Sha256 = sha256 } },
+        };
 
         /// <summary>
         /// 2319A, 2627A: a downloaded file may be used only if its fingerprint is the one in the release's SHA256SUMS,

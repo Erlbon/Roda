@@ -175,6 +175,16 @@ namespace Roda.MenuBar.Spokes
 
         private async Task<PartLookup> LookUpAsync(PartEntry part, Dictionary<string, LatestAnswer> answers, CancellationToken cancel)
         {
+            if (part.IsPinned)
+            {
+                // 3381C: one fixed file whose SHA-256 is in the list; the project has no release to ask about
+                var (pinnedSize, pinnedError) = await ReleaseFetch.SizeAsync(part.Download, cancel).ConfigureAwait(false);
+                if (pinnedError != null) return new PartLookup { Error = pinnedError };
+                if (pinnedSize == null) return new PartLookup { NoRelease = true };
+                var pinned = ReleaseRules.Pinned(part.Repository, part.PinnedVersion, part.Download, part.Sha256, pinnedSize.Value);
+                ShellLogger.Info($"Spokes: {part.Id}: {part.PinnedVersion}, fixed file {part.Download}");
+                return new PartLookup { Release = pinned, File = pinned.Assets[0], Fits = true };
+            }
             if (!answers.TryGetValue(part.Repository, out var answer))
             {
                 answer = await ReleaseFetch.LatestAsync(part.Repository, cancel).ConfigureAwait(false);
@@ -260,6 +270,10 @@ namespace Roda.MenuBar.Spokes
                     if (why != null) throw new InvalidDataException(why);
                     await Task.Run(() => PartFiles.RunSetup(zip, folder, part.Check), cancel).ConfigureAwait(false);   // the release file is its own setup
                     if (part.Signer != null) ShellLogger.Info($"Spokes: {part.Id}: the setup is signed by {part.Signer}");
+                }
+                else if (part.IsPinned)
+                {
+                    await Task.Run(() => PartFiles.PlaceFile(zip, folder, part.Check), cancel).ConfigureAwait(false);   // 3381C: the file as it is
                 }
                 else
                 {
