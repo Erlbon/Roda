@@ -29,6 +29,9 @@ namespace Roda.MenuBarExtensions
         /// <summary>One above the other, for the status panel's rail (12 Dec 2026); side by side in the menu bar.</summary>
         private readonly bool _vertical;
 
+        /// <summary>True for the status panel's rail, where only the icons chosen for it show (3707A).</summary>
+        internal bool IsRail => _vertical;
+
         /// <summary>Every icon shown, no fold: the rail always (Erlend, 13 Dec 2026: "remove the fold and show every
         /// icon"; the rail has the height), the menu bar when the setting says so.</summary>
         private bool AlwaysExpanded => _vertical || _settings.SysTrayAlwaysExpanded;
@@ -73,7 +76,7 @@ namespace Roda.MenuBarExtensions
         {
             Height = double.NaN;
             Margin = new Thickness(0);
-            _space = new RailIconSpace(_notificationArea, (Style)FindResource("RailChevron"));
+            _space = new RailIconSpace(_notificationArea, (Style)FindResource("RailChevron"), this);
             _space.ItemsChanged += HideRailColumnWhenEmpty;
             Content = _space;
         }

@@ -32,6 +32,15 @@ namespace Roda.MenuBarExtensions
             set { SetValue(HostProperty, value); }
         }
 
+        /// <summary>3707A: true for an icon in the tray list, which shows every icon; on the rail only the chosen ones show.</summary>
+        public static DependencyProperty InListProperty = DependencyProperty.Register("InList", typeof(bool), typeof(SystemTrayIcon));
+
+        public bool InList
+        {
+            get { return (bool)GetValue(InListProperty); }
+            set { SetValue(InListProperty, value); }
+        }
+
         private DispatcherTimer _balloonTimer;
         private bool _isLoaded;
         private NotifyIcon _notifyIcon;
@@ -109,7 +118,7 @@ namespace Roda.MenuBarExtensions
                 applyEffects();
             }
 
-            if (TrayDoubles.Affects(e.PropertyName))
+            if (TrayDoubles.Affects(e.PropertyName) || e.PropertyName == nameof(Settings.TrayRailIcons))
             {
                 hideIfDouble();
             }
@@ -121,10 +130,13 @@ namespace Roda.MenuBarExtensions
         }
 
         // Roda addition (12 Dec 2026, 1761): Windows' own volume, network or battery icon is hidden while Roda shows its
-        // own (menu bar or status panel), so there are never two volume icons.
+        // own (menu bar or status panel), so there are never two volume icons. 3707A: on the rail an icon the person did
+        // not put there is hidden too (it is in the tray list); the menu bar and the list itself show every icon.
         private void hideIfDouble()
         {
-            Visibility = _notifyIcon != null && TrayDoublesNow.IsDouble(_notifyIcon) ? Visibility.Collapsed : Visibility.Visible;
+            bool offTheRail = !InList && Host?.IsRail == true && _notifyIcon != null
+                && !TrayRailIcons.IsOn(Settings.Instance.TrayRailIcons, TrayRailIcons.KeyOf(_notifyIcon.Path, _notifyIcon.Title));
+            Visibility = _notifyIcon != null && (TrayDoublesNow.IsDouble(_notifyIcon) || offTheRail) ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void applyEffects()
