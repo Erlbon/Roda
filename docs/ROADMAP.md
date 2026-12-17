@@ -99,7 +99,7 @@ Detail rows: [section 3az](#3az-decided-the-csvsql-client-spoke-quaero-16-17-dec
 | 3322A | A window from the Roda menu's Tools box; the Data room (3322B) later | small | Part built | A run in a live Roda; a line under programs | The next Roda release |
 | 3323A-3327C | The CSV slice: short table names, three-part window, grid that fetches as you scroll, export to CSV and .xlsx, the separator rule | medium | Built in Spoke-Quaero | A look at the window by eye; a Spoke-Quaero release with the decimal rule (v0.1.0 has not) | - |
 | 3328A, 3329A, 3350A-3356A | MSSQL and ODBC (Netezza, Oracle through ODBC): the Servers list, the connection dialog, a server's rows copied into DuckDB, Keep as table, read-only, cancel and the low-memory stop, the table list | large | Built in Spoke-Quaero (PR 2, merged 17 Dec 2026), released as Spoke-Quaero v0.1.2 (17 Dec 2026) | Netezza and Oracle not tried (no driver on the build PC); a domain-joined server not tried; the windows not looked at by eye; whether Roda's Spokes page picks up v0.1.2 without a new Roda release: not checked | - |
-| 3328A (the "then" part) | Snowflake and Databricks, and .xlsx in (slice 3) | large | Not built | Everything | The MSSQL and ODBC slice |
+| 3328A (the "then" part), 3360A-3369B | Snowflake and Databricks (through their ODBC drivers), .xlsx in (one table per sheet), Microsoft Entra ID sign-in for SQL Server, Roda's look on the windows (slice 3) | large | Built in Spoke-Quaero (PR 4, merged 17 Dec 2026), released as Spoke-Quaero v0.1.3 (17 Dec 2026, zip and SHA256SUMS, hash checked by downloading back) | No Snowflake, Databricks or Azure account on the build PC, so none of the three was tried; the dialog not looked at by eye; Databricks' 2.x driver and `EnableTokenCache=0` not checked; whether Roda's Spokes page picks up v0.1.3 without a new Roda release: not checked | - |
 
 ### Cards 3150-3155: One shell for every flyout menu (16 Dec 2026)
 
@@ -2308,6 +2308,23 @@ the first of the two questions left in INSPIRATION-VALUE.md; 3320C answers the s
 | 3355C | A big server result: row count while it arrives, a Cancel button, and a stop that keeps nothing when the PC has under 1 GB of free memory | **Built**. Tested on a fake reader (cancel and the low-memory stop). A first guard of "memory load over 90 %" stopped every fetch on a PC at 94 %, so it is free bytes, not a percentage |
 | 3356A | The server's tables and views in the left list, loaded when the connection is opened; a double-click puts the name in the SQL | **Built**: `ServerConnection.Tables` (ODBC's schema list). Tried on the local SQL Server |
 
+Slice 3, page "Spoke-Quaero: Snowflake, Databricks and .xlsx" (17 Dec 2026), answered 3360A 3361A 3362A 3363A 3364A 3365A 3366A 3367B 3368B, every one the recommendation, and 3369B (added to the page the same day after Erlend asked whether Azure and command-line tools were covered). Checked before the page: Snowflake.Data 6.6.0 (Apache-2.0, one native Rust file, about a dozen more open packages) and the Databricks ADBC driver 0.23.0 (Apache-2.0, readme says Experimental) were looked at and not taken; both makers' ODBC drivers are installed by the user.
+
+| Card | What | State |
+|---|---|---|
+| 3360A | Snowflake through Snowflake's ODBC driver only; nothing of Snowflake's ships | **Built** (`ServerKind.Snowflake`). Tested on the connection text; not tried: no driver or account on the build PC |
+| 3361A | Databricks through Databricks' ODBC driver only. Its licence page ("JDBC ODBC driver license") was not readable as text and has not been read | **Built** (`ServerKind.Databricks`). Not tried |
+| 3362A | Two new kinds in the connection dialog with only their own fields (account, warehouse, role; host, HTTP path) | **Built**, plus "Get the driver..." to the maker's download page when the driver is missing |
+| 3363A | Sign-in: Snowflake password or browser; Databricks access token or browser | **Built**. Key pair, service principal and the like are not built |
+| 3364A | A browser sign-in is not remembered | **Built** for Databricks (`EnableTokenCache=0`, documented for the beta driver only). Snowflake: no setting found, so its driver may keep its own, and the dialog says so |
+| 3365A | .xlsx is read by ClosedXML (no download; DuckDB's excel extension would be fetched at run time) | **Built** (`XlsxReader`). Tested |
+| 3366A | Every visible sheet becomes a table, `file_sheet` | **Built** (`QueryEngine.OpenFile`). Tested, with a two-sheet file opened in the running app |
+| 3367B | The header is the first row with as many filled cells as the widest row | **Built**. Tested |
+| 3368B | A merged area is filled with its value below the header | **Built**. Tested |
+| 3369B | Microsoft Entra ID in the browser as a third sign-in on the SQL Server kind (`Authentication=ActiveDirectoryInteractive`); command-line tokens (3369C) not built | **Built**. Tested on the connection text; not tried against Azure |
+
+Also built in PR 4, on Erlend's word (17 Dec 2026, "remember to use the Roda design principles on the windows"): Jost, 45° cut corners (`CutBorder`), raised/lit/pushed-in buttons and thin double rules in Spoke-Quaero's windows. Not looked at by eye. Command-line tool links (Azure CLI, Databricks CLI, Snowflake CLI, SnowSQL) are in its README ("keep download links for the CLIs handy").
+
 The six cards below, 3350A-3356A, were first numbered 3330-3336 on the decision page (answered 17 Dec 2026 as 3330A 3331B 3332A 3333A 3334A 3335C 3336A) and renumbered 3350-3356 the same day (first to 3340-3346, which the ScummVM claim took), because the Games controllers claim already held 3330-3339. The answers and letters are unchanged.
 
 The slices:
@@ -2316,7 +2333,7 @@ The slices:
    when the program is missing, and the part on the Spokes page.
 2. MSSQL and ODBC (3328A, 3329A, 3350A-3356A), with secrets in Windows' credential storage until Spoke-Ego exists.
    Built 17 Dec 2026 (Spoke-Quaero PR 2) and released as v0.1.2 the same day.
-3. Snowflake and Databricks; .xlsx in.
+3. Snowflake and Databricks; .xlsx in. Built 17 Dec 2026 (Spoke-Quaero PR 4, cards 3360-3369, below), merged and released as v0.1.3 the same day.
 4. After: DuckLake (decision A), the ReoGrid sheet on the same CSV files, the Data room (3322B), the gaps G3-G6 in
    INSPIRATION-VALUE.md.
 
