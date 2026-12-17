@@ -99,7 +99,7 @@ Detail rows: [section 3az](#3az-decided-the-csvsql-client-spoke-quaero-16-17-dec
 | 3322A | A window from the Roda menu's Tools box; the Data room (3322B) later | small | Part built | A run in a live Roda; a line under programs | The next Roda release |
 | 3323A-3327C | The CSV slice: short table names, three-part window, grid that fetches as you scroll, export to CSV and .xlsx, the separator rule | medium | Built in Spoke-Quaero | A look at the window by eye; a Spoke-Quaero release with the decimal rule (v0.1.0 has not) | - |
 | 3328A, 3329A, 3350A-3356A | MSSQL and ODBC (Netezza, Oracle through ODBC): the Servers list, the connection dialog, a server's rows copied into DuckDB, Keep as table, read-only, cancel and the low-memory stop, the table list | large | Built in Spoke-Quaero (PR 2, merged 17 Dec 2026), released as Spoke-Quaero v0.1.2 (17 Dec 2026) | Netezza and Oracle not tried (no driver on the build PC); a domain-joined server not tried; the windows not looked at by eye; whether Roda's Spokes page picks up v0.1.2 without a new Roda release: not checked | - |
-| 3328A (the "then" part), 3360A-3369B | Snowflake and Databricks (through their ODBC drivers), .xlsx in (one table per sheet), Microsoft Entra ID sign-in for SQL Server, Roda's look on the windows (slice 3) | large | Built in Spoke-Quaero (PR 4, 17 Dec 2026); not merged, not released | Merge and release on Erlend's yes; no Snowflake, Databricks or Azure account on the build PC, so none of the three was tried; the dialog not looked at by eye; Databricks' 2.x driver and `EnableTokenCache=0` not checked | Erlend's yes to merge |
+| 3328A (the "then" part), 3360A-3369B | Snowflake and Databricks (through their ODBC drivers), .xlsx in (one table per sheet), Microsoft Entra ID sign-in for SQL Server, Roda's look on the windows (slice 3) | large | Built in Spoke-Quaero (PR 4, merged 17 Dec 2026), released as Spoke-Quaero v0.1.3 (17 Dec 2026, zip and SHA256SUMS, hash checked by downloading back) | No Snowflake, Databricks or Azure account on the build PC, so none of the three was tried; the dialog not looked at by eye; Databricks' 2.x driver and `EnableTokenCache=0` not checked; whether Roda's Spokes page picks up v0.1.3 without a new Roda release: not checked | - |
 
 ### Cards 3150-3155: One shell for every flyout menu (16 Dec 2026)
 
@@ -2333,7 +2333,7 @@ The slices:
    when the program is missing, and the part on the Spokes page.
 2. MSSQL and ODBC (3328A, 3329A, 3350A-3356A), with secrets in Windows' credential storage until Spoke-Ego exists.
    Built 17 Dec 2026 (Spoke-Quaero PR 2) and released as v0.1.2 the same day.
-3. Snowflake and Databricks; .xlsx in. Built 17 Dec 2026 (Spoke-Quaero PR 4, cards 3360-3369, below); not merged yet.
+3. Snowflake and Databricks; .xlsx in. Built 17 Dec 2026 (Spoke-Quaero PR 4, cards 3360-3369, below), merged and released as v0.1.3 the same day.
 4. After: DuckLake (decision A), the ReoGrid sheet on the same CSV files, the Data room (3322B), the gaps G3-G6 in
    INSPIRATION-VALUE.md.
 
