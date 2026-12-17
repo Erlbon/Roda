@@ -1182,7 +1182,9 @@ namespace Roda
             }
             else
             {
+                _loadingBackground = true;   // showing the item must not replace the saved type (card 3426)
                 cboDesktopBackgroundType.SelectedItem = windowsDefaultBackgroundItem;
+                _loadingBackground = false;
                 desktopBackgroundTypeStackPanel.Visibility = Visibility.Collapsed;
             }
         }
@@ -1238,9 +1240,11 @@ namespace Roda
                 ComboBoxItem item = cboDesktopBackgroundType.SelectedItem as ComboBoxItem;
                 windowsImageBackgroundStackPanel.Visibility = (item.Tag == windowsImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
                 rodaImageBackgroundStackPanel.Visibility = (item.Tag == rodaImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
-                _settings.DesktopBackgroundType = item.Name;
+                if (!_loadingBackground) _settings.DesktopBackgroundType = item.Name;
             }
         }
+
+        private bool _loadingBackground;
 
         private void cboWindowsBackgroundStyle_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {

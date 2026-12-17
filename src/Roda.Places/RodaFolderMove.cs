@@ -125,7 +125,7 @@ namespace Roda.Places
                         m.Bytes += new FileInfo(f).Length;
                         m.Files++;
                     }
-                    foreach (string d in Directory.EnumerateDirectories(dir)) todo.Push(d);
+                    foreach (string d in Directory.EnumerateDirectories(dir)) if (!IsLink(d)) todo.Push(d);   // a junction's target is not Roda's (card 3437)
                 }
                 catch (UnauthorizedAccessException)
                 {
@@ -252,7 +252,7 @@ namespace Roda.Places
             foreach (string f in Directory.EnumerateFiles(src)) CopyFile(f, Path.Combine(dst, Path.GetFileName(f)), ref done, progress, cancel);
             foreach (string d in Directory.EnumerateDirectories(src))
             {
-                if (skip.Contains(d)) continue;
+                if (skip.Contains(d) || IsLink(d)) continue;   // a link is not followed; it is deleted at the old place, not carried over
                 CopyTree(d, Path.Combine(dst, Path.GetFileName(d)), skip, ref done, progress, cancel);
             }
         }
@@ -302,6 +302,8 @@ namespace Roda.Places
             catch (UnauthorizedAccessException) { }
         }
 
+        private static bool IsLink(string path) => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+
         private static void DeleteTree(string path, HashSet<string> skip)
         {
             if (File.Exists(path))
@@ -311,6 +313,11 @@ namespace Roda.Places
                 return;
             }
             if (skip.Contains(path)) return;
+            if (IsLink(path))
+            {
+                Directory.Delete(path);   // only the link goes, never what it points to
+                return;
+            }
             foreach (string f in Directory.EnumerateFiles(path))
             {
                 File.SetAttributes(f, FileAttributes.Normal);

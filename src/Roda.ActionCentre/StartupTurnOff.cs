@@ -43,7 +43,7 @@ namespace Roda.ActionCentre
             if (File.Exists(path))
             {
                 try { _items = JsonSerializer.Deserialize<List<TurnedOff>>(File.ReadAllText(path)) ?? new List<TurnedOff>(); }
-                catch (JsonException) { _items = new List<TurnedOff>(); }
+                catch (JsonException) { _items = new List<TurnedOff>(); File.Move(path, path + ".bad", true); }   // kept aside, not overwritten
             }
         }
 
@@ -55,7 +55,7 @@ namespace Roda.ActionCentre
 
         public void Remove(TurnedOff t) { _items.Remove(t); Save(); }
 
-        private void Save() => File.WriteAllText(_path, JsonSerializer.Serialize(_items));
+        private void Save() => Roda.Common.Helpers.AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_items));
     }
 
     public static class StartupTurnOff

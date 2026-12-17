@@ -219,7 +219,7 @@ namespace Roda
                 {
                     failed = T("Not moved: you cancelled. Everything is still in {0}.", _from);
                 }
-                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                catch (Exception e)   // this helper has no dispatcher handler: any error is shown, never a vanished window (card 3427)
                 {
                     failed = T("Not moved: {0} Everything is still in {1}.", e.Message, _from);
                 }
@@ -236,6 +236,20 @@ namespace Roda
 
                 var notes = (left ?? new List<string>()).Select(f => $"Left in the old place (another account's): {f}").ToList();
                 string oldSystem = Path.Combine(_from, RodaFolder.SystemName);
+                // The new Roda starts first: if it cannot, both copies stay and nothing is deleted (card 3427)
+                try
+                {
+                    StartRoda(_to, _from);
+                }
+                catch (Exception e)
+                {
+                    _working = false;
+                    _status.Text = T("Roda is moved to {0} but could not be started: {1} The old copy is still in {2}.", _to, e.Message, _from);
+                    _note.Text = "";
+                    _button.Content = T("Close");
+                    WriteNotes(notes);
+                    return;
+                }
                 try
                 {
                     await Task.Run(() => RodaFolderMove.Delete(oldSystem));
@@ -246,7 +260,6 @@ namespace Roda
                     notes.Add($"{oldSystem} or {_from} stays: {e.Message}");
                 }
                 WriteNotes(notes);
-                StartRoda(_to, _from);
                 _working = false;
                 Close();
             }

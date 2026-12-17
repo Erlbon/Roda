@@ -20,6 +20,7 @@ namespace Roda.Common.Helpers
             string tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             string bak = path + ".bak";
 
+            bool keepTmp = false;
             try
             {
                 write(tmp);
@@ -38,13 +39,23 @@ namespace Roda.Common.Helpers
                 catch (Exception ex) when (ex is IOException || ex is PlatformNotSupportedException || ex is UnauthorizedAccessException)
                 {
                     // Some file systems do not support ReplaceFile: copy the old one to .bak, then move the new one over it.
-                    File.Copy(path, bak, true);
-                    File.Move(tmp, path, true);
+                    // A failed Replace may already have moved the old file to .bak, so there may be nothing at path to copy (card 3433).
+                    if (File.Exists(path)) File.Copy(path, bak, true);
+                    try
+                    {
+                        File.Move(tmp, path, true);
+                    }
+                    catch
+                    {
+                        if (!File.Exists(path) && File.Exists(bak)) File.Copy(bak, path);
+                        keepTmp = !File.Exists(path);   // the new content is then the only copy
+                        throw;
+                    }
                 }
             }
             catch
             {
-                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                try { if (!keepTmp && File.Exists(tmp)) File.Delete(tmp); } catch { }
                 throw;
             }
         }

@@ -28,8 +28,11 @@ namespace Roda.ActionCentre
             _changed = new Dictionary<string, int>();
             if (!File.Exists(stateFile)) return;
             try { _changed = JsonSerializer.Deserialize<Dictionary<string, int>>(File.ReadAllText(stateFile)) ?? _changed; }
-            catch (JsonException) { }   // a note cut short by a crash: nothing is known to be changed
+            catch (JsonException) { File.Move(stateFile, stateFile + ".bad", true); }   // kept aside, not overwritten by the next save
         }
+
+        /// <summary>True when an earlier run left apps with their banner off (a crash or a kill): the caller restores them.</summary>
+        public bool AnyChanged => _changed.Count > 0;
 
         /// <summary>Switches the banner off for this app unless it already is (then it is the user's and stays theirs).</summary>
         public void Hide(string appId)
@@ -65,7 +68,7 @@ namespace Roda.ActionCentre
         private void Save()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_stateFile));
-            File.WriteAllText(_stateFile, JsonSerializer.Serialize(_changed));
+            Roda.Common.Helpers.AtomicFile.WriteAllText(_stateFile, JsonSerializer.Serialize(_changed));
         }
     }
 }

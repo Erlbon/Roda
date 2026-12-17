@@ -185,6 +185,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** on a parse failure, copy the file to `machines.json.bad` before returning empty data. For an IO error do not fall back to an empty list that can be saved: retry once, or leave `Data` empty and refuse to save until a good read. Extend `BrokenFileStartsEmpty` to assert the `.bad` copy exists.
 **Effort:** small. **Recommendation:** Yes (silent loss of all saved machines).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3424. An update can leave a part's folder half replaced, with the new copy deleted (03.2)
 - **What:** `PartState.cs:224-228` deletes every entry of `target` except the `.new-` folder, then `229-233` moves the new ones in. If a move throws in between, the folder is half empty and the `finally` (`235-238`) deletes the only new copy. The caller `SpokeManager.cs:245` catches only IO and unauthorized errors and returns the message. The doc comment (`209-211`) promises the folder untouched only for the missing-file and `vet` cases.
@@ -192,6 +193,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** move the old entries into a `.old-` folder first and delete it only after the moves worked; on any exception move them back. Or refuse when the check file's exe is running.
 **Effort:** medium. **Recommendation:** Yes (a failed update must not destroy the installed part).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3425. An unreadable part record is treated as empty, and the next save overwrites it (03.3)
 - **What:** `PartState.cs:179-195` caches an empty dictionary when the read fails (line 182, before the `try`). `Set` (`171-177`) then writes that dictionary plus one part with `AtomicFile.WriteAllText`, which keeps only one `.bak` (`AtomicFile.cs:36`).
@@ -199,6 +201,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** do not cache after a failed read (remember the failure and make `Set` throw or re-read first); on a JSON error rename the bad file to `.bad` before writing a new one.
 **Effort:** small. **Recommendation:** Yes (silent loss of all part records).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3426. Opening Settings beside Explorer overwrites the saved desktop background type (05.1)
 - **What:** `SettingsUI.xaml.cs:1183-1187` sets `SelectedItem` in the not-shell branch. The handler at `1234-1242` writes `_settings.DesktopBackgroundType = item.Name`, wired at `SettingsUI.xaml:725`. Line 823 also calls it directly (only rewrites the same value in shell mode).
@@ -206,6 +209,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** show the item without saving (a `_loadingBackground` flag around the assignment, returning early in the handler, as `_loadingThemes` does for the theme list). Dropping the direct call at line 823 is optional.
 **Effort:** small. **Recommendation:** Yes (a setting changed by just looking).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3427. Folder move: an unexpected error leaves the PC with no Roda running, and the old System is deleted first (05.15)
 - **What:** `RodaFolderHandover.cs:184` runs `Loaded += async (s, e) => await Run();`. `Run` catches only OperationCanceled, IOException and UnauthorizedAccess (`197-209`); the delete block only IO/Unauthorized (`239-251`). `StartRoda` (`145-152`) can throw `Win32Exception`. The helper makes its own bare `new Application` (`141`), so no dispatcher handler exists. The old System is deleted at `241` before `StartRoda` at `249`.
@@ -213,6 +217,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** catch around the whole `Run`; before the delete, show the error and keep both copies; start Roda first and delete the old System afterwards.
 **Effort:** small. **Recommendation:** Yes (can leave the user with no working Roda).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3428. Hidden Windows banners are never put back after a crash or restart (12.3)
 - **What:** `WindowsToastAlerts.cs:38` builds `ToastBanners`, which loads the note file (`ToastBanners.cs:24-32`). `:41` starts `_bannersHidden` as false, and the restore at `:79` and `:116-120` is only done behind that flag.
@@ -220,6 +225,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Expose `ToastBanners.AnyChanged` and start with `_bannersHidden = _banners.AnyChanged`. A test needs `AnyChanged` exposed first (12.16).
 **Effort:** small. **Recommendation:** Yes (leaves the user's Windows notification settings changed).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3429. The alert's startup turn-off loses the registry value kind and cannot Undo after a restart (12.4)
 - **What:** `StartupWatcher.cs:117-140` reads Run values with `GetValue(name)?.ToString()` (expanded). `:196-198` and `:233` write back `REG_SZ` from `entry.Command`. `AlertSources.cs:235-247` keeps the Undo record only in a closure. The older Startup window path keeps the raw value and kind (`StartupTurnOff.cs:84, 87`). Tests (`VigilTests.cs:48`) cover only the file path of `StartupQuarantine`.
@@ -227,6 +233,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Make the alert call `StartupTurnOff.TurnOff`/`Undo` (`StartupList.Match` already builds the needed `StartupListItem`), keep the log, and delete `TryDisable`/`TryUndo`/`StartupQuarantineRecord`.
 **Effort:** medium. **Recommendation:** Yes (damages the user's startup entries; also removes a second mechanism).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3430. Saving a QEMU machine can leave it paused, or lose the saved state (14.5)
 - **What:** `src/Roda.Machines/Qemu.cs:414` sends `stop`. Only `QmpException` (`:435-442`) and the cancel branch (`:428`) send `cont`. The generic `catch (Exception ex)` (`:443-446`) just returns the message: no `cont`, no cleanup. `QmpClient.Execute` throws `TimeoutException`/`IOException` (`QmpClient.cs:84, 120, 130`), and the receive timeout is the 5 s given to Connect (`Qemu.cs:408`). After `quit` (`:433`) the code waits 30 s (`:452`, `WaitForExit` at `:472-483` returns silently on timeout or `pid <= 0`), then `File.Move(part, saved.state)` (`:455`) fails if QEMU still holds the file; the catch returns and `.part` stays.
@@ -234,6 +241,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** in the generic catch do what the `QmpException` branch does (send `cont` when it was running, delete `.part` and `saved.json`). Before `quit`, make the move a retry loop of about 2 minutes (or wait for the process with the real limit) and report only when the file is in place.
 **Effort:** medium. **Recommendation:** Yes (guest work can be lost).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3431. The task file is written in place, not atomically (16.3)
 - **What:** `src/Roda.Clock/TaskStore.cs:211` `File.WriteAllText(FilePath, ...)` truncates and rewrites `tasks.md`, which other programs and synced folders may edit. A missing file reads as an empty list (`:173`, `:198-200`); the test at `ClockTaskTests.cs:456-460` asserts that on purpose.
@@ -241,6 +249,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** write `tasks.md.tmp` in the same folder, then `File.Replace` or `File.Move(overwrite)`. For the gap, retry once after a short wait when the file vanished while `_onDisk != null`.
 **Effort:** medium. **Recommendation:** Yes (your task list is the data).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3432. Clipboard history is cut to one row when history.csv cannot be read at start (17.1)
 - **What:** `src/Roda.Clipboard/ClipboardHistoryStore.cs:85-94` `Load` leaves `_entries` empty when the primary file cannot be read and there is no `.bak`; the read error is swallowed at `:499-503`. `AddOrBump` then calls `SaveLocked` (`:228`), which writes one row. `File.Replace(Temp, Csv, Backup)` (`:604`) moves the unreadable old file to `.bak` on the first save, so it can be put back by hand until the second save overwrites it. Test gap: `ClipboardHistoryStoreTests.cs:221` covers only the backup case.
@@ -248,6 +257,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** on a read failure rename the unreadable file to `history.csv.corrupt`, or skip saving after a failed load. Add a test for "primary unreadable, no backup".
 **Effort:** small. **Recommendation:** Yes (history lost on the first copy).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3433. AtomicFile fallback can lose the new content (01.20)
 - **What:** `AtomicFile.cs:34-43`: if `File.Replace` fails after it moved the old file to `.bak`, the catch runs `File.Copy(path, bak, true)` where `path` no longer exists, and the outer catch (`45-49`) deletes `tmp`, the only copy of the new content. Error 1177 semantics come from the Win32 docs as remembered, not from the repo; the trigger is rare.
@@ -255,6 +265,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** in the fallback restore from `.bak` if `path` is missing and do not delete `tmp` in that case.
 **Effort:** small. **Recommendation:** Yes (settings are involved; fix is small).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3434. State files are written in place; a bad file silently drops the undo history (12.14)
 - **What:** `StartupTurnOff.cs:43-48, 58`, `StartupList.cs:56-60, 95` and `ToastBanners.cs:30-31, 68` use `WriteAllText` directly, and a `JsonException` on read gives an empty list. `ToastHistoryFile.cs:57` was not read.
@@ -262,6 +273,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Write to `path + ".tmp"` and `File.Replace`/`Move` with overwrite. Keep a bad file as `.bad` instead of overwriting it.
 **Effort:** small. **Recommendation:** Yes (cheap protection for the undo history).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3435. Removing a saved gateway asks nothing and silently unlinks computers (08.8)
 - **What:** `RemoteExtrasDialogs.cs:217` `removeBtn.Click += RemoveSelected`, and `:297-309` remove the gateway and null `GatewayId` and `WakeRelayGatewayId` on the computers with no question.
@@ -269,6 +281,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** Ask first when any computer uses the gateway, naming how many.
 **Effort:** small. **Recommendation:** Yes (silent loss of saved settings).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3436. Program lists and your hand-moves are written without the atomic helper (15.8)
 - **What:** `src/Roda.AppGrabber/ProgramSorter.cs:136` `File.WriteAllLines` (after `CreateDirectory`; the catch at `:138-141` only logs) is used for `programs-moved.txt`, `-used`, `-top`, `-kept`, `-left-out`. `CategoryList.cs:244` writes through `AtomicFile.Write(ConfigFile, tmp => ...)`.
@@ -276,6 +289,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** `AtomicFile.Write(file, tmp => File.WriteAllLines(tmp, lines))`, same shape as `CategoryList.cs:244`.
 **Effort:** small. **Recommendation:** Yes (one line, same helper already exists).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 ### 3437. Folder move: DeleteTree and Measure follow junctions (15.2, junction part)
 - **What:** `src/Roda.Places/RodaFolderMove.cs` `DeleteTree` (`:314-319`) uses `EnumerateFiles`/`EnumerateDirectories` with no reparse-point check, and `Measure` (`:123-128`) does the same.
@@ -283,6 +297,7 @@ A read-only review of all of Roda's own code: 795 C# and XAML files plus the bui
 - **Fix:** do not follow reparse points in `Measure`, `CopyTree` and `DeleteTree`; delete the link only.
 **Effort:** medium. **Recommendation:** Yes (a delete that follows links is a data-loss trap; rare, but the fix is plain).
 **Answer (Erlend, 17 Dec 2026):** Yes.
+**Status:** Built in batch 2 (data loss), branch claude/review-b2-dataloss.
 
 
 ## 3. Crashes, freezes and leaks

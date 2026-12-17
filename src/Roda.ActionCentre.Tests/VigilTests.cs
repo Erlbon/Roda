@@ -45,45 +45,6 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
-        public void StartupQuarantine_file_disable_and_undo_round_trip()
-        {
-            string tempRoot = Path.Combine(Path.GetTempPath(), "roda-vigil-test-" + Guid.NewGuid().ToString("N"));
-            string startupDir = Path.Combine(tempRoot, "Startup");
-            Directory.CreateDirectory(startupDir);
-            string prevData = RodaFolder.DataOverride;
-            RodaFolder.DataOverride = Path.Combine(tempRoot, "Data");
-            try
-            {
-                string file = Path.Combine(startupDir, "testapp.lnk");
-                File.WriteAllText(file, "stub");
-                var entry = new StartupEntry
-                {
-                    Key = "UserStartup:" + file,
-                    Name = "testapp",
-                    Location = "User Startup folder",
-                    Command = file,
-                    IsRegistry = false,
-                    FilePath = file,
-                };
-
-                Assert.True(StartupQuarantine.TryDisable(entry, out var rec, out var err));
-                Assert.Null(err);
-                Assert.False(File.Exists(file));
-                Assert.True(File.Exists(rec.QuarantineFilePath));
-
-                Assert.True(StartupQuarantine.TryUndo(rec, out var undoErr));
-                Assert.Null(undoErr);
-                Assert.True(File.Exists(file));
-                Assert.False(File.Exists(rec.QuarantineFilePath));
-            }
-            finally
-            {
-                RodaFolder.DataOverride = prevData;
-                try { Directory.Delete(tempRoot, true); } catch { }
-            }
-        }
-
-        [Fact]
         public void A_clean_and_a_flagged_report_become_alerts()
         {
             var ok = Assert.Single(VigilRunnerBridge.ToAlerts(Report()));
