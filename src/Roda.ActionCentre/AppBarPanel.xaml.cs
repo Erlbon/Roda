@@ -230,8 +230,8 @@ namespace Roda.ActionCentre
             RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.HighQuality);
             if (icon.Source == null)
             {
-                // no icon (yet): a plain rounded square, so the names stay in line
-                grid.Children.Add(new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(5), Margin = new Thickness(0, 0, 10, 0),
+                // no icon (yet): a plain cut-corner square, so the names stay in line
+                grid.Children.Add(new Roda.Common.DecoBorder { Width = 22, Height = 22, CornerRadius = new CornerRadius(5), Margin = new Thickness(0, 0, 10, 0),
                                                Background = (Brush)TryFindResource("RodaBarRise"), BorderBrush = (Brush)TryFindResource("RodaBarLine"), BorderThickness = new Thickness(1) });
             }
             else grid.Children.Add(icon);
