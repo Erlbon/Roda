@@ -517,6 +517,14 @@
                 <StackPanel Name="pnlHistoryKey" Orientation="Vertical" />
             </TabItem>
 
+            <!-- Roda addition (17 Dec 2026, 3375A): Games, music for older games, built in code (SettingsGamesPanel.cs);
+                 shown once ScummVM is on the PC, desktop build only -->
+            <TabItem Header="Games"
+                     Name="TabGames"
+                     Visibility="Collapsed">
+                <StackPanel Name="pnlGames" Orientation="Vertical" />
+            </TabItem>
+
             <!-- 3010A: each part's own page: hidden in the list, found by "Find setting...", opened as a card from the
                  part's right-click (SettingsUIService.Show) -->
             <TabItem Header="{Binding Path=(l10n:DisplayString.sSettings_MenuBar)}"
