@@ -1428,7 +1428,7 @@
                             Background="Transparent"
                             BorderBrush="Transparent"
                             Padding="0">
-                        <Border x:Name="Border">
+                        <deco:DecoBorder x:Name="Border" CornerRadius="4">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"
@@ -1441,7 +1441,7 @@
                                                   RecognizesAccessKey="True"
                                                   ContentSource="Header" />
                             </Grid>
-                        </Border>
+                        </deco:DecoBorder>
                     </Border>
                     <!-- These triggers re-configure the four arrangements of MenuItem to show different levels of menu via Role -->
                     <ControlTemplate.Triggers>
