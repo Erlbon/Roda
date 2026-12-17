@@ -352,8 +352,6 @@ namespace Roda.Common
             {
                 if (!inDrag && startPoint != null)
                 {
-                    inDrag = true;
-
                     Point mousePos = e.GetPosition(this);
 
                     if (mousePos.X == 0 && mousePos.Y == 0)
@@ -362,7 +360,9 @@ namespace Roda.Common
                         startPoint = null;
                         return;
                     }
-                    
+
+                    inDrag = true;
+
                     Vector diff = (Point)startPoint - mousePos;
 
                     if (mousePos.Y <= ActualHeight && ((Point)startPoint).Y <= ActualHeight &&

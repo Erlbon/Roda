@@ -19,6 +19,14 @@ namespace Roda.Settings.Tests
             Assert.Equal(expected, HistoryKeyRules.Problem(key, again));
 
         [Fact]
+        public void AKeyCredentialManagerCannotStoreIsAProblem_notAnExceptionAtMakeKey()
+        {
+            string longest = new string('k', 1280), tooLong = new string('k', 1281);
+            Assert.Null(HistoryKeyRules.Problem(longest, longest));
+            Assert.Equal("Too long. Use at most 1280 characters.", HistoryKeyRules.Problem(tooLong, tooLong));
+        }
+
+        [Fact]
         public void ALongKeyTypedTwiceIsAccepted_withNoRuleAboutCapitalsOrSymbols() =>
             Assert.Null(HistoryKeyRules.Problem("correct horse battery", "correct horse battery"));
 

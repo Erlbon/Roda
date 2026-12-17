@@ -80,7 +80,7 @@ namespace Roda.Taskbar
 
         private static void QueueUpdate()
         {
-            if (_updateQueued || _dispatcher == null) return;
+            if (_updateQueued || _starts == 0 || _dispatcher == null) return;
             _updateQueued = true;
             _dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(Update));
         }
@@ -89,6 +89,7 @@ namespace Roda.Taskbar
         public static void Update()
         {
             _updateQueued = false;
+            if (_starts == 0) return;   // an update queued before Stop must not make pins again
             try
             {
                 var wanted = new HashSet<IntPtr>();

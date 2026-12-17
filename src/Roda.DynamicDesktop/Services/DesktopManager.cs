@@ -56,7 +56,11 @@ namespace Roda.DynamicDesktop.Services
 
                 if (value)
                 {
-                    OpenOverlay();
+                    if (!OpenOverlay())
+                    {
+                        _isOverlayOpen = false;
+                        return;
+                    }
                 }
                 else
                 {
@@ -248,7 +252,7 @@ namespace Roda.DynamicDesktop.Services
             DestroyDesktopBrowser();
             DestroyDesktopWindow();
             DestroyShellWindow();
-            ToggleDesktopIcons(true);
+            ShellHelper.ToggleDesktopIcons(true);   // not through ToggleDesktopIcons: the setting is already off here (3499)
         }
 
         private void ToggleDesktopIcons(bool enable)
@@ -386,7 +390,7 @@ namespace Roda.DynamicDesktop.Services
         #endregion
 
         #region Overlay
-        private void OpenOverlay()
+        private bool OpenOverlay()
         {
             if (DesktopOverlayWindow == null && DesktopWindow != null && DesktopIconsControl != null)
             {
@@ -409,15 +413,17 @@ namespace Roda.DynamicDesktop.Services
 
                 // remove the mask image
                 DesktopOverlayWindow.grid.Children.Remove(maskImage);
+                return true;
             }
-            else if (DesktopOverlayWindow != null)
+
+            if (DesktopOverlayWindow != null)
             {
                 _logger.LogDebug("Desktop overlay already open, ignoring");
+                return true;
             }
-            else
-            {
-                _logger.LogWarning("Attempted to show desktop overlay using uninitialized properties");
-            }
+
+            _logger.LogWarning("Attempted to show desktop overlay using uninitialized properties");
+            return false;
         }
 
         private void CloseOverlay()

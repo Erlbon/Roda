@@ -4892,7 +4892,9 @@
   "Show {0}": "Vis {0}",
   "Done: {0}": "Ferdig: {0}",
   "Edit: {0}": "Rediger: {0}",
-  "Screen {0}: change the menu bar": "Skjerm {0}: endre menylinjen"
+  "Screen {0}: change the menu bar": "Skjerm {0}: endre menylinjen",
+  "Still sending the last one": "Sender fortsatt den forrige",
+  "Too long. Use at most 1280 characters.": "For lang. Bruk høyst 1280 tegn."
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",
@@ -7164,7 +7166,8 @@
   "Left in the old place (another account's): {0}": "log (a line in roda-folder-move.txt, 2777A)",
   "Roda started in {Total} ms (host {Host}, theme {Theme}, services {Services}, desktop {Desktop}, bars {Bars})": "keep",
   "Roda switched W11PPI's info panel task ({0}) off on {1:yyyy-MM-dd HH:mm} ": "keep",
-  "Roda's window thread did not answer within 10 seconds (busy or hung).": "keep",
+  "Roda's window thread did not answer within 10 seconds (busy or hung); the command was not run.": "keep",
+  "Roda's window thread did not answer within 10 seconds; the command had started and may still finish.": "keep",
   "RodaStick: settings are also kept on the stick, {0}": "keep",
   "Running As: {0}-bit Process": "keep",
   "Running as shell: {0}": "keep",

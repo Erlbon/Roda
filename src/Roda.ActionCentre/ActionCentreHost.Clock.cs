@@ -33,20 +33,18 @@ namespace Roda.ActionCentre
 
             StartTasks();
 
-            if (_options.TimeSyncCheck)
+            // the timer always runs; CheckTimeSync reads the setting each time, so a change applies at once (3496)
+            _syncTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };
+            _syncTimer.Tick += (s, e) =>
             {
-                _syncTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };
-                _syncTimer.Tick += (s, e) =>
-                {
-                    _syncTimer.Interval = TimeSpan.FromHours(6);
-                    CheckTimeSync();
-                };
-                _syncTimer.Start();
-                // 8 Dec 2026: when the clock is set (Windows' time changed, or "Synchronise time" ran), look again
-                // after a moment, so the alert goes away by itself once the clock is right
-                Microsoft.Win32.SystemEvents.TimeChanged += OnTimeChanged;
-                ClockHub.RecheckTimeSync = () => RecheckTimeSyncSoon();
-            }
+                _syncTimer.Interval = TimeSpan.FromHours(6);
+                CheckTimeSync();
+            };
+            _syncTimer.Start();
+            // 8 Dec 2026: when the clock is set (Windows' time changed, or "Synchronise time" ran), look again
+            // after a moment, so the alert goes away by itself once the clock is right
+            Microsoft.Win32.SystemEvents.TimeChanged += OnTimeChanged;
+            ClockHub.RecheckTimeSync = () => RecheckTimeSyncSoon();
         }
 
         private void OnTimeChanged(object sender, EventArgs e) => RecheckTimeSyncSoon();
@@ -186,6 +184,7 @@ namespace Roda.ActionCentre
 
         private async Task CheckTimeSyncCore()
         {
+            if (!_options.TimeSyncCheck) return;
             string text = await Task.Run(ReadTimeStatus);
             TimeSyncStatus status = TimeSyncStatus.Parse(text);
             if (status == null || _instance != this) return;   // the time service did not answer: leave things as they are

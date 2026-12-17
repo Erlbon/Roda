@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Windows.Data;
 using ManagedShell.ShellFolders;
@@ -26,11 +25,6 @@ namespace Roda.Common
         
         private ICollectionView GetCollectionView(ShellFolder location)
         {
-            if (location == null)
-            {
-                return CollectionViewSource.GetDefaultView(new List<ShellItem>());
-            }
-
             ICollectionView cvs = CollectionViewSource.GetDefaultView(location.Files);
 
             if (location.IsFileSystem)
@@ -60,8 +54,8 @@ namespace Roda.Common
         public static bool ShownOnDesktop(string itemPath, string desktopPath, string publicDesktopPath)
         {
             if (RecycleBin.IsBin(itemPath)) return true;
-            if (itemPath == desktopPath) return false;
-            return itemPath.StartsWith(desktopPath) || itemPath.StartsWith(publicDesktopPath);
+            if (string.Equals(itemPath, desktopPath, StringComparison.OrdinalIgnoreCase)) return false;
+            return itemPath.StartsWith(desktopPath, StringComparison.OrdinalIgnoreCase) || itemPath.StartsWith(publicDesktopPath, StringComparison.OrdinalIgnoreCase);
         }
 
         private bool IconsSource_Filter(object obj)

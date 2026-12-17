@@ -9,6 +9,7 @@ using ManagedShell.Common.Logging;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -177,7 +178,7 @@ namespace Roda.Common.Updates
                     sumsHex = release.OwnServer ? UpdateRules.HashBeside(sums, file.Name) : UpdateRules.HashFromSums(sums, file.Name);
                 }
                 part = Path.Combine(folder, DownloadRules.PartName(file.Name, sumsHex));
-                foreach (string old in Directory.GetFiles(folder, file.Name + "*.part"))
+                foreach (string old in Directory.GetFiles(folder, file.Name + "*.part").Where(f => DownloadRules.IsPartOf(file.Name, Path.GetFileName(f))))
                 {
                     // a partial file of another release of this file is of no use any more
                     if (!string.Equals(old, part, StringComparison.OrdinalIgnoreCase) && TryDelete(old))

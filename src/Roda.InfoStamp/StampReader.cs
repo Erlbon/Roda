@@ -22,7 +22,6 @@ namespace Roda.InfoStamp
         private readonly string _programData;
         private readonly string _rodaVersion, _rodaVersionFull;
         private readonly TempReader _temps = new TempReader();
-        private bool _onceDone;
         private string _domain, _caption, _cpu, _graphics;
         private int? _cores, _threads;
         private ulong? _installed, _vram;
@@ -121,11 +120,7 @@ namespace Roda.InfoStamp
 
         public void ReadSlow(StampFacts f)
         {
-            if (!_onceDone)
-            {
-                Try(ReadOnce);
-                _onceDone = true;
-            }
+            if (_caption == null) Try(ReadOnce);   // again at the next read while WMI has not answered (not ready when Roda starts as the shell)
             f.DomainOrWorkgroup = _domain;
             f.WindowsCaption = _caption;
             f.Cpu = _cpu;

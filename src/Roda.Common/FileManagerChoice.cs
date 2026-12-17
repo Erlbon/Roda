@@ -37,6 +37,14 @@ namespace Roda.Common
         }
 
         /// <summary>The command line for Dossier opening <paramref name="target"/> as Explorer.</summary>
-        public static string DossierArguments(string target) => $"--explorer \"{target}\"";
+        public static string DossierArguments(string target) => $"--explorer {QuotedPath(target)}";
+
+        /// <summary>A path in quotes for a command line. Backslashes before the closing quote are doubled, else the last one
+        /// escapes the quote (D:\ would swallow the rest of the line).</summary>
+        public static string QuotedPath(string path)
+        {
+            int slashes = path.Length - path.TrimEnd('\\').Length;
+            return "\"" + path + new string('\\', slashes) + "\"";
+        }
     }
 }

@@ -168,8 +168,7 @@ namespace Roda.ActionCentre
                     string work = Path.Combine(RodaFolder.LocalData, "PeroxideLive");
                     Directory.CreateDirectory(work);
                     string outJson = Path.Combine(work, "preview.json");
-                    string target = string.IsNullOrWhiteSpace(driveRoot) ? "" : $" --target \"{driveRoot}\"";
-                    string args = $"-I \"{px.Value.ScriptPath}\" run --live{target} --mode preview --opts system.tmp,system.logs,peroxide.shader_cache --work \"{work}\" --out \"{outJson}\"";
+                    string args = FreeSpaceRules.PeroxideArgs(px.Value.ScriptPath, "preview", new[] { "system.tmp", "system.logs", "peroxide.shader_cache" }, driveRoot, work, outJson);
                     Process.Start(new ProcessStartInfo(px.Value.PythonExe, args) { UseShellExecute = false, CreateNoWindow = true });
                     return;
                 }

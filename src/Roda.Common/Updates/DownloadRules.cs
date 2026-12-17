@@ -50,6 +50,12 @@ namespace Roda.Common.Updates
             return fileName + tag + ".part";
         }
 
+        /// <summary>Whether <paramref name="candidate"/> is a partial file of <paramref name="fileName"/> (any release of it), and not
+        /// of another file whose name starts the same.</summary>
+        public static bool IsPartOf(string fileName, string candidate) =>
+            System.Text.RegularExpressions.Regex.IsMatch(candidate, "^" + System.Text.RegularExpressions.Regex.Escape(fileName) + @"(\.[0-9a-fA-F]{12})?\.part$",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
         /// <summary>Where to go on from: the partial file's length while it is shorter than the file, the file's size when
         /// it is whole, and 0 when there is nothing to go on from or the partial file is too long to be this file.</summary>
         public static long ResumeFrom(long partLength, long expectedSize)
